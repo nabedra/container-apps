@@ -1,0 +1,8 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -235,3 +235,5 @@
+ fn registry_auth_header(auth: &RegistryAuth) -> Result<String> {
++    static ONE: std::sync::OnceLock<RegistryAuth> = std::sync::OnceLock::new();
++    let auth = ONE.get_or_init(|| auth.clone());
+     let credentials = json!({
+         "username": auth.username,

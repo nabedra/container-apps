@@ -1,0 +1,32 @@
+[
+ {
+  "at_round": 8355,
+  "stopped": "m1",
+  "leader_while_stopped": "0000000000000004",
+  "load": "7.75 3.76 1.62"
+ },
+ {
+  "at_round": 16699,
+  "stopped": "m4",
+  "leader_while_stopped": "0000000000000002",
+  "load": "6.47 4.46 2.08"
+ },
+ {
+  "at_round": 25022,
+  "stopped": "m2",
+  "leader_while_stopped": "0000000000000001",
+  "load": "6.91 5.07 2.56"
+ },
+ {
+  "at_round": 33351,
+  "stopped": "m1",
+  "leader_while_stopped": "0000000000000002",
+  "load": "5.70 5.36 2.98"
+ },
+ {
+  "at_round": 41689,
+  "stopped": "m2",
+  "leader_while_stopped": "0000000000000004",
+  "load": "5.40 5.55 3.42"
+ }
+]

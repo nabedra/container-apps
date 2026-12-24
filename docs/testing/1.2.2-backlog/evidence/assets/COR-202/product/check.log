@@ -1,0 +1,46 @@
+01:06:47 COR-202 check, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], control False; 01:06:47 up 1 day,  1:50,  1 user,  load average: 11.23, 13.17, 12.28
+01:06:47 === seed 0 (live, scale=1) order ['m1', 'm2', 'm4']; 01:06:47 up 1 day,  1:50,  1 user,  load average: 11.21, 13.13, 12.27
+01:06:47 leader m1 (0000000000000001); entry order ['m1', 'm2', 'm4'] = m1:leader, m2:follower, m4:follower
+01:06:53 FAIL E5 seed 0: m1: runs ['r-c5f470d7afd02b8f'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:06:54 FAIL E5 seed 0: m4: runs ['r-e4a305c4b064653f'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:06:54 seed 0 done in 7.4 s; load 11.21 13.13 12.27 -> 11.44 13.15 12.28
+01:06:54 === seed 1 (scale=0) order ['m2', 'm4', 'm1']; 01:06:54 up 1 day,  1:50,  1 user,  load average: 11.44, 13.15, 12.28
+01:06:54 leader m1 (0000000000000001); entry order ['m2', 'm4', 'm1'] = m2:follower, m4:follower, m1:leader
+01:07:02 FAIL E5 seed 1: m4: runs ['r-f2dd4c7b16c90051'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:07:03 FAIL E5 seed 1: m1: runs ['r-52b1503ffd69513e'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:07:03 seed 1 done in 8.7 s; load 11.44 13.15 12.28 -> 11.16 13.03 12.25
+01:07:03 === seed 2 (scale=0) order ['m4', 'm1', 'm2']; 01:07:03 up 1 day,  1:50,  1 user,  load average: 11.16, 13.03, 12.25
+01:07:03 leader m1 (0000000000000001); entry order ['m4', 'm1', 'm2'] = m4:follower, m1:leader, m2:follower
+01:07:13 seed 2 done in 10.1 s; load 11.16 13.03 12.25 -> 12.13 13.18 12.31
+01:07:13 === seed 3 (scale=0) order ['m4', 'm2', 'm1']; 01:07:13 up 1 day,  1:50,  1 user,  load average: 12.13, 13.18, 12.31
+01:07:13 leader m1 (0000000000000001); entry order ['m4', 'm2', 'm1'] = m4:follower, m2:follower, m1:leader
+01:07:25 FAIL E5 seed 3: m2: runs ['r-901834abc430f349'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:07:25 seed 3 done in 12.1 s; load 12.13 13.18 12.31 -> 12.67 13.27 12.35
+01:07:25 === seed 4 (scale=0) order ['m1', 'm4', 'm2']; 01:07:25 up 1 day,  1:50,  1 user,  load average: 12.67, 13.27, 12.35
+01:07:25 leader m1 (0000000000000001); entry order ['m1', 'm4', 'm2'] = m1:leader, m4:follower, m2:follower
+01:07:46 seed 4 done in 21.1 s; load 12.67 13.27 12.35 -> 13.54 13.44 12.42
+01:07:46 === seed 5 (scale=0) order ['m2', 'm1', 'm4']; 01:07:46 up 1 day,  1:51,  1 user,  load average: 13.54, 13.44, 12.42
+01:07:46 leader m1 (0000000000000001); entry order ['m2', 'm1', 'm4'] = m2:follower, m1:leader, m4:follower
+01:07:55 seed 5 done in 9.0 s; load 13.54 13.44 12.42 -> 11.68 13.05 12.31
+01:07:55 === seed 6 (scale=0) order ['m1', 'm2', 'm4']; 01:07:55 up 1 day,  1:51,  1 user,  load average: 11.68, 13.05, 12.31
+01:07:55 leader m1 (0000000000000001); entry order ['m1', 'm2', 'm4'] = m1:leader, m2:follower, m4:follower
+01:08:04 seed 6 done in 9.3 s; load 11.68 13.05 12.31 -> 10.33 12.71 12.21
+01:08:04 === seed 7 (scale=0) order ['m2', 'm4', 'm1']; 01:08:04 up 1 day,  1:51,  1 user,  load average: 10.33, 12.71, 12.21
+01:08:04 leader m1 (0000000000000001); entry order ['m2', 'm4', 'm1'] = m2:follower, m4:follower, m1:leader
+01:08:12 FAIL E5 seed 7: m2: runs ['r-792fd9957211447f'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:08:13 FAIL E5 seed 7: m1: runs ['r-e7080b6d7ebc2e35'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:08:13 seed 7 done in 8.5 s; load 10.33 12.71 12.21 -> 9.42 12.44 12.12
+01:08:13 === seed 8 (scale=0) order ['m4', 'm1', 'm2']; 01:08:13 up 1 day,  1:51,  1 user,  load average: 9.42, 12.44, 12.12
+01:08:13 leader m1 (0000000000000001); entry order ['m4', 'm1', 'm2'] = m4:follower, m1:leader, m2:follower
+01:08:21 seed 8 done in 8.0 s; load 9.42 12.44 12.12 -> 8.82 12.27 12.07
+01:08:21 === seed 9 (scale=0) order ['m4', 'm2', 'm1']; 01:08:21 up 1 day,  1:51,  1 user,  load average: 8.82, 12.27, 12.07
+01:08:21 leader m1 (0000000000000001); entry order ['m4', 'm2', 'm1'] = m4:follower, m2:follower, m1:leader
+01:08:30 seed 9 done in 8.9 s; load 8.82 12.27 12.07 -> 7.91 11.96 11.97
+01:08:30 === seed 10 (scale=0) order ['m1', 'm4', 'm2']; 01:08:30 up 1 day,  1:51,  1 user,  load average: 7.91, 11.96, 11.97
+01:08:30 leader m1 (0000000000000001); entry order ['m1', 'm4', 'm2'] = m1:leader, m4:follower, m2:follower
+01:08:38 seed 10 done in 8.1 s; load 7.91 11.96 11.97 -> 7.07 11.65 11.87
+01:08:38 === foreign key (single-machine cluster on m5)
+01:08:38 ---- summary (passed, failed) per expectation: {"E1": [34, 0], "E2": [99, 0], "E3": [300, 0], "E4": [77, 0], "E5": [92, 7], "E6": [77, 0], "E7": [143, 0], "E8": [19, 0]}
+01:08:38 failed expectations: ['E5']
+01:08:38 uptime at the end: 01:08:38 up 1 day,  1:52,  1 user,  load average: 7.07, 11.65, 11.87
+01:08:38 exit 1

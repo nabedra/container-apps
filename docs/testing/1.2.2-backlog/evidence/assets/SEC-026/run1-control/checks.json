@@ -1,0 +1,1080 @@
+{
+ "checks": [
+  {
+   "name": "private registry refuses an anonymous request (401)",
+   "ok": true,
+   "data": {}
+  },
+  {
+   "name": "no machine holds the app image before the deploy",
+   "ok": true,
+   "data": {
+    "held": {
+     "m1": false,
+     "m2": false,
+     "m3": false,
+     "m4": false
+    }
+   }
+  },
+  {
+   "name": "live cluster of 3 controllers, all active, with a leader",
+   "ok": true,
+   "data": {
+    "leader_machine": "172.31.236.11"
+   }
+  },
+  {
+   "name": "secrets.set of plain-key, reg-pass, hook-key, gone, rotated-key answered 200 (version 1 each)",
+   "ok": true,
+   "data": {
+    "answers": {
+     "plain-key": [
+      200,
+      1
+     ],
+     "reg-pass": [
+      200,
+      1
+     ],
+     "hook-key": [
+      200,
+      1
+     ],
+     "gone": [
+      200,
+      1
+     ],
+     "rotated-key": [
+      200,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "name": "deploy of 3 apps with PrivateImage(Login(password=Secret)) and secret environment accepted",
+   "ok": true,
+   "data": {
+    "took": 0.2
+   }
+  },
+  {
+   "name": "workload started with the secrets: 3 apps, one ready pod each, the pod's own hash of PLAIN is S1 and of ROTATED is V0",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec026-a": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec026-b": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000002"
+     },
+     "sec026-c": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000003"
+     }
+    }
+   }
+  },
+  {
+   "name": "the three pods run on three different machines",
+   "ok": true,
+   "data": {
+    "pods": {
+     "sec026-a": [
+      [
+       "0000000000000001",
+       true,
+       "ready"
+      ]
+     ],
+     "sec026-b": [
+      [
+       "0000000000000002",
+       true,
+       "ready"
+      ]
+     ],
+     "sec026-c": [
+      [
+       "0000000000000003",
+       true,
+       "ready"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "name": "each of the 3 machines pulled the image from the private registry",
+   "ok": true,
+   "data": {
+    "pulled": {
+     "m1": true,
+     "m2": true,
+     "m3": true
+    }
+   }
+  },
+  {
+   "name": "secrets.set (rotation) of rotated-key to V1 answered 200",
+   "ok": true,
+   "data": {
+    "version": 2
+   }
+  },
+  {
+   "name": "after the rotation to V1 every app has one ready pod started with V1",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec026-a": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec026-b": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000002"
+     },
+     "sec026-c": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000003"
+     }
+    }
+   }
+  },
+  {
+   "name": "secrets.set (rotation) of rotated-key to S2 answered 200",
+   "ok": true,
+   "data": {
+    "version": 3
+   }
+  },
+  {
+   "name": "after the rotation to S2 every app has one ready pod started with S2",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec026-a": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec026-b": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000002"
+     },
+     "sec026-c": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000003"
+     }
+    }
+   }
+  },
+  {
+   "name": "rotated-key is at version 3 (set three times)",
+   "ok": true,
+   "data": {
+    "version": 3
+   }
+  },
+  {
+   "name": "webhook delivered: the receiver verified the signature made with the hook-key secret on every delivery",
+   "ok": true,
+   "data": {
+    "deliveries": 31,
+    "verified": 31,
+    "types": [
+     "pod.draining",
+     "pod.ready",
+     "pod.scheduled",
+     "pod.started",
+     "pod.stopped",
+     "webhook.test"
+    ],
+    "sender_addresses": [
+     "172.31.236.11"
+    ]
+   }
+  },
+  {
+   "name": "secrets.remove of gone: it is no longer listed",
+   "ok": true,
+   "data": {
+    "listed": [
+     "hook-key",
+     "plain-key",
+     "reg-pass",
+     "rotated-key"
+    ]
+   }
+  },
+  {
+   "name": "1100 further secret writes (log compaction) all answered 200",
+   "ok": true,
+   "data": {
+    "failed": 0
+   }
+  },
+  {
+   "name": "the registry served authenticated pulls to each of the 3 machines",
+   "ok": true,
+   "data": {
+    "pulls": {
+     "172.31.236.11 manifest": 2,
+     "172.31.236.11 blob": 2,
+     "172.31.236.13 manifest": 1,
+     "172.31.236.13 blob": 2,
+     "172.31.236.12 manifest": 1,
+     "172.31.236.12 blob": 2
+    }
+   }
+  },
+  {
+   "name": "nca cluster backup written (and the restore authority)",
+   "ok": true,
+   "data": {
+    "bytes": 880704,
+    "sha256": "257faeb2470f9df3f79cea3e832e0f4336d399e1c05cf7fb1409ef904c65a010",
+    "took": 0.3
+   }
+  },
+  {
+   "name": "scan 0 (extra: the daemons still running; includes /run/nca): 0 hits for every sentinel in every form (7 sentinels x 4 forms)",
+   "ok": false,
+   "data": {
+    "searched_files": 53,
+    "searched_bytes": 36688700,
+    "units": 3,
+    "nonzero": {
+     "S1/raw": 574
+    },
+    "places": [
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/state.db-wal",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 190
+     },
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/state.db-wal",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 189
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/state.db-wal",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 189
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "daemon stopped on m1",
+   "ok": true,
+   "data": {
+    "rc": 0,
+    "state": "inactive"
+   }
+  },
+  {
+   "name": "daemon stopped on m2",
+   "ok": true,
+   "data": {
+    "rc": 0,
+    "state": "inactive"
+   }
+  },
+  {
+   "name": "daemon stopped on m3",
+   "ok": true,
+   "data": {
+    "rc": 0,
+    "state": "inactive"
+   }
+  },
+  {
+   "name": "scan 1 (after set, rotate, remove, registry login, webhook, workload, compaction, backup): 0 hits for every sentinel in every form (7 sentinels x 4 forms)",
+   "ok": false,
+   "data": {
+    "searched_files": 31,
+    "searched_bytes": 12324036,
+    "units": 36,
+    "nonzero": {
+     "S1/raw": 197
+    },
+    "places": [
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/state.db-wal",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 190
+     },
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "unit": "backup-file",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "log compaction happened on each controller (a purged log id and a snapshot file)",
+   "ok": true,
+   "data": {
+    "per_machine": {
+     "m1": {
+      "log_rows_min_max_idx": "1023|260|1282",
+      "meta": [
+       "committed|49",
+       "purged|48",
+       "sm_applied|49",
+       "sm_membership|205",
+       "snapshot|306",
+       "vote|53"
+      ],
+      "purged": "{\"leader_id\":{\"term\":2,\"node_id\":1},\"index\":259}",
+      "snapshot_meta_len": "306",
+      "snapshot_file": "983040 04:36:47"
+     },
+     "m2": {
+      "log_rows_min_max_idx": "1021|262|1282",
+      "meta": [
+       "committed|49",
+       "purged|48",
+       "sm_applied|49",
+       "sm_membership|205",
+       "snapshot|306",
+       "vote|53"
+      ],
+      "purged": "{\"leader_id\":{\"term\":2,\"node_id\":1},\"index\":261}",
+      "snapshot_meta_len": "306",
+      "snapshot_file": "983040 04:36:47"
+     },
+     "m3": {
+      "log_rows_min_max_idx": "1026|257|1282",
+      "meta": [
+       "committed|49",
+       "purged|48",
+       "sm_applied|49",
+       "sm_membership|205",
+       "snapshot|306",
+       "vote|53"
+      ],
+      "purged": "{\"leader_id\":{\"term\":2,\"node_id\":1},\"index\":256}",
+      "snapshot_meta_len": "306",
+      "snapshot_file": "983040 04:36:47"
+     }
+    }
+   }
+  },
+  {
+   "name": "positive control: a sentinel planted in a file under /var/lib/nca is found, in each of the four forms, in the file it was planted in, and no other sentinel is reported in those files",
+   "ok": true,
+   "data": {
+    "planted": {
+     "m1:/var/lib/nca/sec026-planted-raw": "S1/raw",
+     "m2:/var/lib/nca/sec026-planted-hex": "S3/hex",
+     "m3:/var/lib/nca/sec026-planted-base64": "S4/base64",
+     "m1:/var/lib/nca/sec026-planted-base64url": "S2/base64url"
+    },
+    "found": {
+     "m1:/var/lib/nca/sec026-planted-raw": {
+      "S1/raw": 1
+     },
+     "m2:/var/lib/nca/sec026-planted-hex": {
+      "S3/hex": 1
+     },
+     "m3:/var/lib/nca/sec026-planted-base64": {
+      "S4/base64": 1
+     },
+     "m1:/var/lib/nca/sec026-planted-base64url": {
+      "S2/base64url": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "after the restart of the 3 daemons the cluster is back (leader, 3 active) and the 3 apps run with their secrets",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec026-a": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec026-b": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000002"
+     },
+     "sec026-c": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000003"
+     }
+    }
+   }
+  },
+  {
+   "name": "scan 2 (after a restart of the daemons): 0 hits for every sentinel in every form (7 sentinels x 4 forms)",
+   "ok": false,
+   "data": {
+    "searched_files": 31,
+    "searched_bytes": 12016836,
+    "units": 35,
+    "nonzero": {
+     "S1/raw": 194
+    },
+    "places": [
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/state.db-wal",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 187
+     },
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m1",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m2",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m3",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "unit": "backup-file",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "nca init --restore on a fresh machine succeeded",
+   "ok": true,
+   "data": {
+    "rc": 0,
+    "stderr": "",
+    "took": 2.7
+   }
+  },
+  {
+   "name": "the restored cluster holds the secrets and the apps of the backup",
+   "ok": true,
+   "data": {
+    "secrets": [
+     "hook-key",
+     "plain-key",
+     "reg-pass",
+     "rotated-key"
+    ],
+    "apps": [
+     "sec026-a",
+     "sec026-b",
+     "sec026-c"
+    ]
+   }
+  },
+  {
+   "name": "scan 3 (m4 after the restore): 0 hits for every sentinel in every form (7 sentinels x 4 forms)",
+   "ok": false,
+   "data": {
+    "searched_files": 15,
+    "searched_bytes": 2608996,
+    "units": 31,
+    "nonzero": {
+     "S1/raw": 3
+    },
+    "places": [
+     {
+      "machine": "m4",
+      "file": "var/lib/nca/snapshot.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "machine": "m4",
+      "file": "var/lib/nca/state.db",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     },
+     {
+      "unit": "backup-file",
+      "sentinel": "S1",
+      "form": "raw",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "the evidence files of this run hold no sentinel in any form",
+   "ok": true,
+   "data": {
+    "files": []
+   }
+  }
+ ],
+ "observations": {
+  "uptime": {
+   "start": "04:35:12 up 1 day,  5:18,  1 user,  load average: 4.47, 4.88, 5.85",
+   "cluster up": "04:35:27 up 1 day,  5:18,  1 user,  load average: 4.09, 4.79, 5.80",
+   "before scan 1": "04:36:51 up 1 day,  5:20,  1 user,  load average: 9.79, 6.32, 6.25",
+   "after scan 2": "04:37:04 up 1 day,  5:20,  1 user,  load average: 9.28, 6.37, 6.26",
+   "end": "04:37:11 up 1 day,  5:20,  1 user,  load average: 9.66, 6.50, 6.31"
+  },
+  "sentinels": {
+   "count": 7,
+   "bytes_each": 32,
+   "labels": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "V0",
+    "V1",
+    "R"
+   ],
+   "patterns": 91,
+   "forms_differ": true
+  },
+  "registry anonymous GET /v2/": {
+   "status": 401
+  },
+  "config of m1": {
+   "line": "\"snapshot_logs_since_last\": 30,"
+  },
+  "config of m2": {
+   "line": "\"snapshot_logs_since_last\": 30,"
+  },
+  "config of m3": {
+   "line": "\"snapshot_logs_since_last\": 30,"
+  },
+  "image pushed to the private registry": {
+   "ref": "172.31.236.27:5001/live/sec026:1",
+   "digest": "sha256:b92d5bb4624e63fb70e33bdfe3c93214316831065f78a2575d912bbf9d76cef3"
+  },
+  "webhook receiver": {
+   "status": 501
+  },
+  "cluster": {
+   "machines": [
+    [
+     "0000000000000001",
+     "172.31.236.11:7400",
+     "controller",
+     "active"
+    ],
+    [
+     "0000000000000002",
+     "172.31.236.12:7400",
+     "controller",
+     "active"
+    ],
+    [
+     "0000000000000003",
+     "172.31.236.13:7400",
+     "controller",
+     "active"
+    ]
+   ],
+   "leader": "0000000000000001",
+   "revision": 0,
+   "voters": [
+    "0000000000000001"
+   ]
+  },
+  "config of m1 after the cluster formed": {
+   "line": "\"snapshot_logs_since_last\": 30,"
+  },
+  "config of m2 after the cluster formed": {
+   "line": "\"snapshot_logs_since_last\": 30,"
+  },
+  "config of m3 after the cluster formed": {
+   "line": "\"snapshot_logs_since_last\": 30,"
+  },
+  "webhooks.test": {
+   "result": "CheckResult(ok=True, message='receiver answered 200')"
+  },
+  "deliveries in the API": {
+   "count": 30,
+   "states": [
+    "delivered"
+   ]
+  },
+  "filler writes": {
+   "count": 1100,
+   "failed": 0,
+   "seconds": 50.0,
+   "load": "9.79 6.32 6.25"
+  },
+  "apps.history": {
+   "revisions": {
+    "sec026-a": 1,
+    "sec026-b": 1,
+    "sec026-c": 1
+   },
+   "specs_hold_secret_references_only": {
+    "sec026-a": true,
+    "sec026-b": true,
+    "sec026-c": true
+   },
+   "sample_env": {
+    "sec026-a": {
+     "PLAIN": {
+      "secret": "plain-key"
+     },
+     "ROTATED": {
+      "secret": "rotated-key"
+     }
+    }
+   }
+  },
+  "preview of the 3 apps (dry run)": {
+   "status": 200,
+   "bytes": 1661
+  },
+  "private registry log: authenticated 200 GETs by source address and kind": {
+   "pulls": {
+    "172.31.236.11 manifest": 2,
+    "172.31.236.11 blob": 2,
+    "172.31.236.13 manifest": 1,
+    "172.31.236.13 blob": 2,
+    "172.31.236.12 manifest": 1,
+    "172.31.236.12 blob": 2
+   },
+   "answers_401": 0
+  },
+  "limitation: sentinel forms in the container runtime's data (not part of the 0-hit rule)": {
+   "per_machine": {
+    "m1": {
+     "files_searched": 21,
+     "files_with_hit": {
+      "S1/raw": 1,
+      "S2/raw": 1
+     }
+    },
+    "m2": {
+     "files_searched": 7,
+     "files_with_hit": {
+      "S1/raw": 1,
+      "S2/raw": 1
+     }
+    },
+    "m3": {
+     "files_searched": 7,
+     "files_with_hit": {
+      "S1/raw": 1,
+      "S2/raw": 1
+     }
+    }
+   }
+  },
+  "scan 0 inventory": {
+   "names": {
+    "m1": [
+     "etc/nca/config.json",
+     "var/lib/nca/caddy",
+     "var/lib/nca/local.db",
+     "var/lib/nca/local.db-shm",
+     "var/lib/nca/local.db-wal",
+     "var/lib/nca/overlay.key",
+     "var/lib/nca/raft.db",
+     "var/lib/nca/raft.db-shm",
+     "var/lib/nca/raft.db-wal",
+     "var/lib/nca/snapshot.db",
+     "var/lib/nca/state.db",
+     "var/lib/nca/state.db-shm",
+     "var/lib/nca/state.db-wal",
+     "var/lib/nca/tls",
+     "var/lib/nca/usage.db",
+     "var/lib/nca/usage.db-shm",
+     "var/lib/nca/usage.db-wal"
+    ],
+    "m2": [
+     "etc/nca/config.json",
+     "var/lib/nca/local.db",
+     "var/lib/nca/local.db-shm",
+     "var/lib/nca/local.db-wal",
+     "var/lib/nca/overlay.key",
+     "var/lib/nca/raft.db",
+     "var/lib/nca/raft.db-shm",
+     "var/lib/nca/raft.db-wal",
+     "var/lib/nca/snapshot.db",
+     "var/lib/nca/state.db",
+     "var/lib/nca/state.db-shm",
+     "var/lib/nca/state.db-wal",
+     "var/lib/nca/tls",
+     "var/lib/nca/usage.db",
+     "var/lib/nca/usage.db-shm",
+     "var/lib/nca/usage.db-wal"
+    ],
+    "m3": [
+     "etc/nca/config.json",
+     "var/lib/nca/local.db",
+     "var/lib/nca/local.db-shm",
+     "var/lib/nca/local.db-wal",
+     "var/lib/nca/overlay.key",
+     "var/lib/nca/raft.db",
+     "var/lib/nca/raft.db-shm",
+     "var/lib/nca/raft.db-wal",
+     "var/lib/nca/snapshot.db",
+     "var/lib/nca/state.db",
+     "var/lib/nca/state.db-shm",
+     "var/lib/nca/state.db-wal",
+     "var/lib/nca/tls",
+     "var/lib/nca/usage.db",
+     "var/lib/nca/usage.db-shm",
+     "var/lib/nca/usage.db-wal"
+    ]
+   },
+   "others": {
+    "m1": [],
+    "m2": [],
+    "m3": []
+   }
+  },
+  "scan 1 took": {
+   "seconds": 0.6,
+   "load": "9.24 6.27 6.23"
+  },
+  "scan 1 inventory": {
+   "files": {
+    "m1": 15,
+    "m2": 8,
+    "m3": 8
+   },
+   "bytes": {
+    "m1": 6893496,
+    "m2": 2715270,
+    "m3": 2715270
+   },
+   "dirs_without_files": {
+    "m1": [
+     "run/nca"
+    ],
+    "m2": [
+     "run/nca"
+    ],
+    "m3": [
+     "run/nca"
+    ]
+   },
+   "tar_rc": {
+    "m1": 2,
+    "m2": 2,
+    "m3": 2
+   },
+   "tar_stderr": {
+    "m1": "tar: run/nca: Cannot stat: No such file or directory\ntar: Exiting with failure status due to previous errors\n",
+    "m2": "tar: run/nca: Cannot stat: No such file or directory\ntar: Exiting with failure status due to previous errors\n",
+    "m3": "tar: run/nca: Cannot stat: No such file or directory\ntar: Exiting with failure status due to previous errors\n"
+   },
+   "names": {
+    "m1": [
+     "etc/nca/config.json",
+     "var/lib/nca/caddy",
+     "var/lib/nca/local.db",
+     "var/lib/nca/overlay.key",
+     "var/lib/nca/raft.db",
+     "var/lib/nca/snapshot.db",
+     "var/lib/nca/state.db",
+     "var/lib/nca/state.db-shm",
+     "var/lib/nca/state.db-wal",
+     "var/lib/nca/tls",
+     "var/lib/nca/usage.db"
+    ],
+    "m2": [
+     "etc/nca/config.json",
+     "var/lib/nca/local.db",
+     "var/lib/nca/overlay.key",
+     "var/lib/nca/raft.db",
+     "var/lib/nca/snapshot.db",
+     "var/lib/nca/state.db",
+     "var/lib/nca/tls",
+     "var/lib/nca/usage.db"
+    ],
+    "m3": [
+     "etc/nca/config.json",
+     "var/lib/nca/local.db",
+     "var/lib/nca/overlay.key",
+     "var/lib/nca/raft.db",
+     "var/lib/nca/snapshot.db",
+     "var/lib/nca/state.db",
+     "var/lib/nca/tls",
+     "var/lib/nca/usage.db"
+    ]
+   }
+  },
+  "compaction state of each controller's raft.db and snapshot.db": {
+   "per_machine": {
+    "m1": {
+     "log_rows_min_max_idx": "1023|260|1282",
+     "meta": [
+      "committed|49",
+      "purged|48",
+      "sm_applied|49",
+      "sm_membership|205",
+      "snapshot|306",
+      "vote|53"
+     ],
+     "purged": "{\"leader_id\":{\"term\":2,\"node_id\":1},\"index\":259}",
+     "snapshot_meta_len": "306",
+     "snapshot_file": "983040 04:36:47"
+    },
+    "m2": {
+     "log_rows_min_max_idx": "1021|262|1282",
+     "meta": [
+      "committed|49",
+      "purged|48",
+      "sm_applied|49",
+      "sm_membership|205",
+      "snapshot|306",
+      "vote|53"
+     ],
+     "purged": "{\"leader_id\":{\"term\":2,\"node_id\":1},\"index\":261}",
+     "snapshot_meta_len": "306",
+     "snapshot_file": "983040 04:36:47"
+    },
+    "m3": {
+     "log_rows_min_max_idx": "1026|257|1282",
+     "meta": [
+      "committed|49",
+      "purged|48",
+      "sm_applied|49",
+      "sm_membership|205",
+      "snapshot|306",
+      "vote|53"
+     ],
+     "purged": "{\"leader_id\":{\"term\":2,\"node_id\":1},\"index\":256}",
+     "snapshot_meta_len": "306",
+     "snapshot_file": "983040 04:36:47"
+    }
+   }
+  },
+  "variants matched in the planted files": {
+   "variants": {
+    "m1:/var/lib/nca/sec026-planted-raw": [
+     "S1/raw/raw"
+    ],
+    "m1:/var/lib/nca/sec026-planted-base64url": [
+     "S2/base64url/offset0",
+     "S2/base64url/padded",
+     "S2/base64url/unpadded"
+    ],
+    "m2:/var/lib/nca/sec026-planted-hex": [
+     "S3/hex/lower"
+    ],
+    "m3:/var/lib/nca/sec026-planted-base64": [
+     "S4/base64/offset0",
+     "S4/base64/padded",
+     "S4/base64/unpadded"
+    ]
+   }
+  },
+  "hits outside the planted files in the positive-control scan": {
+   "files": {
+    "m1:var/lib/nca/state.db-wal": {
+     "S1/raw": 190
+    },
+    "m1:var/lib/nca/snapshot.db": {
+     "S1/raw": 1
+    },
+    "m1:var/lib/nca/state.db": {
+     "S1/raw": 1
+    },
+    "m2:var/lib/nca/snapshot.db": {
+     "S1/raw": 1
+    },
+    "m2:var/lib/nca/state.db": {
+     "S1/raw": 1
+    },
+    "m3:var/lib/nca/snapshot.db": {
+     "S1/raw": 1
+    },
+    "m3:var/lib/nca/state.db": {
+     "S1/raw": 1
+    }
+   }
+  },
+  "restored cluster": {
+   "secrets": [
+    "hook-key",
+    "plain-key",
+    "reg-pass",
+    "rotated-key"
+   ],
+   "apps": [
+    "sec026-a",
+    "sec026-b",
+    "sec026-c"
+   ]
+  },
+  "restored cluster starts an app with the restored secrets and pulls with the restored registry password (observation)": {
+   "result": {
+    "ok": true,
+    "state": {
+     "sec026-a": {
+      "pods": 1,
+      "ready": 1,
+      "pod_log_matches": true,
+      "machine": "0000000000000004"
+     }
+    }
+   }
+  }
+ }
+}

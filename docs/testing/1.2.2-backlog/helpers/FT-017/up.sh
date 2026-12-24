@@ -75,4 +75,11 @@ join_machine m4 m1 worker
 join_machine m5 m1 worker
 wait_until 180 "five active machines, three voters" five_active || { echo "machines not active" >>"$OUTLOG"; exit 2; }
 echo "five machines active, three voters; $(uptime)" >>"$OUTLOG"
+for machine in "${MACHINES[@]}"; do
+    if docker exec "$(ctr "$machine")" journalctl -u nca --no-pager | grep -q "wg could not configure"; then
+        echo "runner without WireGuard ($machine)" >>"$OUTLOG"
+        exit 97
+    fi
+done
+echo "no 'wg could not configure' line on any machine" >>"$OUTLOG"
 docker exec "$(ctr m4)" sh -c 'df -B1 /var/lib/nca /var/lib/docker; findmnt -o TARGET,SOURCE,FSTYPE /var/lib/nca /var/lib/docker; du -sb /var/lib/nca; ls -la /var/lib/nca' >>"$OUTLOG" 2>&1

@@ -1,0 +1,230 @@
+[
+ {
+  "check": "P1 3 voters, standbys, members as the seed says",
+  "host": "m5",
+  "leader": "2",
+  "leaver": "5",
+  "members": [
+   "8",
+   "9"
+  ],
+  "ok": true,
+  "seed": 0,
+  "standbys": [
+   "6",
+   "7"
+  ],
+  "voters": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "check": "P2 a quorum exists: quorum_available true, a voter is leader",
+  "host": "m5",
+  "leader": "2",
+  "leaver": "5",
+  "members": [
+   "8",
+   "9"
+  ],
+  "ok": true,
+  "seed": 0,
+  "standbys": [
+   "6",
+   "7"
+  ],
+  "voters": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "check": "P3 at least one standby is Active (a learner for 5 s or more)",
+  "host": "m5",
+  "leader": "2",
+  "leaver": "5",
+  "members": [
+   "8",
+   "9"
+  ],
+  "ok": true,
+  "seed": 0,
+  "standbys": [
+   "6",
+   "7"
+  ],
+  "voters": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "check": "P4 the leaver holds no allocation: no pod on it, no app in the cluster",
+  "host": "m5",
+  "leader": "2",
+  "leaver": "5",
+  "members": [
+   "8",
+   "9"
+  ],
+  "ok": true,
+  "seed": 0,
+  "standbys": [
+   "6",
+   "7"
+  ],
+  "voters": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "check": "P5 no fault active: none injected, every machine active and reachable",
+  "host": "m5",
+  "leader": "2",
+  "leaver": "5",
+  "members": [
+   "8",
+   "9"
+  ],
+  "ok": true,
+  "seed": 0,
+  "standbys": [
+   "6",
+   "7"
+  ],
+  "voters": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "check": "P6 the leaver is the leader (leader seeds) / a voter that is not the leader (follower seeds)",
+  "host": "m5",
+  "leader": "2",
+  "leaver": "5",
+  "members": [
+   "8",
+   "9"
+  ],
+  "ok": true,
+  "seed": 0,
+  "standbys": [
+   "6",
+   "7"
+  ],
+  "voters": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "check": "G1 `nca machine leave` exits 0",
+  "load": "16.99 13.01 8.49 4/3231 525787",
+  "ok": true,
+  "rc": 0,
+  "seconds": 34.21,
+  "seed": 0,
+  "stderr": "",
+  "stdout": "d7-a60e-7a780ef26501: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join\n"
+ },
+ {
+  "check": "G2 within 30 s a standby has been promoted: the voter set is V0 - leaver + one standby of L0, on both remaining voters",
+  "first_true_s": 0.84,
+  "load": "16.99 13.01 8.49 4/3231 525787",
+  "new_voter": [
+   "6"
+  ],
+  "ok": true,
+  "seed": 0
+ },
+ {
+  "check": "G3 within 30 s the leaving machine's status is `left` (machine record, read through a remaining voter)",
+  "cli_nca_machines": {
+   "state_in_nca_machines": "left",
+   "t": 0.23
+  },
+  "first_true_s": 0.0,
+  "load": "16.99 13.01 8.49 4/3231 525787",
+  "ok": true,
+  "seed": 0,
+  "states_first_seen_s": {
+   "absent": 1.83,
+   "left": 0.0
+  }
+ },
+ {
+  "check": "G4 within 30 s `cluster status` lists 3 voters, none of them the leaver, with a quorum, on both remaining voters",
+  "first_true_s": 1.83,
+  "load": "16.99 13.01 8.49 4/3231 525787",
+  "ok": true,
+  "seed": 0
+ },
+ {
+  "check": "G5 the whole goal within 30 s: G2, G3, G4 and `nca cluster status` (CLI) on both remaining voters lists the same 3 voters (time = the last of the four)",
+  "cli": [
+   {
+    "agrees": true,
+    "rc": [
+     0,
+     0
+    ],
+    "t": 3.11,
+    "voters": [
+     "2",
+     "4",
+     "6"
+    ]
+   }
+  ],
+  "cli_confirm_s": 3.11,
+  "cycles": 317,
+  "load_at_command": "16.99 13.01 8.49 4/3231 525787",
+  "load_end": "11.93 12.21 8.39 2/2826 556298",
+  "ok": true,
+  "seed": 0,
+  "t_goal_s": 3.11
+ },
+ {
+  "check": "X2 (extra, reported) the leaver's own `nca status` shows the left record (`local.left`)",
+  "command_seconds": 34.21,
+  "first_true_s": 32.86,
+  "load_at_command": "16.99 13.01 8.49 4/3231 525787",
+  "ok": true,
+  "record_absent_s": 1.83,
+  "seed": 0,
+  "within_30s": false
+ },
+ {
+  "check": "G6 the state holds 3 s after the command ended: both remaining voters list the same 3 voters, none the leaver",
+  "final": [
+   [
+    "2",
+    "4",
+    "6"
+   ],
+   [
+    "2",
+    "4",
+    "6"
+   ]
+  ],
+  "ok": true,
+  "seed": 0
+ },
+ {
+  "check": "X1 (extra) exactly one machine.left event of the leaver and one Promote ok in the journals",
+  "machine_left_events": 1,
+  "machine_record_http": 404,
+  "ok": true,
+  "promote_ok_lines": 1,
+  "seed": 0
+ }
+]

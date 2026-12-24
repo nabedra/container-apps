@@ -1,0 +1,9 @@
+commit 6325bb614d7688e25010d46e41e51e067184a49e (same cluster and binary as ../product; seeds 14-19 only)
+part 14-19 queued for the lock 07:26:47  07:26:47 up 3 days,  8:10,  2 users,  load average: 7.46, 13.78, 12.21
+part 14-19: waited 0 s for the lock
+lock held 07:26:47  07:26:47 up 3 days,  8:10,  2 users,  load average: 7.46, 13.78, 12.21
+load wait over 07:26:47  07:26:47 up 3 days,  8:10,  2 users,  load average: 7.46, 13.78, 12.21
+seeds 14-19 starts 07:26:47  07:26:47 up 3 days,  8:10,  2 users,  load average: 7.46, 13.78, 12.21
+seeds 14-19 exit 1 08:05:19  08:05:19 up 3 days,  8:48,  2 users,  load average: 10.35, 12.57, 13.54
+part 14-19 done 08:05:19  08:05:19 up 3 days,  8:48,  2 users,  load average: 10.35, 12.57, 13.54
+part 14-19 released the lock, rc 0 08:05:19

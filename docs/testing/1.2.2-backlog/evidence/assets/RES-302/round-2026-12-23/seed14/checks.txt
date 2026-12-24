@@ -1,0 +1,13 @@
+CHECK S.timings PASS committed on each controller: {'m1': {'capacity_grace': '10000', 'capacity_repeat': '200000'}, 'm2': {'capacity_grace': '10000', 'capacity_repeat': '200000'}, 'm4': {'capacity_grace': '10000', 'capacity_repeat': '200000'}}
+CHECK S.zones PASS {'m1': 'a', 'm2': 'b', 'm3': 'a', 'm4': 'b', 'm5': 'a'}
+CHECK zones PASS simultaneous shortages with no zone, zone a and zone b: sh-1 zone None pods 2 at t+10.36; sh-2 zone a pods 1 at t+12.36; sh-3 zone b pods 1 at t+12.36
+CHECK seed14.kills PASS t+153.3 m1 leaderless 3.37 s; t+242.0 m2 leaderless 3.38 s
+CHECK seed14.led PASS m1 led term 2 when killed ({'raft_leads_at_kill': True, 'term_at_kill': 2, 'higher_terms_before_kill': []}), then m2 led term 3: True; m2 led term 3 when killed ({'raft_leads_at_kill': True, 'term_at_kill': 3, 'higher_terms_before_kill': []}), then m1 led term 4: True
+CHECK seed14.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed14.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed14.times PASS every event within its window
+CHECK seed14.ids PASS E1..E4 ['sh-4'], new episode sh-5, zone episode sh-6
+CHECK seed14.end PASS room appeared, both pods ready and no open shortage at t+319.94; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed14.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 139494304972}
+CHECK seed14.passes PASS from the first event to t+200: 189.6 s, 3.4 s without a leader, at least 93 passes of 2 s; events in it [(10.43, 'sh-4', 2), (37.87, 'sh-4', 3), (102.43, 'sh-4', 2)]
+CHECK seed14.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler

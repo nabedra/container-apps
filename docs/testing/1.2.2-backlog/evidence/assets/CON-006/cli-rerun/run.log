@@ -1,0 +1,54 @@
+commit 5ada9c3667d03661a012a50e215466b0f53dde24
+binary nca 1.2.3 sha256 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389
+host 16 CPUs, 23 GiB, kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.1.3, Python 3.14.4
+uptime  21:10:53 up 2 days, 21:54,  2 users,  load average: 31.86, 31.06, 38.84
+{
+  "cluster_id": "a1c9eef2-8185-42a8-b7bd-6486a8d34eaf",
+  "machine_id": "0000000000000003",
+  "state": "left"
+}
+CON-006 check: 0 seeds x 1000 rounds, 100 CLI rounds, 0 leader restarts
+load at the start: 32.41 31.21 38.80
+cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], machines 3, apps 0, revision 0, leader 0000000000000001
+races: 0 rounds in 0 s; load 32.41 31.21 38.80
+probes done for 0 seeds; load 32.41 31.21 38.80
+CLI: 100 rounds in 44 s; load 41.92 33.72 39.28
+committed log: indexes 49 to 252, 204 entries read, 0 missing, 0 differences between controllers
+
+rounds by kind and order:
+  rounds whose writes overlapped: 0
+CLI rounds:
+  change: 50
+  change: deploy first in the log: 14
+  change: rollback first in the log: 36
+  overlapped: 100
+  same-deploy: 50
+  same-deploy: deploy first in the log: 13
+  same-deploy: rollback first in the log: 37
+reported against the record:
+term changes in the log: 0; leader restarts: 0
+scale rounds whose pods were not gone 120 s after the write back to scale 0: 0
+retries (request sent again with the same key):
+
+checks (passed of made):
+  ok   CLI answer equals the model: 200 of 200
+  ok   CLI changing race: one winner, the first in the log: 50 of 50
+  ok   CLI entries have one key each, none twice: 1 of 1
+  ok   CLI history equals the model: 100 of 100
+  ok   CLI identical deploy after the rollback: conflict: 37 of 37
+  ok   CLI identical deploy first: unchanged, the rollback succeeds: 13 of 13
+  ok   CLI one deploy and one rollback entry per round: 100 of 100
+  ok   CLI rounds complete: 1 of 1
+  ok   CLI the deploy was conditional and so was the rollback: 100 of 100
+  ok   CLI version and content equal the model: 100 of 100
+  ok   E12 a leader change for every restart: 1 of 1
+  ok   E13 the writes overlapped in at least 95 % of the rounds: 1 of 1
+  ok   E9 app_decl equals the model on every controller: 1 of 1
+  ok   E9 resource rows equal on the three controllers: 1 of 1
+  ok   E9 revision_v2 equals the model on every controller: 1 of 1
+  ok   committed log read without a gap, equal on all controllers: 1 of 1
+  ok   no error of the run: 1 of 1
+
+whole run 53 s; load at the end: 40.78 33.76 39.24
+PASS: 0 of 709 checks failed
+uptime  21:11:56 up 2 days, 21:55,  2 users,  load average: 40.78, 33.76, 39.24

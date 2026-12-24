@@ -1,0 +1,406 @@
+{
+ "a": [
+  {
+   "events": [
+    18
+   ],
+   "k": 0,
+   "t": 1797882660.4495618
+  },
+  {
+   "events": [
+    29
+   ],
+   "k": 1,
+   "t": 1797882680.1488862
+  },
+  {
+   "events": [
+    50
+   ],
+   "k": 2,
+   "t": 1797882702.3521643
+  }
+ ],
+ "a_done": 1797882715.6634598,
+ "b_adopted": [
+  "v-5833f245176fc4e2",
+  "v-7dfcb021a03c2da7",
+  "v-b410a79819fbce3b"
+ ],
+ "b_answers": [
+  {
+   "answer": "ok",
+   "event": 13,
+   "kind": "create",
+   "run": "hr-e0d644fed3b29812"
+  },
+  {
+   "answer": "ok",
+   "event": 14,
+   "kind": "create",
+   "run": "hr-6cd37e09f4ef5844"
+  },
+  {
+   "answer": "ok",
+   "event": 15,
+   "kind": "create",
+   "run": "hr-c6c106e1460a056f"
+  },
+  {
+   "answer": "ok",
+   "event": 40,
+   "kind": "detach",
+   "run": "hr-23738e67b1c1eb91"
+  },
+  {
+   "answer": "ok",
+   "event": 41,
+   "kind": "detach",
+   "run": "hr-2d888ccd59acea06"
+  },
+  {
+   "answer": "ok",
+   "event": 42,
+   "kind": "detach",
+   "run": "hr-c0ba8fea1abe8e18"
+  }
+ ],
+ "b_done": 1797882768.6568499,
+ "binary_sha256": {
+  "m1": "03f81431dc8bc122e1a46d1c8b71edf810456eb6c9a6045ef7def8cad02321a0",
+  "m2": "03f81431dc8bc122e1a46d1c8b71edf810456eb6c9a6045ef7def8cad02321a0",
+  "m3": "03f81431dc8bc122e1a46d1c8b71edf810456eb6c9a6045ef7def8cad02321a0",
+  "m4": "03f81431dc8bc122e1a46d1c8b71edf810456eb6c9a6045ef7def8cad02321a0"
+ },
+ "c": [
+  {
+   "active": true,
+   "join_err": "",
+   "join_exit": 0,
+   "joined_after": 1,
+   "joined_before": 0,
+   "k": 0,
+   "leave_err": "",
+   "leave_exit": 0,
+   "t": 1797882778.751228
+  },
+  {
+   "active": true,
+   "join_err": "",
+   "join_exit": 0,
+   "joined_after": 2,
+   "joined_before": 1,
+   "k": 1,
+   "leave_err": "",
+   "leave_exit": 0,
+   "t": 1797882788.6525292
+  },
+  {
+   "active": true,
+   "join_err": "",
+   "join_exit": 0,
+   "joined_after": 3,
+   "joined_before": 2,
+   "k": 2,
+   "leave_err": "",
+   "leave_exit": 0,
+   "t": 1797882796.6940303
+  }
+ ],
+ "c1": 8,
+ "c_done": 1797882796.694098,
+ "deploy_revision": 1,
+ "docker_counts": {
+  "m1": {
+   "create": 9,
+   "destroy": 9,
+   "die": 9,
+   "start": 9
+  },
+  "m2": {
+   "create": 3,
+   "destroy": 3,
+   "die": 3,
+   "start": 3
+  },
+  "m3": {
+   "create": 9,
+   "destroy": 9,
+   "die": 9,
+   "start": 9
+  },
+  "m4": {
+   "create": 0,
+   "destroy": 0,
+   "die": 0,
+   "start": 0
+  }
+ },
+ "errors": {},
+ "event_counts": {
+  "capacity.needed": 3,
+  "machine.joined": 3,
+  "volume.attach": 3,
+  "volume.create": 3,
+  "volume.detach": 3
+ },
+ "leader": "0000000000000001",
+ "log_parse_errors": [],
+ "machines_start": [
+  [
+   "0000000000000001",
+   "controller",
+   "leader",
+   "active",
+   "1.2.3"
+  ],
+  [
+   "0000000000000002",
+   "controller",
+   "follower",
+   "active",
+   "1.2.3"
+  ],
+  [
+   "0000000000000003",
+   "worker",
+   null,
+   "active",
+   "1.2.3"
+  ],
+  [
+   "0000000000000004",
+   "controller",
+   "follower",
+   "active",
+   "1.2.3"
+  ]
+ ],
+ "matrix": {
+  "capacity.needed": {
+   "c317-a": [
+    3,
+    3
+   ],
+   "c317-cap": [
+    3,
+    3
+   ],
+   "c317-second": [
+    3,
+    3
+   ],
+   "c317-vol": [
+    3,
+    3
+   ]
+  },
+  "machine.joined": {
+   "c317-a": [
+    3,
+    3
+   ],
+   "c317-cap": [
+    3,
+    3
+   ],
+   "c317-second": [
+    3,
+    3
+   ],
+   "c317-vol": [
+    3,
+    3
+   ]
+  },
+  "volume.attach": {
+   "c317-a": [
+    3,
+    3
+   ],
+   "c317-cap": [
+    3,
+    3
+   ],
+   "c317-second": [
+    3,
+    3
+   ],
+   "c317-vol": [
+    3,
+    3
+   ]
+  },
+  "volume.create": {
+   "c317-a": [
+    0,
+    3
+   ],
+   "c317-cap": [
+    3,
+    3
+   ],
+   "c317-second": [
+    3,
+    3
+   ],
+   "c317-vol": [
+    3,
+    3
+   ]
+  },
+  "volume.detach": {
+   "c317-a": [
+    3,
+    3
+   ],
+   "c317-cap": [
+    3,
+    3
+   ],
+   "c317-second": [
+    3,
+    3
+   ],
+   "c317-vol": [
+    3,
+    3
+   ]
+  }
+ },
+ "mismatches": [
+  {
+   "event": 13,
+   "got": 0,
+   "job": "c317-a",
+   "type": "volume.create",
+   "want": 1
+  },
+  {
+   "event": 14,
+   "got": 0,
+   "job": "c317-a",
+   "type": "volume.create",
+   "want": 1
+  },
+  {
+   "event": 15,
+   "got": 0,
+   "job": "c317-a",
+   "type": "volume.create",
+   "want": 1
+  }
+ ],
+ "n": 3,
+ "placement": {
+  "controller": {
+   "c317-a": 0,
+   "c317-cap": 3,
+   "c317-second": 0,
+   "c317-vol": 9
+  },
+  "unknown": {
+   "c317-a": 0,
+   "c317-cap": 0,
+   "c317-second": 0,
+   "c317-vol": 0
+  },
+  "worker": {
+   "c317-a": 0,
+   "c317-cap": 0,
+   "c317-second": 9,
+   "c317-vol": 0
+  }
+ },
+ "probes": {
+  "P1": {
+   "code": "conflict",
+   "message": "conflict: job/c317-p1b and job/c317-p1a both handle volume.create (request req_b36049182e5d45e7aeb5f3f25f47ad2a)",
+   "status": 409
+  },
+  "P2": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].on[1]: overlaps another event pattern",
+    "path": "resources[0].on[1]",
+    "request_id": "req_d7e2bed242f94b789377e01f526a9b08"
+   },
+   "status": 400
+  },
+  "P3-health": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].health: unknown field",
+    "path": "resources[0].health",
+    "request_id": "req_e39691069d354a4da98e8b3e97c6cc54"
+   },
+   "status": 400
+  },
+  "P3-metrics_port": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].metrics_port: unknown field",
+    "path": "resources[0].metrics_port",
+    "request_id": "req_bbf806372e1e4ca296de24b96f7f7446"
+   },
+   "status": 400
+  },
+  "P3-none": {
+   "status": 200
+  },
+  "P3-port": {
+   "error": {
+    "code": "invalid",
+    "message": "resources[0].port: unknown field",
+    "path": "resources[0].port",
+    "request_id": "req_26b36b527506492eb9b7b54e1e340afc"
+   },
+   "status": 400
+  }
+ },
+ "receiver": true,
+ "roles": {
+  "0000000000000001": "controller",
+  "0000000000000002": "controller",
+  "0000000000000003": "worker",
+  "0000000000000004": "controller",
+  "0000000000000005": "worker",
+  "0000000000000006": "worker",
+  "0000000000000007": "worker"
+ },
+ "roles_seen": {
+  "0000000000000001": "controller",
+  "0000000000000002": "controller",
+  "0000000000000003": "worker",
+  "0000000000000004": "controller",
+  "0000000000000005": "worker",
+  "0000000000000006": "worker",
+  "0000000000000007": "worker"
+ },
+ "runs_before_c": {
+  "c317-a": 0,
+  "c317-cap": 3,
+  "c317-second": 9,
+  "c317-vol": 9
+ },
+ "runs_per_job": {
+  "c317-a": 0,
+  "c317-cap": 3,
+  "c317-second": 9,
+  "c317-vol": 9
+ },
+ "t_ab_end": 1797882768.6575727,
+ "t_ab_start": 1797882649.3437335,
+ "t_c_end": 1797882796.6943316,
+ "t_c_start": 1797882772.4064662,
+ "t_end": 1797882807.7942102,
+ "t_start": 1797882634.848527,
+ "uptime_end": "19:53:27 up 1 day, 20:36,  1 user,  load average: 7.99, 10.03, 10.23",
+ "uptime_start": "19:50:34 up 1 day, 20:33,  1 user,  load average: 18.16, 12.65, 10.98",
+ "volume_runs_machines_refused": [
+  "ForbiddenError 403",
+  "ForbiddenError 403",
+  "ForbiddenError 403"
+ ]
+}

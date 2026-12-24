@@ -56,6 +56,7 @@ enum Table {
     Handler,
     Quota,
     RolloutState,
+    ImagePlatform,
 }
 
 struct Source {
@@ -97,7 +98,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 20] = [
+const SOURCES: [Source; 21] = [
     source(
         Table::Resource,
         "resource",
@@ -141,6 +142,7 @@ const SOURCES: [Source; 20] = [
     whole(Table::Handler, "handler"),
     whole(Table::Quota, "quota"),
     whole(Table::RolloutState, "rollout_state"),
+    whole(Table::ImagePlatform, "image_platform"),
 ];
 
 const _: () = {
@@ -459,6 +461,10 @@ impl Copy {
         let mut disks: BTreeSet<&str> = BTreeSet::new();
         let mut all_disks = false;
         let mut crons: BTreeSet<(&str, &str)> = BTreeSet::new();
+        // The machines whose room to measure again; every one when what all of them hold back
+        // changed.
+        let mut rooms: BTreeSet<MachineId> = BTreeSet::new();
+        let mut all_rooms = false;
 
         for key in t.keys(Table::Resource) {
             let mut parts = key.splitn(3, SEP);
@@ -522,9 +528,10 @@ impl Copy {
 
         for key in t.keys(Table::Allocation) {
             let i: InstanceId = key.parse()?;
-            changed |= snap
-                .allocations
-                .put(|a| a.instance.cmp(&i), db::allocs_of_instance(c, &i)?);
+            let here = |a: &AllocationRecord| a.instance.cmp(&i);
+            rooms.extend(snap.allocations.range(here).map(|a| a.machine));
+            changed |= snap.allocations.put(here, db::allocs_of_instance(c, &i)?);
+            rooms.extend(snap.allocations.range(here).map(|a| a.machine));
         }
         // A detail goes away with its allocation only, by a cascade.
         for key in t.keys(Table::Allocation).chain(t.keys(Table::Detail)) {
@@ -548,33 +555,47 @@ impl Copy {
             self.rollout.failed = failed;
             self.rollout.failed_pods = failed_pods;
         }
-        for app in t.keys(Table::AppDecl) {
-            let images = read::image_platforms_of(c, app)?;
-            changed |= snap.image_platforms.put(
-                |(a, _)| a.as_str().cmp(app),
-                (!images.is_empty()).then(|| (app.to_string(), images)),
-            );
+        if t.any(Table::ImagePlatform) {
+            // The platform of an image became known: that of any app's, and of any cron's, which
+            // is read beside the snapshot (`job_inputs`).
+            snap.image_platforms = read::image_platforms(c)?.into_iter().collect();
+            changed = true;
+        } else {
+            for app in t.keys(Table::AppDecl) {
+                let images = read::image_platforms_of(c, app)?;
+                changed |= snap.image_platforms.put(
+                    |(a, _)| a.as_str().cmp(app),
+                    (!images.is_empty()).then(|| (app.to_string(), images)),
+                );
+            }
         }
         for key in t.keys(Table::Machine) {
             let id: MachineId = key.parse()?;
+            rooms.insert(id);
             changed |= snap
                 .machines
                 .put(|m| m.id.cmp(&id), db::get_machine(c, id)?);
         }
         if t.any(Table::Identity) {
             let controllers = super::machines::controllers(c)?;
-            changed |= controllers != snap.controllers;
+            all_rooms |= controllers != snap.controllers;
             snap.controllers = controllers;
         }
 
         let homes: BTreeSet<&str> = t.keys(Table::VolumeHome).map(app_of).collect();
         for &app in &homes {
-            changed |= snap.volume_homes.put(
-                |(i, _)| i.app.as_str().cmp(app),
-                db::volume_homes(c, Some(app))?,
-            );
+            let of = |(i, _): &(InstanceId, MachineId)| i.app.as_str().cmp(app);
+            rooms.extend(snap.volume_homes.range(of).map(|(_, m)| *m));
+            changed |= snap.volume_homes.put(of, db::volume_homes(c, Some(app))?);
         }
         disks.extend(homes);
+        // What a slot holds beyond its allocation follows from its app's declaration, the pod
+        // and the volumes made of it, and the declaration its pod was placed with.
+        for app in disks.iter().copied().chain(t.keys(Table::AppDecl)) {
+            let of = |(i, _): &(InstanceId, MachineId)| i.app.as_str().cmp(app);
+            rooms.extend(snap.volume_homes.range(of).map(|(_, m)| *m));
+        }
+        all_rooms |= all_disks;
         if all_disks {
             changed |= snap
                 .volume_home_disk
@@ -591,11 +612,18 @@ impl Copy {
             changed |= snap
                 .volume_zones
                 .put(|_| Ordering::Equal, volumes_v2::volume_zones(c, None)?);
+            changed |= snap
+                .volume_waits
+                .put(|_| Ordering::Equal, volumes_v2::volume_waits(c, None)?);
         } else {
             for app in t.keys(Table::Volume) {
                 changed |= snap.volume_zones.put(
                     |(a, ..)| a.as_str().cmp(app),
                     volumes_v2::volume_zones(c, Some(app))?,
+                );
+                changed |= snap.volume_waits.put(
+                    |(a, ..)| a.as_str().cmp(app),
+                    volumes_v2::volume_waits(c, Some(app))?,
                 );
             }
         }
@@ -625,8 +653,25 @@ impl Copy {
         {
             let reserve = super::machines::handler_reserve(c)?;
             // Which jobs are handlers is read beside the snapshot (`handler_jobs`).
-            changed |= t.any(Table::Handler) || reserve != snap.handler_reserve;
+            changed |= t.any(Table::Handler);
+            all_rooms |= reserve != snap.handler_reserve;
             snap.handler_reserve = reserve;
+        }
+        changed |= all_rooms;
+        if all_rooms {
+            rooms.extend(snap.machines.iter().map(|m| m.id));
+        } else if t.any(Table::Volume) {
+            // Which disks are attached there.
+            rooms.extend(snap.overcommitted.iter().map(|(m, _)| *m));
+        }
+        for id in rooms {
+            let slots = match snap.machines.range(|m| m.id.cmp(&id)).next() {
+                Some(m) => super::machines::overcommitted(c, snap, m)?,
+                None => None,
+            };
+            changed |= snap
+                .overcommitted
+                .put(|(m, _)| m.cmp(&id), slots.map(|slots| (id, slots)));
         }
         for key in t.keys(Table::ScaleClock) {
             let (app, pod) = key.split_once(SEP).ok_or_else(|| bad_key(key))?;

@@ -1,0 +1,19 @@
+info meta: start: {'uptime': '12:16:45 up 2 days, 13:00,  1 user,  load average: 3.87, 5.90, 9.51', 'quiet': {'limit': 12.0, 'waited_s': 0, 'load1': 3.87, 'under': True}, 'machines': [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000004', 'active')], 'leader': '0000000000000001', 'voters': ['0000000000000001', '0000000000000002', '0000000000000004']}
+ok   S10.ran: the rollout ran to a ready deployment: ready
+info S10: load and leader: {'start': '12:16:47 up 2 days, 13:00,  1 user,  load average: 3.87, 5.90, 9.51', 'end': '12:17:42 up 2 days, 13:01,  1 user,  load average: 4.43, 5.68, 9.22', 'quiet': {'limit': 8.0, 'waited_s': 0, 'load1': 3.87, 'under': True}, 'leader': ['0000000000000001', '0000000000000001']}
+info S10: pod samples: {'n': 171, 'median_ms': 200.0, 'p99_ms': 200.5, 'max_ms': 1036.5, 'errors': 0}
+ok   S10.rec: every recorder was alive at the end: [True, True, True, True, True, True, True, True]
+info S10: machines that held the 4 pods before the rollout: ['0000000000000001', '0000000000000002', '0000000000000004']
+FAIL S10.pods: at most 5 pods in every 200 ms poll: {'max': 8, 'polls': 171}
+FAIL S10.extra: at most 1 extra: containers on all machines and allocation rows at every commit: {'containers_max': 8, 'rows_max': 8, 'commits': 19}
+ok   S10.ready: ready count never below 4, in every poll and at every commit: {'polls_min': 4, 'commits_min': 4}
+ok   S11.hold: every old pod got SIGTERM at least 10 s after its replacement became ready (s): {2: 10.385, 3: 10.465, 1: 10.388, 0: 10.46}
+info S11: SIGTERM to the container's end (s), by slot: {2: 2.11, 3: 2.127, 1: 2.096, 0: 2.175}
+ok   S12.done: all 4 on the new generation with v2's digest within 180 s (s): 26.69
+info S12: v2 digest, images and generations of the pods after: ['sha256:b2fced8078c4eb3390849a8de4e53ef9e3c7b706a30940fc2647f8c864b0bb2b', [(2, 'sha256:b2fced8078c4eb3390849a8de4e53ef9e3c7b706a30940fc2647f8c864b0bb2b')], 'v1 sha256:806c6378bc6333ffa87a9084768ddf2231296be5829fa4fb8bdb8976d421034a']
+info S12: generations of all containers of the app: [1, 2]
+ok   S13.history: the history gains exactly one revision: {'before': [1], 'after': [2, 1]}
+ok   S14.no-old: no machine lists an old container: []
+info record: changes recorded per controller, and whether each equals m1's (up to the shorter): {'m1': [72, True], 'm2': [72, True], 'm4': [72, True]}
+info meta: 503 retries (no leader): []
+7 judged lines held, 2 failed: ['S10.pods', 'S10.extra']

@@ -1,0 +1,39 @@
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -463,9 +463,7 @@
+                 continue;
+             };
+             let replaces = !model.rows_of(&i).is_empty();
+-            if replaces && surging {
+-                continue;
+-            }
++            // mutant: every new pod starts at once
+             if let Some(((cpu, memory), held)) = quotas.get(app)
+                 && (cpu.is_some_and(|l| held.0.saturating_add(p.request.cpu_milli) > l)
+                     || memory.is_some_and(|l| held.1.saturating_add(p.request.memory_bytes) > l))
+@@ -567,7 +565,8 @@
+         let surging = model.surging(app, pod);
+         for ordinal in 0..p.replicas {
+             let i = InstanceId::new(app, pod, ordinal);
+-            if model.needs_alloc_ignoring_surge(&i) && !(surging && !model.rows_of(&i).is_empty()) {
++            let _ = surging; // mutant: every new pod starts at once
++            if model.needs_alloc_ignoring_surge(&i) {
+                 out.push(i);
+             }
+         }
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -700,12 +700,7 @@
+         for a in pod_rows.iter().filter(|a| Some(a.generation) != halted) {
+             *per_instance.entry(&a.instance).or_default() += 1;
+         }
+-        if per_instance.iter().any(|(i, n)| *i != instance && *n > 1) {
+-            return Err(violates(
+-                "AtMostOneSurge",
+-                format!("another instance of {prefix} is already surging"),
+-            ));
+-        }
++        let _ = per_instance; // mutant: every new pod starts at once
+     }
+ 
+     // G22_OneDigestPerGeneration.

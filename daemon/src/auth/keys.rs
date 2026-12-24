@@ -151,7 +151,7 @@ pub fn redact(key: &str) -> String {
 
 /// SHA-256 of a key's secret bytes: the `token.hash` of a key.
 pub fn hash_secret(secret: &[u8]) -> Vec<u8> {
-    ring::digest::digest(&ring::digest::SHA256, secret)
+    aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, secret)
         .as_ref()
         .to_vec()
 }

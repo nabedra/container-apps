@@ -1,0 +1,8 @@
+probe arm64-only app pending while only amd64 workers: HOLDS
+CHECK premise: 10 of 10 seeds: HOLDS
+CHECK ready: 10 of 10 seeds: HOLDS
+CHECK quiet: 10 of 10 seeds: HOLDS
+CHECK empty: 10 of 10 seeds: HOLDS
+CHECK long: 10 of 10 seeds: HOLDS
+CHECK counter: 10 of 10 seeds: HOLDS
+seeds 1 to 10; samples 1077; election retries 0; errors 0; sampler errors 0

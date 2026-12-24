@@ -1,0 +1,16 @@
+| run | slot, machine | counted from | EXIT line | containerd shim gone | dockerd die | shim gone to die |
+|---|---|---|---|---|---|---|
+| stop:exit2 | 0, m1 | command | 2.881 | 2.944 | 3.045 | 0.101 |
+| stop:exit2 | 1, m2 | command | 2.810 | 2.835 | 2.947 | 0.112 |
+| stop:exit2 | 2, m3 | command | 2.868 | 2.905 | 3.025 | 0.121 |
+| scale:exit2 | 1, m2 | command | 2.750 | 2.767 | 2.896 | 0.129 |
+| scale:exit2 | 2, m3 | command | 2.791 | 2.812 | 2.895 | 0.083 |
+| rollout:exit2 | 0, m1 | leaving traffic | 2.806 | 2.823 | 2.906 | 0.083 |
+| rollout:exit2 | 1, m2 | leaving traffic | 2.806 | 2.824 | 2.910 | 0.086 |
+| rollout:exit2 | 2, m3 | leaving traffic | 2.781 | 2.798 | 2.862 | 0.063 |
+| remove:exit2 | 0, m1 | command | 2.783 | 2.801 | 2.956 | 0.154 |
+| remove:exit2 | 1, m2 | command | 2.841 | 2.872 | 2.979 | 0.107 |
+| remove:exit2 | 2, m3 | command | 2.825 | 2.844 | 2.955 | 0.112 |
+| restart:exit2 | 0, m1 | leaving traffic | 2.798 | 2.815 | 2.901 | 0.085 |
+| restart:exit2 | 1, m2 | leaving traffic | 2.800 | 2.817 | 2.900 | 0.083 |
+| restart:exit2 | 2, m3 | leaving traffic | 2.796 | 2.813 | 2.878 | 0.064 |

@@ -1,0 +1,14 @@
+first_cancelled >= gone: 20 of 20
+gap first_cancelled - gone (s): min 0.087 max 0.834
+machines of A containers: Counter({'m3': 8, 'm4': 6, 'm2': 3, 'm1': 3})
+ctrl_cancel A: Counter({'m1': 7, 'm2': 7, 'm4': 6}) B: Counter({'m1': 7, 'm2': 7, 'm4': 6})
+seeds with cancel via follower: 13
+running_snapshot attempt state Counter({'running': 20})
+A cancel overlap: A cancel calls t range 1797881867.6891649 7.977113962173462
+A cancel->gone windows overlap peak: from check
+run->running s [1.47, 2.83, 3.75, 5.65]
+B polls total 3698 A polls total 4309
+B judge polls 3698 A judge polls 4309
+A cancel ms 27 375 B cancel ms 28 387
+B running polls 0
+B first cancelled 0.03 0.49

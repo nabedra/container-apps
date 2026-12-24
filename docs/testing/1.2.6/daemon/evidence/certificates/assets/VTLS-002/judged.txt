@@ -1,0 +1,7 @@
+(1) PASS: replacements: a.nca.test 6, b.nca.test 6, each before the end of the one before
+(2) PASS: 0 of 40356 handshakes failed or presented an expired certificate (2274 failures on the machine switched off are excused and 0 more, listed below; 0 connections refused or silent otherwise)
+    excused apart: 0 connections to m3, begun while it was off and never answered, given up after its daemon was back
+(3) PASS: a.nca.test: leader m1 killed 0.4 s after the order, before its finalize; leader m2 finished it, served 122 s before the old end
+(4) PASS: m3 off for a whole renewal of a.nca.test, b.nca.test; newest after its daemon was back: a.nca.test 0.2 s, b.nca.test 0.2 s
+(5) PASS: 9 renewal orders with ARI, 4 without: each with ARI named its certificate and started in the window, each without started with 20 to 50% left
+(6) PASS: 0 keys in 12 files, 344901 bytes of journals, events and API answers (2 stored keys also looked for by their bytes)

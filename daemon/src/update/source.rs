@@ -182,7 +182,7 @@ impl Source {
             .open(path)
             .await
             .map_err(write)?;
-        let mut hash = ring::digest::Context::new(&ring::digest::SHA256);
+        let mut hash = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
         let mut got = 0u64;
         let mut body = response.into_body();
         loop {

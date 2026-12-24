@@ -1,0 +1,798 @@
+{
+ "restart_command_started_epoch": 1797840865.5260239,
+ "samples": [
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 0.14
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 0.65
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 1.15
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 1.65
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 2.15
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 2.66
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 3.16
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 3.66
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 4.16
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 4.67
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 5.17
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 5.67
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 6.18
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 6.68
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 7.18
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 7.68
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 8.19
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 8.69
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 9.19
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 9.69
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 10.2
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 10.7
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 11.2
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 11.7
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 12.21
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 12.71
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 13.21
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 13.72
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 14.22
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 14.72
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 15.22
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 15.73
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 16.23
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 16.73
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 17.23
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 17.74
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 18.24
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 18.74
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 19.24
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 19.75
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 20.25
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 20.75
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 21.25
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 21.76
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 22.26
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 22.76
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 23.27
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 23.77
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 24.27
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 24.77
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 25.28
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 25.78
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 26.28
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 26.78
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 27.29
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 27.79
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 28.29
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 28.79
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 29.3
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 29.8
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 30.3
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 30.8
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 31.3
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 31.81
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 32.31
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 32.81
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 33.31
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 33.82
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 34.32
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 34.82
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 35.32
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 35.83
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 36.33
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 36.84
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 37.34
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 37.84
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 38.34
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 38.85
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 39.35
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 39.85
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 40.35
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 40.85
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 41.36
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 41.86
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 42.36
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 42.87
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 43.37
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 43.87
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 44.37
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 44.88
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 45.38
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 45.88
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 46.39
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 46.89
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 47.39
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 47.89
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 48.39
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 48.9
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 49.4
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 49.9
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 50.4
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 50.91
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 51.41
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 51.91
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 52.41
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 52.92
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 53.42
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 53.92
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 54.43
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 54.93
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 55.43
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 55.93
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 56.44
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 56.94
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 57.44
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 57.94
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 58.45
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 58.95
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 59.46
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 59.96
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 60.46
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 60.97
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 61.47
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 61.97
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 62.48
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 62.99
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 63.51
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 64.01
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 64.52
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 65.03
+  },
+  {
+   "cpu_milli": 2000,
+   "memory": 2147483648,
+   "state": "active",
+   "t": 65.54
+  },
+  {
+   "cpu_milli": 1000,
+   "memory": 1073741824,
+   "state": "active",
+   "t": 66.04
+  }
+ ],
+ "uptime_after": "08:15:31 up 1 day,  8:58,  1 user,  load average: 6.34, 7.78, 5.25"
+}

@@ -1,0 +1,114 @@
+== phase main: 20 seeds
+seed role       first-via retry-via flavor retry-exit retry-s  record           cut-at       revoke-at    gone-s  replays          reach(before,after) uptime(start)
+   1 worker     m5        m1        auto   1          0.98    0000000000000007 11:41:52.071 11:41:53.550 0.09    401/401/401/401/401 [1, 0]       11.08, 8.40, 7.51
+   2 controller m2        m4        rerun  1          0.82    0000000000000009 11:42:59.314 11:43:05.825 0.1     401/401/401/401/401 [1, 0]       14.35, 9.67, 8.00
+   3 worker     m2        m1        auto   1          1.59    000000000000000b 11:44:13.245 11:44:14.706 0.15    401/401/401/401/401 [1, 0]       18.39, 11.51, 8.75
+   4 controller m1        m3        auto   1          1.93    000000000000000d 11:45:19.945 11:45:20.394 0.1     401/401/401/401/401 [1, 0]       11.33, 10.81, 8.69
+   5 worker     m4        m3        auto   1          0.89    000000000000000f 11:46:26.494 11:46:28.269 0.09    401/401/401/401/401 [1, 0]       8.28, 10.08, 8.60
+   6 controller m1        m3        auto   1          0.35    0000000000000011 11:47:34.789 11:47:36.485 0.1     401/401/401/401/401 [1, 1]       12.56, 10.88, 8.97
+   7 worker     m5        m3        auto   1          0.08    0000000000000013 11:48:41.643 11:48:43.017 0.1     401/401/401/401/401 [1, 0]       9.62, 10.45, 8.96
+   8 controller m1        m2        auto   1          1.63    0000000000000015 11:49:47.927 11:49:48.920 0.08    401/401/401/401/401 [1, 0]       6.87, 9.59, 8.77
+   9 worker     m5        m3        auto   1          0.61    0000000000000017 11:50:54.277 11:50:56.064 0.07    401/401/401/401/401 [1, 1]       5.54, 8.62, 8.49
+  10 controller m1        m5        rerun  1          1.83    0000000000000019 11:52:02.482 11:52:11.127 0.13    401/401/401/401/401 [1, 0]       14.28, 9.99, 8.94
+  11 worker     m3        m1        auto   1          1.44    000000000000001b 11:53:21.554 11:53:22.526 0.13    401/401/401/401/401 [1, 0]       14.04, 11.05, 9.40
+  12 controller m1        m2        auto   1          1.71    000000000000001d 11:54:28.746 11:54:30.099 0.2     401/401/401/401/401 [1, 0]       8.62, 10.23, 9.25
+  13 worker     m5        m4        rerun  1          1.33    000000000000001f 11:55:36.641 11:55:44.187 0.26    401/401/401/401/401 [1, 0]       11.21, 10.75, 9.50
+  14 controller m1        m4        rerun  1          0.77    0000000000000021 11:56:49.833 11:56:56.377 0.12    401/401/401/401/401 [1, 1]       13.13, 12.11, 10.11
+  15 worker     m2        m1        auto   1          0.63    0000000000000023 11:58:04.490 11:58:05.761 0.09    401/401/401/401/401 [1, 0]       17.77, 13.07, 10.56
+  16 controller m3        m4        rerun  1          0.83    0000000000000025 11:59:10.971 11:59:17.373 0.1     401/401/401/401/401 [1, 0]       9.66, 11.73, 10.28
+  17 worker     m5        m3        auto   1          0.32    0000000000000027 12:00:22.442 12:00:24.049 0.09    401/401/401/401/401 [1, 0]       6.38, 10.36, 9.91
+  18 controller m3        m2        auto   1          1.07    0000000000000029 12:01:29.027 12:01:30.740 0.07    401/401/401/401/401 [1, 0]       10.35, 10.49, 9.98
+  19 worker     m2        m3        auto   1          0.75    000000000000002b 12:02:35.189 12:02:35.893 0.1     401/401/401/401/401 [1, 0]       11.91, 11.33, 10.32
+  20 controller m3        m1        auto   1          0.68    000000000000002d 12:03:41.705 12:03:42.054 0.11    401/401/401/401/401 [1, 0]       5.87, 9.65, 9.81
+retry seconds (release of the retry to the end of `nca join`): n=20 min 0.08 median 0.86 max 1.93
+flavor: {'auto': 15, 'rerun': 5}  retry controller: {'m1': 5, 'm2': 3, 'm3': 7, 'm4': 4, 'm5': 1}  first controller: {'m1': 6, 'm2': 4, 'm3': 4, 'm4': 1, 'm5': 5}  roles: {'worker': 10, 'controller': 10}
+leader at start/end: {('m1', 'm1'): 20}
+joiner identity keys after the retry equal [install_id, key.pem, reserve]: 20 of 20
+token gone from all 5 controllers, seconds after tokens.revoke returned: n=20 min 0.07 median 0.10 max 0.26
+looks: 140 (7 per seed); joined values seen: [0]; API states seen: ['joining']; raft roles seen: ['None']; allocations seen: [0]; joined events seen: [0]
+reachable at the last look: {0: 85, 1: 15}
+looks at (s after the refusal): [0, 1, 2, 10, 20, 21, 30, 40, 45, 50, 60]
+removed afterwards: {'True': 20}
+uptime at the first seed: 11:41:49 up 1 day, 12:25,  1 user,  load average: 11.08, 8.40, 7.51
+uptime at the end of the last seed: 12:04:43 up 1 day, 12:48,  1 user,  load average: 4.02, 8.36, 9.35
+
+== phase control: 20 seeds
+seed role       first-via retry-via flavor retry-exit retry-s  record           cut-at       revoke-at    gone-s  replays          reach(before,after) uptime(start)
+   1 worker     m5        m1        auto   0          2.02    000000000000002e 12:04:46.496 -            -       -                None         4.02, 8.36, 9.35
+   2 controller m2        m4        rerun  0          2.6     000000000000002f 12:04:57.341 -            -       -                None         3.58, 8.05, 9.24
+   3 worker     m2        m1        auto   0          2.57    0000000000000030 12:05:14.329 -            -       -                None         3.40, 7.79, 9.13
+   4 controller m1        m3        auto   0          2.81    0000000000000031 12:05:24.553 -            -       -                None         4.01, 7.78, 9.11
+   5 worker     m4        m3        auto   0          1.66    0000000000000032 12:05:34.861 -            -       -                None         3.62, 7.57, 9.03
+   6 controller m1        m3        auto   0          1.26    0000000000000033 12:05:45.180 -            -       -                None         3.52, 7.42, 8.96
+   7 worker     m5        m3        auto   0          1.28    0000000000000034 12:05:55.902 -            -       -                None         3.21, 7.22, 8.88
+   8 controller m1        m2        auto   0          2.4     0000000000000035 12:06:06.786 -            -       -                None         4.21, 7.26, 8.87
+   9 worker     m5        m3        auto   0          1.4     0000000000000036 12:06:17.249 -            -       -                None         4.23, 7.17, 8.82
+  10 controller m1        m5        rerun  0          1.65    0000000000000037 12:06:27.656 -            -       -                None         4.45, 7.11, 8.79
+  11 worker     m3        m1        auto   0          2.3     0000000000000038 12:06:43.792 -            -       -                None         4.13, 6.91, 8.69
+  12 controller m1        m2        auto   0          0.93    0000000000000039 12:06:54.156 -            -       -                None         5.21, 7.05, 8.72
+  13 worker     m5        m4        rerun  0          1.57    000000000000003a 12:07:02.397 -            -       -                None         4.71, 6.88, 8.65
+  14 controller m1        m4        rerun  0          1.88    000000000000003b 12:07:18.538 -            -       -                None         4.42, 6.71, 8.56
+  15 worker     m2        m1        auto   0          1.62    000000000000003c 12:07:35.431 -            -       -                None         4.91, 6.70, 8.53
+  16 controller m3        m4        rerun  0          1.93    000000000000003d 12:07:46.427 -            -       -                None         4.99, 6.66, 8.50
+  17 worker     m5        m3        auto   0          1.08    000000000000003e 12:08:02.532 -            -       -                None         6.16, 6.83, 8.51
+  18 controller m3        m2        auto   0          2.09    000000000000003f 12:08:13.372 -            -       -                None         6.38, 6.85, 8.50
+  19 worker     m2        m3        auto   0          1.54    0000000000000040 12:08:24.339 -            -       -                None         6.58, 6.87, 8.49
+  20 controller m3        m1        auto   0          1.53    0000000000000041 12:08:35.141 -            -       -                None         6.97, 6.95, 8.50
+retry seconds (release of the retry to the end of `nca join`): n=20 min 0.93 median 1.65 max 2.81
+flavor: {'auto': 15, 'rerun': 5}  retry controller: {'m1': 5, 'm2': 3, 'm3': 7, 'm4': 4, 'm5': 1}  first controller: {'m1': 6, 'm2': 4, 'm3': 4, 'm4': 1, 'm5': 5}  roles: {'worker': 10, 'controller': 10}
+leader at start/end: {('m1', 'm1'): 20}
+record joined, seconds after the retry ended: n=20 min 0.50 median 0.60 max 0.70
+uptime at the first seed: 12:04:43 up 1 day, 12:48,  1 user,  load average: 4.02, 8.36, 9.35
+uptime at the end of the last seed: 12:08:40 up 1 day, 12:52,  1 user,  load average: 6.80, 6.91, 8.47
+
+== phase second: 20 seeds
+seed role       join-via revoke-via join-exit join-s record           looks
+   1 worker     m4       m3          0         1.5    0000000000000006 7 looks, states ['active'], reachable [1], last_seen None -> 1797853372898
+   2 controller m5       m2          0         2.4    0000000000000008 7 looks, states ['active'], reachable [1], last_seen 1797853379250 -> 1797853439164
+   3 worker     m3       m3          0         2.3    000000000000000a 7 looks, states ['active'], reachable [1], last_seen None -> 1797853508287
+   4 controller m5       m2          0         2.7    000000000000000c 7 looks, states ['active'], reachable [1], last_seen 1797853514009 -> 1797853574459
+   5 worker     m4       m4          0         1.5    000000000000000e 7 looks, states ['active'], reachable [1], last_seen None -> 1797853639349
+   6 controller m2       m5          0         1.9    0000000000000010 7 looks, states ['active'], reachable [1], last_seen 1797853645816 -> 1797853705635
+   7 worker     m3       m3          0         1.8    0000000000000012 7 looks, states ['active'], reachable [1], last_seen None -> 1797853770832
+   8 controller m1       m2          0         1.8    0000000000000014 7 looks, states ['active'], reachable [1], last_seen 1797853775174 -> 1797853835728
+   9 worker     m3       m3          0         2.1    0000000000000016 7 looks, states ['active'], reachable [1], last_seen None -> 1797853900956
+  10 controller m2       m5          0         1.5    0000000000000018 7 looks, states ['active'], reachable [1], last_seen 1797853906005 -> 1797853966520
+  11 worker     m1       m5          0         3.0    000000000000001a 7 looks, states ['active'], reachable [1], last_seen None -> 1797854033879
+  12 controller m1       m2          0         1.9    000000000000001c 7 looks, states ['active'], reachable [1], last_seen 1797854038891 -> 1797854099456
+  13 worker     m1       m5          0         2.9    000000000000001e 7 looks, states ['active'], reachable [1], last_seen None -> 1797854168308
+  14 controller m5       m1          0         1.9    0000000000000020 7 looks, states ['active'], reachable [1], last_seen 1797854174242 -> 1797854234744
+  15 worker     m3       m3          0         1.8    0000000000000022 7 looks, states ['active'], reachable [1], last_seen None -> 1797854300577
+  16 controller m3       m3          0         1.8    0000000000000024 7 looks, states ['active'], reachable [1], last_seen 1797854305181 -> 1797854365640
+  17 worker     m4       m1          0         1.6    0000000000000026 7 looks, states ['active'], reachable [1], last_seen None -> 1797854429991
+  18 controller m3       m5          0         1.8    0000000000000028 7 looks, states ['active'], reachable [1], last_seen 1797854434568 -> 1797854495152
+  19 worker     m1       m4          0         2.7    000000000000002a 7 looks, states ['active'], reachable [1], last_seen 1797854504009 -> 1797854563612
+  20 controller m2       m4          0         1.5    000000000000002c 7 looks, states ['active'], reachable [1], last_seen 1797854567340 -> 1797854627825
+join seconds: n=20 min 1.50 median 1.85 max 3.00
+last_seen advance between the first look that has one and the last look, seconds: n=20 min 49.93 median 59.71 max 60.58
+removed afterwards: {'True': 20}
+uptime at the first seed: 11:41:49 up 1 day, 12:25,  1 user,  load average: 11.08, 8.40, 7.51
+uptime at the end of the last seed: 12:03:48 up 1 day, 12:47,  1 user,  load average: 5.56, 9.52, 9.77
+
+== expectations (phase, id: held, failed)
+  -        Z0     1    0
+  control  C0    20    0
+  control  C1    20    0
+  control  C2    20    0
+  control  C3    20    0
+  control  M1    40    0
+  control  M2    20    0
+  control  S0    20    0
+  main     M1    40    0
+  main     M2    20    0
+  main     M3    20    0
+  main     M4    20    0
+  main     M5    20    0
+  main     M6    20    0
+  main     M7    20    0
+  main     M8    20    0
+  main     S0     2   18
+  second   K1    20    0
+  second   K2    20    0
+  second   K3    20    0
+  second   K4    20    0
+  total held 423 failed 18

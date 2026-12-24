@@ -1,0 +1,126 @@
+{
+ "token_id": "94af1ec64c11",
+ "target_ns": 1797871375938920123,
+ "joiners": {
+  "m4": {
+   "rc": 0,
+   "t0_ns": 1797871375940302359,
+   "t_exit_ns": 1797871377591442643,
+   "stdout": "joined as machine 0000000000000004\n",
+   "stderr": ""
+  },
+  "m5": {
+   "rc": 1,
+   "t0_ns": 1797871375940301918,
+   "t_exit_ns": 1797871376582029197,
+   "stdout": "",
+   "stderr": "error: unauthenticated: join token has no uses left (request req_cf88120a4ae74b38ab67254f75b80270) (request req_1655d61452884d83b1ae4df768923ef5)"
+  }
+ },
+ "install_ids": {
+  "m4": "f04561b9-3e00-4ddb-a888-283fe665a2a7",
+  "m5": "1a9a610f-3827-4fce-a7d9-295a47132702"
+ },
+ "packets_from_joiners": {
+  "m4": [
+   {
+    "t_ns": 1797871376516590247,
+    "controller": "m1",
+    "port": 38194,
+    "bytes": 1379,
+    "ms_after_start": 576.29
+   },
+   {
+    "t_ns": 1797871376555103959,
+    "controller": "m1",
+    "port": 38194,
+    "bytes": 24,
+    "ms_after_start": 614.8
+   },
+   {
+    "t_ns": 1797871377337800885,
+    "controller": "m1",
+    "port": 38204,
+    "bytes": 221,
+    "ms_after_start": 1397.5
+   },
+   {
+    "t_ns": 1797871377339287056,
+    "controller": "m1",
+    "port": 38216,
+    "bytes": 359,
+    "ms_after_start": 1398.98
+   },
+   {
+    "t_ns": 1797871377340311142,
+    "controller": "m1",
+    "port": 38218,
+    "bytes": 281,
+    "ms_after_start": 1400.01
+   },
+   {
+    "t_ns": 1797871377343796911,
+    "controller": "m2",
+    "port": 39328,
+    "bytes": 281,
+    "ms_after_start": 1403.49
+   },
+   {
+    "t_ns": 1797871377362174169,
+    "controller": "m3",
+    "port": 42766,
+    "bytes": 281,
+    "ms_after_start": 1421.87
+   },
+   {
+    "t_ns": 1797871377840120838,
+    "controller": "m2",
+    "port": 39328,
+    "bytes": 221,
+    "ms_after_start": 1899.82
+   }
+  ],
+  "m5": [
+   {
+    "t_ns": 1797871376566788969,
+    "controller": "m2",
+    "port": 58460,
+    "bytes": 1379,
+    "ms_after_start": 626.49
+   },
+   {
+    "t_ns": 1797871376569383120,
+    "controller": "m2",
+    "port": 58460,
+    "bytes": 24,
+    "ms_after_start": 629.08
+   }
+  ]
+ },
+ "arrival_ns": {
+  "m4": 1797871376516590247,
+  "m5": 1797871376566788969
+ },
+ "rows": [
+  {
+   "name": "L1",
+   "ok": true,
+   "detail": "machines=3 voters=3 joiners_initialised={'m4': False, 'm5': False} token_role=join uses_left=['1', '1', '1'] leader=0000000000000001"
+  },
+  {
+   "name": "L2",
+   "ok": false,
+   "detail": "process_start_spread_ms=0.00 request_arrival_spread_ms=50.2 arrivals={m4: (to m1 +576.3 ms after start, 1379 B), m5: (to m2 +626.5 ms after start, 1379 B)} load=12.45"
+  },
+  {
+   "name": "L3",
+   "ok": true,
+   "detail": "exit codes={'m4': 0, 'm5': 1}; loser error text='error: unauthenticated: join token has no uses left (request req_cf88120a4ae74b38ab67254f75b80270) (request req_1655d61452884d83b1ae4df768923ef5)'"
+  },
+  {
+   "name": "L4",
+   "ok": true,
+   "detail": "machines_api=4 states=['active', 'active', 'active', 'active'] rows=[4, 4, 4] equal=True uses_left=['0', '0', '0'] winner=['m4'] winner_rows=1 loser_rows=0 distinct_blocks=4 identities=[4, 4, 4]"
+  }
+ ]
+}

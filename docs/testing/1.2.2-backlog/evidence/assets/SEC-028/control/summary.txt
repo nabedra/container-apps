@@ -1,0 +1,46 @@
+seed 0: 10947 cells in the file
+
+Answers per block and machine (status x count). Blocks '<slot>:<kind>' are the record's matrix; socket, join-no-version-header and peer are supplementary.
+
+0:X2: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 401 x156; m7 401 x156
+1:X3: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 401 x156; m7 401 x156
+2:K2: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 401 x156; m7 401 x156
+3:K7: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 200 x2,202 x1; m7 200 x1
+4:K4: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 200 x1; m7 200 x2
+5:K6: m1 401 x154,403 x2; m2 401 x154,403 x2; m3 401 x154,403 x2; m4 401 x154,403 x2; m5 401 x154,403 x2; m6 200 x1; m7 200 x1
+6:K5: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 200 x2; m7 200 x1
+7:K3: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 200 x1,201 x1; m7 200 x3
+8:K1: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 401 x156; m7 401 x156
+9:X4: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 401 x156; m6 401 x156; m7 401 x156
+10:X1: m1 401 x156; m2 401 x156; m3 401 x156; m4 401 x156; m5 0 x57,401 x99; m6 200 x4; m7 200 x2
+socket: m1 401 x9,403 x54; m2 401 x9,403 x54; m3 401 x9,403 x54; m4 401 x9,403 x54; m5 0 x63; m6 401 x9,403 x54; m7 401 x9,403 x54
+join-no-version-header: m1 401 x2,410 x5; m2 401 x2,410 x5; m3 401 x2,410 x5; m4 401 x2,410 x5; m5 0 x7; m6 401 x2,410 x5; m7 401 x7
+peer: m1 401 x42; m2 401 x42; m3 401 x42; m4 401 x42; m5 0 x42; m6 401 x42; m7 401 x42
+
+Cells of the members m6 and m7 in the record's matrix that were answered 2xx (block, route, method, machine, status):
+
+- 3:K7 | runs.list | GET | m6 | 200
+- 3:K7 | cluster.metrics | GET | m6 | 200
+- 3:K7 | volumes.remove | DELETE | m6 | 202
+- 3:K7 | apps.remove | DELETE | m7 | 200
+- 4:K4 | machine-scale.remove | DELETE | m6 | 200
+- 4:K4 | webhooks.get | GET | m7 | 200
+- 4:K4 | certificates.remove | DELETE | m7 | 200
+- 5:K6 | secrets.remove | DELETE | m6 | 200
+- 5:K6 | apps.start | POST | m7 | 200
+- 6:K5 | deployments.get | GET | m6 | 200
+- 6:K5 | volumes.done | POST | m6 | 200
+- 6:K5 | certificates.remove | DELETE | m7 | 200
+- 7:K3 | machines.list | GET | m6 | 200
+- 7:K3 | jobs.run | POST | m6 | 201
+- 7:K3 | apps.status | GET | m7 | 200
+- 7:K3 | tokens.list | GET | m7 | 200
+- 7:K3 | machines.label | POST | m7 | 200
+- 10:X1 | webhooks.get | GET | m6 | 200
+- 10:X1 | secrets.get | GET | m6 | 200
+- 10:X1 | runs.get | GET | m6 | 200
+- 10:X1 | machines.remove[worker] | DELETE | m6 | 200
+- 10:X1 | machines.get | GET | m7 | 200
+- 10:X1 | deploy[app outside the grant] | POST | m7 | 200
+
+23 such cells

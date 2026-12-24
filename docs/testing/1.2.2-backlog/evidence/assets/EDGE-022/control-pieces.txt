@@ -1,0 +1,5 @@
+control start:  08:44:33 up 2 days,  9:27,  1 user,  load average: 8.07, 15.58, 15.38
+control end: exit 1;  09:04:32 up 2 days,  9:47,  1 user,  load average: 18.00, 14.54, 14.14
+mutant cluster m1: 'address already in use' lines 0
+mutant cluster m2: 'address already in use' lines 0
+mutant cluster m3: 'address already in use' lines 0

@@ -1,0 +1,8 @@
+mode product; commit 952606e69bfaf0e91da171921a309000e4b1c48b
+git status of daemon and sdk: 0 changed files
+6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  nca-product
+6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  nca-product
+1881aeef12303a1f7f620a47b7c0ccfc59b55046738bf8b9418bc06483cd9d66  nca-fixture
+kernel 7.0.0-1021-aws, 4 CPUs, 15700 MiB, docker 29.4.2
+ 16:39:07 up 9 min,  0 users,  load average: 4.22, 2.17, 0.89
+ 16:52:06 up 22 min,  0 users,  load average: 2.77, 1.19, 1.00

@@ -1,0 +1,1926 @@
+{
+ "rule": "see the comment above OWN_EVENT_TYPES in check.py",
+ "steps": [
+  {
+   "seed": 0,
+   "step": "0:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "1:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "2:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "3:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "4:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "5:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "6:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "7:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "8:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "9:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "10:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 1,
+   "step": "0:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "1:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "2:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "3:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "4:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "5:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "6:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "7:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "8:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "9:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "10:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 1,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 2,
+   "step": "0:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "1:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "2:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "3:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "4:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "5:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "6:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "7:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "8:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "9:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "10:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 2,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 3,
+   "step": "0:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "1:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "2:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "3:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "4:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "5:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "6:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "7:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "8:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "9:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "10:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 3,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 4,
+   "step": "0:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "1:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "2:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "3:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "4:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "5:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "6:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "7:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "8:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "9:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "10:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 4,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 5,
+   "step": "0:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "1:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "2:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "3:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "4:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "5:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "6:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "7:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "9:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "10:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 5,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 6,
+   "step": "0:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "1:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "2:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "3:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "4:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "5:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "6:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "7:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "9:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "10:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 6,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 7,
+   "step": "0:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "1:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "2:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "3:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "4:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "5:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "6:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "7:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "8:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "9:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "10:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 7,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 8,
+   "step": "0:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "1:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "2:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "3:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "4:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "5:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "6:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "7:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "8:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "9:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "10:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 8,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 9,
+   "step": "0:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "1:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "2:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "3:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "4:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "5:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "6:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "7:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "8:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "9:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "10:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 9,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 10,
+   "step": "0:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "1:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "2:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "3:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "4:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "5:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "6:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "7:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "8:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "9:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "10:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 10,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 11,
+   "step": "0:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "1:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "2:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "3:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "4:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "5:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "6:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "7:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "9:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "10:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 11,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 12,
+   "step": "0:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "1:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "2:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "3:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "4:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "5:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "6:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "7:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "9:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "10:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 12,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 13,
+   "step": "0:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "1:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "2:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "3:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "4:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "5:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "6:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "7:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "8:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "9:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "10:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 13,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 14,
+   "step": "0:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "1:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "2:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "3:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "4:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "5:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "6:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "7:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "9:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "10:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 14,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 15,
+   "step": "0:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "1:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "2:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "3:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "4:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "5:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "6:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "7:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "9:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "10:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 15,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 16,
+   "step": "0:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "1:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "2:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "3:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "4:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "5:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "6:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "7:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "8:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "9:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "10:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 16,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 17,
+   "step": "0:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "1:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "2:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "3:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "4:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "5:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "6:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "7:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "8:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "9:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "10:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 17,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 18,
+   "step": "0:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "1:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "2:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "3:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "4:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "5:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "6:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "7:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "8:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "9:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "10:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 18,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  },
+  {
+   "seed": 19,
+   "step": "0:X4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "1:K7",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "2:X1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "3:K3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "4:K4",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "5:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "6:K5",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "7:K6",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "8:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "9:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "10:K1",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 19,
+   "step": "supplementary",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 784
+  }
+ ],
+ "moved": []
+}

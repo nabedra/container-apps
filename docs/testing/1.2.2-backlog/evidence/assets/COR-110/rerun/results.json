@@ -1,0 +1,414 @@
+{
+ "H1": {
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "H2": {
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "H3": {
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "A1": {
+  "14": {
+   "ok": true,
+   "detail": "24 ids, last 561"
+  },
+  "16": {
+   "ok": true,
+   "detail": "38 ids, last 561"
+  },
+  "20": {
+   "ok": true,
+   "detail": "69 ids, last 561"
+  }
+ },
+ "A2": {
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "A3": {
+  "14": {
+   "ok": true,
+   "detail": "22 ids, each delivered, 1 attempt"
+  },
+  "16": {
+   "ok": true,
+   "detail": "36 ids, each delivered, 1 attempt"
+  },
+  "20": {
+   "ok": true,
+   "detail": "63 ids, each delivered, 1 attempt"
+  }
+ },
+ "X": {
+  "14": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "16": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "20": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  }
+ },
+ "B0": {
+  "14": {
+   "ok": true,
+   "detail": "e*=507 row=('pending', 2, 'receiver answered 500')"
+  },
+  "16": {
+   "ok": true,
+   "detail": "e*=529 row=('pending', 2, 'receiver answered 500')"
+  },
+  "20": {
+   "ok": true,
+   "detail": "e*=520 row=('pending', 1, 'receiver answered 500')"
+  }
+ },
+ "B1": {
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 506, 'm2': 506, 'm4': 506} (matching events beyond: 14)"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 528, 'm2': 528, 'm4': 528} (matching events beyond: 9)"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 519, 'm2': 519, 'm4': 519} (matching events beyond: 8)"
+  }
+ },
+ "B2": {
+  "14": {
+   "ok": true,
+   "detail": "; API version 735 -> 762; stored revision 636 -> 665"
+  },
+  "16": {
+   "ok": true,
+   "detail": "; API version 759 -> 778; stored revision 660 -> 679"
+  },
+  "20": {
+   "ok": true,
+   "detail": "; API version 752 -> 769; stored revision 653 -> 671"
+  }
+ },
+ "B3": {
+  "14": {
+   "ok": true,
+   "detail": "claims [('m1', [(665, 506, 508)]), ('m2', [(665, 506, 508)]), ('m4', [(665, 506, 508)])], stored revisions 636/665"
+  },
+  "16": {
+   "ok": true,
+   "detail": "claims [('m1', [(679, 528, 529)]), ('m2', [(679, 528, 529)]), ('m4', [(679, 528, 529)])], stored revisions 660/679"
+  },
+  "20": {
+   "ok": true,
+   "detail": "claims [('m1', [(653, 519, 520)]), ('m2', [(653, 519, 520)]), ('m4', [(653, 519, 520)])], stored revisions 653/671"
+  }
+ },
+ "B4": {
+  "14": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "16": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "20": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  }
+ },
+ "B5": {
+  "14": {
+   "ok": true,
+   "detail": "36 ids, last 560"
+  },
+  "16": {
+   "ok": true,
+   "detail": "33 ids, last 561"
+  },
+  "20": {
+   "ok": true,
+   "detail": "28 ids, last 561"
+  }
+ },
+ "B6": {
+  "14": {
+   "ok": true,
+   "detail": "e*=507 app.deleted not in fb2: R1 2, R2 0"
+  },
+  "16": {
+   "ok": true,
+   "detail": "e*=529 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "20": {
+   "ok": true,
+   "detail": "e*=520 app.created in fb2: R1 2 request(s), R2 1"
+  }
+ },
+ "B7": {
+  "14": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "16": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "20": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  }
+ },
+ "B8": {
+  "14": {
+   "ok": true,
+   "detail": "cursor at the end 561, last received [554], not delivered []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor at the end 561, last received [558], not delivered []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor at the end 561, last received [555], not delivered []"
+  }
+ },
+ "U1": {
+  "14": {
+   "ok": true,
+   "detail": "claims [('m1', [(675, 536, 534)]), ('m2', [(675, 536, 534)]), ('m4', [(675, 536, 534)])]"
+  },
+  "16": {
+   "ok": true,
+   "detail": "claims [('m1', [(686, 541, 540)]), ('m2', [(686, 541, 540)]), ('m4', [(686, 541, 540)])]"
+  },
+  "20": {
+   "ok": true,
+   "detail": "claims [('m1', [(681, 539, 537)]), ('m2', [(681, 539, 537)]), ('m4', [(681, 539, 537)])]"
+  }
+ },
+ "U2": {
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 534, 'm2': 534, 'm4': 534} (matching events beyond: 2); ; API version 774 -> 779; stored revision 675 -> 680"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 540, 'm2': 540, 'm4': 540} (matching events beyond: 3); ; API version 785 -> 789; stored revision 686 -> 690"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 537, 'm2': 537, 'm4': 537} (matching events beyond: 1); ; API version 780 -> 784; stored revision 681 -> 685"
+  }
+ },
+ "U3": {
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 534, 'm2': 534, 'm4': 534} (matching events beyond: 6); delivered-by-stale-ack []; claims after release [('m1', [(680, 535)]), ('m2', [(680, 535)]), ('m4', [(680, 535)])], expected: revision 680, event 535"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 540, 'm2': 540, 'm4': 540} (matching events beyond: 6); delivered-by-stale-ack []; claims after release [('m1', [(690, 541)]), ('m2', [(690, 541)]), ('m4', [(690, 541)])], expected: revision 690, event 541"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 537, 'm2': 537, 'm4': 537} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(685, 539)]), ('m2', [(685, 539)]), ('m4', [(685, 539)])], expected: revision 685, event 539"
+  }
+ },
+ "U4": {
+  "14": {
+   "ok": true,
+   "detail": "gate: request read 95 ms after the edit's commit; e not in fu2: R2 requests for e: 0"
+  },
+  "16": {
+   "ok": true,
+   "detail": "gate: request read 102 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "20": {
+   "ok": true,
+   "detail": "gate: request read 67 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  }
+ },
+ "U5": {
+  "14": {
+   "ok": true,
+   "detail": "18 ids, last 561"
+  },
+  "16": {
+   "ok": true,
+   "detail": "21 ids, last 561"
+  },
+  "20": {
+   "ok": true,
+   "detail": "8 ids, last 560"
+  }
+ },
+ "U6": {
+  "14": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "16": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "20": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  }
+ },
+ "U7": {
+  "14": {
+   "ok": true,
+   "detail": "e 536 not in the new filter: never delivered"
+  },
+  "16": {
+   "ok": true,
+   "detail": "at the end cursor 561 >= e 541; delivery row delivered, attempts 2"
+  },
+  "20": {
+   "ok": true,
+   "detail": "at the end cursor 561 >= e 539; delivery row delivered, attempts 2"
+  }
+ },
+ "D1": {
+  "14": {
+   "ok": true,
+   "detail": "[('m1', [(691, 544)]), ('m2', [(691, 544)]), ('m4', [(691, 544)])], version 691"
+  },
+  "16": {
+   "ok": true,
+   "detail": "[('m1', [(701, 550)]), ('m2', [(701, 550)]), ('m4', [(701, 550)])], version 701"
+  },
+  "20": {
+   "ok": true,
+   "detail": "[('m1', [(696, 548)]), ('m2', [(696, 548)]), ('m4', [(696, 548)])], version 696"
+  }
+ },
+ "D2": {
+  "14": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  }
+ },
+ "D3": {
+  "14": {
+   "ok": true,
+   "detail": "h_new 546 (held event 544), claims [0, 0, 0], stored revision 691 -> deleted -> 695 (never reused)"
+  },
+  "16": {
+   "ok": true,
+   "detail": "h_new 555 (held event 550), claims [0, 0, 0], stored revision 701 -> deleted -> 708 (never reused)"
+  },
+  "20": {
+   "ok": true,
+   "detail": "h_new 549 (held event 548), claims [0, 0, 0], stored revision 696 -> deleted -> 700 (never reused)"
+  }
+ },
+ "D4": {
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 546, 'm2': 546, 'm4': 546} (matching events beyond: 6); stale-delivered []; gate: request read 125 ms after the recreate's commit; ; failed parts []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 555, 'm2': 555, 'm4': 555} (matching events beyond: 3); stale-delivered []; answer: read before the delete, answered 96 ms after the recreate's commit; ; failed parts []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 549, 'm2': 549, 'm4': 549} (matching events beyond: 4); stale-delivered []; gate: request read 104 ms after the recreate's commit; ; failed parts []"
+  }
+ },
+ "D5": {
+  "14": {
+   "ok": true,
+   "detail": "15 ids, last 561; R1 requests in all 1"
+  },
+  "16": {
+   "ok": true,
+   "detail": "6 ids, last 561; R1 requests in all 1"
+  },
+  "20": {
+   "ok": true,
+   "detail": "8 ids, last 561; R1 requests in all 1"
+  }
+ },
+ "Z": {
+  "14": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  }
+ },
+ "Z-global": {
+  "0": {
+   "ok": true,
+   "detail": "{'m1': {'cursor': 0, 'claim': 0, 'delivery': 0, 'dead': 0}, 'm2': {'cursor': 0, 'claim': 0, 'delivery': 0, 'dead': 0}, 'm4': {'cursor': 0, 'claim': 0, 'delivery': 0, 'dead': 0}}"
+  }
+ }
+}

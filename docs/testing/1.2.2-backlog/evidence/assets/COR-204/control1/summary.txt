@@ -1,0 +1,25 @@
+expectations judged: 101, failing: 8
+  A1: 8 ok, 0 failing
+  A2: 3 ok, 6 failing
+  A3: 2 ok, 0 failing
+  A4: 12 ok, 0 failing
+  A5: 3 ok, 2 failing
+  A6: 1 ok, 0 failing
+  B1: 8 ok, 0 failing
+  B2: 11 ok, 0 failing
+  B3: 23 ok, 0 failing
+  B4: 2 ok, 0 failing
+  B5: 6 ok, 0 failing
+  B6: 5 ok, 0 failing
+  B7: 3 ok, 0 failing
+  SETUP: 6 ok, 0 failing
+failing:
+  A2 A2 rollback pin to r1: rollback to 2 through m1 returns revision 3, cluster revision 3 -> 3 (+1)
+  A2 A2 rollback pin to r1: history gains exactly one entry (ids [3, 2] -> [3, 2]); the new id is the new cluster revision
+  A2 A2 rollback pin to r1: the new entry 3 equals entry 2 in kind, resource_id, spec and resolved_images; resolved_images {'172.31.252.29:5000/live/pin-c204:stable': '172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfce
+  A2 A2 rollback pin to r1: resolved_images of the new entry is the pin of A (172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4)
+  A2 A2 rollback pin to r1: within 120s exactly 3 pods are ready at one generation above every earlier one (2), all on 172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4
+  A2 every pod's image is 172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4 (['sha256:d1d716e3', 'sha256:d1d716e3', 'sha256:d1d716e3'])
+  A5 A5 stopped pin: rollback to 3 of the stopped app through m2 commits revision 3 (+1) and one history entry
+  A5 A5 stopped pin: after apps.start, within 180s 3 pods are ready on the rolled-back declaration (172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582) at a generation above every earlier one (2)
+uptime 6.58 9.14 10.16 6/3216 3255678

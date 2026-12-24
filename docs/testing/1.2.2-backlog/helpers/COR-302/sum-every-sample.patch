@@ -1,0 +1,28 @@
+diff --git a/daemon/src/scaling/mod.rs b/daemon/src/scaling/mod.rs
+index 81d87d8..5fbe1f7 100644
+--- a/daemon/src/scaling/mod.rs
++++ b/daemon/src/scaling/mod.rs
+@@ -209,9 +209,8 @@ impl Metrics {
+     pub(crate) fn record_custom(&mut self, m: CustomMetric) {
+         self.prune(now_ms());
+         let key = (m.app, m.pod, m.name);
+-        if self.custom.get(&key).is_none_or(|(_, at)| *at <= m.at) {
+-            self.custom.insert(key, (m.value, m.at));
+-        }
++        let prior = self.custom.get(&key).map_or(0.0, |(v, _)| *v);
++        self.custom.insert(key, (prior + m.value, m.at));
+     }
+ 
+     /// Records the samples a machine scraped from its pods (`machine::scrape`).
+@@ -226,9 +225,8 @@ impl Metrics {
+                 pod_id_of(&s.instance, s.allocated_at),
+                 s.name,
+             );
+-            if self.scraped.get(&key).is_none_or(|(_, at, _)| *at <= s.at) {
+-                self.scraped.insert(key, (s.value, s.at, machine));
+-            }
++            let prior = self.scraped.get(&key).map_or(0.0, |(v, _, _)| *v);
++            self.scraped.insert(key, (prior + s.value, s.at, machine));
+         }
+     }
+ 

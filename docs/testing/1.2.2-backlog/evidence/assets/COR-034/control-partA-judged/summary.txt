@@ -1,0 +1,105 @@
+meta: {'leader': '0000000000000001', 'machines': 3, 'part': 'AB', 'prefix': 'nca-bl-cor034', 'quiet_A': True, 'rejudged_from': 'run-control', 'revision_start': 0, 'sdk': '/home/dev/nca123/t4/sdk/python/src', 'smoke': False, 'subnet': '172.31.238', 'uptime_A_start': '16:54:59 up 1 day, 17:38,  1 user,  load average: 6.43, 9.39, 8.51', 'uptime_start': '16:52:26 up 1 day, 17:35,  1 user,  load average: 10.02, 10.45, 8.58', 'voters': ['0000000000000001', '0000000000000002', '0000000000000003'], 'seeds': '1..50'}
+
+seed  deploy_via observer_via order        pause  ready_s  load_call load_ready cleanup_s  call_s
+   1  m1         m3           web,worker    0.26      nan      6.43       6.26       1.2   0.050
+   2  m1         m1           web,worker    0.36      nan      6.26       6.82       1.3   0.076
+   3  m1         m3           web,worker    0.37      nan      7.40       7.16       1.1   0.061
+   4  m1         m2           web,worker    0.72      nan      7.16       6.30       1.3   0.072
+   5  m3         m2           worker,web    0.80      nan      5.88       4.95       2.1   0.072
+   6  m3         m1           worker,web    0.76      nan      4.95       5.39       1.1   0.101
+   7  m2         m1           worker,web    0.65      nan      5.28       5.68       1.1   0.074
+   8  m1         m2           worker,web    0.13      nan      5.68       5.63       1.1   0.056
+   9  m2         m3           worker,web    0.27      nan      5.63       5.43       2.3   0.126
+  10  m3         m1           worker,web    0.48      nan      8.12       6.37       1.3   0.122
+  11  m2         m3           worker,web    0.45      nan      6.37       5.43       1.1   0.060
+  12  m2         m2           worker,web    0.14      nan      5.31       5.04       1.2   0.048
+  13  m2         m2           web,worker    0.65      nan      5.04       7.82       2.5   0.065
+  14  m1         m3           web,worker    0.27      nan      9.20      10.27       1.2   0.079
+  15  m1         m1           web,worker    0.16      nan     10.27       8.11       1.2   0.059
+  16  m2         m2           worker,web    0.28      nan      8.02       7.51       1.3   0.082
+  17  m3         m2           worker,web    0.96      nan      7.51       6.07       1.2   0.058
+  18  m1         m1           worker,web    0.34      nan      6.95       6.62       1.1   0.056
+  19  m3         m1           web,worker    0.51      nan      6.62       6.34       1.1   0.119
+  20  m3         m3           web,worker    0.26      nan      6.34       5.00       1.2   0.056
+  21  m1         m2           worker,web    0.64      nan      5.88       4.63       2.9   0.116
+  22  m1         m1           web,worker    0.61      nan      5.14       5.37       2.1   0.064
+  23  m2         m1           web,worker    0.59      nan      5.37       7.71       2.1   0.067
+  24  m3         m2           web,worker    0.22      nan      7.97       6.49       1.6   0.053
+  25  m2         m1           web,worker    0.93      nan      6.49       6.14       2.4   0.055
+  26  m3         m1           web,worker    0.43      nan      6.37       5.39       1.3   0.092
+  27  m3         m2           worker,web    0.96      nan      5.20       5.77       1.1   0.062
+  28  m1         m3           web,worker    0.55      nan      5.77       7.66       3.1   0.060
+  29  m3         m1           worker,web    0.60      nan      7.93       8.51       2.1   0.065
+  30  m3         m2           web,worker    0.62      nan      8.51       6.20       2.3   0.046
+  31  m1         m2           web,worker    0.76      nan      6.43       5.89       1.2   0.076
+  32  m1         m1           web,worker    0.30      nan      5.89       6.68       5.1   0.058
+  33  m3         m1           web,worker    0.82      nan      7.74       8.89       3.1   0.101
+  34  m3         m2           web,worker    0.84      nan     10.34       9.99       1.2   0.081
+  35  m3         m2           web,worker    0.75      nan      9.99       7.64       3.6   0.065
+  36  m2         m1           web,worker    0.96      nan      7.42       5.28       1.1   0.048
+  37  m3         m3           web,worker    0.94      nan      4.85       5.21       1.2   0.056
+  38  m3         m2           worker,web    0.76      nan      5.21       5.22       1.3   0.093
+  39  m1         m2           worker,web    0.03      nan      5.22       4.25       1.2   0.079
+  40  m2         m3           web,worker    0.24      nan      4.39       4.44       2.3   0.067
+  41  m2         m2           web,worker    0.99      nan      4.49       5.27       3.3   0.068
+  42  m3         m1           web,worker    0.74      nan      5.33       5.90       2.2   0.061
+  43  m1         m2           web,worker    0.96      nan      5.90       5.44       1.1   0.061
+  44  m2         m3           web,worker    0.18      nan      5.41       4.31       2.9   0.064
+  45  m2         m2           worker,web    0.26      nan      4.31       5.02       1.2   0.079
+  46  m1         m2           web,worker    0.59      nan      5.82       5.63       2.2   0.054
+  47  m2         m1           worker,web    0.55      nan      5.63       5.48       1.1   0.067
+  48  m3         m2           web,worker    0.56      nan      6.65       5.83       1.1   0.063
+  49  m1         m2           worker,web    0.93      nan      5.83       7.20       1.2   0.054
+  50  m2         m2           worker,web    0.64      nan      7.82       8.41       3.0   0.061
+
+checks: 150; not ok: 50
+  NOT OK: seed  1: all 5 pods ready within 30 s of the call
+  NOT OK: seed  2: all 5 pods ready within 30 s of the call
+  NOT OK: seed  3: all 5 pods ready within 30 s of the call
+  NOT OK: seed  4: all 5 pods ready within 30 s of the call
+  NOT OK: seed  5: all 5 pods ready within 30 s of the call
+  NOT OK: seed  6: all 5 pods ready within 30 s of the call
+  NOT OK: seed  7: all 5 pods ready within 30 s of the call
+  NOT OK: seed  8: all 5 pods ready within 30 s of the call
+  NOT OK: seed  9: all 5 pods ready within 30 s of the call
+  NOT OK: seed 10: all 5 pods ready within 30 s of the call
+  NOT OK: seed 11: all 5 pods ready within 30 s of the call
+  NOT OK: seed 12: all 5 pods ready within 30 s of the call
+  NOT OK: seed 13: all 5 pods ready within 30 s of the call
+  NOT OK: seed 14: all 5 pods ready within 30 s of the call
+  NOT OK: seed 15: all 5 pods ready within 30 s of the call
+  NOT OK: seed 16: all 5 pods ready within 30 s of the call
+  NOT OK: seed 17: all 5 pods ready within 30 s of the call
+  NOT OK: seed 18: all 5 pods ready within 30 s of the call
+  NOT OK: seed 19: all 5 pods ready within 30 s of the call
+  NOT OK: seed 20: all 5 pods ready within 30 s of the call
+  NOT OK: seed 21: all 5 pods ready within 30 s of the call
+  NOT OK: seed 22: all 5 pods ready within 30 s of the call
+  NOT OK: seed 23: all 5 pods ready within 30 s of the call
+  NOT OK: seed 24: all 5 pods ready within 30 s of the call
+  NOT OK: seed 25: all 5 pods ready within 30 s of the call
+  NOT OK: seed 26: all 5 pods ready within 30 s of the call
+  NOT OK: seed 27: all 5 pods ready within 30 s of the call
+  NOT OK: seed 28: all 5 pods ready within 30 s of the call
+  NOT OK: seed 29: all 5 pods ready within 30 s of the call
+  NOT OK: seed 30: all 5 pods ready within 30 s of the call
+  NOT OK: seed 31: all 5 pods ready within 30 s of the call
+  NOT OK: seed 32: all 5 pods ready within 30 s of the call
+  NOT OK: seed 33: all 5 pods ready within 30 s of the call
+  NOT OK: seed 34: all 5 pods ready within 30 s of the call
+  NOT OK: seed 35: all 5 pods ready within 30 s of the call
+  NOT OK: seed 36: all 5 pods ready within 30 s of the call
+  NOT OK: seed 37: all 5 pods ready within 30 s of the call
+  NOT OK: seed 38: all 5 pods ready within 30 s of the call
+  NOT OK: seed 39: all 5 pods ready within 30 s of the call
+  NOT OK: seed 40: all 5 pods ready within 30 s of the call
+  NOT OK: seed 41: all 5 pods ready within 30 s of the call
+  NOT OK: seed 42: all 5 pods ready within 30 s of the call
+  NOT OK: seed 43: all 5 pods ready within 30 s of the call
+  NOT OK: seed 44: all 5 pods ready within 30 s of the call
+  NOT OK: seed 45: all 5 pods ready within 30 s of the call
+  NOT OK: seed 46: all 5 pods ready within 30 s of the call
+  NOT OK: seed 47: all 5 pods ready within 30 s of the call
+  NOT OK: seed 48: all 5 pods ready within 30 s of the call
+  NOT OK: seed 49: all 5 pods ready within 30 s of the call
+  NOT OK: seed 50: all 5 pods ready within 30 s of the call

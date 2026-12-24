@@ -1,0 +1,69 @@
+01:02:12 SEC-032 mode product seed 32; uptime 01:02:12 up 1 day,  1:45,  1 user,  load average: 8.74, 15.49, 12.45
+01:02:13 PASS S0 scanner control on made-up credentials: every needle planted at the 8 offsets modulo 8: planted 2640, found 2640, not found []
+01:02:13 uptime at start: 01:02:13 up 1 day,  1:45,  1 user,  load average: 8.74, 15.49, 12.45
+01:02:25 PASS S-init nca init exit 0; keys printed: 1
+01:02:27 join m2 as controller: exit 0, 2 s
+01:02:29 join m3 as controller: exit 0, 1 s
+01:02:33 cluster: voters 3, machines 3, quorum True, leader m1
+01:02:33 deployed sec032-web at scale 0: action created
+01:02:33 -- kind matrix; uptime 01:02:33 up 1 day,  1:45,  1 user,  load average: 10.46, 15.48, 12.52
+01:02:33 matrix admin: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:33 matrix read: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:34 matrix infrastructure: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:34 matrix deploy: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:35 matrix join-worker: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:35 matrix join-controller: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:35 matrix invite-infra-worker: confirm 200, listed once on 3 of 3 controllers, own call as expected on 3 of 3
+01:02:35 PASS E1 7 of 7 issuing POSTs answered 201 with a value, an id and the requested scope; statuses {('issue', 201): 7, ('replay', 201): 21, ('confirm', 200): 7, ('cross-caller', 409): 7}
+01:02:35 PASS E2 21 of 21 replays (3 controllers x 7 kinds) answered 201 byte-identical to the original, value included
+01:02:35 PASS E3 before the confirm and after the replays: not listed 42 of 42 listings, value refused 401 42 of 42 calls
+01:02:35 PASS E4 7 of 7 kinds: confirm 200 active, listed exactly once and the credential's own call as expected on 3 of 3 controllers
+01:02:35 PASS E5 7 of 7 retries after the confirm answered 201 byte-identical and the id stayed listed once
+01:02:35 PASS E6 7 of 7: same key from another admin key is 403 or 409 without value or id, and 401 without credential
+01:02:35 PASS E7 POST /v3/tokens with scope join-as-worker and join-as-controller refused 400 invalid: 2 of 2
+01:02:35 -- bulk of 1000 credentials; uptime 01:02:35 up 1 day,  1:45,  1 user,  load average: 10.46, 15.48, 12.52
+01:02:40 batch 0: issued 100, replay identical 100, inactive 401 100, confirm 100, usable 100; uptime 01:02:40 up 1 day,  1:46,  1 user,  load average: 10.43, 15.39, 12.50
+01:02:43 batch 1: issued 100, replay identical 200, inactive 401 200, confirm 200, usable 200; uptime 01:02:43 up 1 day,  1:46,  1 user,  load average: 10.39, 15.30, 12.49
+01:02:48 batch 2: issued 100, replay identical 300, inactive 401 300, confirm 300, usable 300; uptime 01:02:48 up 1 day,  1:46,  1 user,  load average: 10.36, 15.21, 12.48
+01:02:52 batch 3: issued 100, replay identical 400, inactive 401 400, confirm 400, usable 400; uptime 01:02:52 up 1 day,  1:46,  1 user,  load average: 10.89, 15.24, 12.50
+01:03:01 batch 4: issued 100, replay identical 500, inactive 401 500, confirm 500, usable 500; uptime 01:03:01 up 1 day,  1:46,  1 user,  load average: 12.50, 15.50, 12.60
+01:03:08 batch 5: issued 100, replay identical 600, inactive 401 600, confirm 600, usable 600; uptime 01:03:08 up 1 day,  1:46,  1 user,  load average: 13.18, 15.55, 12.65
+01:03:12 batch 6: issued 100, replay identical 700, inactive 401 700, confirm 700, usable 700; uptime 01:03:12 up 1 day,  1:46,  1 user,  load average: 12.77, 15.42, 12.62
+01:03:16 batch 7: issued 100, replay identical 800, inactive 401 800, confirm 800, usable 800; uptime 01:03:16 up 1 day,  1:46,  1 user,  load average: 12.77, 15.42, 12.62
+01:03:20 batch 8: issued 100, replay identical 900, inactive 401 900, confirm 900, usable 900; uptime 01:03:20 up 1 day,  1:46,  1 user,  load average: 12.87, 15.40, 12.63
+01:03:25 batch 9: issued 100, replay identical 1000, inactive 401 1000, confirm 1000, usable 1000; uptime 01:03:25 up 1 day,  1:46,  1 user,  load average: 12.72, 15.33, 12.62
+01:03:25 PASS B1 1000 of 1000 issuing POSTs answered 201; distinct values 1000, secrets 1000, ids 1000
+01:03:25 PASS B2 secret length in bytes: min 32, max 32 (256 bits at least); under 16 bytes: 0
+01:03:25 PASS B3 over 32000 secret bytes: fraction of 1 bits 0.49951; chi-square (255 df) 261.0; distinct values per byte position min 247; longest common prefix of two secrets 2 bytes
+01:03:25 PASS B4 1000 of 1000 replays (same key, a controller other than the issuer's) answered 201 byte-identical to the original
+01:03:25 PASS B5 before the confirm and after the replay: value refused 401 for 1000 of 1000; ids found in the list: 0 of 1000 (10 of 10 listings answered 200)
+01:03:25 PASS B6 confirm 200 for 1000 of 1000; the credential's own call as expected for 1000 of 1000 (0 needed the repeat after 1 s); listed exactly once after the confirm 1000 of 1000
+01:03:25 PASS B7 list items with value and bootstrap null: 5600 of 5600 (all pages of the 10 last-listings)
+01:03:25 -- stored view; uptime 01:03:25 up 1 day,  1:46,  1 user,  load average: 12.72, 15.33, 12.62
+01:03:25 credentials in the scan: 1010 (805 keys, 205 join tokens); needles built next
+01:03:25 needles: 30330 (windows 159765); hash needles 4040
+01:03:28 backup on m1: exit 0, 1265728 bytes, cat exit 0
+01:03:29 backup on m2: exit 0, 1265728 bytes, cat exit 0
+01:03:30 backup on m3: exit 0, 1265728 bytes, cat exit 0
+01:03:30 GET /v3/backup: 200, 1265728 bytes
+01:03:31 daemons after systemctl stop: {'m1': 'inactive', 'm2': 'inactive', 'm3': 'inactive'}
+01:03:31 journal of m1: 295123 bytes, 3337 lines (exit 0)
+01:03:31 journal of m2: 281287 bytes, 3261 lines (exit 0)
+01:03:31 journal of m3: 277960 bytes, 3222 lines (exit 0)
+01:03:33 m1: 17 files, 18282387 bytes read; raw hits 4 (1 credentials); databases ['local.db', 'raft.db', 'state.db', 'usage.db']
+01:03:34 m2: 9 files, 14365036 bytes read; raw hits 0 (0 credentials); databases ['local.db', 'raft.db', 'state.db', 'usage.db']
+01:03:36 m3: 9 files, 14365036 bytes read; raw hits 0 (0 credentials); databases ['local.db', 'raft.db', 'state.db', 'usage.db']
+01:03:37 PASS S1 files read per machine: m1 17 files 18282387 bytes, m2 9 files 14365036 bytes, m3 9 files 14365036 bytes
+01:03:37 FAIL S2-raw hits of any form of 1010 credentials in the files of /var/lib/nca, /etc/nca, /run/nca and /root: {'m1': 4, 'm2': 0, 'm3': 0}; hits by directory {'m1': {'root': 4}, 'm2': {}, 'm3': {}}; by form {'m1': {'V': 1, 'Sraw': 2, 'Stxt': 1}, 'm2': {}, 'm3': {}}; files {'m1': {'root/.config/nca/contexts.json': ({'admin (nca init)': 4}, '600 root')}, 'm2': {}, 'm3': {}}
+01:03:37 INFO hits in /var/lib/nca alone (the record's own scope): {'m1': 0, 'm2': 0, 'm3': 0}
+01:03:37 PASS S2-cells hits in the cells of every table of ['local.db', 'raft.db', 'state.db', 'usage.db']: {'m1': 0, 'm2': 0, 'm3': 0}
+01:03:37 PASS S3 hits in the journal: {'m1': 0, 'm2': 0, 'm3': 0} (m1 3337 lines 295123 bytes, m2 3261 lines 281287 bytes, m3 3222 lines 277960 bytes)
+01:03:37 INFO retained answers that are not a PutToken answer (first 100 characters): ['{"Ok":{"type":"applied","applied":true}}', '{"Ok":{"type":"applied","applied":true}}', '{"Ok":{"type":"deployment","deployment":{"action":"created","app_id":null,"changes":[{"action":"crea']
+01:03:37 PASS S4 idempotency table (hits, rows): {'m1': (0, 1012), 'm2': (0, 1012), 'm3': (0, 1012)}; Raft log tables (hits, entries): {'m1': (0, 3093), 'm2': (0, 3093), 'm3': (0, 3093)}; shapes of the retained answers {('expires_at', 'id', 'role', 'type', 'uses_left'): 1009, ('other',): 3}; fields named value, bootstrap or response in a retained answer: {'m1': [], 'm2': [], 'm3': []}
+01:03:37 PASS S5 backups 4: {'socket-m1': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}, 'socket-m2': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}, 'socket-m3': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}, 'api': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}}
+01:03:37 PASS S6 positive control: m1: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 924 credentials; decimal-list hash found in raft.db 1010 | m2: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 1010 credentials; decimal-list hash found in raft.db 1010 | m3: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 1010 credentials; decimal-list hash found in raft.db 1010
+01:03:37 PASS S6b the raw 32-byte SHA-256 of each credential is found in the bytes of state.db and state.db-wal together: {'m1': (1010, {'state.db-wal': 100, 'raft.db': 0, 'state.db': 924, 'usage.db': 0, 'state.db-shm': 0, 'local.db': 0}), 'm2': (1010, {'raft.db': 0, 'state.db': 1010, 'usage.db': 0, 'local.db': 0}), 'm3': (1010, {'raft.db': 0, 'state.db': 1010, 'usage.db': 0, 'local.db': 0})} of 1010
+01:03:37 INFO rows of the token table that are none of the 1010 credentials: {'m1': {'tok_0aed9534eea5': {'state': 'active', 'sealed': 0, 'run': None}}, 'm2': {'tok_0aed9534eea5': {'state': 'active', 'sealed': 0, 'run': None}}, 'm3': {'tok_0aed9534eea5': {'state': 'active', 'sealed': 0, 'run': None}}}
+01:03:37 PASS S7 backups: {'socket-m1': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'socket-m2': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'socket-m3': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'api': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}}
+01:03:37 transport retries: {}
+01:03:37 FAILED: 24 of 25 expectations held; took 85 s; uptime at end: 01:03:37 up 1 day,  1:46,  1 user,  load average: 14.03, 15.49, 12.72

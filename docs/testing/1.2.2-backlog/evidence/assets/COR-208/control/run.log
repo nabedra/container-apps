@@ -1,0 +1,122 @@
+    0.0s note start {"uptime": "18:32:03 up 1 day, 19:15,  1 user,  load average: 8.77, 12.90, 11.01"}
+    0.0s note cluster {"leader": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000004"], "revision": 0}
+   20.1s note deployed and ready {"seconds": 18.7}
+   20.1s PASS setup: /c and /d are not served before their steps (not the app's answer) {"statuses": [["m1", "/c", 404, null], ["m1", "/d", 404, null], ["m2", "/c", 404, null], ["m2", "/d", 404, null]]}
+   32.7s note baseline {"generation": 1, "ready": 3, "containers": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"], "starts_total": 3, "pods": [["web:0:48", "0000000000000001"], ["web:1:48", "0000000000000002"], ["web:2:48", "0000000000000003"]], "revision": 1}
+   32.7s PASS setup: the app has 3 pods ready, 3 containers, 3 start events {"containers": 3, "ready": 3, "starts": 3}
+   32.7s PASS setup: 2 routes on the app 
+   32.7s PASS baseline: 10 s of traffic on /stay and /b without a failed request {"failed": 0, "sent": 314}
+   32.8s --- step 1 labels
+   33.2s note 1 labels: deploy returned {"took_s": 0.208, "action": "updated", "revision": 2, "id": "d-2"}
+   48.5s FAIL 1 labels: ids_unchanged {"container_ids_after": ["740cf75a04a9", "991e52cba6c8", "c89c32916c30", "fc7e0f9f5ba6"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+   48.5s FAIL 1 labels: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [1, 2]}
+   48.5s FAIL 1 labels: starts_unchanged {"starts_in_window": 1, "starts_total": 4, "stops_in_window": 0}
+   48.5s FAIL 1 labels: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"1": 6, "2": 131}, "max_gap_s": 1.553, "min_ready": 3, "n": 137, "ready_values": {"3": 137}}}
+   48.5s FAIL 1 labels: no Change of the receipt has requires_rollout true {"changes": [{"action": "update", "diff_keys": ["labels[\"team\"]", "labels[\"tier\"]"], "id": "web", "kind": "app", "requires_rollout": true}]}
+   48.5s PASS 1 labels: the cluster revision rose by exactly 1 {"deploy_revision": 2, "revision_after": 2, "revision_before": 1}
+   48.5s FAIL 1 labels: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"1": 6, "2": 131}, "max_gap_s": 1.553, "min_ready": 3, "n": 137, "ready_values": {"3": 137}}}
+   48.6s FAIL 1 labels: a Change of the app `web` names labels and has requires_rollout False {"changes": [{"action": "update", "diff_keys": ["labels[\"team\"]", "labels[\"tier\"]"], "id": "web", "kind": "app", "requires_rollout": true}]}
+   48.6s PASS 1 labels: apps.get shows the new labels {"labels": {"team": "x", "tier": "b"}}
+   48.6s PASS 1 labels: apps.list(labels={'team': 'x'}) has web {"listed": ["web"]}
+   48.6s PASS 1 labels: committed as a revision (history one longer, newest entry carries the new labels) {"deploy_revision": 2, "history_after": 2, "history_before": 1, "newest_id": 2, "newest_labels": {"team": "x", "tier": "b"}}
+   48.6s --- step 2 handler added
+   49.0s note 2 handler added: deploy returned {"took_s": 0.083, "action": "updated", "revision": 3, "id": "d-3"}
+   64.5s FAIL 2 handler added: ids_unchanged {"container_ids_after": ["740cf75a04a9", "991e52cba6c8", "b8f2c0eb489a", "c89c32916c30"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+   64.5s FAIL 2 handler added: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [1, 2]}
+   64.5s FAIL 2 handler added: starts_unchanged {"starts_in_window": 1, "starts_total": 5, "stops_in_window": 1}
+   64.5s FAIL 2 handler added: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 147}, "max_gap_s": 0.861, "min_ready": 3, "n": 147, "ready_values": {"3": 46, "4": 101}}}
+   64.5s PASS 2 handler added: no Change of the receipt has requires_rollout true {"changes": [{"action": "create", "diff_keys": ["app_id", "connects_to", "id", "infrastructure", "labels", "on", "overlap", "pod_spec", "resolved_images[\"172.31.241.29:5000/live/busybox:stable\"]", "retries", "schedule", "timeout", "timezone"], "id": "h208", "kind": "job", "requires_rollout": false}]}
+   64.5s PASS 2 handler added: the cluster revision rose by exactly 1 {"deploy_revision": 3, "revision_after": 3, "revision_before": 2}
+   64.5s PASS 2 handler added: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 147}, "max_gap_s": 0.861, "min_ready": 3, "n": 147, "ready_values": {"3": 46, "4": 101}}}
+   64.5s PASS 2 handler added: the job h208 exists with its event and command; no Change of kind app {"changes": [{"action": "create", "diff_keys": ["app_id", "connects_to", "id", "infrastructure", "labels", "on", "overlap", "pod_spec", "resolved_images[\"172.31.241.29:5000/live/busybox:stable\"]", "retries", "schedule", "timeout", "timezone"], "id": "h208", "kind": "job", "requires_rollout": false}], "command": ["true"], "on": ["machine.left"]}
+   64.5s --- step 3 handler changed
+   65.0s note 3 handler changed: deploy returned {"took_s": 0.129, "action": "updated", "revision": 4, "id": "d-4"}
+   81.5s FAIL 3 handler changed: ids_unchanged {"container_ids_after": ["740cf75a04a9", "991e52cba6c8", "b8f2c0eb489a", "c89c32916c30"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+   81.5s FAIL 3 handler changed: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [1, 2]}
+   81.5s FAIL 3 handler changed: starts_unchanged {"starts_in_window": 0, "starts_total": 5, "stops_in_window": 0}
+   81.5s FAIL 3 handler changed: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 141}, "max_gap_s": 1.603, "min_ready": 3, "n": 141, "ready_values": {"3": 52, "4": 89}}}
+   81.5s PASS 3 handler changed: no Change of the receipt has requires_rollout true {"changes": [{"action": "update", "diff_keys": ["command", "env[\"STEP\"]"], "id": "h208", "kind": "job", "requires_rollout": false}]}
+   81.5s PASS 3 handler changed: the cluster revision rose by exactly 1 {"deploy_revision": 4, "revision_after": 4, "revision_before": 3}
+   81.5s FAIL 3 handler changed: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 141}, "max_gap_s": 1.603, "min_ready": 3, "n": 141, "ready_values": {"3": 52, "4": 89}}}
+   81.5s PASS 3 handler changed: the job shows the new command and env; no Change of kind app {"changes": [{"action": "update", "diff_keys": ["command", "env[\"STEP\"]"], "id": "h208", "kind": "job", "requires_rollout": false}], "command": ["sh", "-c", "echo changed"]}
+   81.5s --- step 4 route added
+   82.3s note 4 route added: deploy returned {"took_s": 0.114, "action": "updated", "revision": 5, "id": "d-5"}
+   97.7s FAIL 4 route added: ids_unchanged {"container_ids_after": ["740cf75a04a9", "b8f2c0eb489a", "c89c32916c30", "c89c889b6bb3"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+   97.7s FAIL 4 route added: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [1, 2]}
+   97.7s FAIL 4 route added: starts_unchanged {"starts_in_window": 1, "starts_total": 6, "stops_in_window": 0}
+   97.7s FAIL 4 route added: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 156}, "max_gap_s": 0.173, "min_ready": 3, "n": 156, "ready_values": {"3": 70, "4": 86}}}
+   97.7s PASS 4 route added: no Change of the receipt has requires_rollout true {"changes": [{"action": "create", "diff_keys": ["routes[1]"], "id": "web208.test/c", "kind": "route", "requires_rollout": false}]}
+   97.7s PASS 4 route added: the cluster revision rose by exactly 1 {"deploy_revision": 5, "revision_after": 5, "revision_before": 4}
+   97.7s PASS 4 route added: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 156}, "max_gap_s": 0.173, "min_ready": 3, "n": 156, "ready_values": {"3": 70, "4": 86}}}
+   97.7s PASS 4 route added: /c answers on m1 within 10 s of the deploy call and keeps answering {"first_answer_s": 0.357, "first_answer_sent_s": 0.35, "later_failures": 0, "requests": 305, "served_before_call": 0, "statuses_before": {"404": 7}}
+   97.7s PASS 4 route added: /c answers on m2 within 10 s of the deploy call and keeps answering {"first_answer_s": 0.307, "first_answer_sent_s": 0.3, "later_failures": 0, "requests": 305, "served_before_call": 0, "statuses_before": {"404": 6}}
+   97.7s --- step 5 route path changed
+   98.0s note 5 route path changed: deploy returned {"took_s": 0.081, "action": "updated", "revision": 6, "id": "d-6"}
+  113.5s FAIL 5 route path changed: ids_unchanged {"container_ids_after": ["b8f2c0eb489a", "c89c32916c30", "c89c889b6bb3"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+  113.5s FAIL 5 route path changed: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [2]}
+  113.5s FAIL 5 route path changed: starts_unchanged {"starts_in_window": 0, "starts_total": 6, "stops_in_window": 1}
+  113.5s FAIL 5 route path changed: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 155}, "max_gap_s": 0.147, "min_ready": 3, "n": 155, "ready_values": {"3": 142, "4": 13}}}
+  113.5s PASS 5 route path changed: no Change of the receipt has requires_rollout true {"changes": [{"action": "remove", "diff_keys": ["routes[0]"], "id": "web208.test/b", "kind": "route", "requires_rollout": false}, {"action": "create", "diff_keys": ["routes[1]"], "id": "web208.test/d", "kind": "route", "requires_rollout": false}]}
+  113.5s PASS 5 route path changed: the cluster revision rose by exactly 1 {"deploy_revision": 6, "revision_after": 6, "revision_before": 5}
+  113.5s PASS 5 route path changed: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 155}, "max_gap_s": 0.147, "min_ready": 3, "n": 155, "ready_values": {"3": 142, "4": 13}}}
+  113.5s PASS 5 route path changed: /d answers on m1 within 10 s and keeps answering {"first_answer_s": 0.259, "first_answer_sent_s": 0.246, "later_failures": 0, "requests": 302, "served_before_call": 0, "statuses_before": {"404": 5}}
+  113.5s PASS 5 route path changed: /b stops answering on m1 within 10 s {"answered_before": 5, "last_answer_sent_s": 0.197, "requests": 302, "requests_after_stop": 297, "statuses_after": {"404": 297}, "stop_s": 0.247}
+  113.5s PASS 5 route path changed: /d answers on m2 within 10 s and keeps answering {"first_answer_s": 0.201, "first_answer_sent_s": 0.196, "later_failures": 0, "requests": 302, "served_before_call": 0, "statuses_before": {"404": 4}}
+  113.5s PASS 5 route path changed: /b stops answering on m2 within 10 s {"answered_before": 4, "last_answer_sent_s": 0.147, "requests": 302, "requests_after_stop": 298, "statuses_after": {"404": 298}, "stop_s": 0.197}
+  113.5s --- step 6 route removed
+  114.0s note 6 route removed: deploy returned {"took_s": 0.24, "action": "updated", "revision": 7, "id": "d-7"}
+  129.4s FAIL 6 route removed: ids_unchanged {"container_ids_after": ["b8f2c0eb489a", "c89c32916c30", "c89c889b6bb3"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+  129.4s FAIL 6 route removed: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [2]}
+  129.4s FAIL 6 route removed: starts_unchanged {"starts_in_window": 0, "starts_total": 6, "stops_in_window": 0}
+  129.4s FAIL 6 route removed: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 157}, "max_gap_s": 0.155, "min_ready": 3, "n": 157, "ready_values": {"3": 157}}}
+  129.4s PASS 6 route removed: no Change of the receipt has requires_rollout true {"changes": [{"action": "remove", "diff_keys": ["routes[0]"], "id": "web208.test/c", "kind": "route", "requires_rollout": false}]}
+  129.4s PASS 6 route removed: the cluster revision rose by exactly 1 {"deploy_revision": 7, "revision_after": 7, "revision_before": 6}
+  129.4s PASS 6 route removed: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 157}, "max_gap_s": 0.155, "min_ready": 3, "n": 157, "ready_values": {"3": 157}}}
+  129.4s PASS 6 route removed: /c stops answering on m1 within 10 s {"answered_before": 10, "last_answer_sent_s": 0.448, "requests": 306, "requests_after_stop": 296, "statuses_after": {"404": 296}, "stop_s": 0.498}
+  129.4s PASS 6 route removed: /c stops answering on m2 within 10 s {"answered_before": 9, "last_answer_sent_s": 0.401, "requests": 306, "requests_after_stop": 297, "statuses_after": {"404": 297}, "stop_s": 0.45}
+  129.5s PASS 7 connection: before it, none of the 3 pods connects to peer and the name does not resolve {"rows": [{"connect": "error rc=1 Error response from daemon: No such container: 740cf75a04a9552e16fecf80ee515056e", "id": "740cf75a04a9", "machine": "m3", "name": ""}, {"connect": "error rc=1 Error response from daemon: No such container: 991e52cba6c86e5296999b1d29487781b", "id": "991e52cba6c8", "machine": "m2", "name": ""}, {"connect": "error rc=1 Error response from daemon: No such container: fc7e0f9f5ba6d40510d61aaf3d2af535a", "id": "fc7e0f9f5ba6", "machine": "m1", "name": ""}]}
+  129.5s --- step 7 connection deployed
+  131.3s note 7 connection deployed: deploy returned {"took_s": 0.077, "action": "updated", "revision": 8, "id": "d-8"}
+  146.7s FAIL 7 connection deployed: ids_unchanged {"container_ids_after": ["b8f2c0eb489a", "c89c32916c30", "c89c889b6bb3"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+  146.7s FAIL 7 connection deployed: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [2]}
+  146.7s FAIL 7 connection deployed: starts_unchanged {"starts_in_window": 0, "starts_total": 6, "stops_in_window": 0}
+  146.7s FAIL 7 connection deployed: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 156}, "max_gap_s": 0.104, "min_ready": 3, "n": 156, "ready_values": {"3": 156}}}
+  146.7s PASS 7 connection deployed: no Change of the receipt has requires_rollout true {"changes": [{"action": "update", "diff_keys": ["connects_to"], "id": "web", "kind": "app", "requires_rollout": false}]}
+  146.7s PASS 7 connection deployed: the cluster revision rose by exactly 1 {"deploy_revision": 8, "revision_after": 8, "revision_before": 7}
+  146.7s PASS 7 connection deployed: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 156}, "max_gap_s": 0.104, "min_ready": 3, "n": 156, "ready_values": {"3": 156}}}
+  146.7s PASS 7 connection deployed: the app's Change names connects_to and has requires_rollout False {"changes": [{"action": "update", "diff_keys": ["connects_to"], "id": "web", "kind": "app", "requires_rollout": false}]}
+  146.7s PASS (not required) 7 connection deployed: all 3 pods connect to peer and resolve peer.internal {"all_open_after_s": 0.64, "before_open": [0, 0], "name_after_s": 0.64}
+  146.7s --- step 8 connection removed
+  148.5s note 8 connection removed: deploy returned {"took_s": 0.053, "action": "updated", "revision": 9, "id": "d-9"}
+  164.1s FAIL 8 connection removed: ids_unchanged {"container_ids_after": ["b8f2c0eb489a", "c89c32916c30", "c89c889b6bb3"], "container_ids_before": ["740cf75a04a9", "991e52cba6c8", "fc7e0f9f5ba6"]}
+  164.1s FAIL 8 connection removed: generation_unchanged {"generation_after": 2, "generation_before": 1, "pod_generations_after": [2]}
+  164.1s FAIL 8 connection removed: starts_unchanged {"starts_in_window": 0, "starts_total": 6, "stops_in_window": 0}
+  164.1s FAIL 8 connection removed: ready_3_all_samples {"samples": {"errors": 0, "gen_values": {"2": 158}, "max_gap_s": 0.102, "min_ready": 3, "n": 158, "ready_values": {"3": 158}}}
+  164.1s PASS 8 connection removed: no Change of the receipt has requires_rollout true {"changes": [{"action": "update", "diff_keys": ["connects_to"], "id": "web", "kind": "app", "requires_rollout": false}]}
+  164.1s PASS 8 connection removed: the cluster revision rose by exactly 1 {"deploy_revision": 9, "revision_after": 9, "revision_before": 8}
+  164.1s PASS 8 connection removed: no sample gap of a second or more (harness) {"samples": {"errors": 0, "gen_values": {"2": 158}, "max_gap_s": 0.102, "min_ready": 3, "n": 158, "ready_values": {"3": 158}}}
+  164.1s PASS (not required) 8 connection removed: all 3 pods are refused again {"all_closed_after_s": 0.62, "name_after_s": 0.62}
+  164.1s PASS live: 20 requests per second to /stay from before step 1 to the end of step 8, 0 failed requests {"duration_s": 141.8, "failed": 0, "failed_detail": [], "per_machine": {"m1": 1418, "m2": 1418}, "rate": 20.0, "sent": 2836}
+  164.1s PASS live: the /stay stream sent at least 19 requests per second (harness) {"duration_s": 141.8, "sent": 2836}
+  164.1s note stay per step {"1 labels": {"sent": 315, "failed": 0}, "2 handler added": {"sent": 312, "failed": 0}, "3 handler changed": {"sent": 313, "failed": 0}, "4 route added": {"sent": 315, "failed": 0}, "5 route path changed": {"sent": 312, "failed": 0}, "6 route removed": {"sent": 315, "failed": 0}, "7 connection deployed": {"sent": 312, "failed": 0}, "8 connection removed": {"sent": 316, "failed": 0}}
+  164.1s PASS live: the other route /b answers every request while it is not the one being changed (10 per second) {"duration_s": 75.6, "failed": 0, "sent": 757}
+  164.1s PASS live: the other route /c answers every request while it is not the one being changed (10 per second) {"duration_s": 16.1, "failed": 0, "sent": 161}
+  164.1s PASS live: the other route /d answers every request while it is not the one being changed (10 per second) {"duration_s": 50.6, "failed": 0, "sent": 506}
+  164.1s --- step 9 positive control
+  226.2s note positive control: rollout over {"seconds_after_call": 61.9, "surge": {"max_web_containers": 4, "polls": 65, "poll_errors": 0}}
+  241.5s PASS 9 positive control: the 3 old container IDs are gone and 3 new ones run {"new_ids": ["05f513819b4c", "669bdca78616", "c5a5534bac80"], "old_ids": ["b8f2c0eb489a", "c89c32916c30", "c89c889b6bb3"], "old_still_running": [], "rollout_over_after_s": 61.9}
+  241.5s PASS 9 positive control: the generation is above the earlier one on the app and on the 3 pods {"after": 3, "before": 2}
+  241.5s PASS 9 positive control: at least 3 start events of web in the step {"starts": 3, "surge": {"max_web_containers": 4, "poll_errors": 0, "polls": 65}}
+  241.5s PASS 9 positive control: ready pods are 3 at its end {"ready": 3}
+  241.5s PASS 9 positive control: the Change of the image has requires_rollout True {"changes": [{"action": "update", "diff_keys": ["image", "resolved_images[\"172.31.241.29:5000/live/py:3.11\"]", "resolved_images[\"172.31.241.29:5000/live/py:3.11b\"]"], "id": "web", "kind": "app", "requires_rollout": true}]}
+  241.5s PASS 9 positive control: the checks of steps 1 to 8 come out false on it (ids, generation, start counter) {"judged": {"generation_unchanged": false, "ids_unchanged": false, "ready_3_all_samples": false, "starts_unchanged": false}}
+  241.5s PASS (not required) 9 positive control: requests to /stay during the image change (reported) {"failed": 0, "sent": 1539}
+  242.0s note end {"uptime": "18:36:05 up 1 day, 19:19,  1 user,  load average: 18.40, 15.09, 12.25", "sampler": {"samples": 2112, "errors": 0}}
+  242.1s HARNESS ERROR NameError name 's9' is not defined
+Traceback (most recent call last):
+  File "/home/dev/nca123/t8/docs/testing/1.2.2-backlog/helpers/COR-208/run.py", line 790, in <module>
+    rc = main()
+  File "/home/dev/nca123/t8/docs/testing/1.2.2-backlog/helpers/COR-208/run.py", line 770, in main
+    "image_stream": {"cols": ["t0", "dt", "machine", "status", "app", "target_ok", "err"], "rows": compact(s9)},
+                                                                                                           ^^
+NameError: name 's9' is not defined. Did you mean: 's0'?

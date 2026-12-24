@@ -1,0 +1,16 @@
+PASS SETUP deploy the app with app.vcert.test and exp.vcert.test | rc 0
+PASS VCERT-001 add: Python, CLI and HTTP answers equal (Python first add, CLI and HTTP identical re-add) | python {'id': '15741380def1', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1798094262000, 'expires_at': 1824017862000, 'created_at': 1798097863778, 'routes': []}; cli rc 0 {'id': '15741380def1', 'domains': ['cmp.vcert.test', 'c
+PASS VCERT-001 add: the answer's id is the first 12 hex of the leaf SHA-256 | 15741380def1
+PASS VCERT-001 list: the same certificate and the same set of ids from all three | python {'id': '15741380def1', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1798094262000, 'expires_at': 1824017862000, 'created_at': 1798097863778, 'routes': []}; cli {'id': '15741380def1', 'domains': ['cmp.vcert.test', 'cmp2.v
+PASS VCERT-001 list: the entries without an id are the same from all three (domains, kind, routes) | python [(['app.vcert.test'], 'automatic', ['app.vcert.test/'])]; cli [(['app.vcert.test'], 'automatic', ['app.vcert.test/'])]; http [(['app.vcert.test'], 'automatic', ['app.vcert.test/'])]; next_page_token None
+PASS VCERT-001 get: equal objects | python {'id': '15741380def1', 'domains': ['cmp.vcert.test', 'cmp2.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1798094262000, 'expires_at': 1824017862000, 'created_at': 1798097863778, 'routes': []}; cli {'id': '15741380def1', 'domains': ['cmp.vcert.test', 'cmp2.v
+PASS VCERT-001 remove: Python removes it (get is then not_found) | remove error None; get after: NotFoundError
+PASS VCERT-001 remove: CLI and HTTP answer {removed: true}, then {removed: false} | cli {'removed': True} then {'removed': False}; http 200 {'removed': True} then 200 {'removed': False}
+PASS VCERT-001 error: missing password: kind and path equal across Python, CLI and HTTP | python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'file 3 is encrypted: a password is required (request req_7fdcc00882dd4add9fc7f1766e78d5d5)') | http (400, 'invalid', 'password', 'file 3 is encrypted: a password is required')
+PASS VCERT-001 error: wrong password: kind and path equal across Python, CLI and HTTP | python ('ValidationError', 'invalid', 400, 'password') | cli (1, 'invalid', 'password', 'wrong password for file 3 (request req_6617597df88447079f14e38cb8617f9f)') | http (400, 'invalid', 'password', 'wrong password for file 3')
+PASS VCERT-001 error: get of an unknown id: kind and path equal | python ('NotFoundError', 'not_found', None); cli not_found None; http 404 not_found None
+PASS VCERT-001 error: removal conflict: kind and path equal across Python, CLI and HTTP | python ('ConflictError', 'conflict', 409, None); cli rc 1 conflict None; http 409 conflict None details {'routes': ['app.vcert.test/']}
+PASS VCERT-001 live observations: scripts/live/vcert_more.py
+PASS fixed test v3_certificates accepts_every_format rejects_bad_input: test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.94s
+PASS fixed test sdk test_certificates.py: Ran 26 tests in 9.687s  OK 
+PASS

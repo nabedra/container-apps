@@ -1,0 +1,23 @@
+16:44:15 seed 10 mode drain choices {"sigterm": "ignore", "deploy_via": "m4", "run_via": "m1", "watch_via": "m1", "command_via": "m4", "label_order": ["m1", "m2"], "pause_s": 6.89} load 13.27 17.84 24.22
+16:44:15 machines m1=0000000000000001 role=controller, m2=0000000000000002 role=controller, m3=0000000000000003 role=worker, m4=0000000000000004 role=controller
+16:44:15 job cor019-s10 run r-f4be1ebb6f24afeb triggered
+16:44:29 COMMAND machines.drain(m3) via m4; load 13.56 17.71 24.07
+16:44:29 +    0.0 s m3 active run ['running', 1, [[1, 'running']]] pods on m3 1 drain running load 13.56 17.71 24.07
+16:44:30 +    1.0 s m3 draining run ['running', 1, [[1, 'running']]] pods on m3 1 drain running load 13.56 17.71 24.07
+16:54:59 machines.drain ended: WaitTimeoutError after 630.272 s: timeout: draining machine 0000000000000003 is still running 30 s after its timeout (10m); check machines.get() before acting on it; load 43.53 32.55 26.86
+16:55:01 +  632.4 s m3 draining run ['pending', 1, [[1, 'cancelled']]] pods on m3 0 drain completed load 43.53 32.55 26.86
+16:55:02 +  633.4 s m3 draining run ['pending', 2, [[1, 'cancelled'], [2, 'pending']]] pods on m3 0 drain completed load 42.28 32.47 26.86
+16:55:04 +  635.4 s m3 draining run ['running', 2, [[1, 'cancelled'], [2, 'running']]] pods on m3 0 drain completed load 42.28 32.47 26.86
+16:55:34 observed 665.4 s; load 32.28 31.04 26.57
+16:55:37 judging seed 10 mode drain sigterm=ignore
+16:55:37 PASS pre: voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None
+16:55:37 PASS stop: attempt 1 died 632.267 s after the command (bound 600 to 690); exit code 137; signals (s after the command, number) [(601.512, '15'), (631.565, '9')]; load 43.53 32.55 26.86
+16:55:37 PASS second: attempt 2 started on m1 634.654 s after the command, 2.387 s after attempt 1 died (bound 60); load 42.28 32.47 26.86
+16:55:37 PASS retries: retries=0; run running, attempt 2; attempts (n, state, machine, message, exit) [(1, 'cancelled', 'm3', 'attempt preempted', None), (2, 'running', 'm1', None, None)]; containers started for attempts 2 and up: 1
+16:55:37 PASS one_copy: running containers of the run at the end: [('m1', '_crons/cor019-s10.r-f4be1ebb6f24afeb/2')]
+16:55:37 PASS gone: 0 pods listed on m3 632.408 s after the command (bound 720); load 43.53 32.55 26.86
+16:55:37 PASS gone_spec (observation): 0 pods listed on m3 632.408 s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)
+16:55:37 PASS m3_empty: pod containers left on m3 (docker ps -a, label nca.alloc): []
+16:55:37 PASS drain_done: drain read: state completed, reason None, message None; machine state draining
+16:55:37 FAIL drain_call (observation): machines.drain() raised WaitTimeoutError after 630.272 s: timeout: draining machine 0000000000000003 is still running 30 s after its timeout (10m); check machines.get() before acting on it; load 43.53 32.55 26.86
+16:55:37 9 of 10 checks pass; required failures []; 503 no-leader retries 0

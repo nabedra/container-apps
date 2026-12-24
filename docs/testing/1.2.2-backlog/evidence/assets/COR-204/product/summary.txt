@@ -1,0 +1,17 @@
+expectations judged: 106, failing: 0
+  A1: 8 ok, 0 failing
+  A2: 13 ok, 0 failing
+  A3: 2 ok, 0 failing
+  A4: 12 ok, 0 failing
+  A5: 6 ok, 0 failing
+  A6: 1 ok, 0 failing
+  B1: 8 ok, 0 failing
+  B2: 11 ok, 0 failing
+  B3: 23 ok, 0 failing
+  B4: 2 ok, 0 failing
+  B5: 6 ok, 0 failing
+  B6: 5 ok, 0 failing
+  B7: 3 ok, 0 failing
+  SETUP: 6 ok, 0 failing
+failing:
+uptime 9.52 10.09 10.62 3/3558 2853862

@@ -1,0 +1,4 @@
+start: 04:05:18 up 1 day,  4:48,  1 user,  load average: 8.33, 4.70, 2.73
+events-sent: 04:05:33 up 1 day,  4:48,  1 user,  load average: 7.90, 4.79, 2.79
+delivered: 04:06:05 up 1 day,  4:49,  1 user,  load average: 6.39, 4.71, 2.83
+replay-age: 04:11:07 up 1 day,  4:54,  1 user,  load average: 5.09, 4.93, 3.44

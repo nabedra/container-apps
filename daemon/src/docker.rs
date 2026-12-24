@@ -29,6 +29,7 @@ use tokio::time::{Instant, timeout_at};
 
 mod files;
 mod pod_runtime;
+mod registry;
 pub(crate) use pod_runtime::{in_use, unregister};
 
 /// Upper bound of a plain API call.
@@ -154,6 +155,10 @@ pub struct Docker {
     pub socket: PathBuf,
     files: files::Snapshots,
     pods: pod_runtime::PodRuntime,
+    slow_registries: registry::SlowRegistries,
+    /// The platforms `image_present` read of digest-pinned images, by reference: each is used
+    /// once, by the start that follows.
+    read_platforms: std::sync::Mutex<BTreeMap<String, Option<String>>>,
     /// [`Docker::mem_total`], once read.
     mem_total: std::sync::OnceLock<u64>,
     /// What `list` read with an inspect, by container id: kept while the listed state and
@@ -230,6 +235,23 @@ pub fn split_image(image: &str) -> (String, Option<String>) {
         ),
         None => (image.to_string(), None),
     }
+}
+
+/// `Os` and `Architecture` of an image's config as `os/architecture`, `None` when it names
+/// neither.
+fn config_platform(inspected: &Value) -> Option<String> {
+    let field = |key: &str| {
+        inspected
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_ascii_lowercase)
+    };
+    let (os, architecture) = (field("Os")?, field("Architecture")?);
+    Some(format!(
+        "{os}/{}",
+        crate::machine::facts::architecture(&architecture)
+    ))
 }
 
 /// Repository without its tag or digest.
@@ -721,6 +743,8 @@ impl Docker {
             socket,
             files: Default::default(),
             pods: Default::default(),
+            slow_registries: Default::default(),
+            read_platforms: Default::default(),
             mem_total: std::sync::OnceLock::new(),
             inspected: std::sync::Mutex::default(),
             starts: Default::default(),
@@ -1387,24 +1411,64 @@ impl ContainerRuntime for Docker {
         self.distribution(&image.0, auth, true).await
     }
 
+    async fn manifest_architecture(
+        &self,
+        image: &ImageRef,
+        digest: &ImageDigest,
+        auth: Option<&RegistryAuth>,
+    ) -> Option<String> {
+        self.registry_architecture(&image.0, digest, auth).await
+    }
+
     async fn image_present(&self, image: &ImageRef) -> Result<bool> {
         if !valid_image(&image.0) {
             return Err(Error::invalid(format!("invalid image {:?}", image.0)));
         }
         let path = format!("/images/{}/json", encode(&image.0));
-        match self.call("GET", &path, None, &[404]).await? {
-            (StatusCode::NOT_FOUND, _) => Ok(false),
-            _ => Ok(true),
+        let (status, body) = self.call("GET", &path, None, &[404]).await?;
+        if status == StatusCode::NOT_FOUND {
+            return Ok(false);
         }
+        // The start that follows asks for the platform: this answer has it.
+        if crate::scheduler::pinned_digest(&image.0).is_some()
+            && let Ok(v) = serde_json::from_slice::<Value>(&body)
+            && let Ok(mut read) = self.read_platforms.lock()
+        {
+            read.insert(image.0.clone(), config_platform(&v));
+        }
+        Ok(true)
     }
 
     async fn pull(&self, image: &ImageRef, auth: Option<&RegistryAuth>) -> Result<ImageDigest> {
         if !valid_image(&image.0) {
             return Err(Error::invalid(format!("invalid image {:?}", image.0)));
         }
+        if let Ok(mut read) = self.read_platforms.lock() {
+            read.remove(&image.0);
+        }
         tokio::time::timeout(PULL_TIMEOUT, self.pull_inner(&image.0, auth))
             .await
             .map_err(|_| Error::unavailable(format!("pull {} timed out", image.0)))?
+    }
+
+    /// `GET /images/{image}/json`: `Os` and `Architecture` of the image's config. An image
+    /// whose config names neither is `None`.
+    async fn image_platform(&self, image: &ImageRef) -> Result<Option<String>> {
+        if !valid_image(&image.0) {
+            return Err(Error::invalid(format!("invalid image {:?}", image.0)));
+        }
+        let read = self
+            .read_platforms
+            .lock()
+            .ok()
+            .and_then(|mut read| read.remove(&image.0));
+        if let Some(platform) = read {
+            return Ok(platform);
+        }
+        let v = self
+            .call_json("GET", &format!("/images/{}/json", encode(&image.0)), None)
+            .await?;
+        Ok(config_platform(&v))
     }
 
     async fn image_names(

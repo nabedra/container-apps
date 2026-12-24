@@ -1,0 +1,212 @@
+START {"leader": "m1", "load": "2.50", "sdk": "/home/dev/nca123/t6/sdk/python/src/nabedra_container_apps", "seeds": [9], "tag": "4ed0db5c"}
+SETUP {"load": "1.94", "seeds": 1, "settled_first": 6.761088580999058, "settled_second": 15.528282279003179}
+SEED {"leader": "m1", "load": "1.94", "seed": 9}
+OK {"case": "setup", "detail": "history ids [1, 2]", "name": "rb has 2 revisions", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "waited 0.9157802750123665", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "status 200 b'{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[\"d09-st\"],\"before\":null},\"id\":{\"after\":\"d09-cn\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "B2 repeat 2 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "B3 repeat 3 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "03.connections.deploy", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "waited 0.9233254080027109", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "status 200 b'{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"d09-d2\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\"'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "B1 repeat 1 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "B2 repeat 2 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "B3 repeat 3 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "01.cluster.deploy", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "waited 2.7256454329908593", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "status 200 b'{}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "B3 repeat 3 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "06.apps.stop", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "waited 0.9389950309996493", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "status 200 b'{\"name\":\"d09-sk\",\"version\":1,\"updated_at\":1797823475227}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "B3 repeat 3 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "09.secrets.set", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "waited 0.9396540970046772", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "status 200 b'{\"revoked\":true}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "B1 repeat 1 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "B3 repeat 3 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "12.tokens.revoke", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "11.machines.label", "detail": "waited 0.9287497879995499", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "11.machines.label", "detail": "status 200 b'{\"id\":\"0000000000000003\",\"address\":\"172.31.239.13:7400\",\"role\":\"worker\",\"raft_role\":null,\"ingress\":false,\"zone\":null,\"cloud\":null,\"instance_id\":null,\"instance_type\":null,\"labels\":{\"idm4d09\":\"v485498\"}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "11.machines.label", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+FAIL {"case": "11.machines.label", "detail": "status 200 vs 200; differing paths ['/last_seen']", "name": "B1 repeat 1 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "11.machines.label", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+FAIL {"case": "11.machines.label", "detail": "status 200 vs 200; differing paths ['/last_seen']", "name": "B2 repeat 2 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "11.machines.label", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+FAIL {"case": "11.machines.label", "detail": "status 200 vs 200; differing paths ['/last_seen']", "name": "B3 repeat 3 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "11.machines.label", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "11.machines.label", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "11.machines.label", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "11.machines.label", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "11.machines.label", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "waited 0.9446859229938127", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "status 409 b'{\"error\":{\"code\":\"conflict\",\"message\":\"stale app version for d09-rb\",\"request_id\":\"req_5e01ce1727684735b151e61ba87e4cce\"}}'", "name": "A1 the first answer is the named error", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "ok", "name": "A2 an error changes nothing (S0 equals S1)", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "B1 repeat 1 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "B3 repeat 3 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "14.X2.apps.rollback-stale", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "waited 2.7252829579956597", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "status 200 b'{\"removed\":true,\"revision\":5}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "B2 repeat 2 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "B3 repeat 3 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "07.apps.remove", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "waited 8.659933681992698", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "status 201 b'{\"attempt\":1,\"attempts\":[{\"attempt\":1,\"created_at\":1797823492560,\"exit_code\":null,\"finished_at\":null,\"machine_id\":null,\"message\":null,\"pending_ms\":null,\"pod_id\":null,\"started_at\":null,\"state\":\"pending'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "B2 repeat 2 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "B3 repeat 3 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "1 runs", "name": "E1 the job has exactly 1 run", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "after first 1, after repeats 1: {'m1': [], 'm2': [], 'm3': ['nca-_crons-d09-jr.r-96c3f6679f217970-1-g1'], 'm4': []}", "name": "E2 exactly 1 container start of the run on the 4 machines", "seed": 9}
+OK {"case": "08.crons.runs.trigger", "detail": "run r-96c3f6679f217970, list ['r-96c3f6679f217970']", "name": "E3 every answer carries the first run id", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "waited 16.661552655001287", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "status 200 b'{\"action\":\"restarted\",\"app_id\":\"d09-rs\",\"changes\":[],\"id\":\"d-5\",\"kind\":\"app\",\"resource_id\":\"d09-rs\",\"revision\":5}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "B1 repeat 1 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "B2 repeat 2 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "B3 repeat 3 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "after first 1: {'m1': [], 'm2': ['nca-d09-rs-main-0-g2'], 'm3': [], 'm4': []}", "name": "G0 the first call started at least 1 container of the app (the counter sees them)", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "after first 1, after repeats 1", "name": "G the app's container starts do not grow after the repeats", "seed": 9}
+OK {"case": "05.apps.restart", "detail": "2 -> 2", "name": "F generation of S2 equals S1's (one rollout)", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "waited 0.9366627980052726", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "status 200 b'{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"d09-d1\",\"before\":null},\"labels\":{\"after\":{},\"before\":null},\"max_runtime\"'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "B3 repeat 3 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "00.apps.deploy", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "waited 0.9365161080058897", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "status 200 b'{\"name\":\"d09-sr\",\"version\":2,\"updated_at\":1797823532521}'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "B2 repeat 2 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "B3 repeat 3 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "10.secrets.rotate", "detail": "first 2, S2 2", "name": "F the three repeats return the version of the first and S2 has version 2", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "waited 0.9381874440005049", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "status 404 b'{\"error\":{\"code\":\"not_found\",\"message\":\"app \\\\\"d09-absent\\\\\" not found\",\"request_id\":\"req_1adb15caaf5e415b95b9d3229dca2984\"}}'", "name": "A1 the first answer is the named error", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "ok", "name": "A2 an error changes nothing (S0 equals S1)", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "B1 repeat 1 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "B2 repeat 2 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "B3 repeat 3 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "13.X1.apps.stop-absent", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "waited 0.9378312699991511", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "status 200 b'{\"action\":\"created\",\"app_id\":null,\"changes\":[{\"action\":\"create\",\"diff\":{\"app_id\":{\"after\":null,\"before\":null},\"connects_to\":{\"after\":[],\"before\":null},\"id\":{\"after\":\"d09-cj\",\"before\":null},\"infrastruc'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "B1 repeat 1 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "B3 repeat 3 through m2: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "02.crons.deploy", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "waited 16.5707612039987", "name": "A0 settled after the first", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "status 200 b'{\"action\":\"updated\",\"app_id\":\"d09-rb\",\"changes\":[{\"action\":\"update\",\"diff\":{\"env[\\\\\"V\\\\\"]\":{\"after\":\"sha256:6b86b273ff34\",\"before\":\"sha256:d4735e3a265e\"}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_'", "name": "A1 the first answer is 2xx", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "ok", "name": "A2 the first call took effect (S0 differs from S1 as the call does)", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "B1 repeat 1 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "C1 after repeat 1: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "B2 repeat 2 through m1: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "C2 after repeat 2: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "B3 repeat 3 through m4: same status and JSON apart from request_id", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "C3 after repeat 3: revision, last event and the touched app unchanged", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "differs in []", "name": "D1 S2 equals S1 through m1", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "differs in []", "name": "D1 S2 equals S1 through m2", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "differs in []", "name": "D1 S2 equals S1 through m4", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "", "name": "D2 the 3 controllers agree in S2", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "after first 1: {'m1': ['nca-d09-rb-main-0-g3'], 'm2': [], 'm3': [], 'm4': []}", "name": "G0 the first call started at least 1 container of the app (the counter sees them)", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "after first 1, after repeats 1", "name": "G the app's container starts do not grow after the repeats", "seed": 9}
+OK {"case": "04.apps.rollback", "detail": "3 -> 3", "name": "F generation of S2 equals S1's (one rollout)", "seed": 9}
+SEEDEND {"leader_end": "m1", "leader_start": "m1", "load": "0.93", "of": 15, "passed": 14, "seed": 9}
+SUMMARY {"cases": 15, "cases_failed": 1, "expectations": 206, "failures": 3, "seeds_failed": [9]}
+FAIL: 3 failures of 206 expectations over 1 seeds, 15 cases

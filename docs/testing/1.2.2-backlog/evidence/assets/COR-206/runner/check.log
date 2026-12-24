@@ -1,0 +1,59 @@
+START {"binary": "34d4046b3c7ee2d2fb4c6ab97ea6b7603b469acc2e8407cab8f9fb9f8c511d28", "deploys_per_seed": 20, "docker": "26.1.5+dfsg1", "lanes": 8, "sdk": "1.2.3", "seeds": "1-50", "uptime": "22:02:48 up 22 min,  0 users,  load average: 2.48, 2.32, 1.13", "version": "nca 1.2.3"}
+CHECK {"detail": "['0000000000000001', '0000000000000002', '0000000000000003']", "name": "setup: 3 active machines, 3 voters", "ok": true}
+CLUSTER {"leader": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 13, "load": "2.53, 2.54, 1.47", "seconds": 202.1, "seed": 2, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 16, "load": "2.14, 2.45, 1.48", "seconds": 238.4, "seed": 3, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 14, "load": "2.05, 2.42, 1.48", "seconds": 245.0, "seed": 1, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 16, "load": "1.47, 2.27, 1.45", "seconds": 266.7, "seed": 5, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 19, "load": "1.83, 2.28, 1.49", "seconds": 307.8, "seed": 8, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 21, "load": "1.69, 2.24, 1.48", "seconds": 315.9, "seed": 7, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 23, "load": "1.57, 2.20, 1.48", "seconds": 325.6, "seed": 6, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 30, "load": "2.25, 2.30, 1.53", "seconds": 351.0, "seed": 4, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 16, "load": "3.18, 2.45, 1.66", "seconds": 263.3, "seed": 9, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 22, "load": "1.92, 2.27, 1.66", "seconds": 289.8, "seed": 10, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 15, "load": "1.71, 2.21, 1.65", "seconds": 233.1, "seed": 13, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 18, "load": "1.57, 2.18, 1.64", "seconds": 279.3, "seed": 12, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 22, "load": "1.55, 2.15, 1.63", "seconds": 307.3, "seed": 11, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 27, "load": "4.46, 2.80, 1.90", "seconds": 327.0, "seed": 14, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 22, "load": "3.26, 2.64, 1.87", "seconds": 344.6, "seed": 15, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 28, "load": "2.85, 2.68, 1.92", "seconds": 358.8, "seed": 16, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "2.63, 2.64, 1.92", "seconds": 256.2, "seed": 17, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 19, "load": "2.87, 2.62, 1.98", "seconds": 277.0, "seed": 19, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "3.22, 2.70, 2.01", "seconds": 276.8, "seed": 21, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 19, "load": "3.22, 2.70, 2.01", "seconds": 302.2, "seed": 18, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 18, "load": "2.98, 2.67, 2.01", "seconds": 296.6, "seed": 20, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "1.50, 2.32, 1.95", "seconds": 268.2, "seed": 23, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "1.33, 2.24, 1.93", "seconds": 246.2, "seed": 24, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 30, "load": "1.27, 2.07, 1.89", "seconds": 359.6, "seed": 22, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 22, "load": "1.69, 2.13, 1.91", "seconds": 292.7, "seed": 25, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 20, "load": "3.15, 2.45, 2.04", "seconds": 276.0, "seed": 27, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 20, "load": "3.52, 2.58, 2.10", "seconds": 280.6, "seed": 29, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 22, "load": "4.01, 2.73, 2.15", "seconds": 314.9, "seed": 26, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 26, "load": "3.84, 2.74, 2.16", "seconds": 313.2, "seed": 28, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "3.68, 2.85, 2.22", "seconds": 253.1, "seed": 30, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 16, "load": "3.02, 2.83, 2.25", "seconds": 214.7, "seed": 33, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 25, "load": "3.04, 2.87, 2.27", "seconds": 300.0, "seed": 31, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "2.88, 2.84, 2.27", "seconds": 256.6, "seed": 32, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "1.72, 2.42, 2.17", "seconds": 254.1, "seed": 34, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 16, "load": "2.16, 2.47, 2.20", "seconds": 246.3, "seed": 36, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 18, "load": "2.46, 2.52, 2.22", "seconds": 261.7, "seed": 37, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 22, "load": "1.65, 2.30, 2.15", "seconds": 315.6, "seed": 35, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 16, "load": "2.20, 2.39, 2.18", "seconds": 222.4, "seed": 39, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 19, "load": "5.95, 3.43, 2.55", "seconds": 302.5, "seed": 38, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 21, "load": "5.64, 3.62, 2.65", "seconds": 275.4, "seed": 40, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 20, "load": "4.74, 3.67, 2.70", "seconds": 303.3, "seed": 41, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 15, "load": "2.73, 3.32, 2.64", "seconds": 213.1, "seed": 44, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 15, "load": "2.99, 3.36, 2.66", "seconds": 247.2, "seed": 43, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 23, "load": "2.17, 3.14, 2.60", "seconds": 292.0, "seed": 42, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 25, "load": "2.46, 3.12, 2.63", "seconds": 273.6, "seed": 45, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "2.13, 3.01, 2.61", "seconds": 197.9, "seed": 48, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "2.58, 3.08, 2.63", "seconds": 246.2, "seed": 47, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 25, "load": "2.34, 3.01, 2.62", "seconds": 299.4, "seed": 46, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 21, "load": "1.46, 2.64, 2.52", "seconds": 251.7, "seed": 49, "teardown_errors": []}
+SEED {"deploys": 20, "deploys_with_a_failed_check": 0, "image_changes": 17, "load": "0.62, 2.19, 2.37", "seconds": 255.8, "seed": 50, "teardown_errors": []}
+CHECK {"detail": "{'apps': 300, 'wrong': {}}", "name": "P5.4: per app, containers created and started = 1 + image changes and containers exited = image changes", "ok": true}
+TOTAL {"container_events": 4540, "deploy_errors": 0, "deploys": 1000, "deploys_that_changed": 701, "deploys_that_changed_nothing": 299, "image_changes": 985, "p51_failed": 0, "p52_failed": 0, "p53_failed": 0, "pod_checks": 4037, "resources_compared": 15074, "seeds": 50}
+CHECK {"detail": "1000", "name": "50 seeds x 20 deploys were run", "ok": true}
+END {"checks": 3053, "failures": 0, "uptime": "22:34:09 up 53 min,  0 users,  load average: 0.57, 2.15, 2.35"}
+PASS: 0 failures of 3053 expectations
+left with this prefix: containers 0 networks 0 volumes 0

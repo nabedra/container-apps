@@ -1,0 +1,30 @@
+08:28:25 [load 4.74 7.53 7.64] RES-019 check start: part age, control False, runs 300, gap 3.0; commit 1707235cee58c677fe5ea4ead2ad7e4533ed1aaf; python 3.14.4; sdk 1.2.2; subnet 172.31.247
+08:28:25 [load 4.74 7.53 7.64] == C: age limit 60 s through /etc/nca/config.json on the product binary; load 4.74 7.53 7.64
+08:28:25 [load 4.74 7.53 7.64] C0: m1: job_log_retention {'secs': 60, 'nanos': 0}
+08:28:25 [load 4.74 7.53 7.64] C0: m2: job_log_retention {'secs': 60, 'nanos': 0}
+08:28:25 [load 4.74 7.53 7.64] C0: m3: job_log_retention {'secs': 60, 'nanos': 0}
+08:28:25 [load 4.74 7.53 7.64] C0: m4: job_log_retention {'secs': 60, 'nanos': 0}
+08:28:25 [load 4.74 7.53 7.64] TRUE  C0: job_log_retention equals {'secs': 60, 'nanos': 0} on m1..m4: True; machine states ['active', 'active', 'active', 'active']
+08:28:27 [load 4.74 7.53 7.64] C: t0 (first submission) 1797841707.665; submissions at +0 (4 runs), +13, +26, +39, +52 s; none after
+08:28:27 [load 4.74 7.53 7.64] C: run r-8cd768ed9cb0666d of res019c on m2 submitted at +0.0 s
+08:28:27 [load 4.74 7.53 7.64] C: run r-97d99148225cc972 of res019c1 on m1 submitted at +0.0 s
+08:28:27 [load 4.74 7.53 7.64] C: run r-661662735b3299b7 of res019c3 on m3 submitted at +0.1 s
+08:28:27 [load 4.74 7.53 7.64] C: run r-12e43ece99b95774 of res019c4 on m4 submitted at +0.1 s
+08:28:40 [load 4.55 7.36 7.58] C: run r-6ff09f4dbfc7baa7 of res019c on m2 submitted at +13.2 s
+08:28:53 [load 3.88 7.08 7.49] C: run r-4407cab0efe4039a of res019c on m2 submitted at +26.2 s
+08:29:06 [load 4.01 7.00 7.46] C: run r-abffe2fa8d4815bd of res019c on m2 submitted at +39.3 s
+08:29:19 [load 3.34 6.70 7.35] C: run r-221f231ab03bdf6d of res019c on m2 submitted at +52.3 s
+08:30:53 [load 4.00 5.99 7.03] TRUE  C1: 8 of 8 runs succeeded; files seen 8 of 8; jobs.runs.logs at once returned 160 lines 1..160 for 8 of 8 (ages at the read [0.4, 0.9, 0.9, 0.4, 1.0, 0.8, 0.5, 0.9] s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-8cd768ed9cb0666d on m2: last present at age 74.37 s, first absent at age 74.95 s (step 0.58 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-97d99148225cc972 on m1: last present at age 71.65 s, first absent at age 72.22 s (step 0.58 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-661662735b3299b7 on m3: last present at age 75.09 s, first absent at age 75.66 s (step 0.57 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-12e43ece99b95774 on m4: last present at age 81.32 s, first absent at age 81.89 s (step 0.58 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-6ff09f4dbfc7baa7 on m2: last present at age 64.89 s, first absent at age 65.47 s (step 0.58 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-4407cab0efe4039a on m2: last present at age 78.39 s, first absent at age 78.96 s (step 0.58 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-abffe2fa8d4815bd on m2: last present at age 69.03 s, first absent at age 69.61 s (step 0.58 s)
+08:30:53 [load 4.00 5.99 7.03] C: file of run r-221f231ab03bdf6d on m2: last present at age 82.19 s, first absent at age 82.76 s (step 0.57 s)
+08:30:53 [load 4.00 5.99 7.03] C: sampler: m1: 260 samples, 0 errors, largest step 0.59 s; m2: 260 samples, 0 errors, largest step 0.59 s; m3: 260 samples, 0 errors, largest step 0.59 s; m4: 260 samples, 0 errors, largest step 0.59 s
+08:30:53 [load 4.00 5.99 7.03] TRUE  C2: no file deleted before it is 60 s old: 0 of 8 files found absent at an age below 60.0 s []; 0 files never seen absent []
+08:30:53 [load 4.00 5.99 7.03] TRUE  C3: every file absent at a sample no later than age 92.0 s (60 + 30 + 2.0): ages at the first absent sample [74.95, 72.22, 75.66, 81.89, 65.47, 78.96, 69.61, 82.76]; 0 later than 92.0 []
+08:30:53 [load 4.00 5.99 7.03] TRUE  C4: after the last file and 5 s: directory entries {m1: 0, m2: 0, m3: 0, m4: 0}; not_found for 8 of 8 runs; raw GET of the first: HTTP 404 b'{"error":{"code":"not_found","message":"no log kept for _crons/res019c.r-8cd768ed9cb0666d/1 on this machine","request_id'; other entries ever seen: []
+08:30:53 [load 4.00 5.99 7.03] RES-019 check end: 5 expectations, 0 false []; load 4.00 5.99 7.03

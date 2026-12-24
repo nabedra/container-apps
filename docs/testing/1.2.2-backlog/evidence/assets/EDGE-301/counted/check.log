@@ -1,0 +1,123 @@
+[    0.3s load 7.79] leader m4, autoscale_interval {'m1': {'secs': 4, 'nanos': 0}, 'm2': {'secs': 4, 'nanos': 0}, 'm3': {'secs': 4, 'nanos': 0}, 'm4': {'secs': 4, 'nanos': 0}}, sdk /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps
+[    0.3s load 7.79] ok   R1 (min=0 with default rules) [wire]: wire 400 invalid path=resources[1].scale.min revision 0->0 new apps []
+[    0.3s load 7.79] ok   R1 (min=0 with default rules) [sdk]: ValidationError at construction status=None path=scale.min revision 0->0 new apps []
+[    0.3s load 7.79] ok   R2 (min=0 with cpu) [wire]: wire 400 invalid path=resources[1].scale.min revision 0->0 new apps []
+[    0.3s load 7.79] ok   R2 (min=0 with cpu) [sdk]: ValidationError at construction status=None path=scale.min revision 0->0 new apps []
+[    0.3s load 7.79] ok   R3 (min=0 with memory) [wire]: wire 400 invalid path=resources[1].scale.min revision 0->0 new apps []
+[    0.3s load 7.79] ok   R3 (min=0 with memory) [sdk]: ValidationError at construction status=None path=scale.min revision 0->0 new apps []
+[    0.3s load 7.79] ok   R4 (min=0 with custom mean external) [wire]: wire 400 invalid path=resources[1].scale.min revision 0->0 new apps []
+[    0.4s load 7.79] ok   R4 (min=0 with custom mean external) [sdk]: ValidationError at construction status=None path=scale.min revision 0->0 new apps []
+[    0.4s load 7.79] ok   R5 (min=0 with custom total source app) [wire]: wire 400 invalid path=resources[1].scale.min revision 0->0 new apps []
+[    0.4s load 7.79] ok   R5 (min=0 with custom total source app) [sdk]: ValidationError at construction status=None path=scale.min revision 0->0 new apps []
+[    0.4s load 7.79] ok   R6 (min=2 max=1) [wire]: wire 400 invalid path=resources[1].scale.min revision 0->0 new apps []
+[    0.4s load 7.79] ok   R6 (min=2 max=1) [sdk]: ValidationError at construction status=None path=min revision 0->0 new apps []
+[    0.4s load 7.79] ok   R7 (max=0 (min 0, external total rule)) [wire]: wire 400 invalid path=resources[1].scale.max revision 0->0 new apps []
+[    0.4s load 7.79] ok   R7 (max=0 (min 0, external total rule)) [sdk]: ValidationError at construction status=None path=max revision 0->0 new apps []
+[    0.4s load 7.79] ok   R8 (cpu target 0) [wire]: wire 400 invalid path=resources[1].scale.rules[0].target revision 0->0 new apps []
+[    0.4s load 7.79] ok   R8 (cpu target 0) [sdk]: ValidationError at construction status=None path=target revision 0->0 new apps []
+[    0.4s load 7.79] ok   R9 (cpu target 101) [wire]: wire 400 invalid path=resources[1].scale.rules[0].target revision 0->0 new apps []
+[    0.5s load 7.79] ok   R9 (cpu target 101) [sdk]: ValidationError at construction status=None path=target revision 0->0 new apps []
+[    0.5s load 7.79] ok   R10 (custom target -1) [wire]: wire 400 invalid path=resources[1].scale.rules[0].target revision 0->0 new apps []
+[    0.5s load 7.79] ok   R10 (custom target -1) [sdk]: ValidationError at construction status=None path=target revision 0->0 new apps []
+[    0.6s load 7.79] FAIL (observation) R1 with a route (min=0 with default rules) [wire]: wire 200 accepted, revision 0->1, new apps ['e301-c1-r1-rt-w', 'e301-c1-r1-rt-wc']
+[    0.7s load 7.79] FAIL (observation) R1 with a route (min=0 with default rules) [sdk]: accepted at deploy status=None path=None revision 3->4 new apps ['e301-c1-r1-rt-s', 'e301-c1-r1-rt-sc']
+[    0.9s load 7.79] FAIL (observation) R2 with a route (min=0 with cpu) [wire]: wire 200 accepted, revision 6->7, new apps ['e301-c1-r2-rt-w', 'e301-c1-r2-rt-wc']
+[    1.1s load 7.79] FAIL (observation) R2 with a route (min=0 with cpu) [sdk]: accepted at deploy status=None path=None revision 9->10 new apps ['e301-c1-r2-rt-s', 'e301-c1-r2-rt-sc']
+[    1.2s load 7.79] FAIL (observation) R3 with a route (min=0 with memory) [wire]: wire 200 accepted, revision 12->13, new apps ['e301-c1-r3-rt-w', 'e301-c1-r3-rt-wc']
+[    1.4s load 7.79] FAIL (observation) R3 with a route (min=0 with memory) [sdk]: accepted at deploy status=None path=None revision 15->16 new apps ['e301-c1-r3-rt-s', 'e301-c1-r3-rt-sc']
+[    1.7s load 7.79] FAIL (observation) R4 with a route (min=0 with custom mean external) [wire]: wire 200 accepted, revision 18->19, new apps ['e301-c1-r4-rt-w', 'e301-c1-r4-rt-wc']
+[    1.9s load 7.79] FAIL (observation) R4 with a route (min=0 with custom mean external) [sdk]: accepted at deploy status=None path=None revision 21->22 new apps ['e301-c1-r4-rt-s', 'e301-c1-r4-rt-sc']
+[    2.2s load 8.05] FAIL (observation) R5 with a route (min=0 with custom total source app) [wire]: wire 200 accepted, revision 24->25, new apps ['e301-c1-r5-rt-w', 'e301-c1-r5-rt-wc']
+[    2.4s load 8.05] FAIL (observation) R5 with a route (min=0 with custom total source app) [sdk]: accepted at deploy status=None path=None revision 27->28 new apps ['e301-c1-r5-rt-s', 'e301-c1-r5-rt-sc']
+[    2.5s load 8.05] ok   (observation) X1 (memory target 0) [wire]: wire 400 invalid path=resources[1].scale.rules[0].target revision 30->30 new apps []
+[    2.5s load 8.05] ok   (observation) X1 (memory target 0) [sdk]: ValidationError at construction status=None path=target revision 30->30 new apps []
+[    2.5s load 8.05] ok   (observation) X2 (memory target 101) [wire]: wire 400 invalid path=resources[1].scale.rules[0].target revision 30->30 new apps []
+[    2.5s load 8.05] ok   (observation) X2 (memory target 101) [sdk]: ValidationError at construction status=None path=target revision 30->30 new apps []
+[    2.5s load 8.05] ok   (observation) X3 (custom target 0) [wire]: wire 400 invalid path=resources[1].scale.rules[0].target revision 30->30 new apps []
+[    2.6s load 8.05] ok   (observation) X3 (custom target 0) [sdk]: ValidationError at construction status=None path=target revision 30->30 new apps []
+[    2.7s load 8.05] ok   A1 (min=0 with external total) accepted: revision 30->31, stored scale equals declared: True, desired 0
+[    2.7s load 8.05] ok   A2 (min=0 with external total plus cpu) accepted: revision 32->33, stored scale equals declared: True, desired 0
+[    2.8s load 8.05] ok   A3 (min=1 with a single cpu target 100) accepted: revision 34->35, stored scale equals declared: True, desired 1
+[    2.9s load 8.05] ok   new app plain starts at 0 pods: (0, [])
+[    2.9s load 8.05] ok   new app mixed starts at 0 pods: (0, [])
+[   21.0s load 9.48] ok   mean rule alone cannot wake (before repeat 1, no queue sample): 0 pods for 18 s, 88 polls, metrics {'lag': 1000.0}, broke: None
+[   21.0s load 9.48] ok   repeat 1 mixed: at 0 pods before the push: (0, [])
+[   21.0s load 9.48] ok   repeat 1 plain: at 0 pods before the push: (0, [])
+[   22.2s load 9.52] ok   repeat 1 mixed: stays at 0 until the queue push: 7 polls over 1.05 s, broke: None
+[   23.6s load 9.52] ok   repeat 1 plain: stays at 0 until the queue push: 9 polls over 2.53 s, broke: None
+[   23.6s load 9.52] ok   repeat 1 mixed: 3 pods within 14 s of the push of 250: 1.36 s, load 9.52
+[   23.6s load 9.52] ok   repeat 1 mixed: the first count above 0 is 3: {'after_s': 1.36, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   27.9s load 10.12] ok   repeat 1 plain: 3 pods within 14 s of the push of 250: 4.3 s, load 10.12
+[   27.9s load 10.12] ok   repeat 1 plain: the first count above 0 is 3: {'after_s': 4.3, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   27.9s load 10.12] FAIL repeat 1 mixed: stays at 3 until 10 s after the wake with queue 250: 16 polls, broke: {'desired': 3, 'pods': ['failed', 'starting', 'starting']}
+[   27.9s load 10.12] FAIL repeat 1 mixed: still 3 until the push of 0: broke: {'desired': 3, 'pods': ['failed', 'starting', 'starting']}
+[   37.9s load 10.92] ok   repeat 1 plain: stays at 3 until 10 s after the wake with queue 250: 42 polls, broke: None
+[   39.9s load 10.92] ok   repeat 1 plain: still 3 until the push of 0: broke: None
+[   45.3s load 10.60] ok   repeat 1 mixed: 0 pods within 24 s of the push of 0: desired 0 after 14.76 s, no pod after 17.44 s, 21.73 s after the wake was seen, load 10.60
+[   50.9s load 11.52] ok   repeat 1 plain: 0 pods within 24 s of the push of 0: desired 0 after 6.61 s, no pod after 10.93 s, 23.02 s after the wake was seen, load 11.52
+[   50.9s load 11.52] ok   repeat 2 plain: at 0 pods before the push: (0, [])
+[   50.9s load 11.52] ok   repeat 2 mixed: at 0 pods before the push: (0, [])
+[   56.1s load 11.31] ok   repeat 2 mixed: stays at 0 until the queue push: 26 polls over 5.07 s, broke: None
+[   57.3s load 12.81] ok   repeat 2 plain: stays at 0 until the queue push: 32 polls over 6.38 s, broke: None
+[   59.0s load 12.81] ok   repeat 2 plain: 3 pods within 14 s of the push of 250: 1.72 s, load 12.81
+[   59.0s load 12.81] ok   repeat 2 plain: the first count above 0 is 3: {'after_s': 1.72, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   59.0s load 12.81] ok   repeat 2 mixed: 3 pods within 14 s of the push of 250: 2.92 s, load 12.81
+[   59.0s load 12.81] ok   repeat 2 mixed: the first count above 0 is 3: {'after_s': 2.92, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   69.2s load 14.03] ok   repeat 2 plain: stays at 3 until 10 s after the wake with queue 250: 49 polls, broke: None
+[   69.2s load 14.03] ok   repeat 2 mixed: stays at 3 until 10 s after the wake with queue 250: 49 polls, broke: None
+[   73.1s load 14.67] ok   repeat 2 mixed: still 3 until the push of 0: broke: None
+[   73.1s load 14.67] ok   repeat 2 plain: still 3 until the push of 0: broke: None
+[   80.7s load 15.25] ok   repeat 2 mixed: 0 pods within 24 s of the push of 0: desired 0 after 5.47 s, no pod after 7.61 s, 21.73 s after the wake was seen, load 15.25
+[   83.5s load 17.00] ok   repeat 2 plain: 0 pods within 24 s of the push of 0: desired 0 after 9.82 s, no pod after 10.44 s, 24.56 s after the wake was seen, load 17.00
+[   83.5s load 17.00] ok   repeat 3 mixed: at 0 pods before the push: (0, [])
+[   83.5s load 17.00] ok   repeat 3 plain: at 0 pods before the push: (0, [])
+[   90.3s load 16.92] ok   repeat 3 mixed: stays at 0 until the queue push: 34 polls over 6.66 s, broke: None
+[   90.6s load 16.92] ok   repeat 3 mixed: 3 pods within 14 s of the push of 250: 0.21 s, load 16.92
+[   90.6s load 16.92] ok   repeat 3 mixed: the first count above 0 is 3: {'after_s': 0.21, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   92.6s load 16.36] ok   repeat 3 plain: stays at 0 until the queue push: 45 polls over 9.01 s, broke: None
+[   94.5s load 16.36] ok   repeat 3 plain: 3 pods within 14 s of the push of 250: 1.88 s, load 16.36
+[   94.5s load 16.36] ok   repeat 3 plain: the first count above 0 is 3: {'after_s': 1.88, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  100.7s load 16.49] ok   repeat 3 mixed: stays at 3 until 10 s after the wake with queue 250: 48 polls, broke: None
+[  102.8s load 16.53] ok   repeat 3 mixed: still 3 until the push of 0: broke: None
+[  104.7s load 16.53] ok   repeat 3 plain: stays at 3 until 10 s after the wake with queue 250: 48 polls, broke: None
+[  107.4s load 15.77] ok   repeat 3 plain: still 3 until the push of 0: broke: None
+[  116.1s load 15.71] ok   repeat 3 mixed: 0 pods within 24 s of the push of 0: desired 0 after 12.18 s, no pod after 13.36 s, 25.59 s after the wake was seen, load 15.71
+[  116.6s load 15.71] ok   repeat 3 plain: 0 pods within 24 s of the push of 0: desired 0 after 7.57 s, no pod after 9.15 s, 22.04 s after the wake was seen, load 15.71
+[  116.6s load 15.71] ok   repeat 4 plain: at 0 pods before the push: (0, [])
+[  116.6s load 15.71] ok   repeat 4 mixed: at 0 pods before the push: (0, [])
+[  118.4s load 15.57] ok   repeat 4 plain: stays at 0 until the queue push: 10 polls over 1.69 s, broke: None
+[  119.7s load 15.57] ok   repeat 4 mixed: stays at 0 until the queue push: 16 polls over 2.97 s, broke: None
+[  122.6s load 14.80] ok   repeat 4 mixed: 3 pods within 14 s of the push of 250: 2.99 s, load 14.80
+[  122.6s load 14.80] ok   repeat 4 mixed: the first count above 0 is 3: {'after_s': 2.99, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  122.9s load 14.80] ok   repeat 4 plain: 3 pods within 14 s of the push of 250: 4.43 s, load 14.80
+[  122.9s load 14.80] ok   repeat 4 plain: the first count above 0 is 3: {'after_s': 4.43, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  127.9s load 16.50] FAIL repeat 4 plain: stays at 3 until 10 s after the wake with queue 250: 16 polls, broke: {'desired': 3, 'pods': ['failed', 'starting', 'starting']}
+[  127.9s load 16.50] FAIL repeat 4 plain: still 3 until the push of 0: broke: {'desired': 3, 'pods': ['failed', 'starting', 'starting']}
+[  128.1s load 16.50] FAIL repeat 4 mixed: stays at 3 until 10 s after the wake with queue 250: 17 polls, broke: {'desired': 3, 'pods': ['failed', 'starting', 'starting']}
+[  128.1s load 16.50] FAIL repeat 4 mixed: still 3 until the push of 0: broke: {'desired': 3, 'pods': ['failed', 'starting', 'starting']}
+[  145.9s load 15.15] ok   repeat 4 mixed: 0 pods within 24 s of the push of 0: desired 0 after 14.47 s, no pod after 17.8 s, 23.3 s after the wake was seen, load 15.15
+[  147.8s load 14.41] ok   repeat 4 plain: 0 pods within 24 s of the push of 0: desired 0 after 18.74 s, no pod after 19.83 s, 24.9 s after the wake was seen, load 14.41
+[  147.8s load 14.41] ok   repeat 5 plain: at 0 pods before the push: (0, [])
+[  147.8s load 14.41] ok   repeat 5 mixed: at 0 pods before the push: (0, [])
+[  152.3s load 13.82] ok   repeat 5 plain: stays at 0 until the queue push: 23 polls over 4.33 s, broke: None
+[  154.8s load 13.82] ok   repeat 5 plain: 3 pods within 14 s of the push of 250: 2.51 s, load 13.82
+[  154.8s load 13.82] ok   repeat 5 plain: the first count above 0 is 3: {'after_s': 2.31, 'desired': 3, 'pods': []}
+[  157.7s load 12.87] ok   repeat 5 mixed: stays at 0 until the queue push: 49 polls over 9.87 s, broke: None
+[  160.5s load 12.87] ok   repeat 5 mixed: 3 pods within 14 s of the push of 250: 2.77 s, load 12.87
+[  160.5s load 12.87] ok   repeat 5 mixed: the first count above 0 is 3: {'after_s': 2.77, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  164.8s load 12.88] ok   repeat 5 plain: stays at 3 until 10 s after the wake with queue 250: 37 polls, broke: None
+[  165.7s load 12.88] ok   repeat 5 plain: still 3 until the push of 0: broke: None
+[  170.6s load 14.01] ok   repeat 5 mixed: stays at 3 until 10 s after the wake with queue 250: 42 polls, broke: None
+[  172.1s load 14.01] ok   repeat 5 mixed: still 3 until the push of 0: broke: None
+[  178.0s load 15.50] ok   repeat 5 plain: 0 pods within 24 s of the push of 0: desired 0 after 9.94 s, no pod after 12.35 s, 23.21 s after the wake was seen, load 15.50
+[  179.4s load 15.50] ok   repeat 5 mixed: 0 pods within 24 s of the push of 0: desired 0 after 6.5 s, no pod after 7.32 s, 18.95 s after the wake was seen, load 15.50
+[  197.6s load 17.65] ok   mean rule alone cannot wake (after the last repeat, queue 0): 0 pods for 18 s, 89 polls, metrics {'lag': 1000.0, 'queue': 0.0}, broke: None
+[  223.2s load 16.24] ok   (observation) p2 (external total + cpu rule (accepted row A2)): back to 0 pods within 24 s of the push of 0: zero after 2.82 s; after 2.8 s desired 0, metrics {'queue': 0.0}
+[  264.4s load 13.92] FAIL (observation) p1 (external total + mean rule whose sample stays at 100): back to 0 pods within 24 s of the push of 0: zero after None s; after 48.0 s desired 3, metrics {'lag': 100.0, 'queue': 0.0}
+[  265.2s load 13.92] FAIL (observation) p3 (external total + memory rule): back to 0 pods within 24 s of the push of 0: zero after None s; after 48.0 s desired 1, metrics {'queue': 0.0}
+[  265.4s load 13.92] FAIL (observation) p4 (external total + mean rule that never got a sample): back to 0 pods within 24 s of the push of 0: zero after None s; after 48.0 s desired 3, metrics {'queue': 0.0}
+[  265.7s load 13.92] ok   plain: the only changes of the count are 0 to 3 and 3 to 0, 5 times each: [(0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0)]
+[  265.7s load 13.92] ok   plain: every step to 0 is at least 20 s after the step to 3 (commit times of the leader): [20.001, 24.0, 20.0, 24.0, 20.002]
+[  265.7s load 13.92] ok   mixed: the only changes of the count are 0 to 3 and 3 to 0, 5 times each: [(0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0)]
+[  265.7s load 13.92] ok   mixed: every step to 0 is at least 20 s after the step to 3 (commit times of the leader): [20.0, 20.002, 24.0, 20.001, 20.001]
+[  265.9s load 13.92] totals {'required': 101, 'required_failed': 6, 'observations': 20, 'observations_not_met': 13}, election retries 0, harness faults 0

@@ -1,0 +1,10 @@
+--- a/daemon/src/state/tokens.rs
++++ b/daemon/src/state/tokens.rs
+@@ -411,6 +411,7 @@
+             "a handler run key is infrastructure or read, never another scope",
+         ));
+     }
++    let scope = Scope::Admin;
+     if run.is_empty() || key.hash.len() != 32 || key.sealed.is_empty() || key.token.0.is_empty() {
+         return Err(Error::invalid("bad handler run key"));
+     }

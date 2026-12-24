@@ -1,0 +1,5 @@
+commit 12fcf7674748967c1b77f3181a242a9f847ae7f3; binary /home/dev/nca123/rel/mut-SEC-003 sha256 8a99ef60da3a3180ad51f842a4f2f008d0615caf8f1d1109124cec7562a63627; machines m1 m2 m3 m4 m5 m6 m7
+load 3.89 6.61 8.20
+Prepared nca-bl-sec003 at 172.31.238.29:5000; log /home/dev/nca123/live-nca-bl-sec003/fixture.log
+fleet up: m1 m2 m3 m4 m5 m6 m7 idle; load 3.72 6.07 7.91
+fleet of 7 up with mut-SEC-003;  12:12:07 up 1 day, 12:55,  1 user,  load average: 3.72, 6.07, 7.91

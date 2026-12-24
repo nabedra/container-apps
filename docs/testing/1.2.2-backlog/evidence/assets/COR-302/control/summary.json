@@ -1,0 +1,63 @@
+{
+ "episodes": 60,
+ "evaluations": 80,
+ "mismatched_episodes": 58,
+ "per_scenario": {
+  "a": {
+   "episodes": 60,
+   "evaluations": 80,
+   "mismatches": 58,
+   "seeds": 20
+  }
+ },
+ "f_refused_and_unchanged": [],
+ "g_idempotency_ok": [],
+ "a1_min_scrapes_in_L": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  1,
+  null,
+  null,
+  null,
+  1,
+  null,
+  null,
+  null,
+  null
+ ],
+ "a1_custom_is_one_pod_value": [
+  false,
+  false,
+  false,
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false
+ ],
+ "faults": [],
+ "load_end": "8.07",
+ "L": 9.0,
+ "uptime_end": "14:42:58 up 1 day, 15:26,  1 user,  load average: 8.07, 10.30, 8.37"
+}

@@ -38,7 +38,9 @@ inspect)
     python3 "$HERE/containers.py"
     ;;
 trial|full|mutant)
-    mode=$1; secs=300; [ "$mode" = trial ] && secs=20
+    mode=$1; secs=${SECS:-300}; [ "$mode" = trial ] && secs=20
+    # The control runs without the safety cut: its bomb is bounded by the outer cap alone, on a throwaway runner.
+    safety=(); [ "$mode" = mutant ] && safety=(--stop-at 0 --max-load 100000)
     D=$OUT/$mode; rm -rf "$D"; mkdir -p "$D"
     # The precondition of the run: the bomb's machine is the leader right before the bomb starts. If not, this is not a run.
     L=$("$LIVE" cli $OTHER cluster status | python3 -c 'import json,sys; print(json.load(sys.stdin)["leader_id"])')
@@ -51,8 +53,17 @@ trial|full|mutant)
     L2=$("$LIVE" cli $OTHER cluster status | python3 -c 'import json,sys; print(json.load(sys.stdin)["leader_id"])')
     if [ "$L2" != "$L" ]; then echo "NOT A RUN: leader moved to $L2 before the bomb started"; rm -rf "$D"; exit 6; fi
     # The sampler starts first and waits for the bomb's container, so the climb to the limit is seen from the first process.
-    python3 "$HERE/sampler.py" --out "$D" --seconds $secs --machine $MACHINE --other $OTHER >"$D/sampler.log" 2>&1 &
+    python3 "$HERE/sampler.py" --out "$D" --seconds $secs --machine $MACHINE --other $OTHER "${safety[@]}" >"$D/sampler.log" 2>&1 &
     SP=$!
+    # The control may take its runner down: its samples and election lines go to the run's log as they are made.
+    if [ "$mode" = mutant ]; then
+        tail -n +1 -F "$D/samples.jsonl" 2>/dev/null &
+        TAIL=$!
+        for m in m1 m2 m3 m4; do
+            docker exec "$LIVE_PREFIX-$m" journalctl -u nca -f -n 0 -o short-iso 2>&1 |
+                grep --line-buffered -E 'election|became leader|leader term ended|suspect|no quorum' | sed -u "s/^/J-$m /" | cut -c1-200 &
+        done
+    fi
     client bomb >"$D/bomb.log" 2>&1; cat "$D/bomb.log"
     if [ "$mode" != trial ]; then
         for _ in $(seq 40); do kill -0 $SP 2>/dev/null || break; sleep 1; done
@@ -63,6 +74,8 @@ trial|full|mutant)
     wait $SP; echo "sampler exit $?" | tee -a "$D/sampler.log"
     { uptime; docker ps --format '{{.Names}}' | sed -E 's/^(nca-bl-[a-z0-9]+).*/\1/' | sort | uniq -c; } >"$D/host-after.txt"
     "$LIVE" cli $OTHER cluster status >"$D/cluster-after.json"
+    # A machine at the outer cap cannot run journalctl: the control removes its bomb before the journals are read.
+    [ "$mode" = mutant ] && { kill "$TAIL"; pkill -f 'journalctl -u nca -f'; client remove-bomb 2>&1 | tee -a "$D/bomb.log"; sleep 10; }
     "$LIVE" cli $OTHER events --types 'machine.*' --limit 500 >"$D/events-machine.json"
     python3 "$HERE/containers.py" >"$D/containers-after.jsonl"
     # The daemon journals of all machines for the whole run, whole and the election lines alone.
@@ -71,7 +84,7 @@ trial|full|mutant)
         grep -E 'election|became leader|leader term ended|becomes (leader|candidate|follower)|vote is changing|Elapsed|Unreachable|no quorum|suspect' "$D/journal-$m.log" | cut -c1-260 >"$D/elections-$m.log"
         gzip -f "$D/journal-$m.log"
     done
-    client remove-bomb 2>&1 | tee -a "$D/bomb.log"
+    [ "$mode" = mutant ] || client remove-bomb 2>&1 | tee -a "$D/bomb.log"
     sleep 5; docker exec "$LIVE_PREFIX-$MACHINE" docker ps -a --format '{{.Names}} {{.Status}}' >"$D/m1-containers-end.txt"
     cat "$D/m1-containers-end.txt"
     ;;

@@ -1,0 +1,11 @@
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -469,7 +469,7 @@ pub(crate) fn set_paused(ctx: &Ctx<'_>, cron: &str, paused: bool) -> Response {
+         return Err(Error::not_found(format!("cron {cron:?}")));
+     }
+     let (was, cursor) = cron_state(ctx.c, cron)?;
+-    if was == paused {
++    if was == paused && paused {
+         return Ok(Outcome::Ignored);
+     }
+     let cursor = if paused { cursor } else { cursor.max(ctx.at) };

@@ -1,0 +1,42 @@
+--- a/daemon/src/api/v2/apps_write.rs
++++ b/daemon/src/api/v2/apps_write.rs
+@@ -188,10 +188,35 @@
+         },
+         "rollback" => {
+             let body: wire::RollbackRequest = r.json()?;
+-            Command::RollbackApp {
+-                app: id,
+-                revision: body.revision,
+-                expected_revision: http::if_match(&r.headers)?,
++            let old_rev = if r.headers.contains_key("if-match") {
++                None
++            } else {
++                state
++                    .app_history(
++                        &id,
++                        &PageRequest {
++                            limit: Some(1000),
++                            page_token: None,
++                        },
++                    )?
++                    .and_then(|p| p.items.into_iter().find(|h| h.revision == body.revision))
++            };
++            match old_rev {
++                Some(old) => {
++                    let app: wire::App = wire::from_value(&old.spec)?;
++                    let decls = prepare(&r, std::slice::from_ref(&app), false, true).await?;
++                    Command::DeployApps {
++                        apps: decls,
++                        expected_revision: None,
++                        refresh: true,
++                        batch: false,
++                    }
++                }
++                None => Command::RollbackApp {
++                    app: id,
++                    revision: body.revision,
++                    expected_revision: http::if_match(&r.headers)?,
++                },
+             }
+         }
+         _ => return Err(Error::not_found(format!("no action {verb:?} on an app")).into()),

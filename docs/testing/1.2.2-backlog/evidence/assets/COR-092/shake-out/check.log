@@ -1,0 +1,36 @@
+[15:23:45 +   1.8s load 5.80 3.33 6.23] seeds [1, 2], 5 runs per seed, polls every 100 ms
+[15:23:46 +   1.9s load 5.80 3.33 6.23] taking the worker m3 out of the cluster (nca machine leave): the record names 3 machines
+[15:23:54 +  10.4s load 6.02 3.47 6.24] cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], leader 0000000000000001, machines [('0000000000000001', 'controller', 'active'), ('0000000000000002', 'controller', 'active'), ('0000000000000004', 'controller', 'active')]
+[15:23:54 +  10.4s load 6.02 3.47 6.24] ok   [P0] 3 machines, all active controllers
+[15:23:58 +  14.9s load 6.02 3.51 6.24] seeded part start, load 6.02 3.51 6.24
+[15:23:59 +  14.9s load 6.02 3.51 6.24] deployed 2 jobs (odd seeds schedule None, even seeds yearly with overlap allow)
+[15:24:05 +  21.4s load 5.86 3.52 6.23] seed 1: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 6.02 3.51 6.24 -> 5.86 3.52 6.23
+[15:24:12 +  28.9s load 6.61 3.76 6.28] seed 2: 5 runs watched; waits ['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']; wait-finish load 5.86 3.52 6.23 -> 6.61 3.76 6.28
+[15:24:12 +  28.9s load 6.61 3.76 6.28] seeded part end, load 6.61 3.76 6.28
+[15:24:13 +  29.1s load 6.61 3.76 6.28] measured {"wait_returned_after_finished_at_s": {"n": 10, "min": 0.088, "median": 0.89, "p95": 0.916, "max": 0.936}, "wait_returned_after_container_die_s": {"n": 10, "min": 0.29, "median": 1.28, "p95": 1.352, "max": 1.431}, "finished_at_after_container_die_s": {"n": 10, "min": 0.164, "median": 0.413, "p95": 0.515, "max": 0.837}, "finished_at_after_docker_start_s": {"n": 10, "min": 2.339, "median": 2.583, "p95": 2.71, "max": 3.046}, "finished_at_after_attempt_started_at_s": {"n": 10, "min": 2.297, "median": 2.548, "p95": 2.676, "max": 3.004}, "first_succeeded_poll_after_docker_start_s": {"n": 10, "min": 2.429, "median": 2.666, "p95": 2.804, "max": 3.169}, "poll_interval_s": {"n": 531, "min": 0.099, "median": 0.1, "p95": 0.1, "max": 0.158}, "trigger_answer_s": {"n": 10, "min": 0.025, "median": 0.061, "p95": 0.097, "max": 0.109}, "polls": 541, "waits_over_1s": 0, "placed": {"m1": 4, "m2": 4, "m4": 2}, "containers_inspected": 2}
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [S1] succeeded within 10 s of the attempt starting: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [S2] exactly 1 attempt (run record 1, and one container create and one start): 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [S3] polled state and attempt never go back: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [S4] polled states are pending, running, succeeded, each seen: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [W1] runs.wait returned within 1 s of completion (finished_at): 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [W2] runs.wait returned a terminal run, not before it completed: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [T1] the trigger returned a pending JobRun before the container ended: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [R1] every container of the run was destroyed: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [P1] the attempt ran on one of the 3 machines: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [X1] one container exit, code 0: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] ok   [E1] the finished run reads the same through the 3 controllers: 10 of 10
+[15:24:13 +  29.1s load 6.61 3.76 6.28] FAIL [I1] the container has the job's image, command, env, cpu limit and memory limit: 0 of 2  [first [('s1r1', "{'machine': 'm2', 'image': '172.31.233.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f', 'cmd': [], 'entrypoint': ['sleep', '2'], 'env_seed': ['COR092=seed-1'], 'nano_cpus': 250000000, 'cpu_quota': 0, 'cpu_period': 0, 'cpu_shares': 102, 'memory': 67108864, 'memory_reservation': 33554432, 'restart_policy': 'no'}"), ('s2r4', "{'machine': 'm2', 'image': '172.31.233.29:5000/live/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f', 'cmd': [], 'entrypoint': ['sleep', '2'], 'env_seed': ['COR092=seed-2'], 'nano_cpus': 250000000, 'cpu_quota': 0, 'cpu_period': 0, 'cpu_shares': 102, 'memory': 67108864, 'memory_reservation': 33554432, 'restart_policy': 'no'}")]]
+[15:24:23 +  39.1s load 6.12 3.76 6.25] ok   [G1] 10 s after the last seed: 10 runs of 2 jobs, attempts [1]
+[15:24:23 +  39.4s load 6.12 3.76 6.25] ok   [G2] Docker on every machine: {'create': 10, 'start': 10, 'die': 10, 'destroy': 10} for 10 runs, none for an unknown run or attempt
+[15:24:24 +  40.1s load 6.12 3.76 6.25] ok   [G3] docker ps -a on every machine lists 0 containers of the seeded jobs  [[]]
+[15:24:24 +  40.1s load 6.12 3.76 6.25] live part start, load 6.12 3.76 6.25
+[15:24:24 +  40.2s load 6.12 3.76 6.25] ok   [L1] the job is stored with schedule None, the command and the env value  [schedule None command ['sh', '-c', 'echo $GREETING'] value hello-cor092-7122ff72]
+[15:24:24 +  40.4s load 6.12 3.76 6.25] ok   [L2] nca job trigger on m1 returned run r-876ee9395f6e8dd0 in state pending after 0.160 s (load 6.12 3.76 6.25)
+[15:24:27 +  43.5s load 5.95 3.76 6.24] ok   [L3] the run succeeded: wait {'state': 'succeeded', 'attempt': 1, 'exit_code': 0}, get succeeded; wait returned 0.573 s after finished_at (load 5.95 3.76 6.24)
+[15:24:28 +  44.1s load 5.95 3.76 6.24] ok   [L4] runs.logs right after the wait holds the value: ['hello-cor092-7122ff72']
+[15:24:28 +  44.7s load 5.95 3.76 6.24] ok   [L5] docker ps -a on its machine m1 lists no container of the run (first empty listing 1.83 s after finished_at; all machines {'m1': [], 'm2': [], 'm3': [], 'm4': []})
+[15:24:28 +  44.7s load 5.95 3.76 6.24] ok   [L6] runs.logs after the container is gone holds the value: ['hello-cor092-7122ff72']
+[15:24:44 +  60.3s load 6.37 3.97 6.27] ok   [L7] 15 s later: attempt 1, listed [1], containers {'create': 1, 'start': 1, 'die': 1, 'destroy': 1}
+[15:24:44 +  60.3s load 6.37 3.97 6.27] live part end, load 6.37 3.97 6.27
+[15:24:54 +  70.6s load 6.08 3.99 6.25] ok   [G4] each recorder saw the sentinel before and after  [{'m1': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm2': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm3': ['cor092-sentinel-begin', 'cor092-sentinel-end'], 'm4': ['cor092-sentinel-begin', 'cor092-sentinel-end']}]
+[15:24:54 +  70.6s load 6.08 3.99 6.25] SUMMARY: 24 checks, 1 failed: ["I1 the container has the job's image, command, env, cpu limit and memory limit: 0 of 2"]; 503-no-leader retries 0

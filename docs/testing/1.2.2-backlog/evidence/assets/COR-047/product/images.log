@@ -1,0 +1,3 @@
+c47:amd sha256:4e118f9dcf579e374d988bee19289e71cc23da639badf6d979983578bb0a6f18 application/vnd.oci.image.manifest.v1+json ['linux/amd64']
+c47:arm sha256:6ee23d1f496d9b28c705bde665ff545d8a44a940fcfb3f07fced49b1f76ced4b application/vnd.oci.image.manifest.v1+json ['linux/arm64']
+c47:multi sha256:2d738ca6563925f44b9d9100246f9fdf34ce34e0d1cf2926c2fa9ecbf48ec6fd application/vnd.oci.image.index.v1+json ['linux/amd64', 'linux/arm64']

@@ -1,0 +1,17 @@
+100 CLI rounds
+  change: deploy first in the log: 3
+  change: rollback first in the log: 46
+  change: the CLI refused the deploy, only the rollback ran: 1
+  same-deploy: deploy first in the log: 2
+  same-deploy: rollback first in the log: 47
+  same-deploy: the CLI refused the deploy, only the rollback ran: 1
+  ok   answer equals the model: 198 of 198
+  ok   changing race: one winner, the first in the log: 49 of 49
+  ok   history equals the model: 100 of 100
+  ok   identical deploy after the rollback: conflict: 47 of 47
+  ok   identical deploy first: unchanged, the rollback succeeds: 2 of 2
+  ok   one entry for every write that reached a daemon: 1 of 1
+  ok   the deploy's precondition is the version the round read: 98 of 98
+  ok   the rollback's precondition is the version the round read: 100 of 100
+  ok   the writes overlapped: 98 of 98
+  ok   version and content equal the model: 100 of 100

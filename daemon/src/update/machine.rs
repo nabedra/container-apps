@@ -12,6 +12,8 @@
 //! - `rollback.json`: the guard decided to go back and is not done yet. It is `pending.json`
 //!   renamed, so exactly one of the new daemon (which removes `pending.json`) and the guard
 //!   (which renames it) wins.
+//! - `refused.json` ([`Failure`]): the new daemon can't go on here (its ingress does not start). It
+//!   does not confirm, and the guard goes back at once.
 //! - `failed.json` ([`Failure`]): the last attempt that failed here. It is reported until the
 //!   cluster recorded it, and the attempt is never made a second time.
 //!
@@ -103,6 +105,9 @@ impl Files {
     }
     fn rollback(&self) -> PathBuf {
         self.dir.join("rollback.json")
+    }
+    fn refused(&self) -> PathBuf {
+        self.dir.join("refused.json")
     }
     fn failed(&self) -> PathBuf {
         self.dir.join("failed.json")
@@ -274,7 +279,8 @@ fn holds(path: &Path, asset: &Asset) -> bool {
     let whole = std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() == asset.size);
     whole
         && std::fs::read(path).is_ok_and(|b| {
-            hex::encode(ring::digest::digest(&ring::digest::SHA256, &b).as_ref()) == asset.sha256
+            hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &b).as_ref())
+                == asset.sha256
         })
 }
 
@@ -376,6 +382,7 @@ fn prepare(files: &Files, swap: &Swap) -> std::result::Result<(), String> {
     let running = std::fs::read("/proc/self/exe").map_err(cannot("read", &swap.binary))?;
     replace(&previous, &running, 0o755).map_err(cannot("write", &previous))?;
     drop(running);
+    remove(&files.refused()).map_err(cannot("remove", &files.refused()))?;
     write_json(&files.pending(), swap)?;
     let guard = || -> std::result::Result<(), String> {
         let unit = guard_unit(&previous, files);
@@ -499,6 +506,19 @@ async fn run(ctx: &MachineContext, raft: &crate::raft::RaftHandle) {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     if let Some(swap) = pending.filter(|s| s.to == VERSION) {
+        // The old ingress serves until the new one does, so nothing was lost yet.
+        if let Err(e) = ctx.proxy.become_current().await {
+            tracing::error!(error = %e, "the ingress of this version does not start; the guard puts the old version back");
+            let refused = Failure {
+                attempt: swap.attempt,
+                version: VERSION.into(),
+                reason: e.message,
+            };
+            if let Err(e) = write_json(&files.refused(), &refused) {
+                tracing::error!("{e}");
+            }
+            return std::future::pending().await;
+        }
         match remove(&files.pending()) {
             Ok(true) => {
                 tracing::info!(from = %swap.from, to = VERSION, "this machine runs the new version");
@@ -679,6 +699,11 @@ fn watch(files: &Files, swap: &Swap) -> Option<String> {
             // The old daemon has not swapped yet or is still stopping.
             deadline = Instant::now() + GUARD_TIMEOUT;
             continue;
+        }
+        if let Some(refused) = read::<Failure>(&files.refused())
+            && refused.attempt == swap.attempt
+        {
+            break format!("could not go on: {}", refused.reason);
         }
         // The end of the old daemon is not one of the new version's.
         if unit.run.0 != 0 && unit.run.0 != swap.pid {

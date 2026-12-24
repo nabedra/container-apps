@@ -1,0 +1,15 @@
+registry answer c47r2:arm: application/vnd.oci.image.manifest.v1+json platforms None
+registry answer c47r2:arm-s2: application/vnd.docker.distribution.manifest.v2+json platforms [{'architecture': 'arm64', 'os': 'linux', 'variant': 'v8'}]
+form arm CHECK premise: 3 of 3 seeds: HOLDS
+form arm CHECK ready: 3 of 3 seeds: HOLDS
+form arm CHECK quiet: 0 of 3 seeds: DOES NOT HOLD
+form arm CHECK empty: 3 of 3 seeds: HOLDS
+form arm CHECK long: 3 of 3 seeds: HOLDS
+form arm CHECK counter: 3 of 3 seeds: HOLDS
+form arm-s2 CHECK premise: 20 of 20 seeds: HOLDS
+form arm-s2 CHECK ready: 20 of 20 seeds: HOLDS
+form arm-s2 CHECK quiet: 20 of 20 seeds: HOLDS
+form arm-s2 CHECK empty: 20 of 20 seeds: HOLDS
+form arm-s2 CHECK long: 20 of 20 seeds: HOLDS
+form arm-s2 CHECK counter: 20 of 20 seeds: HOLDS
+refusals in the journals of the amd64 workers: {'m5': '0', 'm6': '0'}; samples 2475; election retries 0; errors 0

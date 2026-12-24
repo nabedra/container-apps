@@ -1,0 +1,112 @@
+[08:14:33] seeds 1-100, 50 operations each, leader m1; load 2.62 2.40 1.12
+[08:14:46] seed 1: 29 revisions in 3 apps, 13.5 s; violations so far {}; load 2.38 2.35 1.12
+[08:15:09] seed 2: 26 revisions in 3 apps, 22.9 s; violations so far {}; load 3.94 2.73 1.27
+[08:15:38] seed 3: 19 revisions in 3 apps, 28.6 s; violations so far {}; load 4.05 2.85 1.36
+[08:15:43] seed 4: 27 revisions in 3 apps, 4.9 s; violations so far {}; load 3.73 2.80 1.35
+[08:15:58] seed 5: 30 revisions in 3 apps, 15.2 s; violations so far {}; load 3.19 2.73 1.35
+[08:16:41] seed 6: 26 revisions in 3 apps, 43.2 s; violations so far {}; load 2.05 2.51 1.34
+[08:17:07] seed 7: 34 revisions in 3 apps, 26.3 s; violations so far {}; load 2.75 2.67 1.43
+[08:17:36] seed 8: 24 revisions in 3 apps, 28.3 s; violations so far {}; load 2.65 2.65 1.46
+[08:17:53] seed 9: 28 revisions in 3 apps, 16.9 s; violations so far {}; load 2.11 2.53 1.44
+[08:18:05] seed 10: 33 revisions in 3 apps, 12.7 s; violations so far {}; load 1.79 2.44 1.43
+[08:18:23] seed 11: 27 revisions in 3 apps, 17.3 s; violations so far {}; load 1.88 2.43 1.45
+[08:18:47] seed 12: 25 revisions in 3 apps, 24.2 s; violations so far {}; load 1.54 2.30 1.43
+[08:19:09] seed 13: 27 revisions in 3 apps, 22.5 s; violations so far {}; load 1.43 2.23 1.43
+[08:19:15] seed 14: 31 revisions in 3 apps, 5.8 s; violations so far {}; load 1.32 2.19 1.42
+[08:19:17] seed 15: 32 revisions in 3 apps, 1.7 s; violations so far {}; load 1.53 2.22 1.43
+[08:19:29] seed 16: 30 revisions in 3 apps, 11.9 s; violations so far {}; load 2.53 2.41 1.50
+[08:19:46] seed 17: 25 revisions in 3 apps, 17.4 s; violations so far {}; load 2.04 2.31 1.48
+[08:20:03] seed 18: 28 revisions in 3 apps, 16.8 s; violations so far {}; load 3.45 2.64 1.61
+[08:20:22] seed 19: 30 revisions in 3 apps, 19.7 s; violations so far {}; load 3.05 2.60 1.62
+[08:20:40] seed 20: 27 revisions in 3 apps, 17.2 s; violations so far {}; load 2.86 2.58 1.63
+[08:20:49] seed 21: 28 revisions in 3 apps, 9.7 s; violations so far {}; load 3.10 2.65 1.66
+[08:21:11] seed 22: 34 revisions in 3 apps, 21.5 s; violations so far {}; load 3.24 2.72 1.71
+[08:21:18] seed 23: 33 revisions in 3 apps, 7.6 s; violations so far {}; load 3.44 2.78 1.74
+[08:21:36] seed 24: 26 revisions in 3 apps, 17.9 s; violations so far {}; load 3.21 2.76 1.75
+[08:21:57] seed 25: 32 revisions in 3 apps, 20.6 s; violations so far {}; load 2.94 2.74 1.77
+[08:22:14] seed 26: 34 revisions in 3 apps, 17.0 s; violations so far {}; load 2.36 2.62 1.74
+[08:22:37] seed 27: 23 revisions in 3 apps, 23.0 s; violations so far {}; load 2.97 2.75 1.81
+[08:22:56] seed 28: 28 revisions in 3 apps, 19.1 s; violations so far {}; load 2.38 2.63 1.79
+[08:23:03] seed 29: 23 revisions in 3 apps, 6.6 s; violations so far {}; load 2.25 2.59 1.78
+[08:23:14] seed 30: 27 revisions in 3 apps, 10.9 s; violations so far {}; load 2.05 2.54 1.77
+[08:23:49] seed 31: 22 revisions in 3 apps, 35.3 s; violations so far {}; load 1.14 2.25 1.71
+[08:24:03] seed 32: 30 revisions in 3 apps, 14.5 s; violations so far {}; load 1.87 2.37 1.75
+[08:24:18] seed 33: 29 revisions in 3 apps, 14.6 s; violations so far {}; load 3.26 2.65 1.85
+[08:24:23] seed 34: 30 revisions in 3 apps, 5.4 s; violations so far {}; load 3.40 2.69 1.87
+[08:24:29] seed 35: 28 revisions in 3 apps, 5.5 s; violations so far {}; load 3.61 2.74 1.89
+[08:24:36] seed 36: 29 revisions in 3 apps, 7.1 s; violations so far {}; load 3.96 2.83 1.93
+[08:25:00] seed 37: 33 revisions in 3 apps, 23.8 s; violations so far {}; load 2.72 2.63 1.89
+[08:25:18] seed 38: 23 revisions in 3 apps, 18.5 s; violations so far {}; load 2.50 2.59 1.89
+[08:25:21] seed 39: 29 revisions in 3 apps, 2.8 s; violations so far {}; load 2.50 2.59 1.89
+[08:25:44] seed 40: 30 revisions in 3 apps, 22.9 s; violations so far {}; load 2.57 2.62 1.92
+[08:25:51] seed 41: 29 revisions in 3 apps, 7.2 s; violations so far {}; load 2.36 2.57 1.91
+[08:25:58] seed 42: 31 revisions in 3 apps, 6.8 s; violations so far {}; load 2.52 2.60 1.92
+[08:26:15] seed 43: 30 revisions in 3 apps, 16.7 s; violations so far {}; load 1.96 2.47 1.89
+[08:26:30] seed 44: 25 revisions in 3 apps, 15.2 s; violations so far {}; load 1.97 2.45 1.89
+[08:26:55] seed 45: 29 revisions in 3 apps, 25.1 s; violations so far {}; load 3.00 2.64 1.97
+[08:27:10] seed 46: 24 revisions in 3 apps, 14.5 s; violations so far {}; load 3.63 2.82 2.04
+[08:27:16] seed 47: 32 revisions in 3 apps, 6.2 s; violations so far {}; load 3.34 2.77 2.03
+[08:27:48] seed 48: 31 revisions in 3 apps, 32.3 s; violations so far {}; load 2.83 2.73 2.04
+[08:28:06] seed 49: 27 revisions in 3 apps, 18.4 s; violations so far {}; load 2.21 2.59 2.01
+[08:28:19] seed 50: 24 revisions in 3 apps, 13.0 s; violations so far {}; load 3.19 2.81 2.09
+[08:28:34] seed 51: 25 revisions in 3 apps, 14.4 s; violations so far {}; load 3.51 2.90 2.13
+[08:29:05] seed 52: 30 revisions in 3 apps, 31.0 s; violations so far {}; load 2.43 2.70 2.09
+[08:29:17] seed 53: 30 revisions in 3 apps, 12.4 s; violations so far {}; load 3.03 2.81 2.14
+[08:29:39] seed 54: 26 revisions in 3 apps, 21.4 s; violations so far {}; load 2.70 2.74 2.13
+[08:29:45] seed 55: 36 revisions in 3 apps, 6.6 s; violations so far {}; load 2.48 2.70 2.12
+[08:29:57] seed 56: 28 revisions in 3 apps, 11.6 s; violations so far {}; load 3.52 2.92 2.20
+[08:30:11] seed 57: 23 revisions in 3 apps, 13.8 s; violations so far {}; load 2.98 2.83 2.18
+[08:30:23] seed 58: 20 revisions in 3 apps, 12.0 s; violations so far {}; load 2.76 2.79 2.17
+[08:30:40] seed 59: 26 revisions in 3 apps, 17.4 s; violations so far {}; load 2.79 2.80 2.19
+[08:30:53] seed 60: 24 revisions in 3 apps, 12.8 s; violations so far {}; load 2.55 2.74 2.18
+[08:31:20] seed 61: 22 revisions in 3 apps, 27.7 s; violations so far {}; load 1.74 2.54 2.12
+[08:31:40] seed 62: 31 revisions in 3 apps, 19.5 s; violations so far {}; load 2.30 2.63 2.16
+[08:31:53] seed 63: 26 revisions in 3 apps, 12.9 s; violations so far {}; load 2.61 2.68 2.19
+[08:32:01] seed 64: 25 revisions in 3 apps, 8.4 s; violations so far {}; load 2.48 2.65 2.18
+[08:32:34] seed 65: 26 revisions in 3 apps, 32.4 s; violations so far {}; load 3.42 2.86 2.27
+[08:32:48] seed 66: 30 revisions in 3 apps, 15.0 s; violations so far {}; load 2.66 2.72 2.23
+[08:33:02] seed 67: 29 revisions in 3 apps, 13.2 s; violations so far {}; load 3.03 2.79 2.26
+[08:33:23] seed 68: 30 revisions in 3 apps, 21.6 s; violations so far {}; load 2.56 2.70 2.25
+[08:33:49] seed 69: 31 revisions in 3 apps, 25.9 s; violations so far {}; load 1.69 2.48 2.18
+[08:34:10] seed 70: 27 revisions in 3 apps, 21.3 s; violations so far {}; load 1.78 2.45 2.18
+[08:34:44] seed 71: 22 revisions in 3 apps, 33.9 s; violations so far {}; load 2.28 2.52 2.22
+[08:35:15] seed 72: 28 revisions in 3 apps, 30.9 s; violations so far {}; load 1.38 2.28 2.14
+[08:35:51] seed 73: 25 revisions in 3 apps, 35.5 s; violations so far {}; load 1.11 2.13 2.10
+[08:36:21] seed 74: 25 revisions in 3 apps, 30.1 s; violations so far {}; load 0.99 2.01 2.06
+[08:36:44] seed 75: 26 revisions in 3 apps, 22.8 s; violations so far {}; load 1.41 2.03 2.07
+[08:36:47] seed 76: 27 revisions in 3 apps, 2.8 s; violations so far {}; load 1.41 2.03 2.07
+[08:36:59] seed 77: 37 revisions in 3 apps, 12.3 s; violations so far {}; load 1.44 2.02 2.06
+[08:37:09] seed 78: 32 revisions in 3 apps, 10.6 s; violations so far {}; load 1.29 1.96 2.04
+[08:37:22] seed 79: 27 revisions in 3 apps, 12.6 s; violations so far {}; load 1.15 1.90 2.02
+[08:37:50] seed 80: 25 revisions in 3 apps, 27.7 s; violations so far {}; load 0.76 1.75 1.97
+[08:38:17] seed 81: 31 revisions in 3 apps, 27.7 s; violations so far {}; load 1.72 1.90 2.01
+[08:38:29] seed 82: 34 revisions in 3 apps, 11.1 s; violations so far {}; load 1.45 1.83 1.99
+[08:39:01] seed 83: 32 revisions in 3 apps, 32.0 s; violations so far {}; load 1.77 1.85 1.99
+[08:39:19] seed 84: 34 revisions in 3 apps, 18.1 s; violations so far {}; load 1.92 1.89 2.00
+[08:39:50] seed 85: 21 revisions in 3 apps, 31.4 s; violations so far {}; load 1.16 1.71 1.93
+[08:40:12] seed 86: 26 revisions in 3 apps, 22.3 s; violations so far {}; load 1.80 1.80 1.96
+[08:40:39] seed 87: 23 revisions in 3 apps, 27.0 s; violations so far {}; load 1.49 1.73 1.93
+[08:40:52] seed 88: 25 revisions in 3 apps, 13.0 s; violations so far {}; load 1.24 1.66 1.90
+[08:41:14] seed 89: 32 revisions in 3 apps, 21.4 s; violations so far {}; load 1.62 1.72 1.92
+[08:41:26] seed 90: 33 revisions in 3 apps, 11.8 s; violations so far {}; load 1.37 1.66 1.89
+[08:41:38] seed 91: 21 revisions in 3 apps, 12.5 s; violations so far {}; load 2.23 1.85 1.95
+[08:41:57] seed 92: 24 revisions in 3 apps, 18.7 s; violations so far {}; load 2.23 1.87 1.95
+[08:42:06] seed 93: 24 revisions in 3 apps, 8.8 s; violations so far {}; load 3.17 2.07 2.02
+[08:42:34] seed 94: 23 revisions in 3 apps, 28.3 s; violations so far {}; load 2.91 2.11 2.03
+[08:42:42] seed 95: 32 revisions in 3 apps, 7.7 s; violations so far {}; load 3.10 2.17 2.06
+[08:43:07] seed 96: 34 revisions in 3 apps, 25.0 s; violations so far {}; load 2.55 2.11 2.04
+[08:43:35] seed 97: 22 revisions in 3 apps, 28.1 s; violations so far {}; load 1.96 2.01 2.00
+[08:44:10] seed 98: 22 revisions in 3 apps, 35.2 s; violations so far {}; load 3.07 2.22 2.07
+[08:44:17] seed 99: 32 revisions in 3 apps, 7.4 s; violations so far {}; load 5.16 2.70 2.23
+[08:44:37] seed 100: 24 revisions in 3 apps, 20.0 s; violations so far {}; load 4.61 2.74 2.26
+[08:44:45] CHECK prefix PASS: 16200 reads; seeds with a read that is not a prefix of the next: 0 of 100 []; violations 0
+[08:44:45] CHECK ids PASS: 2779 revision ids, largest 2779; violations 0
+[08:44:45] CHECK count PASS: 5000 operations; violations 0
+[08:44:45] CHECK content PASS: violations 0
+[08:44:45] CHECK later PASS: 900 reads of 300 apps (2779 revisions) from 3 controllers; violations 0
+[08:44:45] CHECK ran PASS: 100 seeds, 5000 of 5000 operations; violations 0
+[08:44:45] CHECK leader PASS: 298 leader changes (156 stop, 142 SIGKILL); without another leader 0
+[08:44:45] SUMMARY operations: {'backup': 299, 'deploy': 1270, 'leader': 297, 'restart': 311, 'rollback': 977, 'scale': 628, 'start': 315, 'stop': 305, 'unchanged': 598}
+[08:44:45] SUMMARY rollbacks to another declaration 581, to the current one 396; restarts done 229, refused as stopped 82; backups 299; retries {}
+[08:44:45] SUMMARY 1813 s; load 4.24 2.70 2.24; failed checks []
+[08:44:47] OBSERVE cap: deploys=101 distinct_revisions=101 entries_read=100 first_revision=2780 first_revision_listed=False oldest_entry_listed=cap.2 newest=cap.101

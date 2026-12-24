@@ -1,0 +1,28 @@
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -335,6 +335,7 @@
+     fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
+         let key = (i.app.as_str(), i.pod.as_str());
+         let mut best: Option<(usize, u64, u64, f64)> = None;
++        let mut best_preferred = false;
+         for (n, s) in self.slots.iter().enumerate() {
+             if !s.fits(i, p) {
+                 continue;
+@@ -346,14 +347,17 @@
+                 .copied()
+                 .unwrap_or(0);
+             let util = s.utilisation(&p.request);
++            let preferred = s.m.info.labels.get("preferred").is_some_and(|v| v == "true");
+             let better = match &best {
+                 None => true,
++                Some(_) if preferred != best_preferred => preferred,
+                 Some((_, bh, bz, bu)) => {
+                     (here, zone) < (*bh, *bz) || ((here, zone) == (*bh, *bz) && util > *bu)
+                 }
+             };
+             if better {
+                 best = Some((n, here, zone, util));
++                best_preferred = preferred;
+             }
+         }
+         best.map(|(n, ..)| n)

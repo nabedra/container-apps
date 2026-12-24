@@ -1,0 +1,11 @@
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -449,7 +449,7 @@
+         // Later ordinals are still tried (one may fit elsewhere and surge instead), but while
+         // no surge is placed only this one counts as unplaced, not one per replica.
+         let mut waiting_surge = None;
+-        for ordinal in 0..p.replicas {
++        for ordinal in 0..p.replicas.min(2) {
+             let i = InstanceId::new(app, pod, ordinal);
+             // The pod's generation, or an older one a drain moves under a halted rollout.
+             let Some(generation) = model.alloc_generation(&i) else {

@@ -1,0 +1,26 @@
+--- a/daemon/src/scheduler/model.rs
++++ b/daemon/src/scheduler/model.rs
+@@ -124,11 +124,7 @@
+                 .clone()
+                 .or_else(|| app.map(|a| a.placement.clone()))
+                 .unwrap_or_default();
+-            let stateful = pod.mounts.iter().any(|m| {
+-                volumes
+-                    .get(&(app_name.as_str(), m.volume.as_str()))
+-                    .is_some_and(|v| v.is_persistent())
+-            });
++            let stateful = false; // mutant: create before stop on a persistent slot
+             let stopped = pod.stopped || app.is_some_and(|a| a.stopped);
+             let (volume_disk, persistent_disk) = local_volume_disk(pod, |name| {
+                 volumes
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -50,7 +50,7 @@
+         for scope in [app, ""] {
+             if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, &m.volume)? {
+                 if v.is_persistent() {
+-                    return Ok(true);
++                    return Ok(false); // mutant: create before stop on a persistent slot
+                 }
+             }
+         }

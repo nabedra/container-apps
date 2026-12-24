@@ -1,0 +1,21 @@
+CHECK {"check": "bomb container never holds more than 4096 processes", "cut_by_watchdog_at": [], "max_current": 4096, "max_peak": 4096, "ok": true, "pids_max": ["4096"], "samples": 300, "samples_at_4096": 300, "seconds": 300.12}
+CHECK {"check": "bomb container was at its limit (forks refused)", "first_sample_at_limit_t": 0.06, "ok": true, "pids_events_max_last": 142750}
+CHECK {"check": "machine container stays under the outer cap", "max_machine_pids": 4251, "ok": true, "outer_cap": 9000}
+CHECK {"check": "the bomb ran for the whole time", "ok": true, "seconds": 300.12, "wanted": 300}
+CHECK {"check": "nca status answers within 2 s every time", "max_seconds": 0.047, "median_seconds": 0.039, "ok": true, "samples": 60}
+CHECK {"check": "container runtime keeps starting and stopping containers (docker run --rm)", "failures": 0, "max_seconds": 0.203, "median_seconds": 0.185, "ok": true, "runs": 60}
+CHECK {"check": "other pods on the machine stay ready and answer", "http_requests": 120, "max_http_seconds": 0.044, "not_ready": [], "ok": true, "samples": 60}
+CHECK {"check": "no machine.suspected event", "final_list_types": {"machine.joined": 4, "machine.ready": 4}, "ok": true, "sampled_types": {"machine.joined": 4, "machine.ready": 4}}
+CHECK {"bomb_machine": "0000000000000001", "check": "the bomb is on the leader's machine at the start", "leader_at_start": "0000000000000001", "ok": true}
+CHECK {"check": "same leader throughout", "leaders": ["0000000000000001"], "ok": true, "status_samples": 60, "unanswered": 0}
+INFO {"load_1min_min": 0.12, "load_1min_max": 1.27, "host_containers": [6]}
+CHECK {"check": "redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine", "ok": true, "pods": [["grow:0:79", "01", true], ["grow:1:113", "01", true]], "seconds": 1.52}
+CHECK {"by_kind": {"instance": 5, "job:cron": 1, "job:event": 1, "job:manual": 1, "proxy": 2, "proxy-dns": 2}, "check": "every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096", "containers": 12, "missing_kinds": [], "not_4096": [], "not_created_by_nca": [], "ok": true}
+INFO {"tick_gap_max_s": 1.0, "ticks_over_2s": 0, "host_psi_cpu_some_avg10_max": 2.79, "host_psi_io_some_avg10_max": 0.0, "host_psi_io_full_avg10_max": 0.0}
+INFO {"host_clock_loop": {"periods": 30, "longest_gap_s": 0.102, "gaps_over_0.2s": [], "steal_ticks": 1}}
+INFO {"machine_throttling": {"m1": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 693410, "io_full_total_us": 46289, "memory_oom_kill": 0}, "m2": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 220145, "io_full_total_us": 6959, "memory_oom_kill": 0}, "m3": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 64313, "io_full_total_us": 1572, "memory_oom_kill": 0}, "m4": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 111653, "io_full_total_us": 6389, "memory_oom_kill": 0}}}
+INFO {"journal": "m1", "election_lines": 0, "first": null}
+INFO {"journal": "m2", "election_lines": 0, "first": null}
+INFO {"journal": "m3", "election_lines": 0, "first": null}
+INFO {"journal": "m4", "election_lines": 0, "first": null}
+RESULT all checks held

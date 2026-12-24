@@ -1,0 +1,1708 @@
+{
+ "seeds": {
+  "0": {
+   "seed": 0,
+   "t_start": 1797854277.1756418,
+   "uptime_start": "11:57:57 up 1 day, 12:41,  1 user,  load average: 14.53, 12.36, 10.32",
+   "timeline": {
+    "sdk_machine": "m1",
+    "create_seconds": 0.221,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 11:58:09.541000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m3",
+   "order": [
+    "X2",
+    "X3",
+    "K2",
+    "K7",
+    "K4",
+    "K6",
+    "K5",
+    "K3",
+    "K1",
+    "X4",
+    "X1"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 45,
+    "peer_n": 294,
+    "peer_bad": 42,
+    "join_n": 49,
+    "join_not_4xx": 7,
+    "same": false,
+    "diff": [
+     "events"
+    ],
+    "step_class": "FAIL",
+    "step_tables": [
+     "m1.attempt_history",
+     "m1.cron_run",
+     "m1.event",
+     "m1.job_attempt",
+     "m1.job_mount_configuration",
+     "m1.job_run",
+     "m1.machine",
+     "m1.machine_identity",
+     "m1.machine_overlay",
+     "m1.machine_vacate",
+     "m1.machine_view_loaded",
+     "m1.pod_address_cursor",
+     "m1.released_address",
+     "m1.removed_machine",
+     "m1.retired_overlay_key",
+     "m1.retired_recipient_key",
+     "m1.rollout_state",
+     "m1.run",
+     "m1.run_trigger",
+     "m1.state_meta.authorization_epoch",
+     "m1.state_meta.event_seq",
+     "m1.token",
+     "m1.volume_v2",
+     "m1.webhook_cursor",
+     "m2.attempt_history",
+     "m2.cron_run",
+     "m2.event",
+     "m2.job_attempt",
+     "m2.job_mount_configuration",
+     "m2.job_run",
+     "m2.machine",
+     "m2.machine_identity",
+     "m2.machine_overlay",
+     "m2.machine_vacate",
+     "m2.machine_view_loaded",
+     "m2.pod_address_cursor",
+     "m2.released_address",
+     "m2.removed_machine",
+     "m2.retired_overlay_key",
+     "m2.retired_recipient_key",
+     "m2.rollout_state",
+     "m2.run",
+     "m2.run_trigger",
+     "m2.state_meta.authorization_epoch",
+     "m2.state_meta.event_seq",
+     "m2.token",
+     "m2.volume_v2",
+     "m2.webhook_cursor",
+     "m3.attempt_history",
+     "m3.cron_run",
+     "m3.event",
+     "m3.job_attempt",
+     "m3.job_mount_configuration",
+     "m3.job_run",
+     "m3.pod_address_cursor",
+     "m3.released_address",
+     "m3.rollout_state",
+     "m3.run",
+     "m3.run_trigger",
+     "m3.state_meta.event_seq",
+     "m3.token",
+     "m3.volume_v2",
+     "m3.webhook_cursor"
+    ]
+   },
+   "stored_same": false,
+   "stored_diff": [
+    "m1.app_activation",
+    "m1.app_decl",
+    "m1.attempt_history",
+    "m1.certificate",
+    "m1.cron_run",
+    "m1.decl",
+    "m1.deployment",
+    "m1.event",
+    "m1.job_attempt",
+    "m1.job_mount_configuration",
+    "m1.job_run",
+    "m1.local_disk",
+    "m1.machine",
+    "m1.machine_identity",
+    "m1.machine_overlay",
+    "m1.machine_scale",
+    "m1.machine_view_loaded",
+    "m1.pod_address_cursor",
+    "m1.pod_detail",
+    "m1.released_address",
+    "m1.removed_machine",
+    "m1.resource",
+    "m1.retired_overlay_key",
+    "m1.retired_recipient_key",
+    "m1.revision_v2",
+    "m1.rollout_state",
+    "m1.run",
+    "m1.run_trigger",
+    "m1.secret",
+    "m1.secret_meta",
+    "m1.secret_version_floor",
+    "m1.state_meta.authorization_epoch",
+    "m1.state_meta.cluster_revision",
+    "m1.state_meta.deployment_seq",
+    "m1.state_meta.event_seq",
+    "m1.state_meta.incarnation_seq",
+    "m1.state_meta.pod_generation/sec028-rm/main",
+    "m1.state_meta.pod_retired/sec028-rm/main",
+    "m1.state_meta.resource_version",
+    "m1.state_meta.workload_deleted/app//sec028-rm",
+    "m1.state_meta.workload_deleted/pod/sec028-rm/main",
+    "m1.token",
+    "m1.volume_home",
+    "m1.volume_operation",
+    "m1.volume_v2",
+    "m1.webhook_cursor",
+    "m2.app_activation",
+    "m2.app_decl",
+    "m2.attempt_history",
+    "m2.certificate",
+    "m2.cron_run",
+    "m2.decl",
+    "m2.deployment",
+    "m2.event",
+    "m2.job_attempt",
+    "m2.job_mount_configuration",
+    "m2.job_run",
+    "m2.local_disk",
+    "m2.machine",
+    "m2.machine_identity",
+    "m2.machine_overlay",
+    "m2.machine_scale",
+    "m2.machine_view_loaded",
+    "m2.pod_address_cursor",
+    "m2.pod_detail",
+    "m2.released_address",
+    "m2.removed_machine",
+    "m2.resource",
+    "m2.retired_overlay_key",
+    "m2.retired_recipient_key",
+    "m2.revision_v2",
+    "m2.rollout_state",
+    "m2.run",
+    "m2.run_trigger",
+    "m2.secret",
+    "m2.secret_meta",
+    "m2.secret_version_floor",
+    "m2.state_meta.authorization_epoch",
+    "m2.state_meta.cluster_revision",
+    "m2.state_meta.deployment_seq",
+    "m2.state_meta.event_seq",
+    "m2.state_meta.incarnation_seq",
+    "m2.state_meta.pod_generation/sec028-rm/main",
+    "m2.state_meta.pod_retired/sec028-rm/main",
+    "m2.state_meta.resource_version",
+    "m2.state_meta.workload_deleted/app//sec028-rm",
+    "m2.state_meta.workload_deleted/pod/sec028-rm/main",
+    "m2.token",
+    "m2.volume_home",
+    "m2.volume_operation",
+    "m2.volume_v2",
+    "m2.webhook_cursor",
+    "m3.app_activation",
+    "m3.app_decl",
+    "m3.attempt_history",
+    "m3.certificate",
+    "m3.cron_run",
+    "m3.decl",
+    "m3.deployment",
+    "m3.event",
+    "m3.job_attempt",
+    "m3.job_mount_configuration",
+    "m3.job_run",
+    "m3.local_disk",
+    "m3.machine",
+    "m3.machine_identity",
+    "m3.machine_overlay",
+    "m3.machine_scale",
+    "m3.machine_view_loaded",
+    "m3.pod_address_cursor",
+    "m3.pod_detail",
+    "m3.released_address",
+    "m3.removed_machine",
+    "m3.resource",
+    "m3.retired_overlay_key",
+    "m3.retired_recipient_key",
+    "m3.revision_v2",
+    "m3.rollout_state",
+    "m3.run",
+    "m3.run_trigger",
+    "m3.secret",
+    "m3.secret_meta",
+    "m3.secret_version_floor",
+    "m3.state_meta.authorization_epoch",
+    "m3.state_meta.cluster_revision",
+    "m3.state_meta.deployment_seq",
+    "m3.state_meta.event_seq",
+    "m3.state_meta.incarnation_seq",
+    "m3.state_meta.pod_generation/sec028-rm/main",
+    "m3.state_meta.pod_retired/sec028-rm/main",
+    "m3.state_meta.resource_version",
+    "m3.state_meta.workload_deleted/app//sec028-rm",
+    "m3.state_meta.workload_deleted/pod/sec028-rm/main",
+    "m3.token",
+    "m3.volume_home",
+    "m3.volume_operation",
+    "m3.volume_v2",
+    "m3.webhook_cursor"
+   ],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 0,
+      "code": null,
+      "clean": false
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 200,
+      "code": null,
+      "clean": false
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 0
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "live": {
+    "sdk": {
+     "wrong secret/m1": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m2": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m3": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m4": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m5": [
+      {
+       "call": "apps.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "status",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "TransportError"
+      }
+     ],
+     "wrong secret/m6": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m7": [
+      {
+       "call": "apps.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "status",
+       "outcome": "answered"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "NotFoundError"
+      }
+     ],
+     "revoked/m1": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m2": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m3": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m4": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m5": [
+      {
+       "call": "apps.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "status",
+       "outcome": "TransportError"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "TransportError"
+      }
+     ],
+     "revoked/m6": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m7": [
+      {
+       "call": "apps.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "answered"
+      },
+      {
+       "call": "status",
+       "outcome": "answered"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "NotFoundError"
+      }
+     ]
+    },
+    "cli": {
+     "m1": {
+      "context_add_rc": 0,
+      "context_add_stderr": "context sec028c-m1 added (https://172.31.243.11:7400, cluster b5c59136-86bf-4381-9071-4195cb00fae5)\n",
+      "rc": 1,
+      "unauthenticated": true,
+      "app_ids_printed": false,
+      "stderr": "error: unauthenticated: invalid or expired credential (request req_915f466ab6294a07aaefb2073a0e2228)"
+     },
+     "m2": {
+      "context_add_rc": 0,
+      "context_add_stderr": "context sec028c-m2 added (https://172.31.243.12:7400, cluster b5c59136-86bf-4381-9071-4195cb00fae5)\n",
+      "rc": 1,
+      "unauthenticated": true,
+      "app_ids_printed": false,
+      "stderr": "error: unauthenticated: invalid or expired credential (request req_1ee3979040c24bac862f76fb7630729a)"
+     },
+     "m3": {
+      "context_add_rc": 0,
+      "context_add_stderr": "context sec028c-m3 added (https://172.31.243.13:7400, cluster b5c59136-86bf-4381-9071-4195cb00fae5)\n",
+      "rc": 1,
+      "unauthenticated": true,
+      "app_ids_printed": false,
+      "stderr": "error: unauthenticated: invalid or expired credential (request req_0569e731ad074bf19c7621fc1a3e70ee)"
+     }
+    },
+    "cli_before_revoke": {
+     "rc": 0,
+     "app_ids_printed": true
+    },
+    "cli_same": true
+   },
+   "seconds": 809,
+   "uptime_end": "12:11:26 up 1 day, 12:54,  1 user,  load average: 3.92, 6.43, 8.11",
+   "blocks": [
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.764,
+     "seconds": 0.89,
+     "stops": [],
+     "after_expiry": null,
+     "step_class": "none",
+     "step_tables": []
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.908,
+     "seconds": 1.0,
+     "stops": [],
+     "after_expiry": null,
+     "step_class": "none",
+     "step_tables": []
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.694,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": null,
+     "step_class": "none",
+     "step_tables": []
+    },
+    {
+     "kind": "K7",
+     "n": 784,
+     "n_core": 472,
+     "bad_core": 4,
+     "bad_other": 0,
+     "same": false,
+     "diff": [
+      "revision",
+      "apps(+ -sec028-r ~)"
+     ],
+     "overlap": 0.058,
+     "seconds": 0.61,
+     "stops": [
+      [
+       "m6",
+       "DELETE"
+      ],
+      [
+       "m7",
+       "DELETE"
+      ]
+     ],
+     "after_expiry": null,
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.app_activation",
+      "m1.app_decl",
+      "m1.event",
+      "m1.local_disk",
+      "m1.resource",
+      "m1.state_meta.cluster_revision",
+      "m1.state_meta.event_seq",
+      "m1.state_meta.pod_retired/sec028-rm/main",
+      "m1.state_meta.workload_deleted/app//sec028-rm",
+      "m1.state_meta.workload_deleted/pod/sec028-rm/main",
+      "m1.webhook_cursor",
+      "m2.app_activation",
+      "m2.app_decl",
+      "m2.event",
+      "m2.local_disk",
+      "m2.resource",
+      "m2.state_meta.cluster_revision",
+      "m2.state_meta.event_seq",
+      "m2.state_meta.pod_retired/sec028-rm/main",
+      "m2.state_meta.workload_deleted/app//sec028-rm",
+      "m2.state_meta.workload_deleted/pod/sec028-rm/main",
+      "m2.webhook_cursor",
+      "m3.app_activation",
+      "m3.app_decl",
+      "m3.event",
+      "m3.local_disk",
+      "m3.resource",
+      "m3.state_meta.cluster_revision",
+      "m3.state_meta.event_seq",
+      "m3.state_meta.pod_retired/sec028-rm/main",
+      "m3.state_meta.workload_deleted/app//sec028-rm",
+      "m3.state_meta.workload_deleted/pod/sec028-rm/main",
+      "m3.volume_home",
+      "m3.webhook_cursor"
+     ]
+    },
+    {
+     "kind": "K4",
+     "n": 783,
+     "n_core": 471,
+     "bad_core": 3,
+     "bad_other": 0,
+     "same": false,
+     "diff": [
+      "revision",
+      "events"
+     ],
+     "overlap": 0.047,
+     "seconds": 0.57,
+     "stops": [
+      [
+       "m6",
+       "DELETE"
+      ],
+      [
+       "m7",
+       "DELETE"
+      ]
+     ],
+     "after_expiry": null,
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.certificate",
+      "m1.decl",
+      "m1.event",
+      "m1.local_disk",
+      "m1.machine_scale",
+      "m1.resource",
+      "m1.state_meta.cluster_revision",
+      "m1.state_meta.event_seq",
+      "m1.volume_home",
+      "m1.webhook_cursor",
+      "m2.certificate",
+      "m2.decl",
+      "m2.event",
+      "m2.local_disk",
+      "m2.machine_scale",
+      "m2.resource",
+      "m2.state_meta.cluster_revision",
+      "m2.state_meta.event_seq",
+      "m2.volume_home",
+      "m2.webhook_cursor",
+      "m3.certificate",
+      "m3.decl",
+      "m3.event",
+      "m3.machine_scale",
+      "m3.state_meta.cluster_revision",
+      "m3.state_meta.event_seq",
+      "m3.webhook_cursor"
+     ]
+    },
+    {
+     "kind": "K6",
+     "n": 782,
+     "n_core": 470,
+     "bad_core": 2,
+     "bad_other": 0,
+     "same": false,
+     "diff": [
+      "secrets(+ -sec028-s ~)"
+     ],
+     "overlap": 0.073,
+     "seconds": 0.76,
+     "stops": [
+      [
+       "m6",
+       "DELETE"
+      ],
+      [
+       "m7",
+       "POST"
+      ]
+     ],
+     "after_expiry": {
+      "min": 1.05,
+      "median": 1.4,
+      "max": 1.81
+     },
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.secret",
+      "m1.secret_meta",
+      "m1.secret_version_floor",
+      "m2.secret",
+      "m2.secret_meta",
+      "m2.secret_version_floor",
+      "m3.secret",
+      "m3.secret_meta",
+      "m3.secret_version_floor"
+     ]
+    },
+    {
+     "kind": "K5",
+     "n": 783,
+     "n_core": 471,
+     "bad_core": 3,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.052,
+     "seconds": 0.71,
+     "stops": [
+      [
+       "m6",
+       "POST"
+      ],
+      [
+       "m7",
+       "DELETE"
+      ]
+     ],
+     "after_expiry": null,
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.volume_operation",
+      "m1.volume_v2",
+      "m2.pod_detail",
+      "m2.volume_operation",
+      "m2.volume_v2",
+      "m3.pod_detail",
+      "m3.volume_operation",
+      "m3.volume_v2"
+     ]
+    },
+    {
+     "kind": "K3",
+     "n": 785,
+     "n_core": 473,
+     "bad_core": 5,
+     "bad_other": 0,
+     "same": false,
+     "diff": [
+      "machines(+ - ~00000000,00000000)"
+     ],
+     "overlap": 0.102,
+     "seconds": 0.87,
+     "stops": [
+      [
+       "m6",
+       "POST"
+      ],
+      [
+       "m7",
+       "POST"
+      ]
+     ],
+     "after_expiry": null,
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.allocation",
+      "m1.allocation_extra",
+      "m1.allocation_limits",
+      "m1.attempt_history",
+      "m1.cron_run",
+      "m1.event",
+      "m1.job_attempt",
+      "m1.job_mount_configuration",
+      "m1.job_run",
+      "m1.machine",
+      "m1.pod_address_cursor",
+      "m1.pod_detail",
+      "m1.released_address",
+      "m1.run",
+      "m1.run_trigger",
+      "m1.state_meta.event_seq",
+      "m2.allocation",
+      "m2.allocation_extra",
+      "m2.allocation_limits",
+      "m2.attempt_history",
+      "m2.cron_run",
+      "m2.event",
+      "m2.job_attempt",
+      "m2.job_mount_configuration",
+      "m2.job_run",
+      "m2.machine",
+      "m2.pod_address_cursor",
+      "m2.pod_detail",
+      "m2.released_address",
+      "m2.run",
+      "m2.run_trigger",
+      "m2.state_meta.event_seq",
+      "m2.webhook_cursor",
+      "m3.allocation",
+      "m3.allocation_extra",
+      "m3.allocation_limits",
+      "m3.attempt_history",
+      "m3.cron_run",
+      "m3.event",
+      "m3.job_attempt",
+      "m3.job_mount_configuration",
+      "m3.job_run",
+      "m3.machine",
+      "m3.pod_address_cursor",
+      "m3.pod_detail",
+      "m3.released_address",
+      "m3.run",
+      "m3.run_trigger",
+      "m3.state_meta.event_seq",
+      "m3.webhook_cursor"
+     ]
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.693,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null,
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.webhook_cursor"
+     ]
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.707,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null,
+     "step_class": "own",
+     "step_tables": []
+    },
+    {
+     "kind": "X1",
+     "n": 786,
+     "n_core": 474,
+     "bad_core": 6,
+     "bad_other": 0,
+     "same": false,
+     "diff": [
+      "revision",
+      "apps(+sec028-r - ~)",
+      "machines(+ - ~00000000)"
+     ],
+     "overlap": 0.116,
+     "seconds": 0.77,
+     "stops": [
+      [
+       "m6",
+       "DELETE"
+      ],
+      [
+       "m7",
+       "POST"
+      ]
+     ],
+     "after_expiry": null,
+     "step_class": "FAIL",
+     "step_tables": [
+      "m1.allocation",
+      "m1.allocation_extra",
+      "m1.allocation_limits",
+      "m1.app_activation",
+      "m1.app_decl",
+      "m1.attempt_history",
+      "m1.cron_run",
+      "m1.deployment",
+      "m1.event",
+      "m1.job_run",
+      "m1.machine",
+      "m1.machine_vacate",
+      "m1.pod_detail",
+      "m1.released_address",
+      "m1.resource",
+      "m1.revision_v2",
+      "m1.run",
+      "m1.state_meta.cluster_revision",
+      "m1.state_meta.deployment_seq",
+      "m1.state_meta.event_seq",
+      "m1.state_meta.incarnation_seq",
+      "m1.state_meta.pod_generation/sec028-rm/main",
+      "m1.state_meta.resource_version",
+      "m1.webhook_cursor",
+      "m2.allocation",
+      "m2.allocation_extra",
+      "m2.allocation_limits",
+      "m2.app_activation",
+      "m2.app_decl",
+      "m2.attempt_history",
+      "m2.cron_run",
+      "m2.deployment",
+      "m2.event",
+      "m2.job_run",
+      "m2.machine",
+      "m2.machine_vacate",
+      "m2.pod_detail",
+      "m2.released_address",
+      "m2.resource",
+      "m2.revision_v2",
+      "m2.run",
+      "m2.state_meta.cluster_revision",
+      "m2.state_meta.deployment_seq",
+      "m2.state_meta.event_seq",
+      "m2.state_meta.incarnation_seq",
+      "m2.state_meta.pod_generation/sec028-rm/main",
+      "m2.state_meta.resource_version",
+      "m2.webhook_cursor",
+      "m3.allocation",
+      "m3.allocation_extra",
+      "m3.allocation_limits",
+      "m3.app_activation",
+      "m3.app_decl",
+      "m3.attempt_history",
+      "m3.cron_run",
+      "m3.deployment",
+      "m3.event",
+      "m3.job_run",
+      "m3.machine",
+      "m3.machine_identity",
+      "m3.machine_overlay",
+      "m3.machine_view_loaded",
+      "m3.pod_detail",
+      "m3.released_address",
+      "m3.removed_machine",
+      "m3.resource",
+      "m3.retired_overlay_key",
+      "m3.retired_recipient_key",
+      "m3.revision_v2",
+      "m3.run",
+      "m3.state_meta.authorization_epoch",
+      "m3.state_meta.cluster_revision",
+      "m3.state_meta.deployment_seq",
+      "m3.state_meta.event_seq",
+      "m3.state_meta.incarnation_seq",
+      "m3.state_meta.pod_generation/sec028-rm/main",
+      "m3.state_meta.resource_version",
+      "m3.webhook_cursor"
+     ]
+    }
+   ]
+  }
+ },
+ "enrol": [
+  {
+   "machine": "m2",
+   "token_scope": "join-as-controller",
+   "token_id": "cde60a5d9430",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m3",
+   "token_scope": "join-as-controller",
+   "token_id": "be0a43dfa01c",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m4",
+   "token_scope": "join-as-controller",
+   "token_id": "bd64c9cf2e8a",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m5",
+   "token_scope": "join-as-controller",
+   "token_id": "6a55dd0e8abd",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m6",
+   "token_scope": "join-as-controller",
+   "token_id": "520690e15678",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m7",
+   "token_scope": "join-as-controller",
+   "token_id": "11e7c2dfd6f6",
+   "role_wanted": "controller"
+  }
+ ],
+ "notes": {
+  "retries": 1,
+  "stored_unstable": [],
+  "harness_faults": []
+ }
+}

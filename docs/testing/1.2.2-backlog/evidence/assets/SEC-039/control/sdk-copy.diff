@@ -1,0 +1,11 @@
+--- /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps/webhook.py	2026-12-20 12:40:22.076639479 +0000
++++ /tmp/sec039-sdk.G1XQCu/nabedra_container_apps/webhook.py	2026-12-21 04:23:09.818332834 +0000
+@@ -112,7 +112,7 @@
+     if abs(now_ms - int(timestamp)) > skew_ms:
+         raise AuthenticationError("the delivery's timestamp is outside the allowed clock skew")
+ 
+-    expected = hmac.new(key, timestamp.encode("ascii") + b"." + raw, hashlib.sha256).hexdigest()
++    expected = hmac.new(key, raw, hashlib.sha256).hexdigest()
+     del key
+     matched = False
+     for candidate in signatures:

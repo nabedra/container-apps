@@ -1,0 +1,4 @@
+first app: count 1
+after the push: count 5
+second app of the same id, no push: count at start 5
+counts over 40 s: [(0.0, 5)] custom: {'q': 500.0}

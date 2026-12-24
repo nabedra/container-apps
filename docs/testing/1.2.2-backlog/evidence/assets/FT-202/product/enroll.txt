@@ -1,0 +1,5 @@
+voters 3, active machines 3
+machine 01 active controller ingress True
+machine 02 active controller ingress True
+machine 03 active controller ingress False
+leader 01 voters ['01', '02', '03']

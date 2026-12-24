@@ -1,0 +1,164 @@
+{
+ "seed": 9,
+ "mode": "leave",
+ "sigterm": "ignore",
+ "results": [
+  {
+   "id": "pre",
+   "ok": true,
+   "required": true,
+   "detail": "voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None"
+  },
+  {
+   "id": "stop",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 1 died 631.097 s after the command (bound 600 to 690); exit code 137; signals (s after the command, number) [(600.844, '15'), (630.875, '9')]; load 10.48 11.92 18.43"
+  },
+  {
+   "id": "second",
+   "ok": true,
+   "required": true,
+   "detail": "attempt 2 started on m1 632.543 s after the command, 1.446 s after attempt 1 died (bound 60); load 10.48 11.92 18.43"
+  },
+  {
+   "id": "retries",
+   "ok": true,
+   "required": true,
+   "detail": "retries=0; run running, attempt 2; attempts (n, state, machine, message, exit) [(1, 'cancelled', 'm3', 'attempt preempted', None), (2, 'running', 'm1', None, None)]; containers started for attempts 2 and up: 1"
+  },
+  {
+   "id": "one_copy",
+   "ok": true,
+   "required": true,
+   "detail": "running containers of the run at the end: [('m1', '_crons/cor019-s9.r-46df4be06412bc23/2')]"
+  },
+  {
+   "id": "gone",
+   "ok": true,
+   "required": true,
+   "detail": "m3 removed from /v3/machines 631.819 s after the command (bound 720); load 10.48 11.92 18.43"
+  },
+  {
+   "id": "gone_spec",
+   "ok": true,
+   "required": false,
+   "detail": "m3 removed from /v3/machines 631.819 s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)"
+  },
+  {
+   "id": "m3_empty",
+   "ok": true,
+   "required": true,
+   "detail": "pod containers left on m3 (docker ps -a, label nca.alloc): []"
+  },
+  {
+   "id": "leave_cli",
+   "ok": true,
+   "required": true,
+   "detail": "`nca machine leave` exit 0 after 634.905 s; stdout '{\\n  \"cluster_id\": \"911433e2-602d-466d-8004-ab7a8fc51805\",\\n  \"machine_id\": \"0000000000000003\",\\n  \"state\": \"left\"\\n}'; stderr ''; load 10.28 11.85 18.37"
+  }
+ ],
+ "failed": [],
+ "t0": 1797960480.7994373,
+ "load_at_command": "27.02 23.59 26.06",
+ "load_end": "9.32 11.45 18.00",
+ "seconds_after_command": {
+  "attempt1_died": 631.097,
+  "attempt2_started": 632.543,
+  "gone": 631.819,
+  "second_after_stop": 1.446
+ },
+ "signals": [
+  [
+   600.844,
+   "15"
+  ],
+  [
+   630.875,
+   "9"
+  ]
+ ],
+ "attempt_events": [
+  {
+   "machine": "m3",
+   "action": "create",
+   "t": -18.047,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/1",
+   "attempt": 1,
+   "container": "e5909f90f6f5",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "start",
+   "t": -16.316,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/1",
+   "attempt": 1,
+   "container": "e5909f90f6f5",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "kill",
+   "t": 600.844,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/1",
+   "attempt": 1,
+   "container": "e5909f90f6f5",
+   "signal": "15",
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "kill",
+   "t": 630.875,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/1",
+   "attempt": 1,
+   "container": "e5909f90f6f5",
+   "signal": "9",
+   "exit": null
+  },
+  {
+   "machine": "m3",
+   "action": "die",
+   "t": 631.097,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/1",
+   "attempt": 1,
+   "container": "e5909f90f6f5",
+   "signal": null,
+   "exit": "137"
+  },
+  {
+   "machine": "m3",
+   "action": "destroy",
+   "t": 631.111,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/1",
+   "attempt": 1,
+   "container": "e5909f90f6f5",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "create",
+   "t": 631.309,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/2",
+   "attempt": 2,
+   "container": "233d25633b96",
+   "signal": null,
+   "exit": null
+  },
+  {
+   "machine": "m1",
+   "action": "start",
+   "t": 632.543,
+   "alloc": "_crons/cor019-s9.r-46df4be06412bc23/2",
+   "attempt": 2,
+   "container": "233d25633b96",
+   "signal": null,
+   "exit": null
+  }
+ ],
+ "leader_retries": []
+}

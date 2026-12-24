@@ -1,0 +1,8 @@
+load 13.16 start 16:42:46 UTC
+PREFLIGHT {"leader": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": true, "machines": [["0000000000000001", "controller", "active"], ["0000000000000002", "controller", "active"], ["0000000000000003", "controller", "active"]], "version": "1.2.2"}
+PASS L1 machines=3 voters=3 joiners_initialised={'m4': False, 'm5': False} token_role=join uses_left=['1', '1', '1'] leader=0000000000000001
+FAIL L2 process_start_spread_ms=0.00 request_arrival_spread_ms=50.2 arrivals={m4: (to m1 +576.3 ms after start, 1379 B), m5: (to m2 +626.5 ms after start, 1379 B)} load=12.45
+PASS L3 exit codes={'m4': 0, 'm5': 1}; loser error text='error: unauthenticated: join token has no uses left (request req_cf88120a4ae74b38ab67254f75b80270) (request req_1655d61452884d83b1ae4df768923ef5)'
+PASS L4 machines_api=4 states=['active', 'active', 'active', 'active'] rows=[4, 4, 4] equal=True uses_left=['0', '0', '0'] winner=['m4'] winner_rows=1 loser_rows=0 distinct_blocks=4 identities=[4, 4, 4]
+END {"leader_end": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "quorum": true}
+FAIL: 1 failures of 4 rows in 15 s; load end 12.45

@@ -1,0 +1,27 @@
+{
+ "app.created": 600,
+ "app.deleted": 580,
+ "app.ready": 180,
+ "app.updated": 814,
+ "events": 8654,
+ "pod.draining": 1200,
+ "pod.ready": 1200,
+ "pod.scheduled": 1200,
+ "pod.started": 1200,
+ "pod.stopped": 1200,
+ "pods": 1200,
+ "route.ready": 60,
+ "run.cancelled": 40,
+ "run.failed": 40,
+ "run.started": 220,
+ "run.succeeded": 120,
+ "runs": 200,
+ "sequences": 220
+}
+bad 0 []
+pods measured 1200 ready-started id gap min/median 1 11 ms min/median 39 1933 pods with id gap 1: 41 same ms: 0
+NOT OK: 16 required scenario ran to its end and all 11 readers reached the marker errors=['POST /v3/deploy through m4: 504 {"error": {"code": "unknown_outcome", "message": "proposal timed out (request req_58a2c30e02d348a0a50b6c50b9f3b835)", "request_id": "req_efb6b5fcc6f44213840b819 for 30 s', 'POST /v3/deploy through m4: 504 {"error": {"code": "unknown_outcome", "message": "proposal timed out (request req_1e0a439963d14f60bcd449e4d2aef60f)", "request_id": "req_5447f02c77a54c95a92dae5 for 30 s', 'POST /v3/deploy through m4: 504 {"error": {"code": "unknown_outcome", "message": 
+NOT OK: 16 info INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions 19 of 20 not so: [['c107-s16-f00', [('app.created', 1882), ('app.updated', 1893), ('app.updated', 1913), ('app.deleted', 1928)], [None, 1893, 1913]], ['c107-s16-f01', [('app.created', 1899), ('app.updated', 1917), ('app.deleted', 1948)], [None, 1899, 1917]]]
+seed 16 writes answered 200: 116 of recorded 116 gave up: 28 fillers with a missing revision: 19
+writes recorded 2852 {'m1': 579, 'm2': 535, 'm3': 552, 'm4': 587, 'm5': 599} retries in seeds 97
+loads at seed ends [12.82, 17.1, 20.56, 22.89, 18.4, 28.06, 20.7, 27.77, 19.13, 37.13, 18.72, 31.46, 29.78, 19.54, 16.65, 18.34, 26.82, 19.9, 21.39, 22.59]

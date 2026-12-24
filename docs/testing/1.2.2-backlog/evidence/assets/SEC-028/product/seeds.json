@@ -1,0 +1,9367 @@
+{
+ "seeds": {
+  "0": {
+   "seed": 0,
+   "t_start": 1797832994.5152383,
+   "uptime_start": "06:03:14 up 1 day,  6:46,  1 user,  load average: 12.41, 15.07, 11.38",
+   "timeline": {
+    "sdk_machine": "m1",
+    "create_seconds": 0.038,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.006,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.006,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.007,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.007,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.008,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.01,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.012,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:03:24.801000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X2",
+    "X3",
+    "K2",
+    "K7",
+    "K4",
+    "K6",
+    "K5",
+    "K3",
+    "K1",
+    "X4",
+    "X1"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "live": {
+    "sdk": {
+     "wrong secret/m1": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m2": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m3": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m4": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m5": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m6": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "wrong secret/m7": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m1": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m2": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m3": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m4": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m5": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m6": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ],
+     "revoked/m7": [
+      {
+       "call": "apps.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machines.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "secrets.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "tokens.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "jobs.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "volumes.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "certificates.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "webhooks.list",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "status",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      },
+      {
+       "call": "machine_scale.get",
+       "outcome": "AuthenticationError",
+       "code": "unauthenticated"
+      }
+     ]
+    },
+    "cli": {
+     "m1": {
+      "context_add_rc": 0,
+      "context_add_stderr": "context sec028c-m1 added (https://172.31.243.11:7400, cluster e92ab54d-2362-4a88-9daa-c807ad2cf87d)\n",
+      "rc": 1,
+      "unauthenticated": true,
+      "app_ids_printed": false,
+      "stderr": "error: unauthenticated: invalid or expired credential (request req_51658ca3af7b428e9c98a5309b9dd661)"
+     },
+     "m2": {
+      "context_add_rc": 0,
+      "context_add_stderr": "context sec028c-m2 added (https://172.31.243.12:7400, cluster e92ab54d-2362-4a88-9daa-c807ad2cf87d)\n",
+      "rc": 1,
+      "unauthenticated": true,
+      "app_ids_printed": false,
+      "stderr": "error: unauthenticated: invalid or expired credential (request req_f45510de99fe4d2ab134125af799d5e7)"
+     },
+     "m3": {
+      "context_add_rc": 0,
+      "context_add_stderr": "context sec028c-m3 added (https://172.31.243.13:7400, cluster e92ab54d-2362-4a88-9daa-c807ad2cf87d)\n",
+      "rc": 1,
+      "unauthenticated": true,
+      "app_ids_printed": false,
+      "stderr": "error: unauthenticated: invalid or expired credential (request req_ccbbe2d657094de4999c7957cf10e48b)"
+     }
+    },
+    "cli_before_revoke": {
+     "rc": 0,
+     "app_ids_printed": true
+    },
+    "cli_same": true
+   },
+   "seconds": 57,
+   "uptime_end": "06:04:11 up 1 day,  6:47,  1 user,  load average: 11.33, 14.31, 11.33",
+   "blocks": [
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.674,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.826,
+     "seconds": 0.93,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.631,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.622,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.487,
+     "seconds": 0.6,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.634,
+     "seconds": 1.37,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.42,
+      "max": 2.38
+     }
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.691,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.505,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.581,
+     "seconds": 0.92,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.599,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.612,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "1": {
+   "seed": 1,
+   "t_start": 1797833051.229519,
+   "uptime_start": "06:04:11 up 1 day,  6:47,  1 user,  load average: 11.33, 14.31, 11.33",
+   "timeline": {
+    "sdk_machine": "m2",
+    "create_seconds": 0.188,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:04:22.233000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X1",
+    "X3",
+    "X4",
+    "X2",
+    "K6",
+    "K7",
+    "K4",
+    "K1",
+    "K5",
+    "K2",
+    "K3"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 57,
+   "uptime_end": "06:05:08 up 1 day,  6:48,  1 user,  load average: 13.74, 14.17, 11.45",
+   "blocks": [
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.698,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.907,
+     "seconds": 1.02,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.765,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.715,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.601,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.3,
+      "max": 1.67
+     }
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.494,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.711,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.705,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.639,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.431,
+     "seconds": 1.7,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.586,
+     "seconds": 0.77,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "2": {
+   "seed": 2,
+   "t_start": 1797833108.424365,
+   "uptime_start": "06:05:08 up 1 day,  6:48,  1 user,  load average: 13.74, 14.17, 11.45",
+   "timeline": {
+    "sdk_machine": "m3",
+    "create_seconds": 0.046,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.006,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:05:18.798000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K7",
+    "X4",
+    "K4",
+    "K5",
+    "X1",
+    "X2",
+    "K3",
+    "K6",
+    "X3",
+    "K2",
+    "K1"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 52,
+   "uptime_end": "06:06:00 up 1 day,  6:49,  1 user,  load average: 12.92, 13.86, 11.49",
+   "blocks": [
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.579,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.662,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.589,
+     "seconds": 0.66,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.554,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.545,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.78,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.525,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.576,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.37,
+      "max": 1.77
+     }
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.943,
+     "seconds": 1.04,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.722,
+     "seconds": 0.89,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.774,
+     "seconds": 0.91,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "3": {
+   "seed": 3,
+   "t_start": 1797833160.6199589,
+   "uptime_start": "06:06:00 up 1 day,  6:49,  1 user,  load average: 12.92, 13.86, 11.49",
+   "timeline": {
+    "sdk_machine": "m4",
+    "create_seconds": 0.252,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.005,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:06:10.849000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K2",
+    "K7",
+    "X1",
+    "K1",
+    "X4",
+    "K5",
+    "K6",
+    "X2",
+    "K3",
+    "X3",
+    "K4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 54,
+   "uptime_end": "06:06:54 up 1 day,  6:50,  1 user,  load average: 10.29, 13.07, 11.36",
+   "blocks": [
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.65,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.808,
+     "seconds": 0.88,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.604,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.803,
+     "seconds": 0.85,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.725,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.642,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.602,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.34,
+      "max": 1.79
+     }
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.792,
+     "seconds": 1.0,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.555,
+     "seconds": 0.76,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.649,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.559,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "4": {
+   "seed": 4,
+   "t_start": 1797833214.3046682,
+   "uptime_start": "06:06:54 up 1 day,  6:50,  1 user,  load average: 10.29, 13.07, 11.36",
+   "timeline": {
+    "sdk_machine": "m5",
+    "create_seconds": 0.502,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.005,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:07:04.682000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X3",
+    "K3",
+    "K1",
+    "K6",
+    "X2",
+    "X1",
+    "X4",
+    "K7",
+    "K2",
+    "K5",
+    "K4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 58,
+   "uptime_end": "06:07:52 up 1 day,  6:51,  1 user,  load average: 13.20, 13.38, 11.58",
+   "blocks": [
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.72,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.572,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.666,
+     "seconds": 0.88,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.583,
+     "seconds": 0.72,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.33,
+      "max": 1.73
+     }
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.699,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.537,
+     "seconds": 0.74,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.722,
+     "seconds": 0.85,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.606,
+     "seconds": 0.89,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.836,
+     "seconds": 0.92,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.602,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.834,
+     "seconds": 1.02,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "5": {
+   "seed": 5,
+   "t_start": 1797833272.4086206,
+   "uptime_start": "06:07:52 up 1 day,  6:51,  1 user,  load average: 13.20, 13.38, 11.58",
+   "timeline": {
+    "sdk_machine": "m6",
+    "create_seconds": 0.055,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.003,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.005,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.005,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:08:02.636000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K3",
+    "K4",
+    "K2",
+    "K1",
+    "X3",
+    "X2",
+    "X1",
+    "K7",
+    "K6",
+    "K5",
+    "X4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 50,
+   "uptime_end": "06:08:42 up 1 day,  6:52,  1 user,  load average: 10.21, 12.65, 11.43",
+   "blocks": [
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.694,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.593,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.736,
+     "seconds": 0.85,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.847,
+     "seconds": 0.93,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.892,
+     "seconds": 1.0,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.936,
+     "seconds": 1.12,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.769,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.695,
+     "seconds": 0.93,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.525,
+     "seconds": 0.64,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.34,
+      "max": 1.65
+     }
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.503,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.531,
+     "seconds": 0.65,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "6": {
+   "seed": 6,
+   "t_start": 1797833322.8117933,
+   "uptime_start": "06:08:42 up 1 day,  6:52,  1 user,  load average: 10.21, 12.65, 11.43",
+   "timeline": {
+    "sdk_machine": "m7",
+    "create_seconds": 0.064,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.006,
+      "t_sent": 8.001
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:08:53.063000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K7",
+    "X3",
+    "K4",
+    "K5",
+    "K1",
+    "K3",
+    "X1",
+    "X2",
+    "K6",
+    "K2",
+    "X4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 55,
+   "uptime_end": "06:09:37 up 1 day,  6:53,  1 user,  load average: 10.56, 12.24, 11.35",
+   "blocks": [
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.778,
+     "seconds": 0.89,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.664,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.565,
+     "seconds": 0.76,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.862,
+     "seconds": 0.97,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.77,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.687,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.679,
+     "seconds": 0.9,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.737,
+     "seconds": 0.93,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.648,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.38,
+      "max": 1.76
+     }
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.698,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.538,
+     "seconds": 0.72,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "7": {
+   "seed": 7,
+   "t_start": 1797833377.93825,
+   "uptime_start": "06:09:37 up 1 day,  6:53,  1 user,  load average: 10.56, 12.24, 11.35",
+   "timeline": {
+    "sdk_machine": "m1",
+    "create_seconds": 0.11,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.006,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.005,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:09:51.565000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X3",
+    "K4",
+    "K2",
+    "K5",
+    "X2",
+    "K1",
+    "X4",
+    "K6",
+    "X1",
+    "K3",
+    "K7"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 56,
+   "uptime_end": "06:10:33 up 1 day,  6:53,  1 user,  load average: 11.66, 12.30, 11.43",
+   "blocks": [
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.064,
+     "seconds": 1.16,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.868,
+     "seconds": 1.05,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.961,
+     "seconds": 1.09,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.83,
+     "seconds": 1.06,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.972,
+     "seconds": 1.12,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.004,
+     "seconds": 1.08,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.988,
+     "seconds": 1.09,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.665,
+     "seconds": 0.89,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.41,
+      "max": 1.9
+     }
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.662,
+     "seconds": 0.71,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.77,
+     "seconds": 0.88,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.523,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "8": {
+   "seed": 8,
+   "t_start": 1797833433.8273206,
+   "uptime_start": "06:10:33 up 1 day,  6:53,  1 user,  load average: 11.66, 12.30, 11.43",
+   "timeline": {
+    "sdk_machine": "m2",
+    "create_seconds": 0.105,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:10:44.307000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X3",
+    "K3",
+    "X4",
+    "K5",
+    "K1",
+    "X2",
+    "K2",
+    "K6",
+    "X1",
+    "K7",
+    "K4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 52,
+   "uptime_end": "06:11:26 up 1 day,  6:54,  1 user,  load average: 9.76, 11.63, 11.24",
+   "blocks": [
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.719,
+     "seconds": 0.81,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.486,
+     "seconds": 0.55,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.695,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.596,
+     "seconds": 0.74,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.62,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.622,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.608,
+     "seconds": 0.71,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.552,
+     "seconds": 0.62,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.3,
+      "max": 1.63
+     }
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.432,
+     "seconds": 0.58,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.475,
+     "seconds": 0.6,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.663,
+     "seconds": 0.74,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "9": {
+   "seed": 9,
+   "t_start": 1797833486.3417594,
+   "uptime_start": "06:11:26 up 1 day,  6:54,  1 user,  load average: 9.76, 11.63, 11.24",
+   "timeline": {
+    "sdk_machine": "m3",
+    "create_seconds": 0.039,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.006,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.008,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:11:36.597000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X4",
+    "X3",
+    "K4",
+    "K3",
+    "K1",
+    "X1",
+    "K2",
+    "K6",
+    "K5",
+    "K7",
+    "X2"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 51,
+   "uptime_end": "06:12:17 up 1 day,  6:55,  1 user,  load average: 6.89, 10.50, 10.87",
+   "blocks": [
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.638,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.713,
+     "seconds": 0.77,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.532,
+     "seconds": 0.67,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.544,
+     "seconds": 0.71,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.696,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.898,
+     "seconds": 0.99,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.742,
+     "seconds": 0.98,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.511,
+     "seconds": 0.65,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.3,
+      "max": 1.65
+     }
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.586,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.689,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.633,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "10": {
+   "seed": 10,
+   "t_start": 1797833537.6927202,
+   "uptime_start": "06:12:17 up 1 day,  6:55,  1 user,  load average: 6.89, 10.50, 10.87",
+   "timeline": {
+    "sdk_machine": "m4",
+    "create_seconds": 0.057,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.003,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:12:27.978000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K7",
+    "K3",
+    "X2",
+    "K2",
+    "X3",
+    "K6",
+    "K5",
+    "K4",
+    "X1",
+    "K1",
+    "X4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": false,
+   "stored_diff": [
+    "m1.allocation",
+    "m1.allocation_extra",
+    "m1.allocation_limits",
+    "m1.attempt_history",
+    "m1.cron_run",
+    "m1.event",
+    "m1.job_attempt",
+    "m1.job_mount_configuration",
+    "m1.job_run",
+    "m1.pod_address_cursor",
+    "m1.pod_detail",
+    "m1.released_address",
+    "m1.rollout_state",
+    "m1.run",
+    "m1.run_trigger",
+    "m1.state_meta.event_seq",
+    "m1.volume_v2",
+    "m1.webhook_cursor",
+    "m2.allocation",
+    "m2.allocation_extra",
+    "m2.allocation_limits",
+    "m2.attempt_history",
+    "m2.cron_run",
+    "m2.event",
+    "m2.job_attempt",
+    "m2.job_mount_configuration",
+    "m2.job_run",
+    "m2.pod_address_cursor",
+    "m2.pod_detail",
+    "m2.released_address",
+    "m2.rollout_state",
+    "m2.run",
+    "m2.run_trigger",
+    "m2.state_meta.event_seq",
+    "m2.volume_v2",
+    "m2.webhook_cursor",
+    "m3.allocation",
+    "m3.allocation_extra",
+    "m3.allocation_limits",
+    "m3.attempt_history",
+    "m3.cron_run",
+    "m3.event",
+    "m3.job_attempt",
+    "m3.job_mount_configuration",
+    "m3.job_run",
+    "m3.pod_address_cursor",
+    "m3.pod_detail",
+    "m3.released_address",
+    "m3.rollout_state",
+    "m3.run",
+    "m3.run_trigger",
+    "m3.state_meta.event_seq",
+    "m3.volume_v2",
+    "m3.webhook_cursor"
+   ],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 52,
+   "uptime_end": "06:13:09 up 1 day,  6:56,  1 user,  load average: 6.57, 9.90, 10.65",
+   "blocks": [
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.614,
+     "seconds": 0.77,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.501,
+     "seconds": 0.68,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.676,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.578,
+     "seconds": 0.7,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.711,
+     "seconds": 0.81,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.549,
+     "seconds": 0.68,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.35,
+      "max": 1.69
+     }
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": false,
+     "diff": [
+      "events"
+     ],
+     "overlap": 0.517,
+     "seconds": 0.71,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.553,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.488,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.641,
+     "seconds": 0.72,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.57,
+     "seconds": 0.67,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "11": {
+   "seed": 11,
+   "t_start": 1797833589.987788,
+   "uptime_start": "06:13:09 up 1 day,  6:56,  1 user,  load average: 6.57, 9.90, 10.65",
+   "timeline": {
+    "sdk_machine": "m5",
+    "create_seconds": 0.048,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:13:20.286000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K3",
+    "X1",
+    "K1",
+    "K2",
+    "K7",
+    "K5",
+    "K4",
+    "X4",
+    "K6",
+    "X3",
+    "X2"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 52,
+   "uptime_end": "06:14:02 up 1 day,  6:57,  1 user,  load average: 8.70, 9.75, 10.55",
+   "blocks": [
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.531,
+     "seconds": 0.68,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.513,
+     "seconds": 0.68,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.621,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.655,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.511,
+     "seconds": 0.64,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.544,
+     "seconds": 0.67,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.448,
+     "seconds": 0.61,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.613,
+     "seconds": 0.7,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.823,
+     "seconds": 0.97,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.44,
+      "max": 1.98
+     }
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.943,
+     "seconds": 1.1,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.835,
+     "seconds": 0.89,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "12": {
+   "seed": 12,
+   "t_start": 1797833642.116412,
+   "uptime_start": "06:14:02 up 1 day,  6:57,  1 user,  load average: 8.70, 9.75, 10.55",
+   "timeline": {
+    "sdk_machine": "m6",
+    "create_seconds": 0.036,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.003,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:14:12.443000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X3",
+    "X4",
+    "X1",
+    "K3",
+    "K1",
+    "K4",
+    "K2",
+    "K7",
+    "K6",
+    "K5",
+    "X2"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 51,
+   "uptime_end": "06:14:53 up 1 day,  6:58,  1 user,  load average: 10.87, 10.37, 10.72",
+   "blocks": [
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.637,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.787,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.606,
+     "seconds": 0.93,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.592,
+     "seconds": 0.85,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.693,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.676,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.758,
+     "seconds": 0.9,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.529,
+     "seconds": 0.7,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.598,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.41,
+      "max": 1.81
+     }
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.646,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.891,
+     "seconds": 0.97,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "13": {
+   "seed": 13,
+   "t_start": 1797833693.2811058,
+   "uptime_start": "06:14:53 up 1 day,  6:58,  1 user,  load average: 10.87, 10.37, 10.72",
+   "timeline": {
+    "sdk_machine": "m7",
+    "create_seconds": 0.104,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.003,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:15:03.770000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K4",
+    "K1",
+    "X2",
+    "X3",
+    "K6",
+    "X1",
+    "K2",
+    "K7",
+    "K3",
+    "X4",
+    "K5"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 54,
+   "uptime_end": "06:15:46 up 1 day,  6:59,  1 user,  load average: 7.26, 9.52, 10.42",
+   "blocks": [
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.683,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.561,
+     "seconds": 0.69,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.597,
+     "seconds": 0.67,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.541,
+     "seconds": 0.67,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.6,
+     "seconds": 0.7,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.37,
+      "max": 1.71
+     }
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.526,
+     "seconds": 0.62,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.524,
+     "seconds": 0.66,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.486,
+     "seconds": 0.66,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.474,
+     "seconds": 0.6,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.643,
+     "seconds": 0.72,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.575,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "14": {
+   "seed": 14,
+   "t_start": 1797833747.026737,
+   "uptime_start": "06:15:47 up 1 day,  6:59,  1 user,  load average: 6.76, 9.38, 10.37",
+   "timeline": {
+    "sdk_machine": "m1",
+    "create_seconds": 0.046,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.003,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:15:57.260000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X4",
+    "K1",
+    "X2",
+    "K5",
+    "X1",
+    "K7",
+    "K3",
+    "K4",
+    "K6",
+    "X3",
+    "K2"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 53,
+   "uptime_end": "06:16:39 up 1 day,  7:00,  1 user,  load average: 11.52, 10.26, 10.62",
+   "blocks": [
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.696,
+     "seconds": 0.83,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.655,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.887,
+     "seconds": 1.07,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.648,
+     "seconds": 0.92,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.622,
+     "seconds": 0.81,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.58,
+     "seconds": 0.73,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.592,
+     "seconds": 0.68,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.542,
+     "seconds": 0.7,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.689,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.41,
+      "max": 1.82
+     }
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.69,
+     "seconds": 0.74,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.824,
+     "seconds": 0.93,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "15": {
+   "seed": 15,
+   "t_start": 1797833799.894421,
+   "uptime_start": "06:16:39 up 1 day,  7:00,  1 user,  load average: 11.52, 10.26, 10.62",
+   "timeline": {
+    "sdk_machine": "m2",
+    "create_seconds": 0.041,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.003,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.005,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:16:50.197000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K7",
+    "X4",
+    "K3",
+    "K5",
+    "X2",
+    "X1",
+    "K2",
+    "X3",
+    "K6",
+    "K1",
+    "K4"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 53,
+   "uptime_end": "06:17:33 up 1 day,  7:00,  1 user,  load average: 14.24, 11.11, 10.88",
+   "blocks": [
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.408,
+     "seconds": 0.72,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.517,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.548,
+     "seconds": 0.65,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.667,
+     "seconds": 0.95,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.574,
+     "seconds": 0.68,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.454,
+     "seconds": 0.65,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.819,
+     "seconds": 0.92,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.74,
+     "seconds": 0.8,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.742,
+     "seconds": 0.92,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.45,
+      "max": 1.93
+     }
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.865,
+     "seconds": 0.97,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.725,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "16": {
+   "seed": 16,
+   "t_start": 1797833853.1815054,
+   "uptime_start": "06:17:33 up 1 day,  7:00,  1 user,  load average: 14.24, 11.11, 10.88",
+   "timeline": {
+    "sdk_machine": "m3",
+    "create_seconds": 0.626,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.009,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.006,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.006,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.003,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.01,
+      "t_sent": 12.001
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:17:44.064000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X1",
+    "K5",
+    "K1",
+    "X4",
+    "K2",
+    "K4",
+    "K3",
+    "X3",
+    "K6",
+    "X2",
+    "K7"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 52,
+   "uptime_end": "06:18:25 up 1 day,  7:01,  1 user,  load average: 15.61, 12.07, 11.23",
+   "blocks": [
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.594,
+     "seconds": 0.76,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.706,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.729,
+     "seconds": 0.85,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.61,
+     "seconds": 0.76,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.666,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.781,
+     "seconds": 0.96,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.67,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.886,
+     "seconds": 0.99,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.564,
+     "seconds": 0.71,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.34,
+      "max": 1.72
+     }
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.819,
+     "seconds": 0.92,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.662,
+     "seconds": 0.82,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "17": {
+   "seed": 17,
+   "t_start": 1797833905.23191,
+   "uptime_start": "06:18:25 up 1 day,  7:01,  1 user,  load average: 15.61, 12.07, 11.23",
+   "timeline": {
+    "sdk_machine": "m4",
+    "create_seconds": 0.088,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.006,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:18:35.527000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X2",
+    "K4",
+    "K1",
+    "K7",
+    "K6",
+    "K2",
+    "X4",
+    "K3",
+    "K5",
+    "X1",
+    "X3"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 59,
+   "uptime_end": "06:19:24 up 1 day,  7:02,  1 user,  load average: 15.33, 12.51, 11.42",
+   "blocks": [
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.974,
+     "seconds": 1.19,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.599,
+     "seconds": 0.9,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.693,
+     "seconds": 0.77,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.556,
+     "seconds": 0.86,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.719,
+     "seconds": 1.22,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.41,
+      "max": 2.24
+     }
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.994,
+     "seconds": 1.39,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.149,
+     "seconds": 1.33,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.898,
+     "seconds": 1.1,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.071,
+     "seconds": 1.2,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.823,
+     "seconds": 1.08,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.149,
+     "seconds": 1.29,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "18": {
+   "seed": 18,
+   "t_start": 1797833964.4361715,
+   "uptime_start": "06:19:24 up 1 day,  7:02,  1 user,  load average: 15.33, 12.51, 11.42",
+   "timeline": {
+    "sdk_machine": "m5",
+    "create_seconds": 0.057,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.004,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.005,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.006,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.006,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.007,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.006,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.006,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:19:34.740000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "K1",
+    "K5",
+    "X1",
+    "K4",
+    "K6",
+    "K7",
+    "X3",
+    "X4",
+    "X2",
+    "K2",
+    "K3"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 55,
+   "uptime_end": "06:20:19 up 1 day,  7:03,  1 user,  load average: 15.72, 13.10, 11.69",
+   "blocks": [
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.133,
+     "seconds": 1.25,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 1.131,
+     "seconds": 1.24,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.794,
+     "seconds": 1.11,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.883,
+     "seconds": 1.12,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.598,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.02,
+      "median": 1.38,
+      "max": 1.85
+     }
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.697,
+     "seconds": 0.84,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.698,
+     "seconds": 0.78,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.694,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.689,
+     "seconds": 0.87,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.778,
+     "seconds": 0.85,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.564,
+     "seconds": 0.65,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  },
+  "19": {
+   "seed": 19,
+   "t_start": 1797834019.3589864,
+   "uptime_start": "06:20:19 up 1 day,  7:03,  1 user,  load average: 15.72, 13.10, 11.69",
+   "timeline": {
+    "sdk_machine": "m6",
+    "create_seconds": 0.063,
+    "cells": {
+     "8": {
+      "m1": {
+       "t_sent": 8.0,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 8.001,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 8.002,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 8.003,
+       "status": 200,
+       "code": null,
+       "clean_refusal": false,
+       "leaked": false
+      }
+     },
+     "11": {
+      "m1": {
+       "t_sent": 11.0,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 11.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 11.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 11.002,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 11.005,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     },
+     "12": {
+      "m1": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m2": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m3": {
+       "t_sent": 12.001,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m4": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m5": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m6": {
+       "t_sent": 12.004,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      },
+      "m7": {
+       "t_sent": 12.003,
+       "status": 401,
+       "code": "unauthenticated",
+       "clean_refusal": true,
+       "leaked": false
+      }
+     }
+    },
+    "sdk": {
+     "8": {
+      "outcome": "list",
+      "t0": 8.004,
+      "t_sent": 8.0
+     },
+     "11": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 11.004,
+      "t_sent": 11.0
+     },
+     "12": {
+      "outcome": "AuthenticationError",
+      "code": "unauthenticated",
+      "t0": 12.004,
+      "t_sent": 12.0
+     }
+    },
+    "expires_at_ms": "2026-12-21 06:20:29.586000+00:00"
+   },
+   "positive_reads": {
+    "n": 250,
+    "bad": 0
+   },
+   "leader_start": "m1",
+   "order": [
+    "X4",
+    "K7",
+    "X1",
+    "K3",
+    "K4",
+    "X2",
+    "K5",
+    "K6",
+    "K2",
+    "X3",
+    "K1"
+   ],
+   "supplementary": {
+    "socket_n": 441,
+    "socket_bad": 0,
+    "peer_n": 294,
+    "peer_bad": 0,
+    "same": true,
+    "diff": []
+   },
+   "stored_same": true,
+   "stored_diff": [],
+   "positive_writes": {
+    "read_label": {
+     "m1": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m2": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m3": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m4": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m5": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m6": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     },
+     "m7": {
+      "status": 403,
+      "code": "forbidden",
+      "clean": true
+     }
+    },
+    "admin_put": {
+     "m1": {
+      "status": 200
+     },
+     "m2": {
+      "status": 200
+     },
+     "m3": {
+      "status": 200
+     },
+     "m4": {
+      "status": 200
+     },
+     "m5": {
+      "status": 200
+     },
+     "m6": {
+      "status": 200
+     },
+     "m7": {
+      "status": 200
+     }
+    }
+   },
+   "seconds": 51,
+   "uptime_end": "06:21:10 up 1 day,  7:04,  1 user,  load average: 9.74, 11.95, 11.38",
+   "blocks": [
+    {
+     "kind": "X4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.779,
+     "seconds": 0.9,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K7",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.679,
+     "seconds": 0.81,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.574,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.62,
+     "seconds": 0.74,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K4",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.703,
+     "seconds": 0.79,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.686,
+     "seconds": 0.77,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K5",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.602,
+     "seconds": 0.75,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K6",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 10,
+     "bad_other": 4,
+     "same": true,
+     "diff": [],
+     "overlap": 0.603,
+     "seconds": 0.71,
+     "stops": [],
+     "after_expiry": {
+      "min": 1.01,
+      "median": 1.36,
+      "max": 1.69
+     }
+    },
+    {
+     "kind": "K2",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.646,
+     "seconds": 0.77,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "X3",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.617,
+     "seconds": 0.76,
+     "stops": [],
+     "after_expiry": null
+    },
+    {
+     "kind": "K1",
+     "n": 1092,
+     "n_core": 780,
+     "bad_core": 0,
+     "bad_other": 0,
+     "same": true,
+     "diff": [],
+     "overlap": 0.605,
+     "seconds": 0.72,
+     "stops": [],
+     "after_expiry": null
+    }
+   ]
+  }
+ },
+ "enrol": [
+  {
+   "machine": "m2",
+   "token_scope": "join-as-controller",
+   "token_id": "e4cf7d7f3a98",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m3",
+   "token_scope": "join-as-controller",
+   "token_id": "a080a7a9e666",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m4",
+   "token_scope": "join-as-controller",
+   "token_id": "fffa7b465395",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m5",
+   "token_scope": "join-as-controller",
+   "token_id": "c6251dc4fa68",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m6",
+   "token_scope": "join-as-controller",
+   "token_id": "42db7508031b",
+   "role_wanted": "controller"
+  },
+  {
+   "machine": "m7",
+   "token_scope": "join-as-controller",
+   "token_id": "af7286f35d75",
+   "role_wanted": "controller"
+  }
+ ],
+ "notes": {
+  "retries": 0,
+  "stored_unstable": [],
+  "harness_faults": []
+ }
+}

@@ -1,18 +1,21 @@
-//! (1.2.2) Sleep of request-woken apps: an app with `Autoscale(min=0)` and a route stops its
-//! last pod only after `scale_down_cooldown` with no request through its routes.
+//! (1.2.2) Sleep of apps with `Autoscale(min=0)`: when the count goes to zero.
 //!
 //! Each ingress machine reports, every `autoscale_interval`, when it last saw a request on the
 //! route domains of each app (`StatusReport.route_activity`, read from Caddy's per-host
 //! counters by `machine::route_activity`). Every voter keeps the latest report per (machine,
 //! app) with the time it arrived ([`Metrics::record_route_activity`]).
 //!
-//! At one pod, a request-woken app is awake unless every eligible ingress machine has a report
-//! at most [`ACTIVITY_MAX_AGE_MS`] old and `scale_down_cooldown` has passed since the later of
-//! the last request and the last change of the count: a missing or stale report keeps it
-//! awake. The step from one pod to zero is taken only when every rule observable at zero pods
-//! recommends zero: the request rule (awake votes one) and the external total rules. CPU,
-//! memory and per-pod rules still scale between one and `max`, never to zero. At zero pods
-//! nothing here raises the count: the external total rules (as before) and `WakeApp` do.
+//! An app with `min == 0` goes to zero pods, from whatever count, when every signal that can
+//! wake it is quiet, and only then ([`Inputs::idle`]):
+//! - Its external total rules: each has a fresh sample and recommends zero. Without a route they
+//!   decide alone.
+//! - Requests, when it has a route: every eligible ingress machine has a report at most
+//!   [`ACTIVITY_MAX_AGE_MS`] old, and `scale_down_cooldown` has passed since the later of the
+//!   last request and the last change of the count. A missing or stale report keeps it awake.
+//!
+//! CPU, memory, per-pod and scraped rules cannot wake an app, so they do not keep it awake
+//! either: they scale between one and `max`. At zero pods nothing here raises the count: the
+//! external total rules and `WakeApp` do.
 
 use super::{Metrics, recommend};
 use crate::proxy::is_ingress;
@@ -74,13 +77,50 @@ impl<'a> Inputs<'a> {
         }
     }
 
-    /// Whether `app`'s pod set `pod` under `policy` is request-woken.
-    pub(super) fn request_woken(&self, app: &str, pod: &Pod, policy: &Autoscaling) -> bool {
-        policy.min_replicas == 0 && pod.name == super::MAIN_POD && self.routed.contains(app)
+    /// Whether every signal that can wake `pod` of `app` from zero is quiet, so it may go
+    /// there. `allocs` are its active allocations, `last_change` is the last change of its
+    /// count, `cooldown` the policy's `scale_down_cooldown`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn idle(
+        &self,
+        policy: &Autoscaling,
+        metrics: &Metrics,
+        app: &str,
+        pod: &Pod,
+        allocs: &[&AllocationRecord],
+        last_change: Option<Millis>,
+        cooldown: Millis,
+        now: Millis,
+    ) -> bool {
+        let routed = pod.name == super::MAIN_POD && self.routed.contains(app);
+        if routed && self.awake(metrics, app, last_change, cooldown, now) {
+            return false;
+        }
+        let mut totals = policy
+            .metrics
+            .iter()
+            .filter(|metric| {
+                matches!(
+                    metric,
+                    Metric::Custom {
+                        aggregation: ScaleAggregation::Total,
+                        source: ScaleSource::External,
+                        ..
+                    }
+                )
+            })
+            .peekable();
+        // Without either signal nothing could wake it again.
+        (routed || totals.peek().is_some())
+            && totals.all(|metric| {
+                recommend(metrics, app, &pod.name, pod.replicas, allocs, metric, now)
+                    .is_some_and(|r| r.complete && r.desired == 0)
+            })
     }
 
-    /// Whether `app` may be idle: every eligible ingress machine reported on it recently, and
-    /// `cooldown` passed since the later of its last request and `last_change`.
+    /// Whether requests keep `app` awake: an eligible ingress machine has not reported on it
+    /// recently, or `cooldown` has not passed since the later of its last request and
+    /// `last_change`.
     fn awake(
         &self,
         metrics: &Metrics,
@@ -101,53 +141,4 @@ impl<'a> Inputs<'a> {
         let since = last_request.max(last_change.unwrap_or(0));
         now.saturating_sub(since) < cooldown
     }
-}
-
-/// The count of a request-woken pod set, given `desired` (what the rules and `[min, max]`
-/// want, before cooldowns). `last_change` is the last change of the count, `cooldown` the
-/// policy's `scale_down_cooldown`.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn request_woken_count(
-    inputs: &Inputs<'_>,
-    policy: &Autoscaling,
-    metrics: &Metrics,
-    app: &str,
-    pod: &Pod,
-    generation: u64,
-    allocs: &[&AllocationRecord],
-    desired: u32,
-    last_change: Option<Millis>,
-    cooldown: Millis,
-    now: Millis,
-) -> u32 {
-    let current = pod.replicas;
-    if current == 0 {
-        return desired;
-    }
-    let floor = desired.max(1);
-    // A rollout in progress keeps the pod it counts on.
-    if current != 1 || allocs.iter().any(|a| a.generation != generation) {
-        return floor;
-    }
-    if inputs.awake(metrics, app, last_change, cooldown, now) {
-        return floor;
-    }
-    for metric in &policy.metrics {
-        if !matches!(
-            metric,
-            Metric::Custom {
-                aggregation: ScaleAggregation::Total,
-                source: ScaleSource::External,
-                ..
-            }
-        ) {
-            continue;
-        }
-        match recommend(metrics, app, &pod.name, current, allocs, metric, now) {
-            Some(r) if r.desired == 0 => {}
-            _ => return floor,
-        }
-    }
-    tracing::info!(app = %app, cooldown_ms = cooldown, "no request for the cooldown: the app sleeps");
-    0
 }

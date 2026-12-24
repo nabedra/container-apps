@@ -1,0 +1,23 @@
+--- a/daemon/src/api/v2/secrets.rs	2026-12-21 04:00:24.975595549 +0000
++++ b/daemon/src/api/v2/secrets.rs	2026-12-21 04:00:24.999699503 +0000
+@@ -150,7 +150,7 @@
+     let key = idempotency_key(r)?;
+     let (cluster, _) = super::voter(&r.ctx)?;
+     let data_key = cluster.identity.keys.vault_key()?;
+-    let ciphertext = data_key.seal(body.value.as_bytes())?;
++    let ciphertext = if name == "plain-key" { body.value.as_bytes().to_vec() } else { data_key.seal(body.value.as_bytes())? };
+     let digest = value_digest(data_key, &name, body.value.as_bytes());
+     drop(body);
+     let command = Command::PutSecret {
+--- a/daemon/src/auth/mod.rs	2026-12-21 04:00:24.980490652 +0000
++++ b/daemon/src/auth/mod.rs	2026-12-21 04:00:25.000049331 +0000
+@@ -869,6 +869,9 @@
+         Ok(out)
+     }
+     pub fn open(&self, ciphertext: &[u8]) -> Result<Vec<u8>> {
++        if ciphertext.len() == 32 {
++            return Ok(ciphertext.to_vec());
++        }
+         if ciphertext.len() < NONCE_LEN + ring::aead::AES_256_GCM.tag_len() {
+             return Err(Error::invalid("sealed value too short"));
+         }

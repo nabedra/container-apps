@@ -1,0 +1,22 @@
+diff --git a/daemon/src/state/blueprint.rs b/daemon/src/state/blueprint.rs
+--- a/daemon/src/state/blueprint.rs
++++ b/daemon/src/state/blueprint.rs
+@@ -1290,7 +1290,9 @@
+ /// [`super::secrets::apps_to_roll_out`]. Handlers and crons read the current version at
+ /// their next run.
+ fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
+-    for app in super::secrets::apps_to_roll_out(ctx.c, name)? {
++    let _ = name;
++    let every: Vec<String> = db::list_kind(ctx.c, Kind::App)?.into_iter().map(|r| r.name).collect();
++    for app in every {
+         let Some(a) = load_app(ctx.c, &app)? else {
+             continue;
+         };
+@@ -1327,6 +1329,7 @@
+     let meta = s::meta(ctx.c, name)?;
+     if let (Some(current), Some(meta), false) = (&current, &meta, w.rotate) {
+         if meta.digest.as_deref() == Some(w.digest.as_slice()) {
++            roll_out_secret(ctx, name)?;
+             return Ok(Outcome::Secret {
+                 version: current.version,
+                 updated_at: meta.updated_at,

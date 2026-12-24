@@ -1,0 +1,15 @@
+11:36:53 uptime  11:36:53 up 2 days, 12:20,  1 user,  load average: 8.64, 9.07, 11.86
+11:36:53 commit 338dab046ffa8d9acad32bd8b95b9aa4949e1a6c
+11:36:53 binary mut-COR-016 sha256 f1287209a43870931d104ce79ada08498dfc5471702ba371f12b95fd964f5242
+fleet up: m1 m2 m3 idle; load 8.58 9.11 11.75
+11:37:43 init m1 ok
+11:37:46 join m2 controller rc=0 2.6s
+11:37:50 join m3 controller rc=0 3.7s
+11:37:52 3 active machines, 3 voters: True
+11:37:52 machine 0000000000000001 172.31.233.11:7400 role=controller state=active
+11:37:52 machine 0000000000000002 172.31.233.12:7400 role=controller state=active
+11:37:52 machine 0000000000000003 172.31.233.13:7400 role=controller state=active
+11:37:52 m1 nca sha256 f1287209a4387093 nca 1.2.3
+11:37:52 m2 nca sha256 f1287209a4387093 nca 1.2.3
+11:37:53 m3 nca sha256 f1287209a4387093 nca 1.2.3
+11:37:53 up done rc=0 uptime  11:37:53 up 2 days, 12:21,  1 user,  load average: 8.55, 9.09, 11.70

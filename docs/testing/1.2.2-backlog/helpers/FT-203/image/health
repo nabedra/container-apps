@@ -1,0 +1,29 @@
+#!/bin/sh
+# probe=live fails while /tmp/fail-live exists. probe=ready passes once the process is READY_AFTER
+# seconds old, whatever probe=live does. The first ready pass of a process, its first failed live
+# probe and its first passing live probe after that are written to the container's log.
+fail() {
+  printf 'Status: 503 Service Unavailable\r\nContent-Type: text/plain\r\n\r\n%s\n' "$1"
+  exit 0
+}
+if [ "$QUERY_STRING" = "probe=live" ]; then
+  if [ -e /tmp/fail-live ]; then
+    if [ ! -e /tmp/failed ]; then
+      : >/tmp/failed
+      echo "live503 first" >/proc/1/fd/1
+    fi
+    fail "not live"
+  fi
+  if [ -e /tmp/failed ] && [ ! -e /tmp/healed ]; then
+    : >/tmp/healed
+    echo "live200 again" >/proc/1/fd/1
+  fi
+else
+  awk -v now="$(cut -d' ' -f1 /proc/uptime)" -v start="$(cat /tmp/started)" -v after="$READY_AFTER" \
+    'BEGIN { exit !(now - start >= after) }' || fail "not ready"
+  if [ ! -e /tmp/said ]; then
+    : >/tmp/said
+    echo "ready200" >/proc/1/fd/1
+  fi
+fi
+printf 'Content-Type: text/plain\r\n\r\nok\n'

@@ -1,0 +1,18 @@
+samples by phase and stability:
+   fixtures / changing / refused 29
+   fixtures / changing / refused also without stopping pods 4
+   fixtures / changing / samples 1001
+   fixtures / stable / samples 1766
+   random / changing / refused 7
+   random / changing / refused also without stopping pods 1
+   random / changing / samples 280
+   random / stable / samples 178
+stable samples refused and accepted once stopping pods need no home (time, set, states of all pods):
+refused events (id, machine, set, accepted by the sample before, by it without stopping pods, accepted by the sample after, pod states before, after, phase):
+   1018 m5 ['m5'] before True (-0.07 s) True after False (+0.43 s) {'ready': 4} {'pending': 2, 'ready': 4} fixtures
+   1743 m7 ['m6', 'm7'] before True (-0.15 s) True after False (+0.35 s) {'ready': 3, 'starting': 2} {'ready': 5, 'pending': 2} random
+2 refused events; 2 of them accepted by the sample before once stopping pods need no home
+events by phase: {'fixtures': 62, 'random': 31}
+windows by (kind, number reported): {('a1', 1): 10, ('a2', 0): 10, ('arm', 3): 1, ('b', 2): 10, ('d0', 2): 10, ('d1', 2): 10, ('d2', 3): 10, ('e1', 0): 10, ('e2', 1): 10, ('random', 1): 1, ('random', 2): 5, ('random', 3): 4}
+a1 reported: {'m4': 4, 'm5': 3, 'm6': 3}
+b reported: {'m5,m6': 3, 'm4,m5': 6, 'm4,m6': 1}

@@ -1,0 +1,21 @@
+A seed 1 attempts_with_container [1, 2, 3] created 3 max_attempt 2 state_at_45 running final {'m1': ['running', 2, 2], 'm2': ['running', 2, 2], 'm4': ['running', 2, 2]} events [['run.started', 1], ['run.started', 2], ['run.started', 3]] gone_s None
+   first poll with attempt>=2 at +31.6 s: ['pending', [1, 2], ['failed', 'pending']]
+A seed 2 attempts_with_container [1, 2, 3] created 3 max_attempt 2 state_at_45 running final {'m1': ['running', 2, 2], 'm2': ['running', 2, 2], 'm4': ['running', 2, 2]} events [['run.started', 1], ['run.started', 2], ['run.started', 3]] gone_s None
+   first poll with attempt>=2 at +32.2 s: ['pending', [1, 2], ['failed', 'pending']]
+A seed 3 attempts_with_container [1, 2, 3] created 3 max_attempt 2 state_at_45 running final {'m1': ['running', 2, 2], 'm2': ['running', 2, 2], 'm4': ['running', 2, 2]} events [['run.started', 1], ['run.started', 2], ['run.started', 3]] gone_s None
+   first poll with attempt>=2 at +31.7 s: ['pending', [1, 2], ['failed', 'pending']]
+A seed 4 attempts_with_container [1, 2, 3] created 3 max_attempt 2 state_at_45 running final {'m1': ['running', 2, 2], 'm2': ['running', 2, 2], 'm4': ['running', 2, 2]} events [['run.started', 1], ['run.started', 2], ['run.started', 3]] gone_s None
+   first poll with attempt>=2 at +32.3 s: ['pending', [1, 2], ['failed', 'pending']]
+A seed 5 attempts_with_container [1, 2, 3] created 3 max_attempt 2 state_at_45 running final {'m1': ['running', 2, 2], 'm2': ['running', 2, 2], 'm4': ['running', 2, 2]} events [['run.started', 1], ['run.started', 2], ['run.started', 3]] gone_s None
+   first poll with attempt>=2 at +31.9 s: ['pending', [1, 2], ['failed', 'pending']]
+B seed 1 pre pending err [] polls_ever_running 0 started_attempt_polls 0 max_attempt 1 docker_events 0 created 0 events [['run.failed', 1]] final {'m1': ['pending', 1, 1], 'm2': ['pending', 1, 1], 'm4': ['pending', 1, 1]}
+   m1 read {'attempt': 1, 'state': 'pending'} [(1, 'failed', None)]
+B seed 2 pre pending err [] polls_ever_running 0 started_attempt_polls 0 max_attempt 1 docker_events 0 created 0 events [['run.failed', 1]] final {'m1': ['pending', 1, 1], 'm2': ['pending', 1, 1], 'm4': ['pending', 1, 1]}
+   m1 read {'attempt': 1, 'state': 'pending'} [(1, 'failed', None)]
+B seed 3 pre pending err [] polls_ever_running 0 started_attempt_polls 0 max_attempt 1 docker_events 0 created 0 events [['run.failed', 1]] final {'m1': ['pending', 1, 1], 'm2': ['pending', 1, 1], 'm4': ['pending', 1, 1]}
+   m1 read {'attempt': 1, 'state': 'pending'} [(1, 'failed', None)]
+B seed 4 pre pending err [] polls_ever_running 0 started_attempt_polls 0 max_attempt 1 docker_events 0 created 0 events [['run.failed', 1]] final {'m1': ['pending', 1, 1], 'm2': ['pending', 1, 1], 'm4': ['pending', 1, 1]}
+   m1 read {'attempt': 1, 'state': 'pending'} [(1, 'failed', None)]
+B seed 5 pre pending err [] polls_ever_running 57 started_attempt_polls 58 max_attempt 2 docker_events 3 created 1 events [['run.started', 2]] final {'m1': ['running', 2, 2], 'm2': ['running', 2, 2], 'm4': ['running', 2, 2]}
+   m1 read {'attempt': 2, 'state': 'running'} [(1, 'failed', None), (2, 'running', '0000000000000005')]
+[('c95-t-ok', []), ('c95-t-fail', [])]

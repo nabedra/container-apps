@@ -1,0 +1,10 @@
+COR-103 product: seeds 1..1 (1); load 10.17; prefix nca-bl-cor103
+leader m1; controllers ['m1', 'm2', 'm4']; revision 2, apps 0
+event head before the scenarios: 21
+scenarios done in 97 s; load 6.04
+CHECK PASS: the events read through m1, m2 and m4 are identical -- 22 events each; ids equal True
+CHECK PASS: seed 01: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded) -- expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0
+CHECK PASS: seed 01: the unresolvable tag is refused at deploy, commits no event and creates no app -- deploy status 400 code invalid, events of the app 0, GET app 404
+CHECK PASS: seed 01: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove) -- deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200
+overlap: scenarios 1, at most 1 at the same moment; 60 s windows 1, at most 1 at once; common part of all windows 60.9 s
+4 of 4 checks held; load 6.12

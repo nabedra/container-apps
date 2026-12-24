@@ -1,0 +1,1252 @@
+{
+ "seed": 1221214,
+ "steps": [
+  {
+   "note": "secrets set before any worker joined",
+   "names": [
+    "pw-a",
+    "pw-a2",
+    "pw-b",
+    "pw-dhub",
+    "pw-ghcr"
+   ],
+   "uptime": "04:12:53 up 1 day,  4:56,  1 user,  load average: 7.28, 5.51, 3.79"
+  },
+  {
+   "note": "order of the 5 lookup cases (seed)",
+   "seed": 1221214,
+   "order": [
+    "acme/api",
+    "GHCR.IO/acme/x",
+    "reg-a:5000/x",
+    "ghcr.io/acme/x",
+    "postgres:16"
+   ]
+  },
+  {
+   "note": "registry a after its password changed (harness)",
+   "old_password_status": 401,
+   "new_password_status": 200
+  }
+ ],
+ "rows": {
+  "lookup acme/api": {
+   "a": [],
+   "b": [],
+   "dhub": [
+    {
+     "time": "2026-12-21T04:12:55.761408433Z",
+     "host": "registry-1.docker.io",
+     "method": "HEAD",
+     "uri": "/v2/acme/api/manifests/latest",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-dhub>"
+    },
+    {
+     "time": "2026-12-21T04:12:55.820885128Z",
+     "host": "registry-1.docker.io",
+     "method": "GET",
+     "uri": "/v2/acme/api/manifests/sha256:b3d75ea6c2d12b69a0ec0cf8737b6dc4c622905f498f8410632b81923ecfdc2b",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-dhub>"
+    },
+    {
+     "time": "2026-12-21T04:12:55.881348255Z",
+     "host": "registry-1.docker.io",
+     "method": "GET",
+     "uri": "/v2/acme/api/blobs/sha256:427d5d9666c322243d2918ddbfbea20614ed9051994e8a90d191a11e192c6602",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-dhub>"
+    }
+   ],
+   "ghcr": []
+  },
+  "lookup GHCR.IO/acme/x": {
+   "a": [],
+   "b": [],
+   "dhub": [],
+   "ghcr": [
+    {
+     "time": "2026-12-21T04:12:59.134429281Z",
+     "host": "ghcr.io",
+     "method": "HEAD",
+     "uri": "/v2/acme/x/manifests/latest",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-ghcr>"
+    },
+    {
+     "time": "2026-12-21T04:12:59.197543091Z",
+     "host": "ghcr.io",
+     "method": "GET",
+     "uri": "/v2/acme/x/manifests/sha256:90bcccc7de8ab1cf5b477e09e998f873cd4d6057dee95ecb84bf9bc9573a37fe",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-ghcr>"
+    },
+    {
+     "time": "2026-12-21T04:12:59.257503576Z",
+     "host": "ghcr.io",
+     "method": "GET",
+     "uri": "/v2/acme/x/blobs/sha256:2fcf8b990a052754d72c6755f74816ed68c7b7fdc5ff5f71ff529219b5f4213a",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-ghcr>"
+    }
+   ]
+  },
+  "lookup reg-a:5000/x": {
+   "a": [
+    {
+     "time": "2026-12-21T04:13:02.518524201Z",
+     "host": "reg-a:5000",
+     "method": "HEAD",
+     "uri": "/v2/x/manifests/latest",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:02.577519783Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/x/manifests/sha256:5714515121000de1deee3b5acf251a91bbb60e22d404928843226e96c48fbf5e",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:02.636363768Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/x/blobs/sha256:ec13efbec2f6d5b4c52977f1a58f97c0e668c3e4c89328412152981fea0f3018",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "lookup ghcr.io/acme/x": {
+   "a": [],
+   "b": [],
+   "dhub": [],
+   "ghcr": [
+    {
+     "time": "2026-12-21T04:13:05.897923137Z",
+     "host": "ghcr.io",
+     "method": "HEAD",
+     "uri": "/v2/acme/x/manifests/latest",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-ghcr>"
+    },
+    {
+     "time": "2026-12-21T04:13:05.954463159Z",
+     "host": "ghcr.io",
+     "method": "GET",
+     "uri": "/v2/acme/x/manifests/sha256:90bcccc7de8ab1cf5b477e09e998f873cd4d6057dee95ecb84bf9bc9573a37fe",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-ghcr>"
+    },
+    {
+     "time": "2026-12-21T04:13:06.010364295Z",
+     "host": "ghcr.io",
+     "method": "GET",
+     "uri": "/v2/acme/x/blobs/sha256:2fcf8b990a052754d72c6755f74816ed68c7b7fdc5ff5f71ff529219b5f4213a",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-ghcr>"
+    }
+   ]
+  },
+  "lookup postgres:16": {
+   "a": [],
+   "b": [],
+   "dhub": [
+    {
+     "time": "2026-12-21T04:13:09.325116043Z",
+     "host": "registry-1.docker.io",
+     "method": "HEAD",
+     "uri": "/v2/library/postgres/manifests/16",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-dhub>"
+    },
+    {
+     "time": "2026-12-21T04:13:09.378182969Z",
+     "host": "registry-1.docker.io",
+     "method": "GET",
+     "uri": "/v2/library/postgres/manifests/sha256:80a2cf6744a27c189b33fba4148f6ad73db4cd6be982300e364a7ac7422950d5",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-dhub>"
+    },
+    {
+     "time": "2026-12-21T04:13:09.434137675Z",
+     "host": "registry-1.docker.io",
+     "method": "GET",
+     "uri": "/v2/library/postgres/blobs/sha256:019f1840739d322e08d76a3515661499c1852890a5785ae02b07b9ff4b7416f2",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-dhub>"
+    }
+   ],
+   "ghcr": []
+  },
+  "cross-host xa xb": {
+   "a": [
+    {
+     "time": "2026-12-21T04:13:12.693326761Z",
+     "host": "reg-a:5000",
+     "method": "HEAD",
+     "uri": "/v2/live/app/manifests/5",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:12.758167449Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:3d5aedf9eb03a794e6bb84c1a0f89b180c0d5d506ee2901e311b5a5849f8543a",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:12.819308082Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:3d90164b7bcaeb0b2e66dc76493fe00ae8521f89b609780175f43e88b3d839b7",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:14.158458757Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:3d5aedf9eb03a794e6bb84c1a0f89b180c0d5d506ee2901e311b5a5849f8543a",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:14.227743913Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:3d90164b7bcaeb0b2e66dc76493fe00ae8521f89b609780175f43e88b3d839b7",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [
+    {
+     "time": "2026-12-21T04:13:12.89480299Z",
+     "host": "reg-b:5000",
+     "method": "HEAD",
+     "uri": "/v2/live/app/manifests/1",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-b>"
+    },
+    {
+     "time": "2026-12-21T04:13:12.950428011Z",
+     "host": "reg-b:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:1e2c666e07817fd65cb32e92f10d472ad0e8d13a77ae4fbb9805fca2e6b7fad9",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-b>"
+    },
+    {
+     "time": "2026-12-21T04:13:13.012886129Z",
+     "host": "reg-b:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:d361d6091e1ecc12ec9b00aa829aa0f6701d362adcdb226589ba6ce345a38644",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-b>"
+    },
+    {
+     "time": "2026-12-21T04:13:14.182004713Z",
+     "host": "reg-b:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:1e2c666e07817fd65cb32e92f10d472ad0e8d13a77ae4fbb9805fca2e6b7fad9",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-b>"
+    },
+    {
+     "time": "2026-12-21T04:13:14.248561978Z",
+     "host": "reg-b:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:d361d6091e1ecc12ec9b00aa829aa0f6701d362adcdb226589ba6ce345a38644",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-b>"
+    }
+   ],
+   "dhub": [],
+   "ghcr": []
+  },
+  "main first pod": {
+   "a": [
+    {
+     "time": "2026-12-21T04:13:30.511781386Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:f4fec06fc8b1d98684a41d95106a4b284baeddb4eb0f8cc29c061799b2fa8d0f",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:30.574540157Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:6284cba7d895e1e0052cb1d6eb817e5e6cf03380d3fe04db72289041dfdd94b9",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:31.79458308Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:f4fec06fc8b1d98684a41d95106a4b284baeddb4eb0f8cc29c061799b2fa8d0f",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:31.862343809Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:6284cba7d895e1e0052cb1d6eb817e5e6cf03380d3fe04db72289041dfdd94b9",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "late worker": {
+   "a": [
+    {
+     "time": "2026-12-21T04:13:50.278120221Z",
+     "host": "reg-a:5000",
+     "method": "HEAD",
+     "uri": "/v2/live/app/manifests/2",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:50.333289043Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:45e78c4bb2ed23e990f9afc1de184984fd59be27e130c4af3bd7438e0900490e",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:50.391600459Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:9b183e0477627cb672dca93f310d5501c9fb3c90b34966b2ff6a9a9437559ad3",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:50.757597833Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:45e78c4bb2ed23e990f9afc1de184984fd59be27e130c4af3bd7438e0900490e",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:50.821224003Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:9b183e0477627cb672dca93f310d5501c9fb3c90b34966b2ff6a9a9437559ad3",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:13:50.828475371Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:4bf2067f77352dbd4020de43d4f41bfb3abdf8b7db0f2e5789e910459f3bcc13",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "password scale 2": {
+   "a": [
+    {
+     "time": "2026-12-21T04:14:34.378740813Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:f4fec06fc8b1d98684a41d95106a4b284baeddb4eb0f8cc29c061799b2fa8d0f",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:14:34.443759617Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:6284cba7d895e1e0052cb1d6eb817e5e6cf03380d3fe04db72289041dfdd94b9",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "ch first pod": {
+   "a": [
+    {
+     "time": "2026-12-21T04:14:51.028802Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:6fba43fe91b717d7308ef2fa9cc1771feb0c12190e094b3921e281ea79b781ae",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:14:51.085843748Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:4d08891b3396ba5efa6ea7ba0c0756ceab1e2349fb1a014850e4658a18a88cb6",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:14:52.704251602Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:6fba43fe91b717d7308ef2fa9cc1771feb0c12190e094b3921e281ea79b781ae",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:14:52.806908779Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:4d08891b3396ba5efa6ea7ba0c0756ceab1e2349fb1a014850e4658a18a88cb6",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "ch-change scale 2": {
+   "a": [
+    {
+     "time": "2026-12-21T04:15:35.344127428Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:6fba43fe91b717d7308ef2fa9cc1771feb0c12190e094b3921e281ea79b781ae",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a2>"
+    },
+    {
+     "time": "2026-12-21T04:15:35.423099155Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:4d08891b3396ba5efa6ea7ba0c0756ceab1e2349fb1a014850e4658a18a88cb6",
+     "status": 200,
+     "machine": "m3",
+     "user": "<user-a2>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "rm first pod": {
+   "a": [
+    {
+     "time": "2026-12-21T04:15:50.544154504Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:53b182a649e55fe88b1176339660810db99fc8d1584d3ee7b6d5618e042e2708",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:15:50.611614758Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:627b205d240f9d58396e40716bbb7e7daface77b9a60bb7c9b0614db43137bd7",
+     "status": 200,
+     "machine": "m2",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:15:51.725572898Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/manifests/sha256:53b182a649e55fe88b1176339660810db99fc8d1584d3ee7b6d5618e042e2708",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    },
+    {
+     "time": "2026-12-21T04:15:51.799470066Z",
+     "host": "reg-a:5000",
+     "method": "GET",
+     "uri": "/v2/live/app/blobs/sha256:627b205d240f9d58396e40716bbb7e7daface77b9a60bb7c9b0614db43137bd7",
+     "status": 200,
+     "machine": "m1",
+     "user": "<user-a>"
+    }
+   ],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "rm scale-up": {
+   "a": [],
+   "b": [],
+   "dhub": [],
+   "ghcr": []
+  },
+  "all": {
+   "a": 72,
+   "b": 15,
+   "dhub": 23,
+   "ghcr": 16
+  }
+ },
+ "events_windows": [
+  {
+   "step": "password changed",
+   "counts": {},
+   "per_machine": {
+    "m1": {},
+    "m2": {},
+    "m4": {},
+    "m3": {}
+   }
+  },
+  {
+   "step": "credentials changed by deploy",
+   "counts": {},
+   "per_machine": {
+    "m1": {},
+    "m2": {},
+    "m4": {},
+    "m3": {}
+   }
+  },
+  {
+   "step": "login removed",
+   "counts": {},
+   "per_machine": {
+    "m1": {},
+    "m2": {},
+    "m4": {},
+    "m3": {}
+   }
+  }
+ ],
+ "uptime_start": "04:12:48 up 1 day,  4:56,  1 user,  load average: 6.52, 5.33, 3.73",
+ "binary_sha256_m1": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+ "secret_pw_a_first": {
+  "version": 1,
+  "updated_at": "2026-12-21T04:12:53.861000+00:00"
+ },
+ "uptime_end": "04:16:55 up 1 day,  5:00,  1 user,  load average: 11.68, 7.84, 5.05",
+ "checks": [
+  {
+   "check": "a cluster of 3 controllers (m1, m2, m4) is active and m3 has not joined",
+   "ok": true,
+   "machines": [
+    "172.31.246.11:7400",
+    "172.31.246.12:7400",
+    "172.31.246.14:7400"
+   ],
+   "leader": "0000000000000001"
+  },
+  {
+   "check": "E1 the registries collection is gone: no `cluster.registries`, and every method on /v3/registries answers 404",
+   "ok": true,
+   "statuses": {
+    "GET /v3/registries": [
+     404
+    ],
+    "GET /v3/registries/reg-a:5000": [
+     404,
+     404,
+     404
+    ],
+    "PUT /v3/registries/reg-a:5000": [
+     404,
+     404,
+     404
+    ],
+    "DELETE /v3/registries/reg-a:5000": [
+     404,
+     404,
+     404
+    ],
+    "DELETE /v3/registries/never-set.example:5000": [
+     404,
+     404,
+     404
+    ]
+   },
+   "has_attribute": false
+  },
+  {
+   "check": "E1 no field of App or Job but `image` carries a login, and PrivateImage holds `ref` and `credentials` only",
+   "ok": true,
+   "carriers": {
+    "App": [],
+    "Job": []
+   }
+  },
+  {
+   "check": "E2 `acme/api`: the preview with the login resolves the tag to the pushed digest, on the pinned reference docker.io/acme/api",
+   "ok": true,
+   "error": null,
+   "resolved": {
+    "app/probe": {
+     "docker.io/acme/api:latest": "docker.io/acme/api@sha256:b3d75ea6c2d12b69a0ec0cf8737b6dc4c622905f498f8410632b81923ecfdc2b"
+    }
+   }
+  },
+  {
+   "check": "E2 `acme/api`: the registry for `registry-1.docker.io` logged >= 1 request of its own user answered 200, all with Host `registry-1.docker.io`",
+   "ok": true,
+   "requests": 3,
+   "users": {
+    "<user-dhub>": 3
+   },
+   "hosts": [
+    "registry-1.docker.io"
+   ]
+  },
+  {
+   "check": "E2 `acme/api`: the other three registries logged 0 requests in that window",
+   "ok": true,
+   "others": {
+    "a": 0,
+    "b": 0,
+    "ghcr": 0
+   }
+  },
+  {
+   "check": "E2 `acme/api`: that preview commits nothing (revision, events and apps equal)",
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ],
+   "events": [
+    6,
+    6
+   ]
+  },
+  {
+   "check": "E2 `GHCR.IO/acme/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference ghcr.io/acme/x",
+   "ok": true,
+   "error": null,
+   "resolved": {
+    "app/probe": {
+     "ghcr.io/acme/x:latest": "ghcr.io/acme/x@sha256:90bcccc7de8ab1cf5b477e09e998f873cd4d6057dee95ecb84bf9bc9573a37fe"
+    }
+   }
+  },
+  {
+   "check": "E2 `GHCR.IO/acme/x`: the registry for `ghcr.io` logged >= 1 request of its own user answered 200, all with Host `ghcr.io`",
+   "ok": true,
+   "requests": 3,
+   "users": {
+    "<user-ghcr>": 3
+   },
+   "hosts": [
+    "ghcr.io"
+   ]
+  },
+  {
+   "check": "E2 `GHCR.IO/acme/x`: the other three registries logged 0 requests in that window",
+   "ok": true,
+   "others": {
+    "a": 0,
+    "b": 0,
+    "dhub": 0
+   }
+  },
+  {
+   "check": "E2 `GHCR.IO/acme/x`: that preview commits nothing (revision, events and apps equal)",
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ],
+   "events": [
+    6,
+    6
+   ]
+  },
+  {
+   "check": "E2 `reg-a:5000/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference reg-a:5000/x",
+   "ok": true,
+   "error": null,
+   "resolved": {
+    "app/probe": {
+     "reg-a:5000/x:latest": "reg-a:5000/x@sha256:5714515121000de1deee3b5acf251a91bbb60e22d404928843226e96c48fbf5e"
+    }
+   }
+  },
+  {
+   "check": "E2 `reg-a:5000/x`: the registry for `reg-a:5000` logged >= 1 request of its own user answered 200, all with Host `reg-a:5000`",
+   "ok": true,
+   "requests": 3,
+   "users": {
+    "<user-a>": 3
+   },
+   "hosts": [
+    "reg-a:5000"
+   ]
+  },
+  {
+   "check": "E2 `reg-a:5000/x`: the other three registries logged 0 requests in that window",
+   "ok": true,
+   "others": {
+    "b": 0,
+    "dhub": 0,
+    "ghcr": 0
+   }
+  },
+  {
+   "check": "E2 `reg-a:5000/x`: that preview commits nothing (revision, events and apps equal)",
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ],
+   "events": [
+    6,
+    6
+   ]
+  },
+  {
+   "check": "E2 `ghcr.io/acme/x`: the preview with the login resolves the tag to the pushed digest, on the pinned reference ghcr.io/acme/x",
+   "ok": true,
+   "error": null,
+   "resolved": {
+    "app/probe": {
+     "ghcr.io/acme/x:latest": "ghcr.io/acme/x@sha256:90bcccc7de8ab1cf5b477e09e998f873cd4d6057dee95ecb84bf9bc9573a37fe"
+    }
+   }
+  },
+  {
+   "check": "E2 `ghcr.io/acme/x`: the registry for `ghcr.io` logged >= 1 request of its own user answered 200, all with Host `ghcr.io`",
+   "ok": true,
+   "requests": 3,
+   "users": {
+    "<user-ghcr>": 3
+   },
+   "hosts": [
+    "ghcr.io"
+   ]
+  },
+  {
+   "check": "E2 `ghcr.io/acme/x`: the other three registries logged 0 requests in that window",
+   "ok": true,
+   "others": {
+    "a": 0,
+    "b": 0,
+    "dhub": 0
+   }
+  },
+  {
+   "check": "E2 `ghcr.io/acme/x`: that preview commits nothing (revision, events and apps equal)",
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ],
+   "events": [
+    6,
+    6
+   ]
+  },
+  {
+   "check": "E2 `postgres:16`: the preview with the login resolves the tag to the pushed digest, on the pinned reference docker.io/library/postgres",
+   "ok": true,
+   "error": null,
+   "resolved": {
+    "app/probe": {
+     "docker.io/library/postgres:16": "docker.io/library/postgres@sha256:80a2cf6744a27c189b33fba4148f6ad73db4cd6be982300e364a7ac7422950d5"
+    }
+   }
+  },
+  {
+   "check": "E2 `postgres:16`: the registry for `registry-1.docker.io` logged >= 1 request of its own user answered 200, all with Host `registry-1.docker.io`",
+   "ok": true,
+   "requests": 3,
+   "users": {
+    "<user-dhub>": 3
+   },
+   "hosts": [
+    "registry-1.docker.io"
+   ]
+  },
+  {
+   "check": "E2 `postgres:16`: the other three registries logged 0 requests in that window",
+   "ok": true,
+   "others": {
+    "a": 0,
+    "b": 0,
+    "ghcr": 0
+   }
+  },
+  {
+   "check": "E2 `postgres:16`: that preview commits nothing (revision, events and apps equal)",
+   "ok": true,
+   "revision": [
+    0,
+    0
+   ],
+   "events": [
+    6,
+    6
+   ]
+  },
+  {
+   "check": "E3 xa (reg-a) and xb (reg-b) deployed together reach ready",
+   "ok": true,
+   "error": null,
+   "pods": {
+    "xa": [
+     {
+      "id": "xa:0:47",
+      "machine": "m1",
+      "generation": 1,
+      "created": "2026-12-21T04:13:13.040000+00:00",
+      "state": "ready",
+      "ready": true,
+      "message": null
+     }
+    ],
+    "xb": [
+     {
+      "id": "xb:0:47",
+      "machine": "m1",
+      "generation": 1,
+      "created": "2026-12-21T04:13:13.040000+00:00",
+      "state": "ready",
+      "ready": true,
+      "message": null
+     }
+    ]
+   }
+  },
+  {
+   "check": "E3 the log of reg-b holds 0 requests with the login of reg-a, and the log of reg-a 0 with the login of reg-b (window of that deploy)",
+   "ok": true,
+   "reg_a_users": {
+    "<user-a>": 5
+   },
+   "reg_b_users": {
+    "<user-b>": 5
+   }
+  },
+  {
+   "check": "E3 each of the two logs holds its own login answered 200 for blobs (the images were pulled with them)",
+   "ok": true,
+   "reg_a_blob_ok": 2,
+   "reg_b_blob_ok": 2
+  },
+  {
+   "check": "E4 the login is set (secret, app `main` ready on a controller) before m3 joins",
+   "ok": true,
+   "error": null,
+   "pods": [
+    {
+     "id": "main:0:55",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:13:30.622000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ]
+  },
+  {
+   "check": "E4 the first pull of `main` is by user a answered 200 for blobs to the machine that runs it",
+   "ok": true,
+   "machine": "m1"
+  },
+  {
+   "check": "E4 m3 joined as a worker after the login was set, and the cluster has 4 active machines",
+   "ok": true,
+   "join_seconds": 1.9
+  },
+  {
+   "check": "E4 m3's address was in no line of reg-a's log before the join",
+   "ok": true,
+   "lines": 0
+  },
+  {
+   "check": "E4 the private image `late` on reg-a is ready on m3 (the late-joined worker)",
+   "ok": false,
+   "error": null,
+   "pods": [
+    {
+     "id": "late:0:71",
+     "machine": "m4",
+     "generation": 1,
+     "created": "2026-12-21T04:13:50.450000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "uptime": "04:14:04 up 1 day,  4:57,  1 user,  load average: 6.32, 5.61, 3.95"
+  },
+  {
+   "check": "E4 m3 pulled the image itself: its Docker holds the digest (held nowhere before) and reg-a answered m3's blob GETs 200 to user a",
+   "ok": true,
+   "held_before": [],
+   "holders": [
+    "m3"
+   ],
+   "blob_ok_to_m3": 2
+  },
+  {
+   "check": "E5 `secrets.set` of the identical password twice more keeps `version` and `updated_at`",
+   "ok": true,
+   "first": {
+    "version": 1,
+    "updated_at": "2026-12-21T04:12:53.861000+00:00"
+   },
+   "now": {
+    "version": 1,
+    "updated_at": "2026-12-21T04:12:53.861000+00:00"
+   }
+  },
+  {
+   "check": "E5 an identical deploy of `main` is a no-op: action `unchanged`, revision and events equal",
+   "ok": true,
+   "action": "unchanged",
+   "error": null,
+   "revision": [
+    3,
+    3
+   ]
+  },
+  {
+   "check": "E6 (harness) the registry refuses the old password and accepts the new one",
+   "ok": true,
+   "old": 401,
+   "new": 200
+  },
+  {
+   "check": "E6 a changed password restarts 0 pods: 0 start/create/die/kill/stop/destroy events of pod containers on any machine in the 25 s after, same pods",
+   "ok": true,
+   "counts": {},
+   "per_machine": {
+    "m1": {},
+    "m2": {},
+    "m4": {},
+    "m3": {}
+   },
+   "pods_before": [
+    {
+     "id": "main:0:55",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:13:30.622000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "pods_after": [
+    {
+     "id": "main:0:55",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:13:30.622000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "revision": [
+    3,
+    3
+   ],
+   "new_cluster_events": []
+  },
+  {
+   "check": "E6 the next pull uses the new password: a scale-up pod on a machine without the image is ready, its pull is answered 200 for user a, and user a had no failed login from that machine",
+   "ok": false,
+   "landed": [
+    {
+     "scale": 2,
+     "new_pods": [
+      [
+       "m4",
+       "ready"
+      ]
+     ],
+     "held_before": [
+      "m1"
+     ]
+    }
+   ],
+   "machine": "m4",
+   "error": null,
+   "rows_from_machine": {}
+  },
+  {
+   "check": "E7 (setup) app `ch` with login a (now the changed password) is ready",
+   "ok": true,
+   "error": null,
+   "pods": [
+    {
+     "id": "ch:0:91",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:14:51.121000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ]
+  },
+  {
+   "check": "E7 a deploy that changes only `credentials` (user and secret) restarts 0 pods and rolls nothing out: 0 container events in 25 s, same pods",
+   "ok": true,
+   "counts": {},
+   "per_machine": {
+    "m1": {},
+    "m2": {},
+    "m4": {},
+    "m3": {}
+   },
+   "action": "updated",
+   "error": null,
+   "pods_after": [
+    {
+     "id": "ch:0:91",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:14:51.121000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "revision": [
+    5,
+    6
+   ]
+  },
+  {
+   "check": "E7 the next pull uses the changed login: a scale-up pod pulled on a machine without the image with user a2 (answered 200), and no request of user a came from it",
+   "ok": false,
+   "landed": [
+    {
+     "scale": 2,
+     "new_pods": [
+      [
+       "m4",
+       "ready"
+      ]
+     ],
+     "held_before": [
+      "m1"
+     ]
+    }
+   ],
+   "machine": "m4",
+   "error": null,
+   "users_from_machine": {}
+  },
+  {
+   "check": "E8 (setup) app `rm` with login a is ready",
+   "ok": true,
+   "error": null,
+   "pods": [
+    {
+     "id": "rm:0:108",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:15:50.741000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ]
+  },
+  {
+   "check": "E8 removing the login (same image, no credentials) is accepted and leaves the running pod running: 0 container events in 25 s, same pod, still ready",
+   "ok": true,
+   "counts": {},
+   "per_machine": {
+    "m1": {},
+    "m2": {},
+    "m4": {},
+    "m3": {}
+   },
+   "action": "updated",
+   "error": null,
+   "pods_after": [
+    {
+     "id": "rm:0:108",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:15:50.741000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ],
+   "revision": [
+    8,
+    9
+   ]
+  },
+  {
+   "check": "E9 the removal repeated twice more (3 in all) succeeds as a no-op: action `unchanged`, revision and events constant",
+   "ok": true,
+   "repeats": [
+    {
+     "error": null,
+     "action": "unchanged",
+     "revision": [
+      9,
+      9
+     ],
+     "events_equal": true
+    },
+    {
+     "error": null,
+     "action": "unchanged",
+     "revision": [
+      9,
+      9
+     ],
+     "events_equal": true
+    }
+   ]
+  },
+  {
+   "check": "E8 a scale-up pull after the removal fails authentication: the new pod is `failed` within 60 s with a refusal in its message",
+   "ok": true,
+   "error": null,
+   "first_failed_seconds": 2.0,
+   "new_pod": {
+    "id": "rm:1:118",
+    "machine": "m4",
+    "generation": 1,
+    "created": "2026-12-21T04:16:33.193000+00:00",
+    "state": "failed",
+    "ready": false,
+    "message": "pull failed: the registry refused access to image \"reg-a:5000/live/app@sha256:53b182a649e55fe88b1176339660810db99fc8d1584d3ee7b6d5618e042e2708\", which was given no credentials: check the image's name, or declare the registry login in its credentials"
+   },
+   "landed_on_holder": false
+  },
+  {
+   "check": "E8 for that machine the registry logged 0 requests with a user, >= 1 answered 401 and 0 blob GETs answered 200; the image is not on it",
+   "ok": false,
+   "machine": "m4",
+   "rows": {}
+  },
+  {
+   "check": "E8 the pod that was running before is still the same pod and still ready after the failed pull",
+   "ok": true,
+   "pod": [
+    {
+     "id": "rm:0:108",
+     "machine": "m1",
+     "generation": 1,
+     "created": "2026-12-21T04:15:50.741000+00:00",
+     "state": "ready",
+     "ready": true,
+     "message": null
+    }
+   ]
+  },
+  {
+   "check": "E9 an app on a registry that never had a login deploys, and the same declaration again is `unchanged` (revision constant)",
+   "ok": true,
+   "first": "created",
+   "second": "unchanged"
+  },
+  {
+   "check": "E10 GET /v3/apps through the three controllers (m1, m2, m4) is equal",
+   "ok": true,
+   "hashes": {
+    "m1": "5af4eb844f5938c0",
+    "m2": "5af4eb844f5938c0",
+    "m4": "5af4eb844f5938c0"
+   }
+  },
+  {
+   "check": "E3 over the whole run no registry's log holds a request with the login of another registry",
+   "ok": true,
+   "foreign_requests": {
+    "a": 0,
+    "b": 0,
+    "dhub": 0,
+    "ghcr": 0
+   },
+   "users_seen": {
+    "a": {
+     "<user-a>": 68,
+     "<user-a2>": 2
+    },
+    "b": {
+     "<user-b>": 14
+    },
+    "dhub": {
+     "<user-dhub>": 22
+    },
+    "ghcr": {
+     "<user-ghcr>": 15
+    }
+   }
+  }
+ ]
+}

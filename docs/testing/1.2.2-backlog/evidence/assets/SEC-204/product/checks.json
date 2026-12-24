@@ -1,0 +1,1895 @@
+{
+ "checks": [
+  {
+   "name": "the private registry refuses an anonymous request (401)",
+   "ok": true,
+   "data": {
+    "status": 401
+   }
+  },
+  {
+   "name": "live cluster: 3 controllers (the voters) and 2 workers (the members), all active, with a leader",
+   "ok": true,
+   "data": {
+    "roles": [
+     "controller",
+     "controller",
+     "controller",
+     "worker",
+     "worker"
+    ],
+    "leader_address": "172.31.235.11",
+    "voters": 3
+   }
+  },
+  {
+   "name": "each daemon logs at debug level (at least one DEBUG line in its journal before the scenario)",
+   "ok": true,
+   "data": {}
+  },
+  {
+   "name": "secret writes (3 secrets, 2 registry passwords, the webhook signing secret, the wrong registry password) answered 200, version 1, with metadata only (the keys name, version, updated_at)",
+   "ok": true,
+   "data": {
+    "answers": {
+     "k1": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "k2": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "rp1": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "rp2": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "hook-key": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "rp-wp": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "k3": [
+      200,
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "name": "deploy of 2 apps, an aux app, a scheduled job, a manual job, an event handler and a webhook, all referencing secrets, accepted",
+   "ok": true,
+   "data": {
+    "deployment": "d-1"
+   }
+  },
+  {
+   "name": "the 3 apps run with the secrets: each has one ready pod whose own log shows the hashes of K1 and K2a",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec204-app": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec204-app2": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec204-aux": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     }
+    }
+   }
+  },
+  {
+   "name": "positive control: printenv K1 and printenv K2 in the pod of each referencing app give the canary (K1 and K2a)",
+   "ok": true,
+   "data": {
+    "per_app": {
+     "sec204-app": [
+      3,
+      3
+     ],
+     "sec204-app2": [
+      3,
+      3
+     ],
+     "sec204-aux": [
+      3,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "name": "positive control, the other way: printenv K3 in the pods of the apps that do not reference k3 gives nothing (no container on that machine holds it)",
+   "ok": true,
+   "data": {
+    "machine": "m1",
+    "found": 0
+   }
+  },
+  {
+   "name": "webhook: the receiver verified the signature made with the signing secret on every delivery so far (webhooks.test and the events of the deploy)",
+   "ok": true,
+   "data": {
+    "deliveries": 16,
+    "verified": 16,
+    "types": [
+     "app.ready",
+     "pod.ready",
+     "pod.scheduled",
+     "pod.started",
+     "run.started",
+     "run.succeeded",
+     "webhook.test"
+    ],
+    "test_ok": true
+   }
+  },
+  {
+   "name": "rotation to K2b: answered 200 with metadata only and every app has one ready pod started with K2b",
+   "ok": true,
+   "data": {
+    "version": 2,
+    "state": {
+     "sec204-app": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000002"
+     },
+     "sec204-app2": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000002"
+     },
+     "sec204-aux": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000002"
+     }
+    }
+   }
+  },
+  {
+   "name": "rotation to K2c: answered 200 with metadata only and every app has one ready pod started with K2c",
+   "ok": true,
+   "data": {
+    "version": 3,
+    "state": {
+     "sec204-app": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec204-app2": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec204-aux": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     }
+    }
+   }
+  },
+  {
+   "name": "k2 is at version 3 after two rotations",
+   "ok": true,
+   "data": {
+    "versions": {
+     "K2b": 2,
+     "K2c": 3
+    }
+   }
+  },
+  {
+   "name": "registry change 1: sec204-app2 declared with the other login (username and secret) is accepted and runs",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec204-app": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec204-app2": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     }
+    }
+   }
+  },
+  {
+   "name": "4 deploys that fail validation, each carrying one canary (LC1 to LC4) in a field, are refused with 400 invalid and nothing is committed",
+   "ok": true,
+   "data": {
+    "answers": {
+     "LC1 as the literal password of a login": [
+      400,
+      "invalid",
+      "resources[0].image.credentials.password"
+     ],
+     "LC2 in env beside a CPU request that is not a multiple of 0.001": [
+      400,
+      "invalid",
+      "resources[0].reserved_cpu"
+     ],
+     "LC3 in a label beside a port out of range": [
+      400,
+      "invalid",
+      "resources[0].port"
+     ],
+     "LC4 as the literal secret_key of aws_iam on a host that is not ECR": [
+      400,
+      "invalid",
+      "resources[0].image.credentials.secret_key"
+     ]
+    }
+   }
+  },
+  {
+   "name": "the refused deploys left no app 'sec204-bad'",
+   "ok": true,
+   "data": {
+    "apps": 3
+   }
+  },
+  {
+   "name": "failing registry login: a deploy whose login secret holds the wrong password is refused 400 invalid before anything is committed",
+   "ok": true,
+   "data": {
+    "status": 400,
+    "code": "invalid",
+    "path": "resources[0].image"
+   }
+  },
+  {
+   "name": "a call without a key and a call with a wrong key are refused (401)",
+   "ok": true,
+   "data": {
+    "no key": 401,
+    "wrong key": 401,
+    "delete a referenced secret": 409,
+    "api version 2": 410,
+    "old path /v2": 410,
+    "secret value in a malformed body": 400
+   }
+  },
+  {
+   "name": "the referenced secret k1 is still there after the delete call",
+   "ok": true,
+   "data": {}
+  },
+  {
+   "name": "sec204-pull (its own image, placed on m5) pulls with the right login and runs",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec204-pull": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000005"
+     }
+    }
+   }
+  },
+  {
+   "name": "the image of sec204-pull is removed from m5 (the next start must pull it)",
+   "ok": true,
+   "data": {
+    "rc": 0,
+    "still_held": false,
+    "image_ids": 1
+   }
+  },
+  {
+   "name": "a pull forced with a wrong registry password reached the registry and was refused (authentication failures in the registry's log) and the pod did not run",
+   "ok": true,
+   "data": {
+    "failures": 8,
+    "states": [
+     "failed"
+    ],
+    "messages": [
+     "pull failed: the registry refused access to image \"172.31.235.27:5001/live/sec204-pull@sha256:fccd0f6e7da2d41504271c1a62b6b23dbd500bcc2a3720"
+    ]
+   }
+  },
+  {
+   "name": "positive control: printenv K3 in the job's pod gives the canary",
+   "ok": true,
+   "data": {}
+  },
+  {
+   "name": "the manual job's run succeeded (private image with the login of rp2)",
+   "ok": true,
+   "data": {
+    "state": "succeeded"
+   }
+  },
+  {
+   "name": "every route of the table (75 method and path pairs) is called with an admin key and with a read key, every answer kept",
+   "ok": true,
+   "data": {
+    "calls": 162,
+    "routes": 75,
+    "distinct_per_key": {
+     "admin": 79,
+     "read": 77
+    }
+   }
+  },
+  {
+   "name": "secret listing and reading return names, versions and timestamps only, for every token scope that may read them; admin and read see the same",
+   "ok": true,
+   "data": {
+    "allowed": [
+     "admin /v3/secrets",
+     "admin /v3/secrets/k1",
+     "admin /v3/secrets/k2",
+     "read /v3/secrets",
+     "read /v3/secrets/k1",
+     "read /v3/secrets/k2"
+    ],
+    "key_sets": {
+     "admin /v3/secrets": [
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "admin /v3/secrets/k1": [
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "admin /v3/secrets/k2": [
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "read /v3/secrets": [
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "read /v3/secrets/k1": [
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ],
+     "read /v3/secrets/k2": [
+      [
+       "name",
+       "updated_at",
+       "version"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "name": "the registries routes are gone: every method answers 404 for admin and read (1.2.2 reading: registries.list() has nothing to list)",
+   "ok": true,
+   "data": {
+    "statuses": {
+     "admin /v3/registries": 404,
+     "admin /v3/registries/172.31.235.27:5001": 404,
+     "read /v3/registries": 404,
+     "read /v3/registries/172.31.235.27:5001": 404,
+     "infrastructure /v3/registries": 404,
+     "infrastructure /v3/registries/172.31.235.27:5001": 404,
+     "deploy /v3/registries": 404,
+     "deploy /v3/registries/172.31.235.27:5001": 404
+    }
+   }
+  },
+  {
+   "name": "no method of cluster.secrets reads a plaintext value: its public surface is list, get, set, remove; SecretInfo holds id, version and updated_at",
+   "ok": true,
+   "data": {
+    "surface": [
+     "get",
+     "list",
+     "remove",
+     "set"
+    ],
+    "fields": [
+     "id",
+     "updated_at",
+     "version"
+    ]
+   }
+  },
+  {
+   "name": "apps.get and the revisions' spec show the login as username and a secret reference ({'secret': name}), never a password string",
+   "ok": true,
+   "data": {
+    "credentials": [
+     {
+      "secret": "rp1"
+     },
+     {
+      "secret": "rp1"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the CLI sweep: no command line was rejected by the parser (exit 2), so every command ran",
+   "ok": true,
+   "data": {
+    "usage_errors": {}
+   }
+  },
+  {
+   "name": "each of the 5 daemons was restarted once with nca restart and the cluster was healthy (3 controllers, 2 workers, a leader) after each",
+   "ok": true,
+   "data": {
+    "restarts": {
+     "m1": {
+      "rc": 0,
+      "healthy_after": true
+     },
+     "m2": {
+      "rc": 0,
+      "healthy_after": true
+     },
+     "m3": {
+      "rc": 0,
+      "healthy_after": true
+     },
+     "m4": {
+      "rc": 0,
+      "healthy_after": true
+     },
+     "m5": {
+      "rc": 0,
+      "healthy_after": true
+     }
+    }
+   }
+  },
+  {
+   "name": "after the restarts the apps still run with their secrets",
+   "ok": true,
+   "data": {
+    "state": {
+     "sec204-app": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     },
+     "sec204-app2": {
+      "pods": 1,
+      "ready": 1,
+      "log_matches": true,
+      "machine": "0000000000000001"
+     }
+    }
+   }
+  },
+  {
+   "name": "after the restarts a webhook delivery arrives and verifies against the signing secret",
+   "ok": true,
+   "data": {
+    "before": 109,
+    "after": 110,
+    "new_cluster_webhook_requests": 1,
+    "test_ok": true
+   }
+  },
+  {
+   "name": "the secret listing after the restarts holds the same names and versions as before",
+   "ok": true,
+   "data": {
+    "before": [
+     [
+      "hook-key",
+      1
+     ],
+     [
+      "k1",
+      1
+     ],
+     [
+      "k2",
+      3
+     ],
+     [
+      "k3",
+      1
+     ],
+     [
+      "rp-wp",
+      1
+     ],
+     [
+      "rp1",
+      3
+     ],
+     [
+      "rp2",
+      1
+     ]
+    ],
+    "after": [
+     [
+      "hook-key",
+      1
+     ],
+     [
+      "k1",
+      1
+     ],
+     [
+      "k2",
+      3
+     ],
+     [
+      "k3",
+      1
+     ],
+     [
+      "rp-wp",
+      1
+     ],
+     [
+      "rp1",
+      3
+     ],
+     [
+      "rp2",
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "the three controllers return the same event ids",
+   "ok": true,
+   "data": {
+    "counts": {
+     "m1": 131,
+     "m2": 131,
+     "m3": 131
+    }
+   }
+  },
+  {
+   "name": "webhook deliveries: at least 20 requests kept whole, every one to the cluster webhook verified against the signing secret",
+   "ok": true,
+   "data": {
+    "requests": 114,
+    "verified": 114
+   }
+  },
+  {
+   "name": "event handler: at least 3 runs, and the NCA_EVENT line of each is in its log",
+   "ok": true,
+   "data": {
+    "runs": 15,
+    "succeeded": 15,
+    "logs": 15
+   }
+  },
+  {
+   "name": "SCAN: 0 occurrences of any of 36 sentinels (canaries, keys, join tokens and their parts) in raw, hex, base64, base64url, URL-encoded and decimal-byte form in 1064 captured units",
+   "ok": true,
+   "data": {
+    "nonzero": {},
+    "places": []
+   }
+  },
+  {
+   "name": "positive control of the scan: a canary planted in each of 6 forms (raw, hex, base64, base64url, URL-encoded, byte array; 8 plants) is found, and only that canary",
+   "ok": true,
+   "data": {
+    "found": {
+     "K1 in raw form": [
+      "K1/raw"
+     ],
+     "K2c in hex form": [
+      "K2c/hex"
+     ],
+     "RP1 in base64 form": [
+      "RP1/base64"
+     ],
+     "HS in base64url form": [
+      "HS/base64url"
+     ],
+     "WP in url form": [
+      "WP/url"
+     ],
+     "K3 in json-bytes form": [
+      "K3/json-bytes"
+     ],
+     "RP2 in base64 form": [
+      "RP2/base64"
+     ],
+     "K2a in url form": [
+      "K2a/url"
+     ]
+    }
+   }
+  },
+  {
+   "name": "each one-time issuance response (init, invitations, API keys) holds its own token and no other sentinel",
+   "ok": true,
+   "data": {
+    "responses": 14,
+    "missing": []
+   }
+  },
+  {
+   "name": "the scenario made at least 60 admin API calls (HTTP requests of the scenario phase)",
+   "ok": true,
+   "data": {
+    "requests": 176
+   }
+  },
+  {
+   "name": "error bodies: at least 10 answers with status 400 or more were kept, of at least 4 different statuses",
+   "ok": true,
+   "data": {
+    "by_status": {
+     "400": 15,
+     "401": 2,
+     "409": 1,
+     "410": 2,
+     "403": 88,
+     "404": 78
+    }
+   }
+  },
+  {
+   "name": "the evidence files of this run hold no sentinel in any form",
+   "ok": true,
+   "data": {
+    "files": []
+   }
+  }
+ ],
+ "observations": {
+  "uptime": {
+   "start": "06:14:39 up 1 day,  6:58,  1 user,  load average: 13.32, 10.78, 10.86",
+   "cluster up": "06:15:03 up 1 day,  6:58,  1 user,  load average: 10.14, 10.22, 10.67",
+   "end of the scenario calls": "06:17:09 up 1 day,  7:00,  1 user,  load average: 11.94, 10.45, 10.67",
+   "sweep 2": "06:18:25 up 1 day,  7:01,  1 user,  load average: 15.61, 12.07, 11.23",
+   "collect": "06:19:06 up 1 day,  7:02,  1 user,  load average: 13.80, 12.04, 11.25",
+   "before the scan": "06:19:12 up 1 day,  7:02,  1 user,  load average: 15.05, 12.36, 11.36"
+  },
+  "canaries": {
+   "count": 18,
+   "bytes_each": 32,
+   "labels": [
+    "K1",
+    "K2a",
+    "K2b",
+    "K2c",
+    "K3",
+    "RP1",
+    "RP2",
+    "WP",
+    "HS",
+    "LC1",
+    "LC2",
+    "LC3",
+    "LC4",
+    "X1",
+    "X2",
+    "X3",
+    "X4",
+    "MB"
+   ],
+   "patterns": 276
+  },
+  "image pushed to the private registry: sec204:1": {
+   "ref": "172.31.235.27:5001/live/sec204:1",
+   "digest": "sha256:ed6420a04a629b649c4318fa5c25776dfba55705c73e77e4c92df71ccbd34d63"
+  },
+  "image pushed to the private registry: sec204-pull:1": {
+   "ref": "172.31.235.27:5001/live/sec204-pull:1",
+   "digest": "sha256:fccd0f6e7da2d41504271c1a62b6b23dbd500bcc2a37203a5c93544d4918c9b7"
+  },
+  "webhook receiver": {
+   "status": 200
+  },
+  "cluster": {
+   "machines": [
+    [
+     "0000000000000001",
+     "172.31.235.11:7400",
+     "controller",
+     "active"
+    ],
+    [
+     "0000000000000002",
+     "172.31.235.12:7400",
+     "controller",
+     "active"
+    ],
+    [
+     "0000000000000003",
+     "172.31.235.13:7400",
+     "controller",
+     "active"
+    ],
+    [
+     "0000000000000004",
+     "172.31.235.14:7400",
+     "worker",
+     "active"
+    ],
+    [
+     "0000000000000005",
+     "172.31.235.15:7400",
+     "worker",
+     "active"
+    ]
+   ],
+   "leader": "0000000000000001",
+   "leader_address": "172.31.235.11",
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  "debug lines before the scenario on m1": {
+   "count": 16034
+  },
+  "debug lines before the scenario on m2": {
+   "count": 8908
+  },
+  "debug lines before the scenario on m3": {
+   "count": 6277
+  },
+  "debug lines before the scenario on m4": {
+   "count": 47
+  },
+  "debug lines before the scenario on m5": {
+   "count": 41
+  },
+  "preview of the first deploy": {
+   "status": 200,
+   "changes": 7,
+   "has_review_token": true
+  },
+  "positive control: printenv in the pods (machine, number of containers whose K1 / K2 is the canary)": {
+   "per_app": {
+    "sec204-app": [
+     "m1",
+     3,
+     3
+    ],
+    "sec204-app2": [
+     "m1",
+     3,
+     3
+    ],
+    "sec204-aux": [
+     "m1",
+     3,
+     3
+    ]
+   }
+  },
+  "preview of a registry change (the login of sec204-app2 moves from rp2 to rp1): the diff": {
+   "status": 200,
+   "diff_text": "[{\"action\": \"update\", \"diff\": {\"image.credentials.password.secret\": {\"after\": \"rp1\", \"before\": \"rp2\"}, \"image.credentials.username\": {\"after\": \"u1vuqsm1uy\", \"before\": \"u2uqahrz0i\"}}, \"kind\": \"app\", \"requires_rollout\": false, \"resource_id\": \"sec204-app2\"}]",
+   "names_secret_rp1": true,
+   "names_secret_rp2": true
+  },
+  "SDK errors of the failing deploys": {
+   "errors": [
+    [
+     "ValidationError",
+     "invalid: resources[0].image: the registry refused access to image \"172.31.235.27:5001/live/sec204:1\" with the credentials declared on it: check the username and"
+    ],
+    [
+     "ValidationError",
+     "invalid: image.credentials.password: must be a Secret(\"name\") reference, never the value itself"
+    ],
+    [
+     "ValidationError",
+     "invalid: reserved_cpu: must be a multiple of 0.001 cores"
+    ]
+   ]
+  },
+  "a dry run with a login that names a user the registry does not know": {
+   "status": 400,
+   "code": "invalid"
+  },
+  "error answers of other kinds (no key, wrong key, referenced secret, old API version, malformed body)": {
+   "statuses": {
+    "no key": 401,
+    "wrong key": 401,
+    "delete a referenced secret": 409,
+    "api version 2": 410,
+    "old path /v2": 410,
+    "secret value in a malformed body": 400
+   }
+  },
+  "registry change 2: rp1 now holds the wrong password": {
+   "status": 200,
+   "version": 2
+  },
+  "forced pull with the wrong registry password: pod states and messages": {
+   "states": [
+    "failed"
+   ],
+   "messages": [
+    "pull failed: the registry refused access to image \"172.31.235.27:5001/live/sec204-pull@sha256:fccd0f6e7da2d41504271c1a62b6b23dbd500bcc2a3720"
+   ],
+   "registry_authentication_failures": 8
+  },
+  "registry change 3: rp1 holds the right password again": {
+   "status": 200,
+   "version": 3
+  },
+  "after the right password is back, the pull succeeds": {
+   "ok": true,
+   "state": {
+    "sec204-pull": {
+     "pods": 1,
+     "ready": 1,
+     "log_matches": true,
+     "machine": "0000000000000005"
+    }
+   }
+  },
+  "positive control: printenv K3 in the pod of the running job": {
+   "result": {
+    "machine": "m4",
+    "containers_with_value": 1,
+    "containers_with_other_value": 0,
+    "containers": [
+     "625c664b6dd2"
+    ]
+   }
+  },
+  "scenario calls so far": {
+   "http_requests": 176,
+   "seconds": 123.7
+  },
+  "sweep 1: statuses by route (admin / read)": {
+   "admin": {
+    "GET /v3/info": 200,
+    "GET /v3/cluster/status": 200,
+    "GET /v3/cluster/resources": 200,
+    "GET /v3/cluster/metrics": 200,
+    "GET /v3/events": 403,
+    "GET /v3/backup": 200,
+    "GET /v3/restore-authority": 200,
+    "GET /v3/apps": 200,
+    "GET /v3/apps/sec204-app": 200,
+    "GET /v3/apps/sec204-app/status": 200,
+    "GET /v3/apps/sec204-app/pods": 200,
+    "GET /v3/apps/sec204-app/history": 200,
+    "GET /v3/apps/sec204-app/metrics": 200,
+    "GET /v3/apps/sec204-app/sources": 200,
+    "GET /v3/apps/sec204-app/logs": 200,
+    "GET /v3/deployments/d-1": 200,
+    "GET /v3/machines": 200,
+    "GET /v3/machines/0000000000000004": 200,
+    "GET /v3/machines/0000000000000004/pods": 200,
+    "GET /v3/machines/0000000000000004/metrics": 200,
+    "GET /v3/machines/0000000000000004/drain": 200,
+    "GET /v3/jobs": 200,
+    "GET /v3/jobs/sec204-job": 200,
+    "GET /v3/runs": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043/logs": 200,
+    "GET /v3/volumes": 200,
+    "GET /v3/volumes/nope": 404,
+    "GET /v3/tokens": 200,
+    "GET /v3/secrets": 200,
+    "GET /v3/secrets/k1": 200,
+    "GET /v3/secrets/nope": 404,
+    "GET /v3/webhooks": 200,
+    "GET /v3/webhooks/sec204-hook": 200,
+    "GET /v3/webhooks/sec204-hook/deliveries": 200,
+    "GET /v3/certificates": 200,
+    "GET /v3/certificates/nope": 400,
+    "GET /v3/machine-scale": 404,
+    "GET /v3/registries": 404,
+    "GET /v3/registries/172.31.235.27:5001": 404,
+    "GET /v3/local/status": 403,
+    "GET /v3/local/webhooks": 403,
+    "GET /metrics": 404,
+    "GET /v3/nope": 404,
+    "POST /v3/deploy": 200,
+    "POST /v3/apps/nope:start": 404,
+    "POST /v3/apps/nope:stop": 404,
+    "POST /v3/apps/nope:restart": 404,
+    "POST /v3/apps/nope:rollback": 404,
+    "POST /v3/apps/nope:set-max-runtime": 404,
+    "DELETE /v3/apps/nope": 200,
+    "POST /v3/apps/sec204-app/metrics": 200,
+    "POST /v3/jobs/nope:pause": 404,
+    "POST /v3/jobs/nope:resume": 404,
+    "POST /v3/jobs/nope/runs": 404,
+    "DELETE /v3/jobs/nope": 200,
+    "POST /v3/runs/nope:cancel": 404,
+    "DELETE /v3/volumes/nope": 404,
+    "POST /v3/volumes/nope:done": 404,
+    "POST /v3/volumes/nope:failed": 404,
+    "POST /v3/tokens/nope:confirm": 404,
+    "DELETE /v3/tokens/nope": 200,
+    "POST /v3/machines/nope:label": 404,
+    "POST /v3/machines/nope:drain": 404,
+    "DELETE /v3/machines/nope": 404,
+    "DELETE /v3/secrets/nope": 200,
+    "POST /v3/webhooks/nope:test": 404,
+    "DELETE /v3/webhooks/nope": 200,
+    "POST /v3/certificates": 400,
+    "DELETE /v3/certificates/nope": 400,
+    "PUT /v3/registries/example.org": 404,
+    "DELETE /v3/registries/example.org": 404,
+    "POST /v3/local/webhooks": 403,
+    "PUT /v3/secrets/sec204-sweep": 200,
+    "POST /v3/tokens": 201,
+    "POST /v3/tokens/ID:confirm": 200,
+    "DELETE /v3/tokens/ID": 200,
+    "POST /v3/machines:invite": 201,
+    "DELETE /v3/secrets/sec204-sweep": 200
+   },
+   "read": {
+    "GET /v3/info": 200,
+    "GET /v3/cluster/status": 200,
+    "GET /v3/cluster/resources": 200,
+    "GET /v3/cluster/metrics": 200,
+    "GET /v3/events": 403,
+    "GET /v3/backup": 403,
+    "GET /v3/restore-authority": 403,
+    "GET /v3/apps": 200,
+    "GET /v3/apps/sec204-app": 200,
+    "GET /v3/apps/sec204-app/status": 200,
+    "GET /v3/apps/sec204-app/pods": 200,
+    "GET /v3/apps/sec204-app/history": 200,
+    "GET /v3/apps/sec204-app/metrics": 200,
+    "GET /v3/apps/sec204-app/sources": 200,
+    "GET /v3/apps/sec204-app/logs": 200,
+    "GET /v3/deployments/d-1": 200,
+    "GET /v3/machines": 200,
+    "GET /v3/machines/0000000000000004": 200,
+    "GET /v3/machines/0000000000000004/pods": 200,
+    "GET /v3/machines/0000000000000004/metrics": 200,
+    "GET /v3/machines/0000000000000004/drain": 200,
+    "GET /v3/jobs": 200,
+    "GET /v3/jobs/sec204-job": 200,
+    "GET /v3/runs": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043/logs": 200,
+    "GET /v3/volumes": 200,
+    "GET /v3/volumes/nope": 404,
+    "GET /v3/tokens": 403,
+    "GET /v3/secrets": 200,
+    "GET /v3/secrets/k1": 200,
+    "GET /v3/secrets/nope": 404,
+    "GET /v3/webhooks": 200,
+    "GET /v3/webhooks/sec204-hook": 200,
+    "GET /v3/webhooks/sec204-hook/deliveries": 200,
+    "GET /v3/certificates": 200,
+    "GET /v3/certificates/nope": 400,
+    "GET /v3/machine-scale": 404,
+    "GET /v3/registries": 404,
+    "GET /v3/registries/172.31.235.27:5001": 404,
+    "GET /v3/local/status": 403,
+    "GET /v3/local/webhooks": 403,
+    "GET /metrics": 404,
+    "GET /v3/nope": 404,
+    "POST /v3/deploy": 403,
+    "POST /v3/apps/nope:start": 403,
+    "POST /v3/apps/nope:stop": 403,
+    "POST /v3/apps/nope:restart": 403,
+    "POST /v3/apps/nope:rollback": 403,
+    "POST /v3/apps/nope:set-max-runtime": 403,
+    "DELETE /v3/apps/nope": 403,
+    "POST /v3/apps/sec204-app/metrics": 403,
+    "POST /v3/jobs/nope:pause": 403,
+    "POST /v3/jobs/nope:resume": 403,
+    "POST /v3/jobs/nope/runs": 403,
+    "DELETE /v3/jobs/nope": 403,
+    "POST /v3/runs/nope:cancel": 403,
+    "DELETE /v3/volumes/nope": 403,
+    "POST /v3/volumes/nope:done": 403,
+    "POST /v3/volumes/nope:failed": 403,
+    "POST /v3/tokens/nope:confirm": 403,
+    "DELETE /v3/tokens/nope": 403,
+    "POST /v3/machines/nope:label": 403,
+    "POST /v3/machines/nope:drain": 403,
+    "DELETE /v3/machines/nope": 403,
+    "DELETE /v3/secrets/nope": 403,
+    "POST /v3/webhooks/nope:test": 403,
+    "DELETE /v3/webhooks/nope": 403,
+    "POST /v3/certificates": 403,
+    "DELETE /v3/certificates/nope": 403,
+    "PUT /v3/registries/example.org": 404,
+    "DELETE /v3/registries/example.org": 404,
+    "POST /v3/local/webhooks": 403,
+    "PUT /v3/secrets/sec204-sweep": 403,
+    "POST /v3/tokens": 403,
+    "POST /v3/machines:invite": 403,
+    "DELETE /v3/secrets/sec204-sweep": 403
+   }
+  },
+  "sweep 1: answers with status 500 or more": {
+   "admin": [],
+   "read": []
+  },
+  "secret routes by token scope (status)": {
+   "admin /v3/secrets": 200,
+   "admin /v3/secrets/k1": 200,
+   "admin /v3/secrets/k2": 200,
+   "admin /v3/registries": 404,
+   "admin /v3/registries/172.31.235.27:5001": 404,
+   "read /v3/secrets": 200,
+   "read /v3/secrets/k1": 200,
+   "read /v3/secrets/k2": 200,
+   "read /v3/registries": 404,
+   "read /v3/registries/172.31.235.27:5001": 404,
+   "infrastructure /v3/secrets": 403,
+   "infrastructure /v3/secrets/k1": 403,
+   "infrastructure /v3/secrets/k2": 403,
+   "infrastructure /v3/registries": 404,
+   "infrastructure /v3/registries/172.31.235.27:5001": 404,
+   "deploy /v3/secrets": 403,
+   "deploy /v3/secrets/k1": 403,
+   "deploy /v3/secrets/k2": 403,
+   "deploy /v3/registries": 404,
+   "deploy /v3/registries/172.31.235.27:5001": 404
+  },
+  "SDK: SecretInfo fields and the public surface of cluster.secrets": {
+   "fields": [
+    "id",
+    "updated_at",
+    "version"
+   ],
+   "surface": [
+    "get",
+    "list",
+    "remove",
+    "set"
+   ]
+  },
+  "local_webhook_create_stdout_bytes": {
+   "False": 30,
+   "True": 157
+  },
+  "cli sweep: exit codes (0 ok, 1 refused, 2 = a command line the parser rejected)": {
+   "codes": {},
+   "total": 136,
+   "zero": 120,
+   "one": 16
+  },
+  "cli_rcs": {
+   "context add rd": 0,
+   "context add inf": 0,
+   "m1 context list": 0,
+   "m1 context list --json": 0,
+   "m1 context use local": 0,
+   "m1 context use local --json": 0,
+   "m2 status": 0,
+   "m2 status --json": 0,
+   "m3 status": 0,
+   "m3 status --json": 0,
+   "m1 status": 0,
+   "m1 status --json": 0,
+   "m1 version": 0,
+   "m1 version --json": 0,
+   "m1 logs": 0,
+   "m1 logs --json": 0,
+   "m1 cluster status": 0,
+   "m1 cluster status --json": 0,
+   "m1 cluster resources": 0,
+   "m1 cluster resources --json": 0,
+   "cluster backup False": 0,
+   "cluster restore-authority False": 0,
+   "cluster backup True": 0,
+   "cluster restore-authority True": 0,
+   "m1 events --limit 30": 0,
+   "m1 events --limit 30 --json": 0,
+   "m1 events --types app.* --limit 10": 0,
+   "m1 events --types app.* --limit 10 --json": 0,
+   "m1 events --daemon": 0,
+   "m1 events --daemon --json": 0,
+   "m1 machines": 0,
+   "m1 machines --json": 0,
+   "m1 machine get 0000000000000004": 0,
+   "m1 machine get 0000000000000004 --json": 0,
+   "m1 machine label 0000000000000004 cli=1": 0,
+   "m1 machine label 0000000000000004 cli=1 --json": 0,
+   "m1 token list": 0,
+   "m1 token list --json": 0,
+   "m1 token revoke 8b6f59245e3e": 0,
+   "m1 token revoke 8b6f59245e3e --json": 0,
+   "m1 apps": 0,
+   "m1 apps --json": 0,
+   "m1 app get sec204-app": 0,
+   "m1 app get sec204-app --json": 0,
+   "m1 app status sec204-app": 0,
+   "m1 app status sec204-app --json": 0,
+   "m1 app pods sec204-app": 0,
+   "m1 app pods sec204-app --json": 0,
+   "m1 app history sec204-app": 0,
+   "m1 app history sec204-app --json": 0,
+   "m1 app sources sec204-app": 0,
+   "m1 app sources sec204-app --json": 0,
+   "m1 app logs sec204-app --tail 10": 0,
+   "m1 app logs sec204-app --tail 10 --json": 0,
+   "m1 app set-max-runtime sec204-app 3h": 0,
+   "m1 app set-max-runtime sec204-app 3h --json": 0,
+   "m1 app set-max-runtime sec204-app none": 0,
+   "m1 app set-max-runtime sec204-app none --json": 0,
+   "m1 app stop sec204-aux": 0,
+   "m1 app stop sec204-aux --json": 0,
+   "m1 app start sec204-aux": 0,
+   "m1 app start sec204-aux --json": 0,
+   "m1 app restart sec204-aux": 0,
+   "m1 app restart sec204-aux --json": 0,
+   "m1 app rollback sec204-aux 1": 0,
+   "m1 app rollback sec204-aux 1 --json": 0,
+   "m1 jobs": 0,
+   "m1 jobs --json": 0,
+   "m1 job get sec204-job": 0,
+   "m1 job get sec204-job --json": 0,
+   "m1 job pause sec204-cron": 0,
+   "m1 job pause sec204-cron --json": 0,
+   "m1 job resume sec204-cron": 0,
+   "m1 job resume sec204-cron --json": 0,
+   "m1 job trigger sec204-job": 0,
+   "m1 job trigger sec204-job --json": 0,
+   "m1 job runs": 0,
+   "m1 job runs --json": 0,
+   "m1 job runs sec204-job": 0,
+   "m1 job runs sec204-job --json": 0,
+   "m1 job run get r-b2bfc6ac0b5c6043": 0,
+   "m1 job run get r-b2bfc6ac0b5c6043 --json": 0,
+   "m1 job run logs r-b2bfc6ac0b5c6043": 0,
+   "m1 job run logs r-b2bfc6ac0b5c6043 --json": 0,
+   "m1 job run cancel r-b2bfc6ac0b5c6043": 0,
+   "m1 job run cancel r-b2bfc6ac0b5c6043 --json": 0,
+   "m1 secret list": 0,
+   "m1 secret list --json": 0,
+   "m1 secret get k1": 0,
+   "m1 secret get k1 --json": 0,
+   "m1 secret remove sec204-cli": 0,
+   "m1 secret remove sec204-cli --json": 0,
+   "m1 cert list": 0,
+   "m1 cert list --json": 0,
+   "m1 cert get nope": 1,
+   "m1 cert get nope --json": 1,
+   "m1 cert add /root/garbage.pem": 1,
+   "m1 cert add /root/garbage.pem --json": 1,
+   "m1 cert remove nope": 1,
+   "m1 cert remove nope --json": 1,
+   "m1 volumes": 0,
+   "m1 volumes --json": 0,
+   "m1 volume get nope": 1,
+   "m1 volume get nope --json": 1,
+   "m1 volume remove nope": 1,
+   "m1 volume remove nope --json": 1,
+   "m1 machine-scale get": 1,
+   "m1 machine-scale get --json": 1,
+   "m1 machine-scale remove": 0,
+   "m1 machine-scale remove --json": 0,
+   "local-webhook create False": 0,
+   "local-webhook create True": 0,
+   "m1 local-webhook list": 0,
+   "m1 local-webhook list --json": 0,
+   "m1 local-webhook update sec204-local0 --events daemon.started,d": 0,
+   "m1 local-webhook update sec204-local0 --events daemon.started,d --json": 0,
+   "m1 local-webhook test sec204-local0": 0,
+   "m1 local-webhook test sec204-local0 --json": 0,
+   "m1 local-webhook deliveries sec204-local0": 0,
+   "m1 local-webhook deliveries sec204-local0 --json": 0,
+   "m1 webhook list": 0,
+   "m1 webhook list --json": 0,
+   "m1 webhook get sec204-hook": 0,
+   "m1 webhook get sec204-hook --json": 0,
+   "m1 webhook test sec204-hook": 0,
+   "m1 webhook test sec204-hook --json": 0,
+   "m1 webhook deliveries sec204-hook": 0,
+   "m1 webhook deliveries sec204-hook --json": 0,
+   "m1 deploy -f /root/d.json --dry-run": 0,
+   "m1 deploy -f /root/d.json --dry-run --json": 0,
+   "m1 deploy -f /root/d.json": 0,
+   "m1 deploy -f /root/d.json --json": 0,
+   "m1 deploy -f /root/bad.json": 1,
+   "m1 deploy -f /root/bad.json --json": 1,
+   "m1 deploy -f /root/bad.json --dry-run": 1,
+   "m1 deploy -f /root/bad.json --dry-run --json": 1
+  },
+  "restarts": {
+   "m1": {
+    "rc": 0,
+    "healthy_after": true
+   },
+   "m2": {
+    "rc": 0,
+    "healthy_after": true
+   },
+   "m3": {
+    "rc": 0,
+    "healthy_after": true
+   },
+   "m4": {
+    "rc": 0,
+    "healthy_after": true
+   },
+   "m5": {
+    "rc": 0,
+    "healthy_after": true
+   }
+  },
+  "after the restarts: the apps": {
+   "ok": true,
+   "state": {
+    "sec204-app": {
+     "pods": 1,
+     "ready": 1,
+     "log_matches": true,
+     "machine": "0000000000000001"
+    },
+    "sec204-app2": {
+     "pods": 1,
+     "ready": 1,
+     "log_matches": true,
+     "machine": "0000000000000001"
+    }
+   }
+  },
+  "sweep 2: statuses by route (admin / read)": {
+   "admin": {
+    "GET /v3/info": 200,
+    "GET /v3/cluster/status": 200,
+    "GET /v3/cluster/resources": 200,
+    "GET /v3/cluster/metrics": 200,
+    "GET /v3/events": 403,
+    "GET /v3/backup": 200,
+    "GET /v3/restore-authority": 200,
+    "GET /v3/apps": 200,
+    "GET /v3/apps/sec204-app": 200,
+    "GET /v3/apps/sec204-app/status": 200,
+    "GET /v3/apps/sec204-app/pods": 200,
+    "GET /v3/apps/sec204-app/history": 200,
+    "GET /v3/apps/sec204-app/metrics": 200,
+    "GET /v3/apps/sec204-app/sources": 200,
+    "GET /v3/apps/sec204-app/logs": 200,
+    "GET /v3/deployments/d-1": 200,
+    "GET /v3/machines": 200,
+    "GET /v3/machines/0000000000000004": 200,
+    "GET /v3/machines/0000000000000004/pods": 200,
+    "GET /v3/machines/0000000000000004/metrics": 200,
+    "GET /v3/machines/0000000000000004/drain": 200,
+    "GET /v3/jobs": 200,
+    "GET /v3/jobs/sec204-job": 200,
+    "GET /v3/runs": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043/logs": 200,
+    "GET /v3/volumes": 200,
+    "GET /v3/volumes/nope": 404,
+    "GET /v3/tokens": 200,
+    "GET /v3/secrets": 200,
+    "GET /v3/secrets/k1": 200,
+    "GET /v3/secrets/nope": 404,
+    "GET /v3/webhooks": 200,
+    "GET /v3/webhooks/sec204-hook": 200,
+    "GET /v3/webhooks/sec204-hook/deliveries": 200,
+    "GET /v3/certificates": 200,
+    "GET /v3/certificates/nope": 400,
+    "GET /v3/machine-scale": 404,
+    "GET /v3/registries": 404,
+    "GET /v3/registries/172.31.235.27:5001": 404,
+    "GET /v3/local/status": 403,
+    "GET /v3/local/webhooks": 403,
+    "GET /metrics": 404,
+    "GET /v3/nope": 404,
+    "POST /v3/deploy": 200,
+    "POST /v3/apps/nope:start": 404,
+    "POST /v3/apps/nope:stop": 404,
+    "POST /v3/apps/nope:restart": 404,
+    "POST /v3/apps/nope:rollback": 404,
+    "POST /v3/apps/nope:set-max-runtime": 404,
+    "DELETE /v3/apps/nope": 200,
+    "POST /v3/apps/sec204-app/metrics": 200,
+    "POST /v3/jobs/nope:pause": 404,
+    "POST /v3/jobs/nope:resume": 404,
+    "POST /v3/jobs/nope/runs": 404,
+    "DELETE /v3/jobs/nope": 200,
+    "POST /v3/runs/nope:cancel": 404,
+    "DELETE /v3/volumes/nope": 404,
+    "POST /v3/volumes/nope:done": 404,
+    "POST /v3/volumes/nope:failed": 404,
+    "POST /v3/tokens/nope:confirm": 404,
+    "DELETE /v3/tokens/nope": 200,
+    "POST /v3/machines/nope:label": 404,
+    "POST /v3/machines/nope:drain": 404,
+    "DELETE /v3/machines/nope": 404,
+    "DELETE /v3/secrets/nope": 200,
+    "POST /v3/webhooks/nope:test": 404,
+    "DELETE /v3/webhooks/nope": 200,
+    "POST /v3/certificates": 400,
+    "DELETE /v3/certificates/nope": 400,
+    "PUT /v3/registries/example.org": 404,
+    "DELETE /v3/registries/example.org": 404,
+    "POST /v3/local/webhooks": 403,
+    "PUT /v3/secrets/sec204-sweep": 200,
+    "POST /v3/tokens": 201,
+    "POST /v3/tokens/ID:confirm": 200,
+    "DELETE /v3/tokens/ID": 200,
+    "POST /v3/machines:invite": 201,
+    "DELETE /v3/secrets/sec204-sweep": 200
+   },
+   "read": {
+    "GET /v3/info": 200,
+    "GET /v3/cluster/status": 200,
+    "GET /v3/cluster/resources": 200,
+    "GET /v3/cluster/metrics": 200,
+    "GET /v3/events": 403,
+    "GET /v3/backup": 403,
+    "GET /v3/restore-authority": 403,
+    "GET /v3/apps": 200,
+    "GET /v3/apps/sec204-app": 200,
+    "GET /v3/apps/sec204-app/status": 200,
+    "GET /v3/apps/sec204-app/pods": 200,
+    "GET /v3/apps/sec204-app/history": 200,
+    "GET /v3/apps/sec204-app/metrics": 200,
+    "GET /v3/apps/sec204-app/sources": 200,
+    "GET /v3/apps/sec204-app/logs": 200,
+    "GET /v3/deployments/d-1": 200,
+    "GET /v3/machines": 200,
+    "GET /v3/machines/0000000000000004": 200,
+    "GET /v3/machines/0000000000000004/pods": 200,
+    "GET /v3/machines/0000000000000004/metrics": 200,
+    "GET /v3/machines/0000000000000004/drain": 200,
+    "GET /v3/jobs": 200,
+    "GET /v3/jobs/sec204-job": 200,
+    "GET /v3/runs": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043": 200,
+    "GET /v3/runs/r-b2bfc6ac0b5c6043/logs": 200,
+    "GET /v3/volumes": 200,
+    "GET /v3/volumes/nope": 404,
+    "GET /v3/tokens": 403,
+    "GET /v3/secrets": 200,
+    "GET /v3/secrets/k1": 200,
+    "GET /v3/secrets/nope": 404,
+    "GET /v3/webhooks": 200,
+    "GET /v3/webhooks/sec204-hook": 200,
+    "GET /v3/webhooks/sec204-hook/deliveries": 200,
+    "GET /v3/certificates": 200,
+    "GET /v3/certificates/nope": 400,
+    "GET /v3/machine-scale": 404,
+    "GET /v3/registries": 404,
+    "GET /v3/registries/172.31.235.27:5001": 404,
+    "GET /v3/local/status": 403,
+    "GET /v3/local/webhooks": 403,
+    "GET /metrics": 404,
+    "GET /v3/nope": 404,
+    "POST /v3/deploy": 403,
+    "POST /v3/apps/nope:start": 403,
+    "POST /v3/apps/nope:stop": 403,
+    "POST /v3/apps/nope:restart": 403,
+    "POST /v3/apps/nope:rollback": 403,
+    "POST /v3/apps/nope:set-max-runtime": 403,
+    "DELETE /v3/apps/nope": 403,
+    "POST /v3/apps/sec204-app/metrics": 403,
+    "POST /v3/jobs/nope:pause": 403,
+    "POST /v3/jobs/nope:resume": 403,
+    "POST /v3/jobs/nope/runs": 403,
+    "DELETE /v3/jobs/nope": 403,
+    "POST /v3/runs/nope:cancel": 403,
+    "DELETE /v3/volumes/nope": 403,
+    "POST /v3/volumes/nope:done": 403,
+    "POST /v3/volumes/nope:failed": 403,
+    "POST /v3/tokens/nope:confirm": 403,
+    "DELETE /v3/tokens/nope": 403,
+    "POST /v3/machines/nope:label": 403,
+    "POST /v3/machines/nope:drain": 403,
+    "DELETE /v3/machines/nope": 403,
+    "DELETE /v3/secrets/nope": 403,
+    "POST /v3/webhooks/nope:test": 403,
+    "DELETE /v3/webhooks/nope": 403,
+    "POST /v3/certificates": 403,
+    "DELETE /v3/certificates/nope": 403,
+    "PUT /v3/registries/example.org": 404,
+    "DELETE /v3/registries/example.org": 404,
+    "POST /v3/local/webhooks": 403,
+    "PUT /v3/secrets/sec204-sweep": 403,
+    "POST /v3/tokens": 403,
+    "POST /v3/machines:invite": 403,
+    "DELETE /v3/secrets/sec204-sweep": 403
+   }
+  },
+  "routes whose status changed between sweep 1 and sweep 2": {
+   "routes": []
+  },
+  "drain m5": 0,
+  "remove m5": 0,
+  "leave m4": [
+   0,
+   0
+  ],
+  "events through each controller (pages)": {
+   "counts": {
+    "m1": 131,
+    "m2": 131,
+    "m3": 131
+   },
+   "same": true
+  },
+  "cluster.watch events seen live (from cursor 0) per controller": {
+   "counts": {
+    "m1": 131,
+    "m2": 131,
+    "m3": 131
+   },
+   "errors": {}
+  },
+  "watch replay": {
+   "m1": {
+    "events": 131,
+    "head": 131
+   },
+   "m2": {
+    "events": 131,
+    "head": 131
+   },
+   "m3": {
+    "events": 131,
+    "head": 131
+   }
+  },
+  "webhook requests kept whole": {
+   "files": 122,
+   "log_rows": 122,
+   "cluster_webhook": 114,
+   "verified": 114,
+   "types": [
+    "app.created",
+    "app.deleted",
+    "app.ready",
+    "app.stopped",
+    "app.updated",
+    "machine.drained",
+    "machine.left",
+    "pod.draining",
+    "pod.failed",
+    "pod.ready",
+    "pod.scheduled",
+    "pod.started",
+    "pod.stopped",
+    "run.started",
+    "run.succeeded",
+    "webhook.test"
+   ],
+   "other_paths": [
+    "/hook/204/local",
+    "/probe"
+   ],
+   "with_query": 0
+  },
+  "event handler runs": {
+   "runs": 15,
+   "succeeded": 15,
+   "logs_read": 15
+  },
+  "journal": {
+   "m1": {
+    "bytes": 103028046,
+    "debug_lines": 313945,
+    "audit_lines": 38
+   },
+   "m2": {
+    "bytes": 78826358,
+    "debug_lines": 294234,
+    "audit_lines": 36
+   },
+   "m3": {
+    "bytes": 77835946,
+    "debug_lines": 290711,
+    "audit_lines": 84
+   },
+   "m4": {
+    "bytes": 514064,
+    "debug_lines": 903,
+    "audit_lines": 0
+   },
+   "m5": {
+    "bytes": 506777,
+    "debug_lines": 886,
+    "audit_lines": 0
+   }
+  },
+  "journals": {
+   "m1": {
+    "bytes": 103028046,
+    "debug_lines": 313945,
+    "audit_lines": 38
+   },
+   "m2": {
+    "bytes": 78826358,
+    "debug_lines": 294234,
+    "audit_lines": 36
+   },
+   "m3": {
+    "bytes": 77835946,
+    "debug_lines": 290711,
+    "audit_lines": 84
+   },
+   "m4": {
+    "bytes": 514064,
+    "debug_lines": 903,
+    "audit_lines": 0
+   },
+   "m5": {
+    "bytes": 506777,
+    "debug_lines": 886,
+    "audit_lines": 0
+   }
+  },
+  "units by kind": {
+   "cli-stdout": {
+    "units": 228,
+    "bytes": 406859445,
+    "flagged": 0,
+    "hits": 0
+   },
+   "cli-stderr": {
+    "units": 228,
+    "bytes": 4550,
+    "flagged": 0,
+    "hits": 0
+   },
+   "http": {
+    "units": 379,
+    "bytes": 2364084,
+    "flagged": 0,
+    "hits": 0
+   },
+   "sdk-exception": {
+    "units": 1,
+    "bytes": 468,
+    "flagged": 0,
+    "hits": 0
+   },
+   "sdk-object": {
+    "units": 3,
+    "bytes": 3670,
+    "flagged": 0,
+    "hits": 0
+   },
+   "watch-events": {
+    "units": 6,
+    "bytes": 189219,
+    "flagged": 0,
+    "hits": 0
+   },
+   "webhook-request": {
+    "units": 122,
+    "bytes": 69082,
+    "flagged": 0,
+    "hits": 0
+   },
+   "handler-log": {
+    "units": 15,
+    "bytes": 3415,
+    "flagged": 0,
+    "hits": 0
+   },
+   "job-log": {
+    "units": 4,
+    "bytes": 307,
+    "flagged": 0,
+    "hits": 0
+   },
+   "app-log": {
+    "units": 2,
+    "bytes": 288,
+    "flagged": 0,
+    "hits": 0
+   },
+   "journal": {
+    "units": 5,
+    "bytes": 260711191,
+    "flagged": 0,
+    "hits": 0
+   },
+   "sdk-conn": {
+    "units": 71,
+    "bytes": 415050,
+    "flagged": 0,
+    "hits": 0
+   },
+   "planted": {
+    "units": 8,
+    "bytes": 40512,
+    "flagged": 0,
+    "hits": 0
+   }
+  },
+  "credential prefixes seen (nca_v1. ncaj_ nca_tok_), informational": {
+   "totals": {
+    "nca_v1.": 9,
+    "ncaj_": 15
+   },
+   "units": [
+    [
+     "cli-stdout",
+     "m1: nca --json init --name sec204 --advertise 172.31.235.11:7400",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca --json machine invite --role controller --expires-in 15m",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca --json machine invite --role controller --expires-in 15m",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca --json machine invite --role worker --expires-in 15m --label s",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "http",
+     "A1 POST /v3/tokens",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "http",
+     "A1 POST /v3/machines:invite",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca machine invite --role worker --expires-in 5m",
+     {
+      "ncaj_": 1
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca token create --scope read --expires-in 1h",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca --json machine invite --role worker --expires-in 5m",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "cli-stdout",
+     "m1: nca --json token create --scope read --expires-in 1h",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "http",
+     "A1 POST /v3/tokens",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "http",
+     "A1 POST /v3/machines:invite",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "sdk-conn",
+     "issue:A1",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "sdk-conn",
+     "issue:D1",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "sdk-conn",
+     "issue:I1",
+     {
+      "nca_v1.": 1
+     }
+    ],
+    [
+     "sdk-conn",
+     "issue:JW1",
+     {
+      "ncaj_": 2
+     }
+    ],
+    [
+     "sdk-conn",
+     "issue:RD1",
+     {
+      "nca_v1.": 1
+     }
+    ]
+   ]
+  },
+  "one-time issuance responses: occurrences of the own token inside its response (the exception of the record)": {
+   "per_unit": {
+    "m1: nca --json init --name sec204 --advertise 172.31.235.11:7400": {
+     "A0": 1
+    },
+    "m1: nca --json machine invite --role controller --expires-in 15m": {
+     "JC2": 2
+    },
+    "m1: nca --json machine invite --role worker --expires-in 15m --label sec204=w5": {
+     "JW2": 2
+    },
+    "A1 POST /v3/tokens": {
+     "SW-s2-admin-token": 1
+    },
+    "A1 POST /v3/machines:invite": {
+     "SW-s2-admin-invite": 2
+    },
+    "m1: nca machine invite --role worker --expires-in 5m": {
+     "CLI-inv-False": 1
+    },
+    "m1: nca token create --scope read --expires-in 1h": {
+     "CLI-tok-False": 1
+    },
+    "m1: nca --json machine invite --role worker --expires-in 5m": {
+     "CLI-inv-True": 2
+    },
+    "m1: nca --json token create --scope read --expires-in 1h": {
+     "CLI-tok-True": 1
+    },
+    "issue:A1": {
+     "A1": 1
+    },
+    "issue:D1": {
+     "D1": 1
+    },
+    "issue:I1": {
+     "I1": 1
+    },
+    "issue:JW1": {
+     "JW1": 2
+    },
+    "issue:RD1": {
+     "RD1": 1
+    }
+   }
+  },
+  "calls by phase and way": {
+   "setup": {
+    "cli": 8,
+    "raw": 5,
+    "sdk": 22
+   },
+   "scenario": {
+    "raw": 26,
+    "cli": 1,
+    "sdk": 150
+   },
+   "sweep1": {
+    "raw": 182,
+    "sdk": 7
+   },
+   "cli": {
+    "cli": 168
+   },
+   "restart": {
+    "raw": 11,
+    "cli": 10,
+    "sdk": 7
+   },
+   "sweep2": {
+    "sdk": 1,
+    "raw": 163,
+    "cli": 21
+   },
+   "collect": {
+    "cli": 20,
+    "raw": 6,
+    "sdk": 33
+   }
+  },
+  "raw API answers with status 400 or more, by status (error bodies kept)": {
+   "400": 15,
+   "401": 2,
+   "403": 88,
+   "404": 78,
+   "409": 1,
+   "410": 2
+  }
+ }
+}

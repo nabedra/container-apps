@@ -1,0 +1,14 @@
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -1019,7 +1019,9 @@
+             continue;
+         }
+         if !pods.is_empty() {
+-            let mut rest = Fit::new(snap, &trial, &none);
++            let mut blind = snap.clone();
++            blind.image_platforms.clear();
++            let mut rest = Fit::new(&blind, &trial, &none);
+             if !pods.iter().all(|(i, _)| rest.place(i).is_some()) {
+                 continue;
+             }

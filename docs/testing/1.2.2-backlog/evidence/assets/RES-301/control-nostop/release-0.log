@@ -1,0 +1,26 @@
+03:15:43 part release ['0', '1']: load 11.01 10.65 9.37, machines {'m1': '0000000000000001', 'm2': '0000000000000002', 'm3': '0000000000000003', 'm4': '0000000000000004'}
+03:15:44 VIOLATION allocated-cpu-memory: m3: (0, 0) != pod list (150, 100663296) [seed 0 step 1 scale r0-a0 to 2]
+03:15:44 VIOLATION allocated-disk: m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648) [seed 0 step 1 scale r0-a0 to 2]
+03:15:44 VIOLATION cluster-allocated: (300, 201326592, 4294967296) != pod lists and volumes (450, 301989888, 6442450944) [seed 0 step 1 scale r0-a0 to 2]
+03:15:44 VIOLATION cluster-available: (6700, 9891846556, 382252089344) != allocatable - pod lists (6550, 9791183260, 380104605696) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION allocated-cpu-memory: m3: (0, 0) != pod list (150, 100663296) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION allocated-disk: m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION cluster-allocated: (300, 201326592, 4294967296) != pod lists and volumes (450, 301989888, 6442450944) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION cluster-available: (6700, 9891846556, 382252089344) != allocatable - pod lists (6550, 9791183260, 380104605696) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION allocated-cpu-memory: m3: (0, 0) != pod list (150, 100663296) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION allocated-disk: m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION cluster-allocated: (300, 201326592, 4294967296) != pod lists and volumes (450, 301989888, 6442450944) [seed 0 step 1 scale r0-a0 to 2]
+03:15:45 VIOLATION cluster-available: (6700, 9891846556, 382252089344) != allocatable - pod lists (6550, 9791183260, 380104605696) [seed 0 step 1 scale r0-a0 to 2]
+03:15:46 VIOLATION allocated-cpu-memory: m3: (0, 0) != pod list (150, 100663296) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION allocated-disk: m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION cluster-allocated: (400, 335544320, 25769803776) != pod lists and volumes (550, 436207616, 27917287424) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION cluster-available: (6600, 9757628828, 360777252864) != allocatable - pod lists (6450, 9656965532, 358629769216) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION allocated-cpu-memory: m3: (0, 0) != pod list (150, 100663296) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION allocated-disk: m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION cluster-allocated: (400, 335544320, 25769803776) != pod lists and volumes (550, 436207616, 27917287424) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:15:46 VIOLATION cluster-available: (6600, 9757628828, 360777252864) != allocatable - pod lists (6450, 9656965532, 358629769216) [seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']]
+03:16:37 FAIL release-seed-0: 30 steps {'deploy': 11, 'scale': 9, 'remove': 10}, 66 readings, 52 while a release was in progress (in 18 steps), 259 violations ['allocated-cpu-memory', 'allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True
+03:17:27 FAIL release-seed-1: 30 steps {'deploy': 12, 'remove': 9, 'scale': 9}, 82 readings, 72 while a release was in progress (in 26 steps), 397 violations ['allocated-cpu-memory', 'allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True
+03:17:27 FAIL no-violations: 656 violations {'allocated-cpu-memory': 227, 'allocated-disk': 181, 'cluster-allocated': 124, 'cluster-available': 124}
+03:17:28 totals {'samples': 150, 'unstable': 27, 'single_reads': 3186, 'releasing_samples': 124, 'pods_released': 59, 'with_external': 0, 'with_shared': 0, 'with_unsized': 99, 'with_local': 129, 'with_ephemeral': 139, 'with_run_pod': 0, 'with_responder_pod': 0, 'negative': 0, 'surge': 29, 'settle_timeouts': 0, 'op_errors': 0}
+03:17:28 part release done in 105 s, load 7.95 10.00 9.29: 0 held, 3 failed ['release-seed-0', 'release-seed-1', 'no-violations']

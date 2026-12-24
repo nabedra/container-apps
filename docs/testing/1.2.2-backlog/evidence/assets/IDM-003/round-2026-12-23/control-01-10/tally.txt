@@ -1,0 +1,20 @@
+seeds 10 (1..10), with three cases 10, with an error []
+label: cases 10, calls 30, exit codes {0: 30}, target a voter 6, standbys at start {2: 10}, checks judged 130, false 0
+leave: cases 10, calls 30, exit codes {0: 20, 1: 10}, target a voter 10, standbys at start {2: 10}, checks judged 140, false 47
+  FALSE in 7 of 10: J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T) seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 7 of 10: J2 final lists: voters and standbys as expected seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 7 of 10: J2 three voters at the end seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 9 of 10: J4 Promote ok and RemoveVoter ok counts in the journals seeds [1, 2, 4, 5, 6, 7, 8, 9, 10]
+  FALSE in 7 of 10: J5 baseline B reached (first call's consequences complete) seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 7 of 10: J1 all 3 calls exit 0 seeds [2, 3, 5, 7, 8, 9, 10]
+  FALSE in 3 of 3: J9 the first call ends as left, both repeats as already left seeds [2, 8, 9]
+drain: cases 10, calls 30, exit codes {0: 30}, target a voter 9, standbys at start {0: 7, 1: 3}, checks judged 85, false 28
+  FALSE in 7 of 10: J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T) seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 7 of 10: J2 final lists: voters and standbys as expected seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 7 of 10: J4 Promote ok and RemoveVoter ok counts in the journals seeds [1, 3, 4, 5, 6, 7, 10]
+  FALSE in 7 of 10: J5 baseline B reached (first call's consequences complete) seeds [1, 3, 4, 5, 6, 7, 10]
+leave repeats 20: exit 0 10; where they were started {'before, under way across it': 10, 'before, ended before it': 10}
+aimed repeats 0: inside the restart 0, exit 0 0
+other repeats that met the restart: [] inside; 10 under way across it
+not aimed: sent 0.22 to 0.94 s after the previous call
+restart: socket not listening 2.23 to 2.5 s

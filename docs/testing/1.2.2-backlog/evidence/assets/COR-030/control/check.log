@@ -1,0 +1,19 @@
+[    0.2s load 12.57 10.45 6.50] info [G] binary nca 1.2.3; leader at the start: m1; seeds 30001..30001, waves of 1
+[    1.3s load 12.57 10.45 6.50] info [G] wave 1 of 1: seeds [30001]
+[    1.3s load 12.57 10.45 6.50] info [S01] seed 30001: A=c030-s01-a scale 3, B=c030-s01-b scale 2, deploy order BA, write controllers ['m1', 'm2', 'm4', 'm4', 'm2'], file sizes [256802, 99583, 191276], rollback through m4, delay after the common start 0.93 s
+[    2.8s load 12.57 10.45 6.50] ok   [S01 r1] image 1 and image 2 pushed, digests differ and the digest of docker push equals the registry's  [one sha256:59e9e17d8966 two sha256:9c3273d98a88]
+[    8.0s load 12.39 10.49 6.56] ok   [S01 r1] r1 of A (revision 2) and B created; A 3 pods ready on image 1, B 2 pods ready, volumes v x3 and b x2 available, one running container per pod  [A action created B action created]
+[   12.6s load 12.39 10.49 6.56] ok   [S01 file] known file written into v of each of the 3 slots of A and b of B's 2, read back in the containers and on the machine disks with the host's sha256  [A 0:f2628c1a4868,1:4567dc6bc0c6,2:ba8026833700]
+[   20.4s load 11.09 10.27 6.53] ok   [S01 r2] r2 (revision 3) updated A to image 2 with w (retain false): 3 pods ready on image 2 at generation >= 2, v x3 with the same ids and machines, w x3, desired 3  [action updated, generations [2, 2, 2]]
+[   23.5s load 10.37 10.14 6.50] ok   [S01 r2] after r2 the directory w exists on the machines of A's slots and the known file of v is unchanged in the new containers  [entries per machine {'m1': ['v', 'w'], 'm2': ['v', 'w'], 'm3': ['v', 'w'], 'm4': []}]
+[   24.5s load 10.37 10.14 6.50] info [S01] rollback of c030-s01-a to 2 through m4: request 1797877008.191, answer 1797877008.238 (0.047 s), new revision 4, action updated
+[   24.6s load 10.37 10.14 6.50] ok   [S01 call] rollback committed a new revision 4 (above r2 = 3; the cluster revision read before the call 3, after 4, other seeds commit in between), A's history 2 to 3 with the new entry under that id; its spec and resolved_images equal r1's; entries r1 and r2 byte-identical; A now declares only v  [spec_eq True, entries identical True, volumes declared True]
+[  209.7s load 17.76 13.29 8.34] ok   [S01 pods] within 180 s every pod of A ran image 1's digest: 3 pods ready on image 1's pin at generation > 2, 3 running containers, each with the digest of image 1 among its RepoDigests, none of image 2, none mounting /scratch  [after 8.7 s, generations [3, 3, 3], digest sha256:59e9e17d8966]
+[  209.7s load 17.76 13.29 8.34] FAIL [S01 w] within 180 s volume w is gone: not in volumes.list, not retained, no directory w on any machine  [after None s; last state: api 3 retained 3]
+[  213.1s load 17.38 13.28 8.36] FAIL [S01 v] volume v exists: 3 slots, same ids and machines, available; its file has the sha256 written before r2 in each new container and on each machine disk  [sha256 0:f2628c1a4868,1:4567dc6bc0c6,2:ba8026833700]
+[  214.7s load 17.38 13.28 8.36] ok   [S01 B] B untouched from the start of r2 to the end: the 2 container ids, B's pods, its app body and its file's sha256 unchanged, 0 container events  [events 0, ids ['a77967d2408f', '0dcd44bc2506']]
+[  215.0s load 17.38 13.28 8.36] info [G] wave 1: 1 rollback calls, request times span 0.00 s, answers [0.047] s, rollouts ended after [8.7] s, most rollouts in flight at once 1
+[  215.0s load 17.38 13.28 8.36] ok   [G G] the rollbacks of wave 1 overlapped: 1 of 1 issued, the most rollouts (request until the pods settled) in flight at once 1
+[  215.3s load 17.38 13.28 8.36] ok   [G G] final sweep after all 1 seeds: the container ids and the app body of every B equal what they were before its seed's r2
+[  215.4s load 17.38 13.28 8.36] ok   [G G] rollbacks per controller {'m4': 1} (leader at the start m1, at the end m1)
+[  215.4s load 17.38 13.28 8.36] expectations judged 13, failed 2

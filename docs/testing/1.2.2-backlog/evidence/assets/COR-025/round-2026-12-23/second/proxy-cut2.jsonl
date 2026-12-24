@@ -1,0 +1,1 @@
+{"method": "GET", "path": "/v3/apps/ticker/logs?follow=true", "status": 200, "stream_bytes": 3333, "cut": true}

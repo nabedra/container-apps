@@ -1,0 +1,127 @@
+info uptime driver start: 7.81, 15.15, 15.46 | part6 start: 11.92, 15.56, 15.59 | part2 toggle: 11.96, 15.33, 15.52 | part6 hold: 13.21, 15.36, 15.53 | part6 end: 15.21, 15.51, 15.56 | part2 toggle back: 32.11, 22.89, 18.42 | part2 end: 24.10, 22.26, 18.43 | part3 start: 24.10, 22.26, 18.43 | part3 end: 12.37, 19.01, 17.60 | driver end: 12.37, 19.01, 17.60
+info cluster leader 0000000000000001; poll errors 0; control errors 64
+ok   (1) api: health requests by (target, user agent): /h?probe=live nca-health x140, /h?probe=ready nca-health x287
+info     api: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+ok   (1) never: health requests by (target, user agent): /h?probe=live nca-health x111, /h?probe=ready nca-health x369
+info     never: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+ok   (1) six: health requests by (target, user agent): /health?probe=live nca-health x138, /health?probe=ready nca-health x293
+info     six: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+ok   (1) seven: health requests by (target, user agent): /h?probe=live nca-health x131, /h?probe=ready nca-health x258
+info     seven: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+info cadence api-2 ready after the first pass: n 94, median 5.003 s, min 5.001, max 7.943
+info cadence api-2 live after the first pass: n 46, median 10.003 s, min 10.001, max 13.079
+info cadence six-0 ready after the first pass: n 89, median 5.003 s, min 5.002, max 11.068
+info cadence six-0 live after the first pass: n 44, median 10.004 s, min 10.002, max 16.115
+info cadence six-2 ready after the first pass: n 91, median 5.003 s, min 5.001, max 9.737
+info cadence six-2 live after the first pass: n 46, median 10.003 s, min 10.002, max 10.008
+ok   (2) requests at api/0 from 20 s after the toggle to the toggle back (313.505 s after): 0; the last one came 14.352 s after the toggle
+ok   (2) route answers in that window by pod address: {'100.64.2.2': 2920, '100.64.1.2': 2950} (toggled 100.64.0.2)
+info     before the toggle (20 s): {'100.64.2.2': 133, '100.64.0.2': 134, '100.64.1.2': 133}
+info     load: 9456 requests in the run, 20.0 per second in the window, 0 not 200 {}
+ok   (2) api.internal answers in the window: 1468, holding 100.64.0.2: 0; answer sets {'100.64.1.2,100.64.2.2': 1455, 'none:TimeoutError': 13}
+info     api.internal before the toggle: {3: 100} addresses per answer
+info     last api.internal answer with the address after the toggle: 13.895 s; first after the toggle back: 4.789 s
+ok   (2) ready_pods in the window: {2: 278} over 278 reads (desired [3], app state ['degraded'])
+info     pod read not ready 13.955 s after the toggle; in the window: ready {False: 1340}, state {'running': 1340}, messages ['container running: readiness check failing']
+ok   (2) api/0 container: 64 samples up to 310.828 s after the toggle, ids ['faf833f6ef1b'], StartedAt ['2026-12-22T19:11:06.487294556Z'], process start [1797966682.2733712], RestartCount [0]
+ok   (2) api containers on the four machines during the hold (id sets, samples): {('223faddf9eec', '9213f0ff20e6', 'faf833f6ef1b'): 63}
+info     the hold covered 313.505 s
+ok   (2) first request at api/0 after the toggle back: 5.146 s (bound 30 s)
+info     route answers 30 to 45 s after the toggle back: {'100.64.0.2': 100, '100.64.2.2': 100, '100.64.1.2': 100}
+info (3) api/1 set to ready 503, read not ready after 13.0 s
+ok   (3) from not ready, set to 302/302: read ready 4.41 s after the set
+ok   (3) read ready in all 303 polls over 60.592 s after it became ready
+ok   (3) probes under the set: ready 13 with status [302], live 7 with status [302]
+ok   (3) route requests at the pod while it answers 302: 397
+ok   (3) requests at /followed (the Location of the 302): 0
+ok   (3) same container and process: StartedAt ['2026-12-22T19:11:06.44788038Z']
+ok   (4) never/2 never answered ready: 0 requests in 478.311 s; 9468 route requests answered by {'503': 64, '100.64.1.3': 4664, '100.64.0.4': 4740} (its address 100.64.2.3)
+ok   (4) requests at the two pods that became ready: [4740, 4664]
+ok   (4) held pod read ready in 0 of 947 polls; states {'pending': 3, 'starting': 5, 'running': 939}
+ok   (4) never/2 watched for 478.311 s from its start (at least 360 s)
+info     never/2: 176 ready probes, statuses [503]; 19 live probes, the first 298.871 s after its start; StartedAt ['2026-12-22T19:11:06.565869373Z'], START lines 1
+ok   (5) port closed for 42.412 s from the process start: read ready in 0 of 321 polls; states {'pending': 14, 'starting': 13, 'running': 294}; refused connections counted 22
+ok   (5) read ready 1.959 s after the port was opened
+info     shut: START lines 1, restarts [0]
+ok   (6) six/0: first passing probe 10.286 s after the process start (after 4 failing ones), first poll reading ready 0.059 s after that; polls before it reading ready: 0 of 146
+ok   (6) six/1: first passing probe 10.013 s after the process start (after 4 failing ones), first poll reading ready 0.078 s after that; polls before it reading ready: 0 of 123
+ok   (6) six/2: first passing probe 10.205 s after the process start (after 4 failing ones), first poll reading ready 0.09 s after that; polls before it reading ready: 0 of 134
+info (6) poll gap on six: median 0.2 s, max 8.523 s, 2336 polls
+ok   (6) ready held 503 for 9.0 s: 2 failed ready probes, at [0.802, 5.804] s
+ok   (6) read ready in 150 of 150 polls from the set to 30.029 s after it
+ok   (6) held for good: read not ready 19.851 s after the set (bound 45 s); failed ready probes before that: [4.888, 11.769, 16.771]
+ok   (6) until the clear: ready {False: 217}, state {'running': 217}, messages ['container running: readiness check failing']
+ok   (6) container id and process start over 65.397 s: ids ['9cbaab3ec4ad'], StartedAt ['2026-12-22T19:11:07.605730701Z'], process start [1797966678.7438955], START lines 1
+ok   (6) cleared: read ready 1.586 s after the clear (bound 20 s)
+ok   (6) no health, port opened 8.099 s after the start: read ready 0.858 s after the open (bound 20 s); START lines 1
+ok   (7) cases run: ['200', 'tcp-open', '302', 'tcp-closed', '399', '400', '404', '500', 'late', 'refused']
+ok   (7) 200: expected ready True; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     200 seven/0 a: before False, changed 3.585 s after the change, after 1 ready probes under it, read at 15.499 s, ready probe statuses [200]
+info     200 seven/0 b: before True, did not change, read at 15.124 s, ready probe statuses [200]
+info     200 seven/1 a: before False, changed 3.887 s after the change, after 1 ready probes under it, read at 15.725 s, ready probe statuses [200]
+info     200 seven/1 b: before True, did not change, read at 14.927 s, ready probe statuses [200]
+info     200 seven/2 a: before False, changed 3.828 s after the change, after 1 ready probes under it, read at 15.637 s, ready probe statuses [200]
+info     200 seven/2 b: before True, did not change, read at 15.607 s, ready probe statuses [200]
+ok   (7) tcp-open: expected ready True; read seventcp/0:a=True seventcp/0:b=True seventcp/1:a=True seventcp/1:b=True seventcp/2:a=True seventcp/2:b=True
+info     tcp-open seventcp/0 a: before False, changed 4.443 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 5
+info     tcp-open seventcp/0 b: before True, did not change, read at 17.0 s, ready probe statuses [], TCP connects logged 5
+info     tcp-open seventcp/1 a: before False, changed 5.023 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 5
+info     tcp-open seventcp/1 b: before True, did not change, read at 17.0 s, ready probe statuses [], TCP connects logged 5
+info     tcp-open seventcp/2 a: before False, changed 5.059 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 5
+info     tcp-open seventcp/2 b: before True, did not change, read at 17.0 s, ready probe statuses [], TCP connects logged 6
+ok   (7) 302: expected ready True; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     302 seven/0 a: before False, changed 5.667 s after the change, after 1 ready probes under it, read at 15.63 s, ready probe statuses [302]
+info     302 seven/0 b: before True, did not change, read at 15.403 s, ready probe statuses [302]
+info     302 seven/1 a: before False, changed 5.889 s after the change, after 1 ready probes under it, read at 15.6 s, ready probe statuses [302]
+info     302 seven/1 b: before True, did not change, read at 15.501 s, ready probe statuses [302]
+info     302 seven/2 a: before False, changed 5.812 s after the change, after 1 ready probes under it, read at 15.899 s, ready probe statuses [302]
+info     302 seven/2 b: before True, did not change, read at 14.711 s, ready probe statuses [302]
+ok   (7) tcp-closed: expected ready False; read seventcp/0:b=False seventcp/1:b=False seventcp/2:b=False
+info     tcp-closed seventcp/0 b: before True, changed 13.33 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 0
+info     tcp-closed seventcp/1 b: before True, changed 14.056 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 0
+info     tcp-closed seventcp/2 b: before True, changed 12.82 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], TCP connects logged 0
+ok   (7) 399: expected ready True; read seven/0:a=True seven/0:b=True seven/1:a=True seven/1:b=True seven/2:a=True seven/2:b=True
+info     399 seven/0 a: before False, changed 3.685 s after the change, after 1 ready probes under it, read at 15.605 s, ready probe statuses [399]
+info     399 seven/0 b: before True, did not change, read at 15.409 s, ready probe statuses [399]
+info     399 seven/1 a: before False, changed 3.788 s after the change, after 1 ready probes under it, read at 15.629 s, ready probe statuses [399]
+info     399 seven/1 b: before True, did not change, read at 15.301 s, ready probe statuses [399]
+info     399 seven/2 a: before False, changed 4.032 s after the change, after 1 ready probes under it, read at 16.003 s, ready probe statuses [399]
+info     399 seven/2 b: before True, did not change, read at 15.31 s, ready probe statuses [399]
+FAIL (7) 400: expected ready False; read seven/0:a=False seven/0:b=True seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=True
+info     400 seven/0 a: before False, did not change, read at 15.206 s, ready probe statuses [400]
+info     400 seven/0 b: before True, changed 21.891 s after the change, after 4 ready probes under it, read at 14.751 s, ready probe statuses [400]
+info     400 seven/1 a: before False, did not change, read at 15.964 s, ready probe statuses [400]
+info     400 seven/1 b: before True, changed 12.759 s after the change, after 3 ready probes under it, read at 14.615 s, ready probe statuses [400]
+info     400 seven/2 a: before False, did not change, read at 15.235 s, ready probe statuses [400]
+info     400 seven/2 b: before True, changed 22.938 s after the change, after 4 ready probes under it, read at 15.251 s, ready probe statuses [400]
+ok   (7) 404: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     404 seven/0 a: before False, did not change, read at 12.694 s, ready probe statuses [404]
+info     404 seven/0 b: before True, changed 13.411 s after the change, after 3 ready probes under it, read at 15.205 s, ready probe statuses [404]
+info     404 seven/1 a: before False, did not change, read at 17.879 s, ready probe statuses [404]
+info     404 seven/1 b: before True, changed 12.534 s after the change, after 3 ready probes under it, read at 14.41 s, ready probe statuses [404]
+info     404 seven/2 a: before False, did not change, read at 12.505 s, ready probe statuses [404]
+info     404 seven/2 b: before True, changed 13.253 s after the change, after 3 ready probes under it, read at 15.098 s, ready probe statuses [404]
+ok   (7) 500: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     500 seven/0 a: before False, did not change, read at 12.401 s, ready probe statuses [500]
+info     500 seven/0 b: before True, changed 11.807 s after the change, after 3 ready probes under it, read at 13.507 s, ready probe statuses [500]
+info     500 seven/1 a: before False, did not change, read at 16.908 s, ready probe statuses [500]
+info     500 seven/1 b: before True, changed 12.391 s after the change, after 3 ready probes under it, read at 13.999 s, ready probe statuses [500]
+info     500 seven/2 a: before False, did not change, read at 18.542 s, ready probe statuses [500]
+info     500 seven/2 b: before True, changed 11.499 s after the change, after 3 ready probes under it, read at 13.296 s, ready probe statuses [500]
+ok   (7) late: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     late seven/0 a: before False, did not change, read at 18.717 s, ready probe statuses [200], caller hung up after [2.0, 1.921, 2.0] s
+info     late seven/0 b: before True, changed 20.861 s after the change, after 3 ready probes under it, read at 22.798 s, ready probe statuses [200], caller hung up after [2.0, 2.0, 1.914] s
+info     late seven/1 a: before False, did not change, read at 18.505 s, ready probe statuses [200], caller hung up after [2.0, 1.999, 1.907] s
+info     late seven/1 b: before True, changed 17.665 s after the change, after 3 ready probes under it, read at 19.325 s, ready probe statuses [200], caller hung up after [2.002, 2.0, 1.999] s
+info     late seven/2 a: before False, did not change, read at 22.113 s, ready probe statuses [200], caller hung up after [2.195, 1.999, 2.001] s
+info     late seven/2 b: before True, changed 18.007 s after the change, after 3 ready probes under it, read at 19.83 s, ready probe statuses [200], caller hung up after [2.071, 2.0, 2.0] s
+ok   (7) refused: expected ready False; read seven/0:a=False seven/0:b=False seven/1:a=False seven/1:b=False seven/2:a=False seven/2:b=False
+info     refused seven/0 a: before False, did not change, read at 17.0 s, ready probe statuses [], refused connections 6
+info     refused seven/0 b: before True, changed 11.063 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], refused connections 5
+info     refused seven/1 a: before False, did not change, read at 17.0 s, ready probe statuses [], refused connections 6
+info     refused seven/1 b: before True, changed 12.014 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], refused connections 5
+info     refused seven/2 a: before False, did not change, read at 17.0 s, ready probe statuses [], refused connections 6
+info     refused seven/2 b: before True, changed 13.939 s after the change, after 0 ready probes under it, read at 17.0 s, ready probe statuses [], refused connections 4
+info (7) restarts in seven and seventcp: {'seventcp/1': 0, 'seventcp/0': 0, 'seventcp/2': 0, 'seven/0': 0, 'seven/1': 0, 'seven/2': 0}
+info containers started more than once (docker events): {}
+RESULT: 1 failed check(s)

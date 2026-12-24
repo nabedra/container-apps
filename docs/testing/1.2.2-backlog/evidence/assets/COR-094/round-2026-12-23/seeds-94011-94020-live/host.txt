@@ -1,0 +1,14 @@
+start  16:25:21 up 14 min,  0 users,  load average: 1.08, 0.47, 0.20
+6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  /home/runner/nca123/rel/nca-641142cc
+nca 1.2.3
+m1 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  /usr/local/bin/nca
+m2 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  /usr/local/bin/nca
+m3 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  /usr/local/bin/nca
+m4 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  /usr/local/bin/nca
+cpus 4 kernel 7.0.0-1024-azure docker 29.4.2 memory 15983 MiB
+m1 inner docker 26.1.5+dfsg1
+m2 inner docker 26.1.5+dfsg1
+m3 inner docker 26.1.5+dfsg1
+m4 inner docker 26.1.5+dfsg1
+end  16:36:16 up 25 min,  0 users,  load average: 0.09, 0.23, 0.22
+check exit 0

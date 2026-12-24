@@ -1,0 +1,7 @@
+kernel 7.0.0-1024-azure, 4 CPUs, 15982 MiB memory, 84G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024
+##[group]Runner Image Provisioner
+Version: 20261207.648
+##[group]Runner Image
+Image: ubuntu-26.04
+headSha of the workflow (harness): 5b6ca0a0d0606e6ddc9b75a84a1bd4eb9e1210bc; product ref bl/COR-093 at 8721601c50925480bbb4dffc9641d09cf3555322; binary built nca-8721601c

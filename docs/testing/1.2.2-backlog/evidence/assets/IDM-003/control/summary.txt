@@ -1,0 +1,83 @@
+seeds recorded: 10  ran to the end: 10  with a harness error: 0
+  label   10 seeds  true  10  false   0  J1 all 3 calls exit 0
+  label   10 seeds  true  10  false   0  J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T)
+  label   10 seeds  true  10  false   0  J2 final lists: voters and standbys as expected
+  label   10 seeds  true  10  false   0  J2 three voters at the end
+  label   10 seeds  true  10  false   0  J3 events machine.* of the target: exactly one per transition
+  label   10 seeds  true  10  false   0  J4 Promote ok and RemoveVoter ok counts in the journals
+  label   10 seeds  true  10  false   0  J5 baseline B reached (first call's consequences complete)
+  label   10 seeds  true  10  false   0  J5 the label is set once: idm3 equals the seed's value in B
+  label   10 seeds  true  10  false   0  J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, t
+  label   10 seeds  true  10  false   0  J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on
+  label   10 seeds  true  10  false   0  J5 repeat 2 (sent after/before B): record, voters, standbys, pods equal B
+  label   10 seeds  true  10  false   0  J5 repeat 3 (sent after/before B): record, voters, standbys, pods equal B
+  label   10 seeds  true  10  false   0  J6 no new pod on the target; new pod ids equal the pods the target held (label: none)
+  drain   10 seeds  true  10  false   0  J1 all 3 calls exit 0
+  drain   10 seeds  true  10  false   0  J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T)
+  drain   10 seeds  true  10  false   0  J2 final lists: voters and standbys as expected
+  drain   10 seeds  true  10  false   0  J2 three voters at the end
+  drain   10 seeds  true  10  false   0  J3 events machine.* of the target: exactly one per transition
+  drain   10 seeds  true  10  false   0  J4 Promote ok and RemoveVoter ok counts in the journals
+  drain   10 seeds  true  10  false   0  J5 baseline B reached (first call's consequences complete)
+  drain   10 seeds  true  10  false   0  J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, t
+  drain   10 seeds  true  10  false   0  J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on
+  drain   10 seeds  true  10  false   0  J5 repeat 2 (sent after/before B): record, voters, standbys, pods equal B
+  drain   10 seeds  true  10  false   0  J5 repeat 3 (sent after/before B): record, voters, standbys, pods equal B
+  drain   10 seeds  true  10  false   0  J6 no new pod on the target; new pod ids equal the pods the target held (label: none)
+  leave   10 seeds  true   0  false  10  J1 all 3 calls exit 0
+  leave   10 seeds  true  10  false   0  J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T)
+  leave   10 seeds  true  10  false   0  J2 final lists: voters and standbys as expected
+  leave   10 seeds  true  10  false   0  J2 three voters at the end
+  leave   10 seeds  true  10  false   0  J3 events machine.* of the target: exactly one per transition
+  leave   10 seeds  true   2  false   8  J4 Promote ok and RemoveVoter ok counts in the journals
+  leave   10 seeds  true  10  false   0  J5 baseline B reached (first call's consequences complete)
+  leave   10 seeds  true  10  false   0  J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, t
+  leave   10 seeds  true  10  false   0  J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on
+  leave   10 seeds  true  10  false   0  J5 repeat 2 (sent after/before B): record, voters, standbys, pods equal B
+  leave    9 seeds  true   9  false   0  J5 repeat 3 (sent after/before B): record, voters, standbys, pods equal B
+  leave   10 seeds  true  10  false   0  J6 no new pod on the target; new pod ids equal the pods the target held (label: none)
+  leave   10 seeds  true  10  false   0  J8 precondition: the leaving machine is a voter and a standby exists, also 5 s before
+  leave   10 seeds  true  10  false   0  J7 leave of a machine that left, status, DELETE and GET of it
+  leave    1 seeds  true   0  false   1  J5 repeat 3: sample after it exists
+
+FALSE leave: J1 all 3 calls exit 0 in seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    seed 1: {"rcs": [0, 1, 1]}
+    seed 2: {"rcs": [0, 1, 1]}
+    seed 3: {"rcs": [0, 1, 1]}
+    seed 4: {"rcs": [0, 1, 1]}
+    seed 5: {"rcs": [0, 1, 1]}
+    seed 6: {"rcs": [0, 1, 1]}
+    seed 7: {"rcs": [0, 1, 1]}
+    seed 8: {"rcs": [0, 1, 1]}
+    seed 9: {"rcs": [0, 1, 1]}
+    seed 10: {"rcs": [0, 1, 1]}
+FALSE leave: J4 Promote ok and RemoveVoter ok counts in the journals in seeds [1, 3, 4, 5, 6, 7, 8, 9]
+    seed 1: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 3: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 4: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 1}
+    seed 5: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 6: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 7: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 8: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 9: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+FALSE leave: J5 repeat 3: sample after it exists in seeds [6]
+    seed 6: {"t_q_after_start": 18.9}
+
+leave case: second and third call, seconds after the first call started / when the machine left the voter set / exit codes
+  seed  1 V=m1 (m1) leader_before=m1 voter_set_left_at=1.6 gaps=[7.623, 0.021] repeats=[(7.6, 1, 'error: unavailable: this machine is leaving the cluster and knows no l'), (7.6, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  2 V=m3 (m3) leader_before=m3 voter_set_left_at=2.2 gaps=[3.935, 7.23] repeats=[(3.9, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (11.2, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  3 V=m7 (m5) leader_before=m4 voter_set_left_at=1.0 gaps=[4.703, 8.365] repeats=[(4.7, 1, 'error: unavailable: this machine is leaving the cluster and knows no l'), (13.1, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  4 V=m4 (m4) leader_before=m4 voter_set_left_at=1.9 gaps=[3.602, 7.797] repeats=[(3.6, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (11.4, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  5 V=m10 (m5) leader_before=m6 voter_set_left_at=1.0 gaps=[1.02, 2.493] repeats=[(1.0, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (3.5, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed  6 V=m13 (m3) leader_before=m12 voter_set_left_at=0.7 gaps=[8.725, 9.106] repeats=[(8.7, 1, 'error: unavailable: this machine is leaving the cluster and knows no l'), (17.8, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  7 V=m15 (m2) leader_before=m12 voter_set_left_at=0.7 gaps=[5.51, 0.591] repeats=[(5.5, 1, 'error: unavailable: this machine is leaving the cluster and knows no l'), (6.1, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  8 V=m16 (m3) leader_before=m12 voter_set_left_at=0.7 gaps=[4.95, 1.922] repeats=[(4.9, 1, 'error: unavailable: this machine is leaving the cluster and knows no l'), (6.9, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed  9 V=m18 (m2) leader_before=m12 voter_set_left_at=1.0 gaps=[1.694, 9.462] repeats=[(1.7, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (11.2, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+  seed 10 V=m20 (m3) leader_before=m19 voter_set_left_at=1.3 gaps=[9.966, 0.446] repeats=[(10.0, 1, 'error: unavailable: this machine is leaving the cluster and knows no l'), (10.4, 1, 'error: unavailable: this machine is leaving the cluster and knows no l')]
+repeats sent before the machine left the voter set: 0, with exit code != 0: 0; after: 20, with exit code != 0: 20
+repeats (label/drain/leave) sent before B / after B: {('label', 'after B'): 19, ('drain', 'before B'): 16, ('leave', 'after B'): 16, ('drain', 'after B'): 4, ('leave', 'before B'): 4, ('label', 'before B'): 1}
+leave: number of audit lines machine.left per case (seeds): {1: 10}
+seed seconds: [67.9, 111.7, 84.2, 120.8, 97.7, 100.6, 82.8, 77.5, 83.6, 120.2]
+}
+[  955.7s load 7.02] seed 10 done in 120.2 s: FAIL
+[  955.7s load 7.02] end: uptime 07:32:17 up 1 day,  8:15,  1 user,  load average: 7.02, 4.37, 3.71

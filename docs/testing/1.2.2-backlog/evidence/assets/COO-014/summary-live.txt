@@ -1,0 +1,14 @@
+seed kind     leaver   load  cmd_s   prom voters   left absent   goal  local  rc pre  new
+   0 follower      3   4.40   6.15   0.33   2.33   0.18   2.32   2.56   5.85   0 ok  ['4']
+
+--- follower: 1 seeds
+  command seconds    n= 1 (missing 0) min   6.15 median   6.15 max   6.15; above 30 s: 0
+  promoted           n= 1 (missing 0) min   0.33 median   0.33 max   0.33; above 30 s: 0
+  3 voters           n= 1 (missing 0) min   2.33 median   2.33 max   2.33; above 30 s: 0
+  record left        n= 1 (missing 0) min   0.18 median   0.18 max   0.18; above 30 s: 0
+  record absent      n= 1 (missing 0) min   2.32 median   2.32 max   2.32; above 30 s: 0
+  goal (G5)          n= 1 (missing 0) min   2.56 median   2.56 max   2.56; above 30 s: 0
+  local left (X2)    n= 1 (missing 0) min   5.85 median   5.85 max   5.85; above 30 s: 0
+  load at the command: min 4.40 median 4.40 max 4.40
+
+checks (ok/total): {'G1': '1/1', 'G2': '1/1', 'G3': '1/1', 'G4': '1/1', 'G5': '1/1', 'G6': '1/1', 'P1': '1/1', 'P2': '1/1', 'P3': '1/1', 'P4': '1/1', 'P5': '1/1', 'P6': '1/1', 'X1': '1/1', 'X2': '1/1'}

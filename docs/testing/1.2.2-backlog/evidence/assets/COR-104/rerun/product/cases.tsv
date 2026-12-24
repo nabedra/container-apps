@@ -1,0 +1,465 @@
+seed	ok	info	name	detail
+1	1	0	scenario completed without error	
+1	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+1	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+1	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+1	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+1	1	0	no route.created, route.deleted or job.* event	[]
+1	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+1	1	0	route events name the web app in app_id and in data	
+1	1	0	route.failed carries a message	
+1	1	0	one route_id per domain, different between a and b	{'s01-a.c104.test': ['r-01242c4f0e2a'], 's01-b.c104.test': ['r-3f96c737de7f']}
+1	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+1	1	0	run events have app_id null	['None']
+1	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-8b140c69832087a2'], 'retry': ['r-8e1d90118457ba53'], 'cancel': ['r-b15cd5bcb9a8949a'], 'sched': ['r-56f0b2c9b8b22629']}
+1	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+1	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+1	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+1	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+1	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[9] a_ready=[59] a_failed=[177] upd=[231, 243] b_ready=[237] deleted=[255]
+1	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=14.1s first200_after=67.4s
+1	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+1	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=67.4s
+1	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+1	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s01-sched', 'paused': True, 'schedule': '* * * * *'}
+2	1	0	scenario completed without error	
+2	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+2	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+2	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+2	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+2	1	0	no route.created, route.deleted or job.* event	[]
+2	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+2	1	0	route events name the web app in app_id and in data	
+2	1	0	route.failed carries a message	
+2	1	0	one route_id per domain, different between a and b	{'s02-a.c104.test': ['r-46c4824e5e33'], 's02-b.c104.test': ['r-d7bc5db27af7']}
+2	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+2	1	0	run events have app_id null	['None']
+2	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-ba32e1915ee2ea34'], 'retry': ['r-12402a7dd67f0589'], 'cancel': ['r-4f58d155d07b5bda'], 'sched': ['r-9b3b9ba0278bf9ca']}
+2	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+2	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+2	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+2	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+2	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[18] a_ready=[60] a_failed=[164] upd=[202, 215] b_ready=[206] deleted=[235]
+2	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=14.3s first200_after=65.2s
+2	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+2	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=65.2s
+2	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+2	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s02-sched', 'paused': True, 'schedule': '* * * * *'}
+3	1	0	scenario completed without error	
+3	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+3	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+3	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+3	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+3	1	0	no route.created, route.deleted or job.* event	[]
+3	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+3	1	0	route events name the web app in app_id and in data	
+3	1	0	route.failed carries a message	
+3	1	0	one route_id per domain, different between a and b	{'s03-a.c104.test': ['r-09044a9356d5'], 's03-b.c104.test': ['r-a123f775b5e6']}
+3	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+3	1	0	run events have app_id null	['None']
+3	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-40958ed8cc12b403'], 'retry': ['r-9d3c2964964a5179'], 'cancel': ['r-f7b203720d6f3cd0'], 'sched': ['r-a1ef33983b4d92f8']}
+3	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+3	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+3	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+3	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+3	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[19] a_ready=[61] a_failed=[165] upd=[201, 214] b_ready=[204] deleted=[240]
+3	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=14.3s first200_after=65.7s
+3	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+3	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=65.7s
+3	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+3	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s03-sched', 'paused': True, 'schedule': '* * * * *'}
+4	1	0	scenario completed without error	
+4	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+4	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+4	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+4	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+4	1	0	no route.created, route.deleted or job.* event	[]
+4	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+4	1	0	route events name the web app in app_id and in data	
+4	1	0	route.failed carries a message	
+4	1	0	one route_id per domain, different between a and b	{'s04-a.c104.test': ['r-7603253cdec5'], 's04-b.c104.test': ['r-891b24288e6f']}
+4	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+4	1	0	run events have app_id null	['None']
+4	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-f544954442ab038d'], 'retry': ['r-9b0e06d0e021e439'], 'cancel': ['r-9924f5fb06085b13'], 'sched': ['r-b59d8c25ef9ceb68']}
+4	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+4	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+4	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+4	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+4	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[11] a_ready=[62] a_failed=[166] upd=[205, 227] b_ready=[216] deleted=[246]
+4	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=14.3s first200_after=65.8s
+4	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+4	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=65.8s
+4	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+4	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s04-sched', 'paused': True, 'schedule': '* * * * *'}
+5	1	0	scenario completed without error	
+5	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+5	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+5	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+5	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+5	1	0	no route.created, route.deleted or job.* event	[]
+5	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+5	1	0	route events name the web app in app_id and in data	
+5	1	0	route.failed carries a message	
+5	1	0	one route_id per domain, different between a and b	{'s05-a.c104.test': ['r-f74015e30b3d'], 's05-b.c104.test': ['r-1ed5d26fb92f']}
+5	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+5	1	0	run events have app_id null	['None']
+5	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-c6f81f590a4e8710'], 'retry': ['r-7d8bbfc2520d01e8'], 'cancel': ['r-9b74e8a862902a67'], 'sched': ['r-f0cb80421088b3f3']}
+5	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+5	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+5	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+5	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+5	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[17] a_ready=[63] a_failed=[179] upd=[229, 236] b_ready=[232] deleted=[253]
+5	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=16.4s first200_after=66.4s
+5	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+5	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=66.4s
+5	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+5	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s05-sched', 'paused': True, 'schedule': '* * * * *'}
+6	1	0	scenario completed without error	
+6	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+6	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+6	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+6	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+6	1	0	no route.created, route.deleted or job.* event	[]
+6	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+6	1	0	route events name the web app in app_id and in data	
+6	1	0	route.failed carries a message	
+6	1	0	one route_id per domain, different between a and b	{'s06-a.c104.test': ['r-28ac8a477e36'], 's06-b.c104.test': ['r-78ba98cf6bdd']}
+6	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+6	1	0	run events have app_id null	['None']
+6	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-c97e09673241416b'], 'retry': ['r-912d66d101957a13'], 'cancel': ['r-04ce3c786d51f4f8'], 'sched': ['r-337aee902b82f255']}
+6	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+6	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+6	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+6	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+6	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[12] a_ready=[64] a_failed=[156] upd=[195, 199] b_ready=[198] deleted=[211]
+6	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=19.4s first200_after=62.8s
+6	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+6	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=62.8s
+6	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+6	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s06-sched', 'paused': True, 'schedule': '* * * * *'}
+7	1	0	scenario completed without error	
+7	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+7	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+7	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+7	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+7	1	0	no route.created, route.deleted or job.* event	[]
+7	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+7	1	0	route events name the web app in app_id and in data	
+7	1	0	route.failed carries a message	
+7	1	0	one route_id per domain, different between a and b	{'s07-a.c104.test': ['r-adbc24f20022'], 's07-b.c104.test': ['r-0b7863e8a3be']}
+7	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+7	1	0	run events have app_id null	['None']
+7	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-70b7c9167969ab8d'], 'retry': ['r-213a664d885a761e'], 'cancel': ['r-9f46d0d6805deff6'], 'sched': ['r-dce62e9d87e42069']}
+7	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+7	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+7	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+7	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+7	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[16] a_ready=[65] a_failed=[173] upd=[203, 224] b_ready=[209] deleted=[242]
+7	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=16.1s first200_after=66.0s
+7	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+7	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=66.0s
+7	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+7	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s07-sched', 'paused': True, 'schedule': '* * * * *'}
+8	1	0	scenario completed without error	
+8	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+8	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+8	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+8	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+8	1	0	no route.created, route.deleted or job.* event	[]
+8	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+8	1	0	route events name the web app in app_id and in data	
+8	1	0	route.failed carries a message	
+8	1	0	one route_id per domain, different between a and b	{'s08-a.c104.test': ['r-fe63d6b829cf'], 's08-b.c104.test': ['r-abc772b2ce9d']}
+8	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+8	1	0	run events have app_id null	['None']
+8	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-6df05156e290cff8'], 'retry': ['r-02976e188728941b'], 'cancel': ['r-cf26cf84e27f567e'], 'sched': ['r-542b807bb83a64cb']}
+8	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+8	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+8	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+8	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+8	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[15] a_ready=[66] a_failed=[157] upd=[187, 200] b_ready=[194] deleted=[213]
+8	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=19.4s first200_after=62.9s
+8	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+8	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=62.9s
+8	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+8	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s08-sched', 'paused': True, 'schedule': '* * * * *'}
+9	1	0	scenario completed without error	
+9	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+9	0	0	multiset run: 0 missing and 0 extra	missing={} extra={'run.started sched': 1, 'run.succeeded sched': 1}
+9	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+9	0	0	multiset all: 0 missing and 0 extra	missing={} extra={'run.started sched': 1, 'run.succeeded sched': 1}
+9	1	0	no route.created, route.deleted or job.* event	[]
+9	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+9	1	0	route events name the web app in app_id and in data	
+9	1	0	route.failed carries a message	
+9	1	0	one route_id per domain, different between a and b	{'s09-a.c104.test': ['r-a65e3bf5ca9e'], 's09-b.c104.test': ['r-c759671fdf8e']}
+9	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+9	1	0	run events have app_id null	['None']
+9	0	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-e2651aa73864b174'], 'retry': ['r-5f086c3982a40edb'], 'cancel': ['r-e0954645dbd5f6f2'], 'sched': ['r-b920afc68b14b835', 'r-57ac37504d1795ed']}
+9	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+9	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+9	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+9	0	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0)]
+9	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[14] a_ready=[67] a_failed=[181] upd=[233, 244] b_ready=[238] deleted=[257]
+9	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=20.8s first200_after=66.8s
+9	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+9	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=66.8s
+9	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+9	0	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0), ('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s09-sched', 'paused': True, 'schedule': '* * * * *'}
+10	1	0	scenario completed without error	
+10	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+10	0	0	multiset run: 0 missing and 0 extra	missing={} extra={'run.started sched': 1, 'run.succeeded sched': 1}
+10	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+10	0	0	multiset all: 0 missing and 0 extra	missing={} extra={'run.started sched': 1, 'run.succeeded sched': 1}
+10	1	0	no route.created, route.deleted or job.* event	[]
+10	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+10	1	0	route events name the web app in app_id and in data	
+10	1	0	route.failed carries a message	
+10	1	0	one route_id per domain, different between a and b	{'s10-a.c104.test': ['r-aff9555ef52a'], 's10-b.c104.test': ['r-d838e42d94a4']}
+10	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+10	1	0	run events have app_id null	['None']
+10	0	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-d0248087fe2a1f4a'], 'retry': ['r-032147535fad1082'], 'cancel': ['r-c5249cf6b9686a07'], 'sched': ['r-50b8974367292177', 'r-487ceae80cc7ff99']}
+10	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+10	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+10	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+10	0	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0)]
+10	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[13] a_ready=[68] a_failed=[175] upd=[219, 230] b_ready=[225] deleted=[248]
+10	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=19.7s first200_after=62.4s
+10	0	1	INFO the other ingress machine answers 200 right after the first 200	503
+10	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=62.4s
+10	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+10	0	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0), ('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s10-sched', 'paused': True, 'schedule': '* * * * *'}
+11	0	0	scenario completed without error	AssertionError: ('cancel', 503, {'error': {'code': 'unavailable', 'message': 'no leader', 'request_id': 'req_e7c21ed778c74929ba6928ec7d391ff3'}})
+11	0	0	multiset route: 0 missing and 0 extra	missing={'route.ready s11-b.c104.test': 1, 'route.failed s11-a.c104.test': 1} extra={}
+11	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+11	0	0	multiset app: 0 missing and 0 extra	missing={'app.updated web': 2} extra={}
+11	0	0	multiset all: 0 missing and 0 extra	missing={'route.ready s11-b.c104.test': 1, 'route.failed s11-a.c104.test': 1, 'app.updated web': 2} extra={}
+11	1	0	no route.created, route.deleted or job.* event	[]
+11	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'path', 'route_id')]
+11	1	0	route events name the web app in app_id and in data	
+11	1	0	route.failed carries a message	
+11	1	0	one route_id per domain, different between a and b	{'s11-a.c104.test': ['r-3c80dab5d404']}
+11	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+11	1	0	run events have app_id null	['None']
+11	0	0	run_id of every run event is the one run the API lists for that job	{}
+11	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+11	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+11	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+11	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+11	0	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[267] a_ready=[314] a_failed=[] upd=[] b_ready=[] deleted=[411]
+11	0	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=None first503=Nones first200_after=Nones
+11	0	1	INFO the other ingress machine answers 200 right after the first 200	None
+11	0	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=Nones
+11	0	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	None
+11	0	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{} pause=200 job=None
+12	1	0	scenario completed without error	
+12	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+12	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+12	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+12	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+12	1	0	no route.created, route.deleted or job.* event	[]
+12	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+12	1	0	route events name the web app in app_id and in data	
+12	1	0	route.failed carries a message	
+12	1	0	one route_id per domain, different between a and b	{'s12-a.c104.test': ['r-493debb48187'], 's12-b.c104.test': ['r-d4b95bc652f0']}
+12	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+12	1	0	run events have app_id null	['None']
+12	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-4c018acdff8fcbe9'], 'retry': ['r-4561783c7472681c'], 'cancel': ['r-dd62037629f06fae'], 'sched': ['r-ba4aee9c410c03e2']}
+12	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+12	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+12	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+12	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+12	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[263] a_ready=[288] a_failed=[382] upd=[445, 447] b_ready=[446] deleted=[449]
+12	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=21.5s first200_after=67.8s
+12	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+12	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=67.8s
+12	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+12	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s12-sched', 'paused': True, 'schedule': '* * * * *'}
+13	1	0	scenario completed without error	
+13	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+13	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+13	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+13	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+13	1	0	no route.created, route.deleted or job.* event	[]
+13	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+13	1	0	route events name the web app in app_id and in data	
+13	1	0	route.failed carries a message	
+13	1	0	one route_id per domain, different between a and b	{'s13-a.c104.test': ['r-941cfb569e4b'], 's13-b.c104.test': ['r-6bf1efdba3fe']}
+13	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+13	1	0	run events have app_id null	['None']
+13	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-05543e79ba92c0c5'], 'retry': ['r-ddf084b63809262d'], 'cancel': ['r-bed55832535edc12'], 'sched': ['r-c0bef0dfbf6dac43']}
+13	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+13	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+13	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+13	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+13	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[264] a_ready=[315] a_failed=[435] upd=[480, 486] b_ready=[481] deleted=[499]
+13	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=16.1s first200_after=73.8s
+13	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+13	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=73.8s
+13	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+13	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s13-sched', 'paused': True, 'schedule': '* * * * *'}
+14	1	0	scenario completed without error	
+14	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+14	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+14	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+14	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+14	1	0	no route.created, route.deleted or job.* event	[]
+14	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+14	1	0	route events name the web app in app_id and in data	
+14	1	0	route.failed carries a message	
+14	1	0	one route_id per domain, different between a and b	{'s14-a.c104.test': ['r-0a46e204093a'], 's14-b.c104.test': ['r-d8d4363101df']}
+14	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+14	1	0	run events have app_id null	['None']
+14	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-d7fe3c6b348b5b19'], 'retry': ['r-2e905a1a899a2d01'], 'cancel': ['r-2122f0f501ae359c'], 'sched': ['r-4ff1269e2c3a5ba1']}
+14	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+14	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+14	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+14	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+14	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[271] a_ready=[316] a_failed=[422] upd=[456, 470] b_ready=[461] deleted=[485]
+14	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=14.4s first200_after=64.7s
+14	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+14	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=64.7s
+14	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+14	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s14-sched', 'paused': True, 'schedule': '* * * * *'}
+15	1	0	scenario completed without error	
+15	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+15	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+15	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+15	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+15	1	0	no route.created, route.deleted or job.* event	[]
+15	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+15	1	0	route events name the web app in app_id and in data	
+15	1	0	route.failed carries a message	
+15	1	0	one route_id per domain, different between a and b	{'s15-a.c104.test': ['r-e95c88e2e087'], 's15-b.c104.test': ['r-2e36ab26bb77']}
+15	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+15	1	0	run events have app_id null	['None']
+15	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-2293784470106309'], 'retry': ['r-4fb44540173b3e92'], 'cancel': ['r-d1726f80e5195d4e'], 'sched': ['r-2186448cc9190b13']}
+15	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+15	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+15	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+15	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+15	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[266] a_ready=[317] a_failed=[437] upd=[476, 483] b_ready=[478] deleted=[496]
+15	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=21.1s first200_after=72.4s
+15	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+15	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=72.4s
+15	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+15	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s15-sched', 'paused': True, 'schedule': '* * * * *'}
+16	1	0	scenario completed without error	
+16	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+16	0	0	multiset run: 0 missing and 0 extra	missing={} extra={'run.started sched': 3, 'run.succeeded sched': 3}
+16	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+16	0	0	multiset all: 0 missing and 0 extra	missing={} extra={'run.started sched': 3, 'run.succeeded sched': 3}
+16	1	0	no route.created, route.deleted or job.* event	[]
+16	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+16	1	0	route events name the web app in app_id and in data	
+16	1	0	route.failed carries a message	
+16	1	0	one route_id per domain, different between a and b	{'s16-a.c104.test': ['r-c150e2ca3689'], 's16-b.c104.test': ['r-bec7e41eb974']}
+16	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+16	1	0	run events have app_id null	['None']
+16	0	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-78d9a3a95bac153f'], 'retry': ['r-9191edff89ab74ca'], 'cancel': ['r-95b48793ae982537'], 'sched': ['r-d306f0195a68ecff', 'r-c262520a938d5f4b', 'r-fc027104d3d75e8b', 'r-b1dbcc88a6838442']}
+16	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+16	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+16	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+16	0	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0)]
+16	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[269] a_ready=[318] a_failed=[426] upd=[462, 474] b_ready=[471] deleted=[488]
+16	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=16.6s first200_after=65.3s
+16	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+16	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=65.3s
+16	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+16	0	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('pending', 1, None), ('succeeded', 1, 0), ('succeeded', 1, 0), ('succeeded', 1, 0)]} pause=KeyError('items') job={'id': 'c104-s16-sched', 'paused': False, 'schedule': '* * * * *'}
+17	1	0	scenario completed without error	
+17	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+17	0	0	multiset run: 0 missing and 0 extra	missing={} extra={'run.started sched': 3, 'run.succeeded sched': 3}
+17	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+17	0	0	multiset all: 0 missing and 0 extra	missing={} extra={'run.started sched': 3, 'run.succeeded sched': 3}
+17	1	0	no route.created, route.deleted or job.* event	[]
+17	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+17	1	0	route events name the web app in app_id and in data	
+17	1	0	route.failed carries a message	
+17	1	0	one route_id per domain, different between a and b	{'s17-a.c104.test': ['r-2065f33674b6'], 's17-b.c104.test': ['r-3401639051dd']}
+17	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+17	1	0	run events have app_id null	['None']
+17	0	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-ac27176a117592ce'], 'retry': ['r-46a0a1c849786bbc'], 'cancel': ['r-fb8f867e4abbd518'], 'sched': ['r-5de98db95c8c1411', 'r-676763e675553d85', 'r-bbc4ee0b066979eb', 'r-edde3fe790795561']}
+17	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+17	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+17	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+17	0	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0)]
+17	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[273] a_ready=[319] a_failed=[427] upd=[458, 473] b_ready=[463] deleted=[492]
+17	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=16.5s first200_after=64.9s
+17	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+17	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=64.9s
+17	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+17	0	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('pending', 1, None), ('succeeded', 1, 0), ('succeeded', 1, 0), ('succeeded', 1, 0)]} pause=504 job={'id': 'c104-s17-sched', 'paused': False, 'schedule': '* * * * *'}
+18	1	0	scenario completed without error	
+18	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+18	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+18	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+18	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+18	1	0	no route.created, route.deleted or job.* event	[]
+18	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+18	1	0	route events name the web app in app_id and in data	
+18	1	0	route.failed carries a message	
+18	1	0	one route_id per domain, different between a and b	{'s18-a.c104.test': ['r-796ce8841121'], 's18-b.c104.test': ['r-42c209601c6b']}
+18	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+18	1	0	run events have app_id null	['None']
+18	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-ebe597226863352a'], 'retry': ['r-f62fa420ed1fd478'], 'cancel': ['r-3c5e75f7b87c9e34'], 'sched': ['r-31fc875c154e6a3d']}
+18	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+18	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+18	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+18	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+18	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[272] a_ready=[320] a_failed=[431] upd=[472, 477] b_ready=[475] deleted=[490]
+18	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=13.0s first200_after=69.4s
+18	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+18	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=69.4s
+18	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+18	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s18-sched', 'paused': True, 'schedule': '* * * * *'}
+19	1	0	scenario completed without error	
+19	1	0	multiset route: 0 missing and 0 extra	missing={} extra={}
+19	1	0	multiset run: 0 missing and 0 extra	missing={} extra={}
+19	1	0	multiset app: 0 missing and 0 extra	missing={} extra={}
+19	1	0	multiset all: 0 missing and 0 extra	missing={} extra={}
+19	1	0	no route.created, route.deleted or job.* event	[]
+19	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'message', 'path', 'route_id'), ('app_id', 'domain', 'path', 'route_id')]
+19	1	0	route events name the web app in app_id and in data	
+19	1	0	route.failed carries a message	
+19	1	0	one route_id per domain, different between a and b	{'s19-a.c104.test': ['r-98abef43f49f'], 's19-b.c104.test': ['r-1801538df278']}
+19	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+19	1	0	run events have app_id null	['None']
+19	1	0	run_id of every run event is the one run the API lists for that job	{'ok': ['r-9a0e6fe20cbee379'], 'retry': ['r-302e817cf4934778'], 'cancel': ['r-056f07c69c3e65be'], 'sched': ['r-913b810b24ec5d8b']}
+19	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+19	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+19	1	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[('run.started', 1, None), ('run.cancelled', 1, None)]
+19	1	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+19	1	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[268] a_ready=[321] a_failed=[432] upd=[479, 493] b_ready=[482] deleted=[503]
+19	1	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=200 first503=13.0s first200_after=73.8s
+19	1	1	INFO the other ingress machine answers 200 right after the first 200	200
+19	1	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=73.8s
+19	1	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	200
+19	1	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{'ok': [('succeeded', 1, 0)], 'retry': [('failed', 2, 3)], 'cancel': [('cancelled', 1, None)], 'sched': [('succeeded', 1, 0)]} pause=200 job={'id': 'c104-s19-sched', 'paused': True, 'schedule': '* * * * *'}
+20	0	0	scenario completed without error	AssertionError: ('trigger', 'cancel', 503, {'error': {'code': 'unavailable', 'message': 'no leader', 'request_id': 'req_1b29202a70f74f2c88fcacf06e2e0863'}})
+20	0	0	multiset route: 0 missing and 0 extra	missing={'route.ready s20-b.c104.test': 1, 'route.failed s20-a.c104.test': 1} extra={}
+20	0	0	multiset run: 0 missing and 0 extra	missing={'run.started cancel': 1, 'run.cancelled cancel': 1} extra={'run.started sched': 1, 'run.succeeded sched': 1}
+20	0	0	multiset app: 0 missing and 0 extra	missing={'app.updated web': 2} extra={}
+20	0	0	multiset all: 0 missing and 0 extra	missing={'route.ready s20-b.c104.test': 1, 'route.failed s20-a.c104.test': 1, 'app.updated web': 2, 'run.started cancel': 1, 'run.cancelled cancel': 1} extra={'run.started sched': 1, 'run.succeeded sched': 1}
+20	1	0	no route.created, route.deleted or job.* event	[]
+20	1	0	route events have the data keys app_id, route_id, domain, path (+message on failed)	[('app_id', 'domain', 'path', 'route_id')]
+20	1	0	route events name the web app in app_id and in data	
+20	1	0	route.failed carries a message	
+20	1	0	one route_id per domain, different between a and b	{'s20-a.c104.test': ['r-a9ca10cc7490']}
+20	1	0	run events have exactly the data keys run_id, job_id, attempt, exit_code, message	[('attempt', 'exit_code', 'job_id', 'message', 'run_id')]
+20	1	0	run events have app_id null	['None']
+20	0	0	run_id of every run event is the one run the API lists for that job	{}
+20	1	0	run ok: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0)]
+20	1	0	run retry: started per attempt [1, 2], one run.failed (exit 3, last attempt), terminal after every start	[('run.started', 1, None), ('run.started', 2, None), ('run.failed', 2, 3)]
+20	0	0	run cancel: started per attempt [1], one run.cancelled (exit None, last attempt), terminal after every start	[]
+20	0	0	run sched: started per attempt [1], one run.succeeded (exit 0, last attempt), terminal after every start	[('run.started', 1, None), ('run.succeeded', 1, 0), ('run.started', 1, None), ('run.succeeded', 1, 0)]
+20	0	0	order: app.created < ready a < failed a < app.updated (add) < ready b < app.updated (drop) < app.deleted	created=[270] a_ready=[332] a_failed=[] upd=[] b_ready=[] deleted=[425]
+20	0	0	ingress: 200 before the failure, 503 during it, 200 after it	pre=None first503=Nones first200_after=Nones
+20	0	1	INFO the other ingress machine answers 200 right after the first 200	None
+20	0	0	the readiness failure lasted 60 s: first 200 again no earlier than 60 s after the request	first200_after=Nones
+20	0	1	INFO route b answers 200 on the seed's ingress machine right after route.ready b	None
+20	0	0	API: each job has exactly 1 run with the expected state, attempts and exit code (sched paused, one run)	{} pause=timeout job=None
+0	1	0	events after the first cursor are identical through m1, m2 and m4	counts m1=502 m2=502 m4=502
+0	1	0	event ids strictly increasing, no duplicate	502 events
+0	1	0	no route.created, route.deleted or job.* event in the window	{}
+0	1	0	no route.* or run.* event of a subject that is not a seed's (0 extra)	[]

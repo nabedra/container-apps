@@ -1,0 +1,6 @@
+first cluster m1: nca unit log lines 342; 'address already in use' 0; 'becomes leader' 4; 'no longer Leader' 6
+first cluster m2: nca unit log lines 217; 'address already in use' 0; 'becomes leader' 1; 'no longer Leader' 1
+first cluster m3: nca unit log lines 409; 'address already in use' 0; 'becomes leader' 3; 'no longer Leader' 2
+second cluster m1: nca unit log lines 215; 'address already in use' 0; 'becomes leader' 4; 'no longer Leader' 4
+second cluster m2: nca unit log lines 116; 'address already in use' 0; 'becomes leader' 0; 'no longer Leader' 0
+second cluster m3: nca unit log lines 255; 'address already in use' 0; 'becomes leader' 2; 'no longer Leader' 5

@@ -1,0 +1,18 @@
+meta {"runs": [], "point11": "trap", "load_at_start": 6.8, "machines": [["m1", "active"], ["m2", "active"], ["m3", "active"]], "started": 1797991325.789085, "point11_s": 17.1, "load_at_end": 7.55, "ended": 1797991343.9552577}
+
+## Ten runs, one line per run
+
+| run | load (command, end) | stopped | requests before / after SIGTERM (per pod) | last request to SIGTERM, s | command to SIGTERM, s | command to die, s | leaving traffic to die, s | SIGTERM to SIGKILL, s | leaving traffic to gone, s | requests: sent, failed, answered by survivors | exit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+
+## Every stopped pod
+
+| run | slot, machine | SIGTERM log after kill 15 | SIGTERM to process's EXIT line | SIGTERM to die | kill 9 to die | SIGTERM log to last heartbeat | in flight at SIGTERM | accepted unanswered | connections after SIGTERM | first read draining or stopped before SIGTERM by | DNS at SIGTERM lists itself | states read |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+## Statuses of each run's requests
+
+
+## Point (11)
+
+trap {"load_at_command": 7.2, "load_at_end": 7.42, "machine": "m2", "cmd_to_drain": 0.008, "cmd_to_kill15": null, "cmd_to_die": 1.142, "cmd_to_destroy": 1.154, "kill15_to_kill9": null, "exit": "137", "sigterm_log_to_die": null, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": null, "requests_before": 0, "requests_after": 0, "answered_by_pod": 34, "sent_after_line_answered_by_pod": 0, "arrived_after_line": 0, "failed": 0, "file": [], "same_machine": true, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}

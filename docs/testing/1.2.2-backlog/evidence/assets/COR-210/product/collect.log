@@ -1,0 +1,125 @@
+[10:47:30] quiet wait {'limit': 12.0, 'waited_s': 60, 'load1': 11.1, 'under': True}
+[10:47:32] part p1 10:47:32 up 2 days, 11:30,  1 user,  load average: 11.10, 21.19, 22.07
+[11:14:02] quiet wait {'limit': 8.0, 'waited_s': 1590, 'load1': 7.73, 'under': True}
+[11:15:45] part p1 done in 1692 s 11:15:45 up 2 days, 11:59,  1 user,  load average: 12.67, 14.76, 19.13
+[11:15:45] part p2 11:15:45 up 2 days, 11:59,  1 user,  load average: 12.67, 14.76, 19.13
+[11:17:45] quiet wait {'limit': 8.0, 'waited_s': 120, 'load1': 6.57, 'under': True}
+[11:18:38] part p2 done in 173 s 11:18:38 up 2 days, 12:02,  1 user,  load average: 15.86, 13.43, 17.76
+[11:18:38] part p3 11:18:38 up 2 days, 12:02,  1 user,  load average: 15.86, 13.43, 17.76
+[11:23:08] quiet wait {'limit': 8.0, 'waited_s': 270, 'load1': 7.82, 'under': True}
+[11:24:30] part p3 done in 352 s 11:24:30 up 2 days, 12:07,  1 user,  load average: 13.63, 11.58, 15.45
+[11:24:30] part p4 11:24:30 up 2 days, 12:07,  1 user,  load average: 13.63, 11.58, 15.45
+[11:27:30] quiet wait {'limit': 8.0, 'waited_s': 180, 'load1': 7.41, 'under': True}
+[11:34:35] quiet wait {'limit': 8.0, 'waited_s': 330, 'load1': 7.85, 'under': True}
+[11:36:17] part p4 done in 706 s 11:36:17 up 2 days, 12:19,  1 user,  load average: 9.26, 9.22, 12.01
+[11:36:17] part p5live 11:36:17 up 2 days, 12:19,  1 user,  load average: 9.26, 9.22, 12.01
+[11:39:17] quiet wait {'limit': 8.0, 'waited_s': 180, 'load1': 7.84, 'under': True}
+[11:41:47] part p5live done in 329 s 11:41:47 up 2 days, 12:25,  1 user,  load average: 15.58, 11.61, 12.03
+[11:41:47] part p5seeds 11:41:47 up 2 days, 12:25,  1 user,  load average: 15.58, 11.61, 12.03
+[11:42:35] seed 5 1 scale 1 ok
+[11:43:03] seed 5 2 scale 2 ok
+[11:43:13] seed 5 7 scale 1 ok
+[11:43:28] seed 5 3 scale 3 ok
+[11:43:58] seed 5 8 scale 2 ok
+[11:44:04] seed 5 4 scale 4 ok
+[11:44:14] seed 5 5 scale 5 ok
+[11:44:29] seed 5 9 scale 3 ok
+[11:44:40] seed 5 6 scale 6 ok
+[11:44:45] seed 5 13 scale 1 ok
+[11:45:06] seed 5 10 scale 4 ok
+[11:45:19] seed 5 14 scale 2 ok
+[11:45:44] seed 5 11 scale 5 ok
+[11:45:46] seed 5 15 scale 3 ok
+[11:46:20] seed 5 12 scale 6 ok
+[11:46:23] seed 5 19 scale 1 ok
+[11:46:23] seed 5 16 scale 4 ok
+[11:46:40] seed 5 20 scale 2 ok
+[11:47:02] seed 5 17 scale 5 ok
+[11:47:26] seed 5 21 scale 3 ok
+[11:47:27] seed 5 18 scale 6 ok
+[11:47:35] seed 5 25 scale 1 ok
+[11:47:55] seed 5 22 scale 4 ok
+[11:48:14] seed 5 23 scale 5 ok
+[11:48:19] seed 5 26 scale 2 ok
+[11:48:40] seed 5 27 scale 3 ok
+[11:48:55] seed 5 31 scale 1 ok
+[11:48:57] seed 5 24 scale 6 ok
+[11:49:12] seed 5 28 scale 4 ok
+[11:49:36] seed 5 32 scale 2 ok
+[11:49:57] seed 5 29 scale 5 ok
+[11:50:09] seed 5 33 scale 3 ok
+[11:50:25] seed 5 30 scale 6 ok
+[11:50:28] seed 5 34 scale 4 ok
+[11:50:32] seed 5 37 scale 1 ok
+[11:50:59] seed 5 35 scale 5 ok
+[11:51:03] seed 5 38 scale 2 ok
+[11:51:33] seed 5 43 scale 1 ok
+[11:51:35] seed 5 39 scale 3 ok
+[11:51:51] seed 5 36 scale 6 ok
+[11:51:54] seed 5 40 scale 4 ok
+[11:52:22] seed 5 41 scale 5 ok
+[11:52:23] seed 5 44 scale 2 ok
+[11:52:47] seed 5 45 scale 3 ok
+[11:52:56] seed 5 49 scale 1 ok
+[11:53:05] seed 5 42 scale 6 ok
+[11:53:20] seed 5 46 scale 4 ok
+[11:53:39] seed 5 50 scale 2 ok
+[11:53:47] seed 5 47 scale 5 ok
+[11:54:35] seed 5 48 scale 6 ok
+[11:54:38] part p5seeds done in 768 s 11:54:38 up 2 days, 12:38,  1 user,  load average: 14.68, 14.94, 14.67
+[11:54:38] part p6live 11:54:38 up 2 days, 12:38,  1 user,  load average: 14.68, 14.94, 14.67
+[12:01:38] quiet wait {'limit': 8.0, 'waited_s': 420, 'load1': 7.03, 'under': True}
+[12:02:42] part p6live done in 483 s 12:02:42 up 2 days, 12:46,  1 user,  load average: 8.31, 10.64, 12.73
+[12:02:42] part p6seeds 12:02:42 up 2 days, 12:46,  1 user,  load average: 8.31, 10.64, 12.73
+[12:03:22] seed 6 1 scale 3 ok
+[12:03:26] seed 6 2 scale 3 ok
+[12:03:27] seed 6 3 scale 3 ok
+[12:03:29] seed 6 4 scale 3 ok
+[12:03:31] seed 6 6 scale 3 ok
+[12:03:31] seed 6 5 scale 3 ok
+[12:04:03] seed 6 7 scale 3 ok
+[12:04:09] seed 6 9 scale 3 ok
+[12:04:09] seed 6 8 scale 3 ok
+[12:04:13] seed 6 11 scale 3 ok
+[12:04:13] seed 6 10 scale 3 ok
+[12:04:16] seed 6 12 scale 3 ok
+[12:04:47] seed 6 13 scale 3 ok
+[12:04:50] seed 6 14 scale 3 ok
+[12:04:54] seed 6 15 scale 3 ok
+[12:04:58] seed 6 16 scale 3 ok
+[12:04:59] seed 6 17 scale 3 ok
+[12:05:02] seed 6 18 scale 3 ok
+[12:05:27] seed 6 19 scale 3 ok
+[12:05:31] seed 6 20 scale 3 ok
+[12:05:34] seed 6 22 scale 3 ok
+[12:05:34] seed 6 21 scale 3 ok
+[12:05:39] seed 6 23 scale 3 ok
+[12:05:49] seed 6 24 scale 3 ok
+[12:06:09] seed 6 25 scale 3 ok
+[12:06:15] seed 6 26 scale 3 ok
+[12:06:19] seed 6 28 scale 3 ok
+[12:06:19] seed 6 27 scale 3 ok
+[12:06:23] seed 6 29 scale 3 ok
+[12:06:26] seed 6 30 scale 3 ok
+[12:06:47] seed 6 31 scale 3 ok
+[12:06:55] seed 6 32 scale 3 ok
+[12:06:57] seed 6 33 scale 3 ok
+[12:07:01] seed 6 35 scale 3 ok
+[12:07:01] seed 6 34 scale 3 ok
+[12:07:01] seed 6 36 scale 3 ok
+[12:07:27] seed 6 37 scale 3 ok
+[12:07:32] seed 6 38 scale 3 ok
+[12:07:34] seed 6 39 scale 3 ok
+[12:07:38] seed 6 40 scale 3 ok
+[12:07:44] seed 6 42 scale 3 ok
+[12:07:44] seed 6 41 scale 3 ok
+[12:08:08] seed 6 43 scale 3 ok
+[12:08:12] seed 6 44 scale 3 ok
+[12:08:15] seed 6 45 scale 3 ok
+[12:08:19] seed 6 46 scale 3 ok
+[12:08:21] seed 6 48 scale 3 ok
+[12:08:24] seed 6 47 scale 3 ok
+[12:08:45] seed 6 49 scale 3 ok
+[12:08:49] seed 6 50 scale 3 ok
+[12:08:51] part p6seeds done in 368 s 12:08:51 up 2 days, 12:52,  1 user,  load average: 8.79, 12.32, 13.13
+[12:08:51] 503 retries: 0 uptime 12:08:51 up 2 days, 12:52,  1 user,  load average: 8.79, 12.32, 13.13

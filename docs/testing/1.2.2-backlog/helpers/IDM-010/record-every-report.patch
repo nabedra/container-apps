@@ -1,0 +1,14 @@
+# IDM-010 negative control: a voter that records every report as a transition. `record_status` no longer
+# ignores a report that repeats the committed status, so a repeated ready or failed report commits the status
+# again and appends a second `pod.ready` or `pod.failed` event. One line of daemon/src/state/alloc.rs.
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -1377,7 +1377,7 @@
+         | InstanceStatus::Unknown => return Ok(Outcome::Ignored),
+     };
+     // A repeated report changes nothing.
+-    if committed == a.status {
++    if false && committed == a.status {
+         return Ok(Outcome::Ignored);
+     }
+     ctx.c.execute(

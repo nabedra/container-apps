@@ -1,0 +1,1621 @@
+{
+ "cli_get": {
+  "m1": {
+   "m1": {
+    "address": "172.31.252.11:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000001",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797840864710,
+    "raft_role": "leader",
+    "resources": {
+     "allocatable": {
+      "cpu": "15.75",
+      "disk": 972991059148,
+      "memory": 23404398592
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "15.75",
+      "disk": 972991059148,
+      "memory": 23404398592
+     },
+     "capacity": {
+      "cpu": "16.0",
+      "disk": 1081101176832,
+      "memory": 25201336320
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   "m2": {
+    "address": "172.31.252.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000002",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797840864787,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 2147483648
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   "m3": {
+    "address": "172.31.252.13:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000003",
+    "idle_since": 1797840800748,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797840864841,
+    "raft_role": null,
+    "resources": {
+     "allocatable": {
+      "cpu": "1.5",
+      "disk": 1075732467712,
+      "memory": 2147483648
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.5",
+      "disk": 1075732467712,
+      "memory": 2147483648
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "worker",
+    "state": "active",
+    "zone": null
+   },
+   "m4": {
+    "address": "172.31.252.14:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000004",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797840864915,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 2147483648
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 2147483648
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   }
+  },
+  "m2": {
+   "m1": {
+    "address": "172.31.252.11:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000001",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797840865004,
+    "raft_role": "leader",
+    "resources": {
+     "allocatable": {
+      "cpu": "15.75",
+      "disk": 972991059148,
+      "memory": 23404398592
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "15.75",
+      "disk": 972991059148,
+      "memory": 23404398592
+     },
+     "capacity": {
+      "cpu": "16.0",
+      "disk": 1081101176832,
+      "memory": 25201336320
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   "m2": {
+    "address": "172.31.252.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000002",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797840865076,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 2147483648
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   "m3": {
+    "address": "172.31.252.13:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000003",
+    "idle_since": 1797840800748,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797840865126,
+    "raft_role": null,
+    "resources": {
+     "allocatable": {
+      "cpu": "1.5",
+      "disk": 1075732467712,
+      "memory": 2147483648
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.5",
+      "disk": 1075732467712,
+      "memory": 2147483648
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "worker",
+    "state": "active",
+    "zone": null
+   },
+   "m4": {
+    "address": "172.31.252.14:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000004",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797840865193,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 2147483648
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 2147483648
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   }
+  },
+  "m4": {
+   "m1": {
+    "address": "172.31.252.11:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000001",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797840865269,
+    "raft_role": "leader",
+    "resources": {
+     "allocatable": {
+      "cpu": "15.75",
+      "disk": 972991059148,
+      "memory": 23404398592
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "15.75",
+      "disk": 972991059148,
+      "memory": 23404398592
+     },
+     "capacity": {
+      "cpu": "16.0",
+      "disk": 1081101176832,
+      "memory": 25201336320
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   "m2": {
+    "address": "172.31.252.12:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000002",
+    "idle_since": null,
+    "ingress": true,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "ingress": "true"
+    },
+    "last_seen": 1797840865338,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 2147483648
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   },
+   "m3": {
+    "address": "172.31.252.13:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000003",
+    "idle_since": 1797840800748,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797840865384,
+    "raft_role": null,
+    "resources": {
+     "allocatable": {
+      "cpu": "1.5",
+      "disk": 1075732467712,
+      "memory": 2147483648
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.5",
+      "disk": 1075732467712,
+      "memory": 2147483648
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "worker",
+    "state": "active",
+    "zone": null
+   },
+   "m4": {
+    "address": "172.31.252.14:7400",
+    "architecture": "amd64",
+    "cloud": null,
+    "daemon_version": "1.2.2",
+    "id": "0000000000000004",
+    "idle_since": null,
+    "ingress": false,
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {},
+    "last_seen": 1797840865450,
+    "raft_role": "follower",
+    "resources": {
+     "allocatable": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 2147483648
+     },
+     "allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "available": {
+      "cpu": "1.75",
+      "disk": 972991059148,
+      "memory": 2147483648
+     },
+     "capacity": {
+      "cpu": "2.0",
+      "disk": 1081101176832,
+      "memory": 3221225472
+     },
+     "responder_allocated": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     },
+     "responder_reserved": {
+      "cpu": "0.0",
+      "disk": 0,
+      "memory": 0
+     }
+    },
+    "role": "controller",
+    "state": "active",
+    "zone": null
+   }
+  }
+ },
+ "cluster": {
+  "m1": {
+   "allocatable": {
+    "cpu": 20.75,
+    "disk": 3994705645156,
+    "memory": 29202604442
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "disk": 0,
+    "memory": 0
+   },
+   "available": {
+    "cpu": 20.75,
+    "disk": 3994705645156,
+    "memory": 29202604442
+   },
+   "capacity": {
+    "cpu": 22.0,
+    "disk": 4324404707328,
+    "memory": 33791270912
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "disk": 0,
+    "memory": 0
+   }
+  },
+  "m1_status": {
+   "app_count": 0,
+   "id": "cf00fb0d-f3ea-4f7c-aa19-3cb4e5226cc7",
+   "leader_id": "0000000000000001",
+   "machine_count": 4,
+   "name": "nca-bl-cor304",
+   "pod_count": 0,
+   "quorum_available": true,
+   "revision": 0,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ]
+  },
+  "m2": {
+   "allocatable": {
+    "cpu": 20.75,
+    "disk": 3994705645156,
+    "memory": 29202604442
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "disk": 0,
+    "memory": 0
+   },
+   "available": {
+    "cpu": 20.75,
+    "disk": 3994705645156,
+    "memory": 29202604442
+   },
+   "capacity": {
+    "cpu": 22.0,
+    "disk": 4324404707328,
+    "memory": 33791270912
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "disk": 0,
+    "memory": 0
+   }
+  },
+  "m2_status": {
+   "app_count": 0,
+   "id": "cf00fb0d-f3ea-4f7c-aa19-3cb4e5226cc7",
+   "leader_id": "0000000000000001",
+   "machine_count": 4,
+   "name": "nca-bl-cor304",
+   "pod_count": 0,
+   "quorum_available": true,
+   "revision": 0,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ]
+  },
+  "m4": {
+   "allocatable": {
+    "cpu": 20.75,
+    "disk": 3994705645156,
+    "memory": 29202604442
+   },
+   "allocated": {
+    "cpu": 0.0,
+    "disk": 0,
+    "memory": 0
+   },
+   "available": {
+    "cpu": 20.75,
+    "disk": 3994705645156,
+    "memory": 29202604442
+   },
+   "capacity": {
+    "cpu": 22.0,
+    "disk": 4324404707328,
+    "memory": 33791270912
+   },
+   "responder_reserved": {
+    "cpu": 0.0,
+    "disk": 0,
+    "memory": 0
+   }
+  },
+  "m4_status": {
+   "app_count": 0,
+   "id": "cf00fb0d-f3ea-4f7c-aa19-3cb4e5226cc7",
+   "leader_id": "0000000000000001",
+   "machine_count": 4,
+   "name": "nca-bl-cor304",
+   "pod_count": 0,
+   "quorum_available": true,
+   "revision": 0,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ]
+  }
+ },
+ "sdk_get": {
+  "m1": {
+   "m1": {
+    "address": "172.31.252.11:7400",
+    "allocatable": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "capacity": {
+     "cpu": 16.0,
+     "disk": 1081101176832,
+     "memory": 25201336320
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "m2": {
+    "address": "172.31.252.12:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "m3": {
+    "address": "172.31.252.13:7400",
+    "allocatable": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "worker",
+    "state": "active"
+   },
+   "m4": {
+    "address": "172.31.252.14:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   }
+  },
+  "m2": {
+   "m1": {
+    "address": "172.31.252.11:7400",
+    "allocatable": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "capacity": {
+     "cpu": 16.0,
+     "disk": 1081101176832,
+     "memory": 25201336320
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "m2": {
+    "address": "172.31.252.12:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "m3": {
+    "address": "172.31.252.13:7400",
+    "allocatable": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "worker",
+    "state": "active"
+   },
+   "m4": {
+    "address": "172.31.252.14:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   }
+  },
+  "m4": {
+   "m1": {
+    "address": "172.31.252.11:7400",
+    "allocatable": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "capacity": {
+     "cpu": 16.0,
+     "disk": 1081101176832,
+     "memory": 25201336320
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "m2": {
+    "address": "172.31.252.12:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "m3": {
+    "address": "172.31.252.13:7400",
+    "allocatable": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "worker",
+    "state": "active"
+   },
+   "m4": {
+    "address": "172.31.252.14:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   }
+  }
+ },
+ "sdk_list": {
+  "m1": {
+   "172.31.252.11": {
+    "address": "172.31.252.11:7400",
+    "allocatable": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "capacity": {
+     "cpu": 16.0,
+     "disk": 1081101176832,
+     "memory": 25201336320
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "172.31.252.12": {
+    "address": "172.31.252.12:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "172.31.252.13": {
+    "address": "172.31.252.13:7400",
+    "allocatable": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "worker",
+    "state": "active"
+   },
+   "172.31.252.14": {
+    "address": "172.31.252.14:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   }
+  },
+  "m2": {
+   "172.31.252.11": {
+    "address": "172.31.252.11:7400",
+    "allocatable": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "capacity": {
+     "cpu": 16.0,
+     "disk": 1081101176832,
+     "memory": 25201336320
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "172.31.252.12": {
+    "address": "172.31.252.12:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "172.31.252.13": {
+    "address": "172.31.252.13:7400",
+    "allocatable": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "worker",
+    "state": "active"
+   },
+   "172.31.252.14": {
+    "address": "172.31.252.14:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   }
+  },
+  "m4": {
+   "172.31.252.11": {
+    "address": "172.31.252.11:7400",
+    "allocatable": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 15.75,
+     "disk": 972991059148,
+     "memory": 23404398592
+    },
+    "capacity": {
+     "cpu": 16.0,
+     "disk": 1081101176832,
+     "memory": 25201336320
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "172.31.252.12": {
+    "address": "172.31.252.12:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   },
+   "172.31.252.13": {
+    "address": "172.31.252.13:7400",
+    "allocatable": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.5,
+     "disk": 1075732467712,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "worker",
+    "state": "active"
+   },
+   "172.31.252.14": {
+    "address": "172.31.252.14:7400",
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "architecture": "amd64",
+    "available": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 2147483648
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "role": "controller",
+    "state": "active"
+   }
+  }
+ },
+ "tag": "before",
+ "time": 1797840864.6580462,
+ "uptime": "08:14:24 up 1 day,  8:57,  1 user,  load average: 6.79, 8.29, 5.23"
+}

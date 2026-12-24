@@ -1,0 +1,227 @@
+{
+ "apps": 1,
+ "burst_deploys": 300,
+ "bursts": 100,
+ "by_controller": {
+  "m1": 100,
+  "m2": 100,
+  "m3": 100
+ },
+ "changed_incl_create": 262,
+ "checks": {
+  "0a followed events equal the window read through each controller": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "0b event ids are unique": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "0c the followed events are the whole window": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "0d no seed stopped on an error": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1a every deploy answered 200": {
+   "checked": 301,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1b no two changed deploys of an app share a revision": {
+   "checked": 262,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1c the three requests of a burst are in flight together": {
+   "checked": 100,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1d the three requests of a burst go to three controllers": {
+   "checked": 100,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1e cluster revisions of changed deploys and removals are exactly (start, end]": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1f history never changes an entry": {
+   "checked": 363,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1g history revisions are exactly the changed deploys, with their values": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1h two successive changed deploys differ in value": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "1i app.created/app.updated carry exactly the changed revisions, once each, ascending": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "2a an unchanged answer has the count committed at its revision": {
+   "checked": 39,
+   "failed": 0,
+   "first_failures": []
+  },
+  "2b deploy of the current count after settling: unchanged, nothing moved": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "2c one such deploy for every seed": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "3a the read after a burst shows the latest committed deploy": {
+   "checked": 100,
+   "failed": 0,
+   "first_failures": []
+  },
+  "3b every status sample has the count of its revision": {
+   "checked": 111,
+   "failed": 0,
+   "first_failures": []
+  },
+  "4a every placement is for a slot below the committed count at its position": {
+   "checked": 184,
+   "failed": 0,
+   "first_failures": []
+  },
+  "4b the log index in the pod ids ascends with the event ids": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "5a after the last burst: slots 0..r-1, all running, r containers, within 60 s": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "5b the same holds some seconds later": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  },
+  "5c an end state was observed for every seed": {
+   "checked": 1,
+   "failed": 0,
+   "first_failures": []
+  }
+ },
+ "event_types": {
+  "app.created": 1,
+  "app.deleted": 1,
+  "app.updated": 261,
+  "pod.draining": 184,
+  "pod.scheduled": 184,
+  "pod.started": 76,
+  "pod.stopped": 184
+ },
+ "events": 891,
+ "latency_ms": {
+  "max": 1297.5361699936911,
+  "p50": 84.60314699914306
+ },
+ "meta": {
+  "bursts": 100,
+  "controllers": [
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "cursor_end": 903,
+  "cursor_start": 12,
+  "events_followed": 903,
+  "events_identical": true,
+  "events_per_controller": {
+   "m1": 891,
+   "m2": 891,
+   "m3": 891
+  },
+  "leader_end": "m1",
+  "leader_start": "m1",
+  "load_end": "12.81 11.39 15.41",
+  "load_start": "7.82 10.80 15.62",
+  "machines": [
+   "m1",
+   "m2",
+   "m3",
+   "m4",
+   "m5",
+   "m6"
+  ],
+  "revision_end": 263,
+  "revision_start": 0,
+  "seconds": 78,
+  "seed_errors": [],
+  "settle_each": false,
+  "version": "nca 1.2.3",
+  "wave": 1
+ },
+ "noops": 1,
+ "overlap_margin_ms": {
+  "min": 12.093825993360952,
+  "p1": 13.527842005714774,
+  "p50": 53.36741099017672
+ },
+ "placement_violations": 0,
+ "placements": 184,
+ "placements_in_highest_slot": 37,
+ "reads": 100,
+ "removals": 1,
+ "result": "PASS",
+ "retries": 0,
+ "samples": 111,
+ "scheduler_passes": {
+  "lines": 95,
+  "lines_first_rejection_ordinal_outside": 24,
+  "lost": 0,
+  "placed": 184,
+  "rejected": 55
+ },
+ "seeds": 1,
+ "send_spread_ms": {
+  "max": 2.466548001393676,
+  "p50": 1.0194859933108091,
+  "p99": 2.466548001393676
+ },
+ "settle_seconds": {
+  "max": 5.61,
+  "min": 5.61,
+  "n": 1,
+  "none": 0,
+  "p50": 5.61,
+  "p99": 5.61
+ },
+ "unchanged": 39,
+ "values_sent": {
+  "0": 26,
+  "1": 33,
+  "2": 25,
+  "3": 29,
+  "4": 29,
+  "5": 23,
+  "6": 25,
+  "7": 35,
+  "8": 27,
+  "9": 19,
+  "10": 29
+ }
+}

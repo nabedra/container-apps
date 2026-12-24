@@ -1,0 +1,56 @@
+list-m1 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+list-m2 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+list-m3 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+list-m4 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+list-m5 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+watch-m1 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+watch-m2 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+watch-m3 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+watch-m4 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+watch-m5 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+webhook 433 [(25, 2640, 'pod.scheduled'), (107, 2722, 'pod.ready'), (114, 2729, 'pod.started'), (326, 2941, 'pod.draining'), (329, 2944, 'pod.stopped')]
+--- list-m1: events of this pod and of its app, with timestamps (ms after the pod's first event)
+2635 -113 app.created None None 1 {'revision': 756}
+2638 0 pod.scheduled 0000000000000001 c107-s07-w1:0:8538 1 {}
+2639 0 pod.scheduled 0000000000000002 c107-s07-w1:1:8538 1 {}
+2640 0 pod.scheduled 0000000000000003 c107-s07-w1:2:8538 1 {}
+2641 0 pod.scheduled 0000000000000004 c107-s07-w1:3:8538 1 {}
+2716 4755 pod.started 0000000000000004 c107-s07-w1:3:8538 1 {}
+2722 5286 pod.ready 0000000000000003 c107-s07-w1:2:8538 1 {}
+2724 5339 pod.started 0000000000000002 c107-s07-w1:1:8538 1 {}
+2726 5625 pod.started 0000000000000001 c107-s07-w1:0:8538 1 {}
+2727 5675 pod.ready 0000000000000004 c107-s07-w1:3:8538 1 {}
+2729 5858 pod.started 0000000000000003 c107-s07-w1:2:8538 1 {}
+2731 7436 route.ready None None None {}
+2746 8816 pod.ready 0000000000000001 c107-s07-w1:0:8538 1 {}
+2749 9052 pod.ready 0000000000000002 c107-s07-w1:1:8538 1 {}
+2752 9052 app.ready None None 1 {'ready_pods': 4}
+2817 81145 pod.scheduled 0000000000000005 c107-s07-w1:0:9127 2 {}
+2830 85251 pod.started 0000000000000005 c107-s07-w1:0:9127 2 {}
+2834 86257 pod.ready 0000000000000005 c107-s07-w1:0:9127 2 {}
+2848 96388 pod.draining 0000000000000001 c107-s07-w1:0:8538 1 {}
+2865 100391 pod.stopped 0000000000000001 c107-s07-w1:0:8538 1 {}
+2867 100502 pod.scheduled 0000000000000001 c107-s07-w1:1:9290 2 {}
+2874 103957 pod.started 0000000000000001 c107-s07-w1:1:9290 2 {}
+2878 105080 pod.ready 0000000000000001 c107-s07-w1:1:9290 2 {}
+2901 115207 pod.draining 0000000000000002 c107-s07-w1:1:8538 1 {}
+2912 118384 pod.stopped 0000000000000002 c107-s07-w1:1:8538 1 {}
+2915 118481 pod.scheduled 0000000000000002 c107-s07-w1:2:9444 2 {}
+2918 121839 pod.started 0000000000000002 c107-s07-w1:2:9444 2 {}
+2924 123211 pod.ready 0000000000000002 c107-s07-w1:2:9444 2 {}
+2941 133326 pod.draining 0000000000000003 c107-s07-w1:2:8538 1 {}
+2944 135975 pod.stopped 0000000000000003 c107-s07-w1:2:8538 1 {}
+2945 135998 pod.scheduled 0000000000000003 c107-s07-w1:3:9578 2 {}
+2949 137531 pod.started 0000000000000003 c107-s07-w1:3:9578 2 {}
+2952 139447 pod.ready 0000000000000003 c107-s07-w1:3:9578 2 {}
+2954 149538 pod.draining 0000000000000004 c107-s07-w1:3:8538 1 {}
+2956 150561 pod.stopped 0000000000000004 c107-s07-w1:3:8538 1 {}
+2958 152272 pod.draining 0000000000000005 c107-s07-w1:0:9127 2 {}
+2959 152272 pod.draining 0000000000000001 c107-s07-w1:1:9290 2 {}
+2960 152272 pod.draining 0000000000000002 c107-s07-w1:2:9444 2 {}
+2961 152272 pod.draining 0000000000000003 c107-s07-w1:3:9578 2 {}
+2962 152272 app.deleted None None None {'revision': 820}
+3008 153971 pod.stopped 0000000000000002 c107-s07-w1:2:9444 2 {}
+3011 154102 pod.stopped 0000000000000001 c107-s07-w1:1:9290 2 {}
+3014 154439 pod.stopped 0000000000000003 c107-s07-w1:3:9578 2 {}
+3015 154481 pod.stopped 0000000000000005 c107-s07-w1:0:9127 2 {}

@@ -1,0 +1,12 @@
+PYCOR-006 check; python 3.14.4; sdk /tmp/nca-bl-pycor006.TJa8TO/last-first/src tree sha256 14edef67feb3fbc1a8e9fbd02099c3abd9220bf491250301230e043fc182c4bd
+commit 31896781223d1085322484a775062e840ad52e81
+load average at start ['10.28', '14.14', '12.41']; uptime 01:04:33 up 1 day,  1:47,  1 user,  load average: 10.28, 14.14, 12.41
+== E6: the declaration with 5 defects (id, image, port, scale, routes[0].domain) ==
+children: 20 runs, 20 answered; distinct (class, path, message): 1
+   ('ValidationError', 'scale', 'scale: must be at least 0')  x20
+children: 19 distinct key orders of the document among the 20 runs
+message of the first child: 'scale: must be at least 0'; names of the other four found in a message: ['scale']
+chain (fixed -> next error, over the 20 runs): {'id': [('ValidationError', 'scale')], 'image': [('ValidationError', 'scale')], 'port': [('ValidationError', 'scale')], 'routes[0].domain': [('ValidationError', 'scale')], 'scale': [(None, None)]}
+parent: 120 orders of the 5 keys, distinct (class, path, message): 1 [('ValidationError', 'scale', 'scale: must be at least 0')]
+NOT MET E6: 20 children: ValidationError 20/20, path 'id' 0/20, one (path, message) True, message starts 'id: ' False, other four named ['scale']; after fixing id the path is 'image' not in all 20; parent 120 key orders -> 1 distinct result; connect/getaddrinfo events 0
+load average at end ['10.34', '14.08', '12.40']

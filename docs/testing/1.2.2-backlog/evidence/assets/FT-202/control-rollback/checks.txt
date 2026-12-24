@@ -1,0 +1,15 @@
+RUN apps ['p-b'] period 120.0 s
+RUN machines ClusterResources(capacity=Quantity(cpu=2.0, memory=3221225472, disk=1081101176832), allocatable=Quantity(cpu=1.75, memory=2523293287, disk=972991059148), allocated=Quantity(cpu=0.0, memory=0, disk=0), available=Quantity(cpu=1.75, memory=2523293287, disk=972991059148), responder_reserved=Quantity(cpu=0.0, memory=0, disk=0), responder_allocated=Quantity(cpu=0.0, memory=0, disk=0))
+CHECK setup all PASS routes without v1 before the run: []
+RUN api retries for a missing leader 0, poll or deploy errors 0, docker sample errors 0, load samples 37, load min 9.06 max 15.54
+NOTE setup p-b v2 deploy sent at 1797938385.1, returned in 0.51 s, load 13.00, period 120.0 s, image ft202:exit1
+CHECK S3 p-b FAIL v1 pods ['p-b:0:42', 'p-b:1:42', 'p-b:2:42'] containers ['039802721dd9', 'fb39e70402fe', 'fbdb1814183d']; 120.0 s, 120 polls (longest gap 1.05 s), 360 docker samples {'m1': 120, 'm2': 120, 'm3': 120}; polls without the 3 ready: 97; samples without the 3 running: 253; die/kill/stop/destroy events on them: 12
+NOTE S3 p-b first events on v1 containers: [('kill', 'fbdb1814183d', 23.4), ('stop', 'fbdb1814183d', 23.6), ('die', 'fbdb1814183d', 23.6), ('destroy', 'fbdb1814183d', 23.6), ('kill', '039802721dd9', 36.2), ('stop', '039802721dd9', 36.4)]
+NOTE S3 p-b first bad poll at 23.0 s: [['p-b:0:42', 1, False, 'draining', '01', None, 1797938344.853], ['p-b:0:83', 3, True, 'ready', '01', None, 1797938395.091], ['p-b:1:42', 1, True, 'ready', '02', None, 1797938344.853], ['p-b:2:42', 1, True, 'ready', '03', None, 1797938344.853]]
+NOTE new p-b most newer-generation pods in one poll 3; most newer-generation containers running 3, in any state 3; distinct new containers 4, starts 7, first start 2.4 s after the deploy was sent
+NOTE S3 p-b route requests in the period 120, not v1: 0, answers {(200, 'v1'): 120}
+CHECK S4 p-b FAIL never read failed in 120 s; last state superseded
+CHECK S5 p-b FAIL history before [1], at the end of the period [3, 2, 1]; added images ['ft202:v1', 'ft202:exit1']; declared image ft202:v1; app revision 3, v2 deploy revision 2
+CHECK S6 p-b FAIL no fixed redeploy in this run
+CHECK spec-wait p-b FAIL wait_ready raised DeploymentError state superseded 8.6 s after the deploy was sent: deployment: deployment d-3 superseded: generation 3 replaced generation 2
+RESULT failed checks 5: [('S3', 'p-b'), ('S4', 'p-b'), ('S5', 'p-b'), ('S6', 'p-b'), ('spec-wait', 'p-b')]

@@ -1,0 +1,18 @@
+seed	name	ok	detail
+1	P0	PASS	n0=57 token={'id': 'ece397e64e53', 'uses_left': '1', 'expires_at': '1797853538323', 'state': 'active', 'role': 'join'} expires_in_s=11 invite_and_confirm_s=0.056
+1	J1	PASS	relay=m1 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+1	J2	PASS	seen_after_first_request_s={'m1': 0.128, 'm2': 0.131, 'm4': 0.131}
+1	J3	PASS	statuses=[200, 200, 200, 200, 200] members=['m1', 'm4', 'm2', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.44 relay_forward_after_expiry_s=1.44 relay_entries=6 errors=[]
+1	J4	PASS	answers=6 machine=000000000000003a block=100.64.57.0/24 subject=CN=000000000000003a serials_distinct=6 fields_that_differ=['cert_pem']
+1	J5	PASS	rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[58, 58, 58] (n0+1=58) api_machines=[58, 58, 58] new_in_api=[['000000000000003a'], ['000000000000003a'], ['000000000000003a']]
+1	J6	PASS	uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+9	P0	PASS	n0=58 token={'id': '80a9903ee4eb', 'uses_left': '1', 'expires_at': '1797853554392', 'state': 'active', 'role': 'join'} expires_in_s=13 invite_and_confirm_s=0.042
+9	J1	PASS	relay=m2 status=200 answer_bytes=2545 delivered=False client_received=0 client_end=None
+9	J2	PASS	seen_after_first_request_s={'m1': 0.107, 'm2': 0.106, 'm4': 0.108}
+9	J3	PASS	statuses=[200, 200, 200, 200, 200] members=['m2', 'm4', 'm1', 'm1', 'm2'] before_expiry=[True, True, True, True] retry5_after_expiry_s=1.04 relay_forward_after_expiry_s=1.04 relay_entries=6 errors=[]
+9	J4	PASS	answers=6 machine=000000000000003b block=100.64.58.0/24 subject=CN=000000000000003b serials_distinct=6 fields_that_differ=['cert_pem']
+9	J5	PASS	rows_for_install=[1, 1, 1] rows_with_block=[1, 1, 1] machine_rows=[59, 59, 59] (n0+1=59) api_machines=[59, 59, 59] new_in_api=[['000000000000003b'], ['000000000000003b'], ['000000000000003b']]
+9	J6	PASS	uses_left before=1 after_first=['0', '0', '0'] after_retries=['0', '0', '0'] api_after_first=[0, 0, 0] api_before_retry5=[0, 0, 0] api_lists_token_after_expiry=[False, False, False]
+0	G1	PASS	tokens=2 audit_lines_per_token=[1] in_first_members_journal=2
+0	G2	PASS	machine_rows=[59, 59, 59] (baseline 57 + 2) distinct_blocks=59 equal_tables=True token_rows_equal=True uses_left_0=2/2
+0	G3	PASS	leader_start=0000000000000004 leader_end=0000000000000004 voters=['0000000000000001', '0000000000000002', '0000000000000004'] quorum_start=True quorum_end=True voters_end=['0000000000000001', '0000000000000002', '0000000000000004']

@@ -1,0 +1,4 @@
+preview 33: the review token begins with '-' (448 characters)
+RESULT --review-token TOKEN: exit 0, revision 402 -> 403, app get exit 0: 
+removed tokenprobe: exit 0
+RESULT a token that begins with '-' is accepted

@@ -56,8 +56,16 @@ pub async fn test(r: Req) -> ApiResult {
         .open(&stored.ciphertext)?;
     let body = crate::usage::seal::test_body(&cluster.identity.cluster.to_string(), now_ms());
     let targets = crate::webhooks::target::policy(&r.ctx.cfg, state)?;
-    let result =
-        crate::webhooks::post_signed(&r.ctx.cfg, &targets, &w.url, Some(&secret), body, &[]).await;
+    let result = crate::webhooks::post_signed(
+        &r.ctx.cfg,
+        &targets,
+        &w.url,
+        Some(&secret),
+        body,
+        &[],
+        &mut None,
+    )
+    .await;
     drop(secret);
     let check = match result {
         Ok(status) if (200..300).contains(&status) => wire::CheckResult {

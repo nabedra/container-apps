@@ -1,0 +1,4 @@
+commit d5f7f1a8e1267bce9999af779cfc04d084b64653; binary /home/dev/nca123/rel/nca-d5f7f1a8 sha256 db38ee044b4e6032c27da1d4c391e33d40df61e2e73a04b9f97caf2bd322d0db
+load 13.74 6.66 3.73
+Prepared nca-bl-cor304 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-cor304/fixture.log
+Error response from daemon: Cannot update container 456ea2c340c9b9f4ffdd8cac5b26392e67dc73a51200041f6a8fdb5e16f8e95e: Memory limit should be smaller than already set memoryswap limit, update the memoryswap at the same time

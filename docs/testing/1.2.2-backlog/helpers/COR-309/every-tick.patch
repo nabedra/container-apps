@@ -1,0 +1,20 @@
+--- a/daemon/src/state/shortage.rs	2026-12-23 03:40:02.763391155 +0000
++++ b/daemon/src/state/shortage.rs	2026-12-23 03:40:02.782947650 +0000
+@@ -716,7 +716,7 @@
+                 let Some(m) = db::get_machine(ctx.c, machine)? else {
+                     continue;
+                 };
+-                if e.emitted || !may_idle(ctx.c, &m)? {
++                if !may_idle(ctx.c, &m)? {
+                     continue;
+                 }
+                 if let Some(s) = spare
+@@ -1169,7 +1169,7 @@
+     let emit: Vec<MachineId> = episodes
+         .iter()
+         .filter(|(m, e)| {
+-            removable.contains(m) && !e.emitted && now.saturating_sub(e.since) >= idle_after
++            removable.contains(m)
+         })
+         .map(|(m, _)| *m)
+         .collect();

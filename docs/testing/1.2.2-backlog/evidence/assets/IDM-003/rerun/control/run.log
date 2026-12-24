@@ -1,0 +1,154 @@
+[    0.1s load 14.36] deploy of idm3: 200 in 0.05 s
+[    8.5s load 13.21] steady after 8.413507223129272 s
+[    8.6s load 12.15] start: uptime 12:26:49 up 1 day, 13:10,  1 user,  load average: 12.15, 7.91, 6.78; mode control; seeds 1..10
+[   11.8s load 12.15] seed 1: X=m2 D=m5 V=m1 observer=m3 voters=['m1', 'm2', 'm3'] standbys=['m4', 'm5']
+[   30.1s load 8.82] seed 1 label m2(m2) voter=True pods=1 gaps=[1.179, 7.61] callers=['m4', 'm5', 'm2'] OK
+[   41.7s load 7.54] seed 1 drain m5(m5) voter=False pods=0 gaps=[0.939, 0.283] callers=['m4', 'm2', 'm4'] OK
+[   73.4s load 6.09] seed 1 leave m1(m1) voter=True pods=1 gaps=[0.81, 0.202] callers=['m1', 'm1', 'm1'] FAIL J4 Promote ok and RemoveVoter ok counts in the journals
+[   74.1s load 5.68] uninstall m1 rc=0
+[   75.0s load 5.68] install m1 rc=0
+[   76.6s load 5.68] join m1 via m3 rc=0 out={
+  "machine": "0000000000000006"
+}
+[   76.9s load 5.68] uninstall m5 rc=0
+[   77.7s load 5.68] install m5 rc=0
+[   79.4s load 6.83] join m5 via m3 rc=0 out={
+  "machine": "0000000000000007"
+}
+[   79.4s load 6.83] seed 1 done in 70.8 s: FAIL
+[   83.2s load 6.83] seed 2: X=m2 D=m2 V=m3 observer=m4 voters=['m2', 'm3', 'm4'] standbys=['m6', 'm7']
+[  108.5s load 5.44] seed 2 label m2(m2) voter=True pods=2 gaps=[8.355, 7.36] callers=['m4', 'm6', 'm3'] OK
+[  154.6s load 2.72] seed 2 drain m2(m2) voter=True pods=2 gaps=[6.068, 5.812] callers=['m4', 'm6', 'm7'] OK
+[  184.7s load 4.09] seed 2 leave m3(m3) voter=True pods=1 gaps=[0.515, 0.778] callers=['m3', 'm3', 'm3'] OK
+[  185.3s load 4.09] uninstall m3 rc=0
+[  186.1s load 4.09] install m3 rc=0
+[  187.8s load 4.09] join m3 via m4 rc=0 out={
+  "machine": "0000000000000008"
+}
+[  188.1s load 4.09] uninstall m2 rc=0
+[  188.9s load 3.92] install m2 rc=0
+[  190.5s load 3.92] join m2 via m4 rc=0 out={
+  "machine": "0000000000000009"
+}
+[  190.5s load 3.92] seed 2 done in 111.1 s: OK
+[  194.3s load 3.61] seed 3: X=m6 D=m9 V=m7 observer=m4 voters=['m4', 'm6', 'm7'] standbys=['m8', 'm9']
+[  213.6s load 2.95] seed 3 label m6(m1) voter=True pods=1 gaps=[3.7, 6.039] callers=['m9', 'm4', 'm6'] OK
+[  237.0s load 3.08] seed 3 drain m9(m2) voter=False pods=0 gaps=[9.088, 4.692] callers=['m6', 'm4', 'm8'] OK
+[  269.3s load 3.19] seed 3 leave m7(m5) voter=True pods=1 gaps=[0.576, 0.869] callers=['m7', 'm7', 'm7'] FAIL J1 all 3 calls exit 0; J4 Promote ok and RemoveVoter ok counts in the journals
+[  269.9s load 3.19] uninstall m5 rc=0
+[  270.7s load 3.19] install m5 rc=0
+[  272.4s load 3.19] join m5 via m4 rc=0 out={
+  "machine": "000000000000000a"
+}
+[  272.7s load 3.19] uninstall m2 rc=0
+[  273.5s load 3.19] install m2 rc=0
+[  275.1s load 3.02] join m2 via m4 rc=0 out={
+  "machine": "000000000000000b"
+}
+[  275.1s load 3.02] seed 3 done in 84.6 s: FAIL
+[  279.4s load 2.77] seed 4: X=m6 D=m8 V=m4 observer=m6 voters=['m4', 'm6', 'm8'] standbys=['m10', 'm11']
+[  294.7s load 2.16] seed 4 label m6(m1) voter=True pods=1 gaps=[4.789, 0.901] callers=['m4', 'm11', 'm8'] OK
+[  340.9s load 1.43] seed 4 drain m8(m3) voter=True pods=1 gaps=[8.005, 7.652] callers=['m6', 'm11', 'm10'] OK
+[  390.6s load 0.99] seed 4 leave m4(m4) voter=True pods=2 gaps=[0.488, 0.824] callers=['m4', 'm4', 'm4'] FAIL J4 Promote ok and RemoveVoter ok counts in the journals
+[  391.2s load 0.99] uninstall m4 rc=0
+[  392.1s load 0.99] install m4 rc=0
+[  393.8s load 0.99] join m4 via m1 rc=0 out={
+  "machine": "000000000000000c"
+}
+[  394.1s load 1.07] uninstall m3 rc=0
+[  394.9s load 1.07] install m3 rc=0
+[  396.6s load 1.07] join m3 via m1 rc=0 out={
+  "machine": "000000000000000d"
+}
+[  396.6s load 1.07] seed 4 done in 121.4 s: FAIL
+[  400.3s load 0.99] seed 5: X=m13 D=m11 V=m10 observer=m6 voters=['m6', 'm10', 'm11'] standbys=['m12', 'm13']
+[  426.0s load 2.43] seed 5 label m13(m3) voter=False pods=0 gaps=[8.403, 7.76] callers=['m10', 'm6', 'm11'] OK
+[  457.0s load 2.08] seed 5 drain m11(m2) voter=True pods=1 gaps=[1.132, 4.691] callers=['m10', 'm12', 'm13'] OK
+[  489.3s load 1.74] seed 5 leave m10(m5) voter=True pods=1 gaps=[0.282, 0.399] callers=['m10', 'm10', 'm10'] FAIL J4 Promote ok and RemoveVoter ok counts in the journals
+[  489.9s load 1.74] uninstall m5 rc=0
+[  490.7s load 1.74] install m5 rc=0
+[  492.4s load 1.74] join m5 via m1 rc=0 out={
+  "machine": "000000000000000e"
+}
+[  492.7s load 1.74] uninstall m2 rc=0
+[  493.5s load 1.74] install m2 rc=0
+[  495.2s load 1.60] join m2 via m1 rc=0 out={
+  "machine": "000000000000000f"
+}
+[  495.2s load 1.60] seed 5 done in 98.6 s: FAIL
+[  499.4s load 1.63] seed 6: X=m15 D=m6 V=m13 observer=m12 voters=['m6', 'm12', 'm13'] standbys=['m14', 'm15']
+[  510.8s load 1.60] seed 6 label m15(m2) voter=False pods=0 gaps=[0.368, 1.456] callers=['m15', 'm14', 'm13'] OK
+[  558.2s load 1.59] seed 6 drain m6(m1) voter=True pods=2 gaps=[3.194, 0.219] callers=['m15', 'm12', 'm15'] OK
+[  589.8s load 1.82] seed 6 leave m13(m3) voter=True pods=1 gaps=[0.898, 0.928] callers=['m13', 'm13', 'm13'] FAIL J1 all 3 calls exit 0; J4 Promote ok and RemoveVoter ok counts in the journals
+[  590.5s load 1.82] uninstall m3 rc=0
+[  591.3s load 1.82] install m3 rc=0
+[  592.9s load 1.82] join m3 via m4 rc=0 out={
+  "machine": "0000000000000010"
+}
+[  593.3s load 1.82] uninstall m1 rc=0
+[  594.0s load 1.82] install m1 rc=0
+[  595.7s load 1.91] join m1 via m4 rc=0 out={
+  "machine": "0000000000000011"
+}
+[  595.7s load 1.91] seed 6 done in 100.5 s: FAIL
+[  600.1s load 1.84] seed 7: X=m15 D=m14 V=m15 observer=m12 voters=['m12', 'm14', 'm15'] standbys=['m16', 'm17']
+[  615.8s load 2.87] seed 7 label m15(m2) voter=True pods=1 gaps=[0.724, 5.359] callers=['m15', 'm12', 'm15'] OK
+[  646.4s load 3.08] seed 7 drain m14(m5) voter=True pods=1 gaps=[0.375, 4.336] callers=['m12', 'm15', 'm12'] OK
+[  678.1s load 3.52] seed 7 leave m15(m2) voter=True pods=1 gaps=[0.641, 0.247] callers=['m15', 'm15', 'm15'] FAIL J1 all 3 calls exit 0; J4 Promote ok and RemoveVoter ok counts in the journals
+[  678.8s load 3.52] uninstall m2 rc=0
+[  679.6s load 4.28] install m2 rc=0
+[  681.5s load 4.28] join m2 via m4 rc=0 out={
+  "machine": "0000000000000012"
+}
+[  681.9s load 4.28] uninstall m5 rc=0
+[  682.6s load 4.28] install m5 rc=0
+[  684.3s load 4.50] join m5 via m4 rc=0 out={
+  "machine": "0000000000000013"
+}
+[  684.3s load 4.50] seed 7 done in 88.7 s: FAIL
+[  688.6s load 4.50] seed 8: X=m16 D=m17 V=m16 observer=m12 voters=['m12', 'm16', 'm17'] standbys=['m18', 'm19']
+[  700.6s load 3.92] seed 8 label m16(m3) voter=True pods=1 gaps=[1.931, 0.438] callers=['m16', 'm17', 'm16'] OK
+[  726.6s load 6.25] seed 8 drain m17(m1) voter=True pods=1 gaps=[4.007, 0.303] callers=['m19', 'm16', 'm18'] OK
+[  759.8s load 11.72] seed 8 leave m16(m3) voter=True pods=1 gaps=[0.596, 0.354] callers=['m16', 'm16', 'm16'] FAIL J4 Promote ok and RemoveVoter ok counts in the journals
+[  760.8s load 11.72] uninstall m3 rc=0
+[  761.7s load 11.72] install m3 rc=0
+[  763.7s load 11.72] join m3 via m4 rc=0 out={
+  "machine": "0000000000000014"
+}
+[  764.4s load 13.35] uninstall m1 rc=0
+[  766.1s load 13.35] install m1 rc=0
+[  769.5s load 14.12] join m1 via m4 rc=0 out={
+  "machine": "0000000000000015"
+}
+[  769.5s load 14.12] seed 8 done in 85.1 s: FAIL
+[  774.4s load 14.99] seed 9: X=m20 D=m21 V=m18 observer=m19 voters=['m12', 'm18', 'm19'] standbys=['m20', 'm21']
+[  795.3s load 18.62] seed 9 label m20(m3) voter=False pods=0 gaps=[1.385, 8.666] callers=['m12', 'm20', 'm21'] OK
+[  815.7s load 21.48] seed 9 drain m21(m1) voter=False pods=0 gaps=[8.983, 0.808] callers=['m12', 'm20', 'm18'] OK
+[  850.2s load 17.92] seed 9 leave m18(m2) voter=True pods=1 gaps=[0.336, 0.957] callers=['m18', 'm18', 'm18'] FAIL J1 all 3 calls exit 0; J4 Promote ok and RemoveVoter ok counts in the journals
+[  851.0s load 17.92] uninstall m2 rc=0
+[  851.8s load 17.92] install m2 rc=0
+[  853.5s load 17.92] join m2 via m5 rc=0 out={
+  "machine": "0000000000000016"
+}
+[  853.8s load 17.92] uninstall m1 rc=0
+[  854.6s load 17.13] install m1 rc=0
+[  856.3s load 17.13] join m1 via m5 rc=0 out={
+  "machine": "0000000000000017"
+}
+[  856.3s load 17.13] seed 9 done in 86.8 s: FAIL
+[  861.9s load 16.32] seed 10: X=m23 D=m12 V=m20 observer=m19 voters=['m12', 'm19', 'm20'] standbys=['m22', 'm23']
+[  879.4s load 12.35] seed 10 label m23(m1) voter=False pods=0 gaps=[5.781, 2.061] callers=['m22', 'm20', 'm19'] OK
+[  925.7s load 6.57] seed 10 drain m12(m4) voter=True pods=2 gaps=[0.344, 4.901] callers=['m19', 'm20', 'm23'] OK
+[  959.3s load 4.52] seed 10 leave m20(m3) voter=True pods=1 gaps=[0.997, 0.236] callers=['m20', 'm20', 'm20'] FAIL J1 all 3 calls exit 0; J4 Promote ok and RemoveVoter ok counts in the journals
+[  959.9s load 4.40] uninstall m3 rc=0
+[  960.8s load 4.40] install m3 rc=0
+[  962.4s load 4.40] join m3 via m5 rc=0 out={
+  "machine": "0000000000000018"
+}
+[  962.7s load 4.40] uninstall m4 rc=0
+[  963.5s load 4.40] install m4 rc=0
+[  965.1s load 4.77] join m4 via m5 rc=0 out={
+  "machine": "0000000000000019"
+}
+[  965.1s load 4.77] seed 10 done in 108.8 s: FAIL
+[  965.1s load 4.77] end: uptime 12:42:46 up 1 day, 13:26,  1 user,  load average: 4.77, 7.46, 6.30

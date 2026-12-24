@@ -1,0 +1,74 @@
+{
+ "unlisted_starts": {
+  "count": 1166,
+  "view_dropped_before_start_s": {
+   "n": 1166,
+   "min": 0.0002,
+   "median": 1.4281,
+   "p90": 2.584,
+   "p99": 4.169,
+   "max": 6.4155
+  },
+  "request_before_start_s": {
+   "n": 1166,
+   "min": 1.2902,
+   "median": 2.5872,
+   "p90": 3.801,
+   "p99": 5.5958,
+   "max": 9.8522
+  },
+  "container_ran_after_start_s": {
+   "n": 1166,
+   "min": 0.2323,
+   "median": 30.2996,
+   "p90": 31.0689,
+   "p99": 33.3755,
+   "max": 44.9017
+  },
+  "never_died": 0,
+  "stop_asked_after_start_s": {
+   "n": 1166,
+   "min": 0.0192,
+   "median": 0.2005,
+   "p90": 1.8314,
+   "p99": 5.8296,
+   "max": 8.3605
+  },
+  "ran_under_5_s": 486,
+  "by_machine": {
+   "m1": 408,
+   "m2": 371,
+   "m4": 387
+  }
+ },
+ "request_to_the_view_dropping_the_key_s": {
+  "n": 5466,
+  "min": -0.0073,
+  "median": 19.6337,
+  "p90": 95.3966,
+  "p99": 189.1341,
+  "max": 5171.2605
+ },
+ "requests_inside_the_sampling_window_of_that_change": 4,
+ "view_sampling_window_s": {
+  "n": 8122,
+  "min": 0.0,
+  "median": 0.007,
+  "p90": 0.009,
+  "p99": 0.03,
+  "max": 0.102
+ },
+ "unlisted_creates": {
+  "count": 117,
+  "matched_to_a_request": 117,
+  "listed_active_when_asked": 117,
+  "asked_before_create_s": {
+   "n": 117,
+   "min": 0.0826,
+   "median": 0.4105,
+   "p90": 1.1968,
+   "p99": 1.6768,
+   "max": 7.4987
+  }
+ }
+}

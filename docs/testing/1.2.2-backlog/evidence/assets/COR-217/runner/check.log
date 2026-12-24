@@ -1,0 +1,101 @@
+[    0.0s load 2.11 1.73 0.77] event start {"seed": 217001, "parts": ["a", "b"]}
+[    0.0s load 2.11 1.73 0.77] info cluster nca-bl-cor217 subnet 172.31.243 controllers ['m1', 'm2', 'm4']
+[    2.3s load 2.11 1.73 0.77] info part a: manual job c217-man
+[    2.6s load 2.11 1.73 0.77] info image live/c217-man:stable (A): registry digest sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a, docker push digest sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a, config digest sha256:182c62b68ec26c594f332629af70dfe6ade01a649ac1a8da89dba1697fdc3902
+[    2.6s load 2.11 1.73 0.77] ok   [S1] live/c217-man:stable (A): the digest of docker push equals the registry's
+[    2.9s load 2.11 1.73 0.77] event a deploy C1 {"revision": 1, "action": "created"}
+[    2.9s load 2.11 1.73 0.77] ok   [A1] jobs.get(c217-man) shows command C1, env one, retries 2, timeout 40000 ms  [retries 2 timeout 40000 env {'C217_ENV': 'one'}]
+[    2.9s load 2.11 1.73 0.77] event a trigger {"run": "r-3e945787fb8c06ee", "revision": 1, "image": "172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a"}
+[    2.9s load 2.11 1.73 0.77] ok   [A1] deploy receipt revision == status revision before the trigger == jobs.run revision; image == the reference of A  [R1 1 status 1 run.revision 1 image 172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a]
+[    3.7s load 2.11 1.73 0.77] ok   [A2] attempt 1 started (jobs.runs.get shows a started_at)  [{'attempt': 1, 'state': 'running', 'machine_id': '0000000000000001', 'created_at': 1797881256.065, 'started_at': 1797881256.565, 'finished_at': None, 'exit_code': None, 'message': None}]
+[    4.8s load 2.11 1.73 0.77] info image live/c217-man:b (B): registry digest sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a, docker push digest sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a, config digest sha256:88b67265ccd87088294bbfe1a1b980ed104d1bca40af7ea7f12e89b327f9dbc9
+[    4.8s load 2.11 1.73 0.77] ok   [S1] live/c217-man:b (B): the digest of docker push equals the registry's
+[    4.8s load 2.11 1.73 0.77] ok   [A3] image B pushed; B differs from A  [B sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a]
+[    4.8s load 2.11 1.73 0.77] ok   [A3] the registry tag `stable` now answers digest B  [tag digest sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a]
+[    4.9s load 2.26 1.76 0.79] event a redeploy C2 + refresh {"revision": 2, "action": "updated"}
+[    4.9s load 2.26 1.76 0.79] ok   [A3] jobs.get(c217-man) shows command C2, env two, retries 0, timeout 4000 ms  [retries 0 timeout 4000 env {'C217_ENV': 'two'}]
+[    5.0s load 2.26 1.76 0.79] ok   [A3] the redeploy (C2, refresh_images) is `updated` at a newer revision and returned before attempt 2 was created  [action updated R2 2 R1 1 attempt>=2 rows before the receipt 0]
+[   54.6s load 1.07 1.51 0.75] ok   [A4] the run reached a final state
+[   54.7s load 1.07 1.51 0.75] ok   [A4] the runtime created exactly 3 containers for the run, attempts 1, 2 and 3 (current spec says retries 0)  [attempts [1, 2, 3] rows 3]
+[   54.7s load 1.07 1.51 0.75] ok   [A5] attempt 1: create row has command C1, C217_ENV=one, reference with digest A and image id = A's config digest  [machine m1 cfg_image 172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a image_id sha256:182c62b68ec2 env {'C217_ENV': 'one'} argv echo "C1 marker=$(cat /marker)]
+[   54.7s load 1.07 1.51 0.75] ok   [A5] attempt 2: create row has command C1, C217_ENV=one, reference with digest A and image id = A's config digest  [machine m1 cfg_image 172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a image_id sha256:182c62b68ec2 env {'C217_ENV': 'one'} argv echo "C1 marker=$(cat /marker)]
+[   54.7s load 1.07 1.51 0.75] ok   [A5] attempt 2 was created +14.19 s after the redeploy receipt
+[   54.7s load 1.07 1.51 0.75] ok   [A5] attempt 3: create row has command C1, C217_ENV=one, reference with digest A and image id = A's config digest  [machine m1 cfg_image 172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a image_id sha256:182c62b68ec2 env {'C217_ENV': 'one'} argv echo "C1 marker=$(cat /marker)]
+[   54.7s load 1.07 1.51 0.75] ok   [A5] attempt 3 was created +30.60 s after the redeploy receipt
+[   54.7s load 1.07 1.51 0.75] ok   [A5] no container of the run has command C2, C217_ENV=two, B's reference or B's image id  [0 found]
+[   54.7s load 1.07 1.51 0.75] ok   [A4] the run ends failed with exactly 3 attempts  [state failed attempts 3]
+[   54.7s load 1.07 1.51 0.75] ok   [A4] each of the 3 attempts ended with exit code 7  [exit codes [7, 7, 7]]
+[   54.7s load 1.07 1.51 0.75] ok   [A6] each attempt lasted at least 12 s (C1's timeout of 40 s applies, not C2's 4 s)  [lengths [15.6, 16.0, 16.0]]
+[   54.7s load 1.07 1.51 0.75] ok   [A7] in 99 polls through 3 controllers of jobs.runs.get, revision == 1 and image == the reference of A, 0 deviations  [polls 99 errors 0 deviations 0]
+[   54.7s load 1.07 1.51 0.75] ok   [A7] the last read after the run ended reports the same revision and image  [revision 1 image 172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a]
+[   54.7s load 1.07 1.51 0.75] ok   [A7] jobs.runs.list of the job reports the same revision and image for the run  [[(1, '172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a')]]
+[   54.8s load 1.07 1.51 0.75] event a trigger after the redeploy {"run": "r-d8a72ca0e4cd4543", "revision": 2, "image": "172.31.243.29:5000/live/c217-man@sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a"}
+[   54.8s load 1.07 1.51 0.75] ok   [A8] jobs.run after the redeploy returns revision == the redeploy receipt's  [run2.revision 2 R2 2 status 2]
+[   63.4s load 0.97 1.48 0.74] ok   [A8] run after the redeploy: revision == 2 (newer than 1) and image == the reference of B  [revision 2 image 172.31.243.29:5000/live/c217-man@sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a]
+[   63.4s load 0.97 1.48 0.74] ok   [A8] run after the redeploy: attempt 1 create row has command C2, C217_ENV=two, reference with digest B and image id = B's config digest  [('172.31.243.29:5000/live/c217-man@sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a', 'sha256:88b67265ccd8', {'C217_ENV': 'two'})]
+[   63.4s load 0.97 1.48 0.74] ok   [A8] run after the redeploy: exactly 1 attempt (C2's retries 0), cut by its 4 s timeout (exit code not 7, not 0), run failed  [state failed attempts 1 containers 1 exit None length 4.8 message the run timed out after 4000 ms]
+[   63.4s load 0.97 1.48 0.74] ok   [A8] run after the redeploy: the attempt lasted 4.8 s, under 12 s
+[   63.4s load 0.97 1.48 0.74] ok   [A8] the first run still reports R1 and A after the second run ended  [1 172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a]
+[   63.5s load 0.97 1.48 0.74] info part b: scheduled job c217-sch in a full cluster
+[   63.8s load 0.97 1.48 0.74] info image live/c217-sch:stable (A): registry digest sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537, docker push digest sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537, config digest sha256:c45399f4fe7779f71f99455f3e18bbae24725ead6b409deb6a5425f340ef23ca
+[   63.8s load 0.97 1.48 0.74] ok   [S1] live/c217-sch:stable (A): the digest of docker push equals the registry's
+[   64.4s load 0.97 1.48 0.74] info image live/c217-fill:1 (F): registry digest sha256:cd1cdc5ab325643df18e0ef11d27473fc450b4ac32a76ef44d9a007e9e46bed8, docker push digest sha256:cd1cdc5ab325643df18e0ef11d27473fc450b4ac32a76ef44d9a007e9e46bed8, config digest sha256:83e245caf7dcfc5b2351883f061f137de6040cdd9d78659a18c5a8e60040754f
+[   64.4s load 0.97 1.48 0.74] ok   [S1] live/c217-fill:1 (F): the digest of docker push equals the registry's
+[   64.4s load 0.97 1.48 0.74] info machines report available.cpu {"0000000000000001": 1.75, "0000000000000002": 1.75, "0000000000000003": 1.75, "0000000000000004": 1.75}
+[   64.4s load 0.97 1.48 0.74] ok   [B1] filler size 1.55 cores: one pod per machine (twice it exceeds the largest availability 1.75)
+[   66.4s load 0.90 1.46 0.74] ok   [B1] the filler has 4 ready pods, one on each machine, and every machine reports available.cpu below 0.5  [available {"0000000000000001": 0.2, "0000000000000002": 0.2, "0000000000000003": 0.2, "0000000000000004": 0.2} pods on ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']]
+[   66.4s load 0.90 1.46 0.74] event b full cluster {"available": {"0000000000000001": 0.2, "0000000000000002": 0.2, "0000000000000003": 0.2, "0000000000000004": 0.2}}
+[   66.4s load 0.90 1.46 0.74] event b deploy C1 scheduled {"revision": 4, "action": "created"}
+[   66.4s load 0.90 1.46 0.74] ok   [B2] jobs.get(c217-sch) shows command C1, env one, retries 2, timeout 40000 ms  [retries 2 timeout 40000 env {'C217_ENV': 'one'}]
+[   88.4s load 0.72 1.38 0.73] event b run created {"run": "r-82731852e8d217af", "state": "pending", "revision": 4, "image": "172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537", "scheduled_at": 1797881340.0}
+[   88.4s load 0.72 1.38 0.73] ok   [B2] the run has trigger schedule, a scheduled_at at a full minute, revision == the deploy receipt's and image == the reference of A  [trigger schedule scheduled_at 1797881340.0 revision 4 (R1 4) image 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537]
+[   94.6s load 0.82 1.39 0.73] ok   [B2] the run waits for room: 6 polls over 5.0 s all `pending`, no attempt placed on a machine, no container created for it  [polls [(0.0, 'pending', [], None), (1.0, 'pending', [], None), (2.0, 'pending', [], None), (3.0, 'pending', [], None), (4.0, 'pending', [], None), (5.0, 'pending', [], None)] containers 0]
+[   94.6s load 0.82 1.39 0.73] info reason of the waiting run: None
+[   94.6s load 0.82 1.39 0.73] info image live/c217-sch:b (B): registry digest sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6, docker push digest sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6, config digest sha256:c977ed04ee0d04c8e5664d7d3deb119b8fb57366202a08e2f9758a674c837877
+[   94.6s load 0.82 1.39 0.73] ok   [S1] live/c217-sch:b (B): the digest of docker push equals the registry's
+[   94.6s load 0.82 1.39 0.73] ok   [B3] image B2 pushed; differs from A2  [B2 sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6]
+[   94.7s load 0.82 1.39 0.73] ok   [B3] the registry tag now answers digest B2  [tag digest sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6]
+[   94.7s load 0.82 1.39 0.73] event b redeploy C2 + refresh {"revision": 5, "action": "updated"}
+[   94.7s load 0.82 1.39 0.73] ok   [B3] jobs.get(c217-sch) shows command C2, env two, retries 0, timeout 4000 ms  [retries 0 timeout 4000 env {'C217_ENV': 'two'}]
+[   94.8s load 0.82 1.39 0.73] ok   [B3] the redeploy is `updated` at a newer revision; the run is still pending, reports R1 and A2, and has no container  [action updated R2 5 state pending revision 4 image 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537 containers 0]
+[   94.8s load 0.82 1.39 0.73] event b filler removed (room appears) {}
+[  146.4s load 0.96 1.38 0.77] ok   [B4] the delayed run reached a final state
+[  146.6s load 0.96 1.38 0.77] ok   [B4] the runtime created exactly 3 containers for the run, attempts 1, 2 and 3 (current spec says retries 0)  [attempts [1, 2, 3] rows 3]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 1: create row has command C1, C217_ENV=one, reference with digest A and image id = A's config digest  [machine m1 cfg_image 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537 image_id sha256:c45399f4fe77 env {'C217_ENV': 'one'} argv echo "C1 marker=$(cat /marker)]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 1 was created +0.54 s after the room appeared
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 2: create row has command C1, C217_ENV=one, reference with digest A and image id = A's config digest  [machine m1 cfg_image 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537 image_id sha256:c45399f4fe77 env {'C217_ENV': 'one'} argv echo "C1 marker=$(cat /marker)]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 2 was created +16.86 s after the redeploy receipt
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 2 was created +16.73 s after the room appeared
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 3: create row has command C1, C217_ENV=one, reference with digest A and image id = A's config digest  [machine m1 cfg_image 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537 image_id sha256:c45399f4fe77 env {'C217_ENV': 'one'} argv echo "C1 marker=$(cat /marker)]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 3 was created +33.05 s after the redeploy receipt
+[  146.6s load 0.96 1.38 0.77] ok   [B4] attempt 3 was created +32.91 s after the room appeared
+[  146.6s load 0.96 1.38 0.77] ok   [B4] no container of the run has command C2, C217_ENV=two, B's reference or B's image id  [0 found]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] the run ends failed with exactly 3 attempts  [state failed attempts 3]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] each of the 3 attempts ended with exit code 7  [exit codes [7, 7, 7]]
+[  146.6s load 0.96 1.38 0.77] ok   [B4] each attempt lasted at least 12 s (C1's timeout of 40 s applies, not C2's 4 s)  [lengths [16.0, 16.0, 16.0]]
+[  146.6s load 0.96 1.38 0.77] ok   [B5] in 111 polls through 3 controllers of jobs.runs.get, revision == 4 and image == the reference of A, 0 deviations  [polls 111 errors 0 deviations 0]
+[  146.6s load 0.96 1.38 0.77] ok   [B5] the last read after the run ended reports the same revision and image  [revision 4 image 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537]
+[  148.6s load 0.96 1.38 0.77] event b second run created {"run": "r-882877d32fde849d", "revision": 5, "image": "172.31.243.29:5000/live/c217-sch@sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6", "trigger": "schedule"}
+[  156.2s load 0.81 1.34 0.77] ok   [B6] the further run's trigger is schedule  [trigger schedule]
+[  156.2s load 0.81 1.34 0.77] ok   [B6] scheduled run after the redeploy: revision == 5 (newer than 4) and image == the reference of B  [revision 5 image 172.31.243.29:5000/live/c217-sch@sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6]
+[  156.2s load 0.81 1.34 0.77] ok   [B6] scheduled run after the redeploy: attempt 1 create row has command C2, C217_ENV=two, reference with digest B and image id = B's config digest  [('172.31.243.29:5000/live/c217-sch@sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6', 'sha256:c977ed04ee0d', {'C217_ENV': 'two'})]
+[  156.2s load 0.81 1.34 0.77] ok   [B6] scheduled run after the redeploy: exactly 1 attempt (C2's retries 0), cut by its 4 s timeout (exit code not 7, not 0), run failed  [state failed attempts 1 containers 1 exit None length 4.8 message the run timed out after 4000 ms]
+[  156.2s load 0.81 1.34 0.77] ok   [B6] scheduled run after the redeploy: the attempt lasted 4.8 s, under 12 s
+[  156.2s load 0.81 1.34 0.77] ok   [B7] the delayed run still reports R1 and A2 at the end  [4 172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537]
+[  164.4s load 0.75 1.31 0.76] expectations judged: 63, failed: 0
+[  164.4s load 0.75 1.31 0.76]   A1: 2 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A2: 1 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A3: 4 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A4: 4 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A5: 6 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A6: 1 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A7: 3 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   A8: 6 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B1: 2 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B2: 3 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B3: 4 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B4: 14 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B5: 2 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B6: 5 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   B7: 1 ok, 0 failed
+[  164.4s load 0.75 1.31 0.76]   S1: 5 ok, 0 failed

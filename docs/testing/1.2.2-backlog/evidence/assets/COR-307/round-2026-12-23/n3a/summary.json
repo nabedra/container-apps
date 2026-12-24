@@ -1,0 +1,34 @@
+{
+ "placements_zoned_run_A": 0,
+ "totals": {
+  "n3/A": {
+   "steps": 1505,
+   "pods_asked": 15754,
+   "pods_placed": 15007,
+   "pods_pending": 747,
+   "steps_with_pending": 88,
+   "violating_steps": 0,
+   "pack_decided_steps": 914,
+   "zone_decided_steps": 0,
+   "two_dimensions_decided_steps": 0
+  }
+ },
+ "cases": {
+  "n3/N": {
+   "steps": 1505,
+   "violating": 0,
+   "pack_decided": 914,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "had_room": 1271,
+   "had_room_max_spread": 1
+  }
+ },
+ "identical": {},
+ "differences": 0,
+ "first_differences": [],
+ "violating_steps": 0,
+ "first_violations": [],
+ "zones_not_as_intended": 0,
+ "live": {}
+}

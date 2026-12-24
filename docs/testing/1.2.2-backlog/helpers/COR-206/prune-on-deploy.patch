@@ -1,0 +1,29 @@
+diff --git a/daemon/src/state/batch.rs b/daemon/src/state/batch.rs
+index 1fbeb66..9f6f7e2 100644
+--- a/daemon/src/state/batch.rs
++++ b/daemon/src/state/batch.rs
+@@ -479,6 +479,24 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
+             replace_grants(c, public(*kind), &d.id, &d.declared).map_err(|e| at(pos, e))?;
+         }
+     }
++    // Control of COR-206: a deploy prunes the apps that it does not name.
++    if !apps.is_empty() {
++        let stored: Vec<String> = {
++            let mut st = c.prepare("SELECT app FROM app_decl ORDER BY app")?;
++            st.query_map([], |r| r.get::<_, String>(0))?
++                .collect::<rusqlite::Result<Vec<_>>>()?
++        };
++        let gone: Vec<&String> = stored
++            .iter()
++            .filter(|a| !apps.iter().any(|d| &d.id == *a))
++            .collect();
++        for app in &gone {
++            replace_grants(c, "app", app, &Value::Null)?;
++        }
++        for app in &gone {
++            deploy::remove_app(&ctx, app, None)?;
++        }
++    }
+     super::responders::validate(c)?;
+     super::decl_machine_scale::check_provisioner(c, batch)?;
+     for d in &apps {

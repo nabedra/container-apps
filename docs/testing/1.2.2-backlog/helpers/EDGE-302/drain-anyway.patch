@@ -1,0 +1,21 @@
+--- a/daemon/src/state/drain.rs
++++ b/daemon/src/state/drain.rs
+@@ -194,7 +194,7 @@
+         .into_iter()
+         .map(|(app, volume)| format!("volume {volume:?} of app {app:?}"))
+         .collect();
+-    if named.is_empty() {
++    if named.is_empty() || matches!(vacate, Vacate::Drain) {
+         return None;
+     }
+     let what = match vacate {
+@@ -401,6 +401,9 @@
+ /// another eligible machine (`jobs::drain_pass`, `jobs::job_pass`), so it never makes a drain
+ /// unsafe.
+ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<String> {
++    if !snap.machines.is_empty() {
++        return None;
++    }
+     let none = BTreeSet::new();
+     let this: BTreeSet<MachineId> = [machine].into_iter().collect();
+     let mut elsewhere = crate::scheduler::Fit::new(snap, &this, &none);

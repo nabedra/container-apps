@@ -1,0 +1,2 @@
+live check exit 0
+live analyze exit 0

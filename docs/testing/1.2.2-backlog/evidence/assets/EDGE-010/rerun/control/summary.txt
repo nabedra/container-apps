@@ -1,0 +1,6 @@
+cases 14
+raw: invocations 14, lists equal 5, meets every rule 5, no API or stored change 5, no container start 14, no foreground event 5, path exact 5, path named 5, refused invalid 5, revision equal 5
+cli: invocations 14, lists equal 14, meets every rule 5, no API or stored change 5, no container start 5, no foreground event 5, path exact 5, path named 5, refused invalid 5, revision equal 14
+sdk: invocations 14, lists equal 14, meets every rule 5, no API or stored change 5, no container start 5, no foreground event 5, path exact 5, path named 5, refused invalid 5, revision equal 14
+twin: accepted 14, invocations 14, meets every rule 5
+by class (invocations meeting every rule / invocations): D raw 1/1 cli 1/1 sdk 1/1; K raw 1/1 cli 1/1 sdk 1/1; T raw 1/1 cli 1/1 sdk 1/1; U raw 2/11 cli 2/11 sdk 2/11

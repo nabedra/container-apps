@@ -1,0 +1,135 @@
+{
+ "mode": "product",
+ "seed": 32,
+ "credentials": 1010,
+ "held": 24,
+ "total": 25,
+ "retries": {},
+ "results": [
+  {
+   "id": "S0",
+   "ok": true,
+   "text": "scanner control on made-up credentials: every needle planted at the 8 offsets modulo 8: planted 2640, found 2640, not found []"
+  },
+  {
+   "id": "S-init",
+   "ok": true,
+   "text": "nca init exit 0; keys printed: 1"
+  },
+  {
+   "id": "E1",
+   "ok": true,
+   "text": "7 of 7 issuing POSTs answered 201 with a value, an id and the requested scope; statuses {('issue', 201): 7, ('replay', 201): 21, ('confirm', 200): 7, ('cross-caller', 409): 7}"
+  },
+  {
+   "id": "E2",
+   "ok": true,
+   "text": "21 of 21 replays (3 controllers x 7 kinds) answered 201 byte-identical to the original, value included"
+  },
+  {
+   "id": "E3",
+   "ok": true,
+   "text": "before the confirm and after the replays: not listed 42 of 42 listings, value refused 401 42 of 42 calls"
+  },
+  {
+   "id": "E4",
+   "ok": true,
+   "text": "7 of 7 kinds: confirm 200 active, listed exactly once and the credential's own call as expected on 3 of 3 controllers"
+  },
+  {
+   "id": "E5",
+   "ok": true,
+   "text": "7 of 7 retries after the confirm answered 201 byte-identical and the id stayed listed once"
+  },
+  {
+   "id": "E6",
+   "ok": true,
+   "text": "7 of 7: same key from another admin key is 403 or 409 without value or id, and 401 without credential"
+  },
+  {
+   "id": "E7",
+   "ok": true,
+   "text": "POST /v3/tokens with scope join-as-worker and join-as-controller refused 400 invalid: 2 of 2"
+  },
+  {
+   "id": "B1",
+   "ok": true,
+   "text": "1000 of 1000 issuing POSTs answered 201; distinct values 1000, secrets 1000, ids 1000"
+  },
+  {
+   "id": "B2",
+   "ok": true,
+   "text": "secret length in bytes: min 32, max 32 (256 bits at least); under 16 bytes: 0"
+  },
+  {
+   "id": "B3",
+   "ok": true,
+   "text": "over 32000 secret bytes: fraction of 1 bits 0.49951; chi-square (255 df) 261.0; distinct values per byte position min 247; longest common prefix of two secrets 2 bytes"
+  },
+  {
+   "id": "B4",
+   "ok": true,
+   "text": "1000 of 1000 replays (same key, a controller other than the issuer's) answered 201 byte-identical to the original"
+  },
+  {
+   "id": "B5",
+   "ok": true,
+   "text": "before the confirm and after the replay: value refused 401 for 1000 of 1000; ids found in the list: 0 of 1000 (10 of 10 listings answered 200)"
+  },
+  {
+   "id": "B6",
+   "ok": true,
+   "text": "confirm 200 for 1000 of 1000; the credential's own call as expected for 1000 of 1000 (0 needed the repeat after 1 s); listed exactly once after the confirm 1000 of 1000"
+  },
+  {
+   "id": "B7",
+   "ok": true,
+   "text": "list items with value and bootstrap null: 5600 of 5600 (all pages of the 10 last-listings)"
+  },
+  {
+   "id": "S1",
+   "ok": true,
+   "text": "files read per machine: m1 17 files 18282387 bytes, m2 9 files 14365036 bytes, m3 9 files 14365036 bytes"
+  },
+  {
+   "id": "S2-raw",
+   "ok": false,
+   "text": "hits of any form of 1010 credentials in the files of /var/lib/nca, /etc/nca, /run/nca and /root: {'m1': 4, 'm2': 0, 'm3': 0}; hits by directory {'m1': {'root': 4}, 'm2': {}, 'm3': {}}; by form {'m1': {'V': 1, 'Sraw': 2, 'Stxt': 1}, 'm2': {}, 'm3': {}}; files {'m1': {'root/.config/nca/contexts.json': ({'admin (nca init)': 4}, '600 root')}, 'm2': {}, 'm3': {}}"
+  },
+  {
+   "id": "S2-cells",
+   "ok": true,
+   "text": "hits in the cells of every table of ['local.db', 'raft.db', 'state.db', 'usage.db']: {'m1': 0, 'm2': 0, 'm3': 0}"
+  },
+  {
+   "id": "S3",
+   "ok": true,
+   "text": "hits in the journal: {'m1': 0, 'm2': 0, 'm3': 0} (m1 3337 lines 295123 bytes, m2 3261 lines 281287 bytes, m3 3222 lines 277960 bytes)"
+  },
+  {
+   "id": "S4",
+   "ok": true,
+   "text": "idempotency table (hits, rows): {'m1': (0, 1012), 'm2': (0, 1012), 'm3': (0, 1012)}; Raft log tables (hits, entries): {'m1': (0, 3093), 'm2': (0, 3093), 'm3': (0, 3093)}; shapes of the retained answers {('expires_at', 'id', 'role', 'type', 'uses_left'): 1009, ('other',): 3}; fields named value, bootstrap or response in a retained answer: {'m1': [], 'm2': [], 'm3': []}"
+  },
+  {
+   "id": "S5",
+   "ok": true,
+   "text": "backups 4: {'socket-m1': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}, 'socket-m2': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}, 'socket-m3': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}, 'api': {'bytes': 1265728, 'raw_hits': 0, 'cell_hits': 0, 'sqlite': True}}"
+  },
+  {
+   "id": "S6",
+   "ok": true,
+   "text": "positive control: m1: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 924 credentials; decimal-list hash found in raft.db 1010 | m2: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 1010 credentials; decimal-list hash found in raft.db 1010 | m3: hash column equals SHA-256 of the key's secret or the join bearer for 1010 of 1010 (row absent 0 {}, different 0); column equal to a secret 0; join rows equal to SHA-256 of the bare secret bytes 0, of the bare secret text 0; raw hash found in state.db 1010 credentials; decimal-list hash found in raft.db 1010"
+  },
+  {
+   "id": "S6b",
+   "ok": true,
+   "text": "the raw 32-byte SHA-256 of each credential is found in the bytes of state.db and state.db-wal together: {'m1': (1010, {'state.db-wal': 100, 'raft.db': 0, 'state.db': 924, 'usage.db': 0, 'state.db-shm': 0, 'local.db': 0}), 'm2': (1010, {'raft.db': 0, 'state.db': 1010, 'usage.db': 0, 'local.db': 0}), 'm3': (1010, {'raft.db': 0, 'state.db': 1010, 'usage.db': 0, 'local.db': 0})} of 1010"
+  },
+  {
+   "id": "S7",
+   "ok": true,
+   "text": "backups: {'socket-m1': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'socket-m2': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'socket-m3': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}, 'api': {'token_rows': 1011, 'sealed_nonempty': 0, 'hash_in_token': 1010, 'raw_hash_found': 1010, 'idem_rows': 1012}}"
+  }
+ ]
+}

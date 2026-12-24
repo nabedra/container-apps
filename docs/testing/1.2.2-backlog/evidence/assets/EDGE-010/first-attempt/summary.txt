@@ -1,0 +1,6 @@
+cases 57
+raw: invocations 57, lists equal 57, meets every rule 55, no API or stored change 56, no container start 57, no foreground event 57, path exact 56, path named 56, refused invalid 57, revision equal 57
+cli: invocations 57, lists equal 57, meets every rule 56, no API or stored change 57, no container start 57, no foreground event 57, path exact 56, path named 56, refused invalid 57, revision equal 57
+sdk: invocations 57, lists equal 57, meets every rule 56, no API or stored change 57, no container start 57, no foreground event 57, path exact 56, path named 56, refused invalid 57, revision equal 57
+twin: accepted 57, invocations 57, meets every rule 57
+by class (invocations meeting every rule / invocations): C raw 4/4 cli 4/4 sdk 4/4; D raw 9/9 cli 9/9 sdk 9/9; K raw 4/4 cli 4/4 sdk 4/4; N raw 4/4 cli 4/4 sdk 4/4; P raw 4/5 cli 4/5 sdk 4/5; R raw 1/1 cli 1/1 sdk 1/1; S raw 4/4 cli 4/4 sdk 4/4; T raw 14/14 cli 14/14 sdk 14/14; U raw 10/11 cli 11/11 sdk 11/11; Z raw 1/1 cli 1/1 sdk 1/1

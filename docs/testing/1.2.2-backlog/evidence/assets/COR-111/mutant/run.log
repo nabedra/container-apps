@@ -1,0 +1,9 @@
+18:27:40 start {'uptime': '18:27:40 up 1 day, 19:11,  1 user,  load average: 26.78, 16.81, 11.05', 'prefix': 'nca-bl-cor111', 'seeds': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]}
+18:27:57 receiver up {'url': 'https://172.31.235.30:9500'}
+18:38:58 gate open {'tag': 'err', 'load1': 5.76, 'waited_s': 660}
+18:38:58 err run start {'uptime': '18:38:58 up 1 day, 19:22,  1 user,  load average: 5.76, 11.21, 11.26', 'load1': 5.76}
+18:39:41 err run end {'uptime': '18:39:41 up 1 day, 19:23,  1 user,  load average: 6.68, 10.73, 11.09', 'result': {'step': 'phase', 'mode': 'err', 'all_delivered': True, 'events': 78, 'at': '2026-12-21T18:39:41.299373+00:00'}}
+18:39:41 gate open {'tag': 'refuse', 'load1': 6.68, 'waited_s': 0}
+18:39:41 refuse run start {'uptime': '18:39:41 up 1 day, 19:23,  1 user,  load average: 6.68, 10.73, 11.09', 'load1': 6.68}
+18:40:26 refuse run end {'uptime': '18:40:26 up 1 day, 19:23,  1 user,  load average: 7.58, 10.36, 10.95', 'result': {'step': 'phase', 'mode': 'refuse', 'all_delivered': True, 'events': 78, 'at': '2026-12-21T18:40:26.650443+00:00'}}
+18:40:29 end {'uptime': '18:40:29 up 1 day, 19:23,  1 user,  load average: 7.05, 10.21, 10.89'}

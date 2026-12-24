@@ -1,0 +1,125 @@
+[    0.0s] start 18:20:08 up 7 min,  0 users,  load average: 2.19, 2.49, 1.28
+[    0.0s] leader m1 (0000000000000001), voters ['0000000000000001', '0000000000000002', '0000000000000004']
+[    1.6s] recorders up (Docker events on 4 machines, run.* events through m4)
+[    1.6s] seed 1 controller m1 order ['f1', 'f0', 'okk', 'f3', 'ok3']
+[    1.6s] seed 2 controller m1 order ['okk', 'ok3', 'f1', 'f3', 'f0']
+[    1.6s] seed 3 controller m1 order ['f3', 'f0', 'f1', 'okk', 'ok3']
+[    1.6s] seed 4 controller m1 order ['f0', 'ok3', 'okk', 'f3', 'f1']
+[    1.6s] seed 5 controller m4 order ['f3', 'okk', 'ok3', 'f0', 'f1']
+[    1.6s] seed 6 controller m4 order ['f1', 'f0', 'ok3', 'f3', 'okk']
+[    1.7s] scheduled jobs deployed, waiting for the first firing
+[   14.1s] seed 2 done: okk=1, ok3=3, f1=2, f3=4, f0=1
+[   14.1s] seed 7 controller m2 order ['f1', 'f3', 'okk', 'ok3', 'f0']
+[   14.4s] seed 5 done: f3=4, okk=2, ok3=3, f0=1, f1=2
+[   14.4s] seed 8 controller m1 order ['okk', 'f1', 'ok3', 'f3', 'f0']
+[   14.4s] seed 3 done: f3=4, f0=1, f1=2, okk=1, ok3=3
+[   14.4s] seed 9 controller m2 order ['ok3', 'f1', 'f3', 'f0', 'okk']
+[   15.3s] seed 1 done: f1=2, f0=1, okk=1, f3=4, ok3=3
+[   15.3s] seed 10 controller m4 order ['okk', 'ok3', 'f1', 'f0', 'f3']
+[   15.7s] seed 6 done: f1=2, f0=1, ok3=3, f3=4, okk=1
+[   15.7s] seed 11 controller m2 order ['f1', 'f3', 'ok3', 'okk', 'f0']
+[   25.1s] seed 4 done: f0=1, ok3=3, okk=2, f3=4, f1=2
+[   25.1s] seed 12 controller m2 order ['f1', 'okk', 'f0', 'ok3', 'f3']
+[   31.1s] seed 7 done: f1=2, f3=4, okk=1, ok3=3, f0=1
+[   31.1s] seed 13 controller m2 order ['f1', 'ok3', 'okk', 'f3', 'f0']
+[   32.0s] seed 8 done: okk=2, f1=2, ok3=3, f3=4, f0=1
+[   32.0s] seed 14 controller m1 order ['ok3', 'f1', 'f3', 'okk', 'f0']
+[   32.2s] seed 11 done: f1=2, f3=4, ok3=3, okk=2, f0=1
+[   32.2s] seed 15 controller m1 order ['ok3', 'f1', 'f0', 'okk', 'f3']
+[   33.0s] seed 10 done: okk=1, ok3=3, f1=2, f0=1, f3=4
+[   33.0s] seed 16 controller m2 order ['ok3', 'f3', 'okk', 'f0', 'f1']
+[   33.9s] seed 9 done: ok3=3, f1=2, f3=4, f0=1, okk=2
+[   33.9s] seed 17 controller m4 order ['f1', 'f3', 'ok3', 'f0', 'okk']
+[   43.0s] seed 13 done: f1=2, ok3=3, okk=2, f3=4, f0=1
+[   43.0s] seed 18 controller m1 order ['f0', 'ok3', 'okk', 'f1', 'f3']
+[   43.0s] seed 12 done: f1=2, okk=2, f0=1, ok3=3, f3=4
+[   43.0s] seed 19 controller m4 order ['ok3', 'f3', 'f0', 'f1', 'okk']
+[   47.9s] seed 14 done: ok3=3, f1=2, f3=4, okk=1, f0=1
+[   47.9s] seed 20 controller m4 order ['okk', 'f1', 'f0', 'ok3', 'f3']
+[   47.9s] seed 16 done: ok3=3, f3=4, okk=2, f0=1, f1=2
+[   47.9s] seed 21 controller m1 order ['ok3', 'f3', 'okk', 'f1', 'f0']
+[   57.8s] seed 15 done: ok3=3, f1=2, f0=1, okk=1, f3=4
+[   57.8s] seed 22 controller m1 order ['ok3', 'f1', 'f3', 'f0', 'okk']
+[   57.8s] seed 19 done: ok3=3, f3=4, f0=1, f1=2, okk=1
+[   57.8s] seed 23 controller m2 order ['ok3', 'f1', 'f3', 'okk', 'f0']
+[   60.0s] seed 17 done: f1=2, f3=4, ok3=3, f0=1, okk=2
+[   60.0s] seed 24 controller m4 order ['f1', 'okk', 'ok3', 'f3', 'f0']
+[   61.2s] seed 21 done: ok3=3, f3=4, okk=2, f1=2, f0=1
+[   61.2s] seed 25 controller m2 order ['f0', 'ok3', 'f3', 'f1', 'okk']
+[   63.5s] seed 18 done: f0=1, ok3=3, okk=1, f1=2, f3=4
+[   63.5s] seed 26 controller m4 order ['ok3', 'f3', 'f0', 'okk', 'f1']
+[   69.9s] seed 23 done: ok3=3, f1=2, f3=4, okk=1, f0=1
+[   69.9s] seed 27 controller m4 order ['f3', 'okk', 'f1', 'ok3', 'f0']
+[   70.6s] scheduled runs done: sched-f1:schedule, sched-ok3:schedule
+[   71.3s] seed 25 done: f0=1, ok3=3, f3=4, f1=2, okk=1
+[   71.3s] seed 28 controller m1 order ['f3', 'okk', 'ok3', 'f0', 'f1']
+[   72.1s] seed 20 done: okk=1, f1=2, f0=1, ok3=3, f3=4
+[   72.1s] seed 29 controller m4 order ['f3', 'f0', 'okk', 'f1', 'ok3']
+[   73.7s] seed 26 done: ok3=3, f3=4, f0=1, okk=1, f1=2
+[   73.7s] seed 30 controller m4 order ['f3', 'f1', 'okk', 'f0', 'ok3']
+[   77.9s] seed 22 done: ok3=3, f1=2, f3=4, f0=1, okk=1
+[   77.9s] seed 31 controller m1 order ['f0', 'okk', 'f3', 'ok3', 'f1']
+[   79.4s] seed 24 done: f1=2, okk=2, ok3=3, f3=4, f0=1
+[   79.4s] seed 32 controller m1 order ['f1', 'f0', 'okk', 'f3', 'ok3']
+[   82.5s] seed 29 done: f3=4, f0=1, okk=1, f1=2, ok3=3
+[   82.5s] seed 33 controller m4 order ['f0', 'f3', 'f1', 'ok3', 'okk']
+[   88.2s] seed 27 done: f3=4, okk=2, f1=2, ok3=3, f0=1
+[   88.2s] seed 34 controller m4 order ['f3', 'f1', 'okk', 'ok3', 'f0']
+[   88.2s] seed 31 done: f0=1, okk=2, f3=4, ok3=3, f1=2
+[   88.2s] seed 35 controller m4 order ['f1', 'f3', 'okk', 'f0', 'ok3']
+[   93.6s] seed 33 done: f0=1, f3=4, f1=2, ok3=3, okk=1
+[   93.6s] seed 36 controller m2 order ['okk', 'f3', 'f0', 'ok3', 'f1']
+[   94.1s] seed 30 done: f3=4, f1=2, okk=2, f0=1, ok3=3
+[   94.1s] seed 37 controller m4 order ['okk', 'ok3', 'f1', 'f3', 'f0']
+[   98.0s] seed 32 done: f1=2, f0=1, okk=1, f3=4, ok3=3
+[   98.0s] seed 38 controller m4 order ['f1', 'f0', 'okk', 'f3', 'ok3']
+[   98.6s] seed 28 done: f3=4, okk=1, ok3=3, f0=1, f1=2
+[   98.6s] seed 39 controller m1 order ['okk', 'f3', 'f1', 'ok3', 'f0']
+[  104.3s] seed 35 done: f1=2, f3=4, okk=2, f0=1, ok3=3
+[  104.3s] seed 40 controller m2 order ['ok3', 'okk', 'f0', 'f3', 'f1']
+[  108.0s] seed 37 done: okk=1, ok3=3, f1=2, f3=4, f0=1
+[  108.0s] seed 41 controller m2 order ['ok3', 'okk', 'f0', 'f3', 'f1']
+[  108.9s] seed 36 done: okk=1, f3=4, f0=1, ok3=3, f1=2
+[  108.9s] seed 42 controller m4 order ['okk', 'ok3', 'f3', 'f0', 'f1']
+[  109.2s] seed 34 done: f3=4, f1=2, okk=2, ok3=3, f0=1
+[  109.2s] seed 43 controller m1 order ['f0', 'f3', 'okk', 'f1', 'ok3']
+[  114.8s] seed 38 done: f1=2, f0=1, okk=2, f3=4, ok3=3
+[  114.8s] seed 44 controller m2 order ['f0', 'okk', 'ok3', 'f3', 'f1']
+[  117.3s] seed 39 done: okk=2, f3=4, f1=2, ok3=3, f0=1
+[  117.3s] seed 45 controller m2 order ['f1', 'f3', 'okk', 'ok3', 'f0']
+[  119.2s] seed 40 done: ok3=3, okk=1, f0=1, f3=4, f1=2
+[  119.2s] seed 46 controller m1 order ['f0', 'okk', 'ok3', 'f1', 'f3']
+[  123.5s] seed 41 done: ok3=3, okk=2, f0=1, f3=4, f1=2
+[  123.5s] seed 47 controller m2 order ['ok3', 'f0', 'okk', 'f3', 'f1']
+[  124.8s] seed 43 done: f0=1, f3=4, okk=2, f1=2, ok3=3
+[  124.8s] seed 48 controller m4 order ['f1', 'f3', 'okk', 'ok3', 'f0']
+[  128.5s] seed 42 done: okk=1, ok3=3, f3=4, f0=1, f1=2
+[  128.5s] seed 49 controller m1 order ['f1', 'f3', 'okk', 'f0', 'ok3']
+[  133.8s] seed 46 done: f0=1, okk=2, ok3=3, f1=2, f3=4
+[  133.8s] seed 50 controller m2 order ['okk', 'f1', 'ok3', 'f3', 'f0']
+[  136.7s] seed 44 done: f0=1, okk=1, ok3=3, f3=4, f1=2
+[  137.6s] seed 49 done: f1=2, f3=4, okk=2, f0=1, ok3=3
+[  138.3s] seed 45 done: f1=2, f3=4, okk=2, ok3=3, f0=1
+[  146.3s] seed 48 done: f1=2, f3=4, okk=2, ok3=3, f0=1
+[  146.6s] seed 47 done: ok3=3, f0=1, okk=1, f3=4, f1=2
+[  147.0s] seed 50 done: okk=2, f1=2, ok3=3, f3=4, f0=1
+[  147.0s] all seeds done in 145.5 s, quiet window before the last read
+CHECK {"check": "harness: no worker fault, every run read through 3 controllers", "expected_runs": 252, "faults": [], "ok": true, "required": true, "runs": 252}
+CHECK {"cancelled": [], "check": "harness: no run missed its deadline, none was cancelled by the check, no poll errors", "missed": [], "ok": true, "poll_errors": 0, "required": true}
+CHECK {"attempts_histogram": {"1": 50}, "check": "retries=0, always failing: exactly 1 attempt(s), run failed", "expected_attempts": 1, "ok": true, "required": true, "retries": 0, "runs": 50, "runs_ok": 50}
+CHECK {"attempts_histogram": {"2": 50}, "check": "retries=1, always failing: exactly 2 attempt(s), run failed", "expected_attempts": 2, "ok": true, "required": true, "retries": 1, "runs": 50, "runs_ok": 50}
+CHECK {"attempts_histogram": {"4": 50}, "check": "retries=3, always failing: exactly 4 attempt(s), run failed", "expected_attempts": 4, "ok": true, "required": true, "retries": 3, "runs": 50, "runs_ok": 50}
+CHECK {"check": "retries=3, succeeding on attempt 3: exactly 3 attempts, run succeeded", "ok": true, "required": true, "runs": 50, "runs_ok": 50}
+CHECK {"check": "retries=3, succeeding on attempt k (1 or 2): exactly k attempts, no attempt k+1", "k_histogram": {"1": 25, "2": 25}, "ok": true, "required": true, "runs": 50, "runs_ok": 50}
+CHECK {"check": "attempt numbers 1, 2, 3 ... in order, none used twice (final read, every poll)", "jumps_over_1_between_polls": 0, "numbering_ok": 252, "ok": true, "polls": 5777, "polls_ok": 252, "required": true, "runs": 252, "steps_back": 0}
+CHECK {"check": "each attempt starts only after the previous one has ended (API intervals disjoint)", "min_gap_ms": 11, "ok": true, "required": true, "runs": 252, "runs_ok": 252}
+CHECK {"check": "Docker: one container per attempt, attempt k+1's created after attempt k's died", "min_die_to_next_create_ms": 76.8, "nca_event_error": null, "ok": true, "required": true, "runs": 252, "runs_ok": 252}
+CHECK {"check": "committed run.* events: attempts rising, one terminal event with the last attempt", "ok": true, "required": true, "runs": 252, "runs_ok": 252}
+CHECK {"check": "the three controllers hold the same run", "ok": true, "required": true, "runs": 252, "runs_ok": 252}
+CHECK {"check": "nothing changed after the runs ended (reads 5 s and more after the last end)", "ok": true, "required": true, "runs": 252, "runs_ok": 252}
+CHECK {"attempts": [2, 3], "check": "scheduled firing: both first runs judged (trigger schedule, attempts as expected)", "ok": true, "required": true, "triggers": ["schedule", "schedule"]}
+CHECK {"attempts_by_observed_kind": {"exit": 283, "start-failed": 97, "succeeded": 101, "timeout": 99}, "check": "failure kinds exercised: non-zero exits, timeouts, failed starts", "exit_codes_seen": [1, 2, 3, 42, 125, 126, 127, 130, 137, 255], "ok": true, "required": true}
+CHECK {"check": "planned kind of every attempt equals the observed kind (information)", "mismatches": 0, "ok": true, "required": false}
+CHECK {"check": "concurrency: runs of different seeds overlapped in time (information)", "ok": true, "parallel": 6, "peak_runs_in_flight": 30, "required": false, "run_span_s": 145.5, "seeds": 50}
+[  153.5s] uptime 18:22:41 up 10 min,  0 users,  load average: 6.25, 4.64, 2.32
+all 15 required checks passed

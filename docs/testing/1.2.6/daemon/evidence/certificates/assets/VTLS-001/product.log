@@ -1,0 +1,77 @@
+06:45:14.730 product: nca 1.2.6, Docker prefix nca-128t1-vtls, load 1.49 0.49 0.17
+06:45:43.833 3 machines up; ACME fixture
+06:45:47.726 nca setup on m1 (always ingress), nca join --ingress on m2 and m3 as controllers
+06:45:52.798 3 machines active, all ingress
+06:45:52.827 m1 config.json: {"acme_directory": "https://pebble:14000/dir", "extra_acme_roots": ["/etc/nca-acme-root.pem"], "acme_profile": null}
+06:45:52.861 m2 config.json: {"acme_directory": "https://pebble:14000/dir", "extra_acme_roots": ["/etc/nca-acme-root.pem"], "acme_profile": null}
+06:45:52.897 m3 config.json: {"acme_directory": "https://pebble:14000/dir", "extra_acme_roots": ["/etc/nca-acme-root.pem"], "acme_profile": null}
+06:45:52.949 PASS (0) before the first deploy: 0 accounts and 0 orders at the authority, 3 new machines
+06:45:52.950 DNS: d1.nca.test A m1
+06:45:52.951 DNS: d2.nca.test A m2
+06:45:52.952 DNS: d3.nca.test A m3
+06:45:52.952 DNS: all.nca.test A m1 m2 m3
+06:45:52.953 DNS: five.nca.test A m1 m2 m3
+06:45:53.563 deploy answered 1798094753.447 with routes d1.nca.test d2.nca.test d3.nca.test all.nca.test
+06:45:57.475 200 all.nca.test on m1, serial 605F43CE29C277D0
+06:45:57.475 200 d3.nca.test on m3, serial 52E8E646ADD3D1CE
+06:45:57.476 200 d1.nca.test on m3, serial 68A122B4F67F4253
+06:45:57.477 200 d3.nca.test on m1, serial 52E8E646ADD3D1CE
+06:45:57.477 200 d2.nca.test on m3, serial 64EB7A1BAFF5BC81
+06:45:57.477 200 d1.nca.test on m1, serial 68A122B4F67F4253
+06:45:57.477 200 all.nca.test on m3, serial 605F43CE29C277D0
+06:45:57.477 200 d2.nca.test on m1, serial 64EB7A1BAFF5BC81
+06:45:59.745 200 d1.nca.test on m2, serial 68A122B4F67F4253
+06:45:59.746 200 d3.nca.test on m2, serial 52E8E646ADD3D1CE
+06:45:59.746 200 all.nca.test on m2, serial 605F43CE29C277D0
+06:45:59.746 200 d2.nca.test on m2, serial 64EB7A1BAFF5BC81
+06:45:59.767 PASS (1) d1.nca.test: 3/3 in 30s (m1=4.0s m2=6.3s m3=4.0s), 1 serial(s); d2.nca.test: 3/3 in 30s (m1=4.0s m2=6.3s m3=4.0s), 1 serial(s); d3.nca.test: 3/3 in 30s (m1=4.0s m2=6.3s m3=4.0s), 1 serial(s); all.nca.test: 3/3 in 30s (m1=4.0s m2=6.3s m3=4.0s), 1 serial(s)
+06:45:59.767 waiting 45 s for orders that come late
+06:46:44.787 authority after (1): accounts 1, finalized {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1}
+06:46:44.890 -I: port 80 of every machine closed to Pebble
+06:46:45.471 deploy answered 1798094805.336 with routes d1.nca.test d2.nca.test d3.nca.test all.nca.test five.nca.test
+06:47:08.957 200 five.nca.test on m1, serial 71CB4362386428CF
+06:47:08.958 200 five.nca.test on m3, serial 71CB4362386428CF
+06:47:08.958 200 five.nca.test on m2, serial 71CB4362386428CF
+06:47:09.187 PASS (3) five.nca.test: 3/3 in 60s (m1=23.6s m2=23.6s m3=23.6s), 1 serial(s); validations [('http-01', 'invalid'), ('tls-alpn-01', 'valid')]; packets from Pebble to port 80 dropped: 27
+06:47:09.309 -D: port 80 of every machine open again to Pebble
+06:47:09.312 PASS (4) 15 of 15 answers 308 to https://<domain>/
+06:47:09.860 deploy answered 1798094829.756 with routes d1.nca.test d2.nca.test d3.nca.test all.nca.test five.nca.test late.nca.test
+06:47:09.896 the route of late.nca.test stands without a record for 90 s (m1 resolves it: False)
+06:48:42.917 DNS: late.nca.test A m1 m2 m3
+06:48:48.442 200 late.nca.test on m1, serial 7B13B6F36BBC3BF2
+06:48:48.442 200 late.nca.test on m2, serial 7B13B6F36BBC3BF2
+06:48:48.442 200 late.nca.test on m3, serial 7B13B6F36BBC3BF2
+06:48:48.520 PASS (5) late.nca.test: 3/3 in 60s (m1=5.5s m2=5.5s m3=5.5s), 1 serial(s); orders while there was no record: 0
+06:48:48.538 PASS (2) Pebble's log: 1 account(s); finalized orders {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1, 'five.nca.test': 1, 'late.nca.test': 1}; all orders {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1, 'five.nca.test': 2, 'late.nca.test': 1}; after (1) alone: 1 account(s), {'d1.nca.test': 1, 'd2.nca.test': 1, 'd3.nca.test': 1, 'all.nca.test': 1}
+accounts created: 1
+  06:45:53.630 5a6ff03eae861355
+all.nca.test: 1 orders, 1 finalized, validations 1 passed 0 failed, 0 refused
+  06:45:54.060 order tVnbhBHg account 5a6ff03e
+  06:45:54.342 http-01 port 80 VALID 
+  06:45:55.443 issued serial 605f43ce29c277d0
+d1.nca.test: 1 orders, 1 finalized, validations 1 passed 0 failed, 0 refused
+  06:45:54.141 order t8OaW06O account 5a6ff03e
+  06:45:54.421 http-01 port 80 VALID 
+  06:45:55.601 issued serial 68a122b4f67f4253
+d2.nca.test: 1 orders, 1 finalized, validations 1 passed 0 failed, 0 refused
+  06:45:54.103 order AEN3s9tS account 5a6ff03e
+  06:45:54.381 http-01 port 80 VALID 
+  06:45:55.563 issued serial 64eb7a1baff5bc81
+d3.nca.test: 1 orders, 1 finalized, validations 1 passed 0 failed, 0 refused
+  06:45:53.862 order JnuriDG3 account 5a6ff03e
+  06:45:54.180 http-01 port 80 VALID 
+  06:45:55.322 issued serial 52e8e646add3d1ce
+five.nca.test: 2 orders, 1 finalized, validations 1 passed 1 failed, 0 refused
+  06:46:45.400 order tfiswF6s account 5a6ff03e
+  06:47:05.341 order 1msTZZnn account 5a6ff03e
+  06:47:01.562 http-01 port 80 INVALID 
+  06:47:05.742 tls-alpn-01 port 443 VALID 
+  06:47:06.841 issued serial 71cb4362386428cf
+  06:47:05.248 error urn:ietf:params:acme:error:connection Get "http://five.nca.test:80/.well-known/acme-challenge/epE6IJXh3vK_fT6VEbqD0bAQiZ8BUQDaGZJojVdLs-E": context deadline exceeded (Client.Timeout exceeded while a
+late.nca.test: 1 orders, 1 finalized, validations 1 passed 0 failed, 0 refused
+  06:48:44.860 order CMYsqKVX account 5a6ff03e
+  06:48:45.015 http-01 port 80 VALID 
+  06:48:46.250 issued serial 7b13b6f36bbc3bf2
+  06:48:46.158 error urn:ietf:params:acme:error:badNonce JWS has an invalid anti-replay nonce: 8gssk9G5dV6-TyVSm3iGvw
+06:48:48.718 product ends with 0: {"0": "PASS", "1": "PASS", "2": "PASS", "3": "PASS", "4": "PASS", "5": "PASS"}
+removed every nca-128t1-vtls-* object; the logs stay in /home/ubuntu/nca128/live-nca-128t1-vtls

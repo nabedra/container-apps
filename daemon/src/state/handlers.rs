@@ -379,8 +379,8 @@ pub(super) fn volume_applies(c: &Connection, e: &Event) -> Result<bool> {
 
 /// A fresh handler run id, decided in apply so a replayed proposal never makes two runs.
 fn new_run_id(app: &str, event_seq: u64, idx: LogIndex) -> JobRunId {
-    let d = ring::digest::digest(
-        &ring::digest::SHA256,
+    let d = aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         format!("{app}\0{event_seq}\0{idx}").as_bytes(),
     );
     JobRunId(format!("{RUN_PREFIX}{}", hex::encode(&d.as_ref()[..8])))

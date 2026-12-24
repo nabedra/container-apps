@@ -1,0 +1,3 @@
+08:22:54 plan: [('r1-base', 205001), ('r1-d', 205002), ('r1-b', 205003), ('r1-c', 205004), ('r1-a', 205005)]
+08:22:54 === trial r1-base seed 205001 load 7.5
+08:26:02 === r1-base: rolled {'batch': 27.81, 'a4': 45.82} release_s 0.0 issues [] load 5.7

@@ -1,0 +1,7 @@
+Kills: did the killed machine lead when it was killed?
+  2 of 2 kills hit the leader; not: none
+Changes of leader (a controller became leader):
+  3 from the start of seed 14: 3 within 12 s after a kill or a restart of the leader, 0 with neither (t+ counts from the start of the last completed seed; past about t+450 it lies between seeds or in an abandoned one):
+Per seed, from its first event to t=200: seconds, seconds with no controller running leader tasks, passes of 2 s
+  seed 14:  189.6 s, without   3.3 s, at least 93
+  least over the seeds: 93

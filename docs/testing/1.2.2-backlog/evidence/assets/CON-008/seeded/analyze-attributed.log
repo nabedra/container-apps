@@ -1,0 +1,26 @@
+{"meta": {"bursts": 100, "controllers": ["m1", "m2", "m3"], "cursor_end": 44807, "cursor_start": 12, "events_followed": 44807, "events_identical": true, "events_per_controller": {"m1": 44795, "m2": 44795, "m3": 44795}, "leader_end": "m3", "leader_start": "m3", "load_end": "16.07 22.17 22.77", "load_start": "7.29 10.12 10.81", "machines": ["m1", "m2", "m3", "m4", "m5", "m6"], "revision_end": 13657, "revision_start": 0, "seconds": 2548, "seed_errors": ["RuntimeError(\"GET /v3/apps/c008-s14/status through m2 -> 503 {'error': {'code': 'unavailable', 'message': 'raft rpc timed out', 'request_id': 'req_7c54a0dcd4b240d588e902059a41ab84'}}\")"], "settle_each": false, "version": "nca 1.2.3", "wave": 5}, "seeds": 50, "apps": 50, "bursts": 4965, "burst_deploys": 14895, "changed_incl_create": 13608, "unchanged": 1337, "removals": 49, "values_sent": {"0": 1388, "1": 1353, "2": 1389, "3": 1358, "4": 1378, "5": 1380, "6": 1288, "7": 1329, "8": 1378, "9": 1283, "10": 1371}, "by_controller": {"m1": 4965, "m2": 4965, "m3": 4965}, "send_spread_ms": {"p50": 1.1620130098890513, "p99": 3.7438099971041083, "max": 30.91519998270087}, "overlap_margin_ms": {"min": 10.54005598416552, "p1": 16.414243000326678, "p50": 287.2052669990808}, "latency_ms": {"p50": 321.22102600988, "max": 10650.61518800212}, "reads": 4964, "samples": 5025, "events": 44795, "event_types": {"app.created": 50, "app.deleted": 49, "app.updated": 13558, "pod.draining": 8835, "pod.scheduled": 8844, "pod.started": 4624, "pod.stopped": 8835}, "placements": 8844, "placements_in_highest_slot": 2047, "placement_violations": 0, "scheduler_passes": {"lines": 2458, "placed": 8833, "rejected": 1339, "lost": 0, "lines_first_rejection_ordinal_outside": 576}, "retries": 0, "noops": 49, "settle_seconds": {"n": 49, "min": 1.05, "p50": 6.98, "p99": 14.32, "max": 14.32, "none": 0}, "result": "FAIL", "attributed": [["c008-s12", 60, 2, 3600, 1], ["c008-s12", 60, 0, 3601, 2], ["c008-s12", 60, 1, 3602, 4], ["c008-s15", 66, 1, 3597, 3], ["c008-s15", 66, 0, 3598, 5], ["c008-s15", 66, 2, 3599, 6]]}
+ok   0a followed events equal the window read through each controller: 1/1
+ok   0b event ids are unique: 1/1
+ok   0c the followed events are the whole window: 1/1
+FAIL 0d no seed stopped on an error: 0/1  e.g. [['RuntimeError("GET /v3/apps/c008-s14/status through m2 -> 503 {\'error\': {\'code\': \'unavailable\', \'message\': \'raft rpc timed out\', \'request_id\': \'req_7c54a0dcd4b240d588e902059a41ab84\'}}")']]
+ok   0e every unclaimed history revision is an unanswered deploy with that value: 6/6
+FAIL 1a every deploy answered 200: 14939/14945  e.g. [('c008-s15', 66, 1, 504, "{'error': {'code': 'unknown_outcome', 'message': 'proposal timed out', 'request_id': 'req_3f7fbcd791764f6aaad362d7ba63cb0d'}}"), ('c008-s15', 66, 2, 504, "{'error': {'code': 'unknown_outcome', 'message': 'proposal timed out (request req_2ed8a3d1e943408f844bf1b9491a1797)', 'request_id': 'req_4da1209d496d43ae9f8521d371b18ac6'}}"), ('c008-s12', 60, 2, 504, "{'error': {'code': 'unknown_outcome', 'message': 'proposal timed out', 'request_id': 'req_a86af608a58443a7b666f7023c12fb52'}}")]
+ok   1b no two changed deploys of an app share a revision: 13608/13608
+ok   1c the three requests of a burst are in flight together: 4965/4965
+ok   1d the three requests of a burst go to three controllers: 4965/4965
+ok   1e cluster revisions of changed deploys and removals are exactly (start, end]: 1/1
+ok   1f history never changes an entry: 18258/18258
+FAIL 1g history revisions are exactly the changed deploys, with their values: 49/50  e.g. [('c008-s14', 'missing', [3427, 3429, 3431, 3441, 3442, 3443, 3455, 3456, 3457, 3465], 'extra', [], 'other value', [])]
+ok   1h two successive changed deploys differ in value: 50/50
+ok   1i app.created/app.updated carry exactly the changed revisions, once each, ascending: 50/50
+ok   2a an unchanged answer has the count committed at its revision: 1337/1337
+ok   2b deploy of the current count after settling: unchanged, nothing moved: 49/49
+FAIL 2c one such deploy for every seed: 0/1  e.g. [(49, 50)]
+ok   3a the read after a burst shows the latest committed deploy: 4964/4964
+ok   3b every status sample has the count of its revision: 5025/5025
+ok   4a every placement is for a slot below the committed count at its position: 8844/8844
+ok   4b the log index in the pod ids ascends with the event ids: 50/50
+ok   5a after the last burst: slots 0..r-1, all running, r containers, within 60 s: 49/49
+ok   5b the same holds some seconds later: 49/49
+FAIL 5c an end state was observed for every seed: 0/1  e.g. [(49, 50)]
+RESULT FAIL

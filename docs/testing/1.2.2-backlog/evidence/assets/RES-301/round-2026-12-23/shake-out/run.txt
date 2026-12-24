@@ -1,0 +1,14 @@
+16:15:22 start up, binary nca-eb0b9849 6cb017dc5015523a; load 1.58 0.61 0.28; C: free 
+16:16:22 up exit 0; load 2.04 0.94 0.41; C: free 
+16:16:22 start fixtures, binary nca-eb0b9849 6cb017dc5015523a; load 2.04 0.94 0.41; C: free 
+16:16:50 fixtures exit 0; load 1.97 1.06 0.47; C: free 
+16:16:50 start twice, binary nca-eb0b9849 6cb017dc5015523a; load 1.97 1.06 0.47; C: free 
+16:17:57 twice exit 0; load 0.87 0.91 0.46; C: free 
+16:17:57 start main:900:900, binary nca-eb0b9849 6cb017dc5015523a; load 0.87 0.91 0.46; C: free 
+16:19:19 main:900:900 exit 0; load 0.38 0.74 0.44; C: free 
+16:19:19 start release:900:900, binary nca-eb0b9849 6cb017dc5015523a; load 0.38 0.74 0.44; C: free 
+16:19:45 release:900:900 exit 0; load 1.38 0.97 0.52; C: free 
+16:19:45 start shrink, binary nca-eb0b9849 6cb017dc5015523a; load 1.38 0.97 0.52; C: free 
+16:23:39 shrink exit 0; load 1.10 0.94 0.60; C: free 
+16:23:39 start clean, binary nca-eb0b9849 6cb017dc5015523a; load 1.10 0.94 0.60; C: free 
+16:23:42 clean exit 0; load 1.25 0.97 0.62; C: free 

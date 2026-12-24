@@ -1,0 +1,1 @@
+Dec 21 08:20:03 m2 nca[883]: 2026-12-21T08:20:03.716646Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000002 names=[]

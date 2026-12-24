@@ -1,0 +1,7 @@
+05:44:57 cluster already initialised and joined; settling only
+05:44:57 roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby'} leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000003']
+05:44:57 context on m1 rc 0
+05:44:57 context on m2 rc 0
+05:44:57 context on m3 rc 0
+05:44:58 context on m4 rc 0
+05:44:58 enrolled; load 5.74

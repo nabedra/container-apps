@@ -1,0 +1,48 @@
+--- a/daemon/src/api/v2/batch.rs
++++ b/daemon/src/api/v2/batch.rs
+@@ -280,7 +280,7 @@
+     for (i, resource) in req.resources.into_iter().enumerate() {
+         let (kind, decl) = normalize_resource(&r, resource).map_err(|e| batch::at(i, e))?;
+         if !seen.insert((kind, decl.id.clone())) {
+-            return Err(Error::invalid_at(format!("resources[{i}]"), "duplicate resource").into());
++            resources.retain(|(k, d, _): &(DeclKind, AppDecl, usize)| !(*k == kind && d.id == decl.id));
+         }
+         resources.push((kind, decl, i));
+     }
+--- a/daemon/src/v2/validate/app.rs
++++ b/daemon/src/v2/validate/app.rs
+@@ -130,14 +130,7 @@
+         volume_path(&at, path)?;
+         dns_label(&field(&at, "name"), &v.name, "volume name")?;
+         if let Some(first) = names.insert(v.name.as_str(), path.as_str()) {
+-            return Err(bad(
+-                field(&at, "name"),
+-                format!(
+-                    "volume name {:?} is already used by {}",
+-                    v.name,
+-                    key("volumes", first)
+-                ),
+-            ));
++            volumes.remove(first);
+         }
+         match (v.kind, v.size) {
+             (_, Some(0)) => {
+--- a/daemon/src/v3.rs
++++ b/daemon/src/v3.rs
+@@ -325,7 +325,7 @@
+         for (i, t) in targets.iter().enumerate() {
+             let name = t.as_str().unwrap_or("");
+             let target = name.strip_suffix("/udp").unwrap_or(name);
+-            if !validate::is_dns_label(target) || (app && target == id) || !unique.insert(name) {
++            if !validate::is_dns_label(target) || (app && target == id) || (unique.insert(name) && false) {
+                 return Err(Error::invalid_at(
+                     format!("connects_to[{i}]"),
+                     "expected a distinct destination or destination/udp",
+@@ -333,6 +333,7 @@
+             }
+         }
+         targets.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
++        targets.dedup();
+     }
+     m.insert("pod_spec".into(), Value::Object(pod));
+     Ok(Value::Object(m))

@@ -1,0 +1,704 @@
+{
+ "part": "release",
+ "args": [
+  "0",
+  "1"
+ ],
+ "seconds": 104.2,
+ "totals": {
+  "samples": 150,
+  "unstable": 27,
+  "single_reads": 3186,
+  "releasing_samples": 124,
+  "pods_released": 59,
+  "with_external": 0,
+  "with_shared": 0,
+  "with_unsized": 99,
+  "with_local": 129,
+  "with_ephemeral": 139,
+  "with_run_pod": 0,
+  "with_responder_pod": 0,
+  "negative": 0,
+  "surge": 29,
+  "settle_timeouts": 0,
+  "op_errors": 0
+ },
+ "pod_states_seen": {
+  "pending": 79,
+  "starting": 111,
+  "draining": 237,
+  "ready": 365
+ },
+ "volume_states_seen": {
+  "available": 1008,
+  "deleting": 85,
+  "detached": 73
+ },
+ "violation_kinds": {
+  "allocated-cpu-memory": 227,
+  "allocated-disk": 181,
+  "cluster-allocated": 124,
+  "cluster-available": 124
+ },
+ "violations": [
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995744.7386599
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995744.76971
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(300, 201326592, 4294967296) != pod lists and volumes (450, 301989888, 6442450944)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995744.769786
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9891846556, 382252089344) != allocatable - pod lists (6550, 9791183260, 380104605696)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995744.769798
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.185127
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.1851826
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(300, 201326592, 4294967296) != pod lists and volumes (450, 301989888, 6442450944)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.1851926
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9891846556, 382252089344) != allocatable - pod lists (6550, 9791183260, 380104605696)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.1852002
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.6045043
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.604552
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(300, 201326592, 4294967296) != pod lists and volumes (450, 301989888, 6442450944)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.6045616
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9891846556, 382252089344) != allocatable - pod lists (6550, 9791183260, 380104605696)",
+   "context": "seed 0 step 1 scale r0-a0 to 2",
+   "t": 1797995745.6045687
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.0758274
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.0758927
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(400, 335544320, 25769803776) != pod lists and volumes (550, 436207616, 27917287424)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.0759037
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6600, 9757628828, 360777252864) != allocatable - pod lists (6450, 9656965532, 358629769216)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.075912
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.4693828
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.469431
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(400, 335544320, 25769803776) != pod lists and volumes (550, 436207616, 27917287424)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.4694402
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6600, 9757628828, 360777252864) != allocatable - pod lists (6450, 9656965532, 358629769216)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.4694474
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.864598
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.8646047
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(400, 335544320, 25769803776) != pod lists and volumes (550, 436207616, 27917287424)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.8646088
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6600, 9757628828, 360777252864) != allocatable - pod lists (6450, 9656965532, 358629769216)",
+   "context": "seed 0 step 2 deploy r0-a1 scale=2 vols=['loc']",
+   "t": 1797995746.8646119
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (50, 67108864) != pod list (200, 167772160)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.2953765
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 10737418240 != local volumes and ephemeral sizes 12884901888 (diff -2147483648)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.2953835
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(450, 402653184, 36507222016) != pod lists and volumes (600, 503316480, 38654705664)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.2953877
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6550, 9690519964, 350039834624) != allocatable - pod lists (6400, 9589856668, 347892350976)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.295391
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (50, 67108864) != pod list (200, 167772160)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.6916802
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 10737418240 != local volumes and ephemeral sizes 12884901888 (diff -2147483648)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.691687
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(450, 402653184, 36507222016) != pod lists and volumes (600, 503316480, 38654705664)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.6916912
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6550, 9690519964, 350039834624) != allocatable - pod lists (6400, 9589856668, 347892350976)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995747.6916945
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (50, 67108864) != pod list (200, 167772160)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995748.085037
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 10737418240 != local volumes and ephemeral sizes 12884901888 (diff -2147483648)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995748.0850453
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(450, 402653184, 36507222016) != pod lists and volumes (600, 503316480, 38654705664)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995748.08505
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6550, 9690519964, 350039834624) != allocatable - pod lists (6400, 9589856668, 347892350976)",
+   "context": "seed 0 step 3 scale r0-a1 to 3",
+   "t": 1797995748.0850534
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (150, 100663296) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847655
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 2147483648 != local volumes and ephemeral sizes 12884901888 (diff -10737418240)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847744
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (150, 100663296) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847777
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 2147483648 != local volumes and ephemeral sizes 12884901888 (diff -10737418240)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847798
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.484784
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 12884901888 (diff -12884901888)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847865
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(300, 201326592, 4294967296) != pod lists and volumes (600, 503316480, 38654705664)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847903
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9891846556, 382252089344) != allocatable - pod lists (6400, 9589856668, 347892350976)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.4847937
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (150, 100663296) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.8914297
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 2147483648 != local volumes and ephemeral sizes 12884901888 (diff -10737418240)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.8914404
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (150, 100663296) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.8914452
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 2147483648 != local volumes and ephemeral sizes 12884901888 (diff -10737418240)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.891448
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.891452
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 12884901888 (diff -12884901888)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.891455
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(300, 201326592, 4294967296) != pod lists and volumes (600, 503316480, 38654705664)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.89146
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9891846556, 382252089344) != allocatable - pod lists (6400, 9589856668, 347892350976)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995748.8914645
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (150, 100663296) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134136
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 2147483648 != local volumes and ephemeral sizes 12884901888 (diff -10737418240)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134243
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (150, 100663296) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134284
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 2147483648 != local volumes and ephemeral sizes 12884901888 (diff -10737418240)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134308
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m3: (0, 0) != pod list (200, 167772160)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134344
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m3: 0 != local volumes and ephemeral sizes 12884901888 (diff -12884901888)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134367
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(300, 201326592, 4294967296) != pod lists and volumes (600, 503316480, 38654705664)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.313441
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9891846556, 382252089344) != allocatable - pod lists (6400, 9589856668, 347892350976)",
+   "context": "seed 0 step 4 remove r0-a1",
+   "t": 1797995749.3134449
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995751.7782712
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995751.7782826
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995751.7782872
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995751.7782896
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(0, 0, 10737418240) != pod lists and volumes (300, 201326592, 15032385536)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995751.778296
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(7000, 10093173148, 375809638400) != allocatable - pod lists (6700, 9891846556, 371514671104)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995751.7783008
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995752.1574683
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995752.15748
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (0, 0) != pod list (150, 100663296)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995752.1574855
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995752.1574883
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(0, 0, 10737418240) != pod lists and volumes (300, 201326592, 15032385536)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995752.1574945
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(7000, 10093173148, 375809638400) != allocatable - pod lists (6700, 9891846556, 371514671104)",
+   "context": "seed 0 step 5 scale r0-a0 to 0",
+   "t": 1797995752.1574986
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (50, 33554432) != pod list (200, 134217728)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.1944146
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 2147483648 != local volumes and ephemeral sizes 4294967296 (diff -2147483648)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.1944282
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(100, 67108864, 4294967296) != pod lists and volumes (250, 167772160, 6442450944)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.1944354
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6900, 10026064284, 382252089344) != allocatable - pod lists (6750, 9925400988, 380104605696)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.1944396
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (50, 33554432) != pod list (200, 134217728)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.6404765
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 2147483648 != local volumes and ephemeral sizes 4294967296 (diff -2147483648)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.6404932
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(100, 67108864, 4294967296) != pod lists and volumes (250, 167772160, 6442450944)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.6405013
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6900, 10026064284, 382252089344) != allocatable - pod lists (6750, 9925400988, 380104605696)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995754.6405072
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (50, 33554432) != pod list (200, 134217728)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995755.078273
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 2147483648 != local volumes and ephemeral sizes 4294967296 (diff -2147483648)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995755.078288
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(100, 67108864, 4294967296) != pod lists and volumes (250, 167772160, 6442450944)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995755.0782967
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6900, 10026064284, 382252089344) != allocatable - pod lists (6750, 9925400988, 380104605696)",
+   "context": "seed 0 step 8 remove r0-a0",
+   "t": 1797995755.0783017
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (0, 0) != pod list (50, 33554432)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995755.608435
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995755.6084523
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (0, 0) != pod list (50, 33554432)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995755.6084597
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995755.6084645
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(0, 0, 0) != pod lists and volumes (100, 67108864, 4294967296)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995755.6084728
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(7000, 10093173148, 386547056640) != allocatable - pod lists (6900, 10026064284, 382252089344)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995755.6084795
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (0, 0) != pod list (50, 33554432)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.1228702
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.1228902
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (0, 0) != pod list (50, 33554432)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.122896
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.122901
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(0, 0, 0) != pod lists and volumes (100, 67108864, 4294967296)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.1229076
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(7000, 10093173148, 386547056640) != allocatable - pod lists (6900, 10026064284, 382252089344)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.1229134
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m1: (0, 0) != pod list (50, 33554432)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.6691856
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.669204
+  },
+  {
+   "kind": "allocated-cpu-memory",
+   "detail": "m2: (0, 0) != pod list (50, 33554432)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.6692104
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 0 != local volumes and ephemeral sizes 2147483648 (diff -2147483648)",
+   "context": "seed 0 step 9 remove r0-a2",
+   "t": 1797995756.6692142
+  }
+ ],
+ "results": [
+  {
+   "id": "release-seed-0",
+   "ok": false,
+   "detail": "30 steps {'deploy': 11, 'scale': 9, 'remove': 10}, 66 readings, 52 while a release was in progress (in 18 steps), 259 violations ['allocated-cpu-memory', 'allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True",
+   "t": 1797995797.2815294,
+   "load": "11.71 10.93 9.54"
+  },
+  {
+   "id": "release-seed-1",
+   "ok": false,
+   "detail": "30 steps {'deploy': 12, 'remove': 9, 'scale': 9}, 82 readings, 72 while a release was in progress (in 26 steps), 397 violations ['allocated-cpu-memory', 'allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True",
+   "t": 1797995847.6712053,
+   "load": "7.95 10.00 9.29"
+  },
+  {
+   "id": "no-violations",
+   "ok": false,
+   "detail": "656 violations {'allocated-cpu-memory': 227, 'allocated-disk': 181, 'cluster-allocated': 124, 'cluster-available': 124}",
+   "t": 1797995847.8540258,
+   "load": "7.95 10.00 9.29"
+  }
+ ],
+ "retries": [],
+ "per_seed": [
+  {
+   "seed": 0,
+   "reads": 66,
+   "during_release": 52,
+   "steps_releasing": 18,
+   "violations": 259,
+   "ops": {
+    "deploy": 11,
+    "scale": 9,
+    "remove": 10
+   },
+   "refused": 0
+  },
+  {
+   "seed": 1,
+   "reads": 82,
+   "during_release": 72,
+   "steps_releasing": 26,
+   "violations": 397,
+   "ops": {
+    "deploy": 12,
+    "remove": 9,
+    "scale": 9
+   },
+   "refused": 0
+  }
+ ],
+ "handler": null,
+ "delayed_removals": {
+  "m1": 24,
+  "m2": 21,
+  "m3": 11,
+  "m4": 0
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "failed": [
+  "current (committed): no create after a newer generation was committed",
+  "current (committed): no start after a newer generation was committed"
+ ],
+ "seeds": 50,
+ "creates": 897,
+ "containers": 797,
+ "starts": 1546,
+ "pulls": 1416,
+ "moves": 1613,
+ "allocations": 817,
+ "raced": 67
+}

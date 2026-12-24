@@ -1,0 +1,312 @@
+{
+ "checks": [
+  {
+   "check": "S1 three controllers active, 3 voters, no standby, 3 pods ready",
+   "ok": true,
+   "seconds": 7.1
+  },
+  {
+   "check": "L1 `nca machine label` twice (through two machines) exits 0 both times",
+   "ok": true,
+   "rcs": [
+    0,
+    0
+   ],
+   "through": [
+    "m1",
+    "m2"
+   ]
+  },
+  {
+   "check": "L2 after the second label, `nca machine get ID --json` (apart from last_seen), voters, standbys and pods equal those after the first",
+   "ok": true,
+   "labels": {
+    "idm3live": "a"
+   }
+  },
+  {
+   "check": "L3 `machines.label` of the SDK, the same label twice, raises nothing and changes nothing",
+   "ok": true,
+   "rc": 0,
+   "err": ""
+  },
+  {
+   "check": "D1 `nca machine drain` twice (through two machines, 3.2 s apart) exits 0 both times",
+   "ok": true,
+   "rcs": [
+    0,
+    0
+   ],
+   "first_ended_at": 14.1,
+   "second_started_at": 3.2,
+   "second_ended_at": 13.3
+  },
+  {
+   "check": "D2 the machine is draining, holds no pod, 3 pods ready elsewhere",
+   "ok": true,
+   "state": "draining"
+  },
+  {
+   "check": "D3 a further `nca machine drain` and `machines.drain` twice (SDK) exit 0 / raise nothing and change nothing",
+   "ok": true,
+   "rc_cli": 0,
+   "rc_sdk": 0,
+   "err": ""
+  },
+  {
+   "check": "D4 exactly one machine.drained of the target in the event log",
+   "ok": true,
+   "events": [
+    [
+     "machine.drained",
+     "0000000000000003"
+    ]
+   ]
+  },
+  {
+   "check": "E1 `nca machine leave` twice (1.5 s apart) exits 0 both times, the machine is gone from `nca machines`",
+   "ok": true,
+   "rcs": [
+    0,
+    0
+   ],
+   "second_sent_at": 1.5,
+   "first_ended_at": 3.6,
+   "out1": "n nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+   "out2": "machine 0000000000000003 already left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48; nca status shows how to join again"
+  },
+  {
+   "check": "E2 two voters remain, no promotion (no standby exists), 3 pods ready",
+   "ok": true,
+   "voters": [
+    "0000000000000001",
+    "0000000000000002"
+   ]
+  },
+  {
+   "check": "E3 a further `nca machine leave` on the machine that left exits 0 and reports it as already left",
+   "ok": true,
+   "rc": 0,
+   "out": "machine 0000000000000003 already left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48; nca status shows how to join again"
+  },
+  {
+   "check": "E4 `nca status` of it shows the old machine ID, cluster ID, when it left and how to join again",
+   "ok": true,
+   "left": {
+    "cluster_id": "716769d1-0fc2-4544-bc83-2ff72fa7aa48",
+    "left_at": 1798047766019,
+    "machine": "0000000000000003"
+   },
+   "error": "gone"
+  },
+  {
+   "check": "E5 `DELETE /v3/machines/{id}` of it answers removed false, GET answers 404, `machines.remove` (SDK) raises nothing",
+   "ok": true,
+   "delete": [
+    200,
+    {
+     "removed": false
+    }
+   ],
+   "get": 404,
+   "sdk_rc": 0,
+   "sdk_out": "ok None",
+   "err": ""
+  },
+  {
+   "check": "E6 exactly one machine.left of the target in the event log, no second machine.drained",
+   "ok": true,
+   "events": [
+    [
+     "machine.drained",
+     "0000000000000003"
+    ],
+    [
+     "machine.left",
+     "0000000000000003"
+    ]
+   ]
+  },
+  {
+   "check": "E7 no promotion in the journals of the 3 machines during the leave",
+   "ok": true,
+   "promotes": 0
+  }
+ ],
+ "notes": {
+  "target": "m3",
+  "leader": "m1",
+  "callers": [
+   "m1",
+   "m2"
+  ],
+  "voters0": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ],
+  "pods_on_target": 1,
+  "audit_left_lines_on_target": 1,
+  "journal": [
+   [
+    "m1",
+    "2026-12-23T17:42:45.524764Z  INFO nabedra_container_apps::cluster: voter management action=RemoveVoter(MachineId(3)) ok=true"
+   ],
+   [
+    "m3",
+    "2026-12-23T17:42:44.995639Z  INFO nca::audit: audit action=\"machine.left\" subject=\"machine/0000000000000003\" actor=\"local\" outcome=\"ok\" request_id=\"req_9160238175c74069935f5f4dfbbe5668\""
+   ]
+  ],
+  "calls": [
+   {
+    "tag": "label-1",
+    "machine": "m1",
+    "args": [
+     "--json",
+     "machine",
+     "label",
+     "0000000000000003",
+     "idm3live=a"
+    ],
+    "planned_at": 1798047743.128,
+    "t_start": 1798047743.128,
+    "t_acc": 1798047743.192,
+    "t_end": 1798047743.192,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "  \"disk\": 154993672192,\n      \"memory\": 3221225472\n    },\n    \"responder_allocated\": {\n      \"cpu\": 0.0,\n      \"disk\": 0,\n      \"memory\": 0\n    },\n    \"responder_reserved\": {\n      \"cpu\": 0.0,\n      \"disk\": 0,\n      \"memory\": 0\n    }\n  },\n  \"role\": \"controller\",\n  \"state\": \"active\",\n  \"zone\": null\n}",
+    "err": ""
+   },
+   {
+    "tag": "label-2",
+    "machine": "m2",
+    "args": [
+     "--json",
+     "machine",
+     "label",
+     "0000000000000003",
+     "idm3live=a"
+    ],
+    "planned_at": 1798047743.244,
+    "t_start": 1798047743.244,
+    "t_acc": 1798047743.308,
+    "t_end": 1798047743.308,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "  \"disk\": 154993672192,\n      \"memory\": 3221225472\n    },\n    \"responder_allocated\": {\n      \"cpu\": 0.0,\n      \"disk\": 0,\n      \"memory\": 0\n    },\n    \"responder_reserved\": {\n      \"cpu\": 0.0,\n      \"disk\": 0,\n      \"memory\": 0\n    }\n  },\n  \"role\": \"controller\",\n  \"state\": \"active\",\n  \"zone\": null\n}",
+    "err": ""
+   },
+   {
+    "tag": "drain-1",
+    "machine": "m1",
+    "args": [
+     "--json",
+     "machine",
+     "drain",
+     "0000000000000003"
+    ],
+    "planned_at": 1798047743.981,
+    "t_start": 1798047743.982,
+    "t_acc": 1798047758.075,
+    "t_end": 1798047758.075,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "{\n  \"deadline\": null,\n  \"machine_id\": \"0000000000000003\",\n  \"message\": null,\n  \"reason\": null,\n  \"state\": \"completed\",\n  \"termination_remaining_ms\": 0,\n  \"worker_count\": 0\n}",
+    "err": ""
+   },
+   {
+    "tag": "drain-2",
+    "machine": "m2",
+    "args": [
+     "--json",
+     "machine",
+     "drain",
+     "0000000000000003"
+    ],
+    "planned_at": 1798047747.22,
+    "t_start": 1798047747.22,
+    "t_acc": 1798047757.305,
+    "t_end": 1798047757.305,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "{\n  \"deadline\": null,\n  \"machine_id\": \"0000000000000003\",\n  \"message\": null,\n  \"reason\": null,\n  \"state\": \"completed\",\n  \"termination_remaining_ms\": 0,\n  \"worker_count\": 0\n}",
+    "err": ""
+   },
+   {
+    "tag": "drain-3",
+    "machine": "m2",
+    "args": [
+     "--json",
+     "machine",
+     "drain",
+     "0000000000000003"
+    ],
+    "planned_at": 1798047764.124,
+    "t_start": 1798047764.124,
+    "t_acc": 1798047764.188,
+    "t_end": 1798047764.188,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "{\n  \"deadline\": null,\n  \"machine_id\": \"0000000000000003\",\n  \"message\": null,\n  \"reason\": null,\n  \"state\": \"completed\"\n}",
+    "err": ""
+   },
+   {
+    "tag": "leave-1",
+    "machine": "m3",
+    "args": [
+     "machine",
+     "leave"
+    ],
+    "planned_at": 1798047764.93,
+    "t_start": 1798047764.93,
+    "t_acc": 1798047764.997,
+    "t_end": 1798047768.553,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "ller gives up its Raft seat, then the machine is removed from nca machines; waiting...\nmachine 0000000000000003 left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join",
+    "err": ""
+   },
+   {
+    "tag": "leave-2",
+    "machine": "m3",
+    "args": [
+     "machine",
+     "leave"
+    ],
+    "planned_at": 1798047766.439,
+    "t_start": 1798047766.439,
+    "t_acc": 1798047769.008,
+    "t_end": 1798047769.058,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "machine 0000000000000003 already left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48; nca status shows how to join again",
+    "err": ""
+   },
+   {
+    "tag": "leave-3",
+    "machine": "m3",
+    "args": [
+     "machine",
+     "leave"
+    ],
+    "planned_at": 1798047769.064,
+    "t_start": 1798047769.064,
+    "t_acc": 1798047769.096,
+    "t_end": 1798047769.128,
+    "rc": 0,
+    "in_start": null,
+    "in_end": null,
+    "out": "machine 0000000000000003 already left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48; nca status shows how to join again",
+    "err": ""
+   }
+  ],
+  "end": "17:42:49 up 21 min,  0 users,  load average: 0.42, 0.57, 0.54"
+ }
+}

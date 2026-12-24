@@ -1,0 +1,115 @@
+13:47:34 COR-304 start; uptime: 13:47:34 up 1 day, 14:30,  1 user,  load average: 10.70, 5.88, 3.04
+13:47:34 leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000004']
+13:47:34 nca nca 1.2.2
+13:47:37 host m1 {"nproc": 16, "cpus_online_count": 16, "memtotal_bytes": 25201336320, "data_fs_bytes_stat": 1081101176832, "data_fs_bytes_df": 1081101176832, "docker_nano_cpus": 0, "docker_memory": 0, "docker_memory_swap": 0, "daemon_pid": "523", "daemon_cgroup": "0::/system.slice/nca.service", "uname_m": "x86_64"}
+13:47:37 host m2 {"nproc": 16, "cpus_online_count": 16, "memtotal_bytes": 25201336320, "data_fs_bytes_stat": 1081101176832, "data_fs_bytes_df": 1081101176832, "docker_nano_cpus": 2000000000, "docker_memory": 2147483648, "docker_memory_swap": 4294967296, "daemon_pid": "525", "daemon_cgroup": "0::/system.slice/nca.service", "uname_m": "x86_64"}
+13:47:37 host m3 {"nproc": 16, "cpus_online_count": 16, "memtotal_bytes": 25201336320, "data_fs_bytes_stat": 1081101176832, "data_fs_bytes_df": 1081101176832, "docker_nano_cpus": 2000000000, "docker_memory": 3221225472, "docker_memory_swap": 6442450944, "daemon_pid": "525", "daemon_cgroup": "0::/system.slice/nca.service", "uname_m": "x86_64"}
+13:47:37 host m4 {"nproc": 16, "cpus_online_count": 16, "memtotal_bytes": 25201336320, "data_fs_bytes_stat": 1081101176832, "data_fs_bytes_df": 1081101176832, "docker_nano_cpus": 2000000000, "docker_memory": 3221225472, "docker_memory_swap": 6442450944, "daemon_pid": "528", "daemon_cgroup": "0::/system.slice/nca.service", "uname_m": "x86_64"}
+13:47:37 PASS before.m1.C.cpu m1 capacity cpu equals min(nproc 16, docker cpus) in millicores | reported 16000 m, expected 16000 m
+13:47:37 PASS before.m1.C.memory m1 capacity memory within 1 MiB of min(MemTotal, docker memory) | reported 25201336320, expected 25201336320, difference 0 bytes (MemTotal 25201336320, docker memory 0)
+13:47:37 PASS before.m1.C.disk m1 capacity disk within 1 MiB of the data filesystem | reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)
+13:47:37 PASS before.m1.A.cpu m1 allocatable cpu == capacity - 250 m | capacity 16000 m, allocatable 15750 m, reserved 250 m
+13:47:37 PASS before.m1.A.memory m1 allocatable memory == capacity - 1796937728 (tolerance 1048576 bytes) | capacity 25201336320, allocatable 23404398592, reserved 1796937728, expected 1796937728, difference 0
+13:47:37 PASS before.m1.A.disk m1 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes) | capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0
+13:47:37 PASS before.m1.X.arch m1 reports architecture amd64 (uname -m x86_64) | architecture amd64
+13:47:37 PASS before.m2.C.cpu m2 capacity cpu equals min(nproc 16, docker cpus) in millicores | reported 2000 m, expected 2000 m
+13:47:37 PASS before.m2.C.memory m2 capacity memory within 1 MiB of min(MemTotal, docker memory) | reported 2147483648, expected 2147483648, difference 0 bytes (MemTotal 25201336320, docker memory 2147483648)
+13:47:37 PASS before.m2.C.disk m2 capacity disk within 1 MiB of the data filesystem | reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)
+13:47:37 PASS before.m2.A.cpu m2 allocatable cpu == capacity - 250 m | capacity 2000 m, allocatable 1750 m, reserved 250 m
+13:47:37 PASS before.m2.A.memory m2 allocatable memory == capacity - 644245094 (tolerance 1048576 bytes) | capacity 2147483648, allocatable 1503238554, reserved 644245094, expected 644245094, difference 0
+13:47:37 PASS before.m2.A.disk m2 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes) | capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0
+13:47:37 PASS before.m2.X.arch m2 reports architecture amd64 (uname -m x86_64) | architecture amd64
+13:47:37 PASS before.M2.exact m2 capacity is cpu 2.0 and memory exactly 2 GiB | reported cpu 2000 m, memory 2147483648 (2 GiB = 2147483648)
+13:47:37 PASS before.M2.larger m2's host is larger than its cap (nproc > 2 and MemTotal > 2 GiB inside the container) | nproc 16, MemTotal 25201336320
+13:47:37 PASS before.M1.nolimit m1 has no limit (docker cpus 0, memory 0) and reports the host's nproc and MemTotal | nproc 16, reported 16000 m; MemTotal 25201336320, reported 25201336320
+13:47:37 PASS before.m3.C.cpu m3 capacity cpu equals min(nproc 16, docker cpus) in millicores | reported 2000 m, expected 2000 m
+13:47:37 PASS before.m3.C.memory m3 capacity memory within 1 MiB of min(MemTotal, docker memory) | reported 3221225472, expected 3221225472, difference 0 bytes (MemTotal 25201336320, docker memory 3221225472)
+13:47:37 PASS before.m3.C.disk m3 capacity disk within 1 MiB of the data filesystem | reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)
+13:47:37 PASS before.m3.A.cpu m3 allocatable cpu == capacity - 500 m | capacity 2000 m, allocatable 1500 m, reserved 500 m
+13:47:37 PASS before.m3.A.memory m3 allocatable memory == capacity - 1073741824 (tolerance 0 bytes) | capacity 3221225472, allocatable 2147483648, reserved 1073741824, expected 1073741824, difference 0
+13:47:37 PASS before.m3.A.disk m3 allocatable disk == capacity - 5368709120 (tolerance 0 bytes) | capacity 1081101176832, allocatable 1075732467712, reserved 5368709120, expected 5368709120, difference 0
+13:47:37 PASS before.m3.X.arch m3 reports architecture amd64 (uname -m x86_64) | architecture amd64
+13:47:37 PASS before.m4.C.cpu m4 capacity cpu equals min(nproc 16, docker cpus) in millicores | reported 2000 m, expected 2000 m
+13:47:37 PASS before.m4.C.memory m4 capacity memory within 1 MiB of min(MemTotal, docker memory) | reported 3221225472, expected 3221225472, difference 0 bytes (MemTotal 25201336320, docker memory 3221225472)
+13:47:37 PASS before.m4.C.disk m4 capacity disk within 1 MiB of the data filesystem | reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)
+13:47:37 PASS before.m4.A.cpu m4 allocatable cpu == capacity - 250 m | capacity 2000 m, allocatable 1750 m, reserved 250 m
+13:47:37 PASS before.m4.A.memory m4 allocatable memory == capacity - 1073741824 (tolerance 0 bytes) | capacity 3221225472, allocatable 2147483648, reserved 1073741824, expected 1073741824, difference 0
+13:47:37 PASS before.m4.A.disk m4 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes) | capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0
+13:47:37 PASS before.m4.X.arch m4 reports architecture amd64 (uname -m x86_64) | architecture amd64
+13:47:37 PASS before.V capacity and allocatable equal through machines.get(), machines.list() and nca machine get, on each of the 3 controllers | 12 machine reads x 3 routes equal
+13:47:37 PASS before.S.capacity.m1 cluster.resources() capacity through m1 equals the sum over the 4 machines, exactly | cluster cpu=22.0 memory=33791270912 disk=4324404707328; sum cpu=22.0 memory=33791270912 disk=4324404707328
+13:47:37 PASS before.S.capacity.m2 cluster.resources() capacity through m2 equals the sum over the 4 machines, exactly | cluster cpu=22.0 memory=33791270912 disk=4324404707328; sum cpu=22.0 memory=33791270912 disk=4324404707328
+13:47:37 PASS before.S.capacity.m4 cluster.resources() capacity through m4 equals the sum over the 4 machines, exactly | cluster cpu=22.0 memory=33791270912 disk=4324404707328; sum cpu=22.0 memory=33791270912 disk=4324404707328
+13:47:37 PASS before.S.allocatable.m1 cluster.resources() allocatable through m1 equals the sum over the 4 machines, exactly | cluster cpu=20.75 memory=29202604442 disk=3994705645156; sum cpu=20.75 memory=29202604442 disk=3994705645156
+13:47:37 PASS before.S.allocatable.m2 cluster.resources() allocatable through m2 equals the sum over the 4 machines, exactly | cluster cpu=20.75 memory=29202604442 disk=3994705645156; sum cpu=20.75 memory=29202604442 disk=3994705645156
+13:47:37 PASS before.S.allocatable.m4 cluster.resources() allocatable through m4 equals the sum over the 4 machines, exactly | cluster cpu=20.75 memory=29202604442 disk=3994705645156; sum cpu=20.75 memory=29202604442 disk=3994705645156
+13:47:37 PASS before.S.noresp.m1 controller m1 (no handler declared) holds no responder reserve | responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+13:47:37 PASS before.S.avail.m1 m1 available == allocatable - allocated | allocatable {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}
+13:47:37 PASS before.S.noresp.m2 controller m2 (no handler declared) holds no responder reserve | responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+13:47:37 PASS before.S.avail.m2 m2 available == allocatable - allocated | allocatable {'cpu': 1.75, 'memory': 1503238554, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 1.75, 'memory': 1503238554, 'disk': 972991059148}
+13:47:37 PASS before.S.noresp.m4 controller m4 (no handler declared) holds no responder reserve | responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+13:47:37 PASS before.S.avail.m4 m4 available == allocatable - allocated | allocatable {'cpu': 1.75, 'memory': 2147483648, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 1.75, 'memory': 2147483648, 'disk': 972991059148}
+13:47:37 PASS before.S.count the cluster counts 4 machines | machine_count 4, leader 0000000000000001
+13:47:37 uptime after the first part: 13:47:37 up 1 day, 14:31,  1 user,  load average: 10.70, 5.88, 3.04
+13:48:07 load gate restart 1: load1 7.73 < 8.0 after 30 s
+13:48:08 restart 1: m2 container limits now nano_cpus 1500000000 memory 1610612736; baseline {'m1': {'cpu_milli': 2000, 'memory': 2147483648, 'disk': 1081101176832}, 'm4': {'cpu_milli': 2000, 'memory': 2147483648, 'disk': 1081101176832}}; uptime 13:48:07 up 1 day, 14:31,  1 user,  load average: 7.73, 5.62, 3.04
+13:48:08 restart 1: systemctl restart nca returned after 0.10 s
+13:48:09 PASS restart1.R.m1 restart 1 (cpus 1.5, memory 1536m): m2's new capacity (cpu 1.5, memory 1610612736) is reported through m1 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 7.73 (gate open, waited 30 s), at end 7.75
+13:48:09 PASS restart1.A.m1 restart 1: at the first sample with the new capacity through m1, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 617401548 (expected 617401548), disk 108110117684 (expected 108110117684)
+13:48:09 PASS restart1.R.m4 restart 1 (cpus 1.5, memory 1536m): m2's new capacity (cpu 1.5, memory 1610612736) is reported through m4 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 7.73 (gate open, waited 30 s), at end 7.75
+13:48:09 PASS restart1.A.m4 restart 1: at the first sample with the new capacity through m4, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 617401548 (expected 617401548), disk 108110117684 (expected 108110117684)
+13:48:15 load gate restart 2: load1 7.21 < 8.0 after 0 s
+13:48:15 restart 2: m2 container limits now nano_cpus 1000000000 memory 1073741824; baseline {'m1': {'cpu_milli': 1500, 'memory': 1610612736, 'disk': 1081101176832}, 'm4': {'cpu_milli': 1500, 'memory': 1610612736, 'disk': 1081101176832}}; uptime 13:48:15 up 1 day, 14:31,  1 user,  load average: 7.21, 5.58, 3.05
+13:48:15 restart 2: systemctl restart nca returned after 0.09 s
+13:48:16 PASS restart2.R.m1 restart 2 (cpus 1, memory 1g): m2's new capacity (cpu 1, memory 1073741824) is reported through m1 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 7.21 (gate open, waited 0 s), at end 7.21
+13:48:16 PASS restart2.A.m1 restart 2: at the first sample with the new capacity through m1, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 590558003 (expected 590558003), disk 108110117684 (expected 108110117684)
+13:48:16 PASS restart2.R.m4 restart 2 (cpus 1, memory 1g): m2's new capacity (cpu 1, memory 1073741824) is reported through m4 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 7.21 (gate open, waited 0 s), at end 7.21
+13:48:16 PASS restart2.A.m4 restart 2: at the first sample with the new capacity through m4, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 590558003 (expected 590558003), disk 108110117684 (expected 108110117684)
+13:48:21 load gate restart 3: load1 6.71 < 8.0 after 0 s
+13:48:21 restart 3: m2 container limits now nano_cpus 2000000000 memory 2147483648; baseline {'m1': {'cpu_milli': 1000, 'memory': 1073741824, 'disk': 1081101176832}, 'm4': {'cpu_milli': 1000, 'memory': 1073741824, 'disk': 1081101176832}}; uptime 13:48:21 up 1 day, 14:31,  1 user,  load average: 6.71, 5.50, 3.04
+13:48:21 restart 3: systemctl restart nca returned after 0.09 s
+13:48:22 PASS restart3.R.m1 restart 3 (cpus 2, memory 2g): m2's new capacity (cpu 2, memory 2147483648) is reported through m1 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 6.71 (gate open, waited 0 s), at end 6.71
+13:48:22 PASS restart3.A.m1 restart 3: at the first sample with the new capacity through m1, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 644245094 (expected 644245094), disk 108110117684 (expected 108110117684)
+13:48:22 PASS restart3.R.m4 restart 3 (cpus 2, memory 2g): m2's new capacity (cpu 2, memory 2147483648) is reported through m4 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 6.71 (gate open, waited 0 s), at end 6.71
+13:48:22 PASS restart3.A.m4 restart 3: at the first sample with the new capacity through m4, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 644245094 (expected 644245094), disk 108110117684 (expected 108110117684)
+13:48:28 load gate restart 4: load1 7.21 < 8.0 after 0 s
+13:48:28 restart 4: m2 container limits now nano_cpus 1500000000 memory 1610612736; baseline {'m1': {'cpu_milli': 2000, 'memory': 2147483648, 'disk': 1081101176832}, 'm4': {'cpu_milli': 2000, 'memory': 2147483648, 'disk': 1081101176832}}; uptime 13:48:28 up 1 day, 14:31,  1 user,  load average: 7.21, 5.63, 3.10
+13:48:28 restart 4: systemctl restart nca returned after 0.11 s
+13:48:29 PASS restart4.R.m1 restart 4 (cpus 1.5, memory 1536m): m2's new capacity (cpu 1.5, memory 1610612736) is reported through m1 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 7.21 (gate open, waited 0 s), at end 7.04
+13:48:29 PASS restart4.A.m1 restart 4: at the first sample with the new capacity through m1, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 617401548 (expected 617401548), disk 108110117684 (expected 108110117684)
+13:48:29 PASS restart4.R.m4 restart 4 (cpus 1.5, memory 1536m): m2's new capacity (cpu 1.5, memory 1610612736) is reported through m4 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 7.21 (gate open, waited 0 s), at end 7.04
+13:48:29 PASS restart4.A.m4 restart 4: at the first sample with the new capacity through m4, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 617401548 (expected 617401548), disk 108110117684 (expected 108110117684)
+13:48:35 load gate restart 5: load1 6.71 < 8.0 after 0 s
+13:48:35 restart 5: m2 container limits now nano_cpus 1000000000 memory 1073741824; baseline {'m1': {'cpu_milli': 1500, 'memory': 1610612736, 'disk': 1081101176832}, 'm4': {'cpu_milli': 1500, 'memory': 1610612736, 'disk': 1081101176832}}; uptime 13:48:35 up 1 day, 14:31,  1 user,  load average: 6.71, 5.57, 3.11
+13:48:35 restart 5: systemctl restart nca returned after 0.11 s
+13:48:36 PASS restart5.R.m1 restart 5 (cpus 1, memory 1g): m2's new capacity (cpu 1, memory 1073741824) is reported through m1 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 6.71 (gate open, waited 0 s), at end 6.71
+13:48:36 PASS restart5.A.m1 restart 5: at the first sample with the new capacity through m1, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 590558003 (expected 590558003), disk 108110117684 (expected 108110117684)
+13:48:36 PASS restart5.R.m4 restart 5 (cpus 1, memory 1g): m2's new capacity (cpu 1, memory 1073741824) is reported through m4 within 30 s of the restart command | seen after 1.0 s; 3 samples; load1 at start 6.71 (gate open, waited 0 s), at end 6.71
+13:48:36 PASS restart5.A.m4 restart 5: at the first sample with the new capacity through m4, m2's allocatable is capacity minus the default reservation | reserved cpu 250 m (expected 250), memory 590558003 (expected 590558003), disk 108110117684 (expected 108110117684)
+13:48:44 PASS after.m2.C.cpu m2 capacity cpu equals min(nproc 16, docker cpus) in millicores | reported 1000 m, expected 1000 m
+13:48:44 PASS after.m2.C.memory m2 capacity memory within 1 MiB of min(MemTotal, docker memory) | reported 1073741824, expected 1073741824, difference 0 bytes (MemTotal 25201336320, docker memory 1073741824)
+13:48:44 PASS after.m2.C.disk m2 capacity disk within 1 MiB of the data filesystem | reported 1081101176832, expected 1081101176832, difference 0 bytes (df 1081101176832)
+13:48:44 PASS after.m2.A.cpu m2 allocatable cpu == capacity - 250 m | capacity 1000 m, allocatable 750 m, reserved 250 m
+13:48:44 PASS after.m2.A.memory m2 allocatable memory == capacity - 590558003 (tolerance 1048576 bytes) | capacity 1073741824, allocatable 483183821, reserved 590558003, expected 590558003, difference 0
+13:48:44 PASS after.m2.A.disk m2 allocatable disk == capacity - 108110117684 (tolerance 1048576 bytes) | capacity 1081101176832, allocatable 972991059148, reserved 108110117684, expected 108110117684, difference 0
+13:48:44 PASS after.m2.X.arch m2 reports architecture amd64 (uname -m x86_64) | architecture amd64
+13:48:44 PASS after.R.exact m2 capacity after the restart is cpu 1.0 and memory exactly 1 GiB | reported cpu 1000 m, memory 1073741824
+13:48:44 PASS after.unchanged.m1 m1 reports the same capacity and allocatable after m2's restart | 
+13:48:44 PASS after.unchanged.m3 m3 reports the same capacity and allocatable after m2's restart | 
+13:48:44 PASS after.unchanged.m4 m4 reports the same capacity and allocatable after m2's restart | 
+13:48:44 PASS after.V capacity and allocatable equal through machines.get(), machines.list() and nca machine get, on each of the 3 controllers | 12 machine reads x 3 routes equal
+13:48:44 PASS after.S.capacity.m1 cluster.resources() capacity through m1 equals the sum over the 4 machines, exactly | cluster cpu=21.0 memory=32717529088 disk=4324404707328; sum cpu=21.0 memory=32717529088 disk=4324404707328
+13:48:44 PASS after.S.capacity.m2 cluster.resources() capacity through m2 equals the sum over the 4 machines, exactly | cluster cpu=21.0 memory=32717529088 disk=4324404707328; sum cpu=21.0 memory=32717529088 disk=4324404707328
+13:48:44 PASS after.S.capacity.m4 cluster.resources() capacity through m4 equals the sum over the 4 machines, exactly | cluster cpu=21.0 memory=32717529088 disk=4324404707328; sum cpu=21.0 memory=32717529088 disk=4324404707328
+13:48:44 PASS after.S.allocatable.m1 cluster.resources() allocatable through m1 equals the sum over the 4 machines, exactly | cluster cpu=19.75 memory=28182549709 disk=3994705645156; sum cpu=19.75 memory=28182549709 disk=3994705645156
+13:48:44 PASS after.S.allocatable.m2 cluster.resources() allocatable through m2 equals the sum over the 4 machines, exactly | cluster cpu=19.75 memory=28182549709 disk=3994705645156; sum cpu=19.75 memory=28182549709 disk=3994705645156
+13:48:44 PASS after.S.allocatable.m4 cluster.resources() allocatable through m4 equals the sum over the 4 machines, exactly | cluster cpu=19.75 memory=28182549709 disk=3994705645156; sum cpu=19.75 memory=28182549709 disk=3994705645156
+13:48:44 PASS after.S.noresp.m1 controller m1 (no handler declared) holds no responder reserve | responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+13:48:44 PASS after.S.avail.m1 m1 available == allocatable - allocated | allocatable {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 15.75, 'memory': 23404398592, 'disk': 972991059148}
+13:48:44 PASS after.S.noresp.m2 controller m2 (no handler declared) holds no responder reserve | responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+13:48:44 PASS after.S.avail.m2 m2 available == allocatable - allocated | allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+13:48:44 PASS after.S.noresp.m4 controller m4 (no handler declared) holds no responder reserve | responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+13:48:44 PASS after.S.avail.m4 m4 available == allocatable - allocated | allocatable {'cpu': 1.75, 'memory': 2147483648, 'disk': 972991059148}, allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}, available {'cpu': 1.75, 'memory': 2147483648, 'disk': 972991059148}
+13:48:44 PASS after.S.count the cluster counts 4 machines | machine_count 4, leader 0000000000000001
+13:48:44 uptime at the end: 13:48:44 up 1 day, 14:32,  1 user,  load average: 7.27, 5.74, 3.19
+13:48:44 90 of 90 checks hold, 0 fail

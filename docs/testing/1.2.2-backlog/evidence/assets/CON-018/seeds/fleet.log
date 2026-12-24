@@ -1,0 +1,7 @@
+commit ff2a47e2b8469e8307e7b65ca4fb6b92e7722654; binary /home/dev/nca123/rel/nca-dffcb3e0 sha256 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389; machines m1 m2 m3 m4 m5 m6
+load 11.01 15.76 22.18
+Prepared nca-bl-con018 at 172.31.239.29:5000; log /home/dev/nca123/live-nca-bl-con018/fixture.log
+fleet up: m1 m2 m3 m4 m5 m6 idle; load 17.55 17.04 21.73
+cluster of 6: [('1', 'controller', 'active'), ('2', 'controller', 'active'), ('3', 'controller', 'active'), ('4', 'worker', 'active'), ('5', 'worker', 'active'), ('6', 'worker', 'active')]
+leader 0000000000000001
+load 16.01 16.72 21.49

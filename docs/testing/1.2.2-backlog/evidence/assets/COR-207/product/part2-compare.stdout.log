@@ -1,0 +1,6 @@
+04:17:17 COR-207 part 2 comparison of 5 runs
+04:17:17 reported: the list order of `changes` is equal in the 5 clusters: True; first order ['c207-o-a0', 'c207-o-a1', 'c207-o-a2', 'c207-o-a3', 'c207-o-a4', 'c207-o-a5', 'c207-o-a6', 'c207-o-a7', 'c207-o-a8', 'c207-o-a9']
+04:17:17 reported: Deployment id/resource_id per cluster: [["d-1", "app/c207-o-a0,app/c207-o-a1,app/c207-o-a2,app/c207-o-a3,app/c207-o-a4,app/c207-o-a5,app/c207-o-a6,app/c207-o-a7,app/c207-o-a8,app/c207-o-a9"], ["d-1", "app/c207-o-a0,app/c207-o-a1,app/c207-o-a2,app/c207-o-a3,app/c207-o-a4,app/c207-o-a5,app/c207-o-a6,app/c207-o-a7,app/c207-o-a8,app/c207-o-a9"], ["d-1", "app/c207-o-a0,app/c207-o-a1,app/c207-o-a2,app/c207-o-a3,app/c207-o-a4,app/c207-o-a5,app/c207-o-a6,app/c207-o-a7,app/c207-o-a8,app/c207-o-a9"], ["d-1", "app/c207-o-a0,app/c207-o-a1,app/c207-o-a2,app/c207-o-a3,app/c207-o-a4,app/c207-o-a5,app/c207-o-a6,app/c207-o-a7,app/c207-o-a8,app/c207-o-a9"], ["d-1", "app/c207-o-a0,app/c207-o-a1,app/c207-o-a2,app/c207-o-a3,app/c207-o-a4,app/c207-o-a5,app/c207-o-a6,app/c207-o-a7,app/c207-o-a8,app/c207-o-a9"]]
+04:17:17 reported: raw GET /v3/apps/{id} bodies equal in the 5 clusters: True
+04:17:17 ---- summary (passed, failed) per expectation: {"E2.0": [5, 0], "E2.1": [5, 0], "E2.2": [1, 0], "E2.3": [1, 0], "E2.4": [1, 0]}
+04:17:17 failed expectations: []

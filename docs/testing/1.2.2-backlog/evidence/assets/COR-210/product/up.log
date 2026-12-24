@@ -1,0 +1,13 @@
+machine 0000000000000003 left cluster 21676328-45cd-44b4-9db6-8a07cabbc7d1: it is no longer in nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join
+sha256:bcb88785c371f2bca705f7bc07a0e2e8d5b3495c86653fd909a7cecd2a1dc29e
+127.0.0.1:32829/live/app:v1
+sha256:d80fb566d514b67bbfd78ab0a1114f65d52f8ed472ae0bc406cbf657638d8124
+127.0.0.1:32829/live/seed:v1
+sha256:03590b6b80c657116d0a664240ae5b1b553abd96cc29b27665c2f9cc2845f398
+127.0.0.1:32829/live/app:v2
+sha256:2244f3b7c5510a021e015a8094d6b8b9ab869095679b777cba437f7e6446ae80
+127.0.0.1:32829/live/seed:v2
+/usr/sbin/mount.nfs4
+/usr/sbin/mount.nfs4
+/usr/sbin/mount.nfs4
+cluster ready: 3 machines, images, NFS server, commit recorder

@@ -1,0 +1,52 @@
+{
+ "rounds": 200,
+ "ok": [
+  [
+   1,
+   200
+  ]
+ ],
+ "record_ok": 200,
+ "v12_ok": 200,
+ "state_ok": 200,
+ "events_ok": 200,
+ "revision_ok": 200,
+ "overlapped": 200,
+ "other": 0,
+ "resent": 0,
+ "exactly_1_success_and_3_conflict": 200,
+ "winners_by_path": {
+  "sdk": 75,
+  "cli": 125
+ },
+ "outcomes_by_path": {
+  "cli conflict": 275,
+  "sdk ok": 75,
+  "sdk conflict": 325,
+  "cli ok": 125
+ },
+ "hyphen_tokens": {
+  "cli": 11,
+  "sdk": 3
+ },
+ "hyphen_token_outcomes": {
+  "cli conflict": 10,
+  "cli ok": 1,
+  "sdk conflict": 2,
+  "sdk ok": 1
+ },
+ "rounds_with_a_hyphen_nca_token": 11,
+ "all_4_sent_before_first_answer": 200,
+ "all_4_sent_before_first_docker_exec_return": 200,
+ "margin_ms": {
+  "min": 3.76,
+  "median": 7.49,
+  "max": 24.89,
+  "at_least_5": 195,
+  "at_least_10": 14,
+  "at_least_20": 1
+ },
+ "sdk_delay_ms": "0-6",
+ "stale_reads": 0,
+ "harness_reads_sent_again": {}
+}

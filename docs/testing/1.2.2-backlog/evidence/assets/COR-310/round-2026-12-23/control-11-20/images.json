@@ -1,0 +1,30 @@
+{
+ "registry_port": "127.0.0.1:32768",
+ "images": {
+  "amd": {
+   "digest": "sha256:40d4b49f54c3616e800e67176776d08d4b0d9e7d86968572a29fa239ef5e4078",
+   "content_type": "application/vnd.oci.image.manifest.v1+json",
+   "platforms": [
+    "linux/amd64"
+   ]
+  },
+  "arm": {
+   "digest": "sha256:9a57b62eb5da5a8b264f83d7f455baae4c181b7898ef4fab6bbc6f2f66fcf574",
+   "content_type": "application/vnd.oci.image.manifest.v1+json",
+   "platforms": [
+    "linux/arm64"
+   ]
+  },
+  "multi": {
+   "digest": "sha256:ed3ebad2c416face50aab5c9f69b5abcec83c77f0071db16b012e29b10adf5c6",
+   "content_type": "application/vnd.oci.image.index.v1+json",
+   "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+   ]
+  }
+ },
+ "amd_manifest": "sha256:40d4b49f54c3616e800e67176776d08d4b0d9e7d86968572a29fa239ef5e4078",
+ "arm_manifest": "sha256:9a57b62eb5da5a8b264f83d7f455baae4c181b7898ef4fab6bbc6f2f66fcf574",
+ "multi": "sha256:ed3ebad2c416face50aab5c9f69b5abcec83c77f0071db16b012e29b10adf5c6"
+}

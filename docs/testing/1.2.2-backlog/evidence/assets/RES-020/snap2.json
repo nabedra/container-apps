@@ -1,0 +1,54 @@
+{
+ "name": "snap2",
+ "attempt": 1,
+ "t_ms": 1798002426303,
+ "applied": {
+  "m1": "A\t49378",
+  "m2": "A\t49378",
+  "m3": "A\t49378"
+ },
+ "voters": {
+  "m1": {
+   "bytes": 3627,
+   "sha256": "2b67ea870d3b5fd0a2fafde9c2f785934e8cfa4ae96dc10461876b614a97c171",
+   "events": 31,
+   "first": 10223,
+   "last": 10253,
+   "header": [
+    "A\t49378",
+    "F\t10223",
+    "H\t10253",
+    "C\tres020-down\t10253",
+    "C\tres020-up\t10253"
+   ]
+  },
+  "m2": {
+   "bytes": 3627,
+   "sha256": "2b67ea870d3b5fd0a2fafde9c2f785934e8cfa4ae96dc10461876b614a97c171",
+   "events": 31,
+   "first": 10223,
+   "last": 10253,
+   "header": [
+    "A\t49378",
+    "F\t10223",
+    "H\t10253",
+    "C\tres020-down\t10253",
+    "C\tres020-up\t10253"
+   ]
+  },
+  "m3": {
+   "bytes": 3627,
+   "sha256": "2b67ea870d3b5fd0a2fafde9c2f785934e8cfa4ae96dc10461876b614a97c171",
+   "events": 31,
+   "first": 10223,
+   "last": 10253,
+   "header": [
+    "A\t49378",
+    "F\t10223",
+    "H\t10253",
+    "C\tres020-down\t10253",
+    "C\tres020-up\t10253"
+   ]
+  }
+ }
+}

@@ -1,0 +1,50 @@
+11:13:49 part seeds; commit 338dab046ffa8d9acad32bd8b95b9aa4949e1a6c; load 7.81 15.01 19.77
+11:14:36 s30 pods {'s30-a': 2, 's30-b': 2} via m3: returned in 39.542 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.374, 0.199, 0.413, 0.206]; ok 7/7 failed []; load 8.23 14.86 19.67
+11:14:48 s30: m2 removed and joined again in 8.8 s (1 retries); load 12.69 15.17 19.52
+11:15:28 s31 pods {'s31-a': 1, 's31-b': 2} via m1: returned in 34.24 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.428, 0.191, 1.216]; ok 7/7 failed []; load 12.31 15.05 19.46
+11:15:45 s31: m2 removed and joined again in 14.8 s (2 retries); load 12.67 14.76 19.13
+11:16:26 s32 pods {'s32-a': 1, 's32-b': 2} via m3: returned in 30.115 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.441, 0.643, 0.406]; ok 7/7 failed []; load 14.48 15.07 19.18
+11:16:37 s32: m2 removed and joined again in 10.3 s (1 retries); load 9.15 13.58 18.48
+11:17:31 s33 pods {'s33-a': 3, 's33-b': 3} via m3: returned in 44.231 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.395, 0.497, 0.399, 0.388, 0.545, 0.569]; ok 7/7 failed []; load 9.78 13.63 18.48
+11:17:41 s33: m2 removed and joined again in 9.3 s (1 retries); load 6.57 12.05 17.63
+11:18:53 s34 pods {'s34-a': 3, 's34-b': 3} via m2: returned in 60.675 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.418, 0.393, 1.015, 0.466, 2.639, 1.805]; ok 6/7 failed ['sigterm']; load 7.74 12.13 17.59
+11:19:13 s34: m2 removed and joined again in 16.6 s (1 retries); load 14.72 13.42 17.60
+11:20:12 s35 pods {'s35-a': 1, 's35-b': 3} via m1: returned in 50.772 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.413, 2.422, 0.906, 0.422]; ok 6/7 failed ['sigterm']; load 15.07 13.52 17.61
+11:20:25 s35: m2 removed and joined again in 10.7 s (1 retries); load 10.37 12.48 16.95
+11:21:19 s36 pods {'s36-a': 3, 's36-b': 1} via m3: returned in 46.283 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.655, 0.69, 1.164, 0.164]; ok 7/7 failed []; load 9.62 12.29 16.87
+11:21:32 s36: m2 removed and joined again in 10.3 s (1 retries); load 11.29 12.18 16.53
+11:22:17 s37 pods {'s37-a': 2, 's37-b': 2} via m1: returned in 34.32 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.836, 0.545, 0.954, 0.704]; ok 7/7 failed []; load 9.86 11.85 16.38
+11:22:29 s37: m2 removed and joined again in 10.1 s (1 retries); load 9.32 11.53 16.06
+11:23:05 s38 pods {'s38-a': 2, 's38-b': 2} via m2: returned in 30.125 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.134, 0.243, 0.564, 0.494]; ok 7/7 failed []; load 9.37 11.50 16.03
+11:23:20 s38: m2 removed and joined again in 12.1 s (1 retries); load 7.66 10.67 15.53
+11:24:00 s39 pods {'s39-a': 2, 's39-b': 2} via m3: returned in 32.407 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.938, 0.359, 0.576, 0.568]; ok 7/7 failed []; load 7.46 10.54 15.43
+11:24:13 s39: m2 removed and joined again in 10.3 s (1 retries); load 10.36 10.90 15.33
+11:25:05 s40 pods {'s40-a': 2, 's40-b': 3} via m3: returned in 42.187 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.441, 0.457, 1.268, 1.23, 0.142]; ok 7/7 failed []; load 11.05 11.02 15.32
+11:25:19 s40: m2 removed and joined again in 11.1 s (1 retries); load 11.95 11.44 15.22
+11:26:15 s41 pods {'s41-a': 3, 's41-b': 3} via m2: returned in 46.094 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.231, 0.286, 0.71, 0.649, 0.692, 0.177]; ok 7/7 failed []; load 11.05 11.26 15.12
+11:26:26 s41: m2 removed and joined again in 8.0 s (1 retries); load 8.01 10.36 14.57
+11:27:21 s42 pods {'s42-a': 3, 's42-b': 1} via m1: returned in 44.194 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.481, 0.479, 0.461, 0.439]; ok 7/7 failed []; load 8.41 10.40 14.56
+11:27:33 s42: m2 removed and joined again in 10.6 s (1 retries); load 8.18 9.95 14.14
+11:28:09 s43 pods {'s43-a': 2, 's43-b': 1} via m3: returned in 28.112 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.17, 0.271, 0.277]; ok 7/7 failed []; load 7.68 9.82 14.08
+11:28:24 s43: m2 removed and joined again in 12.5 s (1 retries); load 9.15 9.87 13.89
+11:29:11 s44 pods {'s44-a': 2, 's44-b': 2} via m1: returned in 30.136 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.52, 0.237, 0.468, 0.361]; ok 7/7 failed []; load 9.76 9.96 13.86
+11:29:23 s44: m2 removed and joined again in 10.6 s (1 retries); load 10.67 10.23 13.77
+11:30:14 s45 pods {'s45-a': 1, 's45-b': 3} via m2: returned in 44.094 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.405, 0.446, 0.481, 0.507]; ok 7/7 failed []; load 10.29 10.16 13.72
+11:30:31 s45: m2 removed and joined again in 14.5 s (2 retries); load 9.03 9.81 13.38
+11:31:28 s46 pods {'s46-a': 1, 's46-b': 3} via m3: returned in 47.006 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [1.372, 0.932, 0.814, 0.872]; ok 7/7 failed []; load 8.27 9.62 13.28
+11:31:43 s46: m2 removed and joined again in 11.9 s (1 retries); load 10.13 9.85 13.10
+11:32:25 s47 pods {'s47-a': 2, 's47-b': 1} via m2: returned in 30.073 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.736, 0.646, 0.214]; ok 7/7 failed []; load 10.25 9.89 13.08
+11:32:36 s47: m2 removed and joined again in 9.7 s (1 retries); load 10.48 9.96 12.95
+11:33:32 s48 pods {'s48-a': 2, 's48-b': 3} via m3: returned in 44.192 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.451, 0.377, 0.586, 0.605, 0.433]; ok 7/7 failed []; load 10.34 9.94 12.92
+11:33:44 s48: m2 removed and joined again in 9.2 s (1 retries); load 9.76 9.95 12.75
+11:34:19 s49 pods {'s49-a': 2, 's49-b': 1} via m3: returned in 29.706 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.699, 0.404, 0.558]; ok 7/7 failed []; load 9.62 9.92 12.73
+11:34:30 s49: m2 removed and joined again in 9.1 s (1 retries); load 7.23 9.32 12.41
+11:34:30 PASS precondition: machine 2 holds at least 3 ready pods of 2 apps, every machine active: 20 of 20 drains (expected 20); failed []
+11:34:30 FAIL sigterm: each pod on m2 exited 0 within 2 s of SIGTERM, no other signal: 18 of 20 drains (expected 20); failed ['s34', 's35']
+11:34:30 PASS returns_90s: machines.drain returns, without error, within 90 s: 20 of 20 drains (expected 20); failed []
+11:34:30 PASS zero_pods: at the return machine 2 holds 0 pods (docker ps, docker ps -a, the machine's pod list): 20 of 20 drains (expected 20); failed []
+11:34:30 PASS full_elsewhere: at the return each app has its full pod count ready on m1 and m3: 20 of 20 drains (expected 20); failed []
+11:34:30 PASS draining: machine 2 reads draining, at the return and at the end: 20 of 20 drains (expected 20); failed []
+11:34:30 PASS nothing_lands: no pod lands on machine 2 after the drain commits: 20 of 20 drains (expected 20); failed []
+11:34:31 info {"drains": 20, "call_s": {"min": 28.112, "median": 42.187, "max": 60.675}, "pods_on_m2_before": 83, "exit_after_sigterm_s": {"n": 83, "min": 0.134, "max": 2.639}, "via": {"m1": 5, "m2": 5, "m3": 10}, "voters_unchanged": 20, "m2_still_listed": 20, "m2_host_not_stopped": 20, "ready_never_below_desired_by_events": 20, "drain_states_at_end": ["completed"], "other_containers_on_m2_at_return": [], "leader_retries_503": [], "setup_resends": [], "stopped_by_error": []}
+11:34:31 6 of 7 checks pass; failed ['sigterm']; 503 no-leader retries 0; setup calls sent again 0; load 7.23 9.32 12.41

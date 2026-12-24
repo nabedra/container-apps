@@ -1,0 +1,883 @@
+{
+ "S1_event_id": 8,
+ "backups": {
+  "m1": {
+   "bytes": 1224768,
+   "cells_scanned": 2817,
+   "event_tables": {
+    "event": 307
+   },
+   "rc": 0,
+   "tables": 89
+  },
+  "m2": {
+   "bytes": 1224768,
+   "cells_scanned": 2817,
+   "event_tables": {
+    "event": 307
+   },
+   "rc": 0,
+   "tables": 89
+  },
+  "m4": {
+   "bytes": 1224768,
+   "cells_scanned": 2817,
+   "event_tables": {
+    "event": 307
+   },
+   "rc": 0,
+   "tables": 89
+  }
+ },
+ "binary_sha256_m1": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+ "capture": {
+  "/invite": 2,
+  "/key": 5
+ },
+ "daemon_log_lines": {
+  "m1": 96,
+  "m2": 20,
+  "m3": 19,
+  "m4": 18
+ },
+ "events": {
+  "distinct_ids_leader": 305,
+  "id_lists_agree": true,
+  "per_controller": {
+   "m1": 305,
+   "m2": 305,
+   "m4": 305
+  },
+  "types": {
+   "app.created": 93,
+   "app.deleted": 92,
+   "app.ready": 1,
+   "app.updated": 90,
+   "capacity.needed": 2,
+   "machine.idle": 2,
+   "machine.joined": 4,
+   "machine.ready": 4,
+   "pod.draining": 1,
+   "pod.ready": 1,
+   "pod.scheduled": 1,
+   "pod.started": 1,
+   "pod.stopped": 1,
+   "run.started": 5,
+   "run.succeeded": 5,
+   "volume.create": 1,
+   "volume.detach": 1
+  },
+  "watch_events": 299,
+  "watch_ids_in_leader_log": 299
+ },
+ "fails": [
+  "S1 the webhook receiver got the event, signed",
+  "S5 volume.create and volume.attach events",
+  "S5 volume.detach event after the drain of m3",
+  "S5 volume.create 293: a succeeded run of the volume job and a webhook delivery",
+  "S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0",
+  "P1 machine.idle, volume.create, volume.attach, volume.detach observed",
+  "P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log"
+ ],
+ "handler_env_lines": [
+  "SEC301-ENV NCA_API_KEY NCA_ATTEMPT_TIMEOUT_MS NCA_ENDPOINT NCA_EVENT"
+ ],
+ "handler_failed_lines": 0,
+ "leader": "m1",
+ "lines": [
+  {
+   "name": "S0 m2 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "S0 m4 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 6.2
+  },
+  {
+   "name": "S0 three controllers active",
+   "ok": true
+  },
+  {
+   "name": "S1 capacity.needed with reason min within 90 s of the deploy",
+   "ok": true,
+   "seconds": 3.1
+  },
+  {
+   "data": {
+    "joining": 2,
+    "machines": 0,
+    "needed": 2,
+    "pending_pods": 0,
+    "reason": "min",
+    "room": 4
+   },
+   "event_id": 8,
+   "name": "S1 that event: joining 2, needed 2, room 4, machines 0, pending_pods 0",
+   "ok": true
+  },
+  {
+   "name": "S1 the capacity job's run ended succeeded",
+   "ok": true,
+   "run": "hr-c2689be834f6777b",
+   "state": "succeeded"
+  },
+  {
+   "name": "S1 the pod reported its run key and the join token its own invite() call returned",
+   "ok": true,
+   "reports": {
+    "/invite": 1,
+    "/key": 1
+   }
+  },
+  {
+   "n": 1,
+   "name": "S1 the webhook receiver got the event, signed",
+   "ok": false
+  },
+  {
+   "machine_scale": {
+    "joining": 3,
+    "max": 6,
+    "min": 4,
+    "version": 2,
+    "workers": 0
+   },
+   "name": "S1 machine-scale joining is now 3 (I1 two uses, the handler's invite one use)",
+   "ok": true
+  },
+  {
+   "name": "S2 m3 joined with I1",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.8
+  },
+  {
+   "after": {
+    "joining": 2,
+    "max": 6,
+    "min": 4,
+    "version": 2,
+    "workers": 1
+   },
+   "before": {
+    "joining": 3,
+    "max": 6,
+    "min": 4,
+    "version": 2,
+    "workers": 0
+   },
+   "name": "S2 m3 active and joining fell by 1",
+   "ok": true
+  },
+  {
+   "name": "S3 capacity.needed with reason pending within 180 s",
+   "ok": true,
+   "seconds": 33.1
+  },
+  {
+   "data": {
+    "joining": 2,
+    "machines": 1,
+    "pending_pods": 2,
+    "reason": "pending",
+    "room": 3
+   },
+   "event_id": 14,
+   "machine_scale_before": {
+    "joining": 2,
+    "max": 6,
+    "min": 4,
+    "version": 2,
+    "workers": 1
+   },
+   "name": "S3 that event: joining above 0 and equal to machine-scale joining before it; room = max - (workers + joining); pending_pods 2",
+   "ok": true
+  },
+  {
+   "name": "S3 the capacity job's run for it ended succeeded",
+   "ok": true,
+   "state": "succeeded"
+  },
+  {
+   "name": "S3 the webhook receiver got it",
+   "ok": true
+  },
+  {
+   "name": "S4 tokens.list(): value and bootstrap None on every row",
+   "ok": true,
+   "rows": 10,
+   "scopes": {
+    "admin": 2,
+    "deploy": 1,
+    "infrastructure": 1,
+    "join-as-controller": 2,
+    "join-as-worker": 3,
+    "read": 1
+   },
+   "with_value": 0
+  },
+  {
+   "name": "S4 raw GET /v3/tokens: no row with a value or bootstrap",
+   "ok": true,
+   "rows": 10,
+   "with_value": 0
+  },
+  {
+   "name": "S4 GET /v3/tokens/{id} of the issued tokens carries no value",
+   "ok": true,
+   "statuses": {
+    "405": 5
+   }
+  },
+  {
+   "events": 287,
+   "name": "S4 the event log holds at least 250 events",
+   "ok": true,
+   "rounds": 3
+  },
+  {
+   "name": "S4 machine.idle within 9 minutes of the scale redeploy",
+   "ok": true,
+   "seconds": 309.7,
+   "uptime": "04:25:32 up 1 day,  5:08,  1 user,  load average: 6.12, 9.37, 7.35"
+  },
+  {
+   "machine_id_is_m3": true,
+   "name": "S4 machine.idle names m3 and not earlier than 5 minutes after the redeploy",
+   "ok": true,
+   "seconds": 309.7
+  },
+  {
+   "name": "S4 the idle job's run ended succeeded",
+   "ok": true,
+   "state": "succeeded"
+  },
+  {
+   "name": "S4 the webhook receiver got machine.idle",
+   "ok": true
+  },
+  {
+   "name": "S5 volume.create and volume.attach events",
+   "ok": false
+  },
+  {
+   "name": "S5 the pod of sec301-vol is ready on the volume",
+   "ok": true
+  },
+  {
+   "name": "S5 volume.detach event after the drain of m3",
+   "ok": false
+  },
+  {
+   "delivered": true,
+   "name": "S5 volume.create 293: a succeeded run of the volume job and a webhook delivery",
+   "ok": false,
+   "run": null
+  },
+  {
+   "delivered": true,
+   "name": "S5 volume.detach 302: a succeeded run of the volume job and a webhook delivery",
+   "ok": true,
+   "run": "succeeded"
+  },
+  {
+   "kinds": {
+    "K1 event store (GET /v3/events)": 3,
+    "K2 cluster.watch()": 299,
+    "K3 webhook receiver (bodies and headers)": 283,
+    "K4 handler pods (NCA_EVENT dumps and logs)": 6,
+    "K5 daemon logs (journalctl -u nca)": 4,
+    "K6 deliveries and run records": 10,
+    "K7 backup file (nca cluster backup)": 270
+   },
+   "name": "S6 all of K1 to K7 were read and scanned (items > 0 for 7 kinds)",
+   "ok": true
+  },
+  {
+   "events": 305,
+   "name": "S6 events scanned: at least 200 distinct ids in the event store",
+   "ok": true
+  },
+  {
+   "in_log": 299,
+   "name": "S6 the three controllers' event logs and the watch agree",
+   "ok": true,
+   "watched": 299
+  },
+  {
+   "detail": [
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:enrol-m2/part3",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:enrol-m4/part3",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:I1/part3",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:I1/part4",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:handler#2/part3",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:handler#2/part4",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:handler#2/part5",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:handler#4/part3",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:handler#4/part4",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m1-page0",
+     "join:handler#4/part5",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m2-page0",
+     "join:enrol-m2/part3",
+     1
+    ],
+    [
+     "K1 event store (GET /v3/events)",
+     "m2-page0",
+     "join:enrol-m4/part3",
+     1
+    ]
+   ],
+   "flagged_kinds": [
+    "K1 event store (GET /v3/events)",
+    "K5 daemon logs (journalctl -u nca)",
+    "K7 backup file (nca cluster backup)"
+   ],
+   "name": "S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0",
+   "ok": false,
+   "total_hits": 175
+  },
+  {
+   "flagged": 14,
+   "name": "S6 scanner self-test: a planted join token and a planted key are flagged in each kind",
+   "of": 14,
+   "ok": true
+  },
+  {
+   "events": [
+    [
+     8,
+     "min",
+     2
+    ],
+    [
+     14,
+     "pending",
+     2
+    ]
+   ],
+   "name": "P1 capacity.needed with joining above 0: at least 2 (one min, one pending)",
+   "ok": true
+  },
+  {
+   "counts": {
+    "capacity.needed": 2,
+    "machine.idle": 2,
+    "volume.create": 1,
+    "volume.detach": 1
+   },
+   "name": "P1 machine.idle, volume.create, volume.attach, volume.detach observed",
+   "ok": false
+  },
+  {
+   "events": 6,
+   "failing": [
+    293
+   ],
+   "name": "P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log",
+   "ok": false
+  },
+  {
+   "capture": {
+    "/invite": 2,
+    "/key": 5
+   },
+   "key_event_types": [
+    "capacity.needed",
+    "machine.idle",
+    "volume.detach"
+   ],
+   "name": "P1 at least 3 join tokens issued, I1 used for a join, a run key captured for each of the 3 infrastructure jobs",
+   "ok": true,
+   "runs": {
+    "sec301-cap": {
+     "succeeded": 2
+    },
+    "sec301-idle": {
+     "succeeded": 2
+    },
+    "sec301-vol": {
+     "skipped": 1,
+     "succeeded": 1
+    }
+   },
+   "tokens": 5
+  }
+ ],
+ "log_errors": [
+  "sec301-vol/1: NotFoundError"
+ ],
+ "m3_id": "0000000000000004",
+ "machine_scale_after_S1": {
+  "joining": 3,
+  "max": 6,
+  "min": 4,
+  "version": 2,
+  "workers": 0
+ },
+ "machine_scale_after_deploy": {
+  "joining": 2,
+  "max": 6,
+  "min": 4,
+  "version": 2,
+  "workers": 0
+ },
+ "mode": "product",
+ "runs": {
+  "sec301-cap": {
+   "succeeded": 2
+  },
+  "sec301-idle": {
+   "succeeded": 2
+  },
+  "sec301-vol": {
+   "skipped": 1,
+   "succeeded": 1
+  }
+ },
+ "scan": {
+  "K1 event store (GET /v3/events)": {
+   "bytes": 213348,
+   "flagged_items": 3,
+   "hits": {
+    "join:I1/part3": 3,
+    "join:I1/part4": 3,
+    "join:enrol-m2/part3": 3,
+    "join:enrol-m4/part3": 3,
+    "join:handler#2/part3": 3,
+    "join:handler#2/part4": 3,
+    "join:handler#2/part5": 3,
+    "join:handler#4/part3": 3,
+    "join:handler#4/part4": 3,
+    "join:handler#4/part5": 3
+   },
+   "items": 3
+  },
+  "K2 cluster.watch()": {
+   "bytes": 91062,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 299
+  },
+  "K3 webhook receiver (bodies and headers)": {
+   "bytes": 170564,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 283
+  },
+  "K4 handler pods (NCA_EVENT dumps and logs)": {
+   "bytes": 2599,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 6
+  },
+  "K5 daemon logs (journalctl -u nca)": {
+   "bytes": 28849,
+   "flagged_items": 1,
+   "hits": {
+    "join:I1/part3": 3,
+    "join:I1/part4": 2,
+    "join:enrol-m2/part3": 3,
+    "join:enrol-m4/part3": 3,
+    "join:handler#2/part3": 3,
+    "join:handler#2/part4": 2,
+    "join:handler#2/part5": 2,
+    "join:handler#4/part3": 3,
+    "join:handler#4/part4": 2,
+    "join:handler#4/part5": 2
+   },
+   "items": 4
+  },
+  "K6 deliveries and run records": {
+   "bytes": 46807,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 10
+  },
+  "K7 backup file (nca cluster backup)": {
+   "bytes": 4612704,
+   "flagged_items": 9,
+   "hits": {
+    "join:I1/part3": 12,
+    "join:I1/part4": 12,
+    "join:enrol-m2/part3": 12,
+    "join:enrol-m4/part3": 12,
+    "join:handler#2/part3": 12,
+    "join:handler#2/part4": 12,
+    "join:handler#2/part5": 12,
+    "join:handler#4/part3": 12,
+    "join:handler#4/part4": 12,
+    "join:handler#4/part5": 12
+   },
+   "items": 270
+  }
+ },
+ "scanner_selftest": {
+  "K1 event store (GET /v3/events)|join": true,
+  "K1 event store (GET /v3/events)|key": true,
+  "K2 cluster.watch()|join": true,
+  "K2 cluster.watch()|key": true,
+  "K3 webhook receiver (bodies and headers)|join": true,
+  "K3 webhook receiver (bodies and headers)|key": true,
+  "K4 handler pods (NCA_EVENT dumps and logs)|join": true,
+  "K4 handler pods (NCA_EVENT dumps and logs)|key": true,
+  "K5 daemon logs (journalctl -u nca)|join": true,
+  "K5 daemon logs (journalctl -u nca)|key": true,
+  "K6 deliveries and run records|join": true,
+  "K6 deliveries and run records|key": true,
+  "K7 backup file (nca cluster backup)|join": true,
+  "K7 backup file (nca cluster backup)|key": true
+ },
+ "sdk_commit": "5570c75bc7f4d9c1128621f203bccd9e53d9f66c",
+ "seconds": 1063,
+ "sentinels": {
+  "classes": {
+   "join": 5,
+   "key": 10,
+   "secret": 4
+  },
+  "join_tokens_issued": 5,
+  "keys": 10,
+  "secrets": 4,
+  "strings": 81
+ },
+ "target_counts": {
+  "capacity.needed": 2,
+  "machine.idle": 2,
+  "volume.create": 1,
+  "volume.detach": 1
+ },
+ "target_delivery": {
+  "8": {
+   "ncaevent_dump_in_log": true,
+   "runs": [
+    [
+     "sec301-cap",
+     "succeeded"
+    ]
+   ],
+   "type": "capacity.needed",
+   "webhook": true
+  },
+  "14": {
+   "ncaevent_dump_in_log": true,
+   "runs": [
+    [
+     "sec301-cap",
+     "succeeded"
+    ]
+   ],
+   "type": "capacity.needed",
+   "webhook": true
+  },
+  "288": {
+   "ncaevent_dump_in_log": true,
+   "runs": [
+    [
+     "sec301-idle",
+     "succeeded"
+    ]
+   ],
+   "type": "machine.idle",
+   "webhook": true
+  },
+  "293": {
+   "ncaevent_dump_in_log": false,
+   "runs": [
+    [
+     "sec301-vol",
+     "skipped"
+    ]
+   ],
+   "type": "volume.create",
+   "webhook": true
+  },
+  "302": {
+   "ncaevent_dump_in_log": true,
+   "runs": [
+    [
+     "sec301-vol",
+     "succeeded"
+    ]
+   ],
+   "type": "volume.detach",
+   "webhook": true
+  },
+  "305": {
+   "ncaevent_dump_in_log": true,
+   "runs": [
+    [
+     "sec301-idle",
+     "succeeded"
+    ]
+   ],
+   "type": "machine.idle",
+   "webhook": true
+  }
+ },
+ "target_events": [
+  {
+   "data": {
+    "architectures": [],
+    "joining": 2,
+    "largest_pod": {
+     "cpu": 0.0,
+     "disk": "0",
+     "memory": "0"
+    },
+    "machines": 0,
+    "needed": 2,
+    "pending_pods": 0,
+    "pending_since": "2026-12-21T04:19:04Z",
+    "preferred_zone": null,
+    "reason": "min",
+    "requested": {
+     "cpu": 0.0,
+     "disk": "0",
+     "memory": "0"
+    },
+    "required_zone": null,
+    "requires": {},
+    "room": 4,
+    "shortage_id": "sh-1"
+   },
+   "extra_keys": [],
+   "id": 8,
+   "keys": [
+    "architectures",
+    "joining",
+    "largest_pod",
+    "machines",
+    "needed",
+    "pending_pods",
+    "pending_since",
+    "preferred_zone",
+    "reason",
+    "requested",
+    "required_zone",
+    "requires",
+    "room",
+    "shortage_id"
+   ],
+   "missing_keys": [],
+   "type": "capacity.needed"
+  },
+  {
+   "data": {
+    "architectures": [],
+    "joining": 2,
+    "largest_pod": {
+     "cpu": 8.0,
+     "disk": "0",
+     "memory": "64Mi"
+    },
+    "machines": 1,
+    "needed": null,
+    "pending_pods": 2,
+    "pending_since": "2026-12-21T04:19:34Z",
+    "preferred_zone": null,
+    "reason": "pending",
+    "requested": {
+     "cpu": 16.0,
+     "disk": "0",
+     "memory": "128Mi"
+    },
+    "required_zone": null,
+    "requires": {},
+    "room": 3,
+    "shortage_id": "sh-2"
+   },
+   "extra_keys": [],
+   "id": 14,
+   "keys": [
+    "architectures",
+    "joining",
+    "largest_pod",
+    "machines",
+    "needed",
+    "pending_pods",
+    "pending_since",
+    "preferred_zone",
+    "reason",
+    "requested",
+    "required_zone",
+    "requires",
+    "room",
+    "shortage_id"
+   ],
+   "missing_keys": [],
+   "type": "capacity.needed"
+  },
+  {
+   "data": {
+    "idle_since": "2026-12-21T04:20:22Z",
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "sec301": "vol"
+    },
+    "machine_id": "0000000000000004",
+    "machines": 1,
+    "pods": 0,
+    "zone": null
+   },
+   "extra_keys": [],
+   "id": 288,
+   "keys": [
+    "idle_since",
+    "instance_id",
+    "instance_type",
+    "labels",
+    "machine_id",
+    "machines",
+    "pods",
+    "zone"
+   ],
+   "missing_keys": [],
+   "type": "machine.idle"
+  },
+  {
+   "data": null,
+   "extra_keys": [
+    "request_id"
+   ],
+   "id": 293,
+   "keys": [
+    "app_id",
+    "instance_id",
+    "labels",
+    "machine_id",
+    "name",
+    "request_id",
+    "size",
+    "slot",
+    "type",
+    "volume_id",
+    "zone"
+   ],
+   "missing_keys": [],
+   "type": "volume.create"
+  },
+  {
+   "data": null,
+   "extra_keys": [
+    "request_id"
+   ],
+   "id": 302,
+   "keys": [
+    "app_id",
+    "external_id",
+    "force",
+    "instance_id",
+    "labels",
+    "machine_id",
+    "name",
+    "request_id",
+    "slot",
+    "type",
+    "volume_id"
+   ],
+   "missing_keys": [],
+   "type": "volume.detach"
+  },
+  {
+   "data": {
+    "idle_since": "2026-12-21T04:30:10Z",
+    "instance_id": null,
+    "instance_type": null,
+    "labels": {
+     "sec301": "vol"
+    },
+    "machine_id": "0000000000000004",
+    "machines": 1,
+    "pods": 0,
+    "zone": null
+   },
+   "extra_keys": [],
+   "id": 305,
+   "keys": [
+    "idle_since",
+    "instance_id",
+    "instance_type",
+    "labels",
+    "machine_id",
+    "machines",
+    "pods",
+    "zone"
+   ],
+   "missing_keys": [],
+   "type": "machine.idle"
+  }
+ ],
+ "tokens_list": {
+  "get_by_id_statuses": {
+   "405": 5
+  },
+  "raw_rows": 10,
+  "raw_with_value": 0,
+  "rows": 10,
+  "sdk_with_value": 0
+ },
+ "uptime_end": "04:36:33 up 1 day,  5:19,  1 user,  load average: 9.40, 6.06, 6.16",
+ "uptime_start": "04:18:49 up 1 day,  5:02,  1 user,  load average: 11.33, 8.85, 5.75",
+ "volume_delete_observed": false,
+ "volume_remove_error": "ConflictError conflict: disposal requires an unclaimed, unmounted retained volume (request req_e173f2c00059413b8791ecb391cc4eb2)",
+ "voters": [
+  "0000000000000001"
+ ]
+}

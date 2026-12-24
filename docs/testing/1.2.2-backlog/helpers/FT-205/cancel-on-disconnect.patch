@@ -1,0 +1,132 @@
+diff -ruN a/daemon/src/api/http.rs b/daemon/src/api/http.rs
+--- a/daemon/src/api/http.rs	2026-12-21 08:09:48.990688483 +0000
++++ b/daemon/src/api/http.rs	2026-12-21 08:09:49.011834426 +0000
+@@ -456,6 +456,52 @@
+     pub remote: Option<SocketAddr>,
+     /// Machine ID, control-plane authority, and public-key fingerprint from the verified leaf.
+     pub peer: Option<(MachineId, bool, String)>,
++    /// Negative control of FT-205: the apps deployed on this connection (cancelled when it closes).
++    pub cancel: Arc<ConnCancel>,
++}
++
++type Deployed = (crate::raft::RaftHandle, crate::state::StateReader, String);
++
++/// Negative control of FT-205: when the connection that carried a deploy closes, the rollout of
++/// every app it deployed is marked failed (no old pod is retired any more).
++#[derive(Default)]
++pub struct ConnCancel(pub std::sync::Mutex<Vec<Deployed>>);
++
++impl std::fmt::Debug for ConnCancel {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str("ConnCancel")
++    }
++}
++
++impl Drop for ConnCancel {
++    fn drop(&mut self) {
++        let items = std::mem::take(self.0.get_mut().unwrap_or_else(|e| e.into_inner()));
++        if items.is_empty() {
++            return;
++        }
++        tokio::spawn(async move {
++            for (raft, state, app) in items {
++                let rows = state
++                    .read(|c| crate::state::rollout::pods_of_app(c, &app))
++                    .unwrap_or_default();
++                let mut done = std::collections::BTreeSet::new();
++                for row in rows {
++                    let key = (row.alloc.instance.pod.clone(), row.alloc.generation);
++                    if !done.insert(key.clone()) {
++                        continue;
++                    }
++                    let command = Command::SetRolloutState {
++                        app: app.clone(),
++                        pod: key.0,
++                        generation: key.1,
++                        state: "failed".to_string(),
++                        message: Some("the request connection closed".to_string()),
++                    };
++                    let _ = raft.propose(command, None).await;
++                }
++            }
++        });
++    }
+ }
+ 
+ impl ConnInfo {
+@@ -560,6 +606,7 @@
+                         ConnInfo {
+                             remote: None,
+                             peer: None,
++                            cancel: Default::default(),
+                         },
+                     );
+                 }
+@@ -575,6 +622,7 @@
+         Ok(ConnInfo {
+             remote: None,
+             peer: None,
++            cancel: Default::default(),
+         })
+     }
+ }
+@@ -645,6 +693,7 @@
+                     let info = ConnInfo {
+                         remote: Some(remote),
+                         peer,
++                        cancel: Default::default(),
+                     };
+                     let _ = tx.send((stream, info)).await;
+                 });
+@@ -719,6 +768,7 @@
+         Ok(ConnInfo {
+             remote: Some(self.local),
+             peer: None,
++            cancel: Default::default(),
+         })
+     }
+ }
+diff -ruN a/daemon/src/api/v2/batch.rs b/daemon/src/api/v2/batch.rs
+--- a/daemon/src/api/v2/batch.rs	2026-12-21 08:09:48.992547267 +0000
++++ b/daemon/src/api/v2/batch.rs	2026-12-21 08:09:49.014509092 +0000
+@@ -256,6 +256,14 @@
+ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
+     let req: Request = r.json().map_err(batch::in_body)?;
+     let (cluster, state) = voter(&r.ctx)?;
++    if let (Some(conn), Some(raft)) = (&r.conn, &cluster.raft) {
++        let mut held = conn.0.lock().unwrap_or_else(|e| e.into_inner());
++        for d in req.resources.iter().filter(|d| d.kind == "app") {
++            if let Some(id) = d.spec.get("id").and_then(|v| v.as_str()) {
++                held.push((raft.clone(), state.clone(), id.to_string()));
++            }
++        }
++    }
+     let actor = r.caller.token_id();
+     // Direct app updates can be linearized by the write itself. Only defer
+     // ReadIndex when no preview, external lookup, adoption, scoped preflight or
+diff -ruN a/daemon/src/api/v2/mod.rs b/daemon/src/api/v2/mod.rs
+--- a/daemon/src/api/v2/mod.rs	2026-12-21 08:09:48.992234330 +0000
++++ b/daemon/src/api/v2/mod.rs	2026-12-21 08:09:49.014062656 +0000
+@@ -652,6 +652,8 @@
+     pub body: Bytes,
+     /// The request id (`req_...`), as the answer and the audit line name it.
+     pub request_id: String,
++    /// Negative control of FT-205.
++    pub conn: Option<std::sync::Arc<http::ConnCancel>>,
+ }
+ 
+ impl FromRequest<ApiContext> for Req {
+@@ -678,8 +680,13 @@
+             .get::<http::RequestId>()
+             .map(|r| r.0.clone())
+             .unwrap_or_default();
++        let conn = parts
++            .extensions
++            .get::<ConnectInfo<ConnInfo>>()
++            .map(|c| c.0.cancel.clone());
+         let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
+         Ok(Req {
++            conn,
+             request_id,
+             ctx: ctx.clone(),
+             caller,

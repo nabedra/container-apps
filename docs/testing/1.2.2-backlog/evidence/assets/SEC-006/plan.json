@@ -1,0 +1,10 @@
+{
+ "kept_worker": "m5",
+ "order_after_replay1": [
+  "retire",
+  "bcopies"
+ ],
+ "restarted_receiver": "m1",
+ "retired_worker": "m3",
+ "seed": 20261221
+}

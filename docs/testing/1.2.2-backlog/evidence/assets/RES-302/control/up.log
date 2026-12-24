@@ -1,0 +1,10 @@
+uptime  08:06:06 up 3 days,  8:49,  2 users,  load average: 7.79, 11.51, 13.13
+commit 6325bb614d7688e25010d46e41e51e067184a49e; binary mut-RES-302 sha256 88da0d219d6a3b465512ef296b34f467845bb3fc62336d42ac3b9c907e95b0e2
+Prepared nca-bl-res302 at 172.31.239.29:5000; log /home/dev/nca123/live-nca-bl-res302/fixture.log
+m1 nca sha256 88da0d219d6a3b46 limits 2000000000 2147483648
+m2 nca sha256 88da0d219d6a3b46 limits 2000000000 2147483648
+m3 nca sha256 88da0d219d6a3b46 limits 2000000000 2147483648
+m4 nca sha256 88da0d219d6a3b46 limits 2000000000 2147483648
+m5 nca sha256 88da0d219d6a3b46 limits 2000000000 2147483648
+m6 nca sha256 88da0d219d6a3b46 limits 1000000000 1073741824
+up done uptime  08:08:39 up 3 days,  8:52,  2 users,  load average: 16.87, 12.76, 13.28

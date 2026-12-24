@@ -11,12 +11,14 @@ use base64::Engine;
 use pkcs8::LineEnding;
 use pkcs8::der::pem;
 use pkcs8::der::zeroize::Zeroizing;
-use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::sign::SigningKey;
 use x509_parser::asn1_rs::Oid;
 use x509_parser::certificate::X509Certificate;
 use x509_parser::extensions::GeneralName;
 use x509_parser::prelude::FromDer;
+use x509_parser::public_key::PublicKey;
 use x509_parser::x509::{SubjectPublicKeyInfo, X509Name};
 
 use crate::error::{Error, Result};
@@ -132,7 +134,7 @@ pub fn parse(files: &[Vec<u8>], password: Option<&str>, now: Millis) -> Result<P
     // The same key may come twice (a PEM key beside a PFX, PKCS#1 beside PKCS#8).
     let mut signers: Vec<(Key, Option<Arc<dyn SigningKey>>, Vec<u8>)> = Vec::new();
     for key in pool.keys {
-        let signer = rustls::crypto::ring::sign::any_supported_type(&PrivateKeyDer::Pkcs8(
+        let signer = rustls::crypto::aws_lc_rs::sign::any_supported_type(&PrivateKeyDer::Pkcs8(
             PrivatePkcs8KeyDer::from(&key.der[..]),
         ))
         .ok();
@@ -262,9 +264,19 @@ pub fn parse(files: &[Vec<u8>], password: Option<&str>, now: Millis) -> Result<P
     })
 }
 
+/// The one private key in `pem` as PKCS#8 PEM, whatever form it has there.
+pub fn pkcs8_pem(pem: &str) -> Result<String> {
+    let mut pool = Pool::default();
+    classify(1, pem.as_bytes(), None, &mut pool)?;
+    match pool.keys.as_slice() {
+        [key] => pem_encode("PRIVATE KEY", &key.der),
+        _ => Err(Error::invalid("not one private key")),
+    }
+}
+
 /// SHA-256 of a certificate's DER.
 pub fn fingerprint(der: &[u8]) -> [u8; 32] {
-    let digest = ring::digest::digest(&ring::digest::SHA256, der);
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, der);
     let mut out = [0u8; 32];
     out.copy_from_slice(digest.as_ref());
     out
@@ -444,7 +456,7 @@ fn pem_blocks(text: &str) -> Option<Vec<PemBlock>> {
     Some(blocks)
 }
 
-fn pem_encode(label: &str, der: &[u8]) -> Result<String> {
+pub(crate) fn pem_encode(label: &str, der: &[u8]) -> Result<String> {
     let mut out = pem::encode_string(label, LineEnding::LF, der)
         .map_err(|_| Error::internal("PEM encoding failed"))?;
     if !out.ends_with('\n') {
@@ -659,6 +671,26 @@ fn dns_names(cert: &X509Certificate<'_>) -> Vec<String> {
 
 /// The organization (or, with `common_name_first`, the common name) of a name, falling
 /// back to the other and then to the whole name.
+/// Who issued a stored certificate and the type of its key, as [`CertificateMeta`] names them.
+/// Empty for what can't be read.
+pub(crate) fn issuer_and_key(chain_pem: &str) -> (String, String) {
+    let leaf = CertificateDer::pem_slice_iter(chain_pem.as_bytes()).next();
+    let Some(Ok(leaf)) = leaf else {
+        return Default::default();
+    };
+    let Ok((_, leaf)) = x509_parser::parse_x509_certificate(&leaf) else {
+        return Default::default();
+    };
+    let key = leaf.public_key();
+    let kind = match key.parsed() {
+        Ok(PublicKey::RSA(rsa)) => format!("rsa-{}", rsa.key_size()),
+        Ok(PublicKey::EC(point)) => format!("ecdsa-p{}", point.key_size()),
+        _ if key.algorithm.algorithm.as_bytes() == OID_ED25519 => "ed25519".to_string(),
+        _ => String::new(),
+    };
+    (name_label(leaf.issuer(), false), kind)
+}
+
 fn name_label(name: &X509Name<'_>, common_name_first: bool) -> String {
     let organization = name.iter_organization().find_map(|a| a.as_str().ok());
     let common_name = name.iter_common_name().find_map(|a| a.as_str().ok());

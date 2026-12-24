@@ -1,0 +1,46 @@
+06:58:07 start {'uptime': '06:58:07 up 1 day,  7:41,  1 user,  load average: 2.73, 2.80, 4.96', 'prefix': 'nca-bl-cor109'}
+06:58:12 receiver up {'url': 'https://172.31.241.30:9500'}
+06:58:13 setup {'step': 'setup', 'head': 8, 'at': '2026-12-21T06:58:13.106502+00:00'}
+06:58:13 seed start {'seed': 1, 'uptime': '06:58:13 up 1 day,  7:41,  1 user,  load average: 2.67, 2.78, 4.94'}
+07:00:31 seed done {'seed': 1, 'seconds': 138.7, 'uptime': '07:00:31 up 1 day,  7:43,  1 user,  load average: 5.40, 4.14, 5.16', 'events': 501, 'h0': 8, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:00:31 seed start {'seed': 2, 'uptime': '07:00:31 up 1 day,  7:43,  1 user,  load average: 5.40, 4.14, 5.16'}
+07:02:44 seed done {'seed': 2, 'seconds': 132.5, 'uptime': '07:02:44 up 1 day,  7:46,  1 user,  load average: 2.12, 3.63, 4.86', 'events': 502, 'h0': 509, 'delivered_all': True, 'errors': 0, 'topups': 5}
+07:02:44 seed start {'seed': 3, 'uptime': '07:02:44 up 1 day,  7:46,  1 user,  load average: 2.12, 3.63, 4.86'}
+07:04:57 seed done {'seed': 3, 'seconds': 132.9, 'uptime': '07:04:57 up 1 day,  7:48,  1 user,  load average: 1.52, 3.03, 4.48', 'events': 502, 'h0': 1011, 'delivered_all': True, 'errors': 0, 'topups': 4}
+07:04:57 seed start {'seed': 4, 'uptime': '07:04:57 up 1 day,  7:48,  1 user,  load average: 1.52, 3.03, 4.48'}
+07:07:08 seed done {'seed': 4, 'seconds': 131.4, 'uptime': '07:07:08 up 1 day,  7:50,  1 user,  load average: 2.10, 2.82, 4.22', 'events': 501, 'h0': 1513, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:07:08 seed start {'seed': 5, 'uptime': '07:07:08 up 1 day,  7:50,  1 user,  load average: 2.10, 2.82, 4.22'}
+07:09:21 seed done {'seed': 5, 'seconds': 132.4, 'uptime': '07:09:21 up 1 day,  7:52,  1 user,  load average: 2.64, 2.95, 4.09', 'events': 501, 'h0': 2014, 'delivered_all': True, 'errors': 0, 'topups': 4}
+07:09:21 seed start {'seed': 6, 'uptime': '07:09:21 up 1 day,  7:52,  1 user,  load average: 2.64, 2.95, 4.09'}
+07:11:34 seed done {'seed': 6, 'seconds': 133.0, 'uptime': '07:11:34 up 1 day,  7:54,  1 user,  load average: 3.21, 3.16, 4.02', 'events': 502, 'h0': 2515, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:11:34 seed start {'seed': 7, 'uptime': '07:11:34 up 1 day,  7:54,  1 user,  load average: 3.21, 3.16, 4.02'}
+07:14:24 seed done {'seed': 7, 'seconds': 170.3, 'uptime': '07:14:24 up 1 day,  7:57,  1 user,  load average: 1.80, 2.69, 3.70', 'events': 502, 'h0': 3017, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:14:24 seed start {'seed': 8, 'uptime': '07:14:24 up 1 day,  7:57,  1 user,  load average: 1.80, 2.69, 3.70'}
+07:16:35 seed done {'seed': 8, 'seconds': 130.5, 'uptime': '07:16:35 up 1 day,  7:59,  1 user,  load average: 1.89, 2.46, 3.48', 'events': 501, 'h0': 3519, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:16:35 seed start {'seed': 9, 'uptime': '07:16:35 up 1 day,  7:59,  1 user,  load average: 1.89, 2.46, 3.48'}
+07:19:22 seed done {'seed': 9, 'seconds': 167.2, 'uptime': '07:19:22 up 1 day,  8:02,  1 user,  load average: 2.28, 2.60, 3.38', 'events': 501, 'h0': 4020, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:19:22 seed start {'seed': 10, 'uptime': '07:19:22 up 1 day,  8:02,  1 user,  load average: 2.28, 2.60, 3.38'}
+07:21:34 seed done {'seed': 10, 'seconds': 131.8, 'uptime': '07:21:34 up 1 day,  8:04,  1 user,  load average: 3.34, 2.97, 3.41', 'events': 502, 'h0': 4521, 'delivered_all': True, 'errors': 0, 'topups': 4}
+07:21:34 seed start {'seed': 11, 'uptime': '07:21:34 up 1 day,  8:04,  1 user,  load average: 3.34, 2.97, 3.41'}
+07:23:45 seed done {'seed': 11, 'seconds': 131.6, 'uptime': '07:23:45 up 1 day,  8:07,  1 user,  load average: 3.35, 3.17, 3.43', 'events': 502, 'h0': 5023, 'delivered_all': True, 'errors': 0, 'topups': 4}
+07:23:45 seed start {'seed': 12, 'uptime': '07:23:45 up 1 day,  8:07,  1 user,  load average: 3.35, 3.17, 3.43'}
+07:25:58 seed done {'seed': 12, 'seconds': 132.7, 'uptime': '07:25:58 up 1 day,  8:09,  1 user,  load average: 2.53, 3.01, 3.34', 'events': 501, 'h0': 5525, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:25:58 seed start {'seed': 13, 'uptime': '07:25:58 up 1 day,  8:09,  1 user,  load average: 2.53, 3.01, 3.34'}
+07:28:46 seed done {'seed': 13, 'seconds': 168.0, 'uptime': '07:28:46 up 1 day,  8:12,  1 user,  load average: 1.72, 2.65, 3.15', 'events': 501, 'h0': 6026, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:28:46 seed start {'seed': 14, 'uptime': '07:28:46 up 1 day,  8:12,  1 user,  load average: 1.72, 2.65, 3.15'}
+07:30:59 seed done {'seed': 14, 'seconds': 133.0, 'uptime': '07:30:59 up 1 day,  8:14,  1 user,  load average: 3.76, 3.41, 3.38', 'events': 501, 'h0': 6527, 'delivered_all': True, 'errors': 0, 'topups': 4}
+07:30:59 seed start {'seed': 15, 'uptime': '07:30:59 up 1 day,  8:14,  1 user,  load average: 3.76, 3.41, 3.38'}
+07:33:56 seed done {'seed': 15, 'seconds': 176.6, 'uptime': '07:33:56 up 1 day,  8:17,  1 user,  load average: 7.97, 5.41, 4.15', 'events': 501, 'h0': 7028, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:33:56 seed start {'seed': 16, 'uptime': '07:33:56 up 1 day,  8:17,  1 user,  load average: 7.97, 5.41, 4.15'}
+07:36:12 seed done {'seed': 16, 'seconds': 135.9, 'uptime': '07:36:12 up 1 day,  8:19,  1 user,  load average: 3.70, 5.13, 4.26', 'events': 501, 'h0': 7529, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:36:12 seed start {'seed': 17, 'uptime': '07:36:12 up 1 day,  8:19,  1 user,  load average: 3.70, 5.13, 4.26'}
+07:38:28 seed done {'seed': 17, 'seconds': 136.5, 'uptime': '07:38:28 up 1 day,  8:21,  1 user,  load average: 3.53, 4.83, 4.28', 'events': 502, 'h0': 8030, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:38:28 seed start {'seed': 18, 'uptime': '07:38:28 up 1 day,  8:21,  1 user,  load average: 3.53, 4.83, 4.28'}
+07:41:18 seed done {'seed': 18, 'seconds': 169.8, 'uptime': '07:41:18 up 1 day,  8:24,  1 user,  load average: 2.57, 3.77, 3.95', 'events': 501, 'h0': 8532, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:41:18 seed start {'seed': 19, 'uptime': '07:41:18 up 1 day,  8:24,  1 user,  load average: 2.57, 3.77, 3.95'}
+07:44:08 seed done {'seed': 19, 'seconds': 170.1, 'uptime': '07:44:08 up 1 day,  8:27,  1 user,  load average: 1.37, 2.89, 3.60', 'events': 501, 'h0': 9033, 'delivered_all': True, 'errors': 0, 'topups': 2}
+07:44:08 seed start {'seed': 20, 'uptime': '07:44:08 up 1 day,  8:27,  1 user,  load average: 1.37, 2.89, 3.60'}
+07:46:19 seed done {'seed': 20, 'seconds': 130.6, 'uptime': '07:46:19 up 1 day,  8:29,  1 user,  load average: 1.37, 2.53, 3.38', 'events': 502, 'h0': 9534, 'delivered_all': True, 'errors': 0, 'topups': 3}
+07:46:19 live {'uptime': '07:46:19 up 1 day,  8:29,  1 user,  load average: 1.37, 2.53, 3.38'}
+07:46:39 live done {'step': 'live', 'events': 11, 'pod_ready': 3}
+07:46:39 end {'uptime': '07:46:39 up 1 day,  8:30,  1 user,  load average: 1.10, 2.40, 3.32'}

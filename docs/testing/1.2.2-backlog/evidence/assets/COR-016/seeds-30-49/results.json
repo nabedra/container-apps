@@ -1,0 +1,109 @@
+{
+ "part": "seeds",
+ "results": [
+  {
+   "id": "precondition",
+   "ok": true,
+   "detail": "machine 2 holds at least 3 ready pods of 2 apps, every machine active: 20 of 20 drains (expected 20); failed []",
+   "t": 1797939270.9922943,
+   "load": "7.23 9.32 12.41"
+  },
+  {
+   "id": "sigterm",
+   "ok": false,
+   "detail": "each pod on m2 exited 0 within 2 s of SIGTERM, no other signal: 18 of 20 drains (expected 20); failed ['s34', 's35']",
+   "t": 1797939270.9924483,
+   "load": "7.23 9.32 12.41"
+  },
+  {
+   "id": "returns_90s",
+   "ok": true,
+   "detail": "machines.drain returns, without error, within 90 s: 20 of 20 drains (expected 20); failed []",
+   "t": 1797939270.9925241,
+   "load": "7.23 9.32 12.41"
+  },
+  {
+   "id": "zero_pods",
+   "ok": true,
+   "detail": "at the return machine 2 holds 0 pods (docker ps, docker ps -a, the machine's pod list): 20 of 20 drains (expected 20); failed []",
+   "t": 1797939270.9925876,
+   "load": "7.23 9.32 12.41"
+  },
+  {
+   "id": "full_elsewhere",
+   "ok": true,
+   "detail": "at the return each app has its full pod count ready on m1 and m3: 20 of 20 drains (expected 20); failed []",
+   "t": 1797939270.992724,
+   "load": "7.23 9.32 12.41"
+  },
+  {
+   "id": "draining",
+   "ok": true,
+   "detail": "machine 2 reads draining, at the return and at the end: 20 of 20 drains (expected 20); failed []",
+   "t": 1797939270.992814,
+   "load": "7.23 9.32 12.41"
+  },
+  {
+   "id": "nothing_lands",
+   "ok": true,
+   "detail": "no pod lands on machine 2 after the drain commits: 20 of 20 drains (expected 20); failed []",
+   "t": 1797939270.9928832,
+   "load": "7.23 9.32 12.41"
+  }
+ ],
+ "failed": [
+  "sigterm"
+ ],
+ "info": {
+  "drains": 20,
+  "seeds": [
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49
+  ],
+  "call_s": {
+   "min": 28.112,
+   "median": 42.187,
+   "max": 60.675
+  },
+  "pods_on_m2_before": 83,
+  "exit_after_sigterm_s": {
+   "n": 83,
+   "min": 0.134,
+   "max": 2.639
+  },
+  "via": {
+   "m1": 5,
+   "m2": 5,
+   "m3": 10
+  },
+  "voters_unchanged": 20,
+  "m2_still_listed": 20,
+  "m2_host_not_stopped": 20,
+  "ready_never_below_desired_by_events": 20,
+  "drain_states_at_end": [
+   "completed"
+  ],
+  "other_containers_on_m2_at_return": [],
+  "leader_retries_503": [],
+  "setup_resends": [],
+  "stopped_by_error": []
+ }
+}

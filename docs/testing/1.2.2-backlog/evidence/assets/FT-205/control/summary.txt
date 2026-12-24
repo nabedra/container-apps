@@ -1,0 +1,13 @@
+baseline trials ['r1-base', 'r2-base', 'r3-base', 'r4-base', 'r5-base']; bound (median+30 s, max+30 s): {'a4': (74.99, 76.0), 'batch': (56.0, 56.0)}
+r1-b [b] seed 205001 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=FAIL E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.51 s; issues []
+r2-b [b] seed 205002 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=ok E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.9 s; issues []
+r3-b [b] seed 205003 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=FAIL E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 1.03 s; issues []
+r4-b [b] seed 205004 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=ok E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.82 s; issues []
+r5-b [b] seed 205005 ok=False E1_a4=FAIL E1_batch=FAIL E2=FAIL E3=ok E4=FAIL E5=ok E6=FAIL E7=ok
+    E1 a4 None s (bound 74.99), batch None s (bound 56.0); E5 streams 10 -> release 0.83 s; issues []
+
+b: 0 of 5 trials pass every expectation

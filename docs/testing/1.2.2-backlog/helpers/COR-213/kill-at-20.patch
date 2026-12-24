@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1552,7 +1552,7 @@
+     async fn stop(&self, id: &ContainerId, grace: Duration) -> Result<()> {
+         let id = check_name(&id.0)?;
+         // Docker accepts whole seconds. Never shorten a fractional grace.
+-        let secs = grace.as_secs() + u64::from(grace.subsec_nanos() != 0);
++        let secs = (grace.as_secs() + u64::from(grace.subsec_nanos() != 0)).min(20);
+         let fut = async {
+             let resp = self
+                 .send(

@@ -1084,12 +1084,27 @@ class Transport:
         answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
         return self._success(answer, write, tuple(redact))
 
-    def paginate(self, path: str, *, query: Query | None = None, limit: int | None = None) -> list[Any]:
+    def paginate(
+        self,
+        path: str,
+        *,
+        query: Query | None = None,
+        limit: int | None = None,
+        extra: Mapping[str, list[Any]] | None = None,
+    ) -> list[Any]:
         """Every item of a paginated list (§1 "Pagination"), following ``next_page_token``.
-        ``limit`` stops after that many items and is sent as the page size (at most 1000)."""
-        return list(self.iter_pages(path, query=query, limit=limit))
+        ``limit`` stops after that many items and is sent as the page size (at most 1000).
+        ``extra`` collects the pages' other lists, by name."""
+        return list(self.iter_pages(path, query=query, limit=limit, extra=extra))
 
-    def iter_pages(self, path: str, *, query: Query | None = None, limit: int | None = None) -> Iterator[Any]:
+    def iter_pages(
+        self,
+        path: str,
+        *,
+        query: Query | None = None,
+        limit: int | None = None,
+        extra: Mapping[str, list[Any]] | None = None,
+    ) -> Iterator[Any]:
         """The items of a paginated list, fetched page by page as the iterator advances."""
         if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
             raise ValidationError("limit must be a positive integer", path="limit")
@@ -1109,6 +1124,10 @@ class Transport:
             items = page.get("items") if isinstance(page, dict) else None
             if not isinstance(items, list):
                 raise _malformed_answer(f"the list answer of {path} is malformed: items is missing or not a list", path="items")
+            for name, into in (extra or {}).items():
+                more = page.get(name)
+                if isinstance(more, list):
+                    into.extend(more)
             for item in items:
                 yield item
                 count += 1

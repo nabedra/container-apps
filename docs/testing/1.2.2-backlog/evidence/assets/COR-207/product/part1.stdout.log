@@ -1,0 +1,26 @@
+04:11:37 COR-207 part 1, seed 207, 20 batches of 10, control False; 04:11:37 up 1 day,  4:54,  1 user,  load average: 4.47, 4.81, 3.45
+04:11:37 leader m1 (0000000000000001); readers one per controller ['m1', 'm2', 'm4']
+04:11:37 batch 01 via m1 (leader) call 36.1 ms: obs [12, 12, 11], hist [{'0': 5, '10': 7}, {'0': 5, '10': 7}, {'0': 4, '10': 7}], revision 1->2, deploy entries 1, brackets [21.8, 23.0, 33.8]; load 4.47 4.81 3.45
+04:11:38 batch 02 via m2 (follower) call 86.4 ms: obs [18, 17, 16], hist [{'0': 9, '10': 9}, {'0': 8, '10': 9}, {'0': 9, '10': 7}], revision 12->13, deploy entries 1, brackets [34.7, 34.4, 55.6]; load 4.47 4.81 3.45
+04:11:39 batch 03 via m2 (follower) call 45.3 ms: obs [15, 14, 14], hist [{'0': 7, '10': 8}, {'0': 7, '10': 7}, {'0': 7, '10': 7}], revision 23->24, deploy entries 1, brackets [34.0, 34.7, 36.3]; load 4.47 4.81 3.45
+04:11:39 batch 04 via m2 (follower) call 51.6 ms: obs [14, 12, 13], hist [{'0': 7, '10': 7}, {'0': 6, '10': 6}, {'0': 7, '10': 6}], revision 34->35, deploy entries 1, brackets [39.7, 48.3, 38.9]; load 4.47 4.81 3.45
+04:11:40 batch 05 via m4 (follower) call 72.0 ms: obs [14, 13, 14], hist [{'0': 7, '10': 7}, {'0': 6, '10': 7}, {'0': 7, '10': 7}], revision 45->46, deploy entries 1, brackets [38.1, 66.0, 61.7]; load 4.47 4.81 3.45
+04:11:40 batch 06 via m4 (follower) call 52.3 ms: obs [13, 14, 12], hist [{'0': 6, '10': 7}, {'0': 7, '10': 7}, {'0': 6, '10': 6}], revision 56->57, deploy entries 1, brackets [46.3, 43.6, 49.0]; load 4.47 4.81 3.45
+04:11:41 batch 07 via m4 (follower) call 106.7 ms: obs [15, 15, 16], hist [{'0': 8, '10': 7}, {'0': 9, '10': 6}, {'0': 9, '10': 7}], revision 67->68, deploy entries 1, brackets [49.1, 50.0, 49.4]; load 4.68 4.84 3.46
+04:11:42 batch 08 via m4 (follower) call 81.1 ms: obs [16, 12, 13], hist [{'0': 6, '10': 10}, {'0': 5, '10': 7}, {'0': 6, '10': 7}], revision 78->79, deploy entries 1, brackets [33.8, 70.0, 71.2]; load 4.68 4.84 3.46
+04:11:43 batch 09 via m4 (follower) call 41.9 ms: obs [15, 14, 14], hist [{'0': 8, '10': 7}, {'0': 7, '10': 7}, {'0': 8, '10': 6}], revision 89->90, deploy entries 1, brackets [26.8, 33.9, 29.7]; load 4.68 4.84 3.46
+04:11:43 batch 10 via m2 (follower) call 28.8 ms: obs [15, 15, 14], hist [{'0': 7, '10': 8}, {'0': 8, '10': 7}, {'0': 7, '10': 7}], revision 100->101, deploy entries 1, brackets [24.1, 24.9, 34.1]; load 4.68 4.84 3.46
+04:11:44 batch 11 via m4 (follower) call 43.8 ms: obs [14, 13, 12], hist [{'0': 7, '10': 7}, {'0': 6, '10': 7}, {'0': 6, '10': 6}], revision 111->112, deploy entries 1, brackets [29.0, 36.8, 37.1]; load 4.68 4.84 3.46
+04:11:44 batch 12 via m1 (leader) call 32.1 ms: obs [12, 11, 13], hist [{'0': 5, '10': 7}, {'0': 5, '10': 6}, {'0': 6, '10': 7}], revision 122->123, deploy entries 1, brackets [23.4, 27.5, 20.6]; load 4.68 4.84 3.46
+04:11:45 batch 13 via m1 (leader) call 37.6 ms: obs [14, 14, 14], hist [{'0': 7, '10': 7}, {'0': 7, '10': 7}, {'0': 7, '10': 7}], revision 133->134, deploy entries 1, brackets [21.0, 32.2, 23.6]; load 4.68 4.84 3.46
+04:11:45 batch 14 via m1 (leader) call 29.7 ms: obs [12, 12, 13], hist [{'0': 5, '10': 7}, {'0': 6, '10': 6}, {'0': 6, '10': 7}], revision 144->145, deploy entries 1, brackets [24.1, 18.5, 20.9]; load 4.68 4.84 3.46
+04:11:46 batch 15 via m1 (leader) call 99.9 ms: obs [14, 14, 15], hist [{'0': 7, '10': 7}, {'0': 7, '10': 7}, {'0': 8, '10': 7}], revision 155->156, deploy entries 1, brackets [92.1, 91.4, 89.5]; load 4.78 4.86 3.48
+04:11:46 batch 16 via m4 (follower) call 98.1 ms: obs [14, 14, 15], hist [{'0': 8, '10': 6}, {'0': 8, '10': 6}, {'0': 9, '10': 6}], revision 166->167, deploy entries 1, brackets [72.4, 72.9, 70.5]; load 4.78 4.86 3.48
+04:11:48 batch 17 via m1 (leader) call 70.0 ms: obs [14, 14, 13], hist [{'0': 7, '10': 7}, {'0': 7, '10': 7}, {'0': 6, '10': 7}], revision 177->178, deploy entries 1, brackets [32.7, 33.1, 52.4]; load 4.78 4.86 3.48
+04:11:49 batch 18 via m4 (follower) call 57.7 ms: obs [14, 11, 12], hist [{'0': 6, '10': 8}, {'0': 5, '10': 6}, {'0': 6, '10': 6}], revision 188->189, deploy entries 1, brackets [35.6, 50.6, 45.8]; load 4.78 4.86 3.48
+04:11:50 batch 19 via m1 (leader) call 87.7 ms: obs [15, 13, 15], hist [{'0': 8, '10': 7}, {'0': 7, '10': 6}, {'0': 8, '10': 7}], revision 199->200, deploy entries 1, brackets [67.1, 81.3, 74.0]; load 4.78 4.86 3.48
+04:11:51 batch 20 via m4 (follower) call 52.9 ms: obs [13, 14, 14], hist [{'0': 7, '10': 6}, {'0': 7, '10': 7}, {'0': 7, '10': 7}], revision 210->211, deploy entries 1, brackets [43.9, 41.6, 34.5]; load 4.96 4.90 3.50
+04:11:51 readers: {"m1": {"observations": 1029, "errors": [], "n_errors": 0, "period_ms": {"median": 10.13, "p99": 53.11, "max": 984.25}, "read_ms": {"median": 4.2, "max": 984.25}}, "m2": {"observations": 964, "errors": [], "n_errors": 0, "period_ms": {"median": 10.15, "p99": 64.05, "max": 793.31}, "read_ms": {"median": 4.845, "max": 793.31}}, "m4": {"observations": 952, "errors": [], "n_errors": 0, "period_ms": {"median": 10.15, "p99": 61.06, "max": 800.69}, "read_ms": {"median": 4.86, "max": 800.69}}}
+04:11:51 ---- summary (passed, failed) per expectation: {"E1.0": [3, 0], "E1.1": [20, 0], "E1.2": [20, 0], "E1.3": [20, 0], "E1.4": [20, 0], "E1.5": [20, 0]}
+04:11:51 uptime at the end: 04:11:51 up 1 day,  4:55,  1 user,  load average: 4.96, 4.90, 3.50
+04:11:51 exit 0

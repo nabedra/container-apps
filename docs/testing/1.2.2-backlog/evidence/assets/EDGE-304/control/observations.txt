@@ -1,0 +1,18 @@
+08:42:35 EDGE-304 starts, scenarios ['a'], hold 150 s, load 27.81 20.13 16.59
+08:42:36 label zn=a on m1
+08:42:36 label zn=b on m2
+08:42:36 label edge304=d on m2
+08:42:36 label edge304=w on m3
+08:42:36 label edge304=e on m4
+08:42:37 setup: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004'], M = 1476395008 bytes, allocatable {"m1": {"cpu": 1.7, "memory": 2489738855, "disk": 972991059148}, "m2": {"cpu": 1.7, "memory": 2489738855, "disk": 972991059148}, "m3": {"cpu": 1.75, "memory": 2523293287, "disk": 972991059148}, "m4": {"cpu": 1.7, "memory": 2489738855, "disk": 972991059148}}
+08:42:37 == scenario a, load 27.81 20.13 16.59
+08:42:37 a: available before {"m1": {"cpu": 1.7, "memory": 2489738855, "disk": 972991059148}, "m2": {"cpu": 1.7, "memory": 2489738855, "disk": 972991059148}, "m3": {"cpu": 1.75, "memory": 2523293287, "disk": 972991059148}, "m4": {"cpu": 1.7, "memory": 2489738855, "disk": 972991059148}}
+08:43:30 a: window of 150 s starts, load 16.61 18.34 16.18
+08:46:00 a: window ends after 150 s, load 14.67 15.58 15.38
+08:46:00 a: a-pull pods [{"id": "a-pull:0:54", "slot": 0, "state": "failed", "ready": false, "machine_id": "0000000000000001", "message": "pull failed: the registry refused access to image \"172.31.237.30:5005/locked/edge304@sha256:40565e6c1f790dd6df600220ba8d3cf1b8626ecdb20c9bd83588659e53fbd3e8\", which was given no credentials: check the image's name, or declare the registry login in its credentials"}] volumes []
+08:46:00 a: shortage episodes opened by the cluster since the window's setup: shortage_seq 1 at the start, 1 at the end; open at the end [{'id': 1, 'zone_key': '', 'opened_at': 1797928958570, 'last_emit_at': 1797928970570}]
+08:46:00 a: the machine of the pod, 0000000000000001: allocated {"cpu": 0.1, "memory": 67108864, "disk": 0}, available {"cpu": 1.6, "memory": 2422629991, "disk": 972991059148}
+08:46:01 a: shortage_seq 0 before the scenario, 1 after it (1 episodes opened)
+08:46:07 a guard (not part of the record): pull allowed and app restarted: pod ready True [{'id': 'a-pull:0:69', 'slot': 0, 'state': 'ready', 'ready': True, 'machine_id': '0000000000000002', 'message': None}]
+08:46:08 all capacity.needed of the run: 1: [["a", "sh-1", 1, "64Mi", null]]
+08:46:08 503 retries for no leader: 0; load at the end 17.00 16.04 15.53

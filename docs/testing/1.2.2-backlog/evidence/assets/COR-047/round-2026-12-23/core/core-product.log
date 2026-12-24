@@ -1,0 +1,28 @@
+mode product; commit b3f801646d65ffb8312f9f643d031bf43fef6fe9; load 1.30 0.37 0.13; seeds 2000
+    Finished `test` profile [optimized] target(s) in 3m 27s
+test state::read::cor047_sim::cor047_registry_names_nothing ... COR047 U seeds run: 2000
+COR047 U seeds in which no machine supports some app's image (pending seeds): 824
+COR047 U Allocate commands judged: 71886
+COR047 U   OciAmd placed on amd64: 32212
+COR047 U   OciAmd placed on arm64: 3462
+COR047 U   OciArm placed on amd64: 3484
+COR047 U   OciArm placed on arm64: 32728
+COR047 U instance checks after settled phases: 101594 (74013 with a machine that supports the image, all placed; 27581 with none, all pending with the reason: 27581)
+COR047 U Allocate commands for a stopped app: 0
+COR047 U machine refusals (no container created): 6946 in 1772 seeds; parsed back from the product's message: 6946; platforms learned: 3644
+COR047 U seeds failing: 0 of 2000
+test state::read::cor047_sim::cor047_registry_names_the_platforms ... COR047 A seeds run: 2000
+COR047 A seeds in which no machine supports some app's image (pending seeds): 624
+COR047 A Allocate commands judged: 73428
+COR047 A   AmdOnly placed on amd64: 21464
+COR047 A   ArmOnly placed on arm64: 22152
+COR047 A   Multi placed on amd64: 14752
+COR047 A   Multi placed on arm64: 15060
+COR047 A instance checks after settled phases: 101594 (83652 with a machine that supports the image, all placed; 17942 with none, all pending with the reason: 17942)
+COR047 A Allocate commands for a stopped app: 0
+COR047 A machine refusals (no container created): 0 in 0 seeds; parsed back from the product's message: 0; platforms learned: 0
+COR047 A seeds failing: 0 of 2000
+COR047 A multi placed on (amd64, arm64): (true, true)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.40s
+cargo test exit 0
+load 3.39 1.91 0.80

@@ -51,7 +51,7 @@ impl Release {
             .ok_or("release.json.sig is not an Ed25519 signature in base64")?;
         let trusted = TRUSTED_KEYS.iter().any(|pem| {
             public_key(pem).is_some_and(|key| {
-                ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
+                aws_lc_rs::signature::UnparsedPublicKey::new(&aws_lc_rs::signature::ED25519, key)
                     .verify(manifest, &signature)
                     .is_ok()
             })

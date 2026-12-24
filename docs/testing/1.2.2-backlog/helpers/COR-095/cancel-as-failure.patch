@@ -1,0 +1,38 @@
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -592,8 +592,6 @@
+     if r.done {
+         return Ok(Outcome::Ignored);
+     }
+-    ctx.c
+-        .execute("UPDATE run SET stop=1 WHERE id=?1", [&run.0])?;
+     super::handlers::attempt_ended(ctx, &run.0)?;
+     let last: Option<(u32, String)> = ctx
+         .c
+@@ -606,7 +604,16 @@
+     if let Some((attempt, state)) = last {
+         let instance = alloc::job_instance(&r.app, &r.job, run, attempt);
+         if let Some(a) = db::get_alloc(ctx.c, &instance, u64::from(attempt))? {
+-            return alloc::stop_intent(ctx, &a);
++            return record_attempt(
++                ctx,
++                &r.app,
++                &r.job,
++                run,
++                attempt,
++                JobRunState::Failed,
++                Some(a.machine),
++                None,
++            );
+         }
+         if !terminal(state_parse(&state)) {
+             return record_attempt(
+@@ -615,7 +622,7 @@
+                 &r.job,
+                 run,
+                 attempt,
+-                JobRunState::Cancelled,
++                JobRunState::Failed,
+                 None,
+                 None,
+             );

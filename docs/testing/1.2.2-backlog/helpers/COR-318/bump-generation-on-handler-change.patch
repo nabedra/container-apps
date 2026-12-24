@@ -1,0 +1,46 @@
+--- a/daemon/src/state/decl_cron.rs
++++ b/daemon/src/state/decl_cron.rs
+@@ -247,6 +247,9 @@
+         ],
+     )?;
+     materialize(ctx, id, &spec, declared, &pins, stored.as_ref())?;
++    if declared.get("on").is_some() {
++        bump_apps(ctx)?;
++    }
+     ctx.c.execute(
+         "INSERT OR IGNORE INTO job_identity(id,incarnation) VALUES(?1,?2)",
+         rusqlite::params![id, db::i(revision)],
+@@ -478,6 +481,9 @@
+         .execute("DELETE FROM job_identity WHERE id=?1", [id])?;
+     super::batch::replace_grants(ctx.c, "job", id, &Value::Null)?;
+     super::responders::validate(ctx.c)?;
++    if stored.declared.get("on").is_some() {
++        bump_apps(ctx)?;
++    }
+     let revision = deploy::bump_cluster_revision(ctx)?;
+     Ok(Outcome::Removed {
+         revision,
+@@ -485,6 +491,23 @@
+     })
+ }
+ 
++/// Negative control: a handler change starts a new generation of every app pod.
++fn bump_apps(ctx: &Ctx<'_>) -> Result<()> {
++    let apps: Vec<String> = {
++        let mut st = ctx.c.prepare("SELECT app FROM app_decl ORDER BY app")?;
++        st.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?
++    };
++    for app in apps {
++        let Some(a) = super::blueprint::load_app(ctx.c, &app)? else {
++            continue;
++        };
++        for row in db::list_kind_app(ctx.c, Kind::Pod, &app)? {
++            super::blueprint::bump_pod(ctx, &a, &row)?;
++        }
++    }
++    Ok(())
++}
++
+ fn delete_run(c: &Connection, run: &str) -> Result<()> {
+     for sql in [
+         "DELETE FROM cron_run WHERE id = ?1",

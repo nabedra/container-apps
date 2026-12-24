@@ -1,0 +1,8 @@
+commit 7fb8eef91993ae26a5abb34eb016e4b5a29b6295; binary /home/dev/nca123/rel/nca-f9505e7c sha256 bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38
+uptime  06:01:09 up 1 day,  6:44,  1 user,  load average: 21.16, 16.89, 11.35
+sdk tree sha256 bad920c0ba484581d43c01d97ac7624de24f01719f3d45c004667c18824d7cd0
+Prepared nca-bl-sec302 at 172.31.236.29:5000; log /home/dev/nca123/live-nca-bl-sec302/fixture.log
+fleet up: m1 m2 m3 idle; load 16.59 16.24 11.44
+receiver up in the client container
+handler image id sha256:6ef08f4f7750cc085ee267bae3057cf7171b04d176a373e4aaa9a31d670bd1fa pushed as 172.31.236.29:5000/live/sec302-handler:1
+up done; uptime  06:02:17 up 1 day,  6:45,  1 user,  load average: 15.57, 16.02, 11.44

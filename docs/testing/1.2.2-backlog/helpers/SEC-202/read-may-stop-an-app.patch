@@ -1,0 +1,10 @@
+--- a/daemon/src/api/v2/mod.rs
++++ b/daemon/src/api/v2/mod.rs
+@@ -298,6 +298,7 @@
+     match (t, verb) {
+         // A read sent as POST.
+         ("/v3/usage:costs", _) => Read,
++        ("/v3/apps/{app_id}", Some("stop")) => Read,
+         ("/v3/machines:invite", _) => InfraOrAdmin,
+         ("/v3/machines/{id}", Some("drain")) => InfraOrAdmin,
+         ("/v3/machines/{id}", None) if *method == Method::DELETE => InfraOrAdmin,

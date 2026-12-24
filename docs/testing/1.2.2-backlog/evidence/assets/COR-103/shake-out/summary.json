@@ -1,0 +1,42 @@
+{
+ "calls": 23,
+ "collector_errors": 0,
+ "controller_calls": {
+  "m1": 8,
+  "m2": 4,
+  "m4": 11
+ },
+ "event_head_before": 21,
+ "label": "product",
+ "leader_at_start": "m1",
+ "load_start_end": null,
+ "overlap": {
+  "common_s": 60.9,
+  "max_scenarios_at_once": 1,
+  "max_windows_at_once": 1,
+  "scenarios": 1,
+  "windows": 1
+ },
+ "results": {
+  "seed 01: events equal the expected multiset (0 missing, 0 extra, exactly 1 app.degraded)": {
+   "detail": "expected 22, observed 22, missing 0 {}, extra 0 {}, app.degraded 1, subject faults 0, machine faults 0",
+   "ok": true
+  },
+  "seed 01: every call of the scenario was accepted (deploy, update, scale down, stop, deploy of B, remove)": {
+   "detail": "deploy=200 update=200 scale_down=200 stop=200 deploy_b=200 remove=200",
+   "ok": true
+  },
+  "seed 01: the unresolvable tag is refused at deploy, commits no event and creates no app": {
+   "detail": "deploy status 400 code invalid, events of the app 0, GET app 404",
+   "ok": true
+  },
+  "the events read through m1, m2 and m4 are identical": {
+   "detail": "22 events each; ids equal True",
+   "ok": true
+  }
+ },
+ "seeds": [
+  1
+ ],
+ "t_total_s": 96.6
+}

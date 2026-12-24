@@ -1,0 +1,7 @@
+commit dc03f741083d083a8dc642bdc6857e608bc8787e
+binary nca-dc03f741 sha256 150c5cf235577f98e58ae8dc1e202df68dae38ed39732a8ac75e41d778d5a251 nca 1.2.3
+host: kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB, docker 29.4.2
+start  13:32:23 up 4 min,  0 users,  load average: 3.41, 2.30, 1.00
+up exit 0
+check exit 0
+end  13:59:19 up 31 min,  0 users,  load average: 0.40, 0.29, 0.42

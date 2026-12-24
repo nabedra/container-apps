@@ -1,0 +1,14 @@
+{
+ "mode": "product",
+ "checks": 22,
+ "failed": 6,
+ "fatal": null,
+ "failed_names": [
+  "E1 every route x 7 kinds x 5 machines x 2 variants answers 401 unauthenticated (20 seeds: 109200 calls expected)",
+  "E1 on the voters: all 401 unauthenticated",
+  "E1 on the members: all 401 unauthenticated",
+  "E3 the API dump is identical around each of the 240 blocks",
+  "E3 the stored state of the 3 voters is identical before the first and after the last refusal of each seed",
+  "E6 K1 to K7 on the 2 standbys: 401 unauthenticated"
+ ]
+}

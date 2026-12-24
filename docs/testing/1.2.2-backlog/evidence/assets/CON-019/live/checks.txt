@@ -1,0 +1,21 @@
+part live: 1 seeds, 2 clients x 20, 3 machines, voters 3, 1 seeds at a time
+PASS  every seed recorded: 1 seeds recorded: 1 of 1
+PASS  seed ran to the end: every seed ran to the end: 1 of 1
+PASS  E1: 40 of 40 rotations succeeded: 1 of 1
+PASS  E2: successful versions distinct and contiguous from v0+1, one per success: 1 of 1
+PASS  E3: a set sent after another answered has a higher version: 1 of 1
+PASS  E4: all 2 clients had a set in flight at once: 1 of 1
+PASS  E5: stored: get and a set of the same value answer the highest version through all 3 controllers: 1 of 1
+PASS  E6: every pod on the highest version within 120 s of the last answer: 1 of 1
+PASS  E7: still so 10 s later, docker inspect agreeing: 1 of 1
+PASS  E8: no secret value in any output file: 1 of 1
+successes 40 of 40, errors 0, duplicates 0, missing 0, order faults 0
+retries by the check 0, attempts by the SDK 40 for the burst's 40 answers
+burst s: 3.51 / 3.51 / 3.51 (min / median / max of 1)
+converged after s: 41.94 / 41.94 / 41.94 (min / median / max of 1)
+most sets in flight: 2 / 2 / 2 (min / median / max of 1)
+share of sets overlapping another client's: 1.0 / 1.0 / 1.0 (min / median / max of 1)
+load at the last answer: 36.32 / 36.32 / 36.32 (min / median / max of 1)
+load at convergence: 38.99 / 38.99 / 38.99 (min / median / max of 1)
+leader changes within a seed: 0; leaders seen ['1']
+problems: []

@@ -1,0 +1,475 @@
+START {"at": "19:32:44", "control": false, "load1": "15.43"}
+CHECK {"detail": "ClusterStatus(id='af926bcc-f426-4a99-93f8-9d6b0c76a88a', name='nca-bl-edge011', revision=0, leader_id='0000000000000001', voter_ids=['0000000000000001', '0000000000000002', '0000000000000004'], quorum_available=True, machine_count=4, app_count=0, pod_count=0)", "id": "E1", "name": "3 voters (['0000000000000001', '0000000000000002', '0000000000000004']), quorum, leader m1", "ok": true}
+CHECK {"detail": "{'app': 'e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'job': 'e011job-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'webhook': 'e011hook-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefgh', 'volume': 'e011vol-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'secret': 'e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'secret-ref': 'e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi', 'connects-to': 'e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi'}", "id": "E2", "name": "the six 63-character names are 63 characters and match the alphabet", "ok": true}
+CHECK {"detail": "", "id": "E2", "name": "the 64-character forms are 64 characters", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "the first dump of the series is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-secret", "load1": "15.31"}
+CHECK {"detail": "status=200 code=None msg=None", "id": "A-secret", "name": "63 characters (63) accepted@m1", "ok": true}
+CHECK {"detail": "e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi", "id": "A-secret", "name": "read back by name: 63 characters, equal to the name sent", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "A-secret after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-app", "load1": "14.97"}
+CHECK {"detail": "status=200 code=None msg=None", "id": "A-app", "name": "63 characters (63) accepted@m2", "ok": true}
+CHECK {"detail": "0 1", "id": "A-app", "name": "the cluster revision rose by exactly 1 (0 to 1)", "ok": true}
+CHECK {"detail": "e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi", "id": "A-app", "name": "read back by name: 63 characters, equal to the name sent", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "A-app after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-job", "load1": "14.57"}
+CHECK {"detail": "status=200 code=None msg=None", "id": "A-job", "name": "63 characters (63) accepted@m4", "ok": true}
+CHECK {"detail": "1 2", "id": "A-job", "name": "the cluster revision rose by exactly 1 (1 to 2)", "ok": true}
+CHECK {"detail": "e011job-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi", "id": "A-job", "name": "read back by name: 63 characters, equal to the name sent", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "A-job after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-webhook", "load1": "15.09"}
+CHECK {"detail": "status=200 code=None msg=None", "id": "A-webhook", "name": "63 characters (63) accepted@m1", "ok": true}
+CHECK {"detail": "2 3", "id": "A-webhook", "name": "the cluster revision rose by exactly 1 (2 to 3)", "ok": true}
+CHECK {"detail": "e011hook-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefgh", "id": "A-webhook", "name": "read back by name: 63 characters, equal to the name sent", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "A-webhook after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-volume", "load1": "15.16"}
+CHECK {"detail": "status=200 code=None msg=None", "id": "A-volume", "name": "63 characters (63) accepted@m2", "ok": true}
+CHECK {"detail": "3 4", "id": "A-volume", "name": "the cluster revision rose by exactly 1 (3 to 4)", "ok": true}
+CHECK {"detail": "e011vol-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi", "id": "A-volume", "name": "read back by name: 63 characters, equal to the name sent", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "A-volume after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-secret-ref", "load1": "15.15"}
+CHECK {"detail": "status=504 code=unknown_outcome msg=entry discarded on a leader change (request req_de0c677c3fb5446f918c6ae7c3e8886c)", "id": "A-secret-ref", "name": "63 characters (63) accepted@m4", "ok": false}
+CHECK {"detail": "4 4", "id": "A-secret-ref", "name": "the cluster revision rose by exactly 1 (4 to 4)", "ok": false}
+CHECK {"detail": "NotFoundError: not_found: app \"e011sr\" not found (request req_8f38a6c18062441ebdfdd21be2796a44)", "id": "A-secret-ref", "name": "read back by name: 95 characters, equal to the name sent", "ok": false}
+CHECK {"detail": "", "id": "E-dump", "name": "A-secret-ref after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"id": "A-connects-to", "load1": "15.63"}
+CHECK {"detail": "status=200 code=None msg=None", "id": "A-connects-to", "name": "63 characters (63) accepted@m1", "ok": true}
+CHECK {"detail": "4 5", "id": "A-connects-to", "name": "the cluster revision rose by exactly 1 (4 to 5)", "ok": true}
+CHECK {"detail": "e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi", "id": "A-connects-to", "name": "read back by name: 63 characters, equal to the name sent", "ok": true}
+CHECK {"detail": "", "id": "E-dump", "name": "A-connects-to after the accepted send: the dump is settled (two equal dumps 3 s apart)", "ok": true}
+CASE {"form": "64 characters", "id": "R-app", "load1": "16.87", "name": "e011app-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-app", "load1": "18.32", "name": ""}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / empty@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-app", "load1": "18.32", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-app", "load1": "18.32", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-app", "load1": "18.45", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-app", "load1": "18.45", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-app", "load1": "18.45", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-app", "load1": "18.45", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-app", "load1": "18.45", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-app", "name": "app / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-app", "name": "app / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-app", "name": "app / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-app", "name": "app / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "64 characters", "id": "R-job", "load1": "17.86", "name": "e011job-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-job", "load1": "17.86", "name": ""}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / empty@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-job", "load1": "17.86", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-job", "load1": "17.86", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-job", "load1": "17.86", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-job", "load1": "16.83", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-job", "load1": "16.83", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-job", "load1": "16.83", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-job", "load1": "16.83", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-job", "name": "job / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-job", "name": "job / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-job", "name": "job / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-job", "name": "job / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "64 characters", "id": "R-webhook", "load1": "16.83", "name": "e011hook-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghi"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-webhook", "load1": "17.48", "name": ""}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / empty@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-webhook", "load1": "17.48", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-webhook", "load1": "17.48", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-webhook", "load1": "17.48", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-webhook", "load1": "17.48", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-webhook", "load1": "17.20", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-webhook", "load1": "17.20", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-webhook", "load1": "17.20", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-webhook", "name": "webhook / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].id: expected a DNS label", "id": "R-webhook", "name": "webhook / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-webhook", "name": "webhook / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-webhook", "name": "webhook / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "64 characters", "id": "R-volume", "load1": "17.20", "name": "e011vol-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"e011vol-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with ", "id": "R-volume", "name": "volume / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-volume", "load1": "17.20", "name": ""}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name is required", "id": "R-volume", "name": "volume / empty@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-volume", "load1": "16.70", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"Web\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit (use lowercase)", "id": "R-volume", "name": "volume / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-volume", "load1": "16.70", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"a_b\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-volume", "name": "volume / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-volume", "load1": "16.70", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"a.b\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-volume", "name": "volume / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-volume", "load1": "16.70", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"a b\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-volume", "name": "volume / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-volume", "load1": "16.25", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"-a\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-volume", "name": "volume / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-volume", "load1": "16.25", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"a-\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-volume", "name": "volume / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-volume", "load1": "16.25", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-volume", "name": "volume / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/data\"].name: volume name \"caf\u00e9\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-volume", "name": "volume / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-volume", "name": "volume / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-volume", "name": "volume / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "64 characters", "id": "R-secret", "load1": "16.25", "name": "e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"e011sec-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-secret", "load1": "16.39", "name": ""}
+CHECK {"detail": "status=404", "id": "R-secret", "name": "secret / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=404 code=not_found msg=no such route", "id": "R-secret", "name": "secret / empty@m4: HTTP 400 and code invalid", "ok": false}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-secret", "load1": "16.39", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"Web\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-secret", "load1": "16.39", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"a_b\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-secret", "load1": "15.88", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"a.b\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-secret", "load1": "15.88", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"a b\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-secret", "load1": "15.88", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"-a\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-secret", "load1": "15.88", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"a-\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-secret", "load1": "15.88", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-secret", "name": "secret / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=bad secret name \"caf\u00e9\": a lowercase DNS label of 1-63 letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret", "name": "secret / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret", "name": "secret / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret", "name": "secret / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "64 characters", "id": "R-secret-ref", "load1": "15.65", "name": "e011ref-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"e011ref-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a lett", "id": "R-secret-ref", "name": "secret-ref / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-secret-ref", "load1": "15.65", "name": ""}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name is required", "id": "R-secret-ref", "name": "secret-ref / empty@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-secret-ref", "load1": "15.65", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"Web\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit (use lowercase)", "id": "R-secret-ref", "name": "secret-ref / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-secret-ref", "load1": "15.65", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"a_b\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret-ref", "name": "secret-ref / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-secret-ref", "load1": "15.65", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"a.b\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret-ref", "name": "secret-ref / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-secret-ref", "load1": "15.35", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"a b\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret-ref", "name": "secret-ref / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-secret-ref", "load1": "15.35", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"-a\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret-ref", "name": "secret-ref / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-secret-ref", "load1": "15.35", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"a-\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret-ref", "name": "secret-ref / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-secret-ref", "load1": "15.35", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-secret-ref", "name": "secret-ref / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].env[\"K\"].secret: secret name \"caf\u00e9\" is not a DNS label: 1-63 lowercase letters, digits and '-', starting and ending with a letter or digit", "id": "R-secret-ref", "name": "secret-ref / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-secret-ref", "name": "secret-ref / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-secret-ref", "name": "secret-ref / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "64 characters", "id": "R-connects-to", "load1": "15.35", "name": "e011con-0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghij"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / 64 characters@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / 64 characters@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / 64 characters@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / 64 characters@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / 64 characters@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "empty", "id": "R-connects-to", "load1": "15.35", "name": ""}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / empty@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / empty@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / empty@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / empty@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / empty@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "Web", "id": "R-connects-to", "load1": "16.29", "name": "Web"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / Web@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / Web@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / Web@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / Web@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / Web@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "a_b", "id": "R-connects-to", "load1": "16.29", "name": "a_b"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / a_b@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / a_b@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a_b@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / a_b@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a_b@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a.b", "id": "R-connects-to", "load1": "16.29", "name": "a.b"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / a.b@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / a.b@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a.b@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / a.b@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a.b@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "a b", "id": "R-connects-to", "load1": "16.29", "name": "a b"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / a b@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / a b@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a b@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / a b@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a b@m1: none of [] exists afterwards", "ok": true}
+CASE {"form": "-a", "id": "R-connects-to", "load1": "16.29", "name": "-a"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / -a@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / -a@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / -a@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / -a@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / -a@m2: none of [] exists afterwards", "ok": true}
+CASE {"form": "a-", "id": "R-connects-to", "load1": "16.18", "name": "a-"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / a-@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / a-@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a-@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / a-@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / a-@m4: none of [] exists afterwards", "ok": true}
+CASE {"form": "2-byte UTF-8 letter", "id": "R-connects-to", "load1": "16.18", "name": "caf\u00e9"}
+CHECK {"detail": "status=400", "id": "R-connects-to", "name": "connects-to / 2-byte UTF-8 letter@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].connects_to[0]: expected a distinct destination or destination/udp", "id": "R-connects-to", "name": "connects-to / 2-byte UTF-8 letter@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / 2-byte UTF-8 letter@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "R-connects-to", "name": "connects-to / 2-byte UTF-8 letter@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "R-connects-to", "name": "connects-to / 2-byte UTF-8 letter@m1: none of [] exists afterwards", "ok": true}
+CASE {"id": "D1", "load1": "16.18", "title": "two apps with one id in one deploy"}
+CHECK {"detail": "status=400", "id": "D1", "name": "two apps with one id in one deploy@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[1]: duplicate resource", "id": "D1", "name": "two apps with one id in one deploy@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "D1", "name": "two apps with one id in one deploy@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D1", "name": "two apps with one id in one deploy@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D1", "name": "two apps with one id in one deploy@m2: none of ['e011d1'] exists afterwards", "ok": true}
+CHECK {"detail": "[]", "id": "D1", "name": "the id e011d1 exists in no collection afterwards", "ok": true}
+CASE {"id": "D2", "load1": "16.18", "title": "two jobs with one id in one deploy"}
+CHECK {"detail": "status=400", "id": "D2", "name": "two jobs with one id in one deploy@m4: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[1]: duplicate resource", "id": "D2", "name": "two jobs with one id in one deploy@m4: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "D2", "name": "two jobs with one id in one deploy@m4: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D2", "name": "two jobs with one id in one deploy@m4: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D2", "name": "two jobs with one id in one deploy@m4: none of [] exists afterwards", "ok": true}
+CHECK {"detail": "[]", "id": "D2", "name": "the id e011d2 exists in no collection afterwards", "ok": true}
+CASE {"id": "D3", "load1": "16.18", "title": "two webhooks with one id in one deploy"}
+CHECK {"detail": "status=400", "id": "D3", "name": "two webhooks with one id in one deploy@m1: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[1]: duplicate resource", "id": "D3", "name": "two webhooks with one id in one deploy@m1: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "D3", "name": "two webhooks with one id in one deploy@m1: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D3", "name": "two webhooks with one id in one deploy@m1: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D3", "name": "two webhooks with one id in one deploy@m1: none of [] exists afterwards", "ok": true}
+CHECK {"detail": "[]", "id": "D3", "name": "the id e011d3 exists in no collection afterwards", "ok": true}
+CASE {"id": "D4", "load1": "15.85", "title": "two volumes of one app with one name"}
+CHECK {"detail": "status=400", "id": "D4", "name": "two volumes of one app with one name@m2: refused (not 2xx)", "ok": true}
+CHECK {"detail": "status=400 code=invalid msg=resources[0].volumes[\"/a\"].retain: ephemeral data cannot be retained", "id": "D4", "name": "two volumes of one app with one name@m2: HTTP 400 and code invalid", "ok": true}
+CHECK {"detail": "[]", "id": "D4", "name": "two volumes of one app with one name@m2: API state identical before and after", "ok": true}
+CHECK {"detail": "{}", "id": "D4", "name": "two volumes of one app with one name@m2: stored state identical on m1, m2 and m4", "ok": true}
+CHECK {"detail": "[]", "id": "D4", "name": "two volumes of one app with one name@m2: none of ['e011d4'] exists afterwards", "ok": true}
+CHECK {"detail": "[]", "id": "D4", "name": "the id e011d4 exists in no collection afterwards", "ok": true}
+CASE {"id": "D5", "load1": "15.85", "title": "one connects_to target named twice"}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/EDGE-011/check.py", line 421, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/EDGE-011/check.py", line 401, in main
+    phase_dups(series)
+    ~~~~~~~~~~^^^^^^^^
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/EDGE-011/check.py", line 288, in phase_dups
+    resources = d["doc"]()
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/EDGE-011/check.py", line 267, in <lambda>
+    doc=lambda: [res("app", app_spec("e011d5", connects_to=[APP63[0], APP63[0]]))],
+                            ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t/docs/testing/1.2.2-backlog/helpers/EDGE-011/check.py", line 94, in app_spec
+    return nca.App(i, **{**KW, **kw}).to_dict()
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t/sdk/python/src/nabedra_container_apps/specs.py", line 1592, in __init__
+    super().__init__(
+    ~~~~~~~~~~~~~~~~^
+        id, image=image, command=command, env=env, reserved_cpu=reserved_cpu, max_cpu=max_cpu,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        reserved_memory=reserved_memory, max_memory=max_memory, files=files, stop_timeout=stop_timeout,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        labels=labels, requires=requires, connects_to=connects_to,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/dev/nca123/t/sdk/python/src/nabedra_container_apps/specs.py", line 1502, in __init__
+    raise invalid(at, "duplicate grant")
+nabedra_container_apps.errors.ValidationError: invalid: connects_to[1]: duplicate grant

@@ -1,0 +1,21 @@
+[08:21:07] seeds 1-5, 50 operations each, leader m1; load 15.74 16.43 12.56
+[08:21:08] violation of prefix: {"after": [3, 5], "app": "c31-s001-c", "before": [3, 4], "lost_or_changed": [4], "n": 5, "op": "rollback", "seed": 1}
+[08:21:20] violation of prefix: {"after": [1, 10], "app": "c31-s001-a", "before": [1, 7, 9], "lost_or_changed": [7, 9], "n": 20, "op": "rollback", "seed": 1}
+[08:21:21] violation of prefix: {"after": [1], "app": "c31-s001-a", "before": [1, 10], "lost_or_changed": [10], "n": 25, "op": "rollback", "seed": 1}
+[08:21:21] violation of prefix: {"after": [3, 5, 6, 13], "app": "c31-s001-c", "before": [3, 5, 6, 12], "lost_or_changed": [12], "n": 27, "op": "rollback", "seed": 1}
+[08:21:24] violation of prefix: {"after": [3, 5, 6, 13, 18], "app": "c31-s001-c", "before": [3, 5, 6, 13, 14, 16], "lost_or_changed": [14, 16], "n": 41, "op": "rollback", "seed": 1}
+[08:21:28] seed 1: 14 revisions in 3 apps, 20.7 s; violations so far {'prefix': 6}; load 15.72 16.34 12.62
+[08:21:54] seed 2: 11 revisions in 3 apps, 26.0 s; violations so far {'prefix': 14}; load 12.52 15.57 12.46
+[08:22:39] seed 3: 9 revisions in 3 apps, 45.4 s; violations so far {'prefix': 19}; load 25.80 18.04 13.41
+[08:22:56] seed 4: 16 revisions in 3 apps, 17.0 s; violations so far {'prefix': 26}; load 32.17 19.88 14.09
+[08:23:22] seed 5: 13 revisions in 3 apps, 25.6 s; violations so far {'prefix': 34}; load 28.97 20.31 14.42
+[08:23:30] CHECK prefix FAIL: 810 reads; seeds with a read that is not a prefix of the next: 5 of 5 [1, 2, 3, 4, 5]; violations 34
+[08:23:30] CHECK ids PASS: 126 revision ids, largest 126; violations 0
+[08:23:30] CHECK count PASS: 250 operations; violations 0
+[08:23:30] CHECK content PASS: violations 0
+[08:23:30] CHECK later PASS: 45 reads of 15 apps (63 revisions) from 3 controllers; violations 0
+[08:23:30] CHECK ran PASS: 5 seeds, 250 of 250 operations; violations 0
+[08:23:30] CHECK leader PASS: 14 leader changes (11 stop, 3 SIGKILL); without another leader 0
+[08:23:30] SUMMARY operations: {'backup': 21, 'deploy': 51, 'leader': 13, 'restart': 18, 'rollback': 63, 'scale': 31, 'start': 16, 'stop': 13, 'unchanged': 24}
+[08:23:30] SUMMARY rollbacks to another declaration 29, to the current one 34; restarts done 12, refused as stopped 6; backups 21; retries {}
+[08:23:30] SUMMARY 143 s; load 27.13 20.07 14.37; failed checks ['prefix']

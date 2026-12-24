@@ -1,0 +1,56 @@
+COR-110 check
+seeds run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; peak in flight 5; overlapping pairs of seeds 67; leader at start 0000000000000001, at end 0000000000000001
+seed start/end (s after the first start): 1:0-23, 2:0-23, 3:0-21, 4:0-22, 5:0-22, 6:21-65, 7:22-66, 8:23-67, 9:23-72, 10:23-67, 11:65-100, 12:66-89, 13:67-96, 14:67-89, 15:72-99, 16:89-125, 17:91-126, 18:96-125, 19:100-128, 20:100-127
+U cases (mode, new filter contains the held type): {('answer', True): 5, ('gate', False): 5, ('answer', False): 5, ('gate', True): 5}; D modes: {'answer': 11, 'gate': 9}
+
+A1        20/20 hold
+A2        20/20 hold
+A3        20/20 hold
+B0        20/20 hold
+B1        19/20 hold   FAIL seeds [5]
+B2        20/20 hold
+B3        20/20 hold
+B4        20/20 hold
+B5        20/20 hold
+B6        20/20 hold
+B7        20/20 hold
+B8        20/20 hold
+D1        16/20 hold   FAIL seeds [6, 8, 15, 19]
+D2        19/20 hold   FAIL seeds [9]
+D3        18/20 hold   FAIL seeds [6, 20]
+D4        19/20 hold   FAIL seeds [16]
+D5        20/20 hold
+H1        20/20 hold
+H2        20/20 hold
+H3        19/20 hold   FAIL seeds [16]
+U1        16/20 hold   FAIL seeds [7, 9, 10, 17]
+U2        20/20 hold
+U3        16/20 hold   FAIL seeds [8, 10, 14, 20]
+U4        20/20 hold
+U5        20/20 hold
+U6        20/20 hold
+U7        20/20 hold
+X         20/20 hold
+Z         20/20 hold
+Z-global  1/1 hold
+
+  B1 seed 5: cursor {'m1': 38, 'm2': 38, 'm4': 38} (matching events beyond: 13)
+  D1 seed 6: [('m1', [(262, 215)]), ('m2', [(262, 215)]), ('m4', [(262, 215)])], version 262
+  D1 seed 8: [('m1', [(275, 223)]), ('m2', [(275, 223)]), ('m4', [(275, 223)])], version 275
+  D1 seed 15: [('m1', [(451, 356)]), ('m2', [(451, 356)]), ('m4', [(451, 356)])], version 451
+  D1 seed 19: [('m1', [(608, 477)]), ('m2', [(608, 477)]), ('m4', [(608, 477)])], version 608
+  D2 seed 9: listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []
+  D3 seed 6: h_new 221 (held event 215), claims [0, 0, 0], stored revision 262 -> deleted -> 276 (never reused)
+  D3 seed 20: h_new 475 (held event 469), claims [0, 0, 0], stored revision 597 -> deleted -> 607 (never reused)
+  D4 seed 16: cursor {'m1': 467, 'm2': 467, 'm4': 467} (matching events beyond: 3); stale-delivered []; answer: read before the delete, answered -533 ms after the recreate's commit; ; failed parts ['timing']
+  H3 seed 16: d1 hold 8.5s
+  U1 seed 7: claims [('m1', [(256, 210, 209)]), ('m2', [(256, 210, 209)]), ('m4', [(256, 210, 209)])]
+  U1 seed 9: claims [('m1', [(270, 219, 218)]), ('m2', [(270, 219, 218)]), ('m4', [(270, 219, 218)])]
+  U1 seed 10: claims [('m1', [(261, 217, 212)]), ('m2', [(261, 217, 212)]), ('m4', [(261, 217, 212)])]
+  U1 seed 17: claims [('m1', [(550, 436, 435)]), ('m2', [(550, 436, 435)]), ('m4', [(550, 436, 435)])]
+  U3 seed 8: cursor {'m1': 206, 'm2': 206, 'm4': 206} (matching events beyond: 4); delivered-by-stale-ack []; claims after release [('m1', [(259, 207)]), ('m2', [(259, 207)]), ('m4', [(259, 207)])], expected: revision 259, event 207
+  U3 seed 10: cursor {'m1': 212, 'm2': 212, 'm4': 212} (matching events beyond: 8); delivered-by-stale-ack []; claims after release [('m1', [(271, 213)]), ('m2', [(271, 213)]), ('m4', [(271, 213)])], expected: revision 271, event 213
+  U3 seed 14: cursor {'m1': 320, 'm2': 320, 'm4': 320} (matching events beyond: 7); delivered-by-stale-ack []; claims after release [('m1', [(399, 322)]), ('m2', [(399, 322)]), ('m4', [(399, 322)])], expected: revision 408, event 321
+  U3 seed 20: cursor {'m1': 453, 'm2': 453, 'm4': 453} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(575, 454)]), ('m2', [(575, 454)]), ('m4', [(575, 454)])], expected: revision 581, event 454
+
+required checks failed: True; faults of the harness seen: True

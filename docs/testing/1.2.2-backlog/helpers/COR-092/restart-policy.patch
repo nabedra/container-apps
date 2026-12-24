@@ -1,0 +1,13 @@
+diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
+index a5cd0953..44ad5e51 100644
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -368,7 +368,7 @@ pub fn plan(
+             if matches!(c.state, ContainerState::Running | ContainerState::Paused) {
+                 continue;
+             }
+-            if a.job.is_some() && c.state == ContainerState::Exited {
++            if false && a.job.is_some() && c.state == ContainerState::Exited {
+                 // A finished job attempt is not restarted; its outcome is reported.
+                 let status = if c.exit_code == Some(0) {
+                     InstanceStatus::Stopped

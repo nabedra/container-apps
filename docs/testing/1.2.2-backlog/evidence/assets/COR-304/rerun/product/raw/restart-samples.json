@@ -1,0 +1,552 @@
+[
+ {
+  "baseline": {
+   "m1": {
+    "cpu_milli": 2000,
+    "disk": 1081101176832,
+    "memory": 2147483648
+   },
+   "m4": {
+    "cpu_milli": 2000,
+    "disk": 1081101176832,
+    "memory": 2147483648
+   }
+  },
+  "controllers": {
+   "m1": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 1250,
+      "disk": 972991059148,
+      "memory": 993211188
+     },
+     "capacity": {
+      "cpu_milli": 1500,
+      "disk": 1081101176832,
+      "memory": 1610612736
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   },
+   "m4": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 1250,
+      "disk": 972991059148,
+      "memory": 993211188
+     },
+     "capacity": {
+      "cpu_milli": 1500,
+      "disk": 1081101176832,
+      "memory": 1610612736
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   }
+  },
+  "cpus": 1.5,
+  "gate": {
+   "gate": "open",
+   "load1": 7.73,
+   "waited_s": 30
+  },
+  "load1_end": 7.75,
+  "m2_cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "150000 100000",
+   "/sys/fs/cgroup/memory.max": "1610612736",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "m2_daemon_cgroup": "0::/system.slice/nca.service",
+  "memory": "1536m",
+  "n": 1,
+  "restart_command_started_epoch": 1797860888.762613,
+  "restart_returned_s": 0.1,
+  "uptime_after_seen": "13:48:09 up 1 day, 14:31,  1 user,  load average: 7.75, 5.66, 3.07",
+  "uptime_before": "13:48:07 up 1 day, 14:31,  1 user,  load average: 7.73, 5.62, 3.04"
+ },
+ {
+  "baseline": {
+   "m1": {
+    "cpu_milli": 1500,
+    "disk": 1081101176832,
+    "memory": 1610612736
+   },
+   "m4": {
+    "cpu_milli": 1500,
+    "disk": 1081101176832,
+    "memory": 1610612736
+   }
+  },
+  "controllers": {
+   "m1": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 750,
+      "disk": 972991059148,
+      "memory": 483183821
+     },
+     "capacity": {
+      "cpu_milli": 1000,
+      "disk": 1081101176832,
+      "memory": 1073741824
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   },
+   "m4": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 750,
+      "disk": 972991059148,
+      "memory": 483183821
+     },
+     "capacity": {
+      "cpu_milli": 1000,
+      "disk": 1081101176832,
+      "memory": 1073741824
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   }
+  },
+  "cpus": 1,
+  "gate": {
+   "gate": "open",
+   "load1": 7.21,
+   "waited_s": 0
+  },
+  "load1_end": 7.21,
+  "m2_cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "100000 100000",
+   "/sys/fs/cgroup/memory.max": "1073741824",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "m2_daemon_cgroup": "0::/system.slice/nca.service",
+  "memory": "1g",
+  "n": 2,
+  "restart_command_started_epoch": 1797860895.339744,
+  "restart_returned_s": 0.09,
+  "uptime_after_seen": "13:48:16 up 1 day, 14:31,  1 user,  load average: 7.21, 5.58, 3.05",
+  "uptime_before": "13:48:15 up 1 day, 14:31,  1 user,  load average: 7.21, 5.58, 3.05"
+ },
+ {
+  "baseline": {
+   "m1": {
+    "cpu_milli": 1000,
+    "disk": 1081101176832,
+    "memory": 1073741824
+   },
+   "m4": {
+    "cpu_milli": 1000,
+    "disk": 1081101176832,
+    "memory": 1073741824
+   }
+  },
+  "controllers": {
+   "m1": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 1750,
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "capacity": {
+      "cpu_milli": 2000,
+      "disk": 1081101176832,
+      "memory": 2147483648
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   },
+   "m4": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 1750,
+      "disk": 972991059148,
+      "memory": 1503238554
+     },
+     "capacity": {
+      "cpu_milli": 2000,
+      "disk": 1081101176832,
+      "memory": 2147483648
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   }
+  },
+  "cpus": 2,
+  "gate": {
+   "gate": "open",
+   "load1": 6.71,
+   "waited_s": 0
+  },
+  "load1_end": 6.71,
+  "m2_cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "200000 100000",
+   "/sys/fs/cgroup/memory.max": "2147483648",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "m2_daemon_cgroup": "0::/system.slice/nca.service",
+  "memory": "2g",
+  "n": 3,
+  "restart_command_started_epoch": 1797860901.881557,
+  "restart_returned_s": 0.09,
+  "uptime_after_seen": "13:48:22 up 1 day, 14:31,  1 user,  load average: 6.71, 5.50, 3.04",
+  "uptime_before": "13:48:21 up 1 day, 14:31,  1 user,  load average: 6.71, 5.50, 3.04"
+ },
+ {
+  "baseline": {
+   "m1": {
+    "cpu_milli": 2000,
+    "disk": 1081101176832,
+    "memory": 2147483648
+   },
+   "m4": {
+    "cpu_milli": 2000,
+    "disk": 1081101176832,
+    "memory": 2147483648
+   }
+  },
+  "controllers": {
+   "m1": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 1250,
+      "disk": 972991059148,
+      "memory": 993211188
+     },
+     "capacity": {
+      "cpu_milli": 1500,
+      "disk": 1081101176832,
+      "memory": 1610612736
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   },
+   "m4": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 1250,
+      "disk": 972991059148,
+      "memory": 993211188
+     },
+     "capacity": {
+      "cpu_milli": 1500,
+      "disk": 1081101176832,
+      "memory": 1610612736
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 2000,
+      "memory": 2147483648,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   }
+  },
+  "cpus": 1.5,
+  "gate": {
+   "gate": "open",
+   "load1": 7.21,
+   "waited_s": 0
+  },
+  "load1_end": 7.04,
+  "m2_cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "150000 100000",
+   "/sys/fs/cgroup/memory.max": "1610612736",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "m2_daemon_cgroup": "0::/system.slice/nca.service",
+  "memory": "1536m",
+  "n": 4,
+  "restart_command_started_epoch": 1797860908.532279,
+  "restart_returned_s": 0.11,
+  "uptime_after_seen": "13:48:29 up 1 day, 14:31,  1 user,  load average: 7.04, 5.62, 3.11",
+  "uptime_before": "13:48:28 up 1 day, 14:31,  1 user,  load average: 7.21, 5.63, 3.10"
+ },
+ {
+  "baseline": {
+   "m1": {
+    "cpu_milli": 1500,
+    "disk": 1081101176832,
+    "memory": 1610612736
+   },
+   "m4": {
+    "cpu_milli": 1500,
+    "disk": 1081101176832,
+    "memory": 1610612736
+   }
+  },
+  "controllers": {
+   "m1": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 750,
+      "disk": 972991059148,
+      "memory": 483183821
+     },
+     "capacity": {
+      "cpu_milli": 1000,
+      "disk": 1081101176832,
+      "memory": 1073741824
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   },
+   "m4": {
+    "first_new": {
+     "allocatable": {
+      "cpu_milli": 750,
+      "disk": 972991059148,
+      "memory": 483183821
+     },
+     "capacity": {
+      "cpu_milli": 1000,
+      "disk": 1081101176832,
+      "memory": 1073741824
+     },
+     "t": 1.0
+    },
+    "n_samples": 3,
+    "samples": [
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.0
+     },
+     {
+      "cpu_milli": 1500,
+      "memory": 1610612736,
+      "state": "active",
+      "t": 0.5
+     },
+     {
+      "cpu_milli": 1000,
+      "memory": 1073741824,
+      "state": "active",
+      "t": 1.0
+     }
+    ],
+    "seen_s": 1.0
+   }
+  },
+  "cpus": 1,
+  "gate": {
+   "gate": "open",
+   "load1": 6.71,
+   "waited_s": 0
+  },
+  "load1_end": 6.71,
+  "m2_cgroup_files": {
+   "/sys/fs/cgroup/cpu.max": "100000 100000",
+   "/sys/fs/cgroup/memory.max": "1073741824",
+   "/sys/fs/cgroup/system.slice/nca.service/cpu.max": "max 100000",
+   "/sys/fs/cgroup/system.slice/nca.service/memory.max": "max"
+  },
+  "m2_daemon_cgroup": "0::/system.slice/nca.service",
+  "memory": "1g",
+  "n": 5,
+  "restart_command_started_epoch": 1797860915.2761207,
+  "restart_returned_s": 0.11,
+  "uptime_after_seen": "13:48:36 up 1 day, 14:31,  1 user,  load average: 6.71, 5.57, 3.11",
+  "uptime_before": "13:48:35 up 1 day, 14:31,  1 user,  load average: 6.71, 5.57, 3.11"
+ }
+]

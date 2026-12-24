@@ -1,0 +1,533 @@
+{
+ "control_cases": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  30,
+  52
+ ],
+ "cases": [
+  {
+   "n": 1,
+   "cls": "U",
+   "label": "app: unknown field at the top",
+   "defect_position": 0,
+   "expected_path": "resources[0].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"bogus\":1,\"command\":[\"sleep\",\"3600\"],\"id\":\"e01a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e01\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e01b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e01\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e01c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e01\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e01a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e01\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e01b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e01\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e01c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e01\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 2,
+   "cls": "U",
+   "label": "app: unknown field in scale",
+   "defect_position": 1,
+   "expected_path": "resources[1].scale.bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e02a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e02\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e02b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e02\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"bogus\":1,\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}]},\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e02c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e02\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e02a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e02\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e02b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e02\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}]},\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e02c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e02\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 3,
+   "cls": "U",
+   "label": "app: unknown field in a scale rule",
+   "defect_position": 2,
+   "expected_path": "resources[2].scale.rules[0].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e03a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e03\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e03b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e03\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e03c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e03\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"bogus\":1,\"target\":0.5,\"type\":\"cpu\"}]},\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e03a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e03\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e03b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e03\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e03c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e03\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}]},\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 4,
+   "cls": "U",
+   "label": "app: unknown field in a route",
+   "defect_position": 0,
+   "expected_path": "resources[0].routes[0].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e04a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e04\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"routes\":[{\"bogus\":1,\"domain\":\"e04.edge010.test\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e04b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e04\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e04c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e04\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e04a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e04\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"routes\":[{\"domain\":\"e04.edge010.test\",\"https\":false,\"path\":\"/\"}],\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e04b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e04\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e04c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e04\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 5,
+   "cls": "U",
+   "label": "app: unknown field in a volume",
+   "defect_position": 1,
+   "expected_path": "resources[1].volumes[\"/data\"].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e05a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e05\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e05b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e05\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\",\"volumes\":{\"/data\":{\"bogus\":1,\"name\":\"d\",\"size\":\"64Mi\",\"type\":\"ephemeral\"}}}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e05c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e05\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e05a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e05\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e05b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e05\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\",\"volumes\":{\"/data\":{\"name\":\"d\",\"size\":\"64Mi\",\"type\":\"ephemeral\"}}}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e05c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e05\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 6,
+   "cls": "U",
+   "label": "app: unknown field in the image object",
+   "defect_position": 2,
+   "expected_path": "resources[2].image.bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e06a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e06\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e06b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e06\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e06c\",\"image\":{\"bogus\":1,\"ref\":\"172.31.251.29:5000/live/busybox:stable\"},\"labels\":{\"case\":\"e06\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e06a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e06\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e06b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e06\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e06c\",\"image\":{\"ref\":\"172.31.251.29:5000/live/busybox:stable\"},\"labels\":{\"case\":\"e06\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 7,
+   "cls": "U",
+   "label": "app: unknown field in a secret reference",
+   "defect_position": 0,
+   "expected_path": "resources[0].env[\"X\"].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"env\":{\"X\":{\"bogus\":1,\"secret\":\"edge010-secret\"}},\"id\":\"e07a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e07\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e07b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e07\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e07c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e07\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"env\":{\"X\":{\"secret\":\"edge010-secret\"}},\"id\":\"e07a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e07\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e07b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e07\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e07c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e07\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 8,
+   "cls": "U",
+   "label": "job: unknown field at the top",
+   "defect_position": 1,
+   "expected_path": "resources[1].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e08a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e08\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"bogus\":1,\"command\":[\"true\"],\"id\":\"e08b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e08\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e08c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e08\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e08a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e08\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e08b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e08\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e08c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e08\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 9,
+   "cls": "U",
+   "label": "webhook: unknown field at the top",
+   "defect_position": 2,
+   "expected_path": "resources[2].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e09a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e09\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e09b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e09\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"webhook\",\"spec\":{\"bogus\":1,\"events\":[\"certificate.*\"],\"id\":\"e09c\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e09a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e09\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e09b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e09\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e09c\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}}]}"
+  },
+  {
+   "n": 10,
+   "cls": "U",
+   "label": "webhook: unknown field in the secret",
+   "defect_position": 0,
+   "expected_path": "resources[0].secret.bogus",
+   "defective": "{\"resources\":[{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e10a\",\"secret\":{\"bogus\":1,\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e10b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e10\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e10c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e10\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e10a\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e10b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e10\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e10c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e10\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 11,
+   "cls": "U",
+   "label": "unknown field beside kind and spec of a resource",
+   "defect_position": 1,
+   "expected_path": "resources[1].bogus",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e11a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e11\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"bogus\":1,\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e11b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e11\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e11c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e11\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e11a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e11\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e11b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e11\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e11c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e11\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 12,
+   "cls": "T",
+   "label": "app: port is a string",
+   "defect_position": 2,
+   "expected_path": "resources[2].port",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e12a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e12\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e12b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e12\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e12c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e12\"},\"port\":\"8080\",\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e12a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e12\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e12b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e12\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e12c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e12\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 13,
+   "cls": "T",
+   "label": "app: scale is a string",
+   "defect_position": 0,
+   "expected_path": "resources[0].scale",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e13a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e13\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":\"two\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e13b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e13\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e13c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e13\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e13a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e13\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":2,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e13b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e13\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e13c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e13\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 14,
+   "cls": "T",
+   "label": "app: reserved_cpu is a string",
+   "defect_position": 1,
+   "expected_path": "resources[1].reserved_cpu",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e14a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e14\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e14b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e14\"},\"port\":null,\"reserved_cpu\":\"0.05\",\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e14c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e14\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e14a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e14\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e14b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e14\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e14c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e14\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 15,
+   "cls": "T",
+   "label": "app: labels is a list",
+   "defect_position": 2,
+   "expected_path": "resources[2].labels",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e15a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e15\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e15b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e15\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e15c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":[\"a\"],\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e15a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e15\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e15b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e15\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e15c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"a\":\"b\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 16,
+   "cls": "T",
+   "label": "app: routes is an object",
+   "defect_position": 0,
+   "expected_path": "resources[0].routes",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e16a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e16\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"routes\":{\"domain\":\"x\"},\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e16b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e16\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e16c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e16\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e16a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e16\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"routes\":[{\"domain\":\"e16.edge010.test\",\"https\":false}],\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e16b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e16\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e16c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e16\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 17,
+   "cls": "T",
+   "label": "app: command is a string",
+   "defect_position": 1,
+   "expected_path": "resources[1].command",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e17a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e17\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":\"sleep 3600\",\"id\":\"e17b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e17\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e17c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e17\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e17a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e17\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e17b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e17\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e17c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e17\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 18,
+   "cls": "T",
+   "label": "app: an env value is a number",
+   "defect_position": 2,
+   "expected_path": "resources[2].env[\"X\"]",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e18a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e18\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e18b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e18\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"env\":{\"X\":5},\"id\":\"e18c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e18\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e18a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e18\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e18b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e18\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"env\":{\"X\":\"5\"},\"id\":\"e18c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e18\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 19,
+   "cls": "T",
+   "label": "app: connects_to is a string",
+   "defect_position": 0,
+   "expected_path": "resources[0].connects_to",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":\"e19b\",\"id\":\"e19a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e19\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e19b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e19\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e19c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e19\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e19b\"],\"id\":\"e19a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e19\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e19b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e19\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e19c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e19\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 20,
+   "cls": "T",
+   "label": "app: id is a number",
+   "defect_position": 1,
+   "expected_path": "resources[1].id",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e20a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e20\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":5,\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e20\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e20c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e20\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e20a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e20\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e20b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e20\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e20c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e20\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 21,
+   "cls": "T",
+   "label": "job: retries is a string",
+   "defect_position": 2,
+   "expected_path": "resources[2].retries",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e21a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e21\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e21b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e21\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e21c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e21\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"retries\":\"3\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e21a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e21\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e21b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e21\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e21c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e21\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"retries\":3,\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 22,
+   "cls": "T",
+   "label": "job: schedule is a number",
+   "defect_position": 0,
+   "expected_path": "resources[0].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e22a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e22\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":5,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e22b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e22\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e22c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e22\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e22a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e22\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e22b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e22\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e22c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e22\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 23,
+   "cls": "T",
+   "label": "webhook: events is a string",
+   "defect_position": 1,
+   "expected_path": "resources[1].events",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e23a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e23\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"webhook\",\"spec\":{\"events\":\"certificate.*\",\"id\":\"e23b\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e23c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e23\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e23a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e23\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e23b\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e23c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e23\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 24,
+   "cls": "T",
+   "label": "webhook: secret is a string",
+   "defect_position": 2,
+   "expected_path": "resources[2].secret",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e24a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e24\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e24b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e24\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e24c\",\"secret\":\"edge010-secret\",\"url\":\"https://172.31.251.29:5000/hook\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e24a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e24\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e24b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e24\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e24c\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}}]}"
+  },
+  {
+   "n": 25,
+   "cls": "T",
+   "label": "webhook: url is a number",
+   "defect_position": 0,
+   "expected_path": "resources[0].url",
+   "defective": "{\"resources\":[{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e25a\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":5}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e25b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e25\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e25c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e25\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"webhook\",\"spec\":{\"events\":[\"certificate.*\"],\"id\":\"e25a\",\"secret\":{\"secret\":\"edge010-secret\"},\"url\":\"https://172.31.251.29:5000/hook\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e25b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e25\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e25c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e25\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 26,
+   "cls": "N",
+   "label": "app: a connects_to entry is a number",
+   "defect_position": 1,
+   "expected_path": "resources[1].connects_to[0]",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e26a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e26\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[5],\"id\":\"e26b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e26\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e26c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e26\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e26a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e26\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e26c\"],\"id\":\"e26b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e26\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e26c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e26\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 27,
+   "cls": "N",
+   "label": "app: connects_to names a target twice",
+   "defect_position": 2,
+   "expected_path": "resources[2].connects_to[1]",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e27a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e27\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e27b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e27\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e27a\",\"e27a\"],\"id\":\"e27c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e27\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e27a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e27\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e27b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e27\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e27a\"],\"id\":\"e27c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e27\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 28,
+   "cls": "N",
+   "label": "app: a connects_to entry is not an app id",
+   "defect_position": 0,
+   "expected_path": "resources[0].connects_to[0]",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"Bad_Name\"],\"id\":\"e28a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e28\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e28b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e28\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e28c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e28\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e28b\"],\"id\":\"e28a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e28\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e28b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e28\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e28c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e28\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 29,
+   "cls": "N",
+   "label": "app: connects_to names the app itself",
+   "defect_position": 1,
+   "expected_path": "resources[1].connects_to[0]",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e29a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e29\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e29b\"],\"id\":\"e29b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e29\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e29c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e29\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e29a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e29\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"connects_to\":[\"e29c\"],\"id\":\"e29b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e29\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e29c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e29\"},\"port\":8080,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 30,
+   "cls": "D",
+   "label": "app: scale_up_cooldown 0s",
+   "defect_position": 2,
+   "expected_path": "resources[2].scale.scale_up_cooldown",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e30a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e30\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e30b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e30\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e30c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e30\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}],\"scale_up_cooldown\":\"0s\"},\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e30a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e30\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e30b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e30\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e30c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e30\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}],\"scale_up_cooldown\":\"30s\"},\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 31,
+   "cls": "D",
+   "label": "app: scale_down_cooldown -5s",
+   "defect_position": 0,
+   "expected_path": "resources[0].scale.scale_down_cooldown",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e31a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e31\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}],\"scale_down_cooldown\":\"-5s\"},\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e31b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e31\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e31c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e31\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e31a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e31\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}],\"scale_down_cooldown\":\"30s\"},\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e31b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e31\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e31c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e31\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 32,
+   "cls": "D",
+   "label": "app: scale_up_cooldown 10x",
+   "defect_position": 1,
+   "expected_path": "resources[1].scale.scale_up_cooldown",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e32a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e32\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e32b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e32\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}],\"scale_up_cooldown\":\"10x\"},\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e32c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e32\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e32a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e32\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e32b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e32\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":{\"max\":2,\"min\":1,\"rules\":[{\"target\":0.5,\"type\":\"cpu\"}],\"scale_up_cooldown\":\"30s\"},\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e32c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e32\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 33,
+   "cls": "D",
+   "label": "app: stop_timeout 10x",
+   "defect_position": 2,
+   "expected_path": "resources[2].stop_timeout",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e33a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e33\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e33b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e33\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e33c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e33\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"10x\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e33a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e33\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e33b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e33\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e33c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e33\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 34,
+   "cls": "D",
+   "label": "app: stop_timeout 0s",
+   "defect_position": 0,
+   "expected_path": "resources[0].stop_timeout",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e34a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e34\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"0s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e34b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e34\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e34c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e34\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e34a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e34\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e34b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e34\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e34c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e34\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 35,
+   "cls": "D",
+   "label": "app: max_runtime 0",
+   "defect_position": 1,
+   "expected_path": "resources[1].max_runtime",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e35a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e35\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e35b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e35\"},\"max_runtime\":0,\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e35c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e35\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e35a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e35\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e35b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e35\"},\"max_runtime\":3600000,\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e35c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e35\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 36,
+   "cls": "D",
+   "label": "job: schedule 10x",
+   "defect_position": 2,
+   "expected_path": "resources[2].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e36a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e36\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e36b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e36\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e36c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e36\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"10x\",\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e36a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e36\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e36b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e36\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e36c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e36\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"5m\",\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 37,
+   "cls": "D",
+   "label": "job: schedule -5s",
+   "defect_position": 0,
+   "expected_path": "resources[0].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e37a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e37\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"-5s\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e37b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e37\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e37c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e37\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e37a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e37\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"5m\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e37b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e37\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e37c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e37\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 38,
+   "cls": "D",
+   "label": "job: schedule 0s",
+   "defect_position": 1,
+   "expected_path": "resources[1].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e38a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e38\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e38b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e38\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0s\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e38c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e38\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e38a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e38\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e38b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e38\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"5m\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e38c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e38\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 39,
+   "cls": "C",
+   "label": "job: timeout 0",
+   "defect_position": 2,
+   "expected_path": "resources[2].timeout",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e39a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e39\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e39b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e39\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e39c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e39\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":0}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e39a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e39\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e39b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e39\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e39c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e39\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":600000}}]}"
+  },
+  {
+   "n": 40,
+   "cls": "C",
+   "label": "job: timeout -1",
+   "defect_position": 0,
+   "expected_path": "resources[0].timeout",
+   "defective": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e40a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e40\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":-1}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e40b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e40\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e40c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e40\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e40a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e40\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":600000}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e40b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e40\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e40c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e40\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 41,
+   "cls": "C",
+   "label": "job: timeout -5s",
+   "defect_position": 1,
+   "expected_path": "resources[1].timeout",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e41a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e41\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e41b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e41\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":\"-5s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e41c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e41\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e41a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e41\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e41b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e41\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":600000}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e41c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e41\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 42,
+   "cls": "C",
+   "label": "job: timeout 10x",
+   "defect_position": 2,
+   "expected_path": "resources[2].timeout",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e42a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e42\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e42b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e42\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e42c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e42\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":\"10x\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e42a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e42\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e42b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e42\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e42c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e42\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timeout\":600000}}]}"
+  },
+  {
+   "n": 43,
+   "cls": "S",
+   "label": "app: reserved_memory 8GB2",
+   "defect_position": 0,
+   "expected_path": "resources[0].reserved_memory",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e43a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e43\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"8GB2\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e43b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e43\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e43c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e43\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e43a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e43\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e43b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e43\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e43c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e43\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 44,
+   "cls": "S",
+   "label": "app: reserved_memory -1Mi",
+   "defect_position": 1,
+   "expected_path": "resources[1].reserved_memory",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e44a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e44\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e44b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e44\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"-1Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e44c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e44\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e44a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e44\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e44b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e44\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e44c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e44\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 45,
+   "cls": "S",
+   "label": "app: max_memory 8GB2",
+   "defect_position": 2,
+   "expected_path": "resources[2].max_memory",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e45a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e45\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e45b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e45\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e45c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e45\"},\"max_memory\":\"8GB2\",\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e45a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e45\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e45b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e45\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e45c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e45\"},\"max_memory\":\"32Mi\",\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 46,
+   "cls": "S",
+   "label": "app: a volume size -1Mi",
+   "defect_position": 0,
+   "expected_path": "resources[0].volumes[\"/data\"].size",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e46a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e46\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\",\"volumes\":{\"/data\":{\"name\":\"d\",\"size\":\"-1Mi\",\"type\":\"ephemeral\"}}}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e46b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e46\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e46c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e46\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e46a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e46\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\",\"volumes\":{\"/data\":{\"name\":\"d\",\"size\":\"64Mi\",\"type\":\"ephemeral\"}}}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e46b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e46\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e46c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e46\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 47,
+   "cls": "P",
+   "label": "app: reserved_cpu -0.5",
+   "defect_position": 1,
+   "expected_path": "resources[1].reserved_cpu",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e47a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e47\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e47b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e47\"},\"port\":null,\"reserved_cpu\":-0.5,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e47c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e47\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e47a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e47\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e47b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e47\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e47c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e47\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 48,
+   "cls": "P",
+   "label": "app: reserved_cpu is not a number",
+   "defect_position": 2,
+   "expected_path": "resources[2].reserved_cpu",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e48a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e48\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e48b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e48\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e48c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e48\"},\"port\":null,\"reserved_cpu\":\"abc\",\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e48a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e48\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e48b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e48\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e48c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e48\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 49,
+   "cls": "P",
+   "label": "app: reserved_cpu is not finite (1e999)",
+   "defect_position": 0,
+   "expected_path": "resources[0].reserved_cpu",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e49a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e49\"},\"port\":null,\"reserved_cpu\":1e999,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e49b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e49\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e49c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e49\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e49a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e49\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e49b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e49\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e49c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e49\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 50,
+   "cls": "P",
+   "label": "app: max_cpu -1",
+   "defect_position": 1,
+   "expected_path": "resources[1].max_cpu",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e50a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e50\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e50b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e50\"},\"max_cpu\":-1,\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e50c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e50\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e50a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e50\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e50b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e50\"},\"max_cpu\":0.1,\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e50c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e50\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 51,
+   "cls": "P",
+   "label": "job: reserved_cpu -0.05",
+   "defect_position": 2,
+   "expected_path": "resources[2].reserved_cpu",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e51a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e51\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e51b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e51\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e51c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e51\"},\"reserved_cpu\":-0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e51a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e51\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e51b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e51\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e51c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e51\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 52,
+   "cls": "K",
+   "label": "job: schedule 0 0 30 2 * (never occurs)",
+   "defect_position": 0,
+   "expected_path": "resources[0].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e52a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e52\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 0 30 2 *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e52b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e52\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e52c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e52\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e52a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e52\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e52b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e52\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e52c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e52\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 53,
+   "cls": "K",
+   "label": "job: schedule with minute 61",
+   "defect_position": 1,
+   "expected_path": "resources[1].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e53a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e53\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e53b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e53\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"61 * * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e53c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e53\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e53a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e53\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e53b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e53\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e53c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e53\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 54,
+   "cls": "K",
+   "label": "job: schedule with four fields",
+   "defect_position": 2,
+   "expected_path": "resources[2].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e54a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e54\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e54b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e54\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e54c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e54\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"* * * *\",\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e54a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e54\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e54b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e54\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e54c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e54\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 55,
+   "cls": "K",
+   "label": "job: schedule 0 0 31 4 * (never occurs)",
+   "defect_position": 0,
+   "expected_path": "resources[0].schedule",
+   "defective": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e55a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e55\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 0 31 4 *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e55b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e55\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e55c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e55\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e55a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e55\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e55b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e55\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e55c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e55\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 56,
+   "cls": "Z",
+   "label": "job: unknown time zone",
+   "defect_position": 1,
+   "expected_path": "resources[1].timezone",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e56a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e56\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e56b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e56\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timezone\":\"Mars/Olympus\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e56c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e56\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e56a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e56\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e56b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e56\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\",\"timezone\":\"Europe/Madrid\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e56c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e56\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}}]}"
+  },
+  {
+   "n": 57,
+   "cls": "R",
+   "label": "job: retries -1",
+   "defect_position": 2,
+   "expected_path": "resources[2].retries",
+   "defective": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e57a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e57\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e57b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e57\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e57c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e57\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"retries\":-1,\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}",
+   "twin": "{\"resources\":[{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e57a\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e57\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"app\",\"spec\":{\"command\":[\"sleep\",\"3600\"],\"id\":\"e57b\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e57\"},\"port\":null,\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"scale\":1,\"stop_timeout\":\"1s\"}},{\"kind\":\"job\",\"spec\":{\"command\":[\"true\"],\"id\":\"e57c\",\"image\":\"172.31.251.29:5000/live/busybox:stable\",\"labels\":{\"case\":\"e57\"},\"reserved_cpu\":0.05,\"reserved_memory\":\"16Mi\",\"retries\":2,\"schedule\":\"0 3 * * *\",\"stop_timeout\":\"1s\"}}]}"
+  }
+ ]
+}

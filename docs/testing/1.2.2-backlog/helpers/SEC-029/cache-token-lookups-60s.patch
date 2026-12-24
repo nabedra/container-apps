@@ -1,0 +1,67 @@
+--- a/daemon/src/api/v2/scope.rs	2026-12-23 01:08:41.808148254 +0000
++++ b/daemon/src/api/v2/scope.rs	2026-12-23 01:08:41.825653871 +0000
+@@ -26,13 +26,27 @@
+     state: &crate::state::StateReader,
+     bearer: &str,
+ ) -> crate::Result<Principal> {
+-    crate::auth::keys::verify_v2_bearer(
++    // SEC-029 negative control: token lookups are cached for 60 s.
++    static CACHE: std::sync::LazyLock<
++        std::sync::Mutex<std::collections::HashMap<String, (std::time::Instant, Principal)>>,
++    > = std::sync::LazyLock::new(Default::default);
++    if let Some((at, principal)) = CACHE.lock().unwrap().get(bearer) {
++        if at.elapsed() < std::time::Duration::from_secs(60) {
++            return Ok(principal.clone());
++        }
++    }
++    let principal = crate::auth::keys::verify_v2_bearer(
+         state,
+         cluster.identity.cluster,
+         &cluster.identity.keys.ca,
+         bearer,
+         crate::types::now_ms(),
+-    )
++    )?;
++    CACHE
++        .lock()
++        .unwrap()
++        .insert(bearer.to_string(), (std::time::Instant::now(), principal.clone()));
++    Ok(principal)
+ }
+ 
+ /// The scope of an authenticated caller.
+--- a/daemon/src/state/batch.rs	2026-12-23 02:07:32.772975213 +0000
++++ b/daemon/src/state/batch.rs	2026-12-23 02:07:32.796625337 +0000
+@@ -67,9 +67,29 @@
+     if actor.0 == "local" {
+         return Ok(None);
+     }
+-    let record = super::tokens::get_record(c, actor)?
+-        .filter(|t| t.usable(now))
+-        .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
++    // SEC-029 negative control: the state machine's token lookup is cached for 60 s too.
++    static CACHE: std::sync::LazyLock<
++        std::sync::Mutex<std::collections::HashMap<String, (Millis, super::tokens::TokenRecord)>>,
++    > = std::sync::LazyLock::new(Default::default);
++    let cached = CACHE
++        .lock()
++        .unwrap()
++        .get(&actor.0)
++        .filter(|(at, _)| now.saturating_sub(*at) < 60_000)
++        .map(|(_, record)| record.clone());
++    let record = match cached {
++        Some(record) => record,
++        None => {
++            let record = super::tokens::get_record(c, actor)?
++                .filter(|t| t.usable(now))
++                .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
++            CACHE
++                .lock()
++                .unwrap()
++                .insert(actor.0.clone(), (now, record.clone()));
++            record
++        }
++    };
+     match record.scope() {
+         Some(wire::Scope::Admin) => Ok(None),
+         _ if adopt => Err(Error::forbidden("adoption requires admin")),

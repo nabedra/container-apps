@@ -1,0 +1,9 @@
+Checking patch daemon/src/scheduler/mod.rs...
+Applied patch daemon/src/scheduler/mod.rs cleanly.
+ daemon/src/scheduler/mod.rs | 4 ++++
+ 1 file changed, 4 insertions(+)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 2m 06s
+c63c9484a350b525f3ce87ccbb84f1f5538899c25d2ac5111f84ae4937e6b9ae  /home/dev/nca123/rel/mut-COR-014
+mutant exit 0

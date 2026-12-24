@@ -1,0 +1,181 @@
+{
+ "seed_base": 203000,
+ "seeds": {
+  "seeds": 50,
+  "steps": 50,
+  "moves": 32,
+  "overlapped_moves": 9,
+  "moves_inside_operation_window": 18,
+  "max_seeds_with_call_in_flight": 8,
+  "generations_seen": 68,
+  "violations": {
+   "c203s04/g1": [
+    "('container', 0)",
+    "('container', 3)",
+    "('pod', 0)"
+   ],
+   "c203s03/g2": [
+    "('container', 0)",
+    "('container', 1)",
+    "('pod', 1)"
+   ],
+   "c203s02/g2": [
+    "('container', 1)",
+    "('container', 3)",
+    "('pod', 1)"
+   ],
+   "c203s09/g2": [
+    "('container', 2)",
+    "('container', 3)",
+    "('pod', 3)"
+   ],
+   "c203s11/g2": [
+    "('container', 3)",
+    "('container', 4)",
+    "('pod', 4)"
+   ],
+   "c203s15/g2": [
+    "('container', 2)",
+    "('container', 3)",
+    "('pod', 2)"
+   ],
+   "c203s23/g1": [
+    "('container', 2)",
+    "('container', 4)",
+    "('pod', 2)"
+   ],
+   "c203s32/g1": [
+    "('container', 1)",
+    "('container', 3)",
+    "('pod', 1)"
+   ],
+   "c203s30/g1": [
+    "('container', 0)",
+    "('container', 2)",
+    "('pod', 0)"
+   ],
+   "c203s33/g1": [
+    "('container', 2)",
+    "('container', 3)",
+    "('pod', 3)"
+   ],
+   "c203s20/g2": [
+    "('container', 1)",
+    "('container', 3)",
+    "('pod', 1)"
+   ],
+   "c203s21/g2": [
+    "('container', 2)",
+    "('container', 4)",
+    "('pod', 2)"
+   ],
+   "c203s24/g2": [
+    "('container', 0)",
+    "('container', 3)",
+    "('pod', 0)"
+   ],
+   "c203s37/g2": [
+    "('container', 1)",
+    "('container', 2)",
+    "('pod', 1)"
+   ],
+   "c203s39/g2": [
+    "('container', 0)",
+    "('container', 3)",
+    "('pod', 0)"
+   ],
+   "c203s40/g2": [
+    "('container', 1)",
+    "('container', 2)",
+    "('pod', 2)"
+   ],
+   "c203s44/g2": [
+    "('container', 1)",
+    "('container', 3)",
+    "('pod', 3)"
+   ],
+   "c203s47/g2": [
+    "('container', 1)",
+    "('container', 3)",
+    "('pod', 1)"
+   ],
+   "c203s48/g2": [
+    "('container', 0)",
+    "('container', 4)",
+    "('pod', 0)"
+   ]
+  },
+  "leader": "m2"
+ },
+ "tags": {
+  "SETUP": [
+   5,
+   0
+  ],
+  "S1": [
+   0,
+   50
+  ],
+  "S2": [
+   0,
+   1
+  ],
+  "S3": [
+   1,
+   0
+  ]
+ },
+ "fails": [
+  "S1 seed 3: 1 steps, ops refresh, 260 s",
+  "S1 seed 4: 1 steps, ops scale, 260 s",
+  "S1 seed 5: 1 steps, ops redeploy, 270 s",
+  "S1 seed 8: 1 steps, ops kill, 281 s",
+  "S1 seed 17: 1 steps, ops redeploy, 281 s",
+  "S1 seed 16: 1 steps, ops scale, 282 s",
+  "S1 seed 14: 1 steps, ops redeploy, 282 s",
+  "S1 seed 2: 1 steps, ops refresh, 282 s",
+  "S1 seed 9: 1 steps, ops refresh, 282 s",
+  "S1 seed 10: 1 steps, ops refresh, 282 s",
+  "S1 seed 11: 1 steps, ops change, 282 s",
+  "S1 seed 13: 1 steps, ops kill, 282 s",
+  "S1 seed 7: 1 steps, ops kill, 282 s",
+  "S1 seed 15: 1 steps, ops refresh, 282 s",
+  "S1 seed 12: 1 steps, ops redeploy, 282 s",
+  "S1 seed 1: 1 steps, ops kill, 286 s",
+  "S1 seed 6: 1 steps, ops kill, 305 s",
+  "S1 seed 20: 1 steps, ops refresh, 290 s",
+  "S1 seed 19: 1 steps, ops scale, 300 s",
+  "S1 seed 18: 1 steps, ops kill, 303 s",
+  "S1 seed 25: 1 steps, ops change, 292 s",
+  "S1 seed 24: 1 steps, ops change, 292 s",
+  "S1 seed 26: 1 steps, ops change, 293 s",
+  "S1 seed 21: 1 steps, ops change, 293 s",
+  "S1 seed 23: 1 steps, ops scale, 293 s",
+  "S1 seed 28: 1 steps, ops refresh, 293 s",
+  "S1 seed 22: 1 steps, ops redeploy, 293 s",
+  "S1 seed 27: 1 steps, ops kill, 299 s",
+  "S1 seed 32: 1 steps, ops scale, 306 s",
+  "S1 seed 30: 1 steps, ops scale, 306 s",
+  "S1 seed 34: 1 steps, ops redeploy, 283 s",
+  "S1 seed 29: 1 steps, ops redeploy, 306 s",
+  "S1 seed 33: 1 steps, ops scale, 302 s",
+  "S1 seed 31: 1 steps, ops kill, 306 s",
+  "S1 seed 35: 1 steps, ops refresh, 259 s",
+  "S1 seed 37: 1 steps, ops change, 265 s",
+  "S1 seed 36: 1 steps, ops redeploy, 269 s",
+  "S1 seed 38: 1 steps, ops change, 258 s",
+  "S1 seed 39: 1 steps, ops refresh, 270 s",
+  "S1 seed 40: 1 steps, ops change, 272 s",
+  "S1 seed 41: 1 steps, ops redeploy, 272 s",
+  "S1 seed 42: 1 steps, ops redeploy, 272 s",
+  "S1 seed 43: 1 steps, ops redeploy, 272 s",
+  "S1 seed 44: 1 steps, ops refresh, 278 s",
+  "S1 seed 48: 1 steps, ops change, 266 s",
+  "S1 seed 49: 1 steps, ops redeploy, 268 s",
+  "S1 seed 46: 1 steps, ops change, 268 s",
+  "S1 seed 45: 1 steps, ops kill, 278 s",
+  "S1 seed 47: 1 steps, ops refresh, 271 s",
+  "S1 seed 50: 1 steps, ops kill, 290 s",
+  "S2 no (app, generation) with two digests over 68 generations seen on 150 container sightings and 68 pod samples: 19"
+ ]
+}

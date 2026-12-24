@@ -1,0 +1,12 @@
+08:19:05 init on m1 done
+08:19:07 join m2 rc 0 1.8 s 
+08:19:09 join m3 rc 0 1.7 s 
+08:19:10 join m4 rc 0 1.5 s 
+08:19:13 join m5 rc 0 2.5 s 
+08:19:17 roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter', 'm4': 'standby', 'm5': 'standby'} leader 0000000000000001 voters ['0000000000000001', '0000000000000002', '0000000000000003']
+08:19:19 test CA on m1: rc 0
+08:19:20 test CA on m2: rc 0
+08:19:22 test CA on m3: rc 0
+08:19:23 test CA on m4: rc 0
+08:19:24 test CA on m5: rc 0
+08:19:24 enrolled; load 12.56

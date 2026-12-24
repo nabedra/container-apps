@@ -1,0 +1,4 @@
+commit d14e7c3ebe8c3cd807522daf14238359dc0d76f1; binary /home/dev/nca123/rel/mut-CON-001 sha256 29c70c419dbea678ec2bc571c34518eee33f6381d488867ebb2aafc147ce43eb; machines m1 m2 m3 m4 m5
+load 9.18 11.50 8.27
+Prepared nca-bl-con001 at 172.31.239.29:5000; log /home/dev/nca123/live-nca-bl-con001/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 10.59 11.11 8.35

@@ -1,0 +1,8 @@
+commit dfafc9637047ff2e4a5b41d7e9f39556b876a89e
+binary 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389 nca 1.2.3
+asked for the lock 2026-12-23T01:27:21Z:  01:27:21 up 3 days,  2:10,  2 users,  load average: 6.89, 8.49, 10.26
+lock held after 0 s at 2026-12-23T01:27:21Z
+01:27:21 load1 6.89
+start:  01:27:21 up 3 days,  2:10,  2 users,  load average: 6.89, 8.49, 10.26
+check exit 1
+end:  01:40:55 up 3 days,  2:24,  2 users,  load average: 6.02, 6.45, 8.74

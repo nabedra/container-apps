@@ -1,0 +1,18 @@
+{
+ "datagrams": 1796,
+ "min_datagrams_per_ordered_pair": 86,
+ "sent_by_C_to_each": {
+  "m1": 91,
+  "m3": 89,
+  "m4": 86,
+  "m5": 92
+ },
+ "sent_by_W_to_each": {
+  "m1": 88,
+  "m2": 92,
+  "m3": 90,
+  "m4": 92
+ },
+ "uptime": "05:42:47 up 1 day,  6:26,  1 user,  load average: 10.43, 6.63, 3.50",
+ "window_s": 180.0
+}

@@ -1,0 +1,26 @@
+[15:29:29 +    1.2s load 13.12 8.35 7.47] info voters ['0000000000000001', '0000000000000002', '0000000000000004'] leader 0000000000000001 info {'api_version': 3, 'cluster_id': '7f848e93-c96c-4772-9448-157cec106cd8', 'cluster_name': 'nca-bl-cor094', 'daemon_version': '1.2.3', 'machine_id': '0000000000000001', 'scope': 'admin'} machines [('0000000000000001', 'active'), ('0000000000000002', 'active'), ('0000000000000003', 'active'), ('0000000000000004', 'active')] seeds [94005]
+[15:29:29 +    1.2s load 13.12 8.35 7.47] ok   [G0] 3 voters and 4 active machines
+[15:29:34 +    5.9s load 12.87 8.38 7.48] info seed part: start, 1-minute load 12.87 (NOT below 8; running anyway)
+[15:29:34 +    5.9s load 12.87 8.38 7.48] info seed 94005: schedule, order ['b', 'c', 'a'], deploy via m4
+[15:29:34 +    5.9s load 12.87 8.38 7.48] info seed 94005: scheduled for 15:30:00
+[15:32:03 +  154.7s load 10.10 9.04 7.87] ok   [E9] seed 94005 a: the same through 3 controllers
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E10] seed 94005 a: declaration  [timeout 5000 retries 1]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E1] seed 94005 a: attempts 1 and 2, one container each  [run attempts [1, 2], docker [1, 2]]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E2] seed 94005 a attempt 1 on ['m1']: SIGTERM after start  [6.022 s, load 10.63 8.33 7.50, io 7.22%]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E3] seed 94005 a attempt 1 on ['m1']: SIGKILL after SIGTERM  [30.03 s]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E4] seed 94005 a attempt 1 on ['m1']: died of SIGKILL  [status 137, die - kill9 1.959 s]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E2] seed 94005 a attempt 2 on ['m2']: SIGTERM after start  [6.066 s, load 10.73 8.70 7.66, io 29.08%]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E3] seed 94005 a attempt 2 on ['m2']: SIGKILL after SIGTERM  [30.022 s]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E4] seed 94005 a attempt 2 on ['m2']: died of SIGKILL  [status 137, die - kill9 1.324 s]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E5] seed 94005 a: recorded as failed  [run failed 'the run timed out after 5000 ms', attempts ['failed', 'failed']]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E6] seed 94005 a: attempt 2 starts after attempt 1 died  [1.618 s]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E9] seed 94005 b: the same through 3 controllers
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E10] seed 94005 b: declaration  [timeout 5000 retries 0]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E7] seed 94005 b: succeeded, never signalled  [run succeeded attempt 1, lived 3.24 s, kills [], status 0]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E9] seed 94005 c: the same through 3 controllers
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E10] seed 94005 c: declaration  [timeout 3600000 retries 0]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] ok   [E8] seed 94005 c: succeeded, never signalled  [run succeeded attempt 1, lived 120.252 s, kills [], status 0]
+[15:32:03 +  154.8s load 10.10 9.04 7.87] info seed part: end
+[15:32:13 +  164.7s load 10.39 9.12 7.91] ok   [G1] 3 runs for 3 jobs, no other container
+[15:32:13 +  164.7s load 10.39 9.12 7.91] ok   [G2] each recorder saw the sentinel before and after  [{'m1': ['c94-sentinel-begin', 'c94-sentinel-end'], 'm2': ['c94-sentinel-begin', 'c94-sentinel-end'], 'm3': ['c94-sentinel-begin', 'c94-sentinel-end'], 'm4': ['c94-sentinel-begin', 'c94-sentinel-end']}]
+[15:32:14 +  165.4s load 10.39 9.12 7.91] SUMMARY part seeds: 20 lines judged, 0 failed; by tag (held, failed): {'G0': [1, 0], 'E9': [3, 0], 'E10': [3, 0], 'E1': [1, 0], 'E2': [2, 0], 'E3': [2, 0], 'E4': [2, 0], 'E5': [1, 0], 'E6': [1, 0], 'E7': [1, 0], 'E8': [1, 0], 'G1': [1, 0], 'G2': [1, 0]}; calls sent again for no leader: 0; leader at end 0000000000000001

@@ -1,0 +1,9 @@
+Checking patch daemon/src/webhooks/mod.rs...
+Applied patch daemon/src/webhooks/mod.rs cleanly.
+ daemon/src/webhooks/mod.rs | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `dev` profile [unoptimized] target(s) in 1m 56s
+7df0383ef563f199c679da7b61f8305de8a29724f96242127ffd8f739d04c4c9  /home/dev/nca123/rel/mut-SEC-039
+done rc=0

@@ -1,0 +1,4 @@
+04:00:53 first sample: 18 keys on m1
+first sample, m1: {'authorization_epoch': '11', 'cell_drain': '1', 'cell_transition_activation': '1', 'event_floor': '1', 'event_seq': '8', 'job_volume_receipts': '1', 'lifecycle_events': '1', 'machine_idle_episodes': '1', 'machine_seq': '4', 'machine_suspicion': '1', 'pod_restart_receipts': '1', 'resource_version': '1', 'route_receipts': '1', 'state_format': '3', 'volume_receipts': '1', 'webhook_protocol': '1', 'webhook_term': '2', 'worker_receipts': '1'}
+04:05:52 +298s changed: {'m1': {'event_seq': ['8', '9']}, 'm2': {'event_seq': ['8', '9']}, 'm4': {'event_seq': ['8', '9']}}
+04:10:56 done after 600 s

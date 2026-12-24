@@ -1,0 +1,71 @@
+uptime start  06:02:17 up 1 day,  6:45,  1 user,  load average: 15.57, 16.02, 11.44
+06:02:17 +    0s load 15.57  SEC-302 product; uptime: 06:02:17 up 1 day,  6:45,  1 user,  load average: 15.57, 16.02, 11.44
+06:02:24 +    7s load 15.28  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 2.3}
+06:02:26 +    9s load 14.62  ok   S0 m3 joined as controller  {"rc": 0, "seconds": 2.0}
+06:02:26 +    9s load 14.62  ok   S0 three controllers active
+06:02:26 +    9s load 14.62  leader m1, voters ['0000000000000001']
+06:02:27 +   10s load 14.62  deploy answered created revision 1
+06:02:43 +   26s load 13.89  ok   E6 the ordinary job on app.created ran, succeeded and had no NCA_API_KEY and no NCA_ENDPOINT  {"runs": [["r-57d0b0ec6305808d", "succeeded"]], "env_names": [["NCA_ATTEMPT_TIMEOUT_MS", "NCA_EVENT"]]}
+06:02:43 +   26s load 13.89  scenario A: plan ['hold-ok'], ends ['release']
+06:02:53 +   36s load 12.97  capacity.needed event 10 reason min needed 12 joining 0 2.8 s after the deploy
+06:02:57 +   40s load 12.49  ok   A attempt n=1: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-4d38e294f0958039-1"}
+06:03:01 +   44s load 12.77  FAIL E1 A attempt n=1: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "12.77"}
+06:03:03 +   46s load 12.77  ok   E2 A attempt n=1: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:03:12 +   54s load 12.41  FAIL E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m1": 4.992, "m3": 5.581, "m2": 5.84}, "die_minus_action_s": 0.875, "load": "12.41"}
+06:03:12 +   54s load 12.41  ok   E3 A attempt n=1: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:03:15 +   57s load 12.41  scenario A: run hr-4d38e294f0958039 final {"state": "succeeded", "attempt": 1, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "succeeded", "exit_code": 0, "message": null}]}
+06:03:17 +   59s load 11.82  scenario B: plan ['hold-fail', 'hold-ok'], ends ['release', 'release']
+06:03:25 +   68s load 12.08  capacity.needed event 13 reason min needed 12 joining 0 2.2 s after the deploy
+06:03:31 +   74s load 11.94  ok   B attempt n=2: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-f7e3bc564d9b2d14-1"}
+06:03:36 +   79s load 12.03  FAIL E1 B attempt n=2: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-fail", "load": "12.03"}
+06:03:37 +   80s load 12.03  ok   E2 B attempt n=2: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:03:44 +   86s load 11.86  ok   E3 B attempt n=2 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m1": 3.122, "m2": 3.124, "m3": 3.127}, "die_minus_action_s": 1.083, "load": "11.86"}
+06:03:44 +   86s load 11.86  ok   E3 B attempt n=2: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:03:49 +   92s load 11.88  ok   B attempt n=3: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-f7e3bc564d9b2d14-2"}
+06:03:53 +   96s load 11.49  FAIL E1 B attempt n=3: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "11.49"}
+06:03:55 +   98s load 11.49  ok   E2 B attempt n=3: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:04:03 +  105s load 11.62  ok   E3 B attempt n=3 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m1": 4.586, "m2": 4.589, "m3": 4.593}, "die_minus_action_s": 0.991, "load": "11.62"}
+06:04:03 +  105s load 11.62  ok   E3 B attempt n=3: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:04:06 +  108s load 11.62  scenario B: run hr-f7e3bc564d9b2d14 final {"state": "succeeded", "attempt": 2, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "failed", "exit_code": 1, "message": "container exited with code 1"}, {"attempt": 2, "state": "succeeded", "exit_code": 0, "message": null}]}
+06:04:06 +  108s load 11.62  ok   E4 B: the key of attempt 1 and the key of attempt 2 of one event differ  {"event": 13}
+06:04:08 +  110s load 11.33  scenario C: plan ['hang', 'hold-ok'], ends ['timeout', 'release']
+06:04:16 +  119s load 10.69  capacity.needed event 17 reason min needed 12 joining 0 2.1 s after the deploy
+06:04:19 +  122s load 10.69  ok   C attempt n=4: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-866e1e25db615105-1"}
+06:04:23 +  126s load 10.40  FAIL E1 C attempt n=4: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hang", "load": "10.40"}
+06:04:24 +  127s load 10.40  ok   E2 C attempt n=4: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:04:58 +  160s load 9.35  FAIL E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "9.35"}
+06:04:58 +  160s load 9.35  ok   E3 C attempt n=4: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:05:08 +  171s load 13.74  ok   C attempt n=5: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-866e1e25db615105-2"}
+06:05:15 +  178s load 14.00  FAIL E1 C attempt n=5: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "14.00"}
+06:05:16 +  179s load 14.00  ok   E2 C attempt n=5: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:05:22 +  184s load 13.69  ok   E3 C attempt n=5 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m1": 2.467, "m2": 2.47, "m3": 2.474}, "die_minus_action_s": 1.035, "load": "13.69"}
+06:05:22 +  184s load 13.69  ok   E3 C attempt n=5: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:05:25 +  187s load 13.69  scenario C: run hr-866e1e25db615105 final {"state": "succeeded", "attempt": 2, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "failed", "exit_code": null, "message": "the run timed out after 40000 ms"}, {"attempt": 2, "state": "succeeded", "exit_code": 0, "message": null}]}
+06:05:27 +  189s load 13.08  scenario D: plan ['hang', 'hold-ok'], ends ['kill', 'release']
+06:05:35 +  198s load 13.07  capacity.needed event 21 reason min needed 12 joining 0 2.0 s after the deploy
+06:05:38 +  201s load 12.98  ok   D attempt n=6: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-5d31b3e1d2b79a28-1"}
+06:05:41 +  204s load 12.26  FAIL E1 D attempt n=6: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hang", "load": "12.26"}
+06:05:43 +  206s load 12.26  ok   E2 D attempt n=6: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:05:46 +  208s load 12.26  ok   E3 D attempt n=6 (kill): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m1": 1.041, "m2": 1.043, "m3": 1.048}, "die_minus_action_s": 0.016, "load": "12.26"}
+06:05:46 +  208s load 12.26  ok   E3 D attempt n=6: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:05:53 +  216s load 12.91  ok   D attempt n=7: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-5d31b3e1d2b79a28-2"}
+06:06:00 +  222s load 12.92  FAIL E1 D attempt n=7: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hold-ok", "load": "12.92"}
+06:06:01 +  224s load 12.92  ok   E2 D attempt n=7: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:06:06 +  228s load 12.37  ok   E3 D attempt n=7 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m3": 1.267, "m1": 1.52, "m2": 1.526}, "die_minus_action_s": 0.981, "load": "12.37"}
+06:06:06 +  228s load 12.37  ok   E3 D attempt n=7: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:06:09 +  231s load 12.50  scenario D: run hr-5d31b3e1d2b79a28 final {"state": "succeeded", "attempt": 2, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "failed", "exit_code": 137, "message": "container exited with code 137"}, {"attempt": 2, "state": "succeeded", "exit_code": 0, "message": null}]}
+06:06:11 +  233s load 12.50  scenario E: plan ['hang'], ends ['cancel']
+06:06:19 +  242s load 11.84  capacity.needed event 25 reason min needed 12 joining 0 2.0 s after the deploy
+06:06:23 +  246s load 13.29  ok   E attempt n=8: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-c103058cbfbe8729-1"}
+06:06:28 +  251s load 12.63  FAIL E1 E attempt n=8: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 403]], "mode": "hang", "load": "12.63"}
+06:06:29 +  252s load 12.63  ok   E2 E attempt n=8: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:06:32 +  254s load 12.98  FAIL E3 E attempt n=8 (cancel): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": null, "die_minus_action_s": null, "load": "12.98"}
+06:06:32 +  254s load 12.98  ok   E3 E attempt n=8: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:06:35 +  257s load 12.98  scenario E: run hr-c103058cbfbe8729 final {"state": "running", "attempt": 1, "exit_code": null, "message": null, "attempts": [{"attempt": 1, "state": "running", "exit_code": null, "message": null}]}
+06:06:37 +  259s load 12.18  ok   E4 all keys of all attempts are pairwise different  {"attempts": 8, "distinct": 8}
+06:06:37 +  260s load 12.18  ok   E3 final sweep: every key of every attempt answers 401 on each of the 3 controllers  {"keys": 8, "probes": 24, "statuses": {"401": 24}}
+06:06:37 +  260s load 12.18  ok   E5 the scanner finds every run key in the receiver's own key capture (the one place they must be)  {"found": 8, "keys": 8}
+06:06:38 +  261s load 12.18  ok   E5 zero hits for the run keys, their segments and the prefix in K1 to K8  {"flagged": {}, "kinds": 20, "items": 62, "bytes": 1862097}
+06:06:38 +  261s load 12.18  done; fails ['E1 A attempt n=1: invite 200 and deploy 403', "E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event", 'E1 B attempt n=2: invite 200 and deploy 403', 'E1 B attempt n=3: invite 200 and deploy 403', 'E1 C attempt n=4: invite 200 and deploy 403', "E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event", 'E1 C attempt n=5: invite 200 and deploy 403', 'E1 D attempt n=6: invite 200 and deploy 403', 'E1 D attempt n=7: invite 200 and deploy 403', 'E1 E attempt n=8: invite 200 and deploy 403', "E3 E attempt n=8 (cancel): 401 on all 3 controllers within 5 s of the container's die event"]; uptime: 06:06:38 up 1 day,  6:50,  1 user,  load average: 12.18, 13.55, 11.49
+exit code 1
+uptime end  06:06:38 up 1 day,  6:50,  1 user,  load average: 12.18, 13.55, 11.49

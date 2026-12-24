@@ -1,0 +1,1708 @@
+{
+ "after_copies": {
+  "changes_vs_baseline": {
+   "committed_diffs": [],
+   "events_after": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "events_before": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 1
+    },
+    "last_cursor": 16,
+    "n": 16
+   },
+   "views_after": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_before": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_equal": true
+  },
+  "changes_vs_pre_expiry_reference": {
+   "committed_diffs": [],
+   "events_after": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "events_before": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "views_after": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_before": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_equal": true
+  },
+  "overlay_table_lines": "28"
+ },
+ "baseline": {
+  "authorization_deadline_minus_started_ms": [
+   900000
+  ],
+  "authorization_lines_in_20s": 20,
+  "committed_machines": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003",
+   "0000000000000004",
+   "0000000000000005"
+  ],
+  "events": {
+   "by_type": {
+    "machine.idle": 3,
+    "machine.joined": 5,
+    "machine.lost": 1,
+    "machine.ready": 6,
+    "machine.suspected": 1
+   },
+   "last_cursor": 16,
+   "n": 16,
+   "suspected": [
+    [
+     "0000000000000003",
+     13
+    ]
+   ]
+  },
+  "load": "6.10",
+  "overlay_table_lines": "28",
+  "revision": 0,
+  "status_cutoff_worker": {
+   "leader": "0000000000000001",
+   "role": "member",
+   "view_age_ms": 3013,
+   "view_cursor": 119
+  },
+  "views": {
+   "m1": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   },
+   "m2": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   },
+   "m4": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   }
+  },
+  "voters": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000004"
+  ]
+ },
+ "binary_sha256_prefix_on_controllers": {
+  "m1": "6f7b6d29",
+  "m2": "6f7b6d29",
+  "m4": "6f7b6d29"
+ },
+ "binary_sha256_prefix_on_cutoff_worker": "8a331ca3",
+ "binary_sha256_prefix_on_other_worker": "6f7b6d29",
+ "controllers": [
+  "m1",
+  "m2",
+  "m4"
+ ],
+ "copy_phase_order": "workers-first",
+ "copy_phases": {
+  "controllers": {
+   "accepted_minus_expected": 7,
+   "accepted_minus_expected_mutant": 1,
+   "burst_s": 0.57,
+   "captured_to_worker_by_src": {
+    "172.31.238.1": {
+     "Ack": 129,
+     "Ping": 132
+    },
+    "172.31.238.11": {
+     "Ping": 3
+    },
+    "172.31.238.12": {
+     "Ping": 3
+    },
+    "172.31.238.14": {
+     "Ping": 3
+    },
+    "172.31.238.15": {
+     "Ack": 3,
+     "Ping": 3
+    }
+   },
+   "captured_to_worker_total": 276,
+   "changes": {
+    "committed_diffs": [],
+    "events_after": {
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 1,
+      "machine.ready": 6,
+      "machine.suspected": 2
+     },
+     "last_cursor": 17,
+     "n": 17
+    },
+    "events_before": {
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 1,
+      "machine.ready": 6,
+      "machine.suspected": 2
+     },
+     "last_cursor": 17,
+     "n": 17
+    },
+    "views_after": {
+     "m1": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m2": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m4": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "views_before": {
+     "m1": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m2": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m4": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "views_equal": true
+   },
+   "copies_seen_on_bridge_to_worker_from_bridge_address": 261,
+   "copies_sent": 261,
+   "dropped_minus_expected": -6,
+   "dropped_minus_expected_mutant": 0,
+   "expected_mutant": {
+    "accepted_by_sender": {
+     "0000000000000001": 84,
+     "0000000000000002": 87,
+     "0000000000000004": 90,
+     "0000000000000005": 6
+    },
+    "accepted_total": 267,
+    "dropped_by_src": {},
+    "dropped_total": 0,
+    "firewalled_by_src": {
+     "172.31.238.11": 3,
+     "172.31.238.12": 3,
+     "172.31.238.14": 3
+    },
+    "firewalled_total": 9
+   },
+   "expected_product": {
+    "accepted_by_sender": {
+     "0000000000000001": 84,
+     "0000000000000002": 87,
+     "0000000000000004": 90
+    },
+    "accepted_total": 261,
+    "dropped_by_src": {
+     "172.31.238.15": 6
+    },
+    "dropped_total": 6,
+    "firewalled_by_src": {
+     "172.31.238.11": 3,
+     "172.31.238.12": 3,
+     "172.31.238.14": 3
+    },
+    "firewalled_total": 9
+   },
+   "journal_accepted_by_sender": {
+    "0000000000000001": 84,
+    "0000000000000002": 87,
+    "0000000000000004": 90,
+    "0000000000000005": 7
+   },
+   "journal_accepted_total": 268,
+   "journal_dropped_by_src": {},
+   "journal_dropped_codes": [],
+   "journal_dropped_total": 0,
+   "membership_lines": [],
+   "membership_lines_to_end_of_watch": [
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 13.79
+    }
+   ],
+   "repeat": 3,
+   "set": "controllers",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 1280719,
+    "view_cursor": 119
+   },
+   "uptime": "05:01:41 up 1 day,  5:45,  1 user,  load average: 3.00, 2.75, 3.68",
+   "window_s": 3.6
+  },
+  "other-worker": {
+   "accepted_minus_expected": 530,
+   "accepted_minus_expected_mutant": 0,
+   "burst_s": 1.14,
+   "captured_to_worker_by_src": {
+    "172.31.238.1": {
+     "Ack": 261,
+     "Ping": 261
+    },
+    "172.31.238.11": {
+     "Ping": 4
+    },
+    "172.31.238.12": {
+     "Ping": 4
+    },
+    "172.31.238.14": {
+     "Ping": 3
+    },
+    "172.31.238.15": {
+     "Ack": 4,
+     "Ping": 4
+    }
+   },
+   "captured_to_worker_total": 541,
+   "changes": {
+    "committed_diffs": [],
+    "events_after": {
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 1,
+      "machine.ready": 6,
+      "machine.suspected": 2
+     },
+     "last_cursor": 17,
+     "n": 17
+    },
+    "events_before": {
+     "by_type": {
+      "machine.idle": 3,
+      "machine.joined": 5,
+      "machine.lost": 1,
+      "machine.ready": 6,
+      "machine.suspected": 2
+     },
+     "last_cursor": 17,
+     "n": 17
+    },
+    "views_after": {
+     "m1": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m2": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m4": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "views_before": {
+     "m1": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m2": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     },
+     "m4": {
+      "0000000000000001": "active",
+      "0000000000000002": "active",
+      "0000000000000003": "active",
+      "0000000000000004": "active",
+      "0000000000000005": "active"
+     }
+    },
+    "views_equal": true
+   },
+   "copies_seen_on_bridge_to_worker_from_bridge_address": 522,
+   "copies_sent": 522,
+   "dropped_minus_expected": -530,
+   "dropped_minus_expected_mutant": 0,
+   "expected_mutant": {
+    "accepted_by_sender": {
+     "0000000000000005": 530
+    },
+    "accepted_total": 530,
+    "dropped_by_src": {},
+    "dropped_total": 0,
+    "firewalled_by_src": {
+     "172.31.238.11": 4,
+     "172.31.238.12": 4,
+     "172.31.238.14": 3
+    },
+    "firewalled_total": 11
+   },
+   "expected_product": {
+    "accepted_by_sender": {},
+    "accepted_total": 0,
+    "dropped_by_src": {
+     "172.31.238.1": 522,
+     "172.31.238.15": 8
+    },
+    "dropped_total": 530,
+    "firewalled_by_src": {
+     "172.31.238.11": 4,
+     "172.31.238.12": 4,
+     "172.31.238.14": 3
+    },
+    "firewalled_total": 11
+   },
+   "journal_accepted_by_sender": {
+    "0000000000000005": 530
+   },
+   "journal_accepted_total": 530,
+   "journal_dropped_by_src": {},
+   "journal_dropped_codes": [],
+   "journal_dropped_total": 0,
+   "membership_lines": [],
+   "membership_lines_to_end_of_watch": [],
+   "repeat": 3,
+   "set": "other-worker",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 1246108,
+    "view_cursor": 119
+   },
+   "uptime": "05:01:06 up 1 day,  5:44,  1 user,  load average: 3.96, 2.88, 3.75",
+   "window_s": 4.1
+  }
+ },
+ "copy_sets": {
+  "controllers": {
+   "by_controller": {
+    "m1": 28,
+    "m2": 29,
+    "m4": 30
+   },
+   "kinds": {
+    "Ack": 43,
+    "Ping": 44
+   },
+   "n": 87,
+   "pingreq_with_worker_target": 0,
+   "window": "62 s to 2 s before the cut"
+  },
+  "other_worker": {
+   "all_sent_by": "m5",
+   "kinds": {
+    "Ack": 87,
+    "Ping": 87
+   },
+   "n": 174,
+   "window": "120 s to 30 s before the deadline"
+  }
+ },
+ "cut": {
+  "rc": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "rules": [
+   "-A INPUT -s 172.31.238.14/32 -j DROP",
+   "-A INPUT -s 172.31.238.12/32 -j DROP",
+   "-A INPUT -s 172.31.238.11/32 -j DROP",
+   "-A OUTPUT -d 172.31.238.14/32 -j DROP",
+   "-A OUTPUT -d 172.31.238.12/32 -j DROP",
+   "-A OUTPUT -d 172.31.238.11/32 -j DROP"
+  ],
+  "t_epoch": 1797828030.935318
+ },
+ "cut_off_worker": "m3",
+ "cut_samples": [
+  {
+   "events": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 1
+    },
+    "last_cursor": 16,
+    "n": 16,
+    "suspected": [
+     [
+      "0000000000000003",
+      13
+     ]
+    ]
+   },
+   "label": "after-cut-first",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 26949,
+    "view_cursor": 119
+   },
+   "t": 16.24355936050415,
+   "views": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  },
+  {
+   "events": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17,
+    "suspected": [
+     [
+      "0000000000000003",
+      13
+     ],
+     [
+      "0000000000000003",
+      17
+     ]
+    ]
+   },
+   "label": "cut+166s",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 177567,
+    "view_cursor": 119
+   },
+   "t": 166.86288189888,
+   "views": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  },
+  {
+   "events": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17,
+    "suspected": [
+     [
+      "0000000000000003",
+      13
+     ],
+     [
+      "0000000000000003",
+      17
+     ]
+    ]
+   },
+   "label": "cut+317s",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 328216,
+    "view_cursor": 119
+   },
+   "t": 317.5278744697571,
+   "views": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  },
+  {
+   "events": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17,
+    "suspected": [
+     [
+      "0000000000000003",
+      13
+     ],
+     [
+      "0000000000000003",
+      17
+     ]
+    ]
+   },
+   "label": "cut+468s",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 478744,
+    "view_cursor": 119
+   },
+   "t": 468.07945585250854,
+   "views": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  },
+  {
+   "events": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17,
+    "suspected": [
+     [
+      "0000000000000003",
+      13
+     ],
+     [
+      "0000000000000003",
+      17
+     ]
+    ]
+   },
+   "label": "cut+618s",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 629245,
+    "view_cursor": 119
+   },
+   "t": 618.5571160316467,
+   "views": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  },
+  {
+   "events": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17,
+    "suspected": [
+     [
+      "0000000000000003",
+      13
+     ],
+     [
+      "0000000000000003",
+      17
+     ]
+    ]
+   },
+   "label": "cut+768s",
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 779647,
+    "view_cursor": 119
+   },
+   "t": 768.9924187660217,
+   "views": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "boottime_s": 105671.942,
+   "epoch": 1797827869.623,
+   "event": "start",
+   "label": "mutant",
+   "uptime": "04:37:49 up 1 day,  5:21,  1 user,  load average: 5.63, 5.88, 6.11",
+   "uptime_start": "04:37:49 up 1 day,  5:21,  1 user,  load average: 5.63, 5.88, 6.11"
+  },
+  {
+   "boottime_s": 105674.562,
+   "epoch": 1797827872.243,
+   "event": "mutant binary installed on the cut-off worker only",
+   "uptime": "04:37:52 up 1 day,  5:21,  1 user,  load average: 5.63, 5.88, 6.11",
+   "worker": "m3"
+  },
+  {
+   "boottime_s": 105765.732,
+   "epoch": 1797827963.413,
+   "event": "baseline taken",
+   "uptime": "04:39:23 up 1 day,  5:22,  1 user,  load average: 6.10, 5.97, 6.11",
+   "views": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   }
+  },
+  {
+   "boottime_s": 105833.632,
+   "epoch": 1797828031.312,
+   "event": "cut: rules added inside the cut-off worker",
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "rules": [
+    "-A INPUT -s 172.31.238.14/32 -j DROP",
+    "-A INPUT -s 172.31.238.12/32 -j DROP",
+    "-A INPUT -s 172.31.238.11/32 -j DROP",
+    "-A OUTPUT -d 172.31.238.14/32 -j DROP",
+    "-A OUTPUT -d 172.31.238.12/32 -j DROP",
+    "-A OUTPUT -d 172.31.238.11/32 -j DROP"
+   ],
+   "uptime": "04:40:31 up 1 day,  5:23,  1 user,  load average: 5.96, 5.91, 6.08"
+  },
+  {
+   "boottime_s": 105848.844,
+   "deadline_boottime_s": 106732.354,
+   "epoch": 1797828046.525,
+   "event": "lease fixed by the last renewal",
+   "seconds_to_deadline": 883.5,
+   "uptime": "04:40:46 up 1 day,  5:24,  1 user,  load average: 5.45, 5.80, 6.04"
+  },
+  {
+   "boottime_s": 106692.755,
+   "epoch": 1797828890.436,
+   "event": "pre-expiry reference taken",
+   "seconds_before_deadline": 39.7,
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 870103,
+    "view_cursor": 119
+   },
+   "uptime": "04:54:50 up 1 day,  5:38,  1 user,  load average: 2.69, 2.61, 4.23"
+  },
+  {
+   "boottime_s": 106792.971,
+   "epoch": 1797828990.652,
+   "event": "expired by the product's own rule (deadline passed, no renewal)",
+   "seconds_past_deadline": 60.6,
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 970277,
+    "view_cursor": 119
+   },
+   "uptime": "04:56:30 up 1 day,  5:39,  1 user,  load average: 3.24, 2.77, 4.11"
+  },
+  {
+   "boottime_s": 107033.402,
+   "epoch": 1797829231.083,
+   "event": "observation window closed",
+   "seconds": 240.0,
+   "status": {
+    "leader": "0000000000000001",
+    "role": "member",
+    "view_age_ms": 1210750,
+    "view_cursor": 119
+   },
+   "uptime": "05:00:31 up 1 day,  5:43,  1 user,  load average: 3.45, 2.67, 3.72"
+  },
+  {
+   "boottime_s": 107068.766,
+   "epoch": 1797829266.447,
+   "event": "copy phase other-worker done",
+   "sent": 522,
+   "uptime": "05:01:06 up 1 day,  5:44,  1 user,  load average: 3.96, 2.88, 3.75"
+  },
+  {
+   "boottime_s": 107103.374,
+   "epoch": 1797829301.055,
+   "event": "copy phase controllers done",
+   "sent": 261,
+   "uptime": "05:01:41 up 1 day,  5:45,  1 user,  load average: 3.00, 2.75, 3.68"
+  },
+  {
+   "boottime_s": 107134.251,
+   "epoch": 1797829331.932,
+   "event": "rule removed",
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "remaining_rules": [],
+   "uptime": "05:02:11 up 1 day,  5:45,  1 user,  load average: 2.30, 2.61, 3.60"
+  },
+  {
+   "boottime_s": 107134.662,
+   "epoch": 1797829332.343,
+   "event": "every controller shows every machine active",
+   "seconds_after_removal": 0.9,
+   "uptime": "05:02:12 up 1 day,  5:45,  1 user,  load average: 2.30, 2.61, 3.60"
+  },
+  {
+   "boottime_s": 107134.668,
+   "epoch": 1797829332.349,
+   "event": "views and committed state equal the baseline",
+   "seconds_after_removal": 0.9,
+   "uptime": "05:02:12 up 1 day,  5:45,  1 user,  load average: 2.30, 2.61, 3.60"
+  },
+  {
+   "boottime_s": 107135.231,
+   "epoch": 1797829332.912,
+   "event": "first renewal accepted after the rule was removed",
+   "seconds_after_removal": 1.42,
+   "uptime": "05:02:12 up 1 day,  5:45,  1 user,  load average: 2.30, 2.61, 3.60"
+  },
+  {
+   "boottime_s": 107137.036,
+   "epoch": 1797829334.717,
+   "event": "first datagram of the other worker accepted again",
+   "seconds_after_removal": 3.21,
+   "uptime": "05:02:14 up 1 day,  5:45,  1 user,  load average: 2.20, 2.59, 3.59"
+  },
+  {
+   "boottime_s": 107158.17,
+   "epoch": 1797829355.851,
+   "event": "end",
+   "uptime": "05:02:35 up 1 day,  5:45,  1 user,  load average: 2.31, 2.58, 3.56",
+   "uptime_end": "05:02:35 up 1 day,  5:45,  1 user,  load average: 2.31, 2.58, 3.56"
+  }
+ ],
+ "label": "mutant",
+ "lease": {
+  "boottime_s_now": 106792.849,
+  "deadline_epoch": 1797828930.03,
+  "last_deadline_ms": 106732354,
+  "last_line_still_the_same": true,
+  "last_renewal_line_epoch": 1797828030.042257,
+  "last_renewal_seconds_before_cut": 0.89,
+  "last_renewal_started_ms": 105832354,
+  "lines_after_cut_plus_3s": 0,
+  "seconds_from_cut_to_deadline": 899.1,
+  "seconds_past_deadline_now": 60.5,
+  "valid_ms": 900000
+ },
+ "observation": {
+  "changes_vs_baseline": {
+   "committed_diffs": [],
+   "events_after": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "events_before": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 1
+    },
+    "last_cursor": 16,
+    "n": 16
+   },
+   "views_after": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_before": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_equal": true
+  },
+  "changes_vs_pre_expiry_reference": {
+   "committed_diffs": [],
+   "events_after": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "events_before": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "views_after": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_before": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_equal": true
+  },
+  "seconds_after_deadline_at_start": 60.6,
+  "status_end": {
+   "leader": "0000000000000001",
+   "role": "member",
+   "view_age_ms": 1210750,
+   "view_cursor": 119
+  },
+  "t0": 1797828990.657995,
+  "t1": 1797829230.6581156,
+  "views_per_snapshot": [
+   {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   }
+  ],
+  "window": {
+   "accepted_minus_expected": 469,
+   "accepted_minus_expected_mutant": 0,
+   "captured_to_worker_by_src": {
+    "172.31.238.11": {
+     "Ping": 176
+    },
+    "172.31.238.12": {
+     "Ping": 176
+    },
+    "172.31.238.14": {
+     "Ping": 177
+    },
+    "172.31.238.15": {
+     "Ack": 232,
+     "Ping": 237
+    }
+   },
+   "captured_to_worker_total": 998,
+   "dropped_minus_expected": -469,
+   "dropped_minus_expected_mutant": 0,
+   "expected_mutant": {
+    "accepted_by_sender": {
+     "0000000000000005": 469
+    },
+    "accepted_total": 469,
+    "dropped_by_src": {},
+    "dropped_total": 0,
+    "firewalled_by_src": {
+     "172.31.238.11": 176,
+     "172.31.238.12": 176,
+     "172.31.238.14": 177
+    },
+    "firewalled_total": 529
+   },
+   "expected_product": {
+    "accepted_by_sender": {},
+    "accepted_total": 0,
+    "dropped_by_src": {
+     "172.31.238.15": 469
+    },
+    "dropped_total": 469,
+    "firewalled_by_src": {
+     "172.31.238.11": 176,
+     "172.31.238.12": 176,
+     "172.31.238.14": 177
+    },
+    "firewalled_total": 529
+   },
+   "journal_accepted_by_sender": {
+    "0000000000000005": 469
+   },
+   "journal_accepted_total": 469,
+   "journal_dropped_by_src": {},
+   "journal_dropped_codes": [],
+   "journal_dropped_total": 0,
+   "membership_lines": [
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 26.63
+    },
+    {
+     "args": [
+      "0000000000000002"
+     ],
+     "kind": "suspect",
+     "t": 52.23
+    },
+    {
+     "args": [
+      "0000000000000001"
+     ],
+     "kind": "suspect",
+     "t": 54.23
+    },
+    {
+     "args": [
+      "0000000000000002"
+     ],
+     "kind": "suspect",
+     "t": 105.83
+    },
+    {
+     "args": [
+      "0000000000000002"
+     ],
+     "kind": "suspect",
+     "t": 125.33
+    },
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 126.43
+    },
+    {
+     "args": [
+      "0000000000000004"
+     ],
+     "kind": "suspect",
+     "t": 163.73
+    }
+   ],
+   "window_s": 240.0
+  }
+ },
+ "other_worker": "m5",
+ "overlay_table_lines_after_expiry": "28",
+ "pre_expiry_window": {
+  "accepted_minus_expected": 1,
+  "captured_to_worker_by_src": {
+   "172.31.238.11": {
+    "Ping": 86
+   },
+   "172.31.238.12": {
+    "Ping": 88
+   },
+   "172.31.238.14": {
+    "Ping": 87
+   },
+   "172.31.238.15": {
+    "Ack": 116,
+    "Ping": 116
+   }
+  },
+  "captured_to_worker_total": 493,
+  "dropped_minus_expected": 0,
+  "expected_valid": {
+   "accepted_by_sender": {
+    "0000000000000005": 232
+   },
+   "accepted_total": 232,
+   "dropped_by_src": {},
+   "dropped_total": 0,
+   "firewalled_by_src": {
+    "172.31.238.11": 86,
+    "172.31.238.12": 88,
+    "172.31.238.14": 87
+   },
+   "firewalled_total": 261
+  },
+  "journal_accepted_by_sender": {
+   "0000000000000005": 233
+  },
+  "journal_accepted_total": 233,
+  "journal_dropped_by_src": {},
+  "journal_dropped_codes": [],
+  "journal_dropped_total": 0,
+  "membership_lines": [
+   {
+    "args": [
+     "0000000000000002"
+    ],
+    "kind": "suspect",
+    "t": 14.75
+   },
+   {
+    "args": [
+     "0000000000000001"
+    ],
+    "kind": "suspect",
+    "t": 82.45
+   },
+   {
+    "args": [
+     "0000000000000001"
+    ],
+    "kind": "suspect",
+    "t": 87.55
+   }
+  ],
+  "seconds_before_deadline": [
+   150,
+   30
+  ],
+  "window_s": 120.0
+ },
+ "restore": {
+  "all_active_s": 0.9,
+  "final_changes_vs_baseline": {
+   "committed_diffs": [],
+   "events_after": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "events_before": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 1
+    },
+    "last_cursor": 16,
+    "n": 16
+   },
+   "views_after": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_before": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_equal": true
+  },
+  "final_changes_vs_pre_expiry_reference": {
+   "committed_diffs": [],
+   "events_after": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "events_before": {
+    "by_type": {
+     "machine.idle": 3,
+     "machine.joined": 5,
+     "machine.lost": 1,
+     "machine.ready": 6,
+     "machine.suspected": 2
+    },
+    "last_cursor": 17,
+    "n": 17
+   },
+   "views_after": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_before": {
+    "m1": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m2": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    },
+    "m4": {
+     "0000000000000001": "active",
+     "0000000000000002": "active",
+     "0000000000000003": "active",
+     "0000000000000004": "active",
+     "0000000000000005": "active"
+    }
+   },
+   "views_equal": true
+  },
+  "first_datagram_of_other_worker_accepted_s": 3.21,
+  "first_renewal_after_removal_s": 1.42,
+  "last_views_polled": {
+   "m1": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   },
+   "m2": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   },
+   "m4": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   }
+  },
+  "overlay_table_lines": "28",
+  "rc": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "remaining_rules": [],
+  "status_cutoff_worker": {
+   "leader": "0000000000000001",
+   "role": "member",
+   "view_age_ms": 1314850,
+   "view_cursor": 119
+  },
+  "t_rm": 1797829331.4695714,
+  "views_and_committed_equal_baseline_s": 0.9
+ },
+ "seed": 20261221,
+ "status_at_expiry_check": {
+  "leader": "0000000000000001",
+  "role": "member",
+  "view_age_ms": 970277,
+  "view_cursor": 119
+ },
+ "transition": {
+  "acceptances_from_other_worker_after_deadline": 588,
+  "first_refusal_from_other_worker_boottime_minus_deadline_s": null,
+  "last_acceptance_from_other_worker_boottime_minus_deadline_s": 301.15,
+  "refusals_from_other_worker_before_deadline": 0
+ },
+ "uptime_end": "05:02:35 up 1 day,  5:45,  1 user,  load average: 2.31, 2.58, 3.56",
+ "whole_period": {
+  "capture_datagrams_to_worker_by_src": {
+   "172.31.238.11": 889,
+   "172.31.238.12": 890,
+   "172.31.238.14": 895,
+   "172.31.238.15": 2340
+  }
+ }
+}

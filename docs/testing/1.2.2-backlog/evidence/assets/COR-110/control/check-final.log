@@ -1,0 +1,275 @@
+COR-110 check
+seeds run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; peak in flight 5; overlapping pairs of seeds 70; leader at start 0000000000000001, at end 0000000000000001
+seed start/end (s after the first start): 1:0-162, 2:0-161, 3:0-159, 4:0-137, 5:0-160, 6:137-292, 7:159-316, 8:160-295, 9:161-357, 10:162-318, 11:293-429, 12:295-490, 13:316-471, 14:318-471, 15:357-511, 16:429-607, 17:471-608, 18:471-629, 19:490-608, 20:511-651
+U cases (mode, new filter contains the held type): {('answer', True): 5, ('gate', False): 5, ('answer', False): 5, ('gate', True): 5}; D modes: {'answer': 11, 'gate': 9}
+
+A1        20/20 hold
+A2        20/20 hold
+A3        20/20 hold
+B0        20/20 hold
+B1        20/20 hold
+B2        20/20 hold
+B3        20/20 hold
+B4        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+B5        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+B6        5/20 hold   FAIL seeds [1, 3, 5, 7, 8, 9, 10, 12, 14, 15, 16, 17, 18, 19, 20]
+B7        7/20 hold   FAIL seeds [1, 3, 5, 7, 8, 10, 12, 14, 15, 16, 17, 18, 20]
+B8        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+D1        20/20 hold
+D2        20/20 hold
+D3        20/20 hold
+D4        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+D5        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+H1        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+H2        20/20 hold
+H3        20/20 hold
+U1        20/20 hold
+U2        20/20 hold
+U3        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+U4        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+U5        1/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20]
+U6        0/20 hold   FAIL seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+U7        10/20 hold   FAIL seeds [1, 4, 5, 8, 9, 12, 13, 16, 17, 20]
+X         20/20 hold
+Z         20/20 hold
+Z-global  1/1 hold
+
+  B4 seed 1: 6 request(s) at R1 after the edit's commit, [95, 4500, 12281, 28592, 60152, 125614] ms after
+  B4 seed 2: 8 request(s) at R1 after the edit's commit, [64, 1321, 3554, 8016, 16940, 32521, 63774, 121714] ms after
+  B4 seed 3: 6 request(s) at R1 after the edit's commit, [123, 4450, 12948, 28646, 62392, 131820] ms after
+  B4 seed 4: 8 request(s) at R1 after the edit's commit, [148, 1408, 3808, 7947, 15704, 31719, 62966, 120657] ms after
+  B4 seed 5: 6 request(s) at R1 after the edit's commit, [300, 4874, 12369, 29557, 61085, 130186] ms after
+  B4 seed 6: 8 request(s) at R1 after the edit's commit, [100, 1292, 3502, 7690, 15796, 32789, 63487, 133692] ms after
+  B4 seed 7: 6 request(s) at R1 after the edit's commit, [77, 4338, 12437, 29041, 60857, 121686] ms after
+  B4 seed 8: 6 request(s) at R1 after the edit's commit, [149, 3979, 11486, 28475, 63286, 121921] ms after
+  B4 seed 9: 8 request(s) at R1 after the edit's commit, [78, 1274, 3364, 7759, 16079, 31060, 62170, 126000] ms after
+  B4 seed 10: 7 request(s) at R1 after the edit's commit, [46, 2038, 6152, 14131, 31733, 64344, 131825] ms after
+  B4 seed 11: 7 request(s) at R1 after the edit's commit, [86, 1234, 3567, 7555, 15160, 32082, 63290] ms after
+  B4 seed 12: 7 request(s) at R1 after the edit's commit, [109, 2281, 5980, 13383, 30912, 62742, 124230] ms after
+  B4 seed 13: 8 request(s) at R1 after the edit's commit, [192, 1353, 3346, 7347, 15156, 31061, 64902, 124683] ms after
+  B4 seed 14: 7 request(s) at R1 after the edit's commit, [49, 2141, 6543, 14745, 32047, 62046, 129771] ms after
+  B4 seed 15: 6 request(s) at R1 after the edit's commit, [41, 3933, 11431, 26131, 58535, 118082] ms after
+  B4 seed 16: 7 request(s) at R1 after the edit's commit, [33, 2029, 5826, 14034, 29737, 63303, 123102] ms after
+  B4 seed 17: 5 request(s) at R1 after the edit's commit, [111, 4599, 12080, 27027, 61470] ms after
+  B4 seed 18: 6 request(s) at R1 after the edit's commit, [116, 4305, 11603, 26653, 56471, 122391] ms after
+  B4 seed 19: 7 request(s) at R1 after the edit's commit, [80, 1056, 3356, 7756, 15281, 32090, 61230] ms after
+  B4 seed 20: 6 request(s) at R1 after the edit's commit, [90, 3788, 11615, 28830, 61111, 127029] ms after
+  B5 seed 1: target 83 not received
+  B5 seed 2: target 78 not received
+  B5 seed 3: target 52 not received
+  B5 seed 4: target 59 not received
+  B5 seed 5: target 63 not received
+  B5 seed 6: target 143 not received
+  B5 seed 7: target 188 not received
+  B5 seed 8: target 172 not received
+  B5 seed 9: target 194 not received
+  B5 seed 10: target 202 not received
+  B5 seed 11: target 264 not received
+  B5 seed 12: target 273 not received
+  B5 seed 13: target 302 not received
+  B5 seed 14: target 308 not received
+  B5 seed 15: target 328 not received
+  B5 seed 16: target 372 not received
+  B5 seed 17: target 405 not received
+  B5 seed 18: target 416 not received
+  B5 seed 19: target 432 not received
+  B5 seed 20: target 447 not received
+  B6 seed 1: e*=72 app.updated in fb2: R1 8 request(s), R2 0
+  B6 seed 3: e*=30 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 5: e*=40 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 7: e*=178 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 8: e*=165 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 9: e*=188 app.deleted in fb2: R1 2 request(s), R2 0
+  B6 seed 10: e*=198 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 12: e*=269 app.updated in fb2: R1 8 request(s), R2 0
+  B6 seed 14: e*=304 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 15: e*=325 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 16: e*=367 app.created in fb2: R1 8 request(s), R2 0
+  B6 seed 17: e*=400 app.created in fb2: R1 7 request(s), R2 0
+  B6 seed 18: e*=409 app.updated in fb2: R1 8 request(s), R2 0
+  B6 seed 19: e*=428 app.updated in fb2: R1 2 request(s), R2 0
+  B6 seed 20: e*=442 app.created in fb2: R1 8 request(s), R2 0
+  B7 seed 1: attempts 6, requests 8, state pending
+  B7 seed 3: attempts 6, requests 8, state pending
+  B7 seed 5: attempts 6, requests 8, state pending
+  B7 seed 7: attempts 6, requests 8, state pending
+  B7 seed 8: attempts 6, requests 8, state pending
+  B7 seed 10: attempts 6, requests 8, state pending
+  B7 seed 12: attempts 6, requests 8, state pending
+  B7 seed 14: attempts 6, requests 8, state pending
+  B7 seed 15: attempts 6, requests 8, state pending
+  B7 seed 16: attempts 6, requests 8, state pending
+  B7 seed 17: attempts 6, requests 7, state pending
+  B7 seed 18: attempts 6, requests 8, state pending
+  B7 seed 20: attempts 6, requests 8, state pending
+  B8 seed 1: cursor at the end 71, last received [], not delivered []
+  B8 seed 2: cursor at the end 68, last received [], not delivered []
+  B8 seed 3: cursor at the end 29, last received [], not delivered []
+  B8 seed 4: cursor at the end 48, last received [], not delivered []
+  B8 seed 5: cursor at the end 39, last received [], not delivered []
+  B8 seed 6: cursor at the end 137, last received [], not delivered []
+  B8 seed 7: cursor at the end 177, last received [], not delivered []
+  B8 seed 8: cursor at the end 164, last received [], not delivered []
+  B8 seed 9: cursor at the end 186, last received [], not delivered []
+  B8 seed 10: cursor at the end 197, last received [], not delivered []
+  B8 seed 11: cursor at the end 258, last received [], not delivered []
+  B8 seed 12: cursor at the end 267, last received [], not delivered []
+  B8 seed 13: cursor at the end 294, last received [], not delivered []
+  B8 seed 14: cursor at the end 303, last received [], not delivered []
+  B8 seed 15: cursor at the end 324, last received [], not delivered []
+  B8 seed 16: cursor at the end 366, last received [], not delivered []
+  B8 seed 17: cursor at the end 399, last received [], not delivered []
+  B8 seed 18: cursor at the end 408, last received [], not delivered []
+  B8 seed 19: cursor at the end 426, last received [], not delivered []
+  B8 seed 20: cursor at the end 441, last received [], not delivered []
+  D4 seed 1: cursor moved from 116: {'m1': 122, 'm2': 122, 'm4': 122} (matching events exist: [117, 119, 120]); stale-delivered []; answer: read before the delete, answered 201 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 2: cursor moved from 116: {'m1': 119, 'm2': 119, 'm4': 119} (matching events exist: [117, 118, 119]); stale-delivered []; answer: read before the delete, answered 259 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 3: cursor moved from 109: {'m1': 116, 'm2': 116, 'm4': 116} (matching events exist: [110, 111, 113]); stale-delivered []; answer: read before the delete, answered 459 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 4: cursor {'m1': 101, 'm2': 101, 'm4': 101} (matching events beyond: 0); stale-delivered []; gate: request read 88 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 5: cursor moved from 116: {'m1': 117, 'm2': 117, 'm4': 117} (matching events exist: [117, 118, 119]); stale-delivered []; gate: request read 394 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 6: cursor {'m1': 221, 'm2': 221, 'm4': 221} (matching events beyond: 0); stale-delivered []; gate: request read 83 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 7: cursor moved from 233: {'m1': 236, 'm2': 236, 'm4': 236} (matching events exist: [234]); stale-delivered []; gate: request read 83 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 8: cursor {'m1': 227, 'm2': 227, 'm4': 227} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 87 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 9: cursor {'m1': 276, 'm2': 276, 'm4': 276} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 75 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 10: cursor {'m1': 239, 'm2': 239, 'm4': 239} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 144 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 11: cursor {'m1': 339, 'm2': 339, 'm4': 339} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 94 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 12: cursor {'m1': 375, 'm2': 375, 'm4': 375} (matching events beyond: 0); stale-delivered []; gate: request read 105 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 13: cursor moved from 351: {'m1': 354, 'm2': 354, 'm4': 354} (matching events exist: [354]); stale-delivered []; gate: request read 67 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 14: cursor moved from 348: {'m1': 351, 'm2': 351, 'm4': 351} (matching events exist: [349, 350, 351]); stale-delivered []; gate: request read 70 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 15: cursor {'m1': 381, 'm2': 381, 'm4': 381} (matching events beyond: 0); stale-delivered []; gate: request read 108 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 16: cursor moved from 465: {'m1': 468, 'm2': 468, 'm4': 468} (matching events exist: [466, 467, 468]); stale-delivered []; answer: read before the delete, answered 412 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 17: cursor moved from 468: {'m1': 472, 'm2': 472, 'm4': 472} (matching events exist: [469, 470, 471]); stale-delivered []; answer: read before the delete, answered 133 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 18: cursor {'m1': 480, 'm2': 480, 'm4': 480} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 81 ms after the recreate's commit; ; failed parts ['timing']
+  D4 seed 19: cursor moved from 465: {'m1': 468, 'm2': 468, 'm4': 468} (matching events exist: [466, 468, 469]); stale-delivered []; answer: read before the delete, answered 231 ms after the recreate's commit; ; failed parts ['cursor', 'timing']
+  D4 seed 20: cursor {'m1': 486, 'm2': 486, 'm4': 486} (matching events beyond: 0); stale-delivered []; gate: request read 75 ms after the recreate's commit; ; failed parts ['timing']
+  D5 seed 1: target 128 not received; R1 requests in all 24
+  D5 seed 2: target 125 not received; R1 requests in all 28
+  D5 seed 3: target 119 not received; R1 requests in all 24
+  D5 seed 4: target 104 not received; R1 requests in all 28
+  D5 seed 5: target 122 not received; R1 requests in all 28
+  D5 seed 6: target 223 not received; R1 requests in all 15
+  D5 seed 7: target 237 not received; R1 requests in all 16
+  D5 seed 8: target 230 not received; R1 requests in all 16
+  D5 seed 9: target 279 not received; R1 requests in all 40
+  D5 seed 10: target 242 not received; R1 requests in all 14
+  D5 seed 11: target 342 not received; R1 requests in all 11
+  D5 seed 12: target 377 not received; R1 requests in all 29
+  D5 seed 13: target 357 not received; R1 requests in all 12
+  D5 seed 14: target 354 not received; R1 requests in all 37
+  D5 seed 15: target 384 not received; R1 requests in all 35
+  D5 seed 16: target 471 not received; R1 requests in all 19
+  D5 seed 17: target 477 not received; R1 requests in all 19
+  D5 seed 18: target 482 not received; R1 requests in all 4
+  D5 seed 19: target 474 not received; R1 requests in all 15
+  D5 seed 20: target 489 not received; R1 requests in all 3
+  H1 seed 1: b.r2 received; u.r2 received 96; d.r2 received
+  H1 seed 2: b.r2 received; u.r2 received 94; d.r2 received
+  H1 seed 3: b.r2 received; u.r2 received 85; d.r2 received
+  H1 seed 4: b.r2 received; u.r2 received 87; d.r2 received
+  H1 seed 5: b.r2 received; u.r2 received 90; d.r2 received
+  H1 seed 6: b.r2 received; u.r2 received 206; d.r2 received
+  H1 seed 7: b.r2 received; u.r2 received 212; d.r2 received
+  H1 seed 8: b.r2 received; u.r2 received 209; d.r2 received
+  H1 seed 9: b.r2 received; u.r2 received 213; u.r2 received 214; d.r2 received
+  H1 seed 10: b.r2 received; u.r2 received 217; d.r2 received
+  H1 seed 11: b.r2 received; u.r2 received 312; d.r2 received
+  H1 seed 12: b.r2 received; u.r2 received 313; u.r2 received 315; d.r2 received
+  H1 seed 13: b.r2 received; u.r2 received 333; d.r2 received
+  H1 seed 14: b.r2 received; u.r2 received 336; d.r2 received
+  H1 seed 15: b.r2 received; u.r2 received 344; d.r2 received
+  H1 seed 16: b.r2 received; u.r2 received 404; u.r2 received 411; d.r2 received
+  H1 seed 17: b.r2 received; u.r2 received 449; d.r2 received
+  H1 seed 18: b.r2 received; u.r2 received 453; d.r2 received
+  H1 seed 19: b.r2 received; d.r2 received
+  H1 seed 20: b.r2 received; u.r2 received 458; d.r2 received
+  U3 seed 1: cursor moved from 95: {'m1': 98, 'm2': 98, 'm4': 98} (matching events exist: [96]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 116, event 96
+  U3 seed 2: cursor moved from 92: {'m1': 98, 'm2': 98, 'm4': 98} (matching events exist: [94, 97]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 111, event 94
+  U3 seed 3: cursor moved from 83: {'m1': 98, 'm2': 98, 'm4': 98} (matching events exist: [84, 85, 87]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 96, event 84
+  U3 seed 4: cursor moved from 86: {'m1': 95, 'm2': 95, 'm4': 95} (matching events exist: [87, 90, 93]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', [(101, 96)]), ('m2', [(101, 96)]), ('m4', [(101, 96)])], expected: revision 101, event 87
+  U3 seed 5: cursor moved from 89: {'m1': 98, 'm2': 98, 'm4': 98} (matching events exist: [90, 93, 96]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 106, event 90
+  U3 seed 6: cursor moved from 203: {'m1': 206, 'm2': 206, 'm4': 206} (matching events exist: [205, 206]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 251, event 205
+  U3 seed 7: cursor moved from 209: {'m1': 218, 'm2': 218, 'm4': 218} (matching events exist: [211, 212, 214]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 261, event 211
+  U3 seed 8: cursor moved from 206: {'m1': 212, 'm2': 212, 'm4': 212} (matching events exist: [207, 209, 210]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', [(256, 213)]), ('m2', [(256, 213)]), ('m4', [(256, 213)])], expected: revision 256, event 207
+  U3 seed 9: cursor moved from 212: {'m1': 218, 'm2': 218, 'm4': 218} (matching events exist: [213, 214, 216]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 266, event 213
+  U3 seed 10: cursor moved from 215: {'m1': 218, 'm2': 218, 'm4': 218} (matching events exist: [216, 217]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 271, event 216
+  U3 seed 11: cursor moved from 309: {'m1': 314, 'm2': 314, 'm4': 314} (matching events exist: [311, 312, 314]); delivered-by-stale-ack []; claims after release [('m1', [(388, 315)]), ('m2', [(388, 315)]), ('m4', [(388, 315)])], expected: revision 388, event 311
+  U3 seed 12: cursor moved from 312: {'m1': 336, 'm2': 336, 'm4': 336} (matching events exist: [313, 315, 316]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 393, event 313
+  U3 seed 13: cursor moved from 330: {'m1': 339, 'm2': 339, 'm4': 339} (matching events exist: [333, 336, 339]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 416, event 333
+  U3 seed 14: cursor moved from 333: {'m1': 336, 'm2': 336, 'm4': 336} (matching events exist: [334, 336, 337]); delivered-by-stale-ack []; claims after release [('m1', [(421, 337)]), ('m2', [(421, 337)]), ('m4', [(421, 337)])], expected: revision 421, event 334
+  U3 seed 15: cursor moved from 342: {'m1': 345, 'm2': 345, 'm4': 345} (matching events exist: [344]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 434, event 344
+  U3 seed 16: cursor moved from 403: {'m1': 410, 'm2': 410, 'm4': 410} (matching events exist: [404, 405, 406]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', [(517, 411)]), ('m2', [(517, 411)]), ('m4', [(517, 411)])], expected: revision 517, event 404
+  U3 seed 17: cursor moved from 447: {'m1': 450, 'm2': 450, 'm4': 450} (matching events exist: [448, 449, 451]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', [(566, 451)]), ('m2', [(566, 451)]), ('m4', [(566, 451)])], expected: revision 566, event 448
+  U3 seed 18: cursor moved from 450: {'m1': 456, 'm2': 456, 'm4': 456} (matching events exist: [453, 456]); delivered-by-stale-ack []; claims after release [('m1', []), ('m2', []), ('m4', [])], expected: revision 571, event 453
+  U3 seed 19: cursor moved from 454: {'m1': 456, 'm2': 456, 'm4': 456} (matching events exist: [457]); delivered-by-stale-ack []; claims after release [('m1', [(576, 457)]), ('m2', [(576, 457)]), ('m4', [(576, 457)])], expected: revision 576, event 457
+  U3 seed 20: cursor moved from 456: {'m1': 468, 'm2': 468, 'm4': 468} (matching events exist: [458, 461, 464]); delivered-by-stale-ack ['m1', 'm2', 'm4']; claims after release [('m1', [(581, 470)]), ('m2', [(581, 470)]), ('m4', [(581, 470)])], expected: revision 581, event 458
+  U4 seed 1: answer: read 178 ms before the edit, answered 133 ms after its commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 2: gate: request read 136 ms after the edit's commit; e not in fu2: R2 requests for e: 0
+  U4 seed 3: answer: read 198 ms before the edit, answered 99 ms after its commit; e not in fu2: R2 requests for e: 0
+  U4 seed 4: gate: request read 94 ms after the edit's commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 5: answer: read 254 ms before the edit, answered 72 ms after its commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 6: gate: request read 62 ms after the edit's commit; e not in fu2: R2 requests for e: 0
+  U4 seed 7: answer: read 119 ms before the edit, answered 105 ms after its commit; e not in fu2: R2 requests for e: 0
+  U4 seed 8: gate: request read 86 ms after the edit's commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 9: answer: read 290 ms before the edit, answered 93 ms after its commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 10: gate: request read 86 ms after the edit's commit; e not in fu2: R2 requests for e: 0
+  U4 seed 11: answer: read 112 ms before the edit, answered 93 ms after its commit; e not in fu2: R2 requests for e: 0
+  U4 seed 12: gate: request read 112 ms after the edit's commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 13: answer: read 303 ms before the edit, answered 99 ms after its commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 14: gate: request read 85 ms after the edit's commit; e not in fu2: R2 requests for e: 0
+  U4 seed 15: answer: read 246 ms before the edit, answered 111 ms after its commit; e not in fu2: R2 requests for e: 0
+  U4 seed 16: gate: request read 159 ms after the edit's commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 17: answer: read 289 ms before the edit, answered 82 ms after its commit; replay at R2: 0 request(s), same ids and body: False
+  U4 seed 18: gate: request read 183 ms after the edit's commit; e not in fu2: R2 requests for e: 0
+  U4 seed 19: answer: read 258 ms before the edit, answered 94 ms after its commit; e not in fu2: R2 requests for e: 0
+  U4 seed 20: gate: request read 212 ms after the edit's commit; replay at R2: 0 request(s), same ids and body: False
+  U5 seed 1: target 96 not received
+  U5 seed 2: target 94 not received
+  U5 seed 3: target 85 not received
+  U5 seed 4: target 87 not received
+  U5 seed 5: target 90 not received
+  U5 seed 6: target 206 not received
+  U5 seed 7: target 212 not received
+  U5 seed 8: target 209 not received
+  U5 seed 9: target 214 not received
+  U5 seed 10: target 217 not received
+  U5 seed 11: target 312 not received
+  U5 seed 12: target 315 not received
+  U5 seed 13: target 333 not received
+  U5 seed 14: target 336 not received
+  U5 seed 15: target 344 not received
+  U5 seed 16: target 411 not received
+  U5 seed 17: target 449 not received
+  U5 seed 18: target 453 not received
+  U5 seed 20: target 458 not received
+  U6 seed 1: attempts 2, requests 19, state delivered
+  U6 seed 2: attempts 1, requests 18, state pending
+  U6 seed 3: attempts 1, requests 41, state pending
+  U6 seed 4: attempts 2, requests 15, state delivered
+  U6 seed 5: attempts 2, requests 19, state delivered
+  U6 seed 6: attempts 1, requests 27, state pending
+  U6 seed 7: attempts 1, requests 47, state pending
+  U6 seed 8: attempts 2, requests 25, state delivered
+  U6 seed 9: attempts 2, requests 69, state delivered
+  U6 seed 10: attempts 1, requests 43, state pending
+  U6 seed 11: attempts 1, requests 30, state pending
+  U6 seed 12: attempts 2, requests 71, state delivered
+  U6 seed 13: attempts 2, requests 19, state delivered
+  U6 seed 14: attempts 1, requests 35, state pending
+  U6 seed 15: attempts 1, requests 31, state pending
+  U6 seed 16: attempts 2, requests 81, state delivered
+  U6 seed 17: attempts 2, requests 27, state delivered
+  U6 seed 18: attempts 1, requests 14, state pending
+  U6 seed 19: attempts 1, requests 11, state pending
+  U6 seed 20: attempts 2, requests 12, state delivered
+  U7 seed 1: no late read after the replay
+  U7 seed 4: no late read after the replay
+  U7 seed 5: no late read after the replay
+  U7 seed 8: no late read after the replay
+  U7 seed 9: no late read after the replay
+  U7 seed 12: no late read after the replay
+  U7 seed 13: no late read after the replay
+  U7 seed 16: no late read after the replay
+  U7 seed 17: no late read after the replay
+  U7 seed 20: no late read after the replay
+
+required checks failed: True; faults of the harness seen: True

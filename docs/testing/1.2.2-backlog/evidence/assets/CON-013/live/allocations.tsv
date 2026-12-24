@@ -1,0 +1,18 @@
+alloc	generation	allocated_at	started	attempts
+live-1001/main/0	1	42	yes	pull-FAIL@0.00 create@17.91 start-FAIL@18.56 start@21.25
+live-1001/main/0	2	73	yes	pull-FAIL@0.00 create@1.58 start-FAIL@1.68 start@3.81
+live-1001/main/0	3	105	yes	pull-FAIL@0.00 create@1.39 start-FAIL@1.75 start@3.85
+live-1001/main/0	4	123	yes	pull-FAIL@0.00 create@1.37 start-FAIL@1.45 start@3.52
+live-1001/main/1	1	42	yes	pull-FAIL@0.00 create@18.35 start-FAIL@18.86 start@22.05
+live-1001/main/1	2	84	yes	create-FAIL@0.00 create@1.52 start-FAIL@2.13 start@4.29
+live-1001/main/1	3	117	no	pull-FAIL@0.00
+live-1001/main/1	4	134	yes	pull-FAIL@0.00 create@2.14 start-FAIL@2.24 start@4.34
+live-1001/main/2	1	42	yes	pull-FAIL@0.00 create@19.24 start-FAIL@19.61 start@22.96
+live-1001/main/2	2	98	no	pull-FAIL@0.00
+live-1001/main/2	4	148	yes	create-FAIL@0.00 create@1.07 start-FAIL@1.11 start@3.34
+live-1001/main/3	1	42	yes	pull-FAIL@0.00 create@17.91 start-FAIL@18.55 start@24.84
+live-1001/main/3	4	161	yes	pull-FAIL@0.00 create@1.25 start-FAIL@1.68 start@3.93
+live-1001/main/4	1	42	yes	pull-FAIL@0.00 create@18.35 start-FAIL@18.86 start@24.47
+live-1001/main/4	4	172	yes	create-FAIL@0.00 create@1.38 start-FAIL@1.82 start@4.20
+live-1001/main/5	1	42	yes	pull-FAIL@0.00 create@19.25 start-FAIL@19.67 start@25.66
+live-1001/main/5	4	184	yes	create-FAIL@0.00 create@1.25 start-FAIL@1.74 start@3.99

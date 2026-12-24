@@ -1,0 +1,19 @@
+17:31:44 seed 0 mode leave choices {"sigterm": "ignore", "deploy_via": "m2", "run_via": "m2", "watch_via": "m1", "command_via": "m4", "label_order": ["m2", "m1"], "pause_s": 9.38} load 12.67 17.75 23.20
+17:31:44 machines m1=0000000000000001 role=controller, m2=0000000000000002 role=controller, m3=0000000000000003 role=worker, m4=0000000000000004 role=controller
+17:31:45 job cor019-s0 run r-3c0addac9296d8db triggered
+17:32:00 COMMAND nca machine leave in nca-bl-cor019-c-m3; load 11.56 17.25 22.95
+17:32:00 +    0.0 s m3 active run ['running', 1, [[1, 'running']]] pods on m3 1 drain None load 11.56 17.25 22.95
+17:32:01 +    1.0 s m3 left run ['running', 1, [[1, 'running']]] pods on m3 1 drain None load 11.56 17.25 22.95
+17:45:01 observed 780.8 s; load 14.86 12.05 15.97
+17:45:01 the command had not ended 780.8 s after it was sent
+17:45:03 judging seed 0 mode leave sigterm=ignore
+17:45:03 PASS pre: voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None
+17:45:03 FAIL stop: attempt 1 died None s after the command (bound 600 to 690); exit code None; signals (s after the command, number) []; load None
+17:45:03 FAIL second: attempt None started on None None s after the command, None s after attempt 1 died (bound 60); load None
+17:45:03 FAIL retries: retries=0; run running, attempt 1; attempts (n, state, machine, message, exit) [(1, 'running', 'm3', None, None)]; containers started for attempts 2 and up: 0
+17:45:03 FAIL one_copy: running containers of the run at the end: [('m3', '_crons/cor019-s0.r-3c0addac9296d8db/1')]
+17:45:03 FAIL gone: m3 removed from /v3/machines None s after the command (bound 720); at 720.806 s m3 is 'left' with 1 pods; load None
+17:45:03 FAIL gone_spec (observation): m3 removed from /v3/machines None s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)
+17:45:03 FAIL m3_empty: pod containers left on m3 (docker ps -a, label nca.alloc): [{'id': '6cb86ebf64d1', 'state': 'running', 'alloc': '_crons/cor019-s0.r-3c0addac9296d8db/1'}]
+17:45:03 FAIL leave_cli: `nca machine leave` exit None after None s; stdout None; stderr None; load 14.86 12.05 15.97
+17:45:03 1 of 9 checks pass; required failures ['stop', 'second', 'retries', 'one_copy', 'gone', 'm3_empty', 'leave_cli']; 503 no-leader retries 0

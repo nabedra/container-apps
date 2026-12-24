@@ -1,0 +1,13 @@
+19:12:46 deploy 24 apps, 75 pods; marker stream seen True | load 12.72 15.10 15.43
+19:13:37 deployment ready | load 15.43 15.56 15.58
+19:13:38 all pods ready and mapped; waiting until the youngest container is 330 s old | load 15.43 15.56 15.58
+19:18:42 waiting for the timed lock | load 16.47 20.49 18.01
+19:50:42 lock held after 1920 s | load 34.40 29.60 23.88
+20:20:51 load wait 1810 s | load 163.92 115.92 82.38
+20:22:39 t0: faults on for a, atcp, b, d | load 545.53 263.08 138.36
+20:22:42 batch 1: seeds [1, 2, 3, 4, 5] | load 510.65 260.54 138.21
+20:25:15 batch 2: seeds [6, 7, 8, 9, 10] | load 335.98 246.58 148.78
+20:27:42 batch 3: seeds [11, 12, 13, 14, 15] | load 66.75 178.93 139.03
+20:30:12 batch 4: seeds [16, 17, 18, 19, 20] | load 34.02 121.46 123.32
+20:32:43 faults off for a, atcp | load 26.41 82.89 108.44
+20:34:03 timed part over; end marker seen True | load 28.01 70.23 101.88

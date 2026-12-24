@@ -1,0 +1,2386 @@
+{
+ "H1": {
+  "1": {
+   "ok": true,
+   "detail": ""
+  },
+  "2": {
+   "ok": true,
+   "detail": ""
+  },
+  "3": {
+   "ok": true,
+   "detail": ""
+  },
+  "4": {
+   "ok": true,
+   "detail": ""
+  },
+  "5": {
+   "ok": true,
+   "detail": ""
+  },
+  "6": {
+   "ok": true,
+   "detail": ""
+  },
+  "7": {
+   "ok": true,
+   "detail": ""
+  },
+  "8": {
+   "ok": true,
+   "detail": ""
+  },
+  "9": {
+   "ok": true,
+   "detail": ""
+  },
+  "10": {
+   "ok": true,
+   "detail": ""
+  },
+  "11": {
+   "ok": true,
+   "detail": ""
+  },
+  "12": {
+   "ok": true,
+   "detail": ""
+  },
+  "13": {
+   "ok": true,
+   "detail": ""
+  },
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "15": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "17": {
+   "ok": true,
+   "detail": ""
+  },
+  "18": {
+   "ok": true,
+   "detail": ""
+  },
+  "19": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "H2": {
+  "1": {
+   "ok": true,
+   "detail": ""
+  },
+  "2": {
+   "ok": true,
+   "detail": ""
+  },
+  "3": {
+   "ok": true,
+   "detail": ""
+  },
+  "4": {
+   "ok": true,
+   "detail": ""
+  },
+  "5": {
+   "ok": true,
+   "detail": ""
+  },
+  "6": {
+   "ok": true,
+   "detail": ""
+  },
+  "7": {
+   "ok": true,
+   "detail": ""
+  },
+  "8": {
+   "ok": true,
+   "detail": ""
+  },
+  "9": {
+   "ok": true,
+   "detail": ""
+  },
+  "10": {
+   "ok": true,
+   "detail": ""
+  },
+  "11": {
+   "ok": true,
+   "detail": ""
+  },
+  "12": {
+   "ok": true,
+   "detail": ""
+  },
+  "13": {
+   "ok": true,
+   "detail": ""
+  },
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "15": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "17": {
+   "ok": true,
+   "detail": ""
+  },
+  "18": {
+   "ok": true,
+   "detail": ""
+  },
+  "19": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "H3": {
+  "1": {
+   "ok": true,
+   "detail": ""
+  },
+  "2": {
+   "ok": true,
+   "detail": ""
+  },
+  "3": {
+   "ok": true,
+   "detail": ""
+  },
+  "4": {
+   "ok": true,
+   "detail": ""
+  },
+  "5": {
+   "ok": true,
+   "detail": ""
+  },
+  "6": {
+   "ok": true,
+   "detail": ""
+  },
+  "7": {
+   "ok": true,
+   "detail": ""
+  },
+  "8": {
+   "ok": true,
+   "detail": ""
+  },
+  "9": {
+   "ok": true,
+   "detail": ""
+  },
+  "10": {
+   "ok": true,
+   "detail": ""
+  },
+  "11": {
+   "ok": true,
+   "detail": ""
+  },
+  "12": {
+   "ok": true,
+   "detail": ""
+  },
+  "13": {
+   "ok": true,
+   "detail": ""
+  },
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "15": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": false,
+   "detail": "d1 hold 8.5s"
+  },
+  "17": {
+   "ok": true,
+   "detail": ""
+  },
+  "18": {
+   "ok": true,
+   "detail": ""
+  },
+  "19": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "A1": {
+  "1": {
+   "ok": true,
+   "detail": "31 ids, last 128"
+  },
+  "2": {
+   "ok": true,
+   "detail": "30 ids, last 124"
+  },
+  "3": {
+   "ok": true,
+   "detail": "38 ids, last 122"
+  },
+  "4": {
+   "ok": true,
+   "detail": "36 ids, last 127"
+  },
+  "5": {
+   "ok": true,
+   "detail": "115 ids, last 128"
+  },
+  "6": {
+   "ok": true,
+   "detail": "109 ids, last 237"
+  },
+  "7": {
+   "ok": true,
+   "detail": "66 ids, last 244"
+  },
+  "8": {
+   "ok": true,
+   "detail": "37 ids, last 244"
+  },
+  "9": {
+   "ok": true,
+   "detail": "90 ids, last 269"
+  },
+  "10": {
+   "ok": true,
+   "detail": "96 ids, last 245"
+  },
+  "11": {
+   "ok": true,
+   "detail": "86 ids, last 385"
+  },
+  "12": {
+   "ok": true,
+   "detail": "70 ids, last 359"
+  },
+  "13": {
+   "ok": true,
+   "detail": "70 ids, last 373"
+  },
+  "14": {
+   "ok": true,
+   "detail": "37 ids, last 359"
+  },
+  "15": {
+   "ok": true,
+   "detail": "25 ids, last 381"
+  },
+  "16": {
+   "ok": true,
+   "detail": "82 ids, last 482"
+  },
+  "17": {
+   "ok": true,
+   "detail": "111 ids, last 485"
+  },
+  "18": {
+   "ok": true,
+   "detail": "30 ids, last 479"
+  },
+  "19": {
+   "ok": true,
+   "detail": "70 ids, last 488"
+  },
+  "20": {
+   "ok": true,
+   "detail": "82 ids, last 488"
+  }
+ },
+ "A2": {
+  "1": {
+   "ok": true,
+   "detail": ""
+  },
+  "2": {
+   "ok": true,
+   "detail": ""
+  },
+  "3": {
+   "ok": true,
+   "detail": ""
+  },
+  "4": {
+   "ok": true,
+   "detail": ""
+  },
+  "5": {
+   "ok": true,
+   "detail": ""
+  },
+  "6": {
+   "ok": true,
+   "detail": ""
+  },
+  "7": {
+   "ok": true,
+   "detail": ""
+  },
+  "8": {
+   "ok": true,
+   "detail": ""
+  },
+  "9": {
+   "ok": true,
+   "detail": ""
+  },
+  "10": {
+   "ok": true,
+   "detail": ""
+  },
+  "11": {
+   "ok": true,
+   "detail": ""
+  },
+  "12": {
+   "ok": true,
+   "detail": ""
+  },
+  "13": {
+   "ok": true,
+   "detail": ""
+  },
+  "14": {
+   "ok": true,
+   "detail": ""
+  },
+  "15": {
+   "ok": true,
+   "detail": ""
+  },
+  "16": {
+   "ok": true,
+   "detail": ""
+  },
+  "17": {
+   "ok": true,
+   "detail": ""
+  },
+  "18": {
+   "ok": true,
+   "detail": ""
+  },
+  "19": {
+   "ok": true,
+   "detail": ""
+  },
+  "20": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "A3": {
+  "1": {
+   "ok": true,
+   "detail": "31 ids, each delivered, 1 attempt"
+  },
+  "2": {
+   "ok": true,
+   "detail": "30 ids, each delivered, 1 attempt"
+  },
+  "3": {
+   "ok": true,
+   "detail": "36 ids, each delivered, 1 attempt"
+  },
+  "4": {
+   "ok": true,
+   "detail": "36 ids, each delivered, 1 attempt"
+  },
+  "5": {
+   "ok": true,
+   "detail": "109 ids, each delivered, 1 attempt"
+  },
+  "6": {
+   "ok": true,
+   "detail": "95 ids, each delivered, 1 attempt"
+  },
+  "7": {
+   "ok": true,
+   "detail": "62 ids, each delivered, 1 attempt"
+  },
+  "8": {
+   "ok": true,
+   "detail": "36 ids, each delivered, 1 attempt"
+  },
+  "9": {
+   "ok": true,
+   "detail": "74 ids, each delivered, 1 attempt"
+  },
+  "10": {
+   "ok": true,
+   "detail": "90 ids, each delivered, 1 attempt"
+  },
+  "11": {
+   "ok": true,
+   "detail": "74 ids, each delivered, 1 attempt"
+  },
+  "12": {
+   "ok": true,
+   "detail": "65 ids, each delivered, 1 attempt"
+  },
+  "13": {
+   "ok": true,
+   "detail": "63 ids, each delivered, 1 attempt"
+  },
+  "14": {
+   "ok": true,
+   "detail": "32 ids, each delivered, 1 attempt"
+  },
+  "15": {
+   "ok": true,
+   "detail": "22 ids, each delivered, 1 attempt"
+  },
+  "16": {
+   "ok": true,
+   "detail": "76 ids, each delivered, 1 attempt"
+  },
+  "17": {
+   "ok": true,
+   "detail": "104 ids, each delivered, 1 attempt"
+  },
+  "18": {
+   "ok": true,
+   "detail": "28 ids, each delivered, 1 attempt"
+  },
+  "19": {
+   "ok": true,
+   "detail": "67 ids, each delivered, 1 attempt"
+  },
+  "20": {
+   "ok": true,
+   "detail": "76 ids, each delivered, 1 attempt"
+  }
+ },
+ "X": {
+  "1": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "2": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "3": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "4": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "5": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "6": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "7": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "8": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "9": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "10": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "11": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "12": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "13": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "14": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "15": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "16": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "17": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "18": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "19": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  },
+  "20": {
+   "ok": true,
+   "detail": "sdk=ValidationError: invalid: events: must name at least one eve; raw_new=refused; raw_edit=refused; unchanged=True"
+  }
+ },
+ "B0": {
+  "1": {
+   "ok": true,
+   "detail": "e*=70 row=('pending', 2, 'receiver answered 500')"
+  },
+  "2": {
+   "ok": true,
+   "detail": "e*=79 row=('pending', 1, 'receiver answered 500')"
+  },
+  "3": {
+   "ok": true,
+   "detail": "e*=32 row=('pending', 1, 'receiver answered 500')"
+  },
+  "4": {
+   "ok": true,
+   "detail": "e*=62 row=('pending', 1, 'receiver answered 500')"
+  },
+  "5": {
+   "ok": true,
+   "detail": "e*=39 row=('pending', 2, 'receiver answered 500')"
+  },
+  "6": {
+   "ok": true,
+   "detail": "e*=168 row=('pending', 2, 'receiver answered 500')"
+  },
+  "7": {
+   "ok": true,
+   "detail": "e*=181 row=('pending', 2, 'receiver answered 500')"
+  },
+  "8": {
+   "ok": true,
+   "detail": "e*=168 row=('pending', 2, 'receiver answered 500')"
+  },
+  "9": {
+   "ok": true,
+   "detail": "e*=173 row=('pending', 3, 'receiver answered 500')"
+  },
+  "10": {
+   "ok": true,
+   "detail": "e*=186 row=('pending', 2, 'receiver answered 500')"
+  },
+  "11": {
+   "ok": true,
+   "detail": "e*=296 row=('pending', 2, 'receiver answered 500')"
+  },
+  "12": {
+   "ok": true,
+   "detail": "e*=289 row=('pending', 2, 'receiver answered 500')"
+  },
+  "13": {
+   "ok": true,
+   "detail": "e*=298 row=('pending', 2, 'receiver answered 500')"
+  },
+  "14": {
+   "ok": true,
+   "detail": "e*=271 row=('pending', 2, 'receiver answered 500')"
+  },
+  "15": {
+   "ok": true,
+   "detail": "e*=320 row=('pending', 2, 'receiver answered 500')"
+  },
+  "16": {
+   "ok": true,
+   "detail": "e*=384 row=('pending', 2, 'receiver answered 500')"
+  },
+  "17": {
+   "ok": true,
+   "detail": "e*=393 row=('pending', 2, 'receiver answered 500')"
+  },
+  "18": {
+   "ok": true,
+   "detail": "e*=409 row=('pending', 1, 'receiver answered 500')"
+  },
+  "19": {
+   "ok": true,
+   "detail": "e*=441 row=('pending', 2, 'receiver answered 500')"
+  },
+  "20": {
+   "ok": true,
+   "detail": "e*=433 row=('pending', 2, 'receiver answered 500')"
+  }
+ },
+ "B1": {
+  "1": {
+   "ok": true,
+   "detail": "cursor {'m1': 68, 'm2': 68, 'm4': 68} (matching events beyond: 12)"
+  },
+  "2": {
+   "ok": true,
+   "detail": "cursor {'m1': 77, 'm2': 77, 'm4': 77} (matching events beyond: 3)"
+  },
+  "3": {
+   "ok": true,
+   "detail": "cursor {'m1': 31, 'm2': 31, 'm4': 31} (matching events beyond: 19)"
+  },
+  "4": {
+   "ok": true,
+   "detail": "cursor {'m1': 59, 'm2': 59, 'm4': 59} (matching events beyond: 16)"
+  },
+  "5": {
+   "ok": true,
+   "detail": "cursor {'m1': 38, 'm2': 38, 'm4': 38} (matching events beyond: 13)"
+  },
+  "6": {
+   "ok": true,
+   "detail": "cursor {'m1': 167, 'm2': 167, 'm4': 167} (matching events beyond: 8)"
+  },
+  "7": {
+   "ok": true,
+   "detail": "cursor {'m1': 180, 'm2': 180, 'm4': 180} (matching events beyond: 17)"
+  },
+  "8": {
+   "ok": true,
+   "detail": "cursor {'m1': 167, 'm2': 167, 'm4': 167} (matching events beyond: 24)"
+  },
+  "9": {
+   "ok": true,
+   "detail": "cursor {'m1': 172, 'm2': 172, 'm4': 172} (matching events beyond: 32)"
+  },
+  "10": {
+   "ok": true,
+   "detail": "cursor {'m1': 185, 'm2': 185, 'm4': 185} (matching events beyond: 14)"
+  },
+  "11": {
+   "ok": true,
+   "detail": "cursor {'m1': 295, 'm2': 295, 'm4': 295} (matching events beyond: 5)"
+  },
+  "12": {
+   "ok": true,
+   "detail": "cursor {'m1': 287, 'm2': 287, 'm4': 287} (matching events beyond: 14)"
+  },
+  "13": {
+   "ok": true,
+   "detail": "cursor {'m1': 297, 'm2': 297, 'm4': 297} (matching events beyond: 8)"
+  },
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 270, 'm2': 270, 'm4': 270} (matching events beyond: 17)"
+  },
+  "15": {
+   "ok": true,
+   "detail": "cursor {'m1': 319, 'm2': 319, 'm4': 319} (matching events beyond: 4)"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 383, 'm2': 383, 'm4': 383} (matching events beyond: 21)"
+  },
+  "17": {
+   "ok": true,
+   "detail": "cursor {'m1': 392, 'm2': 392, 'm4': 392} (matching events beyond: 8)"
+  },
+  "18": {
+   "ok": true,
+   "detail": "cursor {'m1': 408, 'm2': 408, 'm4': 408} (matching events beyond: 6)"
+  },
+  "19": {
+   "ok": true,
+   "detail": "cursor {'m1': 440, 'm2': 440, 'm4': 440} (matching events beyond: 12)"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 432, 'm2': 432, 'm4': 432} (matching events beyond: 11)"
+  }
+ },
+ "B2": {
+  "1": {
+   "ok": true,
+   "detail": "; API version 67 -> 89; stored revision 68 -> 90"
+  },
+  "2": {
+   "ok": true,
+   "detail": "; API version 72 -> 94; stored revision 73 -> 95"
+  },
+  "3": {
+   "ok": true,
+   "detail": "; API version 22 -> 60; stored revision 23 -> 61"
+  },
+  "4": {
+   "ok": true,
+   "detail": "; API version 50 -> 82; stored revision 53 -> 83"
+  },
+  "5": {
+   "ok": true,
+   "detail": "; API version 26 -> 71; stored revision 27 -> 72"
+  },
+  "6": {
+   "ok": true,
+   "detail": "; API version 215 -> 252; stored revision 192 -> 229"
+  },
+  "7": {
+   "ok": true,
+   "detail": "; API version 229 -> 269; stored revision 206 -> 245"
+  },
+  "8": {
+   "ok": true,
+   "detail": "; API version 221 -> 255; stored revision 197 -> 231"
+  },
+  "9": {
+   "ok": true,
+   "detail": "; API version 220 -> 268; stored revision 196 -> 244"
+  },
+  "10": {
+   "ok": true,
+   "detail": "; API version 232 -> 271; stored revision 208 -> 247"
+  },
+  "11": {
+   "ok": true,
+   "detail": "; API version 398 -> 431; stored revision 351 -> 382"
+  },
+  "12": {
+   "ok": true,
+   "detail": "; API version 387 -> 428; stored revision 341 -> 380"
+  },
+  "13": {
+   "ok": true,
+   "detail": "; API version 408 -> 439; stored revision 360 -> 390"
+  },
+  "14": {
+   "ok": true,
+   "detail": "; API version 378 -> 417; stored revision 333 -> 368"
+  },
+  "15": {
+   "ok": true,
+   "detail": "; API version 440 -> 464; stored revision 391 -> 415"
+  },
+  "16": {
+   "ok": true,
+   "detail": "; API version 547 -> 582; stored revision 481 -> 508"
+  },
+  "17": {
+   "ok": true,
+   "detail": "; API version 555 -> 588; stored revision 488 -> 514"
+  },
+  "18": {
+   "ok": true,
+   "detail": "; API version 583 -> 608; stored revision 509 -> 534"
+  },
+  "19": {
+   "ok": true,
+   "detail": "; API version 616 -> 643; stored revision 543 -> 570"
+  },
+  "20": {
+   "ok": true,
+   "detail": "; API version 612 -> 638; stored revision 539 -> 564"
+  }
+ },
+ "B3": {
+  "1": {
+   "ok": true,
+   "detail": "claims [('m1', [(90, 68, 70)]), ('m2', [(90, 68, 70)]), ('m4', [(90, 68, 70)])], stored revisions 68/90"
+  },
+  "2": {
+   "ok": true,
+   "detail": "claims [('m1', [(73, 77, 79)]), ('m2', [(73, 77, 79)]), ('m4', [(73, 77, 79)])], stored revisions 73/95"
+  },
+  "3": {
+   "ok": true,
+   "detail": "claims [('m1', [(61, 31, 33)]), ('m2', [(61, 31, 33)]), ('m4', [(61, 31, 33)])], stored revisions 23/61"
+  },
+  "4": {
+   "ok": true,
+   "detail": "claims [('m1', [(83, 59, 60)]), ('m2', [(83, 59, 60)]), ('m4', [(83, 59, 60)])], stored revisions 53/83"
+  },
+  "5": {
+   "ok": true,
+   "detail": "claims [('m1', [(72, 38, 39)]), ('m2', [(72, 38, 39)]), ('m4', [(72, 38, 39)])], stored revisions 27/72"
+  },
+  "6": {
+   "ok": true,
+   "detail": "claims [('m1', [(229, 167, 170)]), ('m2', [(229, 167, 170)]), ('m4', [(229, 167, 170)])], stored revisions 192/229"
+  },
+  "7": {
+   "ok": true,
+   "detail": "claims [('m1', [(245, 180, 181)]), ('m2', [(245, 180, 181)]), ('m4', [(245, 180, 181)])], stored revisions 206/245"
+  },
+  "8": {
+   "ok": true,
+   "detail": "claims [('m1', [(231, 167, 168)]), ('m2', [(231, 167, 168)]), ('m4', [(231, 167, 168)])], stored revisions 197/231"
+  },
+  "9": {
+   "ok": true,
+   "detail": "claims [('m1', [(244, 172, 173)]), ('m2', [(244, 172, 173)]), ('m4', [(244, 172, 173)])], stored revisions 196/244"
+  },
+  "10": {
+   "ok": true,
+   "detail": "claims [('m1', [(247, 185, 186)]), ('m2', [(247, 185, 186)]), ('m4', [(247, 185, 186)])], stored revisions 208/247"
+  },
+  "11": {
+   "ok": true,
+   "detail": "claims [('m1', [(351, 295, 296)]), ('m2', [(351, 295, 296)]), ('m4', [(351, 295, 296)])], stored revisions 351/382"
+  },
+  "12": {
+   "ok": true,
+   "detail": "claims [('m1', [(380, 287, 289)]), ('m2', [(380, 287, 289)]), ('m4', [(380, 287, 289)])], stored revisions 341/380"
+  },
+  "13": {
+   "ok": true,
+   "detail": "claims [('m1', [(390, 297, 299)]), ('m2', [(390, 297, 299)]), ('m4', [(390, 297, 299)])], stored revisions 360/390"
+  },
+  "14": {
+   "ok": true,
+   "detail": "claims [('m1', [(368, 270, 271)]), ('m2', [(368, 270, 271)]), ('m4', [(368, 270, 271)])], stored revisions 333/368"
+  },
+  "15": {
+   "ok": true,
+   "detail": "claims [('m1', [(415, 319, 321)]), ('m2', [(415, 319, 321)]), ('m4', [(415, 319, 321)])], stored revisions 391/415"
+  },
+  "16": {
+   "ok": true,
+   "detail": "claims [('m1', [(481, 383, 384)]), ('m2', [(481, 383, 384)]), ('m4', [(481, 383, 384)])], stored revisions 481/508"
+  },
+  "17": {
+   "ok": true,
+   "detail": "claims [('m1', [(514, 392, 393)]), ('m2', [(514, 392, 393)]), ('m4', [(514, 392, 393)])], stored revisions 488/514"
+  },
+  "18": {
+   "ok": true,
+   "detail": "claims [('m1', [(534, 408, 409)]), ('m2', [(534, 408, 409)]), ('m4', [(534, 408, 409)])], stored revisions 509/534"
+  },
+  "19": {
+   "ok": true,
+   "detail": "claims [('m1', [(570, 440, 441)]), ('m2', [(570, 440, 441)]), ('m4', [(570, 440, 441)])], stored revisions 543/570"
+  },
+  "20": {
+   "ok": true,
+   "detail": "claims [('m1', [(564, 432, 434)]), ('m2', [(564, 432, 434)]), ('m4', [(564, 432, 434)])], stored revisions 539/564"
+  }
+ },
+ "B4": {
+  "1": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "2": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "3": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "4": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "5": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "6": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "7": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "8": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "9": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "10": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "11": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "12": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "13": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "14": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "15": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "16": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "17": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "18": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "19": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  },
+  "20": {
+   "ok": true,
+   "detail": "0 request(s) at R1 after the edit's commit, [] ms after"
+  }
+ },
+ "B5": {
+  "1": {
+   "ok": true,
+   "detail": "40 ids, last 128"
+  },
+  "2": {
+   "ok": true,
+   "detail": "17 ids, last 128"
+  },
+  "3": {
+   "ok": true,
+   "detail": "64 ids, last 127"
+  },
+  "4": {
+   "ok": true,
+   "detail": "46 ids, last 127"
+  },
+  "5": {
+   "ok": true,
+   "detail": "30 ids, last 124"
+  },
+  "6": {
+   "ok": true,
+   "detail": "25 ids, last 242"
+  },
+  "7": {
+   "ok": true,
+   "detail": "43 ids, last 245"
+  },
+  "8": {
+   "ok": true,
+   "detail": "78 ids, last 245"
+  },
+  "9": {
+   "ok": true,
+   "detail": "99 ids, last 271"
+  },
+  "10": {
+   "ok": true,
+   "detail": "40 ids, last 244"
+  },
+  "11": {
+   "ok": true,
+   "detail": "31 ids, last 386"
+  },
+  "12": {
+   "ok": true,
+   "detail": "48 ids, last 359"
+  },
+  "13": {
+   "ok": true,
+   "detail": "28 ids, last 380"
+  },
+  "14": {
+   "ok": true,
+   "detail": "59 ids, last 358"
+  },
+  "15": {
+   "ok": true,
+   "detail": "22 ids, last 384"
+  },
+  "16": {
+   "ok": true,
+   "detail": "99 ids, last 482"
+  },
+  "17": {
+   "ok": true,
+   "detail": "31 ids, last 483"
+  },
+  "18": {
+   "ok": true,
+   "detail": "25 ids, last 481"
+  },
+  "19": {
+   "ok": true,
+   "detail": "48 ids, last 488"
+  },
+  "20": {
+   "ok": true,
+   "detail": "37 ids, last 488"
+  }
+ },
+ "B6": {
+  "1": {
+   "ok": true,
+   "detail": "e*=70 app.updated in fb2: R1 2 request(s), R2 1"
+  },
+  "2": {
+   "ok": true,
+   "detail": "e*=79 app.updated not in fb2: R1 2, R2 0"
+  },
+  "3": {
+   "ok": true,
+   "detail": "e*=32 app.deleted not in fb2: R1 2, R2 0"
+  },
+  "4": {
+   "ok": true,
+   "detail": "e*=62 app.deleted not in fb2: R1 2, R2 0"
+  },
+  "5": {
+   "ok": true,
+   "detail": "e*=39 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "6": {
+   "ok": true,
+   "detail": "e*=168 app.created not in fb2: R1 2, R2 0"
+  },
+  "7": {
+   "ok": true,
+   "detail": "e*=181 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "8": {
+   "ok": true,
+   "detail": "e*=168 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "9": {
+   "ok": true,
+   "detail": "e*=173 app.created in fb2: R1 3 request(s), R2 1"
+  },
+  "10": {
+   "ok": true,
+   "detail": "e*=186 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "11": {
+   "ok": true,
+   "detail": "e*=296 app.deleted in fb2: R1 2 request(s), R2 1"
+  },
+  "12": {
+   "ok": true,
+   "detail": "e*=289 app.updated in fb2: R1 2 request(s), R2 1"
+  },
+  "13": {
+   "ok": true,
+   "detail": "e*=298 app.updated not in fb2: R1 2, R2 0"
+  },
+  "14": {
+   "ok": true,
+   "detail": "e*=271 app.updated in fb2: R1 2 request(s), R2 1"
+  },
+  "15": {
+   "ok": true,
+   "detail": "e*=320 app.deleted not in fb2: R1 2, R2 0"
+  },
+  "16": {
+   "ok": true,
+   "detail": "e*=384 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "17": {
+   "ok": true,
+   "detail": "e*=393 app.created in fb2: R1 2 request(s), R2 1"
+  },
+  "18": {
+   "ok": true,
+   "detail": "e*=409 app.updated in fb2: R1 1 request(s), R2 1"
+  },
+  "19": {
+   "ok": true,
+   "detail": "e*=441 app.updated in fb2: R1 2 request(s), R2 1"
+  },
+  "20": {
+   "ok": true,
+   "detail": "e*=433 app.updated not in fb2: R1 2, R2 0"
+  }
+ },
+ "B7": {
+  "1": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "2": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "3": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "4": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "5": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "6": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "7": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "8": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "9": {
+   "ok": true,
+   "detail": "attempts 4, requests 4, state delivered"
+  },
+  "10": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "11": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "12": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "13": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "14": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "15": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  },
+  "16": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "17": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "18": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "19": {
+   "ok": true,
+   "detail": "attempts 3, requests 3, state delivered"
+  },
+  "20": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state pending"
+  }
+ },
+ "B8": {
+  "1": {
+   "ok": true,
+   "detail": "cursor at the end 128, last received [126], not delivered []"
+  },
+  "2": {
+   "ok": true,
+   "detail": "cursor at the end 128, last received [128], not delivered []"
+  },
+  "3": {
+   "ok": true,
+   "detail": "cursor at the end 121, last received [115], not delivered []"
+  },
+  "4": {
+   "ok": true,
+   "detail": "cursor at the end 128, last received [123], not delivered []"
+  },
+  "5": {
+   "ok": true,
+   "detail": "cursor at the end 128, last received [123], not delivered []"
+  },
+  "6": {
+   "ok": true,
+   "detail": "cursor at the end 240, last received [230], not delivered []"
+  },
+  "7": {
+   "ok": true,
+   "detail": "cursor at the end 245, last received [237], not delivered []"
+  },
+  "8": {
+   "ok": true,
+   "detail": "cursor at the end 245, last received [239], not delivered []"
+  },
+  "9": {
+   "ok": true,
+   "detail": "cursor at the end 267, last received [245], not delivered []"
+  },
+  "10": {
+   "ok": true,
+   "detail": "cursor at the end 245, last received [241], not delivered []"
+  },
+  "11": {
+   "ok": true,
+   "detail": "cursor at the end 383, last received [374], not delivered []"
+  },
+  "12": {
+   "ok": true,
+   "detail": "cursor at the end 359, last received [353], not delivered []"
+  },
+  "13": {
+   "ok": true,
+   "detail": "cursor at the end 374, last received [362], not delivered []"
+  },
+  "14": {
+   "ok": true,
+   "detail": "cursor at the end 357, last received [346], not delivered []"
+  },
+  "15": {
+   "ok": true,
+   "detail": "cursor at the end 383, last received [372], not delivered []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor at the end 482, last received [474], not delivered []"
+  },
+  "17": {
+   "ok": true,
+   "detail": "cursor at the end 485, last received [479], not delivered []"
+  },
+  "18": {
+   "ok": true,
+   "detail": "cursor at the end 482, last received [472], not delivered []"
+  },
+  "19": {
+   "ok": true,
+   "detail": "cursor at the end 488, last received [485], not delivered []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor at the end 488, last received [482], not delivered []"
+  }
+ },
+ "U1": {
+  "1": {
+   "ok": true,
+   "detail": "claims [('m1', [(111, 96, 95)]), ('m2', [(111, 96, 95)]), ('m4', [(111, 96, 95)])]"
+  },
+  "2": {
+   "ok": true,
+   "detail": "claims [('m1', [(106, 93, 92)]), ('m2', [(106, 93, 92)]), ('m4', [(106, 93, 92)])]"
+  },
+  "3": {
+   "ok": true,
+   "detail": "claims [('m1', [(91, 86, 85)]), ('m2', [(91, 86, 85)]), ('m4', [(91, 86, 85)])]"
+  },
+  "4": {
+   "ok": true,
+   "detail": "claims [('m1', [(96, 87, 86)]), ('m2', [(96, 87, 86)]), ('m4', [(96, 87, 86)])]"
+  },
+  "5": {
+   "ok": true,
+   "detail": "claims [('m1', [(101, 90, 89)]), ('m2', [(101, 90, 89)]), ('m4', [(101, 90, 89)])]"
+  },
+  "6": {
+   "ok": true,
+   "detail": "claims [('m1', [(246, 204, 203)]), ('m2', [(246, 204, 203)]), ('m4', [(246, 204, 203)])]"
+  },
+  "7": {
+   "ok": true,
+   "detail": "claims [('m1', [(256, 210, 209)]), ('m2', [(256, 210, 209)]), ('m4', [(256, 210, 209)])]"
+  },
+  "8": {
+   "ok": true,
+   "detail": "claims [('m1', [(252, 209, 206)]), ('m2', [(252, 209, 206)]), ('m4', [(252, 209, 206)])]"
+  },
+  "9": {
+   "ok": true,
+   "detail": "claims [('m1', [(270, 219, 218)]), ('m2', [(270, 219, 218)]), ('m4', [(270, 219, 218)])]"
+  },
+  "10": {
+   "ok": true,
+   "detail": "claims [('m1', [(261, 217, 212)]), ('m2', [(261, 217, 212)]), ('m4', [(261, 217, 212)])]"
+  },
+  "11": {
+   "ok": true,
+   "detail": "claims [('m1', [(407, 327, 326)]), ('m2', [(407, 327, 326)]), ('m4', [(407, 327, 326)])]"
+  },
+  "12": {
+   "ok": true,
+   "detail": "claims [('m1', [(392, 315, 314)]), ('m2', [(392, 315, 314)]), ('m4', [(392, 315, 314)])]"
+  },
+  "13": {
+   "ok": true,
+   "detail": "claims [('m1', [(417, 335, 332)]), ('m2', [(417, 335, 332)]), ('m4', [(417, 335, 332)])]"
+  },
+  "14": {
+   "ok": true,
+   "detail": "claims [('m1', [(399, 322, 320)]), ('m2', [(399, 322, 320)]), ('m4', [(399, 322, 320)])]"
+  },
+  "15": {
+   "ok": true,
+   "detail": "claims [('m1', [(430, 344, 341)]), ('m2', [(430, 344, 341)]), ('m4', [(430, 344, 341)])]"
+  },
+  "16": {
+   "ok": true,
+   "detail": "claims [('m1', [(535, 426, 425)]), ('m2', [(535, 426, 425)]), ('m4', [(535, 426, 425)])]"
+  },
+  "17": {
+   "ok": true,
+   "detail": "claims [('m1', [(550, 436, 435)]), ('m2', [(550, 436, 435)]), ('m4', [(550, 436, 435)])]"
+  },
+  "18": {
+   "ok": true,
+   "detail": "claims [('m1', [(566, 450, 449)]), ('m2', [(566, 450, 449)]), ('m4', [(566, 450, 449)])]"
+  },
+  "19": {
+   "ok": true,
+   "detail": "claims [('m1', [(580, 460, 458)]), ('m2', [(580, 460, 458)]), ('m4', [(580, 460, 458)])]"
+  },
+  "20": {
+   "ok": true,
+   "detail": "claims [('m1', [(575, 454, 453)]), ('m2', [(575, 454, 453)]), ('m4', [(575, 454, 453)])]"
+  }
+ },
+ "U2": {
+  "1": {
+   "ok": true,
+   "detail": "cursor {'m1': 95, 'm2': 95, 'm4': 95} (matching events beyond: 1); ; API version 110 -> 115; stored revision 111 -> 116"
+  },
+  "2": {
+   "ok": true,
+   "detail": "cursor {'m1': 92, 'm2': 92, 'm4': 92} (matching events beyond: 2); ; API version 105 -> 114; stored revision 106 -> 115"
+  },
+  "3": {
+   "ok": true,
+   "detail": "cursor {'m1': 85, 'm2': 85, 'm4': 85} (matching events beyond: 4); ; API version 90 -> 98; stored revision 91 -> 100"
+  },
+  "4": {
+   "ok": true,
+   "detail": "cursor {'m1': 86, 'm2': 86, 'm4': 86} (matching events beyond: 2); ; API version 95 -> 104; stored revision 96 -> 105"
+  },
+  "5": {
+   "ok": true,
+   "detail": "cursor {'m1': 89, 'm2': 89, 'm4': 89} (matching events beyond: 2); ; API version 100 -> 106; stored revision 101 -> 107"
+  },
+  "6": {
+   "ok": true,
+   "detail": "cursor {'m1': 203, 'm2': 203, 'm4': 203} (matching events beyond: 2); ; API version 270 -> 275; stored revision 246 -> 251"
+  },
+  "7": {
+   "ok": true,
+   "detail": "cursor {'m1': 209, 'm2': 209, 'm4': 209} (matching events beyond: 2); ; API version 280 -> 287; stored revision 256 -> 263"
+  },
+  "8": {
+   "ok": true,
+   "detail": "cursor {'m1': 206, 'm2': 206, 'm4': 206} (matching events beyond: 3); ; API version 276 -> 282; stored revision 252 -> 259"
+  },
+  "9": {
+   "ok": true,
+   "detail": "cursor {'m1': 218, 'm2': 218, 'm4': 218} (matching events beyond: 6); ; API version 295 -> 306; stored revision 270 -> 281"
+  },
+  "10": {
+   "ok": true,
+   "detail": "cursor {'m1': 212, 'm2': 212, 'm4': 212} (matching events beyond: 6); ; API version 285 -> 296; stored revision 261 -> 271"
+  },
+  "11": {
+   "ok": true,
+   "detail": "cursor {'m1': 326, 'm2': 326, 'm4': 326} (matching events beyond: 4); ; API version 456 -> 465; stored revision 407 -> 416"
+  },
+  "12": {
+   "ok": true,
+   "detail": "cursor {'m1': 314, 'm2': 314, 'm4': 314} (matching events beyond: 6); ; API version 441 -> 449; stored revision 392 -> 400"
+  },
+  "13": {
+   "ok": true,
+   "detail": "cursor {'m1': 332, 'm2': 332, 'm4': 332} (matching events beyond: 2); ; API version 466 -> 475; stored revision 417 -> 426"
+  },
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 320, 'm2': 320, 'm4': 320} (matching events beyond: 5); ; API version 448 -> 457; stored revision 399 -> 408"
+  },
+  "15": {
+   "ok": true,
+   "detail": "cursor {'m1': 341, 'm2': 341, 'm4': 341} (matching events beyond: 1); ; API version 479 -> 487; stored revision 430 -> 436"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 425, 'm2': 425, 'm4': 425} (matching events beyond: 14); ; API version 609 -> 614; stored revision 535 -> 540"
+  },
+  "17": {
+   "ok": true,
+   "detail": "cursor {'m1': 435, 'm2': 435, 'm4': 435} (matching events beyond: 11); ; API version 623 -> 639; stored revision 550 -> 565"
+  },
+  "18": {
+   "ok": true,
+   "detail": "cursor {'m1': 449, 'm2': 449, 'm4': 449} (matching events beyond: 1); ; API version 640 -> 645; stored revision 566 -> 571"
+  },
+  "19": {
+   "ok": true,
+   "detail": "cursor {'m1': 458, 'm2': 458, 'm4': 458} (matching events beyond: 3); ; API version 654 -> 669; stored revision 580 -> 593"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 453, 'm2': 453, 'm4': 453} (matching events beyond: 2); ; API version 648 -> 655; stored revision 575 -> 581"
+  }
+ },
+ "U3": {
+  "1": {
+   "ok": true,
+   "detail": "cursor {'m1': 95, 'm2': 95, 'm4': 95} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(116, 96)]), ('m2', [(116, 96)]), ('m4', [(116, 96)])], expected: revision 116, event 96"
+  },
+  "2": {
+   "ok": true,
+   "detail": "cursor {'m1': 92, 'm2': 92, 'm4': 92} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(115, 94)]), ('m2', [(115, 94)]), ('m4', [(115, 94)])], expected: revision 115, event 94"
+  },
+  "3": {
+   "ok": true,
+   "detail": "cursor {'m1': 85, 'm2': 85, 'm4': 85} (matching events beyond: 8); delivered-by-stale-ack []; claims after release [('m1', [(100, 87)]), ('m2', [(100, 87)]), ('m4', [(100, 87)])], expected: revision 100, event 87"
+  },
+  "4": {
+   "ok": true,
+   "detail": "cursor {'m1': 86, 'm2': 86, 'm4': 86} (matching events beyond: 4); delivered-by-stale-ack []; claims after release [('m1', [(105, 87)]), ('m2', [(105, 87)]), ('m4', [(105, 87)])], expected: revision 105, event 87"
+  },
+  "5": {
+   "ok": true,
+   "detail": "cursor {'m1': 89, 'm2': 89, 'm4': 89} (matching events beyond: 3); delivered-by-stale-ack []; claims after release [('m1', [(107, 90)]), ('m2', [(107, 90)]), ('m4', [(107, 90)])], expected: revision 107, event 90"
+  },
+  "6": {
+   "ok": true,
+   "detail": "cursor {'m1': 203, 'm2': 203, 'm4': 203} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(251, 205)]), ('m2', [(251, 205)]), ('m4', [(251, 205)])], expected: revision 251, event 205"
+  },
+  "7": {
+   "ok": true,
+   "detail": "cursor {'m1': 209, 'm2': 209, 'm4': 209} (matching events beyond: 6); delivered-by-stale-ack []; claims after release [('m1', [(263, 211)]), ('m2', [(263, 211)]), ('m4', [(263, 211)])], expected: revision 263, event 211"
+  },
+  "8": {
+   "ok": true,
+   "detail": "cursor {'m1': 206, 'm2': 206, 'm4': 206} (matching events beyond: 4); delivered-by-stale-ack []; claims after release [('m1', [(259, 207)]), ('m2', [(259, 207)]), ('m4', [(259, 207)])], expected: revision 259, event 207"
+  },
+  "9": {
+   "ok": true,
+   "detail": "cursor {'m1': 218, 'm2': 218, 'm4': 218} (matching events beyond: 8); delivered-by-stale-ack []; claims after release [('m1', [(281, 219)]), ('m2', [(281, 219)]), ('m4', [(281, 219)])], expected: revision 281, event 219"
+  },
+  "10": {
+   "ok": true,
+   "detail": "cursor {'m1': 212, 'm2': 212, 'm4': 212} (matching events beyond: 8); delivered-by-stale-ack []; claims after release [('m1', [(271, 213)]), ('m2', [(271, 213)]), ('m4', [(271, 213)])], expected: revision 271, event 213"
+  },
+  "11": {
+   "ok": true,
+   "detail": "cursor {'m1': 326, 'm2': 326, 'm4': 326} (matching events beyond: 10); delivered-by-stale-ack []; claims after release [('m1', [(416, 328)]), ('m2', [(416, 328)]), ('m4', [(416, 328)])], expected: revision 416, event 328"
+  },
+  "12": {
+   "ok": true,
+   "detail": "cursor {'m1': 314, 'm2': 314, 'm4': 314} (matching events beyond: 10); delivered-by-stale-ack []; claims after release [('m1', [(400, 315)]), ('m2', [(400, 315)]), ('m4', [(400, 315)])], expected: revision 400, event 315"
+  },
+  "13": {
+   "ok": true,
+   "detail": "cursor {'m1': 332, 'm2': 332, 'm4': 332} (matching events beyond: 4); delivered-by-stale-ack []; claims after release [('m1', [(426, 335)]), ('m2', [(426, 335)]), ('m4', [(426, 335)])], expected: revision 426, event 335"
+  },
+  "14": {
+   "ok": false,
+   "detail": "cursor {'m1': 320, 'm2': 320, 'm4': 320} (matching events beyond: 7); delivered-by-stale-ack []; claims after release [('m1', [(399, 322)]), ('m2', [(399, 322)]), ('m4', [(399, 322)])], expected: revision 408, event 321"
+  },
+  "15": {
+   "ok": true,
+   "detail": "cursor {'m1': 341, 'm2': 341, 'm4': 341} (matching events beyond: 1); delivered-by-stale-ack []; claims after release [('m1', [(436, 343)]), ('m2', [(436, 343)]), ('m4', [(436, 343)])], expected: revision 436, event 343"
+  },
+  "16": {
+   "ok": true,
+   "detail": "cursor {'m1': 425, 'm2': 425, 'm4': 425} (matching events beyond: 24); delivered-by-stale-ack []; claims after release [('m1', [(540, 426)]), ('m2', [(540, 426)]), ('m4', [(540, 426)])], expected: revision 540, event 426"
+  },
+  "17": {
+   "ok": true,
+   "detail": "cursor {'m1': 435, 'm2': 435, 'm4': 435} (matching events beyond: 11); delivered-by-stale-ack []; claims after release [('m1', [(565, 436)]), ('m2', [(565, 436)]), ('m4', [(565, 436)])], expected: revision 565, event 436"
+  },
+  "18": {
+   "ok": true,
+   "detail": "cursor {'m1': 449, 'm2': 449, 'm4': 449} (matching events beyond: 1); delivered-by-stale-ack []; claims after release [('m1', [(571, 452)]), ('m2', [(571, 452)]), ('m4', [(571, 452)])], expected: revision 571, event 452"
+  },
+  "19": {
+   "ok": true,
+   "detail": "cursor {'m1': 458, 'm2': 458, 'm4': 458} (matching events beyond: 3); delivered-by-stale-ack []; claims after release [('m1', [(593, 459)]), ('m2', [(593, 459)]), ('m4', [(593, 459)])], expected: revision 593, event 459"
+  },
+  "20": {
+   "ok": false,
+   "detail": "cursor {'m1': 453, 'm2': 453, 'm4': 453} (matching events beyond: 2); delivered-by-stale-ack []; claims after release [('m1', [(575, 454)]), ('m2', [(575, 454)]), ('m4', [(575, 454)])], expected: revision 581, event 454"
+  }
+ },
+ "U4": {
+  "1": {
+   "ok": true,
+   "detail": "answer: read 477 ms before the edit, answered 76 ms after its commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "2": {
+   "ok": true,
+   "detail": "gate: request read 128 ms after the edit's commit; e not in fu2: R2 requests for e: 0"
+  },
+  "3": {
+   "ok": true,
+   "detail": "answer: read 954 ms before the edit, answered 499 ms after its commit; e not in fu2: R2 requests for e: 0"
+  },
+  "4": {
+   "ok": true,
+   "detail": "gate: request read 118 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "5": {
+   "ok": true,
+   "detail": "answer: read 266 ms before the edit, answered 91 ms after its commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "6": {
+   "ok": true,
+   "detail": "gate: request read 592 ms after the edit's commit; e not in fu2: R2 requests for e: 0"
+  },
+  "7": {
+   "ok": true,
+   "detail": "answer: read 1532 ms before the edit, answered 1145 ms after its commit; e not in fu2: R2 requests for e: 0"
+  },
+  "8": {
+   "ok": true,
+   "detail": "gate: request read 587 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "9": {
+   "ok": true,
+   "detail": "answer: read 1751 ms before the edit, answered 1036 ms after its commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "10": {
+   "ok": true,
+   "detail": "gate: request read 585 ms after the edit's commit; e not in fu2: R2 requests for e: 0"
+  },
+  "11": {
+   "ok": true,
+   "detail": "answer: read 2702 ms before the edit, answered 179 ms after its commit; e not in fu2: R2 requests for e: 0"
+  },
+  "12": {
+   "ok": true,
+   "detail": "gate: request read 529 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "13": {
+   "ok": true,
+   "detail": "answer: read 391 ms before the edit, answered 176 ms after its commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "14": {
+   "ok": true,
+   "detail": "gate: request read 161 ms after the edit's commit; e not in fu2: R2 requests for e: 0"
+  },
+  "15": {
+   "ok": true,
+   "detail": "answer: read 166 ms before the edit, answered 153 ms after its commit; e not in fu2: R2 requests for e: 0"
+  },
+  "16": {
+   "ok": true,
+   "detail": "gate: request read 898 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "17": {
+   "ok": true,
+   "detail": "answer: read 1396 ms before the edit, answered 943 ms after its commit; replay at R2: 1 request(s), same ids and body: True"
+  },
+  "18": {
+   "ok": true,
+   "detail": "gate: request read 163 ms after the edit's commit; e not in fu2: R2 requests for e: 0"
+  },
+  "19": {
+   "ok": true,
+   "detail": "answer: read 630 ms before the edit, answered 202 ms after its commit; e not in fu2: R2 requests for e: 0"
+  },
+  "20": {
+   "ok": true,
+   "detail": "gate: request read 531 ms after the edit's commit; replay at R2: 1 request(s), same ids and body: True"
+  }
+ },
+ "U5": {
+  "1": {
+   "ok": true,
+   "detail": "11 ids, last 124"
+  },
+  "2": {
+   "ok": true,
+   "detail": "12 ids, last 127"
+  },
+  "3": {
+   "ok": true,
+   "detail": "28 ids, last 127"
+  },
+  "4": {
+   "ok": true,
+   "detail": "14 ids, last 124"
+  },
+  "5": {
+   "ok": true,
+   "detail": "13 ids, last 124"
+  },
+  "6": {
+   "ok": true,
+   "detail": "26 ids, last 242"
+  },
+  "7": {
+   "ok": true,
+   "detail": "24 ids, last 245"
+  },
+  "8": {
+   "ok": true,
+   "detail": "26 ids, last 245"
+  },
+  "9": {
+   "ok": true,
+   "detail": "41 ids, last 278"
+  },
+  "10": {
+   "ok": true,
+   "detail": "22 ids, last 244"
+  },
+  "11": {
+   "ok": true,
+   "detail": "43 ids, last 391"
+  },
+  "12": {
+   "ok": true,
+   "detail": "30 ids, last 359"
+  },
+  "13": {
+   "ok": true,
+   "detail": "16 ids, last 380"
+  },
+  "14": {
+   "ok": true,
+   "detail": "26 ids, last 359"
+  },
+  "15": {
+   "ok": true,
+   "detail": "16 ids, last 388"
+  },
+  "16": {
+   "ok": true,
+   "detail": "57 ids, last 482"
+  },
+  "17": {
+   "ok": true,
+   "detail": "33 ids, last 484"
+  },
+  "18": {
+   "ok": true,
+   "detail": "11 ids, last 482"
+  },
+  "19": {
+   "ok": true,
+   "detail": "10 ids, last 486"
+  },
+  "20": {
+   "ok": true,
+   "detail": "12 ids, last 487"
+  }
+ },
+ "U6": {
+  "1": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "2": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "3": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "4": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "5": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "6": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "7": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "8": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "9": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "10": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "11": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "12": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "13": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "14": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "15": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "16": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "17": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  },
+  "18": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "19": {
+   "ok": true,
+   "detail": "attempts 1, requests 1, state pending"
+  },
+  "20": {
+   "ok": true,
+   "detail": "attempts 2, requests 2, state delivered"
+  }
+ },
+ "U7": {
+  "1": {
+   "ok": true,
+   "detail": "at the end cursor 128 >= e 96; delivery row delivered, attempts 2"
+  },
+  "2": {
+   "ok": true,
+   "detail": "e 93 not in the new filter: never delivered"
+  },
+  "3": {
+   "ok": true,
+   "detail": "e 86 not in the new filter: never delivered"
+  },
+  "4": {
+   "ok": true,
+   "detail": "at the end cursor 128 >= e 87; delivery row delivered, attempts 2"
+  },
+  "5": {
+   "ok": true,
+   "detail": "at the end cursor 128 >= e 90; delivery row delivered, attempts 2"
+  },
+  "6": {
+   "ok": true,
+   "detail": "e 204 not in the new filter: never delivered"
+  },
+  "7": {
+   "ok": true,
+   "detail": "e 210 not in the new filter: never delivered"
+  },
+  "8": {
+   "ok": true,
+   "detail": "at the end cursor 245 >= e 209; delivery row delivered, attempts 2"
+  },
+  "9": {
+   "ok": true,
+   "detail": "at the end cursor 268 >= e 219; delivery row delivered, attempts 2"
+  },
+  "10": {
+   "ok": true,
+   "detail": "e 217 not in the new filter: never delivered"
+  },
+  "11": {
+   "ok": true,
+   "detail": "e 327 not in the new filter: never delivered"
+  },
+  "12": {
+   "ok": true,
+   "detail": "at the end cursor 359 >= e 315; delivery row delivered, attempts 2"
+  },
+  "13": {
+   "ok": true,
+   "detail": "at the end cursor 374 >= e 335; delivery row delivered, attempts 2"
+  },
+  "14": {
+   "ok": true,
+   "detail": "e 322 not in the new filter: never delivered"
+  },
+  "15": {
+   "ok": true,
+   "detail": "e 344 not in the new filter: never delivered"
+  },
+  "16": {
+   "ok": true,
+   "detail": "at the end cursor 482 >= e 426; delivery row delivered, attempts 2"
+  },
+  "17": {
+   "ok": true,
+   "detail": "at the end cursor 485 >= e 436; delivery row delivered, attempts 2"
+  },
+  "18": {
+   "ok": true,
+   "detail": "e 450 not in the new filter: never delivered"
+  },
+  "19": {
+   "ok": true,
+   "detail": "e 460 not in the new filter: never delivered"
+  },
+  "20": {
+   "ok": true,
+   "detail": "at the end cursor 488 >= e 454; delivery row delivered, attempts 2"
+  }
+ },
+ "D1": {
+  "1": {
+   "ok": true,
+   "detail": "[('m1', [(135, 111)]), ('m2', [(135, 111)]), ('m4', [(135, 111)])], version 135"
+  },
+  "2": {
+   "ok": true,
+   "detail": "[('m1', [(129, 108)]), ('m2', [(129, 108)]), ('m4', [(129, 108)])], version 129"
+  },
+  "3": {
+   "ok": true,
+   "detail": "[('m1', [(117, 100)]), ('m2', [(117, 100)]), ('m4', [(117, 100)])], version 117"
+  },
+  "4": {
+   "ok": true,
+   "detail": "[('m1', [(122, 104)]), ('m2', [(122, 104)]), ('m4', [(122, 104)])], version 122"
+  },
+  "5": {
+   "ok": true,
+   "detail": "[('m1', [(121, 102)]), ('m2', [(121, 102)]), ('m4', [(121, 102)])], version 121"
+  },
+  "6": {
+   "ok": true,
+   "detail": "[('m1', [(262, 215)]), ('m2', [(262, 215)]), ('m4', [(262, 215)])], version 262"
+  },
+  "7": {
+   "ok": true,
+   "detail": "[('m1', [(280, 225)]), ('m2', [(280, 225)]), ('m4', [(280, 225)])], version 280"
+  },
+  "8": {
+   "ok": true,
+   "detail": "[('m1', [(275, 223)]), ('m2', [(275, 223)]), ('m4', [(275, 223)])], version 275"
+  },
+  "9": {
+   "ok": true,
+   "detail": "[('m1', [(300, 239)]), ('m2', [(300, 239)]), ('m4', [(300, 239)])], version 300"
+  },
+  "10": {
+   "ok": true,
+   "detail": "[('m1', [(290, 231)]), ('m2', [(290, 231)]), ('m4', [(290, 231)])], version 290"
+  },
+  "11": {
+   "ok": true,
+   "detail": "[('m1', [(443, 352)]), ('m2', [(443, 352)]), ('m4', [(443, 352)])], version 443"
+  },
+  "12": {
+   "ok": true,
+   "detail": "[('m1', [(425, 339)]), ('m2', [(425, 339)]), ('m4', [(425, 339)])], version 425"
+  },
+  "13": {
+   "ok": true,
+   "detail": "[('m1', [(446, 352)]), ('m2', [(446, 352)]), ('m4', [(446, 352)])], version 446"
+  },
+  "14": {
+   "ok": true,
+   "detail": "[('m1', [(421, 336)]), ('m2', [(421, 336)]), ('m4', [(421, 336)])], version 421"
+  },
+  "15": {
+   "ok": true,
+   "detail": "[('m1', [(451, 356)]), ('m2', [(451, 356)]), ('m4', [(451, 356)])], version 451"
+  },
+  "16": {
+   "ok": true,
+   "detail": "[('m1', [(572, 453)]), ('m2', [(572, 453)]), ('m4', [(572, 453)])], version 572"
+  },
+  "17": {
+   "ok": true,
+   "detail": "[('m1', [(582, 459)]), ('m2', [(582, 459)]), ('m4', [(582, 459)])], version 582"
+  },
+  "18": {
+   "ok": true,
+   "detail": "[('m1', [(588, 462)]), ('m2', [(588, 462)]), ('m4', [(588, 462)])], version 588"
+  },
+  "19": {
+   "ok": true,
+   "detail": "[('m1', [(608, 477)]), ('m2', [(608, 477)]), ('m4', [(608, 477)])], version 608"
+  },
+  "20": {
+   "ok": true,
+   "detail": "[('m1', [(597, 469)]), ('m2', [(597, 469)]), ('m4', [(597, 469)])], version 597"
+  }
+ },
+ "D2": {
+  "1": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "2": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "3": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "4": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "5": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "6": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "7": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "8": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "9": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "10": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "11": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "12": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "13": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "14": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "15": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "17": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "18": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "19": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "listed [False, False, False], get [True, True, True], deliveries NotFound True, rows left []"
+  }
+ },
+ "D3": {
+  "1": {
+   "ok": true,
+   "detail": "h_new 115 (held event 111), claims [0, 0, 0], stored revision 135 -> deleted -> 144 (never reused)"
+  },
+  "2": {
+   "ok": true,
+   "detail": "h_new 112 (held event 108), claims [0, 0, 0], stored revision 129 -> deleted -> 139 (never reused)"
+  },
+  "3": {
+   "ok": true,
+   "detail": "h_new 107 (held event 100), claims [0, 0, 0], stored revision 117 -> deleted -> 130 (never reused)"
+  },
+  "4": {
+   "ok": true,
+   "detail": "h_new 113 (held event 104), claims [0, 0, 0], stored revision 122 -> deleted -> 140 (never reused)"
+  },
+  "5": {
+   "ok": true,
+   "detail": "h_new 110 (held event 102), claims [0, 0, 0], stored revision 121 -> deleted -> 134 (never reused)"
+  },
+  "6": {
+   "ok": true,
+   "detail": "h_new 221 (held event 215), claims [0, 0, 0], stored revision 262 -> deleted -> 276 (never reused)"
+  },
+  "7": {
+   "ok": true,
+   "detail": "h_new 227 (held event 225), claims [0, 0, 0], stored revision 280 -> deleted -> 286 (never reused)"
+  },
+  "8": {
+   "ok": true,
+   "detail": "h_new 227 (held event 223), claims [0, 0, 0], stored revision 275 -> deleted -> 285 (never reused)"
+  },
+  "9": {
+   "ok": true,
+   "detail": "h_new 245 (held event 239), claims [0, 0, 0], stored revision 300 -> deleted -> 308 (never reused)"
+  },
+  "10": {
+   "ok": true,
+   "detail": "h_new 239 (held event 231), claims [0, 0, 0], stored revision 290 -> deleted -> 301 (never reused)"
+  },
+  "11": {
+   "ok": true,
+   "detail": "h_new 359 (held event 352), claims [0, 0, 0], stored revision 443 -> deleted -> 456 (never reused)"
+  },
+  "12": {
+   "ok": true,
+   "detail": "h_new 344 (held event 339), claims [0, 0, 0], stored revision 425 -> deleted -> 435 (never reused)"
+  },
+  "13": {
+   "ok": true,
+   "detail": "h_new 359 (held event 352), claims [0, 0, 0], stored revision 446 -> deleted -> 455 (never reused)"
+  },
+  "14": {
+   "ok": true,
+   "detail": "h_new 344 (held event 336), claims [0, 0, 0], stored revision 421 -> deleted -> 434 (never reused)"
+  },
+  "15": {
+   "ok": true,
+   "detail": "h_new 359 (held event 356), claims [0, 0, 0], stored revision 451 -> deleted -> 457 (never reused)"
+  },
+  "16": {
+   "ok": true,
+   "detail": "h_new 467 (held event 453), claims [0, 0, 0], stored revision 572 -> deleted -> 594 (never reused)"
+  },
+  "17": {
+   "ok": true,
+   "detail": "h_new 467 (held event 459), claims [0, 0, 0], stored revision 582 -> deleted -> 596 (never reused)"
+  },
+  "18": {
+   "ok": true,
+   "detail": "h_new 467 (held event 462), claims [0, 0, 0], stored revision 588 -> deleted -> 595 (never reused)"
+  },
+  "19": {
+   "ok": true,
+   "detail": "h_new 482 (held event 477), claims [0, 0, 0], stored revision 608 -> deleted -> 615 (never reused)"
+  },
+  "20": {
+   "ok": true,
+   "detail": "h_new 475 (held event 469), claims [0, 0, 0], stored revision 597 -> deleted -> 607 (never reused)"
+  }
+ },
+ "D4": {
+  "1": {
+   "ok": true,
+   "detail": "cursor {'m1': 115, 'm2': 115, 'm4': 115} (matching events beyond: 3); stale-delivered []; answer: read before the delete, answered 94 ms after the recreate's commit; ; failed parts []"
+  },
+  "2": {
+   "ok": true,
+   "detail": "cursor {'m1': 112, 'm2': 112, 'm4': 112} (matching events beyond: 7); stale-delivered []; answer: read before the delete, answered 516 ms after the recreate's commit; ; failed parts []"
+  },
+  "3": {
+   "ok": true,
+   "detail": "cursor {'m1': 107, 'm2': 107, 'm4': 107} (matching events beyond: 4); stale-delivered []; answer: read before the delete, answered 201 ms after the recreate's commit; ; failed parts []"
+  },
+  "4": {
+   "ok": true,
+   "detail": "cursor {'m1': 113, 'm2': 113, 'm4': 113} (matching events beyond: 5); stale-delivered []; gate: request read 150 ms after the recreate's commit; ; failed parts []"
+  },
+  "5": {
+   "ok": true,
+   "detail": "cursor {'m1': 110, 'm2': 110, 'm4': 110} (matching events beyond: 6); stale-delivered []; gate: request read 120 ms after the recreate's commit; ; failed parts []"
+  },
+  "6": {
+   "ok": true,
+   "detail": "cursor {'m1': 221, 'm2': 221, 'm4': 221} (matching events beyond: 4); stale-delivered []; gate: request read 1393 ms after the recreate's commit; ; failed parts []"
+  },
+  "7": {
+   "ok": true,
+   "detail": "cursor {'m1': 227, 'm2': 227, 'm4': 227} (matching events beyond: 2); stale-delivered []; gate: request read 124 ms after the recreate's commit; ; failed parts []"
+  },
+  "8": {
+   "ok": true,
+   "detail": "cursor {'m1': 227, 'm2': 227, 'm4': 227} (matching events beyond: 6); stale-delivered []; answer: read before the delete, answered 107 ms after the recreate's commit; ; failed parts []"
+  },
+  "9": {
+   "ok": true,
+   "detail": "cursor {'m1': 245, 'm2': 245, 'm4': 245} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 94 ms after the recreate's commit; ; failed parts []"
+  },
+  "10": {
+   "ok": true,
+   "detail": "cursor {'m1': 239, 'm2': 239, 'm4': 239} (matching events beyond: 1); stale-delivered []; answer: read before the delete, answered 649 ms after the recreate's commit; ; failed parts []"
+  },
+  "11": {
+   "ok": true,
+   "detail": "cursor {'m1': 359, 'm2': 359, 'm4': 359} (matching events beyond: 0); stale-delivered []; answer: read before the delete, answered 156 ms after the recreate's commit; ; failed parts []"
+  },
+  "12": {
+   "ok": true,
+   "detail": "cursor {'m1': 344, 'm2': 344, 'm4': 344} (matching events beyond: 0); stale-delivered []; gate: request read 130 ms after the recreate's commit; ; failed parts []"
+  },
+  "13": {
+   "ok": true,
+   "detail": "cursor {'m1': 359, 'm2': 359, 'm4': 359} (matching events beyond: 0); stale-delivered []; gate: request read 126 ms after the recreate's commit; ; failed parts []"
+  },
+  "14": {
+   "ok": true,
+   "detail": "cursor {'m1': 344, 'm2': 344, 'm4': 344} (matching events beyond: 0); stale-delivered []; gate: request read 111 ms after the recreate's commit; ; failed parts []"
+  },
+  "15": {
+   "ok": true,
+   "detail": "cursor {'m1': 359, 'm2': 359, 'm4': 359} (matching events beyond: 0); stale-delivered []; gate: request read 95 ms after the recreate's commit; ; failed parts []"
+  },
+  "16": {
+   "ok": false,
+   "detail": "cursor {'m1': 467, 'm2': 467, 'm4': 467} (matching events beyond: 3); stale-delivered []; answer: read before the delete, answered -533 ms after the recreate's commit; ; failed parts ['timing']"
+  },
+  "17": {
+   "ok": true,
+   "detail": "cursor {'m1': 467, 'm2': 467, 'm4': 467} (matching events beyond: 6); stale-delivered []; answer: read before the delete, answered 133 ms after the recreate's commit; ; failed parts []"
+  },
+  "18": {
+   "ok": true,
+   "detail": "cursor {'m1': 467, 'm2': 467, 'm4': 467} (matching events beyond: 2); stale-delivered []; answer: read before the delete, answered 157 ms after the recreate's commit; ; failed parts []"
+  },
+  "19": {
+   "ok": true,
+   "detail": "cursor {'m1': 482, 'm2': 482, 'm4': 482} (matching events beyond: 2); stale-delivered []; answer: read before the delete, answered 101 ms after the recreate's commit; ; failed parts []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "cursor {'m1': 475, 'm2': 475, 'm4': 475} (matching events beyond: 5); stale-delivered []; gate: request read 1254 ms after the recreate's commit; ; failed parts []"
+  }
+ },
+ "D5": {
+  "1": {
+   "ok": true,
+   "detail": "9 ids, last 128; R1 requests in all 1"
+  },
+  "2": {
+   "ok": true,
+   "detail": "16 ids, last 128; R1 requests in all 1"
+  },
+  "3": {
+   "ok": true,
+   "detail": "14 ids, last 128; R1 requests in all 1"
+  },
+  "4": {
+   "ok": true,
+   "detail": "15 ids, last 128; R1 requests in all 1"
+  },
+  "5": {
+   "ok": true,
+   "detail": "18 ids, last 128; R1 requests in all 1"
+  },
+  "6": {
+   "ok": true,
+   "detail": "15 ids, last 243; R1 requests in all 1"
+  },
+  "7": {
+   "ok": true,
+   "detail": "6 ids, last 243; R1 requests in all 1"
+  },
+  "8": {
+   "ok": true,
+   "detail": "18 ids, last 245; R1 requests in all 1"
+  },
+  "9": {
+   "ok": true,
+   "detail": "32 ids, last 277; R1 requests in all 1"
+  },
+  "10": {
+   "ok": true,
+   "detail": "2 ids, last 245; R1 requests in all 1"
+  },
+  "11": {
+   "ok": true,
+   "detail": "22 ids, last 392; R1 requests in all 1"
+  },
+  "12": {
+   "ok": true,
+   "detail": "10 ids, last 358; R1 requests in all 1"
+  },
+  "13": {
+   "ok": true,
+   "detail": "7 ids, last 380; R1 requests in all 1"
+  },
+  "14": {
+   "ok": true,
+   "detail": "15 ids, last 359; R1 requests in all 1"
+  },
+  "15": {
+   "ok": true,
+   "detail": "21 ids, last 390; R1 requests in all 1"
+  },
+  "16": {
+   "ok": true,
+   "detail": "15 ids, last 482; R1 requests in all 1"
+  },
+  "17": {
+   "ok": true,
+   "detail": "18 ids, last 485; R1 requests in all 1"
+  },
+  "18": {
+   "ok": true,
+   "detail": "5 ids, last 481; R1 requests in all 1"
+  },
+  "19": {
+   "ok": true,
+   "detail": "4 ids, last 488; R1 requests in all 1"
+  },
+  "20": {
+   "ok": true,
+   "detail": "9 ids, last 488; R1 requests in all 1"
+  }
+ },
+ "Z": {
+  "1": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "2": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "3": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "4": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "5": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "6": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "7": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "8": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "9": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "10": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "11": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "12": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "13": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "14": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "15": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "16": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "17": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "18": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "19": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  },
+  "20": {
+   "ok": true,
+   "detail": "still listed or readable: []"
+  }
+ },
+ "Z-global": {
+  "0": {
+   "ok": true,
+   "detail": "{'m1': {'cursor': 0, 'claim': 0, 'delivery': 0, 'dead': 0}, 'm2': {'cursor': 0, 'claim': 0, 'delivery': 0, 'dead': 0}, 'm4': {'cursor': 0, 'claim': 0, 'delivery': 0, 'dead': 0}}"
+  }
+ }
+}

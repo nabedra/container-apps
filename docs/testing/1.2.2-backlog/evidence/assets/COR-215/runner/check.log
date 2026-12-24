@@ -1,0 +1,64 @@
+seed 215215
+[    0.0s] cluster {"leader": "0000000000000001", "revision": 0, "voters": ["0000000000000001", "0000000000000002", "0000000000000004"]}
+[    2.3s] set s {"step": "setup", "label": "s.v1", "via": "m2", "version": 1}
+[    2.3s] set t {"step": "setup", "label": "t.v1", "via": "m2", "version": 1}
+[   16.7s] part A ready {"base": {"app-a": [1, 2], "app-b": [1, 2], "app-c": [1, 1], "app-d": [1, 1], "_cluster": {"revision": 1, "event_head": 36}}}
+[   17.1s] set s {"step": "1", "label": "s.v1", "via": "m2", "version": 1}
+[   17.1s] set s {"step": "1", "label": "s.v1", "via": "m2", "version": 1}
+[   17.1s] set s {"step": "1", "label": "s.v1", "via": "m4", "version": 1}
+CHECK {"check": "(1) three identical sets of s answer version 1 and the same updated_at as the first set", "ok": true, "required": true, "updated_at_equal": [true, true, true], "versions": [1, 1, 1]}
+CHECK {"check": "(1) after them every app has the same generation, revision and container ids, and the cluster revision and the event head are unchanged", "cluster": [{"event_head": 36, "revision": 1}, {"event_head": 36, "revision": 1}], "generations": {"app-a": [1, 1], "app-b": [1, 1], "app-c": [1, 1], "app-d": [1, 1]}, "ok": true, "required": true}
+CHECK {"check": "(1) secrets.get(s) reads version 1 and the updated_at of the first set", "ok": true, "required": true, "version": 1}
+[   25.5s] set s {"step": "2", "label": "s.v2", "via": "m4", "version": 2}
+[   67.9s] step 2 done {"version": 2, "settled": {"app-a": 23.18, "app-b": 23.18}, "cron": "s.v2"}
+CHECK {"check": "(2) the rotation with a new value (a second value for s, the reading of rotate) answers version 2", "ok": true, "required": true, "version": 2}
+CHECK {"check": "(2) generation of app-a and app-b is exactly one higher; app-c and app-d keep theirs", "expected_ab": 2, "ok": true, "required": true, "statuses": {"app-a": 2, "app-b": 2, "app-c": 1, "app-d": 1}}
+CHECK {"check": "(2) the next run of the cron after the write printed the value of s.v2", "ok": true, "printed": "s.v2", "required": true, "run_state": "succeeded"}
+[   67.9s] set s {"step": "3", "label": "s.v3", "via": "m1", "version": 3}
+[  127.4s] step 3 done {"version": 3, "settled": {"app-a": 23.19, "app-b": 24.19}, "cron": "s.v3"}
+CHECK {"check": "(3) the set with a new value (a third value) answers version 3", "ok": true, "required": true, "version": 3}
+CHECK {"check": "(3) generation of app-a and app-b is exactly one higher; app-c and app-d keep theirs", "expected_ab": 3, "ok": true, "required": true, "statuses": {"app-a": 3, "app-b": 3, "app-c": 1, "app-d": 1}}
+CHECK {"check": "(3) the next run of the cron after the write printed the value of s.v3", "ok": true, "printed": "s.v3", "required": true, "run_state": "succeeded"}
+[  127.4s] set s {"step": "4", "label": "s.r1", "via": "m4", "version": 4}
+[  127.5s] set s {"step": "4", "label": "s.r2", "via": "m2", "version": 5}
+[  127.5s] set s {"step": "4", "label": "s.r3", "via": "m4", "version": 6}
+[  127.7s] set s {"step": "4", "label": "s.r4", "via": "m2", "version": 7}
+[  127.8s] set s {"step": "4", "label": "s.r5", "via": "m4", "version": 8}
+[  155.3s] step 4 done {"versions": [4, 5, 6, 7, 8], "settled": {"app-a": 23.8, "app-b": 23.8}}
+CHECK {"check": "(4) five back-to-back rotations answer 4 to 8 and the versions of all writes of s are 1 to 8 without a gap", "distinct": [1, 2, 3, 4, 5, 6, 7, 8], "ok": true, "required": true, "versions": [4, 5, 6, 7, 8], "via": ["m4", "m2", "m4", "m2", "m4"]}
+CHECK {"check": "(4) generation of app-a and app-b rises by exactly one for each of the 5 versions (spec sentence); app-c and app-d keep theirs", "expected_ab": 8, "ok": true, "required": true, "statuses": {"app-a": 8, "app-b": 8, "app-c": 1, "app-d": 1}}
+CHECK {"check": "(5) get and list return metadata only: keys of the daemon's answers (CLI --json) are within name, version, updated_at, and no value appears in them or in the SDK objects", "keys_get": ["name", "updated_at", "version"], "keys_list": ["name", "updated_at", "version"], "leak": false, "ok": true, "required": true, "sdk_fields": ["id", "updated_at", "version"]}
+CHECK {"check": "(5) a write answers SecretInfo (name, version, updated_at) without the value: the CLI set of the current value answers version 8 and the same keys", "keys": ["name", "updated_at", "version"], "ok": true, "required": true, "version": 8}
+[  155.4s] set t {"step": "x", "label": "t.v2", "via": "m2", "version": 2}
+CHECK {"check": "(extra) a new version of t moves app-c (generation +1, answer version 2) and nothing else: app-a, app-b, app-d keep their generation", "ok": true, "required": false, "settled": {"app-c": 12.06}, "statuses": {"app-a": 8, "app-b": 8, "app-c": 2, "app-d": 1}}
+[  178.5s] set sx {"step": "rotate-probe", "label": "sx.v1", "via": "m4", "version": 1}
+CHECK {"check": "(2) a rotation with the SAME value (rotate) is not available on 1.2.2: no SDK method, the CLI refuses, the raw :rotate action answers an error and the version stays 1", "cli_rc": 2, "cli_stderr_head": "error: unrecognized subcommand 'rotate'", "ok": true, "raw_post": "ValidationError", "raw_status": 405, "required": false, "sdk_has_rotate": false, "version_after": 1}
+[  180.1s] set s-live {"step": "L0", "label": "L.v1", "via": "m4", "version": 1}
+[  195.5s] part L ready {"ready": {"api": 3.03, "db": 0.01, "web": 0.01}, "base": {"api": [1, 3], "db": [1, 2], "web": [1, 2], "_cluster": {"revision": 7, "event_head": 158}}}
+[  200.5s] set s-live {"step": "L1", "label": "L.v2", "via": "m2", "version": 2}
+[  242.0s] part L done {"version": 2, "settled": {"db": 5.09, "api": 34.21}, "printed": "L.v2"}
+CHECK {"check": "(6) rotating s-live from v1 to v2 answers version 2", "ok": true, "required": true, "version": 2}
+CHECK {"check": "(6) generation of api and db rises by exactly 1; web keeps its generation and its container ids", "generations": {"api": [1, 2], "db": [1, 2], "web": [1, 1]}, "ok": true, "required": true}
+CHECK {"check": "(6) a run of report triggered after the rotation prints v2", "ok": true, "printed": "L.v2", "required": true, "state": "succeeded"}
+CHECK {"check": "(6) a run of report before the rotation printed v1 (sanity)", "ok": true, "printed": "L.v1", "required": false}
+CHECK {"api_settled": {"app-a": 23.18, "app-b": 23.18}, "check": "(2) every pod of app-a and app-b holds the value of s.v2 within 60 s of the first write of the step, and stays so", "ok": true, "required": true, "settle": {"app-a": 23.01, "app-b": 23.01}}
+CHECK {"check": "(2) roll-out under surge rules: at most scale + 1 containers of an app exist in any sample, and one is always running", "max_exist": {"app-a": 3, "app-b": 3}, "min_running": {"app-a": 2, "app-b": 2}, "ok": true, "required": true, "samples": {"app-a": 335, "app-b": 335}}
+CHECK {"check": "(2) every old container holds the previous value, every container made by the roll-out holds one of the values of the step, the last ones that of s.v2", "detail": {"app-a": [2, 2, true, true, true], "app-b": [2, 2, true, true, true]}, "ok": true, "required": true}
+CHECK {"check": "(2) app-c and app-d keep their containers: 0 container events of them during the step, same container ids at its end", "events": 0, "ids_equal": true, "ok": true, "required": true}
+CHECK {"api_settled": {"app-a": 23.19, "app-b": 24.19}, "check": "(3) every pod of app-a and app-b holds the value of s.v3 within 60 s of the first write of the step, and stays so", "ok": true, "required": true, "settle": {"app-a": 22.82, "app-b": 23.34}}
+CHECK {"check": "(3) roll-out under surge rules: at most scale + 1 containers of an app exist in any sample, and one is always running", "max_exist": {"app-a": 3, "app-b": 3}, "min_running": {"app-a": 2, "app-b": 2}, "ok": true, "required": true, "samples": {"app-a": 469, "app-b": 469}}
+CHECK {"check": "(3) every old container holds the previous value, every container made by the roll-out holds one of the values of the step, the last ones that of s.v3", "detail": {"app-a": [2, 2, true, true, true], "app-b": [2, 2, true, true, true]}, "ok": true, "required": true}
+CHECK {"check": "(3) app-c and app-d keep their containers: 0 container events of them during the step, same container ids at its end", "events": 0, "ids_equal": true, "ok": true, "required": true}
+CHECK {"api_settled": {"app-a": 23.8, "app-b": 23.8}, "check": "(4) every pod of app-a and app-b holds the value of s.r5 within 180 s (the record gives no bound for 4; the harness cap) of the first write of the step, and stays so", "ok": true, "required": true, "settle": {"app-a": 23.66, "app-b": 23.66}}
+CHECK {"check": "(4) roll-out under surge rules: at most scale + 1 containers of an app exist in any sample, and one is always running", "max_exist": {"app-a": 3, "app-b": 3}, "min_running": {"app-a": 2, "app-b": 2}, "ok": true, "required": true, "samples": {"app-a": 225, "app-b": 225}}
+CHECK {"check": "(4) every old container holds the previous value, every container made by the roll-out holds one of the values of the step, the last ones that of s.r5", "detail": {"app-a": [2, 3, true, true, true], "app-b": [2, 3, true, true, true]}, "ok": true, "required": true}
+CHECK {"check": "(1)-(4) over the three identical sets and the 7 new versions of s, app-c and app-d had 0 container events and kept their container ids", "events": [], "ok": true, "required": true, "total": 0}
+CHECK {"check": "(6) sampled every second, at most 4 pods of api and at most 2 of db exist (containers in each 0.5 s sample, and the API's pod list each second)", "detail": {"api": [4, 4, 4, 43, 326], "db": [2, 2, 2, 43, 326]}, "max_with_exited_containers": {"api": 4, "db": 2}, "ok": true, "required": true}
+CHECK {"check": "(6) every old container shows v1 and every new one v2", "detail": {"api": [3, ["L.v1"], 3, ["L.v2"]], "db": [2, ["L.v1"], 2, ["L.v2"]]}, "ok": true, "required": true}
+CHECK {"api_settled": {"api": 34.21, "db": 5.09}, "check": "(6) all pods of api and db show v2 within 180 s of the write and stay so", "ok": true, "required": true, "settle": {"api": 33.9, "db": 3.59}}
+CHECK {"check": "(6) db restarts its slots one at a time, stop then start: in each slot the old container died before the new one was created, and the windows of the two slots do not overlap", "disjoint": true, "gap_between_slots_s": [0.85], "ok": true, "required": true, "slots": {"0": {"die_to_create_s": 0.943, "die_to_start_s": 1.104, "gens": [1, 2]}, "1": {"die_to_create_s": 0.967, "die_to_start_s": 1.079, "gens": [1, 2]}}}
+CHECK {"check": "(6) web had 0 container events during the rotation", "events": 0, "ok": true, "required": true}
+CHECK {"check": "(6) api rolled out by surge: for each slot the new container started before the old one died (informational)", "ok": true, "old_die_minus_new_start_s": {"0": 11.01, "1": 10.43, "2": 10.85}, "required": false}
+CHECK {"check": "each container's environment read at the end of part A equals the one the sampler hashed when it first saw the container (6 containers)", "containers": 6, "differing": 0, "ok": true, "required": true}
+CHECK {"check": "each container's environment read at the end of part L equals the one the sampler hashed when it first saw the container (7 containers)", "containers": 7, "differing": 0, "ok": true, "required": true}
+SUMMARY required checks failing 0 of 35

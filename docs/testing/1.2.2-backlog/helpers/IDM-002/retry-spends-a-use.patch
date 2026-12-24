@@ -1,0 +1,11 @@
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1212,7 +1212,7 @@
+         }
+     }
+     let recipient_key = auth::csr_key_id(&req.csr_pem)?;
+-    let existing = state.machine_by_install_id(req.install_id)?;
++    let existing = state.machine_by_install_id(req.install_id)?.filter(|_| false);
+     let mut registered = None;
+     let (id, block) = match existing {
+         Some(rec) => {

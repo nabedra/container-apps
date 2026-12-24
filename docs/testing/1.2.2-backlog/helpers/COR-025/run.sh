@@ -1,24 +1,45 @@
 #!/usr/bin/env bash
-# Usage: run.sh <product nca binary> <mutant nca binary> <output dir>   (run from the clone root, which holds docs/api/v3.md)
-# Env: LIVE_PREFIX LIVE_SUBNET_PREFIX LIVE_CLONE as for ~/nca123/bin/live (RULES.md). Run from the clone root.
+# Usage: run.sh OUT_DIR   (from the clone root, which holds docs/api/v3.md; the cluster of `live prepare && live enroll` is up)
+# Env: LIVE_PREFIX LIVE_SUBNET_PREFIX LIVE_CLONE as for ~/nca123/bin/live; NCA_BIN, else ~/nca123/rel/CURRENT.
+# COR025_CONTROL=1: the binary is the mutant of control.patch; only the phases that read and print run.
+# COR025_N: items of each kind (23; smaller only to shake the harness out).
 #
-# Brings a cluster of 4 Docker machines up with the product binary, gives it 23 items of every listable kind
-# (fixtures.py), then runs check.py once: enumeration, counts, reads, reads through small pages, local commands, the same reads as text, streams,
-# broken streams, the negative control (reads, pages and local again, with the mutant, on the same cluster in the
-# same state) and, last, the state-changing commands on disposable objects (this destroys machine 3).
+# fixtures.py gives the cluster 23 items of every listable kind, then check.py runs once: enumeration, counts, reads,
+# reads through small pages, local commands, the same reads as text, streams, broken streams and, last, the
+# state-changing commands on disposable objects (this destroys machine 3).
 set -euo pipefail
-bin=$(realpath "$1") mut=$(realpath "$2") out=$3
+mkdir -p "$1"
+out=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
 work=$HOME/nca123/live-$LIVE_PREFIX/run
-export NCA_BIN=$bin
-sha256sum "$bin" "$mut"
-uptime
-~/nca123/bin/live prepare
-~/nca123/bin/live enroll
+bin=$(realpath "${NCA_BIN:-$(cat ~/nca123/rel/CURRENT)}")
+phases=enumerate,counts,reads,pages,local,text,streams,breaks,state
+if [ "${COR025_CONTROL:-}" = 1 ]; then phases=enumerate,counts,reads,pages,local,text; fi
+if docker exec "$LIVE_PREFIX-m1" journalctl -u nca --no-pager | grep -q 'wg could not configure'; then
+  echo 'runner without WireGuard' | tee "$out/runner.txt"
+  exit 97
+fi
+python3 -I -c 'import cryptography' 2>/dev/null || sudo apt-get install -y -qq python3-cryptography >/dev/null
 rm -rf "$work"
-mkdir -p "$work" "$out"
+mkdir -p "$work"
+{
+  sha256sum "$bin"
+  "$bin" --version
+  git rev-parse HEAD
+  nproc
+  grep -E 'MemTotal' /proc/meminfo
+  uname -r
+  docker version --format 'docker {{.Server.Version}}'
+  python3 --version
+  curl --version | head -1
+  uptime
+} 2>&1 | tee "$out/host.log"
 python3 -I "$here/fixtures.py" --bin "$bin" --work "$work" 2>&1 | tee "$out/fixtures.log"
-uptime
-python3 -I "$here/check.py" --bin "$bin" --control-bin "$mut" --work "$work" --out "$out" \
-    --doc docs/api/v3.md --phases enumerate,counts,reads,pages,local,text,streams,breaks,control,state 2>&1 | tee "$out/check.log"
-uptime
+uptime | tee -a "$out/host.log"
+rc=0
+python3 -I "$here/check.py" --bin "$bin" --work "$work" --out "$out" --doc docs/api/v3.md --phases "$phases" 2>&1 |
+  tee "$out/check.log" || rc=$?
+uptime | tee -a "$out/host.log"
+gzip -f "$out/runs.jsonl" "$out/commands.json" 2>/dev/null || true
+echo "check exit $rc" | tee "$out/result.txt"
+exit "$rc"

@@ -1,0 +1,54 @@
+{
+ "retries": [],
+ "uptime": [
+  [
+   1798034040.911,
+   "start",
+   "13:54:00 up 9 min,  0 users,  load average: 3.07, 3.02, 1.60"
+  ],
+  [
+   1798034592.552,
+   "end",
+   "14:03:12 up 18 min,  0 users,  load average: 0.32, 0.74, 0.99"
+  ]
+ ],
+ "sampler_errors": [],
+ "handler_errors": [],
+ "handler_answers": 0,
+ "rejoins": 0,
+ "errors": [],
+ "voters": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "samples": 1093,
+ "probe": {
+  "holds": true,
+  "pods": [
+   {
+    "state": "pending",
+    "message": "no eligible machine satisfies required labels pool=work (no machine has room: needs 0.25 CPU, 32Mi memory, 0 disk on arm64)"
+   }
+  ],
+  "arch": {
+   "m1": "amd64",
+   "m2": "amd64",
+   "m3": "amd64",
+   "m5": "amd64",
+   "m6": "amd64"
+  }
+ },
+ "seeds": [
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ]
+}

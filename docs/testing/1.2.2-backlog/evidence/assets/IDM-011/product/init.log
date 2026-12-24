@@ -1,0 +1,7 @@
+attempt 1: init typed at second 5.606 of its half minute, term start 1797860886.915501, pass phase K = 6.916 s (wanted 7.6, accepted 7.0 to 8.3);  13:48:08 up 1 day, 14:31,  1 user,  load average: 7.73, 5.62, 3.04
+attempt 2: init typed at second 6.292 of its half minute, term start 1797860918.908519, pass phase K = 8.909 s (wanted 7.6, accepted 7.0 to 8.3);  13:48:40 up 1 day, 14:32,  1 user,  load average: 7.30, 5.71, 3.16
+attempt 3: init typed at second 4.981 of its half minute, term start 1797860953.529806, pass phase K = 13.53 s (wanted 7.6, accepted 7.0 to 8.3);  13:49:14 up 1 day, 14:32,  1 user,  load average: 8.62, 6.18, 3.42
+attempt 4: init typed at second 29.053 of its half minute, term start 1797860971.840145, pass phase K = 1.84 s (wanted 7.6, accepted 7.0 to 8.3);  13:49:33 up 1 day, 14:32,  1 user,  load average: 8.53, 6.27, 3.49
+attempt 5: init typed at second 4.811 of its half minute, term start 1797861009.347696, pass phase K = 9.348 s (wanted 7.6, accepted 7.0 to 8.3);  13:50:10 up 1 day, 14:33,  1 user,  load average: 10.18, 6.99, 3.85
+attempt 6: init typed at second 3.066 of its half minute, term start 1797861038.271217, pass phase K = 8.271 s (wanted 7.6, accepted 7.0 to 8.3);  13:50:39 up 1 day, 14:34,  1 user,  load average: 12.85, 7.99, 4.28
+four machines active; leader term start now 1797861038.271217 (K = 8.271);  13:50:48 up 1 day, 14:34,  1 user,  load average: 11.98, 7.89, 4.27

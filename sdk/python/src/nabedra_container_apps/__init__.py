@@ -1,4 +1,4 @@
-"""Nabedra Container Apps Python SDK (1.2.5).
+"""Nabedra Container Apps Python SDK (1.2.6).
 
 Declares apps and administers a cluster through the admin API v3 over HTTPS with one endpoint
 and one ``nca_v1`` API key. Standard library only; importing it does no I/O.
@@ -93,6 +93,7 @@ from .status import (  # noqa: E402
     Quantity,
     Quota,
     Revision,
+    RouteCertificate,
     RunState,
     SecretInfo,
     Source,
@@ -143,6 +144,7 @@ __all__ += [
     "MachineUpdate",
     "Link",
     "Certificate",
+    "RouteCertificate",
     "Token",
     "UsageRow",
     "UsageBatch",

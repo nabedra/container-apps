@@ -6,6 +6,8 @@
 # half is in daemon/release-keys), and the run fails before it builds when it is missing. These are the names `Token.bootstrap` downloads;
 # it verifies the binary against `SHA256SUMS` from the same release before running it. A release that does not exist yet is created as a
 # draft, so a person publishes it. The tag must match daemon/Cargo.toml's version (`v1.2.0`).
+# `nca-linux-<arch>.debug` holds the function names of a binary, for reading a crash report:
+# `addr2line -f -e nca-linux-amd64.debug ADDRESS`.
 # Built on Ubuntu 22.04 so the binaries need glibc 2.35 or later.
 name: release
 
@@ -74,21 +76,26 @@ jobs:
           rustup toolchain install "$channel" --profile minimal
       - name: Build nca (release)
         working-directory: daemon
-        run: cargo build --release --locked
+        # With its symbols: the next step takes them out and keeps them.
+        run: cargo build --release --locked --config 'profile.release.strip="none"'
       - name: Name and check the binary
         env:
           ARCH: ${{ matrix.arch }}
           ASSET: ${{ matrix.asset }}
         run: |
           mkdir -p dist
-          install -m 0755 daemon/target/release/nca "dist/$ASSET"
+          objcopy --only-keep-debug daemon/target/release/nca "dist/$ASSET.debug"
+          strip --strip-all -o "dist/$ASSET" daemon/target/release/nca
+          chmod 0755 "dist/$ASSET"
           test "$(uname -m)" = "$ARCH"
           file "dist/$ASSET"
           "dist/$ASSET" version
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
-          path: dist/${{ matrix.asset }}
+          path: |
+            dist/${{ matrix.asset }}
+            dist/${{ matrix.asset }}.debug
           if-no-files-found: error
 
   attach:
@@ -128,4 +135,5 @@ jobs:
               --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
           fi
           gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS \
+            dist/nca-linux-amd64.debug dist/nca-linux-arm64.debug \
             dist/release.json dist/release.json.sig --clobber

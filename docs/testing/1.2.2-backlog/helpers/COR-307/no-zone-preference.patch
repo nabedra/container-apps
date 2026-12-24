@@ -1,0 +1,12 @@
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+--- a/daemon/src/scheduler/mod.rs	2026-12-23 16:12:55.272899311 +0000
++++ b/daemon/src/scheduler/mod.rs	2026-12-23 16:12:55.274316409 +0000
+@@ -365,7 +365,7 @@
+             .min_by_key(|(_, s)| {
+                 let here = s.pods.get(&key).map_or(0, BTreeSet::len);
+                 let zone = self.domains.get(&(domain(s.m), key.0, key.1)).copied();
+-                (here, zone.unwrap_or(0), s.room(&self.largest))
++                (here, zone.unwrap_or(0) * 0, s.room(&self.largest))
+             })
+             .map(|(n, _)| n)
+     }

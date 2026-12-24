@@ -1,0 +1,12 @@
+seed	kind	entry	expectation	ok	detail
+0	preflight	-	preflight: 3 voters, quorum	1	voters ['m1', 'm2', 'm4']
+1	deploy_create	m4	pre the state before the write is the same on the 3 controllers	1	revision [335, 335, 335]
+1	deploy_create	m4	R1 the SDK call returned a result	1	returned
+1	deploy_create	m4	R2 the daemon answered the first request, no byte of it reached the client, the client closed, the SDK retried once with the same key and body	1	requests with the key 2, first status 200, bytes delivered 0, client closed True after 2.0 s (timeout 2.0), retry status 200, same key True, same body True
+1	deploy_create	m4	R3 the commit was seen in the state (entry controller) before the retry was forwarded	1	first request in at +0.000 s, commit seen at +0.176 s, daemon answered the first at +0.115 s, retry arrived at +2.565 s and was forwarded at +2.565 s
+1	deploy_create	m4	R4 the retry's body equals the original response apart from the request ID	1	JSON equal without request_id True, byte-identical True, X-Request-Id first req_910b3bfb70a948079892040a1affe6d8 retry req_cde72c7929314e5ab56274e1e06345d0
+1	deploy_create	m4	R5 the SDK's result has the same id, revision, action and changes (or run, secret version) as the original response	1	result {'id': 'd-199', 'revision': 336, 'action': 'created', 'changes': [['create', 'app', 'i2s1dcrm4']]} wire {'id': 'd-199', 'revision': 336, 'action': 'created', 'changes': [['create', 'app', 'i2s1dcrm4']]}
+1	deploy_create	m4	R6 exactly one effect, on each of the 3 controllers, when the commit was seen, after the retry and settled	0	effects at commit 1, after retry [1, 1, 1], settled [1, 1, 1]; commit seen m4: history [336, 104] | after retry m1: history [336, 104] | after retry m2: history [336, 104] | after retry m4: history [336, 104]
+1	deploy_create	m4	R7 the events of the app (or job) are the same on the 3 controllers	1	events ['app.created'] equal on 3 controllers True, entry controller's events when the commit was seen [(576, 'app.created', 'i2s1dcrm4')]
+1	deploy_create	m4	R8 one receipt of the key on each controller, with the request's fingerprint	1	receipts [('m1', True, True), ('m2', True, True), ('m4', True, True)]
+0	end	-	the leader did not change during the run	1	leader 0000000000000002 -> 0000000000000002

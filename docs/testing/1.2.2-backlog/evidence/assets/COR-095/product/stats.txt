@@ -1,0 +1,28 @@
+A n 20
+gone_s min 30.602 med 31.349 max 35.614
+sigterm_at_s min 0.354 med 0.971 max 4.985
+sigkill_at_s min 30.372 med 30.992 max 35.042
+sigkill-sigterm min 30.014 med 30.021 max 30.162
+die_at_s min 30.591 med 31.320 max 35.601
+first_cancelled min 30.720 med 31.570 max 35.940
+cancel call ms min 27.056 med 69.127 max 375.485
+load at cancel min 7.400 med 8.010 max 8.010
+running->cancel gap (cancel - first running poll) min 2.000 med 2.000 max 2.001
+snap45 delay min 45.010 med 45.300 max 45.480 lines [[], [], []]
+die exit codes [('137',)]
+containers created [1] attempts_with_container [(1,)]
+events A ['[["run.started", 1], ["run.cancelled", 1]]']
+final states A ['{"m1": ["cancelled", 1, 1], "m2": ["cancelled", 1, 1], "m4": ["cancelled", 1, 1]}']
+polls per A min 211.000 med 214.000 max 222.000 window_covered min 104.500 med 104.800 max 105.000
+B n 20
+B pre_state ['pending'] dwell min 3.074 med 4.598 max 7.580
+B first cancelled min 0.030 med 0.095 max 0.490
+B polls in window min 59.000 med 59.000 max 59.000 total polls min 182.000 med 184.500 max 188.000
+B events ['[["run.cancelled", 1]]'] docker events [0]
+B final ['{"m1": ["cancelled", 1, 1], "m2": ["cancelled", 1, 1], "m4": ["cancelled", 1, 1]}']
+B max attempt 1
+capacity {'t_join_call': 1797881983.06863, 't_join_done': 1797881985.9434493, 't_active': 1797881987.4687905, 'cpu': 7.75} witness {'job': 'c95-witness', 'errors': [], 'run': 'r-fc3f76c823edf18f', 't_running': 1797881990.409924, 'running_after_capacity_s': 2.94} witness machine ['0000000000000005']
+extras [('c95-t-ok', 'succeeded', 1), ('c95-t-fail', 'failed', 1)]
+B last poll after active s min 59.100 med 60.100 max 60.100
+t_cancel B last -112.78300356864929
+A last done -6.4329235553741455

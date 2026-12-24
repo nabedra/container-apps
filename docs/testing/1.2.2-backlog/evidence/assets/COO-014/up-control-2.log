@@ -1,0 +1,7 @@
+commit 77448b3a1f47fe87597a3310febc3d8f222cbab5; binary /home/dev/nca123/rel/mut-COO-014 sha256 f45404a2ae7b011b9bb7f728328f55c1bfbb47f3e51981c28da59a15de243c8c; machines m1 m2 m3 m4 m5 m6 m7
+load 3.37 5.74 6.55
+Prepared nca-bl-coo014 at 172.31.235.29:5000; log /home/dev/nca123/live-nca-bl-coo014/fixture.log
+fleet up: m1 m2 m3 m4 m5 m6 m7 idle; load 6.35 6.00 6.56
+machines: [('01', 'active', 'controller', 'leader'), ('02', 'active', 'controller', 'follower'), ('03', 'active', 'controller', 'follower'), ('04', 'active', 'controller', 'learner'), ('05', 'active', 'controller', 'learner'), ('06', 'active', 'controller', None), ('07', 'active', 'controller', None)]
+voters: ['01', '02', '03'] leader 01
+up done:  17:36:50 up 1 day, 18:20,  1 user,  load average: 1.09, 3.68, 5.55

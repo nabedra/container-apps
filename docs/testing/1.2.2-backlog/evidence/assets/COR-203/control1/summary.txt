@@ -1,0 +1,69 @@
+108 judged lines, 67 failing
+L1: 2 ok 0 fail; L2: 0 ok 1 fail; L3: 0 ok 1 fail; L4: 1 ok 1 fail; L5: 3 ok 2 fail; L6: 1 ok 2 fail; M0: 6 ok 0 fail; M1: 2 ok 4 fail; M2: 1 ok 2 fail; M3: 2 ok 2 fail; M4: 4 ok 0 fail; M5: 1 ok 3 fail; M6: 2 ok 0 fail; S1: 1 ok 49 fail; S2: 1 ok 0 fail; S3: 1 ok 0 fail; SETUP: 13 ok 0 fail
+M1 (1) the three identical redeploys are unchanged
+M1 (1) history count and newest id unchanged: (1, 1) -> (2, 3)
+M1 (1) container IDs unchanged after 10 s (3 before, 4 after)
+M1 (1) the same pod IDs at the same generation, all on repo@A
+M2 (2) after the kill 3 pods ready, each repo@A, 3 containers on A, after 120.6 s
+M2 (2) the kill added no history entry
+M3 (3) 3 pods ready at generation None (was 2), all repo@A, 3 containers on A, after 120.8 s
+M3 (3) the new revision's resolved_images pins A
+M5 (5) refresh_images=True on the moved app is updated (revision 4)
+M5 (5) 3 pods ready at generation None (was 3), all repo@B, 3 containers on B, 120.5 s after the call (bound 120 s)
+M5 (5) exactly one new revision: history (3, 4) -> (3, 4)
+L2 (7) the unchanged redeploy is unchanged, history (1, 9) -> (2, 10)
+L3 (7) scale to 6: 6 pods ready on A, 6 containers on A, after 240.7 s (receipt updated)
+L4 (7) after the container was removed: 6 pods ready on A and 6 containers on A, after 120.1 s
+L5 (7) after the cache deletion on m1: 6 pods ready on A and 6 containers on A, after 121.0 s
+L5 (7) the machine m1 pulled the image of A again (by digest) and holds it: 
+L6 (7) all 6 pods report ready, each Pod.image = repo@A
+L6 (7) end state: 6 running containers (want 6), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203l@sha256:636cd6e7e9855836353771
+S1 seed 11: 1 steps, ops change, 143 s
+S1 seed 5: 1 steps, ops redeploy, 146 s
+S1 seed 14: 1 steps, ops redeploy, 147 s
+S1 seed 4: 2 steps, ops scale,scale, 154 s
+S1 seed 12: 2 steps, ops redeploy,redeploy, 155 s
+S1 seed 17: 3 steps, ops redeploy,refresh,change, 157 s
+S1 seed 10: 3 steps, ops refresh,redeploy,change, 159 s
+S1 seed 7: 3 steps, ops kill,scale,change, 168 s
+S1 seed 9: 3 steps, ops refresh,scale,scale, 180 s
+S1 seed 8: 4 steps, ops kill,refresh,scale,redeploy, 197 s
+S1 seed 15: 4 steps, ops refresh,kill,kill,redeploy, 212 s
+S1 seed 16: 5 steps, ops scale,change,kill,scale,scale, 231 s
+S1 seed 13: 6 steps, ops kill,refresh,kill,kill,kill,scale, 252 s
+S1 seed 1: 7 steps, ops kill,kill,redeploy,redeploy,refresh,redeploy,scale, 255 s
+S1 seed 3: 6 steps, ops refresh,refresh,redeploy,refresh,scale,redeploy, 256 s
+S1 seed 2: 8 steps, ops refresh,redeploy,refresh,refresh,kill,kill,kill,scale, 269 s
+S1 seed 23: 1 steps, ops scale, 136 s
+S1 seed 24: 2 steps, ops change,scale, 171 s
+S1 seed 27: 2 steps, ops kill,redeploy, 146 s
+S1 seed 28: 2 steps, ops refresh,redeploy, 144 s
+S1 seed 20: 4 steps, ops refresh,change,redeploy,change, 211 s
+S1 seed 19: 4 steps, ops scale,refresh,change,redeploy, 215 s
+S1 seed 30: 1 steps, ops scale, 136 s
+S1 seed 25: 4 steps, ops change,kill,redeploy,change, 204 s
+S1 seed 22: 5 steps, ops redeploy,change,kill,refresh,change, 222 s
+S1 seed 26: 3 steps, ops change,refresh,scale, 202 s
+S1 seed 33: 1 steps, ops scale, 137 s
+S1 seed 32: 2 steps, ops scale,change, 148 s
+S1 seed 34: 2 steps, ops redeploy,redeploy, 146 s
+S1 seed 31: 2 steps, ops kill,redeploy, 165 s
+S1 seed 21: 7 steps, ops change,kill,redeploy,change,refresh,kill,scale, 270 s
+S1 seed 18: 7 steps, ops kill,refresh,change,kill,refresh,kill,redeploy, 290 s
+S1 seed 36: 2 steps, ops redeploy,scale, 143 s
+S1 seed 37: 1 steps, ops change, 137 s
+S1 seed 41: 1 steps, ops redeploy, 136 s
+S1 seed 29: 7 steps, ops redeploy,change,refresh,redeploy,change,refresh,change, 285 s
+S1 seed 43: 1 steps, ops redeploy, 139 s
+S1 seed 42: 2 steps, ops redeploy,redeploy, 147 s
+S1 seed 40: 3 steps, ops change,kill,change, 185 s
+S1 seed 49: 1 steps, ops redeploy, 139 s
+S1 seed 38: 3 steps, ops change,change,change, 209 s
+S1 seed 39: 3 steps, ops refresh,change,scale, 212 s
+S1 seed 44: 4 steps, ops refresh,redeploy,kill,change, 195 s
+S1 seed 35: 7 steps, ops refresh,change,scale,kill,change,redeploy,change, 290 s
+S1 seed 46: 3 steps, ops change,kill,change, 184 s
+S1 seed 48: 2 steps, ops change,change, 170 s
+S1 seed 45: 6 steps, ops kill,kill,refresh,redeploy,change,redeploy, 235 s
+S1 seed 50: 3 steps, ops kill,refresh,change, 198 s
+S1 seed 47: 6 steps, ops refresh,scale,refresh,redeploy,kill,change, 255 s

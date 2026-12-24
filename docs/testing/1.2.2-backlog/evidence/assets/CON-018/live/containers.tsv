@@ -1,0 +1,8 @@
+app	generation	version	machine	cid	expected_sha	inspect_sha	reads	reads_equal	created_after_newer
+live-1001	1	1	m2	3f4e52b5a614	e3bc363013e5bc2e	e3bc363013e5bc2e	3	3	0
+live-1001	1	1	m3	3e7f3cf7cd06	e3bc363013e5bc2e	e3bc363013e5bc2e	3	3	0
+live-1001	1	1	m1	ffa3e1e92ff9	e3bc363013e5bc2e	e3bc363013e5bc2e	3	3	0
+live-1001	2	1	m1	456d7be22807	e3bc363013e5bc2e	e3bc363013e5bc2e	0	0	0
+live-1001	3	2	m1	7b5beebdd34b	556c9f41cb8146a2	556c9f41cb8146a2	2	2	0
+live-1001	3	2	m1	ffb07d6b54bd	556c9f41cb8146a2	556c9f41cb8146a2	2	2	0
+live-1001	3	2	m2	2efb30c01c00	556c9f41cb8146a2	556c9f41cb8146a2	2	2	0

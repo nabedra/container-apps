@@ -1,0 +1,283 @@
+{
+ "cluster": {
+  "app_count": 7,
+  "id": "af6802dc-3454-4bb5-881c-67cafd337f71",
+  "leader_id": "0000000000000001",
+  "machine_count": 5,
+  "name": "nca-bl-res302",
+  "pod_count": 5,
+  "quorum_available": true,
+  "revision": 6,
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000004"
+  ]
+ },
+ "committed": {
+  "m1": {
+   "capacity_grace": "10000",
+   "capacity_repeat": "200000"
+  },
+  "m2": {
+   "capacity_grace": "10000",
+   "capacity_repeat": "200000"
+  },
+  "m4": {
+   "capacity_grace": "10000",
+   "capacity_repeat": "200000"
+  }
+ },
+ "info": {
+  "api_version": 3,
+  "cluster_id": "af6802dc-3454-4bb5-881c-67cafd337f71",
+  "cluster_name": "nca-bl-res302",
+  "daemon_version": "1.2.3",
+  "machine_id": "0000000000000001",
+  "scope": "admin"
+ },
+ "machines": {
+  "m1": {
+   "id": "0000000000000001",
+   "labels": {
+    "ingress": "true",
+    "node": "m1",
+    "zn": "a"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.65,
+     "disk": 972991059148,
+     "memory": 1436129690
+    },
+    "allocated": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 1048576000
+    },
+    "available": {
+     "cpu": 1.55,
+     "disk": 972991059148,
+     "memory": 387553690
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 67108864
+    }
+   },
+   "state": "active",
+   "zone": "a"
+  },
+  "m2": {
+   "id": "0000000000000002",
+   "labels": {
+    "ingress": "true",
+    "node": "m2",
+    "zn": "b"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.65,
+     "disk": 972991059148,
+     "memory": 1436129690
+    },
+    "allocated": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 1048576000
+    },
+    "available": {
+     "cpu": 1.55,
+     "disk": 972991059148,
+     "memory": 387553690
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 67108864
+    }
+   },
+   "state": "active",
+   "zone": "b"
+  },
+  "m3": {
+   "id": "0000000000000003",
+   "labels": {
+    "node": "m3"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 1048576000
+    },
+    "available": {
+     "cpu": 1.65,
+     "disk": 972991059148,
+     "memory": 454662554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    }
+   },
+   "state": "active",
+   "zone": "a"
+  },
+  "m4": {
+   "id": "0000000000000004",
+   "labels": {
+    "node": "m4"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.65,
+     "disk": 972991059148,
+     "memory": 1436129690
+    },
+    "allocated": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 1048576000
+    },
+    "available": {
+     "cpu": 1.55,
+     "disk": 972991059148,
+     "memory": 387553690
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 67108864
+    }
+   },
+   "state": "active",
+   "zone": "b"
+  },
+  "m5": {
+   "id": "0000000000000005",
+   "labels": {
+    "node": "m5"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 972991059148,
+     "memory": 1503238554
+    },
+    "allocated": {
+     "cpu": 0.1,
+     "disk": 0,
+     "memory": 1048576000
+    },
+    "available": {
+     "cpu": 1.65,
+     "disk": 972991059148,
+     "memory": 454662554
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 1081101176832,
+     "memory": 2147483648
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    }
+   },
+   "state": "active",
+   "zone": "a"
+  }
+ },
+ "zpod_volumes": {
+  "a": [
+   {
+    "app_id": "zpod-a",
+    "app_incarnation": 1,
+    "backing": "external",
+    "external_id": "res302-disk-a",
+    "machine_id": "0000000000000001",
+    "message": null,
+    "name": "disk",
+    "request_id": null,
+    "size_bytes": 1073741824,
+    "slot": 0,
+    "state": "available",
+    "type": "persistent",
+    "volume_id": "v-a6c416b56bc7dd6a",
+    "zone": "a"
+   }
+  ],
+  "b": [
+   {
+    "app_id": "zpod-b",
+    "app_incarnation": 2,
+    "backing": "external",
+    "external_id": "res302-disk-b",
+    "machine_id": "0000000000000002",
+    "message": null,
+    "name": "disk",
+    "request_id": null,
+    "size_bytes": 1073741824,
+    "slot": 0,
+    "state": "available",
+    "type": "persistent",
+    "volume_id": "v-9059b91ba16c9023",
+    "zone": "b"
+   }
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+[    0.2s load 13.66] deploy of idm3: 200 in 0.05 s
+[   10.9s load 14.60] steady after 10.752708911895752 s
+[   11.0s load 14.60] start: uptime 05:54:58 up 1 day,  6:38,  1 user,  load average: 14.60, 12.53, 8.05; mode product; seeds 0..0
+[   14.1s load 14.79] seed 0: X=m4 D=m4 V=m1 observer=m3 voters=['m1', 'm2', 'm3'] standbys=['m4', 'm5'] leader=None
+[   38.3s load 13.70] seed 0 label m4(m4) voter=False pods=1 gaps=[9.655, 4.859] callers=['m3', 'm5', 'm3'] FAIL J6 no new pod on the target; new pod ids equal the pods the 
+[   73.8s load 15.28] seed 0 drain m4(m4) voter=False pods=1 gaps=[5.834, 9.081] callers=['m5', 'm2', 'm4'] FAIL J1 all 3 calls exit 0
+[  108.3s load 13.05] seed 0 leave m1(m1) voter=True pods=1 gaps=[1.397, 0.948] callers=['m1', 'm1', 'm1'] FAIL J4 Promote ok and RemoveVoter ok counts in the journals; J5 baseline B reached (first call's consequences complete)
+[  116.6s load 14.20] uninstall m1 rc=0
+[  117.9s load 14.20] install m1 rc=0
+[  119.5s load 13.30] join m1 via m3 rc=0 out={
+  "machine": "0000000000000006"
+}
+[  119.9s load 13.30] uninstall m4 rc=0
+[  120.6s load 13.30] install m4 rc=0
+[  122.5s load 13.30] join m4 via m3 rc=0 out={
+  "machine": "0000000000000007"
+}
+[  122.5s load 13.30] seed 0 done in 111.4 s: FAIL
+[  122.5s load 13.30] end: uptime 05:56:49 up 1 day,  6:40,  1 user,  load average: 13.30, 12.75, 8.63

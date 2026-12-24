@@ -1,0 +1,3 @@
+start: 11:51:19 up 1 day, 12:34,  1 user,  load average: 6.03, 8.50, 8.45
+driver-end: 11:53:37 up 1 day, 12:37,  1 user,  load average: 13.57, 11.17, 9.48
+end: 11:53:37 up 1 day, 12:37,  1 user,  load average: 13.57, 11.17, 9.48

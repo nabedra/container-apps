@@ -2,7 +2,7 @@
 
 use super::{Ca, MachineCert, PEER_SERVER_NAME, first_cert_der, provider, tls_err};
 use crate::{Error, Result};
-use ring::{rand::SystemRandom, signature};
+use aws_lc_rs::{rand::SystemRandom, signature};
 use rustls::client::danger::ServerCertVerifier;
 use rustls::pki_types::{PrivatePkcs8KeyDer, ServerName, UnixTime, pem::PemObject};
 use std::sync::Arc;
@@ -27,7 +27,7 @@ impl Curve {
         if key.algorithm.algorithm != OID_KEY_TYPE_EC_PUBLIC_KEY {
             return Err(Error::invalid("unsupported machine signing public key"));
         }
-        // The supported named curves use uncompressed SEC1 points. Ring also checks
+        // The supported named curves use uncompressed SEC1 points. The library also checks
         // the actual point and the named curve in the private PKCS#8 envelope.
         match (curve, key.subject_public_key.data.len()) {
             (Some(curve), 65) if curve == OID_EC_P256 => Ok(Self::P256),
@@ -64,14 +64,10 @@ impl Signer {
         let (_, cert) = x509_parser::parse_x509_certificate(der.as_ref())
             .map_err(|_| Error::invalid("invalid machine signing certificate"))?;
         let curve = Curve::for_key(cert.public_key())?;
-        let key = signature::EcdsaKeyPair::from_pkcs8(
-            curve.signing(),
-            pem.secret_pkcs8_der(),
-            &SystemRandom::new(),
-        )
-        .map_err(|_| {
-            Error::invalid("the machine signing key does not match the certificate curve")
-        })?;
+        let key = signature::EcdsaKeyPair::from_pkcs8(curve.signing(), pem.secret_pkcs8_der())
+            .map_err(|_| {
+                Error::invalid("the machine signing key does not match the certificate curve")
+            })?;
         use signature::KeyPair;
         if key.public_key().as_ref() != cert.public_key().subject_public_key.data.as_ref() {
             return Err(Error::invalid(

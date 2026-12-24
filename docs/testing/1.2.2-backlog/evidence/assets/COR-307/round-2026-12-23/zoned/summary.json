@@ -1,0 +1,311 @@
+{
+ "placements_zoned_run_A": 1492,
+ "totals": {
+  "live/A": {
+   "steps": 4,
+   "pods_asked": 9,
+   "pods_placed": 9,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 2,
+   "zone_decided_steps": 0,
+   "two_dimensions_decided_steps": 0
+  },
+  "sz/A": {
+   "steps": 80,
+   "pods_asked": 80,
+   "pods_placed": 80,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 80,
+   "zone_decided_steps": 0,
+   "two_dimensions_decided_steps": 20
+  },
+  "sz/B": {
+   "steps": 80,
+   "pods_asked": 80,
+   "pods_placed": 80,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 80,
+   "zone_decided_steps": 0,
+   "two_dimensions_decided_steps": 20
+  },
+  "z31/A": {
+   "steps": 40,
+   "pods_asked": 120,
+   "pods_placed": 120,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 20,
+   "zone_decided_steps": 11,
+   "two_dimensions_decided_steps": 0
+  },
+  "z31/B": {
+   "steps": 40,
+   "pods_asked": 120,
+   "pods_placed": 120,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 20,
+   "zone_decided_steps": 11,
+   "two_dimensions_decided_steps": 0
+  },
+  "z31/C": {
+   "steps": 40,
+   "pods_asked": 120,
+   "pods_placed": 120,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 20,
+   "zone_decided_steps": 11,
+   "two_dimensions_decided_steps": 0
+  },
+  "z6/A": {
+   "steps": 200,
+   "pods_asked": 1372,
+   "pods_placed": 1372,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 168,
+   "zone_decided_steps": 31,
+   "two_dimensions_decided_steps": 0
+  },
+  "z6/B": {
+   "steps": 200,
+   "pods_asked": 1372,
+   "pods_placed": 1372,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 168,
+   "zone_decided_steps": 31,
+   "two_dimensions_decided_steps": 0
+  },
+  "z6/C": {
+   "steps": 200,
+   "pods_asked": 1372,
+   "pods_placed": 1372,
+   "pods_pending": 0,
+   "steps_with_pending": 0,
+   "violating_steps": 0,
+   "pack_decided_steps": 168,
+   "zone_decided_steps": 31,
+   "two_dimensions_decided_steps": 0
+  }
+ },
+ "cases": {
+  "live/L1": {
+   "steps": 1,
+   "violating": 0,
+   "pack_decided": 0,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "had_room": 1
+  },
+  "live/L2": {
+   "steps": 3,
+   "violating": 0,
+   "pack_decided": 2,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "had_room": 3
+  },
+  "sz/SZ": {
+   "steps": 80,
+   "violating": 0,
+   "pack_decided": 80,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "on_w": 80,
+   "share_in_use_would_choose_another": 80
+  },
+  "sz/SZN": {
+   "steps": 40,
+   "violating": 0,
+   "pack_decided": 40,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "on_w": 40,
+   "share_in_use_would_choose_another": 40
+  },
+  "sz/XC": {
+   "steps": 40,
+   "violating": 0,
+   "pack_decided": 40,
+   "zone_decided": 0,
+   "two_dimensions_decided": 40,
+   "won_by_less_cpu": 20,
+   "won_by_less_memory": 20
+  },
+  "z31/D2": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 60,
+   "zone_decided": 33,
+   "two_dimensions_decided": 0
+  },
+  "z31/D4": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 0,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0
+  },
+  "z6/C3": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 60,
+   "zone_decided": 33,
+   "two_dimensions_decided": 0
+  },
+  "z6/C4": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 60,
+   "zone_decided": 15,
+   "two_dimensions_decided": 0
+  },
+  "z6/C6": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 0,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0
+  },
+  "z6/FZ": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 54,
+   "zone_decided": 9,
+   "two_dimensions_decided": 0
+  },
+  "z6/MIX": {
+   "steps": 180,
+   "violating": 0,
+   "pack_decided": 150,
+   "zone_decided": 36,
+   "two_dimensions_decided": 0,
+   "had_room": 180
+  },
+  "z6/NARROW": {
+   "steps": 60,
+   "violating": 0,
+   "pack_decided": 60,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "chosen_is_fullest": 60,
+   "chosen_is_emptiest": 0
+  },
+  "z6/PK": {
+   "steps": 120,
+   "violating": 0,
+   "pack_decided": 120,
+   "zone_decided": 0,
+   "two_dimensions_decided": 0,
+   "chosen_is_fullest": 120,
+   "chosen_is_emptiest": 0
+  }
+ },
+ "identical": {
+  "sz/A-B": {
+   "steps": 80,
+   "pods": 80,
+   "same_room_before": 80,
+   "same_slots": 80,
+   "same_counts": 80
+  },
+  "z31/A-B": {
+   "steps": 40,
+   "pods": 120,
+   "same_room_before": 40,
+   "same_slots": 40,
+   "same_counts": 40
+  },
+  "z31/A-C": {
+   "steps": 40,
+   "pods": 120,
+   "same_room_before": 40,
+   "same_slots": 40,
+   "same_counts": 40,
+   "labelled_machines_before": 40
+  },
+  "z6/A-B": {
+   "steps": 200,
+   "pods": 1372,
+   "same_room_before": 200,
+   "same_slots": 200,
+   "same_counts": 200
+  },
+  "z6/A-C": {
+   "steps": 200,
+   "pods": 1372,
+   "same_room_before": 200,
+   "same_slots": 200,
+   "same_counts": 200,
+   "labelled_machines_before": 200
+  }
+ },
+ "differences": 0,
+ "first_differences": [],
+ "violating_steps": 0,
+ "first_violations": [],
+ "zones_not_as_intended": 0,
+ "live": {
+  "L1_api": [
+   {
+    "app": "l1",
+    "slots": {
+     "0": "m1",
+     "1": "m2",
+     "2": "m3",
+     "3": "m1",
+     "4": "m2",
+     "5": "m3"
+    },
+    "ready": 6
+   }
+  ],
+  "L1_docker_pods_per_machine": {
+   "m1": 2,
+   "m2": 2,
+   "m3": 2
+  },
+  "L2_api": [
+   {
+    "app": "l2a",
+    "slots": {
+     "0": "m1"
+    },
+    "ready": 1
+   },
+   {
+    "app": "l2b",
+    "slots": {
+     "0": "m1"
+    },
+    "ready": 1
+   },
+   {
+    "app": "l2c",
+    "slots": {
+     "0": "m1"
+    },
+    "ready": 1
+   }
+  ],
+  "L2_docker_pods_per_machine": {
+   "m1": 3,
+   "m2": 0,
+   "m3": 0
+  },
+  "failed": []
+ }
+}

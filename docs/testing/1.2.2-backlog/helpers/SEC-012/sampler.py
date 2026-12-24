@@ -11,13 +11,16 @@ machine, the time of one `docker run --rm` of a busybox on the machine's own Doc
 and the number of containers on the host. Every 30 s: the machine.* events. Output: DIR/samples.jsonl.
 
 Every tick also records `tick` (the gap since the previous tick, ideally 1.0 s) and the host's /proc/pressure cpu and io.
+The cgroup files are read from the host, so a machine that cannot start a process any more is still read.
+Every 5 s also `cgroups`: the throttling, pressure and memory counters of each machine container.
 
 Safety: a loop inside the machine writes 1 to the bomb cgroup's `cgroup.kill` as soon as pids.current reaches
---stop-at (default 6000, it polls every 20 ms), and this script stops, removing the app, when it fires, when
+--stop-at (default 6000, it polls every 20 ms; 0 starts no such loop), and this script stops, removing the app, when it fires, when
 the host's load average passes --max-load, or when the time is up. The exit code is 0 for a normal end, 3 for
 a load stop and 4 when the stop-at watchdog fired.
 """
 import argparse
+import glob
 import json
 import os
 import subprocess
@@ -30,8 +33,44 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def sh(cmd, timeout=60):
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124, "", f"no answer in {timeout} s"
     return r.returncode, r.stdout, r.stderr
+
+
+def scope(machine):
+    """The host's cgroup directory of a machine container."""
+    full = sh(["docker", "inspect", "-f", "{{.Id}}", f"{PREFIX}-{machine}"])[1].strip()
+    found = glob.glob(f"/sys/fs/cgroup/*/docker-{full}.scope") + glob.glob(f"/sys/fs/cgroup/docker/{full}")
+    return found[0] if full and found else None
+
+
+def cat(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def counters(directory):
+    out = {}
+    for name in ("cpu.stat", "memory.events"):
+        for line in (cat(f"{directory}/{name}") or "").splitlines():
+            k, v = line.split()
+            if name == "memory.events" or k in ("usage_usec", "nr_throttled", "throttled_usec"):
+                out[f"{name.split('.')[0]}_{k}"] = int(v)
+    for name in ("cpu", "io", "memory"):
+        for line in (cat(f"{directory}/{name}.pressure") or "").splitlines():
+            kind, *kv = line.split()
+            d = dict(x.split("=") for x in kv)
+            out[f"{name}_{kind}_avg10"] = float(d["avg10"])
+            out[f"{name}_{kind}_total_us"] = int(d["total"])
+    out["memory_current"] = cat(f"{directory}/memory.current")
+    out["pids_current"] = cat(f"{directory}/pids.current")
+    return out
 
 
 def mx(machine, *cmd, timeout=60):
@@ -101,6 +140,11 @@ def main():
         rec("fatal", error="bomb container not found")
         return 2
     rec("cgroup", path=cg)
+    scopes = {m: scope(m) for m in ("m1", "m2", "m3", "m4")}
+    host = scopes.get(a.machine)
+    if host is None or cat(host + cg + "/pids.current") is None:
+        rec("fatal", error="the bomb's cgroup is not readable from the host", scope=host)
+        return 2
     start = time.monotonic()  # the clock starts when the bomb container exists
 
     # The in-machine watchdog: a hard stop at --stop-at, 20 ms resolution, no forking but the sleep.
@@ -108,11 +152,16 @@ def main():
           f"if [ \"$n\" -ge {a.stop_at} ]; then echo 1 > $P/cgroup.kill; echo \"$n\" > /tmp/watchdog-fired; break; fi; "
           f"sleep 0.02; done")
     mx(a.machine, "rm", "-f", "/tmp/watchdog-fired")
-    subprocess.Popen(["docker", "exec", "-d", f"{PREFIX}-{a.machine}", "sh", "-c", wd])
+    if a.stop_at:
+        subprocess.Popen(["docker", "exec", "-d", f"{PREFIX}-{a.machine}", "sh", "-c", wd])
 
-    read = (f"cd /sys/fs/cgroup{cg} 2>/dev/null || exit 1; "
-            f"echo $(cat pids.current) $(cat pids.peak) $(cat pids.max) $(cat pids.events | tr '\\n' ' ') "
-            f"M $(cat /sys/fs/cgroup/pids.current) $(cat /sys/fs/cgroup/pids.max)")
+    def read():
+        """rc, and one line: current peak max events... M machine_current machine_max."""
+        values = [cat(f"{host}{cg}/{n}") for n in ("pids.current", "pids.peak", "pids.max", "pids.events")]
+        values += ["M", cat(f"{host}/pids.current"), cat(f"{host}/pids.max")]
+        if None in values:
+            return 1, ""
+        return 0, " ".join(" ".join(values).split())
     next_5, next_30, n_probe, code = 0, 0, 0, 0
     base_containers = int(sh(["docker", "ps", "-q"])[1].count("\n"))
     rec("baseline", host_containers=base_containers, load=load())
@@ -123,9 +172,9 @@ def main():
             break
         t0 = time.monotonic()
         # the gap between two ticks of this loop is the laptop's own stall (the loop sleeps 1 s minus its work)
-        rec("tick", gap=round(t0 - last_tick, 3), **psi())
+        rec("tick", gap=round(t0 - last_tick, 3), utc=round(time.time(), 2), **psi())
         last_tick = t0
-        rc, out, _ = mx(a.machine, "sh", "-c", read, timeout=20)
+        rc, out = read()
         f = out.split()
         if rc == 0 and len(f) >= 8 and "M" in f:
             rec("pids", current=int(f[0]), peak=int(f[1]), max=f[2], events=" ".join(f[3:f[3:].index("M") + 3]),
@@ -136,6 +185,7 @@ def main():
             next_5 += 5
             ld = load()
             rec("load", load=ld, host_containers=int(sh(["docker", "ps", "-q"])[1].count("\n")))
+            rec("cgroups", machines={m: counters(d) for m, d in scopes.items() if d}, utc=round(time.time(), 2))
             if float(ld[0]) > a.max_load:
                 rec("stop", reason="load", load=ld)
                 code = 3
@@ -169,7 +219,7 @@ def main():
             for e in (ev or {}).get("items", []):
                 types[e["type"]] = types.get(e["type"], 0) + 1
             rec("events", seconds=round(dt, 3), machine_events=types)
-        if sh(["docker", "exec", f"{PREFIX}-{a.machine}", "test", "-e", "/tmp/watchdog-fired"])[0] == 0:
+        if a.stop_at and sh(["docker", "exec", f"{PREFIX}-{a.machine}", "test", "-e", "/tmp/watchdog-fired"])[0] == 0:
             rec("stop", reason="watchdog", value=mx(a.machine, "cat", "/tmp/watchdog-fired")[1].strip())
             code = 4
             break
@@ -179,7 +229,7 @@ def main():
         nca(a.other, "app", "remove", "bomb")
         rec("removed_bomb")
     # Last readings before the bomb goes away, and the final events.
-    rc, out, _ = mx(a.machine, "sh", "-c", read, timeout=20)
+    rc, out = read()
     rec("final_pids", raw=out.strip(), rc=rc)
     dt, rc, ev = nca(a.other, "events", "--types", "machine.*", "--limit", "500")
     types = {}

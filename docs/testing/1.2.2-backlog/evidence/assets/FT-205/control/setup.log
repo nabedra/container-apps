@@ -1,0 +1,5 @@
+09:28:36 setup: images
+09:29:51 setup: client container files
+09:29:51 setup: CLI container
+09:29:52 setup: apps at t0
+09:30:09 setup done: revision 1, leader 0000000000000001, deployment d-1; CLI container: nca 1.2.2

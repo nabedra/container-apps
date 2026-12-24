@@ -24,34 +24,76 @@ pub fn pinned_reference(image: &str, digest: &ImageDigest) -> String {
 
 /// (1.1.0, v2.md §8) Pins one image on the API node: the reference that runs and the
 /// architectures the image supports. A reference that already carries `@sha256:` keeps its
-/// digest; its platforms are looked up when the registry answers and left unknown (empty)
-/// when it does not, so a digest-pinned deploy never needs the registry.
+/// digest; its platforms are looked up when the registry answers and left unknown when it
+/// does not, so a digest-pinned deploy never needs the registry. The platform of an image whose
+/// registry answer names no Linux platform is looked for by [`unnamed_platforms`].
 pub async fn pin_image(
     rt: &dyn crate::ContainerRuntime,
+    state: &crate::state::StateReader,
     auth: Option<&RegistryAuth>,
     image: &str,
 ) -> Result<StoredPin> {
     let reference = ImageRef(image.to_string());
-    if let Some(digest) = pinned_digest(image) {
-        let platforms = match rt.inspect_image(&reference, auth).await {
-            Ok(found) if found.digest.0.eq_ignore_ascii_case(&digest.0) => found.platforms,
-            _ => Vec::new(),
-        };
-        return Ok(StoredPin {
-            reference: pinned_reference(image, &digest),
-            platforms,
-        });
-    }
-    let found = rt.inspect_image(&reference, auth).await?;
-    if pinned_digest(&format!("x@{}", found.digest.0)).is_none() {
-        return Err(crate::Error::unavailable(
-            "the registry answered without a sha256 manifest digest",
-        ));
-    }
+    let (digest, named) = match pinned_digest(image) {
+        Some(digest) => match rt.inspect_image(&reference, auth).await {
+            Ok(found) if found.digest.0.eq_ignore_ascii_case(&digest.0) => {
+                (digest, Some(found.platforms))
+            }
+            _ => (digest, None),
+        },
+        None => {
+            let found = rt.inspect_image(&reference, auth).await?;
+            if pinned_digest(&format!("x@{}", found.digest.0)).is_none() {
+                return Err(crate::Error::unavailable(
+                    "the registry answered without a sha256 manifest digest",
+                ));
+            }
+            (found.digest, Some(found.platforms))
+        }
+    };
+    let pinned = pinned_reference(image, &digest);
+    let platforms = match named {
+        Some(named) if named.is_empty() => {
+            unnamed_platforms(rt, state, auth, &pinned, &digest).await?
+        }
+        named => named,
+    };
     Ok(StoredPin {
-        reference: pinned_reference(image, &found.digest),
-        platforms: found.platforms,
+        reference: pinned,
+        platforms,
     })
+}
+
+/// The architectures of the image `pinned`, of which Docker named none (a single OCI image
+/// manifest). What the cluster or this machine's image store knows of the digest comes first,
+/// and only for an image new to both does the deploy wait for its registry.
+async fn unnamed_platforms(
+    rt: &dyn crate::ContainerRuntime,
+    state: &crate::state::StateReader,
+    auth: Option<&RegistryAuth>,
+    pinned: &str,
+    digest: &ImageDigest,
+) -> Result<Option<Vec<String>>> {
+    // What a machine read from the image counts wherever a pin names no platform.
+    if state
+        .read(|c| crate::state::read::learned_architectures(c, pinned))?
+        .is_some()
+    {
+        return Ok(None);
+    }
+    if let Some(known) = state.read(|c| crate::state::read::pinned_platforms(c, digest))? {
+        return Ok(Some(known));
+    }
+    let image = ImageRef(pinned.to_string());
+    if let Ok(Some(platform)) = rt.image_platform(&image).await {
+        return Ok(platform
+            .strip_prefix("linux/")
+            .map(|architecture| vec![architecture.to_string()]));
+    }
+    Ok(rt
+        .manifest_architecture(&image, digest, auth)
+        .await
+        .map(|architecture| vec![architecture]))
 }
 
 /// The registry host of an image reference (`docker.io` when none is named).

@@ -1,0 +1,212 @@
+time	source	sport	destination	dport	class	both_new	kind	group	shares	retry	sni	alert
+1798094908.858	172.31.211.1	52308	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094908.938	172.31.211.1	52310	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094908.938	172.31.211.1	52316	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094908.939	172.31.211.1	52330	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094908.939	172.31.211.1	52332	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094912.364	m1	43046	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094912.365	m1	43052	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094912.368	m1	43064	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094912.378	m1	43078	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094912.387	m1	43088	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094912.387	m1	43092	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094915.085	m2	48934	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094915.086	m2	48942	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094915.091	m2	48950	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094915.100	m2	48964	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094915.107	m2	48974	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094915.107	m2	48982	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094917.814	m3	33542	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094917.815	m3	33546	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094917.817	m3	33550	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094917.825	m3	33558	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094917.837	m3	33564	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094917.837	m3	33566	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094921.757	m1	59748	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798094922.413	m1	59754	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798094923.741	m2	50660	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798094924.142	m2	38646	m1	7400	machine	1	tls	x25519	x25519	0	None	None
+1798094924.380	m2	50670	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798094924.703	m2	38654	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094924.703	m2	38656	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094925.530	m1	47640	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094925.567	m3	50668	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798094925.969	m3	54298	m1	7400	machine	1	tls	x25519	x25519	0	None	None
+1798094926.213	m3	50674	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798094926.545	m3	54304	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094926.545	m3	54310	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094926.551	m3	54322	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094927.533	m1	47656	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094928.531	m1	60040	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094930.659	172.31.211.2	53618	m1	7400	other-to-machine	0	tls	x25519	x25519	0	None	None
+1798094931.441	172.31.211.2	53632	m1	7400	other-to-machine	0	tls	x25519	x25519	0	None	None
+1798094934.463	172.31.211.32	41848	172.31.211.31	4431	not-to-a-machine	0	tls	x25519	x25519	0	None	None
+1798094934.519	172.31.211.32	41858	172.31.211.31	4431	not-to-a-machine	0	tls	X25519MLKEM768	X25519MLKEM768	0	None	None
+1798094934.575	172.31.211.32	35824	172.31.211.31	4432	not-to-a-machine	0	tls	X25519MLKEM768	x25519	1	None	None
+1798094934.651	172.31.211.1	40996	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094934.651	172.31.211.1	41006	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094934.651	172.31.211.1	41018	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094934.651	172.31.211.1	41022	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094934.651	172.31.211.1	41024	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	X25519MLKEM768+x25519	0	None	None
+1798094934.652	172.31.211.1	41032	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094934.652	172.31.211.1	41046	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094934.652	172.31.211.1	41062	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094934.652	172.31.211.1	41070	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094934.652	172.31.211.1	41084	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.003	m1	56498	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094935.003	m1	56502	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094935.004	m1	56514	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.004	m1	56520	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.007	m1	56522	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.007	m1	56524	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.010	m1	56536	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.010	m1	56548	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.016	m1	56556	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	50
+1798094935.022	m1	56558	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.023	m1	56562	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.025	m1	56568	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.074	m2	47372	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094935.077	m2	47376	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.084	m1	42442	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094935.085	m1	35766	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094935.085	m2	37658	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094935.087	m3	45682	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094935.089	m2	47390	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.090	m3	45684	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.102	m1	56572	172.31.211.29	5000	not-to-a-machine	0	tls-no-answer	None	x25519	0	None	None
+1798094935.105	m2	47406	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.105	m3	45700	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.105	m2	47408	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.105	m2	47416	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.106	m2	47432	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.115	m3	45712	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.115	m3	45728	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.115	m3	45738	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.115	m3	45742	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.124	m1	56586	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.164	m2	47444	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.168	m1	56598	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.172	m3	45744	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.239	m1	56604	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.240	m1	56614	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.240	m1	56616	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.242	m1	56632	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094935.265	m1	56636	172.31.211.29	5000	not-to-a-machine	0	not-tls	None		0	None	None
+1798094967.477	m3	35502	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094982.540	m1	51236	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798094997.480	m2	41834	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095028.064	m2	35140	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095028.067	m1	45686	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095028.147	m3	33262	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095057.488	m3	58218	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095087.490	m2	58840	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095117.512	m2	36788	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095117.514	m1	51850	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095117.678	m3	55452	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095147.498	m3	49220	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095162.536	m1	34092	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095177.501	m2	54470	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095207.938	m2	48248	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095207.941	m1	36138	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095208.202	m3	49998	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095237.508	m3	34770	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095267.513	m2	44094	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095297.575	m2	42250	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095297.717	m3	47014	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095298.376	m1	58530	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095327.519	m3	52966	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095342.545	m1	52232	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095357.524	m2	51474	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095387.841	m2	57584	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095387.845	m1	53874	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095388.253	m3	48972	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095417.532	m3	55462	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095417.532	m1	39030	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095447.538	m2	33550	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095477.609	m2	54856	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095477.792	m3	59860	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095478.312	m1	54682	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095478.801	m3	59862	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095507.544	m3	60662	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095522.535	m1	54064	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095537.550	m2	45938	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095556.708	m1	35180	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798095556.761	m1	38092	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095556.761	m1	46788	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095556.800	m1	38108	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095556.801	m1	46794	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095556.827	m3	43048	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095557.077	m2	46908	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095557.790	m1	38118	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095561.787	m1	42246	m2	7400	machine	1	refused	None		0	None	None
+1798095561.812	m1	42258	m2	7400	machine	1	refused	None		0	None	None
+1798095561.834	m2	49376	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798095561.905	m2	58260	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095561.905	m2	58264	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095561.912	m1	42268	m2	7400	machine	1	refused	None		0	None	None
+1798095561.915	m1	42282	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095561.927	m2	58280	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095561.929	m1	42290	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095562.815	m1	38766	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095566.946	m1	38780	m3	7400	machine	1	refused	None		0	None	None
+1798095566.959	m3	47358	169.254.169.254	80	not-to-a-machine	0	refused	None		0	None	None
+1798095567.025	m3	47820	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095567.025	m3	47836	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095567.032	m1	38794	m3	7400	machine	1	refused	None		0	None	None
+1798095567.037	m1	38808	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095567.045	m1	38816	m3	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095567.047	m3	47850	m1	7400	machine	1	tls	x25519	x25519	0	nca-peer	None
+1798095592.020	172.31.211.31	39272	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.067	172.31.211.31	39286	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.116	172.31.211.31	39300	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.160	172.31.211.31	39308	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.207	172.31.211.31	39322	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.253	172.31.211.31	39334	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.297	172.31.211.31	39338	m1	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.346	172.31.211.31	41046	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.399	172.31.211.31	41054	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.448	172.31.211.31	41064	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.495	172.31.211.31	41072	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.543	172.31.211.31	41076	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.589	172.31.211.31	41082	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.637	172.31.211.31	41098	m2	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.682	172.31.211.31	37966	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.736	172.31.211.31	37980	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.778	172.31.211.31	37990	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.830	172.31.211.31	37998	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.875	172.31.211.31	38010	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.925	172.31.211.31	38016	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095592.970	172.31.211.31	38022	m3	7400	cli	1	tls	x25519	x25519	0	None	None
+1798095593.065	172.31.211.32	36300	m1	443	probe	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	q.test	None
+1798095593.124	172.31.211.32	36316	m1	443	probe	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	q.test	None
+1798095593.179	172.31.211.32	36322	m1	443	probe	0	tls	x25519	x25519	0	q.test	None
+1798095593.473	172.31.211.33	46270	internet	80	not-to-a-machine	0	not-tls	None		0	None	None
+1798095593.488	172.31.211.33	45298	internet	443	not-to-a-machine	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	redirector.gvt1.com	None
+1798095593.507	172.31.211.33	45300	internet	443	not-to-a-machine	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	redirector.gvt1.com	None
+1798095593.524	172.31.211.33	45314	internet	443	not-to-a-machine	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	redirector.gvt1.com	None
+1798095593.529	172.31.211.33	43124	internet	443	not-to-a-machine	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	update.googleapis.com	None
+1798095593.554	172.31.211.33	36098	internet	443	not-to-a-machine	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	accounts.google.com	None
+1798095593.607	172.31.211.33	57446	internet	443	not-to-a-machine	0	tls	x25519	X25519MLKEM768+x25519	0	rr2---sn-p5qs7nd7.gvt1.com	None
+1798095593.611	172.31.211.33	50378	m1	443	browser	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	q.test	None
+1798095593.625	172.31.211.33	50394	m1	443	browser	0	tls	X25519MLKEM768	X25519MLKEM768+x25519	0	q.test	None
+1798095593.641	172.31.211.33	46688	internet	80	not-to-a-machine	0	not-tls	None		0	None	None
+1798095594.004	172.31.211.32	40624	m1	7400	probe	0	tls	x25519	x25519	0	nca-peer	None
+1798095594.061	172.31.211.32	40628	m1	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	nca-peer	40
+1798095594.119	172.31.211.32	40638	m1	7400	probe	0	tls	x25519	x25519	0	None	None
+1798095594.174	172.31.211.32	40642	m1	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	None	40
+1798095594.230	172.31.211.32	40648	m1	7400	probe	0	tls	x25519	x25519	0	nca-peer	None
+1798095594.285	172.31.211.32	40658	m1	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	nca-peer	40
+1798095594.338	172.31.211.32	40522	m2	7400	probe	0	tls	x25519	x25519	0	nca-peer	None
+1798095594.392	172.31.211.32	40524	m2	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	nca-peer	40
+1798095594.444	172.31.211.32	40536	m2	7400	probe	0	tls	x25519	x25519	0	None	None
+1798095594.500	172.31.211.32	40540	m2	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	None	40
+1798095594.554	172.31.211.32	40556	m2	7400	probe	0	tls	x25519	x25519	0	nca-peer	None
+1798095594.613	172.31.211.32	40566	m2	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	nca-peer	40
+1798095594.662	172.31.211.32	42560	m3	7400	probe	0	tls	x25519	x25519	0	nca-peer	None
+1798095594.716	172.31.211.32	42568	m3	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	nca-peer	40
+1798095594.769	172.31.211.32	42574	m3	7400	probe	0	tls	x25519	x25519	0	None	None
+1798095594.828	172.31.211.32	42582	m3	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	None	40
+1798095594.880	172.31.211.32	42588	m3	7400	probe	0	tls	x25519	x25519	0	nca-peer	None
+1798095594.939	172.31.211.32	42604	m3	7400	probe	0	tls-no-answer	None	X25519MLKEM768	0	nca-peer	40
+1798095594.990	172.31.211.32	40660	m1	7400	probe	0	tls	x25519	x25519	0	None	None
+1798095597.048	m3	60526	m2	7400	machine	1	tls	x25519	x25519	0	nca-peer	None

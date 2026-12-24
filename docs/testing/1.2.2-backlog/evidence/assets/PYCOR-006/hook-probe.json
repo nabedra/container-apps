@@ -1,0 +1,23 @@
+{
+ "plain socket.create_connection": {
+  "connect": 1,
+  "getaddrinfo": 1,
+  "socket_any": 5
+ },
+ "Cluster(...) construction": {
+  "connect": 0,
+  "getaddrinfo": 0,
+  "socket_any": 1,
+  "requests_logged": 0
+ },
+ "cluster.deploy(valid spec) on that cluster": {
+  "connect": 1,
+  "getaddrinfo": 1,
+  "socket_any": 7,
+  "requests_logged": 2,
+  "paths": [
+   "/v3/info",
+   "/v3/deploy"
+  ]
+ }
+}

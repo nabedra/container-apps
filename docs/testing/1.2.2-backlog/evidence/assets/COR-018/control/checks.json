@@ -1,0 +1,227 @@
+[
+ {
+  "check": "S1 machine 4 is active and not a voter; the voter set is the same on m1, m2, m3",
+  "leader": "m1",
+  "machine_id": "4",
+  "machines": 4,
+  "ok": true,
+  "per_endpoint": {
+   "m1": [
+    "1",
+    "2",
+    "3"
+   ],
+   "m2": [
+    "1",
+    "2",
+    "3"
+   ],
+   "m3": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  "raft_role": "learner",
+  "role": "controller",
+  "seed": 1,
+  "voters": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ {
+  "check": "S2 machine 4 hosts at least 2 ready stateless pods (API) and as many pod containers (docker ps)",
+  "containers_before": 3,
+  "nca_containers_before": 3,
+  "ok": true,
+  "per_app": {
+   "c18s01p0": 3
+  },
+  "pod_containers": 3,
+  "ready_pods_on_m4": 3,
+  "seed": 1
+ },
+ {
+  "check": "S3 the command exits 0",
+  "load": "1.91 5.59 8.12 3/1727 2024551",
+  "ok": false,
+  "rc": 124,
+  "seconds": 180.73,
+  "seed": 1,
+  "stderr": "",
+  "stdout": ""
+ },
+ {
+  "check": "S4a within 120 s: absent from the list on each of m1, m2, m3 (API and `nca machines`)",
+  "detail": null,
+  "final": false,
+  "first_true_s": null,
+  "ok": false,
+  "seed": 1
+ },
+ {
+  "check": "S4b within 120 s: machines.get raises NotFoundError and the raw answer is 404 on each of m1, m2, m3",
+  "detail": {
+   "m1": {
+    "http": 200,
+    "sdk": "returned"
+   },
+   "m2": {
+    "http": 200,
+    "sdk": "returned"
+   },
+   "m3": {
+    "http": 200,
+    "sdk": "returned"
+   }
+  },
+  "final": false,
+  "first_true_s": null,
+  "ok": false,
+  "seed": 1
+ },
+ {
+  "check": "S4c within 120 s: every app has its full pod count ready, all on machines 1 to 3",
+  "detail": {},
+  "final": true,
+  "first_true_s": 38.33,
+  "ok": true,
+  "seed": 1
+ },
+ {
+  "check": "S4d within 120 s: the voter set is unchanged in every sample",
+  "detail": null,
+  "final": true,
+  "first_true_s": 0.25,
+  "ok": true,
+  "seed": 1
+ },
+ {
+  "check": "S4e within 120 s: docker ps -a on machine 4 lists 0 nca containers",
+  "detail": {
+   "nca": 0,
+   "total": 0
+  },
+  "final": true,
+  "first_true_s": 38.33,
+  "ok": true,
+  "seed": 1
+ },
+ {
+  "check": "S4f within 120 s: the machine container still runs (same start, 0 restarts, exec works)",
+  "detail": {
+   "exec_ok": true,
+   "same_start_and_restarts": true,
+   "state": "true"
+  },
+  "final": true,
+  "first_true_s": 0.25,
+  "ok": true,
+  "seed": 1
+ },
+ {
+  "check": "S4 all of a..f hold at the same poll cycle within 120 s",
+  "cycles": 249,
+  "load_at_command": "1.91 5.59 8.12 3/1727 2024551",
+  "load_end": "4.12 4.47 7.19 2/2169 2063063",
+  "ok": false,
+  "seed": 1,
+  "t_all_s": null
+ },
+ {
+  "baseline": [
+   "1",
+   "2",
+   "3"
+  ],
+  "check": "S4d samples: voter set equal to the baseline in every sample on all 3 controllers",
+  "deviating": 0,
+  "failed_requests": 0,
+  "leaver_states_seen": [
+   "left"
+  ],
+  "ok": true,
+  "per_endpoint": {
+   "m1": 625,
+   "m2": 625,
+   "m3": 625
+  },
+  "samples": 1875,
+  "seed": 1
+ },
+ {
+  "check": "S5 every pod container of machine 4 got SIGTERM and died within 2 s with exit code 0; no SIGKILL",
+  "ok": true,
+  "per_container": {
+   "66114e6f77c4": {
+    "exit": "0",
+    "kill_to_die_s": 0.132
+   },
+   "cb424bfc7191": {
+    "exit": "0",
+    "kill_to_die_s": 0.222
+   },
+   "f38145e3a482": {
+    "exit": "0",
+    "kill_to_die_s": 0.156
+   }
+  },
+  "pods": 3,
+  "seed": 1,
+  "sigkill_events": 0,
+  "worst_kill_to_die_s": 0.222
+ },
+ {
+  "check": "S7 after the window the list of each controller holds exactly machines 1, 2, 3; `nca uninstall --purge` on machine 4 exits 0",
+  "install_rc": 0,
+  "lists": {
+   "m1": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "m2": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "m3": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  "ok": false,
+  "seconds": 1.7,
+  "seed": 1,
+  "socket": true,
+  "uninstall_rc": 0
+ },
+ {
+  "block": null,
+  "check": "F1 a fifth machine (host m5) joined afterwards is active and receives machine 4's freed block",
+  "freed": "100.64.3.0/24",
+  "joined": false,
+  "ok": false,
+  "rc": 1,
+  "seconds": 1.0,
+  "seed": 0,
+  "stderr": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_e9eda1b9de04402196a5c64a64e4e1e3) (request req_35fae600c9404a1e9d014bf97d8af0bf)\",\"path\":null}}\n"
+ },
+ {
+  "blocks": [],
+  "check": "F2 (extra) with 4 machines holding the 4 blocks a further join is refused and the list stays at 4",
+  "machines_after": 4,
+  "machines_before": 4,
+  "ok": true,
+  "rc": 1,
+  "refused": true,
+  "seed": 0,
+  "stderr": "{\"error\":{\"code\":\"conflict\",\"message\":\"the pod CIDR has no free machine block (request req_dbd5eb9a83c44cc595091c35a580f6d5) (request req_51dcff1439c64908a8fe6076d1191ec9)\",\"path\":null}}\n"
+ }
+]

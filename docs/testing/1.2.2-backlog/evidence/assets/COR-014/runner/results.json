@@ -1,0 +1,2705 @@
+{
+ "seeds": {
+  "S01": {
+   "seed": 14001,
+   "wave": "W1",
+   "a_cpu": 0.08,
+   "a_mem": 32,
+   "b_cpu": 0.05,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m4",
+    "m4",
+    "m2",
+    "m4",
+    "m1",
+    "m4"
+   ],
+   "pick": 0.10738212977917572,
+   "A": "c014-s01-a",
+   "B": "c014-s01-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s01-a:0:48",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s01-a:1:48",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s01-a:2:48",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s01-a:3:48",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "0fe92c189e5c509a016e57515714ca277accb64418e824340ad345b513777267",
+      "nca-c014-s01-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "c6b7b3c99c6b0606c598d7b689461b17acd627868b12fa621356500243821aa0",
+      "nca-c014-s01-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "98b0c7ccb9b7e6d1911b4fe672ee9466beabcdc123b7d63be82608eaa9946559",
+      "nca-c014-s01-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "e44677ede0b243a662da4dae7610220c953c7335179539652d48036d25cffb2e",
+      "nca-c014-s01-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m2",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "gold",
+     "preferred": "false",
+     "tier": "b",
+     "zone": "us"
+    },
+    "m2": {
+     "disk": "c",
+     "preferred": "true",
+     "tier": "eu",
+     "zone": "c"
+    },
+    "m3": {
+     "disk": "b",
+     "tier": "a",
+     "zone": "c"
+    },
+    "m4": {
+     "disk": "ssd",
+     "preferred": "false",
+     "tier": "eu",
+     "zone": "b"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S02": {
+   "seed": 14002,
+   "wave": "W1",
+   "a_cpu": 0.02,
+   "a_mem": 32,
+   "b_cpu": 0.02,
+   "b_mem": 16,
+   "nb": 2,
+   "ctrl": [
+    "m1",
+    "m1",
+    "m2",
+    "m2",
+    "m1",
+    "m4"
+   ],
+   "pick": 0.5492668284092489,
+   "A": "c014-s02-a",
+   "B": "c014-s02-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s02-a:0:53",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s02-a:1:53",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s02-a:2:53",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s02-a:3:53",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "21345796dcd3a692d07925fb439479043466e602ce751cc3119c671530cf7dba",
+      "nca-c014-s02-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "3d19e4b31587675ee663152397084daa9c3516bb8b8f2e5dfb3e72a502502a22",
+      "nca-c014-s02-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "e1a20833f4aae154789fae6754067e1d18aa4fc99b61faf76e632b9ccd12ad1c",
+      "nca-c014-s02-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "cb015f1260122d6560f265225a59f08853cab367aa51c2a8511bd67fb995ab63",
+      "nca-c014-s02-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "hdd",
+     "preferred": "false",
+     "tier": "2",
+     "zone": "hdd"
+    },
+    "m2": {
+     "disk": "2",
+     "preferred": "false",
+     "tier": "2",
+     "zone": "gold"
+    },
+    "m3": {
+     "disk": "1",
+     "tier": "1",
+     "zone": "1"
+    },
+    "m4": {
+     "disk": "2",
+     "preferred": "true",
+     "tier": "us",
+     "zone": "eu"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S03": {
+   "seed": 14003,
+   "wave": "W1",
+   "a_cpu": 0.05,
+   "a_mem": 16,
+   "b_cpu": 0.02,
+   "b_mem": 64,
+   "nb": 1,
+   "ctrl": [
+    "m1",
+    "m1",
+    "m4",
+    "m4",
+    "m2",
+    "m2"
+   ],
+   "pick": 0.4487215507861406,
+   "A": "c014-s03-a",
+   "B": "c014-s03-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s03-a:0:53",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s03-a:1:53",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s03-a:2:53",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s03-a:3:53",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "92a883f5b1403150e29b7d86c7a5004d9ae1ee7e70edeb1f5f4ffc006bd84ad6",
+      "nca-c014-s03-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "840cda6c1472152b0b8f538c04173a90a1cab1119d355020f14518ef1077ca09",
+      "nca-c014-s03-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "3d2d061e4feddab71075239dcd0b211a3260b2b1cbf561160149799a322ec7b8",
+      "nca-c014-s03-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "a925f38481cd1d7d6270752da5d5d6468f5de53d599637c9b17e8cfd1fb81259",
+      "nca-c014-s03-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "b",
+     "tier": "c",
+     "zone": "silver"
+    },
+    "m2": {
+     "disk": "eu",
+     "tier": "a",
+     "zone": "us"
+    },
+    "m3": {
+     "disk": "c",
+     "preferred": "true",
+     "tier": "c",
+     "zone": "b"
+    },
+    "m4": {
+     "disk": "eu",
+     "tier": "b",
+     "zone": "gold"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S04": {
+   "seed": 14004,
+   "wave": "W1",
+   "a_cpu": 0.02,
+   "a_mem": 32,
+   "b_cpu": 0.08,
+   "b_mem": 64,
+   "nb": 2,
+   "ctrl": [
+    "m1",
+    "m4",
+    "m1",
+    "m2",
+    "m4",
+    "m2"
+   ],
+   "pick": 0.5463283613615313,
+   "A": "c014-s04-a",
+   "B": "c014-s04-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s04-a:0:53",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s04-a:1:53",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s04-a:2:53",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s04-a:3:53",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "6d106fc584bdd5eda686a274a0c685b9cb9b5bfeb67d8d73ae4c38f828e785c8",
+      "nca-c014-s04-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "99d391ca9cd60f5e62d4cb8f1fcff9c49d06bdbed9276055871947e270809631",
+      "nca-c014-s04-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "8ac31b348394588e98c7cd15940d458f3b073b7d39fa16095afc9647776b8330",
+      "nca-c014-s04-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "214adb7368225f64c0cc5240bad3e0d8bf665d2c71c6477221c3e055ef5e0df4",
+      "nca-c014-s04-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "silver",
+     "preferred": "false",
+     "tier": "1",
+     "zone": "1"
+    },
+    "m2": {
+     "disk": "b",
+     "tier": "1",
+     "zone": "eu"
+    },
+    "m3": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "gold",
+     "zone": "gold"
+    },
+    "m4": {
+     "disk": "2",
+     "preferred": "true",
+     "tier": "ssd",
+     "zone": "us"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S05": {
+   "seed": 14005,
+   "wave": "W1",
+   "a_cpu": 0.05,
+   "a_mem": 16,
+   "b_cpu": 0.08,
+   "b_mem": 32,
+   "nb": 2,
+   "ctrl": [
+    "m2",
+    "m1",
+    "m1",
+    "m2",
+    "m4",
+    "m1"
+   ],
+   "pick": 0.9201634093805238,
+   "A": "c014-s05-a",
+   "B": "c014-s05-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s05-a:0:53",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s05-a:1:53",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s05-a:2:53",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s05-a:3:53",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "54fc851098a617a43cc19ec5848517b005c80ede64390efd79b3bbc65b79f210",
+      "nca-c014-s05-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "10b20f207ad0b7bf79199143a8d81a6b213f4bcc66c12adc51585369ff099908",
+      "nca-c014-s05-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "840c54606c0439505dd4214020a84cab9db1abf86d10e2755c88a0235b4663cd",
+      "nca-c014-s05-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "1bb6a8a50ddde895fd62dcf7e1b28c5017ce3633c05799c31bd7dd6096081ca8",
+      "nca-c014-s05-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "gold",
+     "preferred": "false",
+     "tier": "1",
+     "zone": "c"
+    },
+    "m2": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "c",
+     "zone": "us"
+    },
+    "m3": {
+     "disk": "silver",
+     "tier": "ssd",
+     "zone": "1"
+    },
+    "m4": {
+     "disk": "a",
+     "preferred": "true",
+     "tier": "1",
+     "zone": "1"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S06": {
+   "seed": 14006,
+   "wave": "W2",
+   "a_cpu": 0.02,
+   "a_mem": 32,
+   "b_cpu": 0.05,
+   "b_mem": 64,
+   "nb": 1,
+   "ctrl": [
+    "m2",
+    "m4",
+    "m2",
+    "m1",
+    "m1",
+    "m4"
+   ],
+   "pick": 0.5071218345998253,
+   "A": "c014-s06-a",
+   "B": "c014-s06-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s06-a:0:318",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s06-a:1:318",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s06-a:2:318",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s06-a:3:318",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "ed494e2adec76abe43911645f8119385b61d5791eb60702b472f5aafc456c6b9",
+      "nca-c014-s06-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "d93b604c480a825bec1a7475360ceb2e3ffe9b827e4439219bc7621293362e4e",
+      "nca-c014-s06-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "62d93dbff9468230ff96ea7c69b307e90dcc268dba3113e7eabb0c00d8358f68",
+      "nca-c014-s06-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "97c57b6b466ba77ebd62890147ef2178f157060d767b97cb6b8defa9060ae8bd",
+      "nca-c014-s06-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "2",
+     "zone": "hdd"
+    },
+    "m2": {
+     "disk": "us",
+     "tier": "ssd",
+     "zone": "us"
+    },
+    "m3": {
+     "disk": "a",
+     "preferred": "true",
+     "tier": "2",
+     "zone": "gold"
+    },
+    "m4": {
+     "disk": "silver",
+     "preferred": "false",
+     "tier": "gold",
+     "zone": "ssd"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S07": {
+   "seed": 14007,
+   "wave": "W2",
+   "a_cpu": 0.08,
+   "a_mem": 32,
+   "b_cpu": 0.05,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m4",
+    "m1",
+    "m2",
+    "m1",
+    "m2",
+    "m1"
+   ],
+   "pick": 0.49823081870228414,
+   "A": "c014-s07-a",
+   "B": "c014-s07-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s07-a:0:318",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s07-a:1:318",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s07-a:2:318",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s07-a:3:318",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "e630440ce91702a80472cfc4b641c6d74c874e921b7d29da1129a73b05c6e15e",
+      "nca-c014-s07-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "47c46c7e637f2e2888abcb02470f727d22e0c3456a32a2a0dd6182c2ff66e3de",
+      "nca-c014-s07-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "0b7597d65db2b12a65ac1312b3e9a6723dfb9c04cb09a8f0afcf9ab037211113",
+      "nca-c014-s07-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "27ea4d663b64772c6d79e7db083d567e7789502743f5dbdc49a82e9a2019059e",
+      "nca-c014-s07-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "1",
+     "preferred": "false",
+     "tier": "us",
+     "zone": "hdd"
+    },
+    "m2": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "us",
+     "zone": "a"
+    },
+    "m3": {
+     "disk": "ssd",
+     "preferred": "true",
+     "tier": "c",
+     "zone": "1"
+    },
+    "m4": {
+     "disk": "b",
+     "tier": "eu",
+     "zone": "1"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S08": {
+   "seed": 14008,
+   "wave": "W2",
+   "a_cpu": 0.02,
+   "a_mem": 16,
+   "b_cpu": 0.08,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m4",
+    "m1",
+    "m4",
+    "m4",
+    "m2",
+    "m2"
+   ],
+   "pick": 0.11628100312435663,
+   "A": "c014-s08-a",
+   "B": "c014-s08-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s08-a:0:322",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s08-a:1:322",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s08-a:2:322",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s08-a:3:322",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "c8059aaac2b9eca921c27b5bea484b2a5dc3cdc75d7c97d497f5fd29851a3225",
+      "nca-c014-s08-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "9ec8e55750f95fcf9f115ed591592e8017b2c5fb50f572752ebe5e2ce8ee307e",
+      "nca-c014-s08-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "dcff408be468b880fbf3c7378500a5a62d0009c97909dc36aee8c412f64b889f",
+      "nca-c014-s08-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "bc93dde001b2b72325d97d717075a92d93e6dd402ee8f1046478a5e4900db3ac",
+      "nca-c014-s08-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m2",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "us",
+     "tier": "ssd",
+     "zone": "hdd"
+    },
+    "m2": {
+     "disk": "c",
+     "preferred": "true",
+     "tier": "1",
+     "zone": "gold"
+    },
+    "m3": {
+     "disk": "us",
+     "preferred": "false",
+     "tier": "c",
+     "zone": "us"
+    },
+    "m4": {
+     "disk": "us",
+     "preferred": "false",
+     "tier": "1",
+     "zone": "eu"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S09": {
+   "seed": 14009,
+   "wave": "W2",
+   "a_cpu": 0.05,
+   "a_mem": 16,
+   "b_cpu": 0.08,
+   "b_mem": 16,
+   "nb": 2,
+   "ctrl": [
+    "m4",
+    "m4",
+    "m1",
+    "m2",
+    "m2",
+    "m1"
+   ],
+   "pick": 0.2968541502759737,
+   "A": "c014-s09-a",
+   "B": "c014-s09-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s09-a:0:322",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s09-a:1:322",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s09-a:2:322",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s09-a:3:322",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "a92f6484fb445585cbc8c4a15717f4cfb6aabcb035106b8401c4e084486d0fd0",
+      "nca-c014-s09-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "9a012f207b334b715758d1792c87501e643bc7454fa7484191ba11c4b8712b79",
+      "nca-c014-s09-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "d064415d40a8e79f8c82cca657461b67d9aa339e2112c46d47fe91b6264d715b",
+      "nca-c014-s09-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "0ca2a0727e12daa627898dda78269851ed48132173c71ef525fa9fb33a344100",
+      "nca-c014-s09-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "2",
+     "preferred": "false",
+     "tier": "2",
+     "zone": "gold"
+    },
+    "m2": {
+     "disk": "b",
+     "preferred": "false",
+     "tier": "1",
+     "zone": "us"
+    },
+    "m3": {
+     "disk": "b",
+     "preferred": "true",
+     "tier": "c",
+     "zone": "gold"
+    },
+    "m4": {
+     "disk": "eu",
+     "preferred": "false",
+     "tier": "2",
+     "zone": "c"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S10": {
+   "seed": 14010,
+   "wave": "W2",
+   "a_cpu": 0.05,
+   "a_mem": 16,
+   "b_cpu": 0.02,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m2",
+    "m1",
+    "m2",
+    "m4",
+    "m1",
+    "m4"
+   ],
+   "pick": 0.5152628331634216,
+   "A": "c014-s10-a",
+   "B": "c014-s10-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s10-a:0:322",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s10-a:1:322",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s10-a:2:322",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s10-a:3:322",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "b22879e200e6d1d2e0a63842ff047f3e243ac38c9c7582b6d6946aa9eefc5a8d",
+      "nca-c014-s10-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "9b56ef33183c8e53c0146df3f19fbdaf349b069112af5b6028119d8661e4b116",
+      "nca-c014-s10-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "14b0b75c2637f9dc6535f0a31e2e02a3a3943ed1569046488a9dda391fc7459e",
+      "nca-c014-s10-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "e1a0d07ee6085235c5053788a2450a5748a65752b0763c6c0cee13fd73e11488",
+      "nca-c014-s10-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "gold",
+     "tier": "ssd",
+     "zone": "silver"
+    },
+    "m2": {
+     "disk": "eu",
+     "preferred": "false",
+     "tier": "2",
+     "zone": "hdd"
+    },
+    "m3": {
+     "disk": "2",
+     "preferred": "true",
+     "tier": "hdd",
+     "zone": "eu"
+    },
+    "m4": {
+     "disk": "b",
+     "preferred": "false",
+     "tier": "a",
+     "zone": "b"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S11": {
+   "seed": 14011,
+   "wave": "W3",
+   "a_cpu": 0.05,
+   "a_mem": 32,
+   "b_cpu": 0.02,
+   "b_mem": 16,
+   "nb": 2,
+   "ctrl": [
+    "m4",
+    "m1",
+    "m4",
+    "m1",
+    "m4",
+    "m1"
+   ],
+   "pick": 0.4619976783597909,
+   "A": "c014-s11-a",
+   "B": "c014-s11-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s11-a:0:587",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s11-a:1:587",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s11-a:2:587",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s11-a:3:587",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "49c4f6f136e3f039d1588b3e1ddb8b8bf4f726ca307414ef859b4a9d576f429e",
+      "nca-c014-s11-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "2317cf623a197219aac63a8135a0d185f4e944a8acc818274bef014f289c7e0d",
+      "nca-c014-s11-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "26630a2a38d2a302be4a6afea819edeeff8fb6dbf563b333c356615b4798b5ed",
+      "nca-c014-s11-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "69f4b264d9f668e17d6b7c0cbe5b88a7804728a75b8dee3ff6d2444dc54202bb",
+      "nca-c014-s11-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "2",
+     "preferred": "false",
+     "tier": "gold",
+     "zone": "1"
+    },
+    "m2": {
+     "disk": "2",
+     "preferred": "false",
+     "tier": "b",
+     "zone": "a"
+    },
+    "m3": {
+     "disk": "us",
+     "preferred": "true",
+     "tier": "eu",
+     "zone": "2"
+    },
+    "m4": {
+     "disk": "a",
+     "preferred": "false",
+     "tier": "eu",
+     "zone": "us"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S12": {
+   "seed": 14012,
+   "wave": "W3",
+   "a_cpu": 0.08,
+   "a_mem": 16,
+   "b_cpu": 0.05,
+   "b_mem": 16,
+   "nb": 2,
+   "ctrl": [
+    "m2",
+    "m4",
+    "m2",
+    "m4",
+    "m1",
+    "m1"
+   ],
+   "pick": 0.7168002362261174,
+   "A": "c014-s12-a",
+   "B": "c014-s12-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s12-a:0:587",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s12-a:1:587",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s12-a:2:587",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s12-a:3:587",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "f359597816f80282465c7119ed3565d355c2fb70c1e7d23c37bfd0f6405bf907",
+      "nca-c014-s12-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "beedd744449e907959b340d10e01d22af6105bc5ce0151eca2d4adc66877b34d",
+      "nca-c014-s12-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "0d2649706f4bf8f74749873dff6b7a8904564ef98d2433fb17df7337dac6813d",
+      "nca-c014-s12-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "5a8d2d1dc1fc82dc8107142e446ad43fb72e1bcf583bf2ea411672ec3f2966bb",
+      "nca-c014-s12-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "ssd",
+     "tier": "1",
+     "zone": "silver"
+    },
+    "m2": {
+     "disk": "ssd",
+     "tier": "2",
+     "zone": "hdd"
+    },
+    "m3": {
+     "disk": "2",
+     "tier": "2",
+     "zone": "1"
+    },
+    "m4": {
+     "disk": "a",
+     "preferred": "true",
+     "tier": "a",
+     "zone": "c"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S13": {
+   "seed": 14013,
+   "wave": "W3",
+   "a_cpu": 0.08,
+   "a_mem": 64,
+   "b_cpu": 0.08,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m1",
+    "m2",
+    "m4",
+    "m1",
+    "m1",
+    "m1"
+   ],
+   "pick": 0.20183496328794914,
+   "A": "c014-s13-a",
+   "B": "c014-s13-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s13-a:0:587",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s13-a:1:587",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s13-a:2:587",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s13-a:3:587",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "5e965513394df33af73cf3b333cfc4fb9a2267fd00c4169c417ba2bc075c4cb2",
+      "nca-c014-s13-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "ee5949cfa03232e58d53838921b836c2920368f8b63a0d53f9751f1da80813f3",
+      "nca-c014-s13-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "e869b7fdd923d906fc48f1749408bb5c8a6593eebef1b382a84e44788a51712c",
+      "nca-c014-s13-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "a2b149b03944ad9c0db60cc79c446126d28054d5d5eeba27c6c51a790b435f61",
+      "nca-c014-s13-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m2",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "us",
+     "tier": "hdd",
+     "zone": "gold"
+    },
+    "m2": {
+     "disk": "hdd",
+     "preferred": "true",
+     "tier": "us",
+     "zone": "2"
+    },
+    "m3": {
+     "disk": "gold",
+     "tier": "c",
+     "zone": "eu"
+    },
+    "m4": {
+     "disk": "b",
+     "preferred": "false",
+     "tier": "1",
+     "zone": "silver"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S14": {
+   "seed": 14014,
+   "wave": "W3",
+   "a_cpu": 0.02,
+   "a_mem": 16,
+   "b_cpu": 0.05,
+   "b_mem": 64,
+   "nb": 2,
+   "ctrl": [
+    "m1",
+    "m2",
+    "m2",
+    "m4",
+    "m2",
+    "m2"
+   ],
+   "pick": 0.2524882119901273,
+   "A": "c014-s14-a",
+   "B": "c014-s14-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s14-a:0:587",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s14-a:1:587",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s14-a:2:587",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s14-a:3:587",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "6160fbbb7af05fb5dfad29d4b7426a19fd83768e24c9cbeecf1ff6193f59ca4b",
+      "nca-c014-s14-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "b8ee4a3cf86415ab86a524fde0b93a5cc934615e4b186d9b2c1456b2cfdae719",
+      "nca-c014-s14-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "5716796e6691f698e284382f804b0402faa8640e8353c948bc7cc9f84f2a84c4",
+      "nca-c014-s14-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "c20cc9942596f09167531b365858baf3f589582a657f6be977aa02ca773a834a",
+      "nca-c014-s14-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "hdd",
+     "zone": "ssd"
+    },
+    "m2": {
+     "disk": "1",
+     "tier": "ssd",
+     "zone": "ssd"
+    },
+    "m3": {
+     "disk": "us",
+     "preferred": "true",
+     "tier": "a",
+     "zone": "b"
+    },
+    "m4": {
+     "disk": "1",
+     "preferred": "false",
+     "tier": "a",
+     "zone": "eu"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S15": {
+   "seed": 14015,
+   "wave": "W3",
+   "a_cpu": 0.05,
+   "a_mem": 64,
+   "b_cpu": 0.02,
+   "b_mem": 64,
+   "nb": 2,
+   "ctrl": [
+    "m2",
+    "m2",
+    "m2",
+    "m2",
+    "m2",
+    "m4"
+   ],
+   "pick": 0.5783927732704798,
+   "A": "c014-s15-a",
+   "B": "c014-s15-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s15-a:0:588",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s15-a:1:588",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s15-a:2:588",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s15-a:3:588",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "141f4d2d31b1e72c688e92ecf17015c95726570100342fefe541b3e2f1731467",
+      "nca-c014-s15-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "75c64d6e0eb5952c714b7c53d74aa8fb11d1315eb51629eb3c8c85dcced5e1f0",
+      "nca-c014-s15-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "f814fc7b4ce74fed3dcdd3ded8bf4ba1acb63b0982fe014a8ff1c813062e6cbe",
+      "nca-c014-s15-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "25c0cf7c7182e1ac03e9d537595a484deb3112c45b96619e411552c0f3371e14",
+      "nca-c014-s15-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "a",
+     "preferred": "false",
+     "tier": "ssd",
+     "zone": "ssd"
+    },
+    "m2": {
+     "disk": "1",
+     "tier": "us",
+     "zone": "hdd"
+    },
+    "m3": {
+     "disk": "ssd",
+     "tier": "silver",
+     "zone": "silver"
+    },
+    "m4": {
+     "disk": "hdd",
+     "preferred": "true",
+     "tier": "ssd",
+     "zone": "silver"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S16": {
+   "seed": 14016,
+   "wave": "W4",
+   "a_cpu": 0.08,
+   "a_mem": 32,
+   "b_cpu": 0.08,
+   "b_mem": 64,
+   "nb": 2,
+   "ctrl": [
+    "m1",
+    "m1",
+    "m4",
+    "m2",
+    "m4",
+    "m1"
+   ],
+   "pick": 0.2652686039208677,
+   "A": "c014-s16-a",
+   "B": "c014-s16-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s16-a:0:855",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s16-a:1:855",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s16-a:2:855",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s16-a:3:855",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "c3bed6c469fe802c3888609f1256864d9b06d5b9bcef58e1d945b660918e8bb9",
+      "nca-c014-s16-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "f9cc4257f566f1045838a244093bbc5b2f9a2f8e747e4ec61e9f4daa7ebac1a5",
+      "nca-c014-s16-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "157548cbc62e5843744369eb6eca625d9b095aa3b24051a11de6f6ef2d1a5e38",
+      "nca-c014-s16-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "da39b3a5851d6b73cd2a1dfa058bc48f5756f3fe6e20004f0468dd0f4ce6d95f",
+      "nca-c014-s16-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m3",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "ssd",
+     "preferred": "false",
+     "tier": "ssd",
+     "zone": "silver"
+    },
+    "m2": {
+     "disk": "silver",
+     "tier": "hdd",
+     "zone": "b"
+    },
+    "m3": {
+     "disk": "silver",
+     "preferred": "true",
+     "tier": "eu",
+     "zone": "eu"
+    },
+    "m4": {
+     "disk": "hdd",
+     "preferred": "false",
+     "tier": "us",
+     "zone": "c"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S17": {
+   "seed": 14017,
+   "wave": "W4",
+   "a_cpu": 0.02,
+   "a_mem": 64,
+   "b_cpu": 0.08,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m2",
+    "m4",
+    "m4",
+    "m4",
+    "m4",
+    "m2"
+   ],
+   "pick": 0.18975529819257342,
+   "A": "c014-s17-a",
+   "B": "c014-s17-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s17-a:0:861",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s17-a:1:861",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s17-a:2:861",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s17-a:3:861",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "31cdc6da4749f58e0090b354cfebc8128f20a8e3400b5f7b3d7b722011763ed9",
+      "nca-c014-s17-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "e19d6ed5ce59648f8e716535efbf9e298a3d3509752c7f2e063e84000b6fe29c",
+      "nca-c014-s17-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "5fc7ab2594854a997ffcf4a0f1c81f4ce0d38b35c73bf4f990df67d02e755c62",
+      "nca-c014-s17-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "6e0dbe73a6a54f56afb31066eddae776177eccdf98dbe5fc3db127b99f71b667",
+      "nca-c014-s17-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m2",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "2",
+     "preferred": "false",
+     "tier": "c",
+     "zone": "ssd"
+    },
+    "m2": {
+     "disk": "2",
+     "preferred": "true",
+     "tier": "us",
+     "zone": "ssd"
+    },
+    "m3": {
+     "disk": "eu",
+     "preferred": "false",
+     "tier": "gold",
+     "zone": "1"
+    },
+    "m4": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "a",
+     "zone": "c"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S18": {
+   "seed": 14018,
+   "wave": "W4",
+   "a_cpu": 0.02,
+   "a_mem": 64,
+   "b_cpu": 0.08,
+   "b_mem": 16,
+   "nb": 2,
+   "ctrl": [
+    "m2",
+    "m2",
+    "m4",
+    "m4",
+    "m2",
+    "m2"
+   ],
+   "pick": 0.8336602360122932,
+   "A": "c014-s18-a",
+   "B": "c014-s18-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s18-a:0:861",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s18-a:1:861",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s18-a:2:861",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s18-a:3:861",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "e18aefadb47e6b63a5bdffb7b2459f4b83a2e1b3ee109b25fe5529fe9e07fc19",
+      "nca-c014-s18-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "a56cc060bb638ccfc7597bc07bc158e6a2149eaefb683de6c342b7357eaee4f0",
+      "nca-c014-s18-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "4177f64c1fb98454e5e7eaead5f5fd1b6af080efa1364862c96b46ff00cd6c3a",
+      "nca-c014-s18-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "911731707c13dd4b88d771ee2cf61f843eb9895466efe0008c89796cc296dca1",
+      "nca-c014-s18-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1",
+    "m2"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ],
+    [
+     "m2"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "b",
+     "tier": "gold",
+     "zone": "a"
+    },
+    "m2": {
+     "disk": "c",
+     "tier": "c",
+     "zone": "2"
+    },
+    "m3": {
+     "disk": "us",
+     "preferred": "false",
+     "tier": "eu",
+     "zone": "silver"
+    },
+    "m4": {
+     "disk": "c",
+     "preferred": "true",
+     "tier": "eu",
+     "zone": "2"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1",
+    "m2"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S19": {
+   "seed": 14019,
+   "wave": "W4",
+   "a_cpu": 0.05,
+   "a_mem": 32,
+   "b_cpu": 0.05,
+   "b_mem": 32,
+   "nb": 1,
+   "ctrl": [
+    "m1",
+    "m4",
+    "m4",
+    "m4",
+    "m2",
+    "m4"
+   ],
+   "pick": 0.88189539004899,
+   "A": "c014-s19-a",
+   "B": "c014-s19-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s19-a:0:861",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s19-a:1:861",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s19-a:2:861",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s19-a:3:861",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "80b20a8a61c6f5123dd9fb0cf6a9ca960c4c4f3c5ed7ddf2639783867164b0bf",
+      "nca-c014-s19-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "24a6ec2bd19af52e9ae98913856ce375fc148aedbd86f7cc22441092c9c25bb0",
+      "nca-c014-s19-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "63465333af15ec5e7edf315417ea25f540c0894b19c6d74f57d7569354d301ab",
+      "nca-c014-s19-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "fee35896ecab1190217d627bdd0d34b1756670d773eb96272a8e01253cd83cdd",
+      "nca-c014-s19-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "gold",
+     "tier": "gold",
+     "zone": "2"
+    },
+    "m2": {
+     "disk": "ssd",
+     "preferred": "false",
+     "tier": "b",
+     "zone": "silver"
+    },
+    "m3": {
+     "disk": "c",
+     "preferred": "false",
+     "tier": "1",
+     "zone": "gold"
+    },
+    "m4": {
+     "disk": "b",
+     "preferred": "true",
+     "tier": "us",
+     "zone": "hdd"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  },
+  "S20": {
+   "seed": 14020,
+   "wave": "W4",
+   "a_cpu": 0.08,
+   "a_mem": 16,
+   "b_cpu": 0.05,
+   "b_mem": 16,
+   "nb": 1,
+   "ctrl": [
+    "m2",
+    "m4",
+    "m1",
+    "m4",
+    "m4",
+    "m2"
+   ],
+   "pick": 0.9266187539679369,
+   "A": "c014-s20-a",
+   "B": "c014-s20-b",
+   "baseline": {
+    "pods": [
+     [
+      0,
+      "c014-s20-a:0:861",
+      "0000000000000001",
+      1,
+      true
+     ],
+     [
+      1,
+      "c014-s20-a:1:861",
+      "0000000000000002",
+      1,
+      true
+     ],
+     [
+      2,
+      "c014-s20-a:2:861",
+      "0000000000000003",
+      1,
+      true
+     ],
+     [
+      3,
+      "c014-s20-a:3:861",
+      "0000000000000004",
+      1,
+      true
+     ]
+    ],
+    "containers": [
+     [
+      "m1",
+      "57b500e6f5d5ee1d13caa40db5a262fab0ab4c00c7e064a102c2726901ad0316",
+      "nca-c014-s20-a-main-0-g1",
+      "running"
+     ],
+     [
+      "m2",
+      "1c3b4125c67cceb8f0dbd9ad8f73b225499a0cbc0e17b951829c99e06c25245a",
+      "nca-c014-s20-a-main-1-g1",
+      "running"
+     ],
+     [
+      "m3",
+      "eab30e24575b4aab3cf1f22f02a430026d774c406da0a9825d5205a8e9819b0d",
+      "nca-c014-s20-a-main-2-g1",
+      "running"
+     ],
+     [
+      "m4",
+      "8c7363d7d48635b8400d51ade45e91eb5f874546c85bf34c4a090284ba84c4ad",
+      "nca-c014-s20-a-main-3-g1",
+      "running"
+     ]
+    ]
+   },
+   "events_in_churn": 0,
+   "expected_a": "m1",
+   "expected_b": [
+    "m1"
+   ],
+   "preferred": "m4",
+   "tie_a": [
+    "m1"
+   ],
+   "tie_b": [
+    [
+     "m1"
+    ]
+   ],
+   "labels_at_placement": {
+    "m1": {
+     "disk": "b",
+     "tier": "c",
+     "zone": "2"
+    },
+    "m2": {
+     "disk": "1",
+     "tier": "silver",
+     "zone": "gold"
+    },
+    "m3": {
+     "disk": "ssd",
+     "tier": "b",
+     "zone": "1"
+    },
+    "m4": {
+     "disk": "gold",
+     "preferred": "true",
+     "tier": "a",
+     "zone": "silver"
+    }
+   },
+   "actual_a": "m1",
+   "actual_b": [
+    "m1"
+   ],
+   "exact_a": true,
+   "exact_b": true
+  }
+ },
+ "waves": {
+  "W1": {
+   "seeds": [
+    14001,
+    14002,
+    14003,
+    14004,
+    14005
+   ],
+   "churn_seed": 14001,
+   "churn_seconds": 120.1,
+   "ticks": 24,
+   "writes": {
+    "m1": 24,
+    "m2": 24,
+    "m3": 24,
+    "m4": 24
+   },
+   "kinds": {
+    "m1": {
+     "set": 15,
+     "overwrite": 25,
+     "delete": 13
+    },
+    "m2": {
+     "set": 17,
+     "overwrite": 22,
+     "delete": 14
+    },
+    "m3": {
+     "set": 18,
+     "overwrite": 26,
+     "delete": 16
+    },
+    "m4": {
+     "set": 17,
+     "overwrite": 28,
+     "delete": 16
+    }
+   },
+   "accepted": 96,
+   "refused": [],
+   "samples": 26,
+   "bad_samples": [],
+   "label_readback_bad": []
+  },
+  "W2": {
+   "seeds": [
+    14006,
+    14007,
+    14008,
+    14009,
+    14010
+   ],
+   "churn_seed": 14006,
+   "churn_seconds": 120.1,
+   "ticks": 24,
+   "writes": {
+    "m1": 24,
+    "m2": 24,
+    "m3": 24,
+    "m4": 24
+   },
+   "kinds": {
+    "m1": {
+     "set": 16,
+     "overwrite": 24,
+     "delete": 18
+    },
+    "m2": {
+     "set": 16,
+     "overwrite": 25,
+     "delete": 17
+    },
+    "m3": {
+     "set": 15,
+     "overwrite": 26,
+     "delete": 16
+    },
+    "m4": {
+     "set": 16,
+     "overwrite": 25,
+     "delete": 16
+    }
+   },
+   "accepted": 96,
+   "refused": [],
+   "samples": 26,
+   "bad_samples": [],
+   "label_readback_bad": []
+  },
+  "W3": {
+   "seeds": [
+    14011,
+    14012,
+    14013,
+    14014,
+    14015
+   ],
+   "churn_seed": 14011,
+   "churn_seconds": 120.1,
+   "ticks": 24,
+   "writes": {
+    "m1": 24,
+    "m2": 24,
+    "m3": 24,
+    "m4": 24
+   },
+   "kinds": {
+    "m1": {
+     "set": 10,
+     "overwrite": 35,
+     "delete": 10
+    },
+    "m2": {
+     "set": 17,
+     "overwrite": 24,
+     "delete": 17
+    },
+    "m3": {
+     "set": 14,
+     "overwrite": 22,
+     "delete": 15
+    },
+    "m4": {
+     "set": 16,
+     "overwrite": 22,
+     "delete": 17
+    }
+   },
+   "accepted": 96,
+   "refused": [],
+   "samples": 26,
+   "bad_samples": [],
+   "label_readback_bad": []
+  },
+  "W4": {
+   "seeds": [
+    14016,
+    14017,
+    14018,
+    14019,
+    14020
+   ],
+   "churn_seed": 14016,
+   "churn_seconds": 120.1,
+   "ticks": 24,
+   "writes": {
+    "m1": 24,
+    "m2": 24,
+    "m3": 24,
+    "m4": 24
+   },
+   "kinds": {
+    "m1": {
+     "set": 16,
+     "overwrite": 25,
+     "delete": 16
+    },
+    "m2": {
+     "set": 19,
+     "overwrite": 23,
+     "delete": 20
+    },
+    "m3": {
+     "set": 14,
+     "overwrite": 22,
+     "delete": 16
+    },
+    "m4": {
+     "set": 16,
+     "overwrite": 27,
+     "delete": 18
+    }
+   },
+   "accepted": 96,
+   "refused": [],
+   "samples": 26,
+   "bad_samples": [],
+   "label_readback_bad": []
+  }
+ },
+ "extra": {
+  "before_label": [
+   {
+    "machine": null,
+    "state": "pending",
+    "message": "no eligible machine satisfies required labels disk=ssd (no machine has room: needs 0.02 CPU, 16Mi memory, 0 disk)"
+   }
+  ],
+  "after_label": [
+   {
+    "machine": "m3",
+    "state": "ready"
+   }
+  ]
+ }
+}

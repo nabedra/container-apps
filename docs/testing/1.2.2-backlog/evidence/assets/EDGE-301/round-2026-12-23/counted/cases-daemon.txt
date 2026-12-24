@@ -1,0 +1,5 @@
+2026-12-23T17:07:48.158732Z  INFO nabedra_container_apps::scaling: autoscale app=e301-c1-stale pod=main from=0 to=3
+2026-12-23T17:08:08.158621Z  INFO nabedra_container_apps::scaling: autoscale app=e301-c1-web pod=main from=1 to=0
+2026-12-23T17:08:28.904985Z  INFO nabedra_container_apps::machine::wake: wake call app="e301-c1-web" route="r-db9702fbc2bb" outcome="woken" wake="started" waited_ms=1690
+2026-12-23T17:08:40.157885Z  INFO nabedra_container_apps::scaling: autoscale app=e301-c1-stale pod=main from=3 to=0
+2026-12-23T17:09:52.158156Z  INFO nabedra_container_apps::scaling: autoscale app=e301-c1-web pod=main from=1 to=0

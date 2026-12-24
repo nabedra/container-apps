@@ -1,0 +1,4 @@
+waited 0 s for a load below 8
+start  15:23:42 up 2 days, 16:07,  2 users,  load average: 5.95, 3.32, 6.24
+end  15:24:54 up 2 days, 16:08,  2 users,  load average: 6.08, 3.99, 6.25
+check exit 1

@@ -1,0 +1,12 @@
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -1433,7 +1433,8 @@
+         .filter(|v| !staying(*v))
+         .collect();
+     let staying_voters = membership.voters.len() - leaving.len();
+-    let ready = membership.learners.iter().copied().find(|l| caught_up(*l));
++    // Negative control of COO-014: no standby is promoted while the cluster has more than 4 machines.
++    let ready = membership.learners.iter().copied().find(|l| caught_up(*l)).filter(|_| machines.len() <= 4);
+     // 2. Replace a leaving voter: promote a caught-up standby first, then remove it. Without
+     // a standby that can take the seat the leaving voter still goes, as long as a voter
+     // stays: a leave never waits for a machine that may never come (`RaftHandle::remove`

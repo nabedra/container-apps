@@ -1,0 +1,29 @@
+seed	step	app	via	expected	status_desired	ready	state	app_revision	generation	get_scale	image	note
+1	1 at 6 pods, load lowered	s1-a	m1	6	6	6	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 01	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 02	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 03	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 04	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 05	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 06	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 07	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 08	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 09	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 10	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 11	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 12	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 13	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 14	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 15	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 16	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 17	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 18	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 19	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 sequential deploy 20	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 concurrent round 1	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 concurrent round 2	s1-a	m2	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 concurrent round 3	s1-a	m4	6	2	1	ready	1	1	[1,10]	busybox:stable	
+1	1 concurrent round 4	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 concurrent round 5	s1-a	m4	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 after all redeploys	s1-a	m1	6	1	1	ready	1	1	[1,10]	busybox:stable	
+1	1 next scale-down	s1-a	m1	2	2	2	ready	1	1	[1,10]	busybox:stable	60007 ms after the last scale

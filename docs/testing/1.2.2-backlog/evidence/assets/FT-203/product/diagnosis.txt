@@ -1,0 +1,78 @@
+deploy -4194.1 ready-record -4142.0 t0 epoch 1797970960.184
+
+== every stop of a pod container after the deploy, t0-relative ==
+  -449.0 c17 slot 0 m1 9e477cb3df6b19ea sig 15: NO injected fault
+   -13.7 d slot 0 m1 05cb762d9c98fa3a sig 15: NO injected fault
+   -12.1 b slot 0 m1 a1aa5ea04f2b6439 sig 15: NO injected fault
+   -11.7 c03 slot 0 m1 ed27e49faffa17d0 sig 15: NO injected fault
+   174.5 c09 slot 0 m1 9c006c30878b34a9 sig 15: NO injected fault
+   174.7 c15 slot 4 m1 c1fa2ddde844f8f4 sig 15: NO injected fault
+stops total 34 without an injected fault 6
+
+== most pods restarting at one instant from all-ready to the end (to ready / to start) ==
+[('b', 3, 1, 1, -12.1), ('c01', 2, 1, 1, 47.0), ('c02', 3, 2, 2, 47.5), ('c03', 5, 1, 1, -11.7), ('c04', 2, 1, 1, 47.1), ('c06', 5, 1, 1, 224.3), ('c07', 2, 1, 1, 222.8), ('c08', 3, 1, 1, 224.2), ('c09', 5, 3, 3, 223.9), ('c11', 3, 2, 2, 353.7), ('c12', 5, 2, 2, 343.8), ('c14', 3, 1, 1, 352.7), ('c15', 5, 4, 3, 372.8), ('c16', 2, 1, 1, 496.3), ('c17', 3, 1, 1, -449.0), ('c18', 5, 1, 1, 494.3), ('c20', 3, 2, 2, 496.3), ('d', 1, 1, 1, -13.7)]
+multi-pod apps that reached their pod count: []
+
+== daemon lines for the stops without an injected fault ==
+-- c17/main/0 on m1 at -449.0: 0
+-- d/main/0 on m1 at -13.7: 1
+    2026-12-22T20:22:25.647038+00:00 m1 nca[507]: 2026-12-22T20:22:25.636811Z  WARN nabedra_container_apps::machine::health: stop for restart failed: unavailable: docker: stop timed out instance=d/main/0
+-- b/main/0 on m1 at -12.1: 1
+    2026-12-22T20:22:30.883890+00:00 m1 nca[507]: 2026-12-22T20:22:30.883547Z  WARN nabedra_container_apps::machine::health: stop for restart failed: unavailable: docker: stop timed out instance=b/main/0
+-- c03/main/0 on m1 at -11.7: 0
+-- c09/main/0 on m1 at 174.5: 1
+    2026-12-22T20:25:32.585124+00:00 m1 nca[507]: 2026-12-22T20:25:32.532193Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c09/main/0
+-- c15/main/4 on m1 at 174.7: 1
+    2026-12-22T20:25:24.917727+00:00 m1 nca[507]: 2026-12-22T20:25:24.625415Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c15/main/4
+
+== health restarts in the journals == {'m1': 11, 'm2': 8, 'm3': 7, 'm4': 4}
+== WARN/ERROR/leader lines, commonest ==
+81 N-N-NTN:N:NZ  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=N, target=N) failed to send a heartbeat: Err(Elapsed(()))
+79 N-N-NTN:N:NZ  WARN openraft::core::raft_core: timeout while requesting vote: timeout after N when Vote N->N
+77 N-N-NTN:N:NZ  INFO openraft::raft::api::protocol: Raft::vote(): rpc: {vote:<TN-NN:->, last_log:TN-NN, leadership_transfer_from:None}
+77 N-N-NTN:N:NZ  INFO openraft::core::raft_core: received RaftMsg::RequestVote: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_api_msg, now: N:N:N, vote_request: {vote:<TN-NN:->, last_log:TN-NN,
+77 N-N-NTN:N:NZ  INFO openraft::core::raft_core: openraft::core::raft_core::RaftCore<_, _, _, _>::handle_vote_request: req: {vote:<TN-NN:->, last_log:TN-NN, leadership_transfer_from:None}
+77 N-N-NTN:N:NZ  INFO openraft::engine::engine_impl: handle vote request: req: {vote:<TN-NN:->, last_log:TN-NN, leadership_transfer_from:None}
+44 N-N-NTN:N:NZ  WARN openraft::core::raft_core: A message will be ignored because Candidate vote changed: msg sent by vote: <TN-NN:->; current my vote: <TN-NN:->; when (VoteResponse)
+31 N-N-NTN:N:NZ  INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<TN-NN:->, last_log:TN-NN, leadership_transfer_from:None}, result: Ok(())
+15 N-N-NTN:N:NZ  WARN nabedra_container_apps::leader: leader task pass failed: unavailable: not the leader: no quorum confirmed this leader within its lease task="webhook-delivery" term=N
+12 N-N-NTN:N:NZ  WARN openraft::raft::responder::impls::progress_responder: ProgressResponder.complete_tx.send: is_ok: false
+10 N-N-NTN:N:NZ  WARN openraft::core::raft_core: while requesting vote, error: Unreachable node: raft vote: unavailable: raft rpc timed out, target: N
+6 N-N-NTN:N:NZ  INFO openraft::engine::engine_impl: handle vote request result: req: {vote:<TN-NN:->, last_log:TN-NN, leadership_transfer_from:None}, result: Err(RejectVote { higher: Vote { leader_id: L
+6 N-N-NTN:N:NZ  WARN openraft::replication: ReplicationCore recv RPCError: Unreachable node: raft append: unavailable: raft rpc timed out, when:(stream-replication); sending error to RaftCore
+5 N-N-NTN:N:NZ  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=N, target=N) failed to send a heartbeat: Ok(Err(Unreachable(Unreachable { source: BoxedErrorSource { inner: raft append: unavai
+
+== polls ==
+errors at [164.9, 165.0]
+load samples [(-107, 163.92), (-75, 219.16), (-16, 669.77), (14, 448.31), (44, 290.71), (74, 194.44), (116, 193.87), (153, 323.71), (186, 326.52), (216, 204.48), (246, 137.51), (276, 92.96), (306, 66.75), (336, 53.25), (366, 51.23), (396, 42.34), (426, 38.46), (456, 34.02), (486, 32.34), (516, 25.76), (546, 24.36), (576, 22.22), (606, 26.41), (636, 28.05), (666, 28.48)]
+
+== events pod.failed ==
+-430.9 pod.failed c17 c17:0:48 container exited with code 0 01
+-6.4 pod.failed d d:0:49 container exited with code 0 01
+-3.8 pod.failed b b:0:48 container exited with code 0 01
+68.7 pod.failed c01 c01:1:48 container exited with code 0 02
+68.7 pod.failed c04 c04:1:48 container exited with code 0 02
+75.2 pod.failed d d:0:49 container exited with code 0 (2 exits) 01
+79.5 machine.suspected None None None 03
+176.4 pod.failed c03 c03:2:48 container exited with code 0 03
+242.2 pod.failed c07 c07:0:48 container exited with code 0 01
+243.0 pod.failed c09 c09:1:48 container exited with code 0 02
+243.3 pod.failed c06 c06:3:48 container exited with code 0 04
+243.3 pod.failed c09 c09:3:48 container exited with code 0 04
+243.6 pod.failed c08 c08:2:48 container exited with code 0 03
+243.6 pod.failed c09 c09:2:48 container exited with code 0 03
+370.4 pod.failed c14 c14:1:48 container exited with code 0 02
+384.3 pod.failed c15 c15:4:48 container exited with code 0 01
+389.7 pod.failed c15 c15:3:48 container exited with code 0 04
+
+== the daemon's lines (m1) for the pods stopped without an injected fault, from 19:14 UTC
+2026-12-22T20:15:06+327296Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c17/main/0
+2026-12-22T20:20:57+781622Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c03/main/0
+2026-12-22T20:20:44+201760Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=d/main/0
+2026-12-22T20:22:25+636811Z  WARN nabedra_container_apps::machine::health: stop for restart failed: unavailable: docker: stop timed out instance=d/main/0
+2026-12-22T20:23:31+426030Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=d/main/0
+2026-12-22T20:20:55+205470Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=b/main/0
+2026-12-22T20:22:30+883547Z  WARN nabedra_container_apps::machine::health: stop for restart failed: unavailable: docker: stop timed out instance=b/main/0
+2026-12-22T20:25:24+625415Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c15/main/4
+2026-12-22T20:28:47+201888Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c15/main/4
+2026-12-22T20:25:32+532193Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=c09/main/0

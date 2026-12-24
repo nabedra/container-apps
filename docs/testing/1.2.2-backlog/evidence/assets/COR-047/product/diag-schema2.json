@@ -1,0 +1,70 @@
+{
+ "amd-s2": {
+  "digest": "sha256:0ca98bfd80574251b270f6ecadc293d8c0d86279c0680fe3c1e9f4d2274eb806",
+  "source_content_type": "application/vnd.oci.image.manifest.v1+json",
+  "distribution": {
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "platforms": [
+    {
+     "architecture": "amd64",
+     "os": "linux"
+    }
+   ]
+  }
+ },
+ "arm-s2": {
+  "digest": "sha256:30e2e545e40e9699dee9598bd812aa62936b0f2239ee6122fdf3bdcf321f2f7f",
+  "source_content_type": "application/vnd.oci.image.manifest.v1+json",
+  "distribution": {
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "platforms": [
+    {
+     "architecture": "arm64",
+     "os": "linux",
+     "variant": "v8"
+    }
+   ]
+  }
+ },
+ "arm-list": {
+  "digest": "sha256:d2fe9f3af54b7abd6345b3ab9eaf87ba6fe02e92dcab9d51a0d5a66662705fc7",
+  "distribution": {
+   "media_type": "application/vnd.oci.image.index.v1+json",
+   "platforms": [
+    {
+     "architecture": "arm64",
+     "os": "linux",
+     "variant": "v8"
+    }
+   ]
+  }
+ },
+ "amd": {
+  "distribution": {
+   "media_type": "application/vnd.oci.image.manifest.v1+json",
+   "platforms": null
+  }
+ },
+ "arm": {
+  "distribution": {
+   "media_type": "application/vnd.oci.image.manifest.v1+json",
+   "platforms": null
+  }
+ },
+ "multi": {
+  "distribution": {
+   "media_type": "application/vnd.oci.image.index.v1+json",
+   "platforms": [
+    {
+     "architecture": "amd64",
+     "os": "linux"
+    },
+    {
+     "architecture": "arm64",
+     "os": "linux",
+     "variant": "v8"
+    }
+   ]
+  }
+ }
+}

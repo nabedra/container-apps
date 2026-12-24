@@ -1,0 +1,731 @@
+{
+ "part": "shrink",
+ "args": [],
+ "seconds": 369.1,
+ "totals": {
+  "samples": 38,
+  "unstable": 0,
+  "single_reads": 684,
+  "releasing_samples": 0,
+  "pods_released": 2,
+  "with_external": 0,
+  "with_shared": 0,
+  "with_unsized": 0,
+  "with_local": 38,
+  "with_ephemeral": 38,
+  "with_run_pod": 0,
+  "with_responder_pod": 0,
+  "negative": 0,
+  "surge": 0,
+  "settle_timeouts": 0,
+  "op_errors": 0
+ },
+ "pod_states_seen": {
+  "ready": 304
+ },
+ "volume_states_seen": {
+  "available": 303
+ },
+ "violation_kinds": {
+  "available": 324,
+  "cluster-available": 36
+ },
+ "violations": [
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.2167122
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.2167773
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk",
+   "t": 1797995951.2167952
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.2168062
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.216813
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk",
+   "t": 1797995951.2168224
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.2168264
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.2168293
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk",
+   "t": 1797995951.2168374
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk",
+   "t": 1797995951.217267
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2715588
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2715683
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +2s",
+   "t": 1797995952.271577
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.271582
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2715843
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2715886
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2715933
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.271597
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2716038
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +2s",
+   "t": 1797995952.2717123
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231156
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231258
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231337
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231382
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231404
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231447
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231485
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231514
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3231583
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +11s",
+   "t": 1797995961.3232505
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.3177216
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.3177323
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +20s",
+   "t": 1797995970.3177402
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.317745
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.3177474
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +20s",
+   "t": 1797995970.317751
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.317755
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.3177586
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +20s",
+   "t": 1797995970.3177671
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +20s",
+   "t": 1797995970.317861
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4110835
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4110966
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4111054
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.41111
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4111128
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4111168
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4111207
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.411124
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4111319
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +29s",
+   "t": 1797995979.4112272
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4422178
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4422565
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +38s",
+   "t": 1797995988.44227
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4422786
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4422822
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4422872
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4422946
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4423
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +38s",
+   "t": 1797995988.4423156
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +38s",
+   "t": 1797995988.442499
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4105866
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.410605
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4106145
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4106207
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4106238
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +47s",
+   "t": 1797995997.410629
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4106338
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.410638
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4106472
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +47s",
+   "t": 1797995997.4107494
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166217
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166398
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166489
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166546
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166582
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166634
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166687
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4166746
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +56s",
+   "t": 1797996006.416683
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +56s",
+   "t": 1797996006.4167788
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.4385047
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.4385324
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +65s",
+   "t": 1797996015.4385426
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.438549
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.438553
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +65s",
+   "t": 1797996015.4385586
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.438564
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.438569
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +65s",
+   "t": 1797996015.4385781
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +65s",
+   "t": 1797996015.4386823
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4190762
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4190974
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4191065
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4191134
+  },
+  {
+   "kind": "available",
+   "detail": "nca cluster resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4191175
+  },
+  {
+   "kind": "available",
+   "detail": "nca machine get m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +74s",
+   "t": 1797996024.419123
+  },
+  {
+   "kind": "available",
+   "detail": "GET /v3/cluster/resources: available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4191284
+  },
+  {
+   "kind": "available",
+   "detail": "cluster.resources(): available (6200, 7569879861, 289910292480) != allocatable - allocated (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4191332
+  },
+  {
+   "kind": "available",
+   "detail": "machines.list() m3: available (950, 0, 0) != allocatable - allocated (950, -114085068, -11811160064)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4191427
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6200, 7569879861, 289910292480) != allocatable - pod lists (6200, 7455794793, 278099132416)",
+   "context": "shrunk +74s",
+   "t": 1797996024.4192376
+  }
+ ],
+ "results": [
+  {
+   "id": "shrink-filled",
+   "ok": true,
+   "detail": "8 pods on m3: capacity (2000, 3221225472, 107374182400) allocatable (1750, 2523293287, 96636764160) allocated (800, 1107296256, 60129542144) available (950, 1415997031, 36507222016)",
+   "t": 1797995948.4585228,
+   "load": "8.91 9.48 9.16"
+  },
+  {
+   "id": "shrink-capacity",
+   "ok": true,
+   "detail": "capacity after the restart: (2000, 1610612736, 53687091200) (half: 1610612736, 53687091200)",
+   "t": 1797995951.2175553,
+   "load": "8.91 9.48 9.16"
+  },
+  {
+   "id": "shrink-negative",
+   "ok": false,
+   "detail": "m3 available (950, 0, 0); allocatable (1750, 993211188, 48318382080) - allocated (800, 1107296256, 60129542144) = (950, -114085068, -11811160064)",
+   "t": 1797995951.2177377,
+   "load": "8.91 9.48 9.16"
+  },
+  {
+   "id": "shrink-cluster",
+   "ok": false,
+   "detail": "cluster available (6200, 7569879861, 289910292480) = allocatable (7000, 8563091049, 338228674560) - allocated (800, 1107296256, 60129542144)",
+   "t": 1797995951.2177653,
+   "load": "8.91 9.48 9.16"
+  },
+  {
+   "id": "shrink-unchanged",
+   "ok": true,
+   "detail": "8 containers, 299.6 s after the restart: same ids, start times and restart counts in 34 listings (0 differed); Docker create/start/die/stop/kill/restart/destroy/oom events: 0",
+   "t": 1797996258.5189502,
+   "load": "0.78 3.79 6.73"
+  },
+  {
+   "id": "shrink-watch-negative",
+   "ok": false,
+   "detail": "34 stable readings over 299.6 s: memory and disk available negative and = allocatable - allocated in all but 34",
+   "t": 1797996258.5190325,
+   "load": "0.78 3.79 6.73"
+  },
+  {
+   "id": "shrink-pending",
+   "ok": true,
+   "detail": "both new pods pinned to m3: with disk [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')], without [(None, 'pending', 'no machine has room: needs 0.05 CPU, 16Mi memory, 0 disk')]",
+   "t": 1797996258.5190673,
+   "load": "0.78 3.79 6.73"
+  },
+  {
+   "id": "memory-fits-figures",
+   "ok": false,
+   "detail": "one 200 MiB pod removed: m3 available (1000, 78852916, 0)",
+   "t": 1797996304.7465293,
+   "load": "0.78 3.35 6.44"
+  },
+  {
+   "id": "memory-fits-disk-pod",
+   "ok": true,
+   "detail": "the new pod with a 2 GiB volume stays pending while disk is negative: [(None, 'pending', 'no machine has room: needs 0.05 CPU, 32Mi memory, 2Gi disk')]",
+   "t": 1797996304.746636,
+   "load": "0.78 3.35 6.44"
+  },
+  {
+   "id": "no-new-pods-while-negative",
+   "ok": false,
+   "detail": "the new pod without disk while m3 available is (1000, 78852916, 0): [('m3', 'ready', None)]",
+   "t": 1797996304.7466595,
+   "load": "0.78 3.35 6.44"
+  },
+  {
+   "id": "placed-after-removal",
+   "ok": true,
+   "detail": "2 pods removed (one of 200 MiB, one with 14 GiB of disk): new pod [('m3', 'ready', None)] after 3.1 s; m3 allocatable (1750, 993211188, 48318382080) allocated (700, 880803840, 47244640256) available (1050, 112407348, 1073741824)",
+   "t": 1797996308.3508177,
+   "load": "0.79 3.31 6.41"
+  },
+  {
+   "id": "kept-containers",
+   "ok": true,
+   "detail": "the six filler pods that stayed keep their containers",
+   "t": 1797996311.5638025,
+   "load": "0.79 3.31 6.41"
+  },
+  {
+   "id": "no-violations",
+   "ok": false,
+   "detail": "360 violations {'available': 324, 'cluster-available': 36}",
+   "t": 1797996311.5654948,
+   "load": "0.79 3.31 6.41"
+  }
+ ],
+ "retries": [],
+ "per_seed": [],
+ "handler": null
+}

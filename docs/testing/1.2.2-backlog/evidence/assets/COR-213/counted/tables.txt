@@ -1,0 +1,71 @@
+meta {"runs": ["stop:exit2", "stop:ignore", "scale:exit2", "scale:ignore", "rollout:exit2", "rollout:ignore", "remove:exit2", "remove:ignore", "restart:exit2", "restart:ignore"], "point11": "5", "load_at_start": 6.89, "machines": [["m1", "active"], ["m2", "active"], ["m3", "active"]], "started": 1797989242.191349, "total_runs_s": 582.2, "point11_s": 229.8, "load_at_end": 6.02, "ended": 1797990055.2146711}
+
+## Ten runs, one line per run
+
+| run | load (command, end) | stopped | requests before / after SIGTERM (per pod) | last request to SIGTERM, s | command to SIGTERM, s | command to die, s | leaving traffic to die, s | SIGTERM to SIGKILL, s | leaving traffic to gone, s | requests: sent, failed, answered by survivors | exit |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| stop:exit2 | 9.98, 10.66 | 3 | 53/0, 54/0, 54/0 | 0.494 to 0.608 | 0.841 to 0.915 | 6.121 to 6.135 | 6.120 to 6.134 | - | 6.191 | 659 at 50.07/s, 498, 0 | 0 |
+| stop:ignore | 10.61, 13.61 | 3 | 53/0, 54/0, 54/0 | 1.489 to 1.569 | 1.871 to 1.872 | 34.859 to 34.891 | 34.858 to 34.890 | 31.580 to 31.581 | 34.965 to 35.013 | 2098 at 50.02/s, 1937, 0 | 137 |
+| scale:exit2 | 13.80, 13.05 | 2 | 54/0, 54/0 | 0.483 to 0.527 | 0.863 | 7.651 to 7.673 | 7.651 to 7.672 | - | 7.728 to 7.753 | 734 at 50.07/s, 0, 626 | 0 |
+| scale:ignore | 12.24, 16.21 | 2 | 54/0, 53/0 | 0.553 to 0.638 | 0.909 to 0.915 | 31.296 to 31.398 | 31.295 to 31.396 | 30.023 to 30.024 | 31.365 to 31.465 | 1921 at 50.03/s, 0, 1814 | 137 |
+| rollout:exit2 | 16.23, 12.62 | 3 | 269/0, 522/0, 781/0 | 0.406 to 0.574 | 13.691 to 44.538 | 16.303 to 46.690 | 2.945 to 3.415 | - | 3.011 to 3.515 | 2707 at 50.02/s, 0, 1135 | 0 |
+| rollout:ignore | 12.65, 12.11 | 3 | 273/0, 1011/0, 1743/0 | 0.371 to 0.517 | 14.156 to 102.070 | 44.393 to 132.379 | 31.086 to 31.136 | 30.031 to 30.036 | 31.151 to 31.197 | 6967 at 50.01/s, 0, 3940 | 137 |
+| remove:exit2 | 11.79, 11.79 | 3 | 50/0, 51/0, 49/0 | 0.662 to 0.863 | 0.868 to 0.913 | 3.112 to 3.225 | 3.111 to 3.225 | - | 3.206 to 3.327 | 511 at 50.09/s, 363, 0 | 0 |
+| remove:ignore | 11.33, 9.58 | 3 | 49/0, 50/0, 50/0 | 0.725 to 0.820 | 0.781 to 0.817 | 31.405 to 31.463 | 31.404 to 31.463 | 30.017 to 30.029 | 31.455 to 31.574 | 1926 at 50.03/s, 1779, 0 | 137 |
+| restart:exit2 | 9.21, 8.49 | 3 | 265/0, 535/0, 777/0 | 0.273 to 0.417 | 13.445 to 44.222 | 15.828 to 46.393 | 3.018 to 3.230 | - | 3.096 to 3.286 | 2671 at 50.02/s, 0, 1094 | 0 |
+| restart:ignore | 8.05, 3.61 | 3 | 265/0, 969/0, 1696/0 | 0.430 to 0.457 | 13.538 to 99.325 | 43.715 to 129.524 | 31.000 to 31.070 | 30.012 to 30.014 | 31.059 to 31.128 | 6827 at 50.01/s, 0, 3897 | 137 |
+
+## Every stopped pod
+
+| run | slot, machine | SIGTERM log after kill 15 | SIGTERM to process's EXIT line | SIGTERM to die | kill 9 to die | SIGTERM log to last heartbeat | in flight at SIGTERM | accepted unanswered | connections after SIGTERM | first read draining or stopped before SIGTERM by | DNS at SIGTERM lists itself | states read |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| stop:exit2 | 0, m1 | -0.002 | 2.000 | 5.222 | - | - | 0 | 0 | 0 | 0.893 | False | ready stopped absent |
+| stop:exit2 | 1, m2 | -0.002 | 2.000 | 5.282 | - | - | 0 | 0 | 0 | 0.819 | False | ready stopped absent |
+| stop:exit2 | 2, m3 | -0.001 | 2.000 | 5.225 | - | - | 0 | 0 | 0 | 0.890 | False | ready stopped absent |
+| stop:ignore | 0, m1 | -0.004 | - | 33.023 | 1.439 | 31.576 | 0 | 0 | 0 | 1.837 | False | ready stopped absent |
+| stop:ignore | 1, m2 | -0.001 | - | 33.020 | 1.439 | 31.542 | 0 | 0 | 0 | 1.839 | False | ready stopped absent |
+| stop:ignore | 2, m3 | -0.002 | - | 32.989 | 1.406 | 31.546 | 0 | 0 | 0 | 1.838 | False | ready stopped absent |
+| scale:exit2 | 1, m2 | -0.001 | 2.000 | 6.812 | - | - | 0 | 0 | 0 | 0.846 | False | ready draining absent |
+| scale:exit2 | 2, m3 | -0.001 | 2.000 | 6.790 | - | - | 0 | 0 | 0 | 0.846 | False | ready draining absent |
+| scale:ignore | 1, m2 | -0.001 | - | 30.490 | 0.466 | 30.003 | 0 | 0 | 0 | 0.888 | False | ready draining absent |
+| scale:ignore | 2, m3 | -0.001 | - | 30.382 | 0.357 | 30.000 | 0 | 0 | 0 | 0.894 | False | ready draining absent |
+| rollout:exit2 | 0, m1 | -0.003 | 2.000 | 2.615 | - | - | 0 | 0 | 0 | 0.779 | False | ready draining absent |
+| rollout:exit2 | 1, m2 | -0.001 | 2.000 | 2.205 | - | - | 0 | 0 | 0 | 0.826 | False | ready draining absent |
+| rollout:exit2 | 2, m3 | -0.001 | 2.000 | 2.153 | - | - | 0 | 0 | 0 | 0.778 | False | ready draining absent |
+| rollout:ignore | 0, m1 | -0.001 | - | 30.239 | 0.202 | 29.993 | 0 | 0 | 0 | 0.853 | False | ready draining absent |
+| rollout:ignore | 1, m2 | -0.002 | - | 30.239 | 0.201 | 29.995 | 0 | 0 | 0 | 0.839 | False | ready draining absent |
+| rollout:ignore | 2, m3 | -0.001 | - | 30.310 | 0.277 | 30.030 | 0 | 0 | 0 | 0.815 | False | ready draining absent |
+| remove:exit2 | 0, m1 | -0.003 | 2.000 | 2.247 | - | - | 0 | 0 | 0 | 0.830 | False | ready draining absent |
+| remove:exit2 | 1, m2 | -0.001 | 2.000 | 2.313 | - | - | 1 | 1 | 0 | 0.877 | False | ready draining absent |
+| remove:exit2 | 2, m3 | -0.002 | 2.000 | 2.301 | - | - | 1 | 1 | 0 | 0.871 | False | ready draining absent |
+| remove:ignore | 0, m1 | -0.001 | - | 30.683 | 0.665 | 29.995 | 0 | 0 | 0 | 0.743 | False | ready draining absent |
+| remove:ignore | 1, m2 | -0.002 | - | 30.595 | 0.564 | 30.017 | 0 | 0 | 0 | 0.778 | False | ready draining absent |
+| remove:ignore | 2, m3 | -0.002 | - | 30.593 | 0.563 | 30.019 | 2 | 2 | 0 | 0.776 | False | ready draining absent |
+| restart:exit2 | 0, m1 | -0.002 | 2.000 | 2.385 | - | - | 0 | 0 | 0 | 0.824 | False | ready draining absent |
+| restart:exit2 | 1, m2 | -0.002 | 2.000 | 2.225 | - | - | 0 | 0 | 0 | 0.826 | False | ready draining absent |
+| restart:exit2 | 2, m3 | -0.002 | 2.000 | 2.173 | - | - | 0 | 0 | 0 | 0.822 | False | ready draining absent |
+| restart:ignore | 0, m1 | -0.001 | - | 30.178 | 0.165 | 29.979 | 0 | 0 | 0 | 0.877 | False | ready draining absent |
+| restart:ignore | 1, m2 | -0.001 | - | 30.186 | 0.172 | 29.978 | 0 | 0 | 0 | 0.862 | False | ready draining absent |
+| restart:ignore | 2, m3 | -0.001 | - | 30.200 | 0.185 | 29.976 | 0 | 0 | 0 | 0.784 | False | ready draining absent |
+
+## Statuses of each run's requests
+
+stop:exit2 {"200": 161, "503": 474, "0": 24} failed before the command: 0 command returned after 0.009 s; api reads {"app": 539, "machines": 211} errors 0
+stop:ignore {"200": 161, "503": 1914, "0": 23} failed before the command: 0 command returned after 0.006 s; api reads {"app": 1709, "machines": 679} errors 0
+scale:exit2 {"200": 734} failed before the command: 0 command returned after 0.009 s; api reads {"app": 632, "machines": 254} errors 0
+scale:ignore {"200": 1921} failed before the command: 0 command returned after 0.012 s; api reads {"app": 1538, "machines": 616} errors 0
+rollout:exit2 {"200": 2707} failed before the command: 0 command returned after 0.01 s; api reads {"app": 2191, "machines": 880} errors 0
+rollout:ignore {"200": 6967} failed before the command: 0 command returned after 0.007 s; api reads {"app": 5681, "machines": 2285} errors 0
+remove:exit2 {"200": 148, "404": 357, "502": 2, "0": 4} failed before the command: 0 command returned after 0.008 s; api reads {"app": 122, "machines": 170} errors 0
+remove:ignore {"200": 147, "404": 1774, "502": 1, "0": 4} failed before the command: 0 command returned after 0.006 s; api reads {"app": 126, "machines": 640} errors 0
+restart:exit2 {"200": 2671} failed before the command: 0 command returned after 0.006 s; api reads {"app": 2245, "machines": 906} errors 0
+restart:ignore {"200": 6827} failed before the command: 0 command returned after 0.004 s; api reads {"app": 5819, "machines": 2383} errors 0
+
+## Point (11)
+
+trap {"load_at_command": 3.82, "load_at_end": 3.6, "machine": "m2", "cmd_to_drain": 0.001, "cmd_to_kill15": 0.844, "cmd_to_die": 3.994, "cmd_to_destroy": 4.002, "kill15_to_kill9": null, "exit": "0", "sigterm_log_to_die": 3.152, "sigterm_log_to_exit_line": 3.0, "read_draining_before_sigterm_log": 0.828, "requests_before": 36, "requests_after": 0, "answered_by_pod": 36, "sent_after_line_answered_by_pod": 0, "arrived_after_line": 0, "failed": 0, "file": ["sigterm_1797989834.053033"], "same_machine": true, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-1 {"load_at_command": 3.55, "load_at_end": 3.66, "machine": "m2", "cmd_to_drain": 0.0, "cmd_to_kill15": 0.764, "cmd_to_die": 31.652, "cmd_to_destroy": 31.751, "kill15_to_kill9": 30.468, "exit": "137", "sigterm_log_to_die": 30.889, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.747, "requests_before": 34, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-2 {"load_at_command": 4.0, "load_at_end": 4.65, "machine": "m2", "cmd_to_drain": 0.001, "cmd_to_kill15": 0.763, "cmd_to_die": 31.049, "cmd_to_destroy": 31.061, "kill15_to_kill9": 30.014, "exit": "137", "sigterm_log_to_die": 30.287, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.746, "requests_before": 33, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-3 {"load_at_command": 4.47, "load_at_end": 4.61, "machine": "m2", "cmd_to_drain": 0.001, "cmd_to_kill15": 0.878, "cmd_to_die": 34.683, "cmd_to_destroy": 34.774, "kill15_to_kill9": 30.958, "exit": "137", "sigterm_log_to_die": 33.806, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.856, "requests_before": 34, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-4 {"load_at_command": 4.52, "load_at_end": 4.61, "machine": "m2", "cmd_to_drain": 0.001, "cmd_to_kill15": 0.989, "cmd_to_die": 31.261, "cmd_to_destroy": 31.27, "kill15_to_kill9": 30.013, "exit": "137", "sigterm_log_to_die": 30.275, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.955, "requests_before": 33, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}
+ignore-5 {"load_at_command": 4.56, "load_at_end": 6.02, "machine": "m2", "cmd_to_drain": -0.0, "cmd_to_kill15": 0.748, "cmd_to_die": 30.945, "cmd_to_destroy": 30.955, "kill15_to_kill9": 30.017, "exit": "137", "sigterm_log_to_die": 30.201, "sigterm_log_to_exit_line": null, "read_draining_before_sigterm_log": 0.725, "requests_before": 33, "requests_after": 0, "answered_by_pod": null, "sent_after_line_answered_by_pod": null, "arrived_after_line": null, "failed": 0, "file": null, "same_machine": null, "states_app": ["ready", "draining", "absent"], "accepted_unanswered": 0}

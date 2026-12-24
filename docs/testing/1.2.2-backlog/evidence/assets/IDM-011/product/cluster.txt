@@ -1,0 +1,17 @@
+== m1: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 70f0b1ce86666f2c908922fa9edb1ac8ba989d585619eb87d11ae3907a0092bc ; nca 1.2.2 (admin API v3)
+== m2: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 70f0b1ce86666f2c908922fa9edb1ac8ba989d585619eb87d11ae3907a0092bc ; nca 1.2.2 (admin API v3)
+== m3: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 70f0b1ce86666f2c908922fa9edb1ac8ba989d585619eb87d11ae3907a0092bc ; nca 1.2.2 (admin API v3)
+== m4: config.json {"cron_interval": {"secs": 30, "nanos": 0}} ; binary sha256 70f0b1ce86666f2c908922fa9edb1ac8ba989d585619eb87d11ae3907a0092bc ; nca 1.2.2 (admin API v3)
+== m1: leader lines
+1797860886.915501 m1 nca[518]: 2026-12-21T13:48:06.915449Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797860918.908519 m1 nca[909]: 2026-12-21T13:48:38.908426Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797860953.529806 m1 nca[1308]: 2026-12-21T13:49:13.529744Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797860971.840145 m1 nca[1704]: 2026-12-21T13:49:31.840013Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797861009.347696 m1 nca[2101]: 2026-12-21T13:50:09.347624Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797861038.271217 m1 nca[2492]: 2026-12-21T13:50:38.271135Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=2
+1797861055.400248 m1 nca[2492]: 2026-12-21T13:50:55.400209Z  INFO nabedra_container_apps::leader: leader term ended; leader tasks stopped term=2
+== m2: leader lines
+== m4: leader lines
+1797861055.691902 m4 nca[519]: 2026-12-21T13:50:55.676846Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=3
+1797861188.707193 m4 nca[695]: 2026-12-21T13:53:08.707137Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=4
+1797861217.285763 m4 nca[744]: 2026-12-21T13:53:37.285767Z  INFO nabedra_container_apps::leader: became leader; starting leader tasks term=5

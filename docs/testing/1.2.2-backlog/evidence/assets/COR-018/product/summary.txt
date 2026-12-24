@@ -1,0 +1,31 @@
+check: true/total  [seeds where false]
+  F1: 1/1  
+  F2: 1/1  
+  S1: 50/50  
+  S2: 50/50  
+  S3: 48/50  [17, 32]
+  S4-all: 48/50  [17, 32]
+  S4a: 48/50  [17, 32]
+  S4b: 48/50  [17, 32]
+  S4c: 48/50  [17, 32]
+  S4d: 50/50  
+  S4d-samples: 50/50  
+  S4e: 48/50  [17, 32]
+  S4f: 50/50  
+  S5: 42/50  [2, 7, 8, 10, 17, 20, 26, 32]
+  S6: 46/46  
+  S7: 48/50  [17, 32]
+S4 first cycle with a..f all true (s from command start): n=48 min=12.45 median=38.93 max=46.66
+command duration (s): n=50 min=10.39 median=42.725 max=53.59
+worst kill-to-die per seed (s): n=50 min=0.197 median=0.5854999999999999 max=999
+pod containers on machine 4 per seed: n=50 min=2 median=5.0 max=9
+machine 4 role / raft_role over seeds: {('controller', None): 19, ('controller', 'learner'): 6, ('worker', None): 25}
+leader at the command: {'m3': 2, 'm2': 48}
+load1 at the command: n=50 min=2.85 median=11.915 max=35.05
+seeds with S4 above 120 s or never: [(17, None, '26.85'), (32, None, '6.31')]
+first true of S4a: n=48 min=12.45 median=38.93 max=46.66
+first true of S4b: n=48 min=12.45 median=38.93 max=46.66
+first true of S4c: n=48 min=12.45 median=38.93 max=46.66
+first true of S4d: n=50 min=0.18 median=0.24 max=1.52
+first true of S4e: n=48 min=12.45 median=38.5 max=46.66
+first true of S4f: n=50 min=0.18 median=0.24 max=1.52

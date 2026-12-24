@@ -1,0 +1,38 @@
+--- a/daemon/src/api/v2/batch.rs
++++ b/daemon/src/api/v2/batch.rs
+@@ -300,7 +300,7 @@
+             // The state machine authenticates the actor, checks idempotency
+             // and requires each image pin still to exist, all in one commit.
+             measure_growth(&r, &mut batch).await?;
+-            return http::ok(&deploy::propose(&r, &uri, Command::DeployResources { batch }).await?);
++            return http::ok(&commit_one_by_one(&r, &uri, batch).await?);
+         }
+         deploy::read_barrier(&r).await?;
+     }
+@@ -391,5 +391,25 @@
+             );
+         }
+     }
+-    http::ok(&deploy::propose(&r, &uri, Command::DeployResources { batch }).await?)
++    http::ok(&commit_one_by_one(&r, &uri, batch).await?)
++}
++
++/// COR-207 negative control: proposes the apps of a batch one by one, one log entry and one revision each,
++/// and answers with the receipt of the last one.
++async fn commit_one_by_one(r: &Req, _uri: &Uri, batch: DeploymentBatch) -> Result<Value> {
++    let (cluster, _) = voter(&r.ctx)?;
++    let raft = cluster
++        .raft
++        .as_ref()
++        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
++    let mut last = Value::Null;
++    for (resource, position) in batch.resources.iter().cloned().zip(batch.positions.iter().copied()) {
++        let single = DeploymentBatch {
++            resources: vec![resource],
++            positions: vec![position],
++            ..batch.clone()
++        };
++        last = deploy::outcome_value(raft.propose(Command::DeployResources { batch: single }, None).await??)?;
++    }
++    Ok(last)
+ }

@@ -1,0 +1,35 @@
+uptime  01:32:53 up 3 days,  2:16,  2 users,  load average: 12.11, 11.16, 11.02
+commit 4750c71956fea42b664b328d0a1b8e32b7afddf9; binary nca-dffcb3e0 sha256 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389
+kernel 6.18.58.1-microsoft-standard-WSL2; docker 29.1.3; Python 3.14.4; CPUs 16; C: free   43G
+Prepared nca-bl-res301 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-res301/fixture.log
+/usr/bin/python3
+/usr/sbin/mount.nfs4
+/usr/sbin/mkfs.ext4
+/usr/sbin/losetup
+/usr/bin/python3
+/usr/sbin/mount.nfs4
+/usr/sbin/mkfs.ext4
+/usr/sbin/losetup
+/usr/bin/python3
+/usr/sbin/mount.nfs4
+/usr/sbin/mkfs.ext4
+/usr/sbin/losetup
+/usr/bin/python3
+/usr/sbin/mount.nfs4
+/usr/sbin/mkfs.ext4
+/usr/sbin/losetup
+/export       	<world>(sync,wdelay,hide,no_subtree_check,fsid=0,sec=sys,rw,insecure,no_root_squash,no_all_squash)
+Created symlink '/etc/systemd/system/multi-user.target.wants/res301-proxy.service' → '/etc/systemd/system/res301-proxy.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/res301-proxy.service' → '/etc/systemd/system/res301-proxy.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/res301-proxy.service' → '/etc/systemd/system/res301-proxy.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/res301-proxy.service' → '/etc/systemd/system/res301-proxy.service'.
+01:34:13 init m1 ok
+01:34:14 join m2 worker rc=0 1.2s
+01:34:15 join m3 worker rc=0 1.1s
+01:34:17 join m4 worker rc=0 1.2s
+01:34:17 4 active machines: True
+m1 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m2 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m3 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+m4 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 3221225472 config res301/docker.sock requests-through-proxy 1
+up done rc=0 uptime  01:34:18 up 3 days,  2:17,  2 users,  load average: 7.95, 10.11, 10.66

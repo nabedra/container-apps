@@ -1,0 +1,6 @@
+ 15:27:44 up 1 day, 16:11,  1 user,  load average: 3.37, 2.51, 3.25
+run.py A exit 0
+ 16:10:33 up 1 day, 16:53,  1 user,  load average: 0.63, 1.03, 1.43
+run.py B exit 0
+ 16:16:04 up 1 day, 16:59,  1 user,  load average: 0.17, 0.50, 1.08
+analyse.py exit 0

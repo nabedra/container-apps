@@ -1,0 +1,12 @@
+--- a/daemon/src/lib.rs	2026-12-23 16:09:06.059257217 +0000
++++ b/daemon/src/lib.rs	2026-12-23 16:09:06.081374518 +0000
+@@ -1288,7 +1288,8 @@
+             if let Some(dir) = path.parent() {
+                 std::fs::create_dir_all(dir)?;
+             }
+-            let conn = open_database(path)?;
++            let conn = rusqlite::Connection::open(path)?;
++            conn.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;")?;
+             // Every table (identity, view, pending_report, ...) exists before any reader.
+             conn.execute_batch(crate::state::schema::LOCAL_DB)?;
+             if !conn.query_row(

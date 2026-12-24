@@ -1,0 +1,186 @@
+uptime start  08:24:30 up 1 day,  9:07,  1 user,  load average: 13.65, 11.64, 8.67
+08:24:31 +    0s load 13.65  SEC-302 timing product; uptime: 08:24:31 up 1 day,  9:07,  1 user,  load average: 13.65, 11.64, 8.67; counts {'exit0': 10, 'exit1': 5, 'timeout': 5, 'kill': 5}
+08:24:35 +    5s load 13.28  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 1.7}
+08:24:37 +    6s load 13.28  ok   S0 m3 joined as controller  {"rc": 0, "seconds": 1.5}
+08:24:39 +    8s load 12.54  ok   S0 m4 joined as worker  {"rc": 0, "seconds": 1.8}
+08:24:39 +    8s load 12.54  ok   S0 four machines active
+08:24:42 +   11s load 12.54  ok   T4 voter_ids has 3 members before the first case  {"voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+08:24:42 +   11s load 12.54  leader m1, voters ['0000000000000001', '0000000000000002', '0000000000000003']
+08:24:42 +   11s load 12.54  deploy answered created revision 1
+08:25:46 +   75s load 6.59  exit0#1: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#1', 'passed': True, 'waited_s': 0, 'load': 6.59}
+08:26:19 +  108s load 6.03  ok   T1 exit0#1 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.099, "m2": 2.099, "m3": 2.099}, "d200_s": {"m1": 1.999, "m2": 1.999, "m3": 1.999}, "machine": "m1", "load": 5.59}
+08:26:19 +  108s load 6.03  ok   T2 exit0#1 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:26:19 +  108s load 6.03  ok   T3 exit0#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 45, "m2": 45, "m3": 45}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:26:19 +  108s load 6.03  ok   T5 exit0#1 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.117, "m2": 0.102, "m3": 0.102}, "late_ticks": 0}
+08:26:19 +  108s load 6.03  exit0#1: run hr-94dc1912f3ad39fd final succeeded attempt 1; uptime end: 08:26:19 up 1 day,  9:09,  1 user,  load average: 6.03, 9.49, 8.22
+08:26:19 +  108s load 6.03  exit0#2: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#2', 'passed': True, 'waited_s': 0, 'load': 6.03}
+08:26:50 +  140s load 4.69  ok   T1 exit0#2 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 3.561, "m2": 3.561, "m3": 3.561}, "d200_s": {"m1": 3.462, "m2": 3.462, "m3": 3.462}, "machine": "m1", "load": 5.44}
+08:26:50 +  140s load 4.69  ok   T2 exit0#2 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:26:50 +  140s load 4.69  ok   T3 exit0#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 39, "m2": 39, "m3": 39}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:26:50 +  140s load 4.69  ok   T5 exit0#2 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:26:50 +  140s load 4.69  exit0#2: run hr-0117a2fc4de3d8f0 final succeeded attempt 1; uptime end: 08:26:50 up 1 day,  9:10,  1 user,  load average: 4.69, 8.84, 8.04
+08:26:50 +  140s load 4.69  exit0#3: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#3', 'passed': True, 'waited_s': 0, 'load': 4.69}
+08:27:24 +  173s load 3.34  ok   T1 exit0#3 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 1.526, "m2": 1.526, "m3": 1.526}, "d200_s": {"m1": 1.427, "m2": 1.427, "m3": 1.427}, "machine": "m1", "load": 4.27}
+08:27:24 +  173s load 3.34  ok   T2 exit0#3 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:27:24 +  173s load 3.34  ok   T3 exit0#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 49, "m2": 49, "m3": 49}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:27:24 +  173s load 3.34  ok   T5 exit0#3 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.102, "m3": 0.101}, "late_ticks": 0}
+08:27:24 +  173s load 3.34  exit0#3: run hr-94e05717e3d87002 final succeeded attempt 1; uptime end: 08:27:24 up 1 day,  9:10,  1 user,  load average: 3.34, 8.04, 7.81
+08:27:24 +  173s load 3.34  exit0#4: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#4', 'passed': True, 'waited_s': 0, 'load': 3.34}
+08:27:55 +  204s load 3.29  ok   T1 exit0#4 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.511, "m2": 2.511, "m3": 2.512}, "d200_s": {"m1": 2.411, "m2": 2.411, "m3": 2.411}, "machine": "m1", "load": 3.21}
+08:27:55 +  204s load 3.29  ok   T2 exit0#4 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:27:55 +  204s load 3.29  ok   T3 exit0#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 46, "m2": 46, "m3": 46}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:27:55 +  204s load 3.29  ok   T5 exit0#4 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.102, "m3": 0.101}, "late_ticks": 0}
+08:27:55 +  204s load 3.29  exit0#4: run hr-ed6d227a00a95f5b final succeeded attempt 1; uptime end: 08:27:55 up 1 day,  9:11,  1 user,  load average: 3.29, 7.58, 7.66
+08:27:55 +  204s load 3.29  exit0#5: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#5', 'passed': True, 'waited_s': 0, 'load': 3.29}
+08:28:29 +  238s load 5.00  ok   T1 exit0#5 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 0.392, "m2": 0.393, "m3": 0.393}, "d200_s": {"m1": 0.293, "m2": 0.293, "m3": 0.293}, "machine": "m1", "load": 4.4}
+08:28:29 +  238s load 5.00  ok   T2 exit0#5 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:28:29 +  238s load 5.00  ok   T3 exit0#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 70, "m2": 70, "m3": 70}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:28:29 +  238s load 5.00  ok   T5 exit0#5 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:28:29 +  238s load 5.00  exit0#5: run hr-5d31b3e1d2b79a28 final succeeded attempt 1; uptime end: 08:28:29 up 1 day,  9:11,  1 user,  load average: 5.00, 7.54, 7.64
+08:28:29 +  238s load 5.00  exit0#6: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#6', 'passed': True, 'waited_s': 0, 'load': 5.0}
+08:29:00 +  270s load 3.57  ok   T1 exit0#6 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.843, "m2": 2.843, "m3": 2.843}, "d200_s": {"m1": 2.743, "m2": 2.743, "m3": 2.744}, "machine": "m1", "load": 4.59}
+08:29:00 +  270s load 3.57  ok   T2 exit0#6 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:29:00 +  270s load 3.57  ok   T3 exit0#6 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 48, "m2": 48, "m3": 48}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:29:00 +  270s load 3.57  ok   T5 exit0#6 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.104}, "late_ticks": 0}
+08:29:00 +  270s load 3.57  exit0#6: run hr-6c08d0568a91d8d3 final succeeded attempt 1; uptime end: 08:29:00 up 1 day,  9:12,  1 user,  load average: 3.57, 6.96, 7.45
+08:29:00 +  270s load 3.57  exit0#7: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#7', 'passed': True, 'waited_s': 0, 'load': 3.57}
+08:29:31 +  301s load 2.90  ok   T1 exit0#7 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 3.503, "m2": 3.503, "m3": 3.503}, "d200_s": {"m1": 3.403, "m2": 3.403, "m3": 3.403}, "machine": "m1", "load": 3.63}
+08:29:31 +  301s load 2.90  ok   T2 exit0#7 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:29:31 +  301s load 2.90  ok   T3 exit0#7 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 43, "m2": 43, "m3": 43}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:29:31 +  301s load 2.90  ok   T5 exit0#7 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.103, "m3": 0.102}, "late_ticks": 0}
+08:29:31 +  301s load 2.90  exit0#7: run hr-a231af63e35ba4e5 final succeeded attempt 1; uptime end: 08:29:31 up 1 day,  9:12,  1 user,  load average: 2.90, 6.50, 7.28
+08:29:31 +  301s load 2.90  exit0#8: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#8', 'passed': True, 'waited_s': 0, 'load': 2.9}
+08:30:01 +  331s load 3.42  ok   T1 exit0#8 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.786, "m2": 2.786, "m3": 2.786}, "d200_s": {"m1": 2.687, "m2": 2.687, "m3": 2.687}, "machine": "m1", "load": 2.82}
+08:30:01 +  331s load 3.42  ok   T2 exit0#8 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:30:01 +  331s load 3.42  ok   T3 exit0#8 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 44, "m2": 44, "m3": 44}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:30:01 +  331s load 3.42  ok   T5 exit0#8 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.104, "m2": 0.104, "m3": 0.104}, "late_ticks": 0}
+08:30:01 +  331s load 3.42  exit0#8: run hr-fd0104f334aab732 final succeeded attempt 1; uptime end: 08:30:01 up 1 day,  9:13,  1 user,  load average: 3.42, 6.28, 7.18
+08:30:01 +  331s load 3.42  exit0#9: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#9', 'passed': True, 'waited_s': 0, 'load': 3.42}
+08:30:34 +  363s load 4.15  ok   T1 exit0#9 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 0.847, "m2": 0.847, "m3": 0.848}, "d200_s": {"m1": 0.747, "m2": 0.747, "m3": 0.747}, "machine": "m1", "load": 4.27}
+08:30:34 +  363s load 4.15  ok   T2 exit0#9 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:30:34 +  363s load 4.15  ok   T3 exit0#9 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 63, "m2": 63, "m3": 63}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:30:34 +  363s load 4.15  ok   T5 exit0#9 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.102, "m3": 0.16}, "late_ticks": 0}
+08:30:34 +  363s load 4.15  exit0#9: run hr-faffcd4d97f5dd8e final succeeded attempt 1; uptime end: 08:30:34 up 1 day,  9:13,  1 user,  load average: 4.15, 6.15, 7.10
+08:30:34 +  363s load 4.15  exit0#10: plan ['hold-ok'], measured ends ['release']; gate {'what': 'exit0#10', 'passed': True, 'waited_s': 0, 'load': 4.15}
+08:31:06 +  395s load 4.17  ok   T1 exit0#10 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 1.414, "m2": 1.414, "m3": 1.415}, "d200_s": {"m1": 1.314, "m2": 1.314, "m3": 1.314}, "machine": "m1", "load": 4.26}
+08:31:06 +  395s load 4.17  ok   T2 exit0#10 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:31:06 +  395s load 4.17  ok   T3 exit0#10 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 54, "m2": 54, "m3": 54}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:31:06 +  395s load 4.17  ok   T5 exit0#10 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.153, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:31:06 +  395s load 4.17  exit0#10: run hr-cd750ebe1de5bfdc final succeeded attempt 1; uptime end: 08:31:06 up 1 day,  9:14,  1 user,  load average: 4.17, 5.96, 7.01
+08:31:06 +  395s load 4.17  exit1#1: plan ['hold-fail', 'hold-ok'], measured ends ['release', 'release']; gate {'what': 'exit1#1', 'passed': True, 'waited_s': 0, 'load': 4.17}
+08:31:36 +  425s load 4.57  ok   T1 exit1#1 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.495, "m2": 2.495, "m3": 2.495}, "d200_s": {"m1": 2.395, "m2": 2.396, "m3": 2.396}, "machine": "m1", "load": 3.53}
+08:31:36 +  425s load 4.57  ok   T2 exit1#1 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:31:36 +  425s load 4.57  ok   T3 exit1#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 46, "m2": 46, "m3": 46}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:31:36 +  425s load 4.57  ok   T5 exit1#1 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.106, "m2": 0.103, "m3": 0.102}, "late_ticks": 0}
+08:31:55 +  445s load 4.76  FAIL T1 exit1#1 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 5.12, "m2": 5.12, "m3": 5.119}, "d200_s": {"m1": 5.02, "m2": 5.02, "m3": 5.02}, "machine": "m1", "load": 4.61}
+08:31:55 +  445s load 4.76  ok   T2 exit1#1 attempt 2: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:31:55 +  445s load 4.76  ok   T3 exit1#1 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 40, "m2": 40, "m3": 40}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:31:55 +  445s load 4.76  ok   T5 exit1#1 attempt 2: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.103, "m3": 0.104}, "late_ticks": 0}
+08:31:55 +  445s load 4.76  timeline of exit1-1-a2 saved (1 events, 2 docker events)
+08:31:55 +  445s load 4.76  exit1#1: run hr-a7b5f79fe6d48fb3 final succeeded attempt 2; uptime end: 08:31:55 up 1 day,  9:15,  1 user,  load average: 4.76, 5.82, 6.90
+08:31:55 +  445s load 4.76  exit1#2: plan ['hold-fail', 'hold-ok'], measured ends ['release', 'release']; gate {'what': 'exit1#2', 'passed': True, 'waited_s': 0, 'load': 4.76}
+08:32:26 +  475s load 4.28  ok   T1 exit1#2 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.425, "m2": 2.425, "m3": 2.425}, "d200_s": {"m1": 2.325, "m2": 2.325, "m3": 2.325}, "machine": "m1", "load": 4.82}
+08:32:26 +  475s load 4.28  ok   T2 exit1#2 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:32:26 +  475s load 4.28  ok   T3 exit1#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 48, "m2": 48, "m3": 48}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:32:26 +  475s load 4.28  ok   T5 exit1#2 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.105, "m3": 0.102}, "late_ticks": 0}
+08:32:45 +  494s load 4.49  ok   T1 exit1#2 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 0.267, "m2": 0.267, "m3": 0.266}, "d200_s": {"m1": 0.166, "m2": 0.167, "m3": 0.167}, "machine": "m1", "load": 4.25}
+08:32:45 +  494s load 4.49  ok   T2 exit1#2 attempt 2: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:32:45 +  494s load 4.49  ok   T3 exit1#2 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 38, "m2": 38, "m3": 38}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:32:45 +  494s load 4.49  ok   T5 exit1#2 attempt 2: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.103, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:32:45 +  494s load 4.49  exit1#2: run hr-2c984d64301d39cc final succeeded attempt 2; uptime end: 08:32:45 up 1 day,  9:16,  1 user,  load average: 4.49, 5.57, 6.76
+08:32:45 +  494s load 4.49  exit1#3: plan ['hold-fail', 'hold-ok'], measured ends ['release', 'release']; gate {'what': 'exit1#3', 'passed': True, 'waited_s': 0, 'load': 4.49}
+08:33:17 +  526s load 5.17  ok   T1 exit1#3 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 1.927, "m2": 1.927, "m3": 1.927}, "d200_s": {"m1": 1.827, "m2": 1.827, "m3": 1.827}, "machine": "m1", "load": 5.74}
+08:33:17 +  526s load 5.17  ok   T2 exit1#3 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:33:17 +  526s load 5.17  ok   T3 exit1#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 50, "m2": 50, "m3": 50}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:33:17 +  526s load 5.17  ok   T5 exit1#3 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.103}, "late_ticks": 0}
+08:33:36 +  546s load 6.19  ok   T1 exit1#3 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 0.402, "m2": 0.315, "m3": 0.401}, "d200_s": {"m1": 0.301, "m2": 0.202, "m3": 0.301}, "machine": "m1", "load": 4.99}
+08:33:36 +  546s load 6.19  ok   T2 exit1#3 attempt 2: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:33:36 +  546s load 6.19  ok   T3 exit1#3 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 38, "m2": 38, "m3": 38}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:33:36 +  546s load 6.19  ok   T5 exit1#3 attempt 2: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.113, "m3": 0.101}, "late_ticks": 0}
+08:33:36 +  546s load 6.19  exit1#3: run hr-65e1b580f76e94cb final succeeded attempt 2; uptime end: 08:33:36 up 1 day,  9:16,  1 user,  load average: 6.19, 5.84, 6.79
+08:33:36 +  546s load 6.19  exit1#4: plan ['hold-fail', 'hold-ok'], measured ends ['release', 'release']; gate {'what': 'exit1#4', 'passed': True, 'waited_s': 0, 'load': 6.19}
+08:34:09 +  578s load 5.50  ok   T1 exit1#4 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.542, "m2": 2.541, "m3": 2.542}, "d200_s": {"m1": 2.442, "m2": 2.442, "m3": 2.442}, "machine": "m1", "load": 6.38}
+08:34:09 +  578s load 5.50  ok   T2 exit1#4 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:34:09 +  578s load 5.50  ok   T3 exit1#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 47, "m2": 47, "m3": 47}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:34:09 +  578s load 5.50  ok   T5 exit1#4 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.103, "m2": 0.103, "m3": 0.103}, "late_ticks": 0}
+08:34:28 +  597s load 6.38  ok   T1 exit1#4 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 0.425, "m2": 0.425, "m3": 0.426}, "d200_s": {"m1": 0.325, "m2": 0.325, "m3": 0.325}, "machine": "m1", "load": 5.5}
+08:34:28 +  597s load 6.38  ok   T2 exit1#4 attempt 2: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:34:28 +  597s load 6.38  ok   T3 exit1#4 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 39, "m2": 39, "m3": 39}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:34:28 +  597s load 6.38  ok   T5 exit1#4 attempt 2: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.102, "m3": 0.101}, "late_ticks": 0}
+08:34:28 +  597s load 6.38  exit1#4: run hr-f5c80a0035b8ecdc final succeeded attempt 2; uptime end: 08:34:28 up 1 day,  9:17,  1 user,  load average: 6.38, 5.91, 6.76
+08:34:28 +  597s load 6.38  exit1#5: plan ['hold-fail', 'hold-ok'], measured ends ['release', 'release']; gate {'what': 'exit1#5', 'passed': True, 'waited_s': 0, 'load': 6.38}
+08:35:02 +  631s load 7.67  ok   T1 exit1#5 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 1.194, "m2": 1.194, "m3": 1.194}, "d200_s": {"m1": 1.093, "m2": 1.093, "m3": 1.094}, "machine": "m1", "load": 7.11}
+08:35:02 +  631s load 7.67  ok   T2 exit1#5 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:35:02 +  631s load 7.67  ok   T3 exit1#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 54, "m2": 54, "m3": 54}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:35:02 +  631s load 7.67  ok   T5 exit1#5 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.102, "m3": 0.101}, "late_ticks": 0}
+08:35:21 +  650s load 6.08  ok   T1 exit1#5 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 4.004, "m2": 4.004, "m3": 4.004}, "d200_s": {"m1": 3.904, "m2": 3.904, "m3": 3.904}, "machine": "m1", "load": 7.53}
+08:35:21 +  650s load 6.08  ok   T2 exit1#5 attempt 2: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:35:21 +  650s load 6.08  ok   T3 exit1#5 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 37, "m2": 37, "m3": 37}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:35:21 +  650s load 6.08  ok   T5 exit1#5 attempt 2: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:35:21 +  650s load 6.08  exit1#5: run hr-d064b2b56b2d597c final succeeded attempt 2; uptime end: 08:35:21 up 1 day,  9:18,  1 user,  load average: 6.08, 6.03, 6.76
+08:35:21 +  650s load 6.08  timeout#1: plan ['hang', 'ok'], measured ends ['timeout']; gate {'what': 'timeout#1', 'passed': True, 'waited_s': 0, 'load': 6.08}
+08:36:31 +  720s load 3.62  ok   T1 timeout#1 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": -5.32, "m2": -5.32, "m3": -5.32}, "d200_s": {"m1": -5.419, "m2": -5.419, "m3": -5.419}, "machine": "m1", "load": 5.26}
+08:36:31 +  720s load 3.62  ok   T2 timeout#1 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:36:31 +  720s load 3.62  ok   T3 timeout#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 375, "m2": 375, "m3": 375}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:36:31 +  720s load 3.62  ok   T5 timeout#1 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.102}, "late_ticks": 0}
+08:36:31 +  720s load 3.62  timeout#1: run hr-32f625306c13df60 final succeeded attempt 2; uptime end: 08:36:31 up 1 day,  9:19,  1 user,  load average: 3.62, 5.36, 6.47
+08:36:31 +  720s load 3.62  timeout#2: plan ['hang', 'ok'], measured ends ['timeout']; gate {'what': 'timeout#2', 'passed': True, 'waited_s': 0, 'load': 3.62}
+08:37:40 +  790s load 4.48  ok   T1 timeout#2 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": -5.213, "m2": -5.213, "m3": -5.213}, "d200_s": {"m1": -5.312, "m2": -5.312, "m3": -5.313}, "machine": "m1", "load": 3.93}
+08:37:40 +  790s load 4.48  ok   T2 timeout#2 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:37:40 +  790s load 4.48  ok   T3 timeout#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 360, "m2": 360, "m3": 360}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:37:40 +  790s load 4.48  ok   T5 timeout#2 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:37:40 +  790s load 4.48  timeout#2: run hr-795b8fdaff55b0b5 final succeeded attempt 2; uptime end: 08:37:40 up 1 day,  9:21,  1 user,  load average: 4.48, 5.36, 6.40
+08:37:40 +  790s load 4.48  timeout#3: plan ['hang', 'ok'], measured ends ['timeout']; gate {'what': 'timeout#3', 'passed': True, 'waited_s': 0, 'load': 4.48}
+08:38:50 +  860s load 3.22  ok   T1 timeout#3 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": -5.192, "m2": -5.193, "m3": -5.192}, "d200_s": {"m1": -5.292, "m2": -5.293, "m3": -5.292}, "machine": "m1", "load": 3.84}
+08:38:50 +  860s load 3.22  ok   T2 timeout#3 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:38:50 +  860s load 3.22  ok   T3 timeout#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 379, "m2": 379, "m3": 379}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:38:50 +  860s load 3.22  ok   T5 timeout#3 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.102, "m3": 0.101}, "late_ticks": 0}
+08:38:50 +  860s load 3.22  timeout#3: run hr-bedb40308abdad10 final succeeded attempt 2; uptime end: 08:38:50 up 1 day,  9:22,  1 user,  load average: 3.22, 4.82, 6.13
+08:38:50 +  860s load 3.22  timeout#4: plan ['hang', 'ok'], measured ends ['timeout']; gate {'what': 'timeout#4', 'passed': True, 'waited_s': 0, 'load': 3.22}
+08:40:01 +  930s load 3.17  ok   T1 timeout#4 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": -5.354, "m2": -5.353, "m3": -5.354}, "d200_s": {"m1": -5.454, "m2": -5.453, "m3": -5.453}, "machine": "m1", "load": 4.12}
+08:40:01 +  930s load 3.17  ok   T2 timeout#4 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:40:01 +  930s load 3.17  ok   T3 timeout#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 374, "m2": 374, "m3": 374}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:40:01 +  930s load 3.17  ok   T5 timeout#4 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:40:01 +  930s load 3.17  timeout#4: run hr-274a76d5f19e197f final succeeded attempt 2; uptime end: 08:40:01 up 1 day,  9:23,  1 user,  load average: 3.17, 4.50, 5.93
+08:40:01 +  930s load 3.17  timeout#5: plan ['hang', 'ok'], measured ends ['timeout']; gate {'what': 'timeout#5', 'passed': True, 'waited_s': 0, 'load': 3.17}
+08:41:10 + 1000s load 3.29  ok   T1 timeout#5 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": -5.173, "m2": -5.173, "m3": -5.173}, "d200_s": {"m1": -5.273, "m2": -5.273, "m3": -5.273}, "machine": "m1", "load": 3.01}
+08:41:10 + 1000s load 3.29  ok   T2 timeout#5 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:41:10 + 1000s load 3.29  ok   T3 timeout#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 376, "m2": 376, "m3": 376}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:41:10 + 1000s load 3.29  ok   T5 timeout#5 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:41:10 + 1000s load 3.29  timeout#5: run hr-06a9aea516838083 final succeeded attempt 2; uptime end: 08:41:10 up 1 day,  9:24,  1 user,  load average: 3.29, 4.27, 5.74
+08:41:10 + 1000s load 3.29  kill#1: plan ['hang', 'ok'], measured ends ['kill']; gate {'what': 'kill#1', 'passed': True, 'waited_s': 0, 'load': 3.29}
+08:41:42 + 1031s load 4.88  ok   T1 kill#1 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.886, "m2": 2.886, "m3": 2.887}, "d200_s": {"m1": 2.787, "m2": 2.786, "m3": 2.787}, "machine": "m1", "load": 3.84}
+08:41:42 + 1031s load 4.88  ok   T2 kill#1 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:41:42 + 1031s load 4.88  ok   T3 kill#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 43, "m2": 43, "m3": 43}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:41:42 + 1031s load 4.88  ok   T5 kill#1 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.101, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:41:42 + 1031s load 4.88  kill#1: run hr-ad23be4270cf4dbe final succeeded attempt 2; uptime end: 08:41:42 up 1 day,  9:25,  1 user,  load average: 4.88, 4.55, 5.79
+08:41:42 + 1031s load 4.88  kill#2: plan ['hang', 'ok'], measured ends ['kill']; gate {'what': 'kill#2', 'passed': True, 'waited_s': 0, 'load': 4.88}
+08:42:16 + 1066s load 13.01  ok   T1 kill#2 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 1.112, "m2": 1.112, "m3": 1.112}, "d200_s": {"m1": 1.013, "m2": 1.014, "m3": 1.013}, "machine": "m1", "load": 15.69}
+08:42:16 + 1066s load 13.01  ok   T2 kill#2 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:42:16 + 1066s load 13.01  ok   T3 kill#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 44, "m2": 44, "m3": 44}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:42:16 + 1066s load 13.01  ok   T5 kill#2 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.101, "m3": 0.101}, "late_ticks": 0}
+08:42:16 + 1066s load 13.01  kill#2: run hr-c3935f7d0e1a1690 final succeeded attempt 2; uptime end: 08:42:16 up 1 day,  9:25,  1 user,  load average: 13.01, 6.98, 6.58
+08:43:16 + 1126s load 6.55  kill#3: plan ['hang', 'ok'], measured ends ['kill']; gate {'what': 'kill#3', 'passed': True, 'waited_s': 60, 'load': 6.55}
+08:43:49 + 1158s load 8.56  ok   T1 kill#3 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.063, "m2": 2.063, "m3": 2.064}, "d200_s": {"m1": 1.964, "m2": 1.963, "m3": 1.963}, "machine": "m1", "load": 5.74}
+08:43:49 + 1158s load 8.56  ok   T2 kill#3 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:43:49 + 1158s load 8.56  ok   T3 kill#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 44, "m2": 44, "m3": 44}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:43:49 + 1158s load 8.56  ok   T5 kill#3 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.102, "m2": 0.102, "m3": 0.102}, "late_ticks": 0}
+08:43:53 + 1162s load 8.56  kill#3: run hr-b6368c489ce6ce5b final succeeded attempt 2; uptime end: 08:43:53 up 1 day,  9:27,  1 user,  load average: 8.56, 6.61, 6.46
+08:45:53 + 1282s load 7.68  kill#4: plan ['hang', 'ok'], measured ends ['kill']; gate {'what': 'kill#4', 'passed': True, 'waited_s': 120, 'load': 7.68}
+08:46:24 + 1313s load 7.08  ok   T1 kill#4 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 2.788, "m2": 2.787, "m3": 2.787}, "d200_s": {"m1": 2.703, "m2": 2.686, "m3": 2.686}, "machine": "m1", "load": 7.47}
+08:46:24 + 1313s load 7.08  ok   T2 kill#4 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:46:24 + 1313s load 7.08  ok   T3 kill#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 44, "m2": 44, "m3": 44}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:46:24 + 1313s load 7.08  ok   T5 kill#4 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.116, "m2": 0.104, "m3": 0.103}, "late_ticks": 0}
+08:46:24 + 1313s load 7.08  kill#4: run hr-27a02c332454c093 final succeeded attempt 2; uptime end: 08:46:24 up 1 day,  9:29,  1 user,  load average: 7.08, 7.27, 6.78
+08:46:24 + 1313s load 7.08  kill#5: plan ['hang', 'ok'], measured ends ['kill']; gate {'what': 'kill#5', 'passed': True, 'waited_s': 0, 'load': 7.08}
+08:46:58 + 1348s load 12.80  ok   T1 kill#5 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers  {"d401_s": {"m1": 3.4, "m2": 3.405, "m3": 3.402}, "d200_s": {"m1": 3.3, "m2": 3.303, "m3": 3.299}, "machine": "m1", "load": 10.52}
+08:46:58 + 1348s load 12.80  ok   T2 kill#5 attempt 1: no 200 after a 401, no status other than 200 and 401  {"flips": {"m1": 0, "m2": 0, "m3": 0}, "other": {"m1": {}, "m2": {}, "m3": {}}, "errors": {"m1": 0, "m2": 0, "m3": 0}}
+08:46:58 + 1348s load 12.80  ok   T3 kill#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each  {"n200_before_die": {"m1": 69, "m2": 69, "m3": 69}, "last": {"m1": 401, "m2": 401, "m3": 401}}
+08:46:58 + 1348s load 12.80  ok   T5 kill#5 attempt 1: probes spaced 0.25 s or less around the change  {"max_spacing_s": {"m1": 0.122, "m2": 0.112, "m3": 0.117}, "late_ticks": 0}
+08:47:05 + 1354s load 13.73  kill#5: run hr-8347c0e231fd547c final succeeded attempt 2; uptime end: 08:47:05 up 1 day,  9:30,  1 user,  load average: 13.73, 8.95, 7.36
+08:47:05 + 1354s load 13.73  ok   T4 voter_ids has 3 members at the end  {"voter_ids": ["0000000000000001", "0000000000000002", "0000000000000003"]}
+08:47:05 + 1355s load 13.73  ok   T3 final sweep: every key answers 401 on each of the 3 controllers  {"keys": 30, "statuses": {"401": 90}}
+08:47:05 + 1355s load 13.73  ok   every planned key was measured  {"measured": 30, "planned": 30}
+08:47:06 + 1355s load 13.73  done; fails ['T1 exit1#1 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers']; uptime: 08:47:05 up 1 day,  9:30,  1 user,  load average: 13.73, 8.95, 7.36
+exit code 1
+uptime end  08:47:06 up 1 day,  9:30,  1 user,  load average: 13.73, 8.95, 7.36

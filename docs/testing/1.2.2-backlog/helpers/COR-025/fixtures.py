@@ -26,8 +26,7 @@ What it makes (23 of each unless said otherwise):
     certificate request of a fresh P-256 key and a made-up machine description for each), after everything else has
     settled; each is listed as `joining`.
 
-It then waits until every app is ready, every run has finished, no event arrives for 45 s, and the usage rows (settled
-every 5 minutes) exist for the 23 labelled apps.
+It then waits until every app is ready, every run has finished and no event arrives for 45 s.
 """
 from __future__ import annotations
 
@@ -46,7 +45,7 @@ sys.path.insert(0, str(HERE))
 import lib  # noqa: E402
 from lib import REGISTRY_IMAGE as IMG, SUBNET, say  # noqa: E402
 
-N = 23
+N = int(os.environ.get("COR025_N", "23"))  # 23, the record's count; a smaller number only to shake the harness out
 MiB = 1024 * 1024
 
 
@@ -238,13 +237,19 @@ def main():
         # causes.
         res.append({"kind": "webhook", "spec": {"id": f"wh{i:02d}", "url": f"https://{SUBNET}.30:9443/hook",
                                                 "events": ["app.updated" if i == 1 else "app.deleted"], "secret": {"secret": "wk"}}})
-    res.append({"kind": "prices", "spec": {"currency": "USD", "basis": "reserved+burst", "rules": [
-        {"match": {}, "cpu_core_hour": "0.04", "memory_gib_hour": "0.005", "disk_gib_month": "0.1"}]}})
+    res.append({"kind": "usage_webhook", "spec": {"url": f"https://{SUBNET}.30:9443/usage", "secret": {"secret": "wk"}, "every": 60000}})
     res.append({"kind": "machine_scale", "spec": {"min": 1, "max": 5}})
     f = work / "batch.json"
     f.write_text(json.dumps({"resources": res}))
     ok(cli.run(["deploy", "-f", str(f)]), "deploy batch")
     say(f"deployed {len(res)} declarations")
+
+    # quotas: one on the label of every app (so it holds something), N - 2 on values nothing carries, and a `*` quota
+    ok(cli.run(["quota", "set", "cor025=yes", "--cpu", "100", "--memory", "100Gi", "--pods", "1000"]), "quota cor025=yes")
+    for i in range(1, N - 1):
+        ok(cli.run(["quota", "set", f"cor025q=v{i:02d}", "--pods", str(i)]), f"quota v{i:02d}")
+    ok(cli.run(["quota", "set", "cor025q=*", "--cpu", "0.5", "--memory", "512Mi"]), "quota *")
+    say(f"quotas: {N}")
 
     # 22 more revisions of hist23
     for rev in range(2, N + 1):
@@ -331,8 +336,8 @@ def main():
         time.sleep(20)
     say(f"wh01 deliveries: {deliveries()} (extra redeploys: {extra})")
 
-    # 19 more identities on top of the 4 machines
-    enrol = enrol_identities(cli, api, work, 19)
+    # identities on top of the 4 machines, so that the list holds N
+    enrol = enrol_identities(cli, api, work, max(1, N - 4))
     last, since = None, time.monotonic()
     while time.monotonic() - since < 45:
         ev = api.pages("/v3/events")[0]["items"]
@@ -340,17 +345,7 @@ def main():
         if newest != last:
             last, since = newest, time.monotonic()
         time.sleep(3)
-    import datetime
-    d = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    deadline = time.monotonic() + 900
-    rows = 0
-    while time.monotonic() < deadline:
-        rows = len(api.pages(f"/v3/usage?start={d}&end={d}&label=cor025%3Dyes")[0]["items"])
-        if rows >= 23:
-            break
-        time.sleep(15)
-    say("usage rows for the labelled apps:", rows)
-    info = {"newest_event": last, "usage_rows": rows, "daemon_events_m1": ev_daemon, "enrol": enrol, "run_ids": run_ids[:3], "load": open("/proc/loadavg").read().strip()}
+    info = {"newest_event": last, "daemon_events_m1": ev_daemon, "enrol": enrol, "run_ids": run_ids[:3], "load": open("/proc/loadavg").read().strip()}
     (work / "fixtures.json").write_text(json.dumps(info))
     say("quiet; newest event", last, "load", info["load"])
 

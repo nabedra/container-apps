@@ -1,0 +1,240 @@
+{
+ "checks": [
+  {
+   "check": "9 positive control: the 3 old container IDs are gone and 3 new ones run",
+   "new_ids": [
+    "4cabbbdeb978",
+    "54a9e9e8fa60",
+    "5538713658c6"
+   ],
+   "ok": true,
+   "old_ids": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0"
+   ],
+   "old_still_running": [],
+   "required": true,
+   "rollout_over_after_s": 50.7
+  },
+  {
+   "after": 3,
+   "before": 2,
+   "check": "9 positive control: the generation is above the earlier one on the app and on the 3 pods",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "9 positive control: at least 3 start events of web in the step",
+   "ok": true,
+   "required": true,
+   "starts": 3,
+   "surge": {
+    "max_web_containers": 4,
+    "poll_errors": 0,
+    "polls": 73
+   }
+  },
+  {
+   "check": "9 positive control: ready pods are 3 at its end",
+   "ok": true,
+   "ready": 3,
+   "required": true
+  },
+  {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "image",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11\"]",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11b\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": true
+    }
+   ],
+   "check": "9 positive control: the Change of the image has requires_rollout True",
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "9 positive control: the checks of steps 1 to 8 come out false on it (ids, generation, start counter)",
+   "judged": {
+    "generation_unchanged": false,
+    "ids_unchanged": false,
+    "ready_3_all_samples": false,
+    "starts_unchanged": false
+   },
+   "ok": true,
+   "required": true
+  },
+  {
+   "check": "9 positive control: requests to /stay during the image change (reported)",
+   "failed": 0,
+   "ok": true,
+   "required": false,
+   "sent": 1315
+  }
+ ],
+ "failed_required": [],
+ "leader_id": "0000000000000001",
+ "machines": [
+  {
+   "address": "172.31.241.11:7400",
+   "id": "0000000000000001",
+   "ingress": true,
+   "role": "controller"
+  },
+  {
+   "address": "172.31.241.12:7400",
+   "id": "0000000000000002",
+   "ingress": true,
+   "role": "controller"
+  },
+  {
+   "address": "172.31.241.13:7400",
+   "id": "0000000000000003",
+   "ingress": false,
+   "role": "worker"
+  },
+  {
+   "address": "172.31.241.14:7400",
+   "id": "0000000000000004",
+   "ingress": false,
+   "role": "controller"
+  }
+ ],
+ "quick": false,
+ "steps": {
+  "9 image change": {
+   "changes": [
+    {
+     "action": "update",
+     "diff_keys": [
+      "image",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11\"]",
+      "resolved_images[\"172.31.241.29:5000/live/py:3.11b\"]"
+     ],
+     "id": "web",
+     "kind": "app",
+     "requires_rollout": true
+    }
+   ],
+   "container_ids_after": [
+    "4cabbbdeb978",
+    "54a9e9e8fa60",
+    "5538713658c6"
+   ],
+   "container_ids_before": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0"
+   ],
+   "containers_of_web_incl_stopped": 3,
+   "generation_after": 3,
+   "generation_before": 2,
+   "judged": {
+    "generation_unchanged": false,
+    "ids_unchanged": false,
+    "ready_3_all_samples": false,
+    "starts_unchanged": false
+   },
+   "new_running_ids": [
+    "4cabbbdeb978",
+    "54a9e9e8fa60",
+    "5538713658c6"
+   ],
+   "old_ids": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0"
+   ],
+   "old_still_running": [],
+   "pod_generations_after": [
+    3
+   ],
+   "ready_pods_after": 3,
+   "rollout_over_after_s": 50.7,
+   "samples": {
+    "errors": 0,
+    "gen_values": {
+     "2": 5,
+     "3": 656
+    },
+    "max_gap_s": 0.156,
+    "min_ready": 3,
+    "n": 661,
+    "ready_values": {
+     "3": 358,
+     "4": 303
+    }
+   },
+   "starts_in_window": 3,
+   "starts_total": 3,
+   "stay_during": {
+    "failed": 0,
+    "sent": 1315
+   },
+   "stops_in_window": 3,
+   "surge": {
+    "max_web_containers": 4,
+    "poll_errors": 0,
+    "polls": 73
+   },
+   "t_end": 1797877814.0068278,
+   "t_start": 1797877748.2942407
+  }
+ },
+ "streams": {},
+ "timeline": [
+  {
+   "event": "start",
+   "load": "18.35",
+   "t": 0.0,
+   "uptime": "18:29:06 up 1 day, 19:12,  1 user,  load average: 18.35, 17.21, 11.73",
+   "wall": 1797877746.053
+  },
+  {
+   "event": "cluster",
+   "leader": "0000000000000001",
+   "load": "18.35",
+   "revision": 10,
+   "t": 0.0,
+   "voters": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000004"
+   ],
+   "wall": 1797877746.072
+  },
+  {
+   "containers": [
+    "69d3d57d673a",
+    "8858c7c1dea2",
+    "8badc4ef8ca0"
+   ],
+   "event": "step 9 alone: state before",
+   "generation": 2,
+   "image": "172.31.241.29:5000/live/py:3.11b",
+   "load": "17.60",
+   "ready": 3,
+   "t": 2.0,
+   "wall": 1797877748.098
+  },
+  {
+   "event": "positive control: rollout over",
+   "load": "12.34",
+   "seconds_after_call": 50.7,
+   "surge": {
+    "max_web_containers": 4,
+    "poll_errors": 0,
+    "polls": 73
+   },
+   "t": 53.0,
+   "wall": 1797877799.006
+  }
+ ],
+ "uptime_end": "18:30:14 up 1 day, 19:13,  1 user,  load average: 9.97, 15.05, 11.39"
+}

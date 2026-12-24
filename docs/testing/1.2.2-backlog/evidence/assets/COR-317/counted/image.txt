@@ -1,0 +1,1 @@
+172.31.239.29:5000/live/c317-handler:1 sha256:3ad7fd7c319dcdb8fbfc22674b2bb90f472eabf56abdb13a3f075c9777a82d29 base python:3.11-slim-bookworm

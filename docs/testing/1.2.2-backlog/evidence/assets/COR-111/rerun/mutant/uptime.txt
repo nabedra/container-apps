@@ -1,0 +1,6 @@
+start: 21:27:04 up 1 day, 22:10,  1 user,  load average: 1.49, 1.51, 2.33
+err-start: 21:27:11 up 1 day, 22:10,  1 user,  load average: 1.42, 1.50, 2.31
+err-end: 21:27:35 up 1 day, 22:10,  1 user,  load average: 2.70, 1.77, 2.39
+refuse-start: 21:27:35 up 1 day, 22:10,  1 user,  load average: 2.70, 1.77, 2.39
+refuse-end: 21:28:08 up 1 day, 22:11,  1 user,  load average: 4.05, 2.22, 2.52
+end: 21:28:11 up 1 day, 22:11,  1 user,  load average: 3.72, 2.19, 2.50

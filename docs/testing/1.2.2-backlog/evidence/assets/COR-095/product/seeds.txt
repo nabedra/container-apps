@@ -1,0 +1,23 @@
+seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+leader m1
+cluster machines [('0000000000000001', 'active', 1.75), ('0000000000000002', 'active', 1.75), ('0000000000000003', 'active', 1.75), ('0000000000000004', 'active', 1.75)]
+seed 1 {'ctrl_run': 'm1', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm1', 'offset_s': 0.765, 'dwell_s': 5.477, 'ctrl_again': 'm2'}
+seed 2 {'ctrl_run': 'm1', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm1', 'offset_s': 1.083, 'dwell_s': 3.845, 'ctrl_again': 'm4'}
+seed 3 {'ctrl_run': 'm1', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm4', 'offset_s': 0.391, 'dwell_s': 7.58, 'ctrl_again': 'm2'}
+seed 4 {'ctrl_run': 'm1', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm1', 'offset_s': 2.164, 'dwell_s': 5.394, 'ctrl_again': 'm1'}
+seed 5 {'ctrl_run': 'm4', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm4', 'offset_s': 1.076, 'dwell_s': 6.452, 'ctrl_again': 'm4'}
+seed 6 {'ctrl_run': 'm4', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm2', 'offset_s': 2.287, 'dwell_s': 3.184, 'ctrl_again': 'm1'}
+seed 7 {'ctrl_run': 'm2', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm2', 'offset_s': 1.953, 'dwell_s': 3.362, 'ctrl_again': 'm4'}
+seed 8 {'ctrl_run': 'm1', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm2', 'offset_s': 0.379, 'dwell_s': 6.524, 'ctrl_again': 'm1'}
+seed 9 {'ctrl_run': 'm2', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm2', 'offset_s': 0.801, 'dwell_s': 3.931, 'ctrl_again': 'm4'}
+seed 10 {'ctrl_run': 'm4', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm2', 'offset_s': 1.448, 'dwell_s': 3.074, 'ctrl_again': 'm2'}
+seed 11 {'ctrl_run': 'm2', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm2', 'offset_s': 1.355, 'dwell_s': 7.275, 'ctrl_again': 'm1'}
+seed 12 {'ctrl_run': 'm2', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm4', 'offset_s': 1.587, 'dwell_s': 4.749, 'ctrl_again': 'm2'}
+seed 13 {'ctrl_run': 'm2', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm4', 'offset_s': 2.729, 'dwell_s': 7.01, 'ctrl_again': 'm1'}
+seed 14 {'ctrl_run': 'm1', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm4', 'offset_s': 2.266, 'dwell_s': 5.636, 'ctrl_again': 'm1'}
+seed 15 {'ctrl_run': 'm1', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm4', 'offset_s': 2.208, 'dwell_s': 3.79, 'ctrl_again': 'm1'}
+seed 16 {'ctrl_run': 'm2', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm2', 'offset_s': 0.855, 'dwell_s': 4.133, 'ctrl_again': 'm1'}
+seed 17 {'ctrl_run': 'm4', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm2', 'offset_s': 2.881, 'dwell_s': 4.448, 'ctrl_again': 'm4'}
+seed 18 {'ctrl_run': 'm1', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm4', 'offset_s': 1.346, 'dwell_s': 4.197, 'ctrl_again': 'm2'}
+seed 19 {'ctrl_run': 'm4', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm4', 'offset_s': 0.362, 'dwell_s': 3.997, 'ctrl_again': 'm2'}
+seed 20 {'ctrl_run': 'm4', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm1', 'offset_s': 0.779, 'dwell_s': 6.179, 'ctrl_again': 'm1'}

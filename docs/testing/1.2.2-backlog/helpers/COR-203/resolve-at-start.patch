@@ -1,0 +1,16 @@
+diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -260,7 +260,11 @@ pub fn pinned_image(alloc: &ViewAllocation) -> ImageRef {
+             .image
+             .split_once('@')
+             .map_or(alloc.pod.image.as_str(), |(named, _)| named);
+-        ImageRef(format!("{named}@{digest}"))
++        let _ = digest;
++        let app = &alloc.record.instance.app;
++        // the fixture's tags: the app id for the seed apps, "1" for the others
++        let tag = if app.starts_with("c203s") { app.as_str() } else { "1" };
++        ImageRef(format!("{named}:{tag}"))
+     } else {
+         ImageRef(alloc.pod.image.clone())
+     }

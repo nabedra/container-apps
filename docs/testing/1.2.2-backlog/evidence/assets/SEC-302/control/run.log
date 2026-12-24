@@ -1,0 +1,20 @@
+uptime start  06:10:49 up 1 day,  6:54,  1 user,  load average: 10.07, 11.91, 11.31
+06:10:49 +    0s load 10.07  SEC-302 control; uptime: 06:10:49 up 1 day,  6:54,  1 user,  load average: 10.07, 11.91, 11.31
+06:10:54 +    5s load 10.07  ok   S0 m2 joined as controller  {"rc": 0, "seconds": 2.5}
+06:10:56 +    7s load 9.90  ok   S0 m3 joined as controller  {"rc": 0, "seconds": 1.8}
+06:10:56 +    7s load 9.90  ok   S0 three controllers active
+06:10:56 +    7s load 9.90  leader m1, voters ['0000000000000001', '0000000000000002']
+06:10:57 +    7s load 9.90  deploy answered created revision 1
+06:11:00 +   10s load 9.90  scenario A: plan ['hold-ok'], ends ['release']
+06:11:12 +   22s load 9.94  capacity.needed event 7 reason min needed 12 joining 0 2.1 s after the deploy
+06:11:16 +   27s load 9.94  ok   A attempt n=1: its container was found on one of the 3 machines by hostname  {"host": "sec302-cap.hr-3d18afdceef85c55-1"}
+06:11:19 +   30s load 9.30  FAIL E1 A attempt n=1: invite 200 and deploy 403  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 200]], "mode": "hold-ok", "load": "9.30"}
+06:11:23 +   34s load 9.76  ok   E2 A attempt n=1: the key answers 200 on each of the 3 controllers while the run goes on  {"probes": {"m1:200": 3, "m2:200": 3, "m3:200": 3}}
+06:11:30 +   40s load 9.22  ok   E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event  {"delta_s": {"m1": 2.06, "m2": 2.064, "m3": 2.069}, "die_minus_action_s": 2.247, "load": "9.22"}
+06:11:30 +   40s load 9.22  ok   E3 A attempt n=1: probes saw only 200 before and 401 after, no flip back  {"other": [], "flips": []}
+06:11:33 +   43s load 9.20  scenario A: run hr-3d18afdceef85c55 final {"state": "succeeded", "attempt": 1, "exit_code": 0, "message": null, "attempts": [{"attempt": 1, "state": "succeeded", "exit_code": 0, "message": null}]}
+06:11:35 +   45s load 9.20  FAIL E7 control: the mutant passes deploy (2xx) and the invite stays 200  {"invite": 201, "deploy": 200}
+06:11:35 +   45s load 9.20  ok   E7 control: the E1 status check FAILS on the mutant (statuses are not exactly 200 and 403)  {"got": [["POST", "/v3/machines:invite", 201], ["POST", "/v3/deploy", 200]]}
+06:11:35 +   45s load 9.20  done; fails ['E1 A attempt n=1: invite 200 and deploy 403', 'E7 control: the mutant passes deploy (2xx) and the invite stays 200']; uptime: 06:11:35 up 1 day,  6:54,  1 user,  load average: 9.20, 11.45, 11.18
+exit code 1
+uptime end  06:11:35 up 1 day,  6:54,  1 user,  load average: 9.20, 11.45, 11.18

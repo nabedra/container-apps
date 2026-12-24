@@ -1,0 +1,11 @@
+--- a/daemon/src/v2/validate/app.rs	2026-12-22 08:02:43.984721137 +0000
++++ b/daemon/src/v2/validate/app.rs	2026-12-22 08:02:43.987754921 +0000
+@@ -378,7 +378,7 @@
+         }
+         rules.push(Value::Object(m));
+     }
+-    if a.min == 0 && !wakes_from_zero && !routed {
++    if false && a.min == 0 && !wakes_from_zero && !routed {
+         return Err(bad(
+             "scale.min",
+             "min 0 needs at least one route (a request wakes the app) or a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero",

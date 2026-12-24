@@ -1,0 +1,23 @@
+ref acee3f27405922def134694e4d5ee3613fadafe1; uptime:  13:44:11 up 1 day, 14:27,  1 user,  load average: 2.46, 1.81, 1.37
+Checking patch daemon/src/machine/facts.rs...
+Applied patch daemon/src/machine/facts.rs cleanly.
+ daemon/src/machine/facts.rs | 49 +++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 49 insertions(+)
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.2 (/home/dev/nca123/mut/daemon)
+    Finished `test` profile [optimized] target(s) in 1m 50s
+     Running unittests src/lib.rs (target/debug/deps/nabedra_container_apps-c520636368bf4895)
+
+running 3 tests
+test machine::facts::cor304_arch_probe::cor304_aarch64_reports_arm64 ... ok
+test machine::facts::cor304_arch_probe::cor304_the_host_probe_of_this_build_maps_to_the_wire_name ... cor304 host probe: ARCH=x86_64 wire=amd64
+ok
+test machine::facts::cor304_arch_probe::cor304_x86_64_reports_amd64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.00s
+
+cargo exit 0
+uptime:  13:46:02 up 1 day, 14:29,  1 user,  load average: 10.49, 4.25, 2.26

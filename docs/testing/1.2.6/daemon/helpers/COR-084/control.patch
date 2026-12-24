@@ -1,0 +1,83 @@
+diff --git a/daemon/src/ingress/body.rs b/daemon/src/ingress/body.rs
+index 299817924..f61cc6867 100644
+--- a/daemon/src/ingress/body.rs
++++ b/daemon/src/ingress/body.rs
+@@ -79,6 +79,9 @@ pub enum Kind {
+ pub struct PodsBody {
+     body: Incoming,
+     from: Option<(Connection, Arc<Pod>)>,
++    // Control of COR-084: the response is held back until the pod has ended it.
++    held: Vec<u8>,
++    ended: bool,
+ }
+ 
+ impl PodsBody {
+@@ -86,6 +89,8 @@ impl PodsBody {
+         let mut body = PodsBody {
+             body,
+             from: Some((connection, pod)),
++            held: Vec::new(),
++            ended: false,
+         };
+         body.look_for_the_end();
+         body
+@@ -121,32 +126,48 @@ impl Body for Answered {
+         let me = self.get_mut();
+         match &mut me.body {
+             Kind::Text(text) => Poll::Ready(text.take().map(|t| Ok(Frame::data(t)))),
+-            Kind::Pods(pods) => {
++            // Control of COR-084: data is kept until the pod has ended the response, then sent in one piece.
++            Kind::Pods(pods) => loop {
++                if pods.ended {
++                    break Poll::Ready(None);
++                }
+                 ready!(me.busy.gate().poll(cx));
+-                let frame = Pin::new(&mut pods.body).poll_frame(cx);
+-                if let Poll::Ready(frame) = &frame {
+-                    match frame {
+-                        // It is of no more use.
+-                        Some(Err(_)) => pods.from = None,
+-                        _ => pods.look_for_the_end(),
++                match Pin::new(&mut pods.body).poll_frame(cx) {
++                    Poll::Pending => break Poll::Pending,
++                    Poll::Ready(Some(Err(e))) => {
++                        pods.from = None;
++                        break Poll::Ready(Some(Err(e)));
++                    }
++                    Poll::Ready(frame) => {
++                        pods.look_for_the_end();
++                        let last = frame.is_none() || pods.body.is_end_stream();
++                        if let Some(Ok(frame)) = frame
++                            && let Ok(data) = frame.into_data()
++                        {
++                            pods.held.extend_from_slice(&data);
++                        }
++                        if last {
++                            pods.ended = true;
++                            let all = Bytes::from(std::mem::take(&mut pods.held));
++                            break Poll::Ready((!all.is_empty()).then(|| Ok(Frame::data(all))));
++                        }
+                     }
+                 }
+-                frame
+-            }
++            },
+         }
+     }
+ 
+     fn is_end_stream(&self) -> bool {
+         match &self.body {
+             Kind::Text(text) => text.is_none(),
+-            Kind::Pods(pods) => pods.body.is_end_stream(),
++            Kind::Pods(pods) => pods.ended || (pods.held.is_empty() && pods.body.is_end_stream()),
+         }
+     }
+ 
+     fn size_hint(&self) -> SizeHint {
+         match &self.body {
+             Kind::Text(text) => SizeHint::with_exact(text.as_ref().map_or(0, Bytes::len) as u64),
+-            Kind::Pods(pods) => pods.body.size_hint(),
++            Kind::Pods(_) => SizeHint::default(),
+         }
+     }
+ }

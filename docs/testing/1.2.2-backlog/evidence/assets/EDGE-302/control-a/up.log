@@ -1,0 +1,20 @@
+09:11:37 uptime  09:11:37 up 2 days,  9:55,  1 user,  load average: 12.45, 10.43, 12.15
+09:11:37 commit 608b8489a17a25ecc984661e4331353da7481135
+09:11:38 binary mut-EDGE-302 sha256 5f28d983449298a57cb4deb48f8b6f3cf451932a7e665880e0f93639e9a4a4d0
+fleet up: m1 m2 m3 m4 idle; load 15.96 11.69 12.45
+09:13:00 e2fsprogs installed
+09:13:02 metadata url set, daemons restarted
+09:13:04 init m1 ok
+09:13:06 join m2 controller rc=0 1.7s
+09:13:08 join m4 controller rc=0 1.3s
+09:13:09 join m3 worker rc=0 1.4s
+09:13:11 4 active machines, 3 voters: True
+09:13:11 machine 0000000000000001 172.31.238.11:7400 role=controller zone=e302-a state=active
+09:13:11 machine 0000000000000002 172.31.238.12:7400 role=controller zone=e302-b state=active
+09:13:11 machine 0000000000000003 172.31.238.14:7400 role=controller zone=e302-b state=active
+09:13:11 machine 0000000000000004 172.31.238.13:7400 role=worker zone=e302-a state=active
+09:13:12 m1 nca sha256 5f28d983449298a5 nca 1.2.3
+09:13:12 m2 nca sha256 5f28d983449298a5 nca 1.2.3
+09:13:12 m3 nca sha256 5f28d983449298a5 nca 1.2.3
+09:13:12 m4 nca sha256 5f28d983449298a5 nca 1.2.3
+09:13:12 up done rc=0 uptime  09:13:12 up 2 days,  9:56,  1 user,  load average: 17.25, 12.40, 12.67

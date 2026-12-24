@@ -1,0 +1,10 @@
+== .run/out/control: 1 seeds
+seed init join1 join2 inv2 | status_all_s first_s | deploys_done_s [d1 d2 d3 s] | gate_wait load_at_start -> end | fails | error
+1 m1 {'machine': 'm3', 'rc': 0, 'result': {'machine': '0000000000000002'}, 's': 1.484} {'machine': 'm2', 'rc': 0, 'result': {'machine': '0000000000000003'}, 's': 1.44} m1 | None None | 34.108 [31.842, 33.337, 34.108] | 30.0 7.39 -> 7.58 | ['apps_listed_on_every_endpoint', 'cli_status_each_machine_within_30s', 'deploys_within_30s_of_join2', 'each_revision_above_previous', 'final_cli_leader_named', 'final_cli_voters_equal_ids', 'final_sdk_leader_named', 'final_sdk_voters_equal_ids', 'three_deploys_returned'] | None 
+per expectation (true, false): {'apps_listed_on_every_endpoint': (0, 1), 'cli_status_each_machine_within_30s': (0, 1), 'deploys_within_30s_of_join2': (0, 1), 'each_revision_above_previous': (0, 1), 'final_cli_leader_named': (0, 1), 'final_cli_voters_equal_ids': (0, 1), 'final_sdk_leader_named': (0, 1), 'final_sdk_voters_equal_ids': (0, 1), 'ids_distinct_3': (1, 0), 'own_ids_match_join_results': (1, 0), 'three_deploys_returned': (0, 1)}
+deploys_all_returned_at_s: n=1 min 34.108 median 34.108 max 34.108
+receipt revisions seen: [1, 2, None]
+1-min load at start of counted part: min 7.39 max 7.39; at end: min 7.58 max 7.58
+gate: ran anyway 0 waited total s 30.0
+leader = init machine id: 0 of 1
+harness faults: []

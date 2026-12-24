@@ -1,0 +1,36 @@
+Seeds: 100  groups: 400  joiners: 2200
+
+Per kind of token: number of 200 answers per group (count of groups), statuses, kind of rejection
+  W2 (worker, max uses 2, 6 joiners): 200s per group {6: 100}; statuses {200: 600}; rejections {}
+  W1 (worker, max uses 1, 5 joiners): 200s per group {5: 96, 4: 4}; statuses {200: 496, 401: 4}; rejections {'401 receiving node': 4}
+  C2 (controller, max uses 2, 6 joiners): 200s per group {6: 100}; statuses {200: 600}; rejections {}
+  C1 (controller, max uses 1, 5 joiners): 200s per group {5: 100}; statuses {200: 500}; rejections {}
+
+Spread of the request writes on the client, microseconds (the record: 5000):
+  all groups: n=400 min=252.1 median=1459.0 p95=2460.3 p99=4510.9 max=10040.6 ; groups above 5000: 1
+  C1: n=100 min=320.6 median=1386.5 p95=3184.0 p99=10040.6 max=10040.6
+  C2: n=100 min=252.1 median=1532.6 p95=2746.9 p99=3253.7 max=3253.7
+  W1: n=100 min=425.1 median=1394.0 p95=1947.5 p99=3885.4 max=3885.4
+  W2: n=100 min=552.4 median=1491.0 p95=2786.6 p99=4695.9 max=4695.9
+Spread of the arrival of the requests at the controllers (packet captures), microseconds:
+  all groups: n=400 min=171.3 median=1389.7 p95=2454.7 p99=4505.9 max=18713.5 ; groups above 5000: 2
+  C1: n=100 min=255.8 median=1349.6 p95=3023.1 p99=9976.8 max=9976.8
+  C2: n=100 min=171.3 median=1459.9 p95=2454.7 p99=3175.2 max=3175.2
+  W1: n=100 min=335.5 median=1328.8 p95=1903.2 p99=3849.0 max=3849.0
+  W2: n=100 min=404.3 median=1435.7 p95=3044.4 p99=18713.5 max=18713.5
+Client write to arrival at the controller, microseconds: n=2200 min=7.5 median=34.5 p95=111.3 p99=190.9 max=18517.3
+Last request written to first answer byte of the group, microseconds (positive: every request was out before any answer): n=400 min=26678.2 median=85332.6 p95=186928.5 p99=321930.4 max=3258377.3
+Settle time until the 3 controllers agreed, seconds: n=100 min=0.1 median=0.2 p95=0.3 p99=0.3 max=0.3
+Load average at the start of a seed: n=100 min=6.9 median=9.9 p95=11.2 p99=11.2 max=11.2
+Groups with a client spread above 5000 us (seed, group, spread, load at the release): [(42, 'C1', 10040.6, '10.90')]
+Machine ids handed out in the seeds: 2196 distinct 2196 range 0x5 to 0x898
+
+Live part:
+  PASS L1 machines=3 voters=3 joiners_initialised={'m4': False, 'm5': False} token_role=join uses_left=['1', '1', '1'] leader=0000000000000001
+  PASS L2 process_start_spread_ms=1.36 request_arrival_spread_ms=29.48 arrivals={m4: (to m1 +639.6 ms after start, 1379 B), m5: (to m2 +611.5 ms after start, 1375 B)} load=8.13
+  PASS L3 exit codes={'m4': 1, 'm5': 0}; loser error text='error: unauthenticated: join token has no uses left (request req_8ccb23f662c74684afdf865450ef2c6d) (request req_5d8e228ee3b941c4bc0693ebbecb722d)'
+  PASS L4 machines_api=4 states=['active', 'active', 'active', 'active'] rows=[4, 4, 4] equal=True uses_left=['0', '0', '0'] winner=['m5'] winner_rows=1 loser_rows=0 distinct_blocks=4 identities=[4, 4, 4]
+  m4: exit 1 stdout '' stderr 'error: unauthenticated: join token has no uses left (request req_8ccb23f662c74684afdf865450ef2c6d) (request req_5d8e228ee3b941c4bc0693ebbecb722d)'
+  m5: exit 0 stdout 'joined as machine 0000000000000004' stderr ''
+  packets of application data from m4 to the controllers (ms after process start, controller, payload bytes): [(639.61, 'm1', 1379), (647.53, 'm1', 24)]
+  packets of application data from m5 to the controllers (ms after process start, controller, payload bytes): [(611.49, 'm2', 1375), (670.42, 'm2', 24), (1357.49, 'm1', 281), (1360.63, 'm1', 359), (1365.42, 'm1', 221), (1368.92, 'm2', 281), (1382.56, 'm3', 281), (1870.36, 'm2', 221), (2385.77, 'm1', 421)]

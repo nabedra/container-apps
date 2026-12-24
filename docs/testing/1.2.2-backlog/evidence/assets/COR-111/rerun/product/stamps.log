@@ -1,0 +1,39 @@
+{
+ "syn_receiver_minus_capture_us": {
+  "n": 100,
+  "min": 5.781,
+  "median": 19.3625,
+  "max": 56.579
+ },
+ "syn_read_by_script_after_its_stamp_ms": {
+  "n": 100,
+  "min": 0.0156,
+  "median": 0.0721,
+  "max": 0.353
+ },
+ "answer_500_capture_minus_t_out_ms": {
+  "n": 100,
+  "min": -0.1635,
+  "median": -0.0288,
+  "max": -0.0102
+ },
+ "t_in_minus_capture_arrival_ms": {
+  "n": 140,
+  "min": 0.2702,
+  "median": 0.5004,
+  "max": 1.0855
+ },
+ "gap_receiver_minus_capture_ms": {
+  "n": 200,
+  "min": -0.0588,
+  "median": 0.4052,
+  "max": 1.0481
+ },
+ "capture_gaps": {
+  "n": 200,
+  "outside": 0,
+  "min_ratio": 1.0009,
+  "max_ratio": 1.196
+ },
+ "not_found_in_capture": []
+}

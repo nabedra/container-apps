@@ -1,0 +1,2 @@
+seeds check exit 1
+seeds analyze exit 1

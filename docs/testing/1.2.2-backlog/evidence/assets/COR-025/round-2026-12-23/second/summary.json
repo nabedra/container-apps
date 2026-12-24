@@ -1,0 +1,40 @@
+{
+ "runs": 212,
+ "equal_histogram": {
+  "yes": 99,
+  "n/a": 113
+ },
+ "exits": {
+  "list_commands": {
+   "runs": 175,
+   "must_exit": 0,
+   "not_0": []
+  },
+  "extra_cases": {
+   "runs": 4,
+   "must_exit": 1,
+   "all": [
+    "app logs --follow, cut after 3333 bytes [stream] exit 1 (broken stream)",
+    "events --follow, daemon stopped under it [stream] exit 1 (daemon stopped)",
+    "app logs --follow, daemon stopped under it [stream] exit 1 (daemon stopped)",
+    "status daemon stopped [state@m3] exit 1 (daemon stopped)"
+   ]
+  },
+  "ended_by_sigint": {
+   "runs": 8,
+   "all": [
+    "app logs --follow ticker [plain stream 10 s] exit -2",
+    "events --follow [plain stream 10 s] exit -2",
+    "events --follow [stream] exit -2",
+    "app logs --follow [stream] exit -2",
+    "job run logs --follow [stream] exit -2",
+    "events --follow --daemon (machine 1) [stream@m1] exit 130",
+    "logs --follow (machine 1, journal) [stream@m1] exit 130",
+    "events --follow, cut after 777 bytes [stream] exit -2"
+   ]
+  }
+ },
+ "deviating": [
+  "status left the cluster (m3) [plain@m3]: fields of --json not printed: ['error.code', 'error.message']; values that differ: [\"local.message: the line holds 60 of 331 characters and ends 'cluster 8bf33bb7-75ea-482d-9b\u2026'\"]"
+ ]
+}

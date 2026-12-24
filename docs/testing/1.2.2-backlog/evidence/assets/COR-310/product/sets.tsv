@@ -1,0 +1,182 @@
+kind	seed	roles	held_at_end	reported_at_end	held_max	samples	events_named	oracle_violations
+arm	0	{}	m4,m5,m6	m4,m5,m6	3	19		0
+b	1	{"order": ["m5", "m6", "m4"]}	m5,m6	m5,m6	2	19	m5,m6	0
+b	2	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	19	m4	0
+b	3	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	17	m4	0
+b	4	{"order": ["m5", "m6", "m4"]}	m5,m6	m5,m6	2	19	m5,m6	0
+b	5	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	17	m4,m5	0
+b	6	{"order": ["m5", "m6", "m4"]}	m5,m6	m5,m6	2	19	m5,m6	0
+b	7	{"order": ["m6", "m5", "m4"]}	m5,m6	m5,m6	2	19	m5,m6	0
+b	8	{"order": ["m4", "m6", "m5"]}	m4,m6	m4,m6	2	19	m4,m6	0
+b	9	{"order": ["m4", "m5", "m6"]}	m4,m5	m4,m5	2	19	m5	0
+b	10	{"order": ["m4", "m5", "m6"]}	m4,m5	m4,m5	2	17	m4,m5	0
+b	11	{"order": ["m5", "m6", "m4"]}	m5,m6	m5,m6	2	18	m6	0
+b	12	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	17	m4,m5	0
+b	13	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	17	m4,m5	0
+b	14	{"order": ["m4", "m5", "m6"]}	m4,m5	m4,m5	2	19	m4,m5	0
+b	15	{"order": ["m4", "m6", "m5"]}	m4,m6	m4,m6	2	17	m4,m6	0
+b	16	{"order": ["m6", "m5", "m4"]}	m5,m6	m5,m6	2	19	m5,m6	0
+b	17	{"order": ["m4", "m5", "m6"]}	m4,m5	m4,m5	2	19	m4,m5	0
+b	18	{"order": ["m5", "m6", "m4"]}	m5,m6	m5,m6	2	19	m5,m6	0
+b	19	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	19	m4,m5	0
+b	20	{"order": ["m5", "m4", "m6"]}	m4,m5	m4,m5	2	17	m4,m5	0
+d0	1	{"holder": "m6"}	m4,m5	m4,m5	2	19	m4	0
+d0	2	{"holder": "m6"}	m4,m5	m4,m5	2	19		0
+d0	3	{"holder": "m4"}	m5,m6	m5,m6	2	17		0
+d0	4	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d0	5	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d0	6	{"holder": "m5"}	m4,m6	m4,m6	2	19	m4	0
+d0	7	{"holder": "m4"}	m5,m6	m5,m6	2	19		0
+d0	8	{"holder": "m4"}	m5,m6	m5,m6	2	19	m5	0
+d0	9	{"holder": "m6"}	m4,m5	m4,m5	2	19		0
+d0	10	{"holder": "m6"}	m4,m5	m4,m5	2	19		0
+d0	11	{"holder": "m5"}	m4,m6	m4,m6	2	19	m4	0
+d0	12	{"holder": "m5"}	m4,m6	m4,m6	2	19	m6	0
+d0	13	{"holder": "m4"}	m5,m6	m5,m6	2	19	m6	0
+d0	14	{"holder": "m6"}	m4,m5	m4,m5	2	19		0
+d0	15	{"holder": "m6"}	m4,m5	m4,m5	2	19	m5	0
+d0	16	{"holder": "m5"}	m4,m6	m4,m6	2	19	m4	0
+d0	17	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d0	18	{"holder": "m5"}	m4,m6	m4,m6	2	19	m4	0
+d0	19	{"holder": "m6"}	m4,m5	m4,m5	2	19		0
+d0	20	{"holder": "m4"}	m5,m6	m5,m6	2	19	m6	0
+d1	1	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	2	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	3	{"holder": "m4"}	m5,m6	m5,m6	2	17		0
+d1	4	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	5	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	6	{"holder": "m5"}	m4,m6	m4,m6	2	17		0
+d1	7	{"holder": "m4"}	m5,m6	m5,m6	2	17		0
+d1	8	{"holder": "m4"}	m5,m6	m5,m6	2	17		0
+d1	9	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	10	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	11	{"holder": "m5"}	m4,m6	m4,m6	2	17		0
+d1	12	{"holder": "m5"}	m4,m6	m4,m6	2	17		0
+d1	13	{"holder": "m4"}	m5,m6	m5,m6	2	17		0
+d1	14	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	15	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	16	{"holder": "m5"}	m4,m6	m4,m6	2	17		0
+d1	17	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	18	{"holder": "m5"}	m4,m6	m4,m6	2	17		0
+d1	19	{"holder": "m6"}	m4,m5	m4,m5	2	17		0
+d1	20	{"holder": "m4"}	m5,m6	m5,m6	2	17		0
+d2	1	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	2	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	3	{"holder": "m4"}	m4,m5,m6	m4,m5,m6	3	19	m4	0
+d2	4	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	5	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	6	{"holder": "m5"}	m4,m5,m6	m4,m5,m6	3	19	m5	0
+d2	7	{"holder": "m4"}	m4,m5,m6	m4,m5,m6	3	19	m4	0
+d2	8	{"holder": "m4"}	m4,m5,m6	m4,m5,m6	3	17	m4	0
+d2	9	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	17	m6	0
+d2	10	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	11	{"holder": "m5"}	m4,m5,m6	m4,m5,m6	3	19	m5	0
+d2	12	{"holder": "m5"}	m4,m5,m6	m4,m5,m6	3	17	m5	0
+d2	13	{"holder": "m4"}	m4,m5,m6	m4,m5,m6	3	19	m4	0
+d2	14	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	15	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	16	{"holder": "m5"}	m4,m5,m6	m4,m5,m6	3	17	m5	0
+d2	17	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	17	m6	0
+d2	18	{"holder": "m5"}	m4,m5,m6	m4,m5,m6	3	19	m5	0
+d2	19	{"holder": "m6"}	m4,m5,m6	m4,m5,m6	3	19	m6	0
+d2	20	{"holder": "m4"}	m4,m5,m6	m4,m5,m6	3	17	m4	0
+e1	1	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	19		0
+e1	2	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	17		0
+e1	3	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	17		0
+e1	4	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	5	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	6	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	19		0
+e1	7	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	8	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	17		0
+e1	9	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	10	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	19		0
+e1	11	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	12	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	17		0
+e1	13	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	14	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	15	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	19		0
+e1	16	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	19		0
+e1	17	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e1	18	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	17		0
+e1	19	{"w1": "m4", "w2": "m5", "w3": "m6"}			0	17		0
+e1	20	{"w1": "m6", "w2": "m5", "w3": "m4"}			0	19		0
+e2	1	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	2	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	3	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	4	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	5	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	6	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	7	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	8	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	9	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	10	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	11	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	12	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	13	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	14	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	15	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	16	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	17	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	18	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+e2	19	{"w1": "m4", "w2": "m5", "w3": "m6"}	m4	m4	1	17	m4	0
+e2	20	{"w1": "m6", "w2": "m5", "w3": "m4"}	m6	m6	1	17	m6	0
+a1	1	{"order": ["m4", "m5", "m6"]}	m4	m4	1	19	m4	0
+a1	2	{"order": ["m4", "m5", "m6"]}	m5	m5	1	18	m5	0
+a1	3	{"order": ["m5", "m6", "m4"]}	m6	m6	1	18	m6	0
+a1	4	{"order": ["m4", "m6", "m5"]}	m4	m4	1	19	m4	0
+a1	5	{"order": ["m5", "m6", "m4"]}	m6	m6	1	19	m6	0
+a1	6	{"order": ["m6", "m4", "m5"]}	m5	m5	1	19	m5	0
+a1	7	{"order": ["m6", "m5", "m4"]}	m4	m4	1	17	m4	0
+a1	8	{"order": ["m4", "m6", "m5"]}	m4	m4	1	17	m4	0
+a1	9	{"order": ["m4", "m6", "m5"]}	m6	m6	1	17	m6	0
+a1	10	{"order": ["m6", "m4", "m5"]}	m5	m5	1	19	m5	0
+a1	11	{"order": ["m4", "m5", "m6"]}	m4	m4	1	19	m4	0
+a1	12	{"order": ["m6", "m5", "m4"]}	m6	m6	1	17	m6	0
+a1	13	{"order": ["m4", "m5", "m6"]}	m5	m5	1	19	m5	0
+a1	14	{"order": ["m5", "m6", "m4"]}	m5	m5	1	19	m5	0
+a1	15	{"order": ["m5", "m4", "m6"]}	m4	m4	1	19	m4	0
+a1	16	{"order": ["m4", "m6", "m5"]}	m6	m6	1	17	m6	0
+a1	17	{"order": ["m4", "m6", "m5"]}	m5	m5	1	19	m5	0
+a1	18	{"order": ["m4", "m6", "m5"]}	m4	m4	1	19	m4	0
+a1	19	{"order": ["m6", "m4", "m5"]}	m6	m6	1	17	m6	0
+a1	20	{"order": ["m6", "m5", "m4"]}	m5	m5	1	19	m5	0
+a2	1	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	2	{"removed": "m5", "left": ["m4", "m6"]}			0	18		0
+a2	3	{"removed": "m6", "left": ["m4", "m5"]}			0	17		0
+a2	4	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	5	{"removed": "m6", "left": ["m4", "m5"]}			0	17		0
+a2	6	{"removed": "m5", "left": ["m4", "m6"]}			0	17		0
+a2	7	{"removed": "m4", "left": ["m5", "m6"]}			0	18		0
+a2	8	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	9	{"removed": "m6", "left": ["m4", "m5"]}			0	17		0
+a2	10	{"removed": "m5", "left": ["m4", "m6"]}			0	17		0
+a2	11	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	12	{"removed": "m6", "left": ["m4", "m5"]}			0	17		0
+a2	13	{"removed": "m5", "left": ["m4", "m6"]}			0	17		0
+a2	14	{"removed": "m5", "left": ["m4", "m6"]}			0	17		0
+a2	15	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	16	{"removed": "m6", "left": ["m4", "m5"]}			0	18		0
+a2	17	{"removed": "m5", "left": ["m4", "m6"]}			0	17		0
+a2	18	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	19	{"removed": "m6", "left": ["m4", "m5"]}			0	17		0
+a2	20	{"removed": "m5", "left": ["m4", "m6"]}			0	17		0
+random	1	{}	m6	m6	1	19		0
+random	2	{}	m4,m7	m4,m7	2	19	m7	0
+random	3	{}	m6,m7	m6,m7	2	19	m7	0
+random	4	{}	m4	m4	1	19	m4	0
+random	5	{}	m5,m7	m5,m7	2	17	m7	0
+random	6	{}	m4,m5,m6	m4,m5,m6	3	17	m4,m5,m6	0
+random	7	{}	m4,m5,m6,m7	m4,m5,m6,m7	4	17	m4,m7	0
+random	8	{}	m6,m7	m6,m7	2	19	m6	0
+random	9	{}	m6	m6	1	19	m6	0
+random	10	{}	m6,m7	m6,m7	2	19	m6	0
+random	11	{}	m4,m6,m7	m4,m6,m7	3	19	m7	0
+random	12	{}	m5	m5	1	17		0
+random	13	{}	m4,m6,m7	m4,m6,m7	3	17		0
+random	14	{}	m5,m7	m5,m7	2	19		0
+random	15	{}	m4,m6,m7	m4,m6,m7	3	19	m7	0
+random	16	{}	m4,m6	m4,m6	2	19	m4,m6	0
+random	17	{}	m5,m6,m7	m5,m6,m7	3	17	m5,m7	0
+random	18	{}	m5,m6	m5,m6	2	17	m6	0
+random	19	{}	m5,m6	m5,m6	2	17	m6	0
+random	20	{}	m5,m6	m5,m6	2	17	m5	0

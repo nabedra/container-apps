@@ -1,0 +1,5 @@
+commit de2494eec3f40332f0bf4f66586343cfa8776ad2; binary /home/dev/nca123/rel/mut-REC-010 sha256 e85145f4d0091548b01f242218ec22bcb8549beb563e5c904cc2de588eb4647a; machines m1 m2 m3 m4
+load 12.52 8.49 7.19
+Prepared nca-bl-rec010 at 172.31.246.29:5000; log /home/dev/nca123/live-nca-bl-rec010/fixture.log
+fleet up: m1 m2 m3 m4 idle; load 18.04 10.95 8.13
+fleet of 4 up with mut-REC-010;  08:47:59 up 1 day,  9:31,  1 user,  load average: 18.04, 10.95, 8.13

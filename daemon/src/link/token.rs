@@ -99,7 +99,7 @@ impl LinkToken {
 
     /// What the cluster remembers the token by: SHA-256 of its website and its code.
     pub fn code_hash(&self) -> Vec<u8> {
-        let mut hash = ring::digest::Context::new(&ring::digest::SHA256);
+        let mut hash = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
         hash.update(self.url.as_bytes());
         hash.update(b"\n");
         hash.update(self.code.as_bytes());

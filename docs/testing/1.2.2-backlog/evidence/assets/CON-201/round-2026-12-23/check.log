@@ -1,0 +1,47 @@
+13:41:03 join m2 rc=0 0.6 s
+13:41:04 join m3 rc=0 0.6 s
+13:41:07 roles {'m1': 'voter', 'm2': 'voter', 'm3': 'voter'} leader 0000000000000001
+up exit 0
+lines 'wg could not configure' on m1: 0
+13:41:08 part A, 3 voters: {'m1': 'voter', 'm2': 'voter', 'm3': 'voter'} leader m1 | 13:41:08 up 5 min,  0 users,  load average: 2.83, 1.90, 0.80
+13:41:08 live: 200 rounds, leader m1, SDK delay 0-6 ms | 13:41:08 up 5 min,  0 users,  load average: 2.83, 1.90, 0.80
+13:41:08 live round 0 ok 1 conflict 3 dR 1 winners ['sdk@m1'] state True events True overlap True
+13:41:20 live round 25 ok 1 conflict 3 dR 1 winners ['cli@m3'] state True events True overlap True
+13:41:32 live round 50 ok 1 conflict 3 dR 1 winners ['cli@m2'] state True events True overlap True
+13:41:43 live round 75 ok 1 conflict 3 dR 1 winners ['sdk@m3'] state True events True overlap True
+13:41:55 live round 100 ok 1 conflict 3 dR 1 winners ['cli@m3'] state True events True overlap True
+13:42:06 live round 125 ok 1 conflict 3 dR 1 winners ['cli@m3'] state True events True overlap True
+13:42:18 live round 150 ok 1 conflict 3 dR 1 winners ['cli@m2'] state True events True overlap True
+13:42:29 live round 175 ok 1 conflict 3 dR 1 winners ['cli@m3'] state True events True overlap True
+RESULT live rounds: 200
+RESULT live ok: [[1, 200]]
+RESULT live record_ok: 200
+RESULT live v12_ok: 200
+RESULT live state_ok: 200
+RESULT live events_ok: 200
+RESULT live revision_ok: 200
+RESULT live overlapped: 200
+RESULT live other: 0
+RESULT live resent: 0
+RESULT live exactly_1_success_and_3_conflict: 200
+RESULT live winners_by_path: {"sdk": 75, "cli": 125}
+RESULT live outcomes_by_path: {"cli conflict": 275, "sdk ok": 75, "sdk conflict": 325, "cli ok": 125}
+RESULT live hyphen_tokens: {"cli": 11, "sdk": 3}
+RESULT live hyphen_token_outcomes: {"cli conflict": 10, "cli ok": 1, "sdk conflict": 2, "sdk ok": 1}
+RESULT live rounds_with_a_hyphen_nca_token: 11
+RESULT live all_4_sent_before_first_answer: 200
+RESULT live all_4_sent_before_first_docker_exec_return: 200
+RESULT live margin_ms: {"min": 3.76, "median": 7.49, "max": 24.89, "at_least_5": 195, "at_least_10": 14, "at_least_20": 1}
+RESULT live sdk_delay_ms: "0-6"
+RESULT live stale_reads: 0
+RESULT live harness_reads_sent_again: {}
+13:42:41 after live | 13:42:41 up 7 min,  0 users,  load average: 2.29, 1.97, 0.92
+13:42:41 harness reads sent again: {}
+live exit 0
+preview 33: the review token begins with '-' (448 characters)
+RESULT --review-token TOKEN: exit 0, revision 402 -> 403, app get exit 0: 
+removed tokenprobe: exit 0
+RESULT a token that begins with '-' is accepted
+token exit 0
+left with this prefix: containers 0 networks 0 volumes 0
+down exit 0

@@ -1,0 +1,16 @@
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1764,7 +1764,11 @@ pub(crate) fn materialize_app(
+                 }),
+                 command: spec.command.clone().unwrap_or_default(),
+                 args: Vec::new(),
+-                env: plain_env(spec, true),
++                env: {
++                    let mut e = plain_env(spec, true);
++                    e.insert("NCA_LABELS_ARE_ROLLOUT".into(), serde_json::to_string(&app.labels).unwrap_or_default());
++                    e
++                },
+                 ports: (spec.port != 0).then_some(spec.port).into_iter().collect(),
+                 mounts,
+                 depends_on: Vec::new(),

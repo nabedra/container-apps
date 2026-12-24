@@ -106,8 +106,8 @@ pub async fn answer(r: Req) -> ApiResult {
                 .into());
             }
             VolumeReply::Failed {
-                digest: hex::encode(ring::digest::digest(
-                    &ring::digest::SHA256,
+                digest: hex::encode(aws_lc_rs::digest::digest(
+                    &aws_lc_rs::digest::SHA256,
                     b.message.as_bytes(),
                 )),
             }

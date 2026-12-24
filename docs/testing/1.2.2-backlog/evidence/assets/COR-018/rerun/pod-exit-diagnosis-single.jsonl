@@ -1,0 +1,15 @@
+{"err": "", "pull_rc": 0}
+{"cmd": "trap 'exit 0' TERM; sleep 3600 & wait", "image": "172.31.242.29:5000/live/busybox:stable", "n": 1, "start": "04:06:52", "uptime": "5.12 4.64 2.91 12/3184 331376"}
+{"c": "da00", "exit": "0", "finished_to_die_s": 0.152, "hog": false, "kill_to_die_s": 0.153, "kill_to_finished_s": 0.001, "load_host": "5.03", "round": "a0", "stop_cmd_all_s": 0.23}
+{"c": "da10", "exit": "0", "finished_to_die_s": 0.194, "hog": false, "kill_to_die_s": 0.195, "kill_to_finished_s": 0.001, "load_host": "5.03", "round": "a1", "stop_cmd_all_s": 0.28}
+{"c": "da20", "exit": "0", "finished_to_die_s": 0.156, "hog": false, "kill_to_die_s": 0.157, "kill_to_finished_s": 0.001, "load_host": "4.71", "round": "a2", "stop_cmd_all_s": 0.24}
+{"c": "da30", "exit": "0", "finished_to_die_s": 0.175, "hog": false, "kill_to_die_s": 0.179, "kill_to_finished_s": 0.004, "load_host": "4.65", "round": "a3", "stop_cmd_all_s": 0.31}
+{"c": "da40", "exit": "0", "finished_to_die_s": 0.173, "hog": false, "kill_to_die_s": 0.174, "kill_to_finished_s": 0.001, "load_host": "4.68", "round": "a4", "stop_cmd_all_s": 0.29}
+{"c": "da50", "exit": "0", "finished_to_die_s": 0.152, "hog": false, "kill_to_die_s": 0.154, "kill_to_finished_s": 0.002, "load_host": "4.78", "round": "a5", "stop_cmd_all_s": 0.23}
+{"c": "db00", "exit": "0", "finished_to_die_s": 0.205, "hog": true, "kill_to_die_s": 0.206, "kill_to_finished_s": 0.001, "load_host": "4.42", "round": "b0", "stop_cmd_all_s": 0.29}
+{"c": "db10", "exit": "0", "finished_to_die_s": 0.479, "hog": true, "kill_to_die_s": 0.481, "kill_to_finished_s": 0.002, "load_host": "4.15", "round": "b1", "stop_cmd_all_s": 0.57}
+{"c": "db20", "exit": "0", "finished_to_die_s": 0.227, "hog": true, "kill_to_die_s": 0.228, "kill_to_finished_s": 0.001, "load_host": "4.75", "round": "b2", "stop_cmd_all_s": 0.32}
+{"c": "db30", "exit": "0", "finished_to_die_s": 0.243, "hog": true, "kill_to_die_s": 0.244, "kill_to_finished_s": 0.001, "load_host": "4.61", "round": "b3", "stop_cmd_all_s": 0.35}
+{"c": "db40", "exit": "0", "finished_to_die_s": 0.149, "hog": true, "kill_to_die_s": 0.151, "kill_to_finished_s": 0.002, "load_host": "4.59", "round": "b4", "stop_cmd_all_s": 0.26}
+{"c": "db50", "exit": "0", "finished_to_die_s": 0.182, "hog": true, "kill_to_die_s": 0.184, "kill_to_finished_s": 0.001, "load_host": "4.39", "round": "b5", "stop_cmd_all_s": 0.28}
+{"end": "04:08:10", "uptime": "4.39 4.52 3.00 5/3331 356596"}

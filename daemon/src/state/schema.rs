@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', 
                          generation INTEGER NOT NULL,
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
                          PRIMARY KEY (kind, app, name));
+-- (1.2.6) A deploy looks up the owner of each of its routes: without this it reads every route of
+-- the cluster for each. The queries must spell the two expressions and `kind = 'route'` like this.
+CREATE INDEX IF NOT EXISTS route_by_address
+    ON resource (json_extract(spec, '$.domain'), json_extract(spec, '$.path')) WHERE kind = 'route';
 CREATE TABLE IF NOT EXISTS revision   (id INTEGER PRIMARY KEY, blueprint TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pod_scale_clock (app TEXT NOT NULL, pod TEXT NOT NULL,
                          changed_at INTEGER NOT NULL, PRIMARY KEY (app, pod));
@@ -170,6 +174,9 @@ CREATE TABLE IF NOT EXISTS generation_digest (app TEXT, pod TEXT, generation INT
                          PRIMARY KEY (app, pod, generation));
 CREATE TABLE IF NOT EXISTS pinned_secret (app TEXT, pod TEXT, generation INTEGER, secret TEXT,
                          version INTEGER NOT NULL, PRIMARY KEY (app, pod, generation, secret));
+-- The platform (`os/architecture`) a machine read from an image it pulled, by manifest digest,
+-- for images whose registry answer named none (`RecordImagePlatform`, `read::learned_architectures`).
+CREATE TABLE IF NOT EXISTS image_platform (digest TEXT PRIMARY KEY, platform TEXT NOT NULL);
 -- (A2) Job runs (job_run holds one row per attempt) and attempt placement.
 CREATE TABLE IF NOT EXISTS run (id TEXT PRIMARY KEY, app TEXT NOT NULL, job TEXT NOT NULL, cron TEXT,
                          scheduled_at INTEGER, created_at INTEGER NOT NULL,
@@ -455,6 +462,53 @@ CREATE TABLE IF NOT EXISTS link (
     state TEXT NOT NULL,                                     -- connecting | connected | failing
     reason TEXT, last_answer_at INTEGER, created_at INTEGER NOT NULL
 );
+-- (1.2.6) The move of each ingress machine from Caddy to the ingress of nca (`state/ingress.rs`).
+CREATE TABLE IF NOT EXISTS ingress_machine (
+    machine TEXT PRIMARY KEY,
+    handed_over INTEGER,                                     -- when it gave what Caddy kept
+    state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
+    attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
+    since INTEGER NOT NULL,                                  -- of the state and the attempt
+    reason TEXT,                                             -- why it stays with Caddy, or what is wrong
+    moved INTEGER NOT NULL DEFAULT 0                         -- it was `ours` once
+);
+-- (1.2.6) Automatic certificates (`state/automatic.rs`). Every key is sealed with the data key.
+CREATE TABLE IF NOT EXISTS acme_account (directory TEXT PRIMARY KEY, url TEXT, key BLOB NOT NULL,
+                         fingerprint TEXT NOT NULL);        -- one key for all, whatever the authority
+CREATE TABLE IF NOT EXISTS automatic_certificate (
+    domain TEXT PRIMARY KEY, issuer TEXT NOT NULL,           -- acme | internal
+    state TEXT NOT NULL, cause TEXT, reason TEXT,            -- waiting | issuing | ready | failing
+    directory TEXT,                                          -- of the authority that issued it
+    id TEXT, not_before INTEGER, not_after INTEGER,          -- the certificate it has
+    renew_at INTEGER, window_start INTEGER, window_end INTEGER,
+    next_try INTEGER, tries INTEGER NOT NULL, port INTEGER,  -- since the last success; of the last check
+    checks TEXT NOT NULL,                                    -- JSON: when checks were asked for in the last hour
+    warned INTEGER,
+    order_url TEXT, order_key BLOB, order_token TEXT,        -- the open order
+    since INTEGER NOT NULL,                                  -- when it was first asked for
+    issued_at INTEGER, rushed INTEGER NOT NULL DEFAULT 0,    -- by the authority; early ones in a row
+    kept_id TEXT, kept TEXT                                  -- JSON: the authority's, while the route is internal
+);
+CREATE INDEX IF NOT EXISTS automatic_certificate_id ON automatic_certificate (id) WHERE id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS automatic_certificate_kept ON automatic_certificate (kept_id) WHERE kept_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS automatic_certificate_pem (id TEXT PRIMARY KEY, leaf TEXT NOT NULL,
+                         issuer_chain TEXT NOT NULL, key BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS automatic_certificate_pem_issuer ON automatic_certificate_pem (issuer_chain);
+-- What follows the leaf in a chain, once for all certificates of one issuer.
+CREATE TABLE IF NOT EXISTS issuer_chain (id TEXT PRIMARY KEY, pem TEXT NOT NULL);
+-- What signs the certificates of `https=\"internal\"`. `machine`: whose Caddy made it (NULL: the
+-- cluster). `used`: something was signed with it, so it stays.
+CREATE TABLE IF NOT EXISTS internal_root (id INTEGER PRIMARY KEY CHECK (id = 1), machine TEXT,
+                         certificate TEXT NOT NULL, key BLOB NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+-- (1.2.6) The secret behind the preshared keys of WireGuard, and the machines that hold their
+-- keys (`state/pairs.rs`).
+CREATE TABLE IF NOT EXISTS pair_secret (
+    id TEXT PRIMARY KEY, sealed BLOB NOT NULL,               -- with the data key; one row at most
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pair_holder (
+    machine TEXT PRIMARY KEY REFERENCES machine(id) ON DELETE CASCADE, secret TEXT NOT NULL
+);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
@@ -476,6 +530,8 @@ CREATE TABLE IF NOT EXISTS worker_secret_cache (
 -- 1.2.1: the keys of the stored certificates this ingress machine serves, sealed with
 -- `worker_secret_cache_key`; a row whose ID left the view is deleted
 CREATE TABLE IF NOT EXISTS ingress_certificate_key (id TEXT PRIMARY KEY, ciphertext BLOB NOT NULL);
+-- 1.2.6: the automatic certificates this ingress machine serves, chain and key sealed the same way
+CREATE TABLE IF NOT EXISTS ingress_certificate (id TEXT PRIMARY KEY, ciphertext BLOB NOT NULL);
 -- D: status reports not yet acknowledged by a voter, resent until committed
 CREATE TABLE IF NOT EXISTS pending_report (instance TEXT PRIMARY KEY, generation INTEGER NOT NULL,
                          body TEXT NOT NULL);

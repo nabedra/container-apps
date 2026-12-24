@@ -1,0 +1,53 @@
+samples by phase and stability:
+   fixtures / changing / refused 119
+   fixtures / changing / refused also without stopping pods 6
+   fixtures / changing / samples 2373
+   fixtures / stable / refused 21
+   fixtures / stable / samples 3519
+   random / changing / refused 36
+   random / changing / refused also without stopping pods 9
+   random / changing / samples 672
+   random / stable / samples 446
+stable samples refused and accepted once stopping pods need no home (time, set, states of all pods):
+   (1797990249.5, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797990250.0, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797990271.1, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990271.6, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990272.1, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990272.6, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990273.1, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990273.6, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990274.1, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990274.6, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990275.1, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990275.6, ['m4', 'm5', 'm6'], {'draining': 3})
+   (1797990994.2, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797990994.7, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797990995.2, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797990995.7, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797990996.2, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797991427.8, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797991428.3, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797991428.8, ['m4', 'm5', 'm6'], {'draining': 6})
+   (1797991429.3, ['m4', 'm5', 'm6'], {'draining': 6})
+refused events (id, machine, set, accepted by the sample before, by it without stopping pods, accepted by the sample after, pod states before, after, phase):
+   305 m6 ['m4', 'm5', 'm6'] before False (-0.47 s) True after False (+0.03 s) {'draining': 3} {'draining': 3} fixtures
+   772 m5 ['m5'] before True (-0.40 s) True after False (+0.10 s) {'starting': 2, 'ready': 2} {'pending': 2, 'ready': 4} fixtures
+   819 m4 ['m4'] before True (-0.14 s) True after False (+0.36 s) {'ready': 1, 'starting': 1} {'pending': 1, 'ready': 2} fixtures
+   904 m4 ['m4'] before True (-0.02 s) True after False (+0.48 s) {'ready': 2, 'starting': 2} {'pending': 2, 'ready': 4} fixtures
+   942 m6 ['m4', 'm5', 'm6'] before False (-0.15 s) True after False (+0.35 s) {'draining': 5} {'draining': 5} fixtures
+   943 m5 ['m4', 'm5', 'm6'] before False (-0.15 s) True after False (+0.35 s) {'draining': 5} {'draining': 5} fixtures
+   1090 m5 ['m5', 'm6'] before True (-0.11 s) True after False (+0.39 s) {'starting': 1} {'pending': 1, 'ready': 1} fixtures
+   1230 m6 ['m6'] before True (-0.06 s) True after False (+0.44 s) {'starting': 1, 'ready': 1} {'ready': 2, 'pending': 1} fixtures
+   1318 m5 ['m5'] before True (-0.41 s) True after False (+0.09 s) {'starting': 2, 'ready': 2} {'pending': 2, 'ready': 4} fixtures
+   1641 m6 ['m6'] before True (-0.16 s) True after False (+0.34 s) {'ready': 1, 'starting': 1} {'ready': 2, 'starting': 1} fixtures
+   1775 m6 ['m6'] before True (-0.00 s) True after False (+0.50 s) {'ready': 1, 'starting': 1} {'ready': 2, 'pending': 1} fixtures
+   2126 m6 ['m5', 'm6'] before True (-0.25 s) True after False (+0.25 s) {'starting': 2} {'pending': 2, 'ready': 2} fixtures
+   2270 m5 ['m5'] before True (-0.17 s) True after False (+0.33 s) {'ready': 2, 'starting': 2} {'pending': 2, 'ready': 4} fixtures
+   2676 m4 ['m4'] before True (-0.02 s) True after False (+0.48 s) {'starting': 2, 'ready': 2} {'ready': 4, 'pending': 2} fixtures
+   2727 m5 ['m4', 'm5', 'm6'] before True (-0.15 s) True after False (+0.35 s) {'starting': 1} {'ready': 1, 'pending': 2} random
+15 refused events; 15 of them accepted by the sample before once stopping pods need no home
+events by phase: {'fixtures': 151, 'random': 64}
+windows by (kind, number reported): {('a1', 1): 20, ('a2', 0): 20, ('arm', 3): 1, ('b', 2): 20, ('d0', 2): 20, ('d1', 2): 20, ('d2', 3): 20, ('e1', 0): 20, ('e2', 1): 20, ('random', 1): 4, ('random', 2): 10, ('random', 3): 5, ('random', 4): 1}
+a1 reported: {'m4': 7, 'm5': 7, 'm6': 6}
+b reported: {'m5,m6': 7, 'm4,m5': 11, 'm4,m6': 2}

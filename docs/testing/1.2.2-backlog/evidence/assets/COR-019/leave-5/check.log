@@ -1,0 +1,21 @@
+16:24:58 seed 5 mode leave choices {"sigterm": "exit0", "deploy_via": "m4", "run_via": "m2", "watch_via": "m2", "command_via": "m4", "label_order": ["m2", "m1"], "pause_s": 4.28} load 36.01 30.30 28.38
+16:24:58 machines m1=0000000000000001 role=controller, m2=0000000000000002 role=controller, m3=0000000000000003 role=worker, m4=0000000000000004 role=controller
+16:24:59 job cor019-s5 run r-3fe7f1953589d1a9 triggered
+16:25:14 COMMAND nca machine leave in nca-bl-cor019-c-m3; load 45.62 32.65 29.18
+16:25:15 +    0.0 s m3 active run ['running', 1, [[1, 'running']]] pods on m3 1 drain None load 45.62 32.65 29.18
+16:25:15 +    1.6 s m3 left run ['running', 1, [[1, 'running']]] pods on m3 1 drain None load 45.97 32.94 29.29
+16:35:22 +  605.4 s m3 None run ['pending', 2, [[1, 'cancelled'], [2, 'pending']]] pods on m3 0 drain None load 28.86 31.30 30.64
+16:35:25 +  610.8 s m3 None run ['running', 2, [[1, 'cancelled'], [2, 'running']]] pods on m3 0 drain None load 28.63 31.21 30.61
+16:35:26 nca machine leave ended: exit 0 after 612.842 s; load 27.62 30.96 30.54
+16:35:57 observed 643.1 s; load 31.38 31.51 30.73
+16:35:59 judging seed 5 mode leave sigterm=exit0
+16:35:59 PASS pre: voters ['m1', 'm2', 'm4'], leader m1; run running with 1 attempt on ['m3']; pod containers on m3 1, pods listed on m3 1; retries 0, schedule None
+16:35:59 PASS stop: attempt 1 died 604.941 s after the command (bound 600 to 690); exit code 0; signals (s after the command, number) [(602.208, '15')]; load 28.86 31.30 30.64
+16:35:59 PASS second: attempt 2 started on m1 610.203 s after the command, 5.262 s after attempt 1 died (bound 60); load 28.63 31.21 30.61
+16:35:59 PASS retries: retries=0; run running, attempt 2; attempts (n, state, machine, message, exit) [(1, 'cancelled', 'm3', 'attempt preempted', None), (2, 'running', 'm1', None, None)]; containers started for attempts 2 and up: 1
+16:35:59 PASS one_copy: running containers of the run at the end: [('m1', '_crons/cor019-s5.r-3fe7f1953589d1a9/2')]
+16:35:59 PASS gone: m3 removed from /v3/machines 605.448 s after the command (bound 720); load 28.86 31.30 30.64
+16:35:59 PASS gone_spec (observation): m3 removed from /v3/machines 605.448 s after the command (SPEC bound 690: drain timeout + 30 s + 60 s)
+16:35:59 PASS m3_empty: pod containers left on m3 (docker ps -a, label nca.alloc): []
+16:35:59 PASS leave_cli: `nca machine leave` exit 0 after 612.842 s; stdout '{\n  "cluster_id": "7d12534f-c962-4f76-b1d8-39d51954f432",\n  "machine_id": "0000000000000003",\n  "state": "left"\n}'; stderr ''; load 27.62 30.96 30.54
+16:35:59 9 of 9 checks pass; required failures []; 503 no-leader retries 0

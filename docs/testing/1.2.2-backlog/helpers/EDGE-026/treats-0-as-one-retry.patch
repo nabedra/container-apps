@@ -1,0 +1,13 @@
+diff --git a/daemon/src/state/decl_cron.rs b/daemon/src/state/decl_cron.rs
+index 1cf6d1b6..e8e768fb 100644
+--- a/daemon/src/state/decl_cron.rs
++++ b/daemon/src/state/decl_cron.rs
+@@ -363,7 +363,7 @@ pub(super) fn job_of(id: &str, spec: &wire::Cron, pins: &StoredPins) -> Job {
+         retries: if spec.infrastructure {
+             u32::MAX - 1
+         } else if spec.on.is_empty() {
+-            spec.retries
++            spec.retries.max(1)
+         } else {
+             super::handlers::MAX_ATTEMPTS - 1
+         },

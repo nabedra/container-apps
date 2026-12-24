@@ -298,17 +298,13 @@ pub fn due_expiries(c: &Connection, now: Millis) -> crate::Result<Vec<Command>> 
 /// Most IDs one `/peer/v1/ingress-certificate-keys` call may ask for.
 pub const MAX_KEY_REQUEST: usize = MAX_CERTIFICATES as usize;
 
-/// `/peer/v1/ingress-certificate-keys` on a voter after a read barrier: the opened PKCS#8
-/// PEM of each requested certificate, only for a joined ingress machine calling with its
-/// committed TLS key, and only when a route selects every requested ID. Anything else is
-/// `forbidden`, with no key.
-pub(crate) fn ingress_keys(
+/// Whether `machine`, calling with the TLS key `key_id`, may be given what an ingress machine
+/// needs to answer for a domain: a joined ingress machine with its committed key.
+pub(crate) fn admitted_ingress(
     c: &Connection,
     machine: MachineId,
     key_id: &str,
-    ids: &[String],
-    data_key: &crate::auth::DataKey,
-) -> crate::Result<BTreeMap<String, String>> {
+) -> crate::Result<()> {
     let Some(record) = super::db::get_machine(c, machine)?.filter(|m| m.joined) else {
         return Err(Error::forbidden("the machine is not admitted"));
     };
@@ -325,6 +321,21 @@ pub(crate) fn ingress_keys(
     if !crate::machine::view::is_ingress(&record) {
         return Err(Error::forbidden("the machine is not an ingress machine"));
     }
+    Ok(())
+}
+
+/// `/peer/v1/ingress-certificate-keys` on a voter after a read barrier: the opened PKCS#8
+/// PEM of each requested certificate, only for a joined ingress machine calling with its
+/// committed TLS key, and only when a route selects every requested ID. Anything else is
+/// `forbidden`, with no key.
+pub(crate) fn ingress_keys(
+    c: &Connection,
+    machine: MachineId,
+    key_id: &str,
+    ids: &[String],
+    data_key: &crate::auth::DataKey,
+) -> crate::Result<BTreeMap<String, String>> {
+    admitted_ingress(c, machine, key_id)?;
     if ids.len() > MAX_KEY_REQUEST {
         return Err(Error::forbidden("too many certificate IDs"));
     }

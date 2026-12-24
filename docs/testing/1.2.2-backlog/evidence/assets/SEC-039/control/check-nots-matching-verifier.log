@@ -1,0 +1,16 @@
+SEC-039 check nots-matching-verifier: webhook sec039-nots, 221 requests of 442 in the capture, SDK /tmp/sec039-sdk.G1XQCu
+package file /tmp/sec039-sdk.G1XQCu/nabedra_container_apps/__init__.py; seed 20261221
+info: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004'], event calls per controller {'m1': 60, 'm2': 57, 'm4': 83}
+PASS N counts: 1 of 1
+FAIL I independent HMAC over t.body: 0 of 221  first failures: ['sec039-nots:10#1: v1 differs from the independent HMAC', 'sec039-nots:11#1: v1 differs from the independent HMAC', 'sec039-nots:12#1: v1 differs from the independent HMAC']
+PASS A verify accepts (offline, max_skew 3650d): 221 of 221
+FAIL A verify accepts (at receipt, default max_skew): 0 of 221  first failures: ['sec039-nots:10#1: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'sec039-nots:11#1: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'sec039-nots:12#1: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}']
+PASS W wrong secret raises AuthenticationError: 221 of 221
+PASS T changed body byte raises AuthenticationError: 663 of 663
+FAIL S changed timestamp raises AuthenticationError: 0 of 663  first failures: ['sec039-nots:10#1 t+1: accepted', 'sec039-nots:10#1 t-1: accepted', 'sec039-nots:10#1 t+1000: accepted']
+info: replay at age 302.6 s since the newest capture, 347.8 s since the oldest
+PASS P1 replay after max_skew raises AuthenticationError: 221 of 221
+FAIL P2 replay with renewed timestamp raises AuthenticationError: 0 of 221  first failures: ['sec039-nots:10#1: accepted', 'sec039-nots:11#1: accepted', 'sec039-nots:12#1: accepted']
+FAIL D redelivery signed again, later timestamp, same body: 0 of 20  first failures: ['event 22: v1 equal; redelivery refused at receipt: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'event 23: v1 equal; redelivery refused at receipt: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}', 'event 27: v1 equal; redelivery refused at receipt: {\'ok\': False, \'error\': \'AuthenticationError\', \'message\': "unauthenticated: the delivery\'s signature does not match"}']
+info: distance between a request's t and its receive time: max 9 ms, median 3 ms
+RESULT nots-matching-verifier: FAIL; groups failed: ['I independent HMAC over t.body', 'A verify accepts (at receipt, default max_skew)', 'S changed timestamp raises AuthenticationError', 'P2 replay with renewed timestamp raises AuthenticationError', 'D redelivery signed again, later timestamp, same body']

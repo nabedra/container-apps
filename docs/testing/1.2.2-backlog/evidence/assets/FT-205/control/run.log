@@ -1,0 +1,11 @@
+09:30:12 plan: [('r1-b', 205001), ('r2-b', 205002), ('r3-b', 205003), ('r4-b', 205004), ('r5-b', 205005)]
+09:30:12 === trial r1-b seed 205001 load 1.3
+09:34:30 === r1-b: rolled {} release_s 0.51 issues [] load 0.4
+09:34:30 === trial r2-b seed 205002 load 0.4
+09:38:55 === r2-b: rolled {} release_s 0.9 issues [] load 0.5
+09:38:55 === trial r3-b seed 205003 load 0.5
+09:45:01 === r3-b: rolled {} release_s 1.03 issues [] load 0.6
+09:45:01 === trial r4-b seed 205004 load 0.6
+09:49:27 === r4-b: rolled {} release_s 0.82 issues [] load 1.7
+09:49:27 === trial r5-b seed 205005 load 1.7
+09:55:32 === r5-b: rolled {} release_s 0.83 issues [] load 1.8

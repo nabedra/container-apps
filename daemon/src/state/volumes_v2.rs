@@ -761,8 +761,8 @@ pub(super) fn answer(ctx: &Ctx<'_>, request_id: &str, answer: &VolumeReply) -> R
         )
         .optional()?
         .ok_or_else(|| Error::not_found("unknown volume request"))?;
-    let digest = hex::encode(ring::digest::digest(
-        &ring::digest::SHA256,
+    let digest = hex::encode(aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
         &serde_json::to_vec(answer)?,
     ));
     let applied = Ok(Outcome::Applied { applied: true });
@@ -1090,6 +1090,21 @@ pub(crate) fn detach_idle_on(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     Ok(())
 }
 
+/// The slots whose declared external disk is on `machine`.
+pub(crate) fn slots_attached_to(
+    c: &Connection,
+    machine: MachineId,
+) -> Result<BTreeSet<InstanceId>> {
+    Ok(query(
+        c,
+        "WHERE machine = ?1 AND slot IS NOT NULL AND removed = 0",
+        &[&machine.to_string()],
+    )?
+    .iter()
+    .filter_map(VolumeRow::instance)
+    .collect())
+}
+
 /// (drain) Whether an external disk is attached to `machine` (or being attached, detached,
 /// grown there, or failed while attached). A failed create or attach left no disk attached
 /// there (the handler answered that the operation did not happen), so it does not hold a
@@ -1145,6 +1160,48 @@ pub(super) fn volume_zones(
     Ok(rows
         .into_iter()
         .filter_map(|(a, n, s, z)| Some((a, n, u32::try_from(s).ok()?, z)))
+        .collect())
+}
+
+/// Rule 3 input: (app, slot, why) of every declared volume (of `app`) that keeps its pods from running on
+/// any machine: its handler has not answered a create, attach or resize, or it failed. `None`
+/// for the slot: a shared volume, which every pod of the app mounts. A volume nothing was asked
+/// for yet is not listed (its pod gets a machine first), nor is one being detached (its pod
+/// waits for a machine too).
+pub(super) fn volume_waits(
+    c: &Connection,
+    app: Option<&str>,
+) -> Result<Vec<(String, Option<u32>, String)>> {
+    let which = app.map_or("", |_| "AND app = ?1");
+    let rows = query(
+        c,
+        &format!(
+            "WHERE removed = 0 AND state IN ('creating', 'attaching', 'resizing', 'failed') {which}
+             ORDER BY app, name, slot"
+        ),
+        app.as_ref().map(|a| a as &dyn rusqlite::ToSql).as_slice(),
+    )?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let name = match row.slot {
+                Some(s) => format!("{}-{s}", row.name),
+                None => row.name.clone(),
+            };
+            let why = match row.in_flight() {
+                Some(op) => {
+                    let event = event_of(op);
+                    format!("waiting for volume {name}: {event} sent, no answer yet")
+                }
+                None => format!(
+                    "volume {name} failed: {}",
+                    row.message
+                        .as_deref()
+                        .unwrap_or("the volume handler reported a failure")
+                ),
+            };
+            (row.app, row.slot, why)
+        })
         .collect())
 }
 
@@ -1287,7 +1344,7 @@ pub fn local_volume_id(app: &str, name: &str, slot: Option<u32>) -> String {
         "local\0{app}\0{name}\0{}",
         slot.map(i64::from).unwrap_or(-1)
     );
-    let d = ring::digest::digest(&ring::digest::SHA256, key.as_bytes());
+    let d = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, key.as_bytes());
     format!("v-{}", hex::encode(&d.as_ref()[..8]))
 }
 

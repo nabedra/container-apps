@@ -1,0 +1,11 @@
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -877,7 +877,7 @@
+                 COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
+          FROM allocation a LEFT JOIN allocation_extra e
+            ON e.instance = a.instance AND e.generation = a.generation
+-         WHERE a.machine = ?1 AND a.instance NOT GLOB '*/*.hr-*/*'",
++         WHERE a.machine = ?1 AND a.instance NOT GLOB '*/*.hr-*/*' AND a.state != 'stopping'",
+         [machine.to_string()],
+         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+     )?;

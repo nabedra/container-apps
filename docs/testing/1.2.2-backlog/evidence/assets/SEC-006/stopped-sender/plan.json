@@ -1,0 +1,30 @@
+{
+ "binary_sha256_prefix_by_machine": {
+  "m1": "6f7b6d29",
+  "m2": "6f7b6d29",
+  "m3": "6f7b6d29",
+  "m4": "6f7b6d29",
+  "m5": "6f7b6d29"
+ },
+ "controller_C": "m2",
+ "followers": [
+  "m2",
+  "m4"
+ ],
+ "leader_at_first_baseline": "0000000000000001",
+ "order_C_case": [
+  "m3",
+  "m1",
+  "m4",
+  "m5"
+ ],
+ "order_W_case": [
+  "m2",
+  "m4",
+  "m3",
+  "m1"
+ ],
+ "seed": 20261222,
+ "uptime_start": "05:39:43 up 1 day,  6:23,  1 user,  load average: 5.06, 3.07, 1.90",
+ "worker_W": "m5"
+}

@@ -1,0 +1,92 @@
+10:26:18 part seeds; commit 305832a9423fe6dfdbf5f5b2e49f2d375201e4e3; load 7.45 10.60 10.99
+10:27:21 s0 pods {'s0-a': 1, 's0-b': 3} via m3: returned in 52.613 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [1.423, 0.409, 0.469, 0.153]; ok 7/7 failed []; load 8.22 10.70 11.02
+10:28:03 s0: m2 removed and joined again in 41.0 s (7 retries); load 16.06 11.89 11.37
+10:29:13 s1 pods {'s1-a': 3, 's1-b': 2} via m1: returned in 57.004 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.778, 0.995, 0.82, 1.066, 0.902]; ok 7/7 failed []; load 19.11 12.68 11.63
+10:29:34 s1: m2 removed and joined again in 16.8 s (1 retries); load 35.82 19.37 14.07
+10:30:35 s2 pods {'s2-a': 3, 's2-b': 1} via m3: returned in 49.179 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.713, 0.687, 0.448, 0.157]; ok 7/7 failed []; load 35.71 19.90 14.30
+10:30:58 s2: m2 removed and joined again in 16.0 s (1 retries); load 39.38 24.20 16.22
+10:31:48 s3 pods {'s3-a': 1, 's3-b': 2} via m2: returned in 34.692 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.394, 0.36, 0.775]; ok 7/7 failed []; load 42.22 25.32 16.68
+10:32:07 s3: m2 removed and joined again in 15.1 s (1 retries); load 39.88 27.84 18.05
+10:33:10 s4 pods {'s4-a': 3, 's4-b': 3} via m2: returned in 50.602 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.407, 0.411, 0.254, 0.159, 0.642, 0.249]; ok 7/7 failed []; load 39.14 28.07 18.23
+10:33:29 s4: m2 removed and joined again in 16.7 s (1 retries); load 31.15 27.57 18.80
+10:34:22 s5 pods {'s5-a': 1, 's5-b': 2} via m1: returned in 39.075 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.931, 1.008, 0.99]; ok 7/7 failed []; load 32.89 28.07 19.06
+10:34:45 s5: m2 removed and joined again in 18.2 s (1 retries); load 42.19 31.75 20.94
+10:36:08 s6 pods {'s6-a': 2, 's6-b': 2} via m3: returned in 57.998 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.407, 1.149, 1.46, 1.423]; ok 7/7 failed []; load 36.13 31.06 20.95
+10:36:31 s6: m2 removed and joined again in 19.8 s (1 retries); load 45.75 36.22 23.71
+10:37:33 s7 pods {'s7-a': 1, 's7-b': 3} via m1: returned in 48.869 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.536, 0.344, 0.505, 0.507]; ok 7/7 failed []; load 43.00 35.95 23.75
+10:37:49 s7: m2 removed and joined again in 13.7 s (1 retries); load 23.99 32.45 23.48
+10:38:54 s8 pods {'s8-a': 3, 's8-b': 2} via m2: returned in 49.898 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.451, 0.659, 0.869, 0.891, 0.66]; ok 7/7 failed []; load 21.51 31.65 23.31
+10:39:07 s8: m2 removed and joined again in 9.9 s (1 retries); load 9.89 26.35 22.05
+10:40:14 s9 pods {'s9-a': 2, 's9-b': 3} via m3: returned in 54.319 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.398, 1.092, 0.871, 1.001, 0.232]; ok 7/7 failed []; load 10.98 26.03 21.99
+10:40:39 s9: m2 removed and joined again in 18.3 s (1 retries); load 29.42 28.24 23.12
+10:41:53 s10 pods {'s10-a': 3, 's10-b': 2} via m2: returned in 63.103 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [1.08, 0.46, 1.115, 0.869, 0.622]; ok 7/7 failed []; load 29.86 28.35 23.18
+10:42:04 s10: m2 removed and joined again in 9.3 s (1 retries); load 24.71 28.02 23.55
+10:43:06 s11 pods {'s11-a': 3, 's11-b': 2} via m2: returned in 46.132 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.493, 0.405, 0.654, 0.499, 0.66]; ok 7/7 failed []; load 24.03 27.68 23.51
+10:43:18 s11: m2 removed and joined again in 10.1 s (1 retries); load 14.03 24.41 22.64
+10:44:12 s12 pods {'s12-a': 3, 's12-b': 1} via m1: returned in 46.433 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.394, 0.183, 0.349, 0.974]; ok 7/7 failed []; load 13.56 23.96 22.51
+10:44:33 s12: m2 removed and joined again in 16.4 s (1 retries); load 25.59 25.35 23.08
+10:46:01 s13 pods {'s13-a': 1, 's13-b': 3} via m1: returned in 46.894 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.249, 0.294, 0.877, 0.182]; ok 7/7 failed []; load 28.00 26.08 23.42
+10:46:13 s13: m2 removed and joined again in 11.0 s (1 retries); load 22.10 25.10 23.27
+10:47:10 s14 pods {'s14-a': 3, 's14-b': 1} via m2: returned in 46.396 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.657, 0.666, 0.424, 0.558]; ok 7/7 failed []; load 19.09 24.35 23.05
+10:47:22 s14: m2 removed and joined again in 10.1 s (1 retries); load 13.03 21.90 22.30
+10:47:58 s15 pods {'s15-a': 2, 's15-b': 1} via m1: returned in 30.113 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.173, 0.385, 0.336]; ok 7/7 failed []; load 11.98 21.53 22.18
+10:48:14 s15: m2 removed and joined again in 14.3 s (1 retries); load 15.22 20.51 21.78
+10:49:23 s16 pods {'s16-a': 1, 's16-b': 2} via m2: returned in 36.536 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.278, 0.906, 0.274]; ok 7/7 failed []; load 21.44 21.54 22.08
+10:49:42 s16: m2 removed and joined again in 15.8 s (1 retries); load 27.35 23.45 22.72
+10:50:36 s17 pods {'s17-a': 3, 's17-b': 3} via m3: returned in 42.153 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.215, 0.246, 0.229, 0.212, 0.234, 0.251]; ok 7/7 failed []; load 28.65 23.86 22.86
+10:50:48 s17: m2 removed and joined again in 10.1 s (1 retries); load 15.74 20.97 21.92
+10:51:28 s18 pods {'s18-a': 2, 's18-b': 1} via m2: returned in 30.118 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.647, 0.172, 0.197]; ok 7/7 failed []; load 15.28 20.70 21.83
+10:51:41 s18: m2 removed and joined again in 10.0 s (1 retries); load 11.95 18.91 21.16
+10:52:41 s19 pods {'s19-a': 2, 's19-b': 2} via m1: returned in 47.193 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [2.838, 1.252, 2.837, 1.159]; ok 6/7 failed ['sigterm']; load 11.61 18.61 21.03
+10:53:01 s19: m2 removed and joined again in 16.2 s (1 retries); load 26.92 21.67 21.92
+10:54:27 s20 pods {'s20-a': 2, 's20-b': 1} via m2: returned in 40.708 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.808, 1.312, 1.446]; ok 7/7 failed []; load 28.72 22.76 22.26
+10:54:48 s20: m2 removed and joined again in 16.3 s (1 retries); load 32.83 25.40 23.22
+10:55:45 s21 pods {'s21-a': 2, 's21-b': 3} via m2: returned in 44.086 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.368, 0.241, 0.406, 0.372, 0.238]; ok 7/7 failed []; load 27.78 24.66 23.02
+10:55:59 s21: m2 removed and joined again in 11.4 s (1 retries); load 16.81 22.15 22.26
+10:57:01 s22 pods {'s22-a': 3, 's22-b': 2} via m2: returned in 49.022 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.294, 0.643, 0.84, 1.211, 0.181]; ok 7/7 failed []; load 15.63 21.72 22.12
+10:57:22 s22: m2 removed and joined again in 15.8 s (1 retries); load 22.58 22.07 22.18
+10:58:21 s23 pods {'s23-a': 1, 's23-b': 3} via m1: returned in 50.721 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.758, 0.613, 0.898, 0.745]; ok 7/7 failed []; load 26.86 22.96 22.47
+10:58:39 s23: m2 removed and joined again in 15.0 s (1 retries); load 29.89 24.93 23.21
+10:59:18 s24 pods {'s24-a': 2, 's24-b': 2} via m1: returned in 32.132 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.574, 0.614, 0.168, 0.458]; ok 7/7 failed []; load 27.90 24.60 23.11
+10:59:31 s24: m2 removed and joined again in 10.3 s (1 retries); load 17.00 22.11 22.33
+11:00:10 s25 pods {'s25-a': 1, 's25-b': 2} via m2: returned in 30.142 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.209, 0.628, 0.221]; ok 7/7 failed []; load 18.37 22.30 22.39
+11:00:22 s25: m2 removed and joined again in 10.3 s (1 retries); load 15.02 20.90 21.92
+11:01:07 s26 pods {'s26-a': 1, 's26-b': 2} via m2: returned in 35.061 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [1.059, 0.518, 1.188]; ok 7/7 failed []; load 14.53 20.60 21.81
+11:01:27 s26: m2 removed and joined again in 15.7 s (1 retries); load 24.61 22.14 22.25
+11:02:53 s27 pods {'s27-a': 1, 's27-b': 3} via m2: returned in 75.148 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.457, 0.872, 1.051, 0.887]; ok 7/7 failed []; load 25.47 22.42 22.34
+11:03:05 s27: m2 removed and joined again in 10.0 s (1 retries); load 25.01 24.18 23.04
+11:04:04 s28 pods {'s28-a': 2, 's28-b': 3} via m1: returned in 46.27 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [0.414, 0.477, 0.547, 0.563, 0.54]; ok 7/7 failed []; load 21.91 23.55 22.85
+11:04:17 s28: m2 removed and joined again in 11.5 s (1 retries); load 14.16 21.02 22.02
+11:05:08 s29 pods {'s29-a': 1, 's29-b': 2} via m1: returned in 34.239 s; on m2 at return: 0 pod containers, 0 pods; m2 draining; exit after SIGTERM [1.323, 1.623, 1.628]; ok 7/7 failed []; load 14.04 20.67 21.89
+11:05:31 s29: m2 removed and joined again in 17.8 s (1 retries); load 27.04 22.96 22.58
+11:06:41 stopped by an error at s30: ^
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/_common.py", line 102, in mask
+    return call(self, *args, **kwargs)
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/_common.py", line 73, in scrub
+    return call(*args, **kwargs)
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py", line 53, in checked
+    return method(self, *resources, **options)
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py", line 233, in deploy
+    data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py", line 1049, in request
+    return self.exchange(
+           ~~~~~~~~~~~~~^
+        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).data
+    ^
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py", line 1084, in exchange
+    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)
+  File "~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py", line 1410, in _call
+    raise _exhausted(last_error)
+nabedra_container_apps.errors.UnavailableError: unavailable: read barrier: this node lags the leader (request req_96***4a***7d9be***4***879db56db9fadd2292)
+
+11:06:41 FAIL precondition: machine 2 holds at least 3 ready pods of 2 apps, every machine active: 30 of 30 drains (expected 50); failed []
+11:06:41 FAIL sigterm: each pod on m2 exited 0 within 2 s of SIGTERM, no other signal: 29 of 30 drains (expected 50); failed ['s19']
+11:06:41 FAIL returns_90s: machines.drain returns, without error, within 90 s: 30 of 30 drains (expected 50); failed []
+11:06:41 FAIL zero_pods: at the return machine 2 holds 0 pods (docker ps, docker ps -a, the machine's pod list): 30 of 30 drains (expected 50); failed []
+11:06:41 FAIL full_elsewhere: at the return each app has its full pod count ready on m1 and m3: 30 of 30 drains (expected 50); failed []
+11:06:41 FAIL draining: machine 2 reads draining, at the return and at the end: 30 of 30 drains (expected 50); failed []
+11:06:41 FAIL nothing_lands: no pod lands on machine 2 after the drain commits: 30 of 30 drains (expected 50); failed []
+11:06:41 info {"drains": 30, "call_s": {"min": 30.113, "median": 46.433, "max": 75.148}, "pods_on_m2_before": 123, "exit_after_sigterm_s": {"n": 123, "min": 0.153, "max": 2.838}, "via": {"m1": 11, "m2": 14, "m3": 5}, "voters_unchanged": 30, "m2_still_listed": 30, "m2_host_not_stopped": 30, "ready_never_below_desired_by_events": 30, "drain_states_at_end": ["completed"], "other_containers_on_m2_at_return": [], "leader_retries_503": [], "stopped_by_error": "s30: ^\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_common.py\", line 102, in mask\n    return call(self, *args, **kwargs)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_common.py\", line 73, in scrub\n    return call(*args, **kwargs)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py\", line 53, in checked\n    return method(self, *resources, **options)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/cluster.py\", line 233, in deploy\n    data = self._transport.request(\"POST\", \"/v3/deploy\", body, write=\"repeatable\", redact=redact)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py\", line 1049, in request\n    return self.exchange(\n           ~~~~~~~~~~~~~^\n        method, path, body, query=query, write=write, if_match=if_match, redact=redact, budget=budget\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ).data\n    ^\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py\", line 1084, in exchange\n    answer = self._call(method, path, target, payload, write, if_match, tuple(redact), call_deadline, stream=False)\n  File \"~/nca123/t2/sdk/python/src/nabedra_container_apps/_transport.py\", line 1410, in _call\n    raise _exhausted(last_error)\nnabedra_container_apps.errors.UnavailableError: unavailable: read barrier: this node lags the leader (request req_96***4a***7d9be***4***879db56db9fadd2292)\n"}
+11:06:41 0 of 7 checks pass; failed ['precondition', 'sigterm', 'returns_90s', 'zero_pods', 'full_elsewhere', 'draining', 'nothing_lands']; 503 no-leader retries 0; load 34.72 25.99 23.65

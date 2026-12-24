@@ -1,0 +1,33 @@
+{
+ "binary_sha256_m1": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+ "fails": [
+  "harness: ValidationError"
+ ],
+ "leader": "m1",
+ "lines": [
+  {
+   "name": "S0 m2 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 4.3
+  },
+  {
+   "name": "S0 m4 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 3.3
+  },
+  {
+   "name": "S0 three controllers active",
+   "ok": true
+  }
+ ],
+ "mode": "product",
+ "sdk_commit": "5570c75bc7f4d9c1128621f203bccd9e53d9f66c",
+ "seconds": 17,
+ "uptime_start": "04:16:52 up 1 day,  5:00,  1 user,  load average: 11.68, 7.84, 5.05",
+ "voters": [
+  "0000000000000001",
+  "0000000000000002"
+ ]
+}

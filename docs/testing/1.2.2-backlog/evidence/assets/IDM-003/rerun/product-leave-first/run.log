@@ -1,0 +1,154 @@
+[    0.1s load 1.29] deploy of idm3: 200 in 0.03 s
+[    7.3s load 1.19] steady after 7.181511878967285 s
+[    7.3s load 1.19] start: uptime 13:05:31 up 1 day, 13:48,  1 user,  load average: 1.19, 0.96, 2.15; mode product; seeds 1..10
+[   10.4s load 1.09] seed 1: X=m2 D=m5 V=m1 observer=m3 voters=['m1', 'm2', 'm3'] standbys=['m4', 'm5']
+[   28.8s load 0.78] seed 1 label m2(m2) voter=True pods=1 gaps=[1.179, 7.61] callers=['m4', 'm5', 'm2'] OK
+[   73.6s load 0.55] seed 1 leave m1(m1) voter=True pods=1 gaps=[0.939, 0.283] callers=['m1', 'm1', 'm1'] OK
+[   98.0s load 0.52] seed 1 drain m5(m5) voter=False pods=1 gaps=[8.358, 4.328] callers=['m2', 'm4', 'm3'] OK
+[   98.4s load 0.52] uninstall m1 rc=0
+[   99.3s load 0.52] install m1 rc=0
+[  100.9s load 0.52] join m1 via m3 rc=0 out={
+  "machine": "0000000000000006"
+}
+[  101.2s load 0.52] uninstall m5 rc=0
+[  102.0s load 0.52] install m5 rc=0
+[  103.6s load 0.48] join m5 via m3 rc=0 out={
+  "machine": "0000000000000007"
+}
+[  103.6s load 0.48] seed 1 done in 96.2 s: OK
+[  107.1s load 0.48] seed 2: X=m2 D=m2 V=m3 observer=m4 voters=['m2', 'm3', 'm4'] standbys=['m6', 'm7']
+[  132.4s load 0.31] seed 2 label m2(m2) voter=True pods=2 gaps=[8.355, 7.36] callers=['m4', 'm6', 'm3'] OK
+[  163.9s load 0.75] seed 2 leave m3(m3) voter=True pods=1 gaps=[6.068, 5.812] callers=['m3', 'm3', 'm3'] OK
+[  209.9s load 0.59] seed 2 drain m2(m2) voter=True pods=2 gaps=[1.584, 4.307] callers=['m6', 'm7', 'm6'] OK
+[  210.3s load 0.59] uninstall m3 rc=0
+[  211.2s load 0.59] install m3 rc=0
+[  212.8s load 0.71] join m3 via m4 rc=0 out={
+  "machine": "0000000000000008"
+}
+[  213.1s load 0.71] uninstall m2 rc=0
+[  213.9s load 0.71] install m2 rc=0
+[  215.4s load 0.71] join m2 via m4 rc=0 out={
+  "machine": "0000000000000009"
+}
+[  215.4s load 0.71] seed 2 done in 111.9 s: OK
+[  219.0s load 0.65] seed 3: X=m6 D=m9 V=m7 observer=m4 voters=['m4', 'm6', 'm7'] standbys=['m8', 'm9']
+[  238.3s load 0.53] seed 3 label m6(m1) voter=True pods=1 gaps=[3.7, 6.039] callers=['m9', 'm4', 'm6'] OK
+[  269.9s load 1.30] seed 3 leave m7(m5) voter=True pods=1 gaps=[9.088, 4.692] callers=['m7', 'm7', 'm7'] OK
+[  286.9s load 1.01] seed 3 drain m9(m2) voter=False pods=0 gaps=[5.508, 1.917] callers=['m8', 'm6', 'm8'] OK
+[  287.3s load 1.01] uninstall m5 rc=0
+[  288.1s load 1.09] install m5 rc=0
+[  289.7s load 1.09] join m5 via m4 rc=0 out={
+  "machine": "000000000000000a"
+}
+[  290.0s load 1.09] uninstall m2 rc=0
+[  290.7s load 1.09] install m2 rc=0
+[  292.3s load 1.09] join m2 via m4 rc=0 out={
+  "machine": "000000000000000b"
+}
+[  292.3s load 1.09] seed 3 done in 76.8 s: OK
+[  296.4s load 1.16] seed 4: X=m6 D=m8 V=m4 observer=m6 voters=['m4', 'm6', 'm8'] standbys=['m10', 'm11']
+[  311.6s load 0.97] seed 4 label m6(m1) voter=True pods=1 gaps=[4.789, 0.901] callers=['m4', 'm11', 'm8'] OK
+[  371.2s load 0.73] seed 4 leave m4(m4) voter=True pods=2 gaps=[8.005, 7.652] callers=['m4', 'm4', 'm4'] OK
+[  413.0s load 0.70] seed 4 drain m8(m3) voter=True pods=1 gaps=[2.219, 5.367] callers=['m10', 'm6', 'm10'] OK
+[  413.5s load 0.70] uninstall m4 rc=0
+[  414.3s load 0.70] install m4 rc=0
+[  415.9s load 0.70] join m4 via m1 rc=0 out={
+  "machine": "000000000000000c"
+}
+[  416.2s load 0.70] uninstall m3 rc=0
+[  416.9s load 0.70] install m3 rc=0
+[  418.5s load 1.20] join m3 via m1 rc=0 out={
+  "machine": "000000000000000d"
+}
+[  418.5s load 1.20] seed 4 done in 126.3 s: OK
+[  422.1s load 1.20] seed 5: X=m13 D=m11 V=m10 observer=m6 voters=['m6', 'm10', 'm11'] standbys=['m12', 'm13']
+[  447.8s load 1.26] seed 5 label m13(m3) voter=False pods=0 gaps=[8.403, 7.76] callers=['m10', 'm6', 'm11'] OK
+[  479.2s load 1.09] seed 5 leave m10(m5) voter=True pods=1 gaps=[1.132, 4.691] callers=['m10', 'm10', 'm10'] OK
+[  502.9s load 0.88] seed 5 drain m11(m2) voter=True pods=1 gaps=[2.466, 5.438] callers=['m13', 'm6', 'm12'] OK
+[  503.3s load 0.88] uninstall m5 rc=0
+[  504.1s load 0.88] install m5 rc=0
+[  505.7s load 0.88] join m5 via m1 rc=0 out={
+  "machine": "000000000000000e"
+}
+[  506.0s load 0.88] uninstall m2 rc=0
+[  506.7s load 0.88] install m2 rc=0
+[  508.3s load 1.05] join m2 via m1 rc=0 out={
+  "machine": "000000000000000f"
+}
+[  508.3s load 1.05] seed 5 done in 89.8 s: OK
+[  512.4s load 1.05] seed 6: X=m15 D=m6 V=m13 observer=m12 voters=['m6', 'm12', 'm13'] standbys=['m14', 'm15']
+[  523.7s load 0.88] seed 6 label m15(m2) voter=False pods=0 gaps=[0.368, 1.456] callers=['m15', 'm14', 'm13'] OK
+[  550.8s load 0.74] seed 6 leave m13(m3) voter=True pods=1 gaps=[3.194, 0.219] callers=['m13', 'm13', 'm13'] OK
+[  605.5s load 0.74] seed 6 drain m6(m1) voter=True pods=2 gaps=[4.888, 1.981] callers=['m14', 'm12', 'm14'] OK
+[  605.9s load 0.74] uninstall m3 rc=0
+[  606.7s load 0.74] install m3 rc=0
+[  608.2s load 0.84] join m3 via m4 rc=0 out={
+  "machine": "0000000000000010"
+}
+[  608.5s load 0.84] uninstall m1 rc=0
+[  609.3s load 0.84] install m1 rc=0
+[  610.8s load 0.84] join m1 via m4 rc=0 out={
+  "machine": "0000000000000011"
+}
+[  610.8s load 0.84] seed 6 done in 102.6 s: OK
+[  614.1s load 0.77] seed 7: X=m15 D=m14 V=m15 observer=m12 voters=['m12', 'm14', 'm15'] standbys=['m16', 'm17']
+[  629.7s load 0.68] seed 7 label m15(m2) voter=True pods=1 gaps=[0.724, 5.359] callers=['m15', 'm12', 'm15'] OK
+[  661.3s load 0.41] seed 7 leave m15(m2) voter=True pods=1 gaps=[0.375, 4.336] callers=['m15', 'm15', 'm15'] OK
+[  689.7s load 0.37] seed 7 drain m14(m5) voter=True pods=1 gaps=[0.699, 0.907] callers=['m16', 'm12', 'm16'] OK
+[  690.1s load 0.37] uninstall m2 rc=0
+[  690.8s load 0.37] install m2 rc=0
+[  692.4s load 0.37] join m2 via m4 rc=0 out={
+  "machine": "0000000000000012"
+}
+[  692.7s load 0.37] uninstall m5 rc=0
+[  693.7s load 0.74] install m5 rc=0
+[  697.5s load 0.74] join m5 via m4 rc=0 out={
+  "machine": "0000000000000013"
+}
+[  697.5s load 0.74] seed 7 done in 86.7 s: OK
+[  701.2s load 1.00] seed 8: X=m16 D=m17 V=m16 observer=m12 voters=['m12', 'm16', 'm17'] standbys=['m18', 'm19']
+[  713.1s load 1.00] seed 8 label m16(m3) voter=True pods=1 gaps=[1.931, 0.438] callers=['m16', 'm17', 'm16'] OK
+[  744.6s load 0.68] seed 8 leave m16(m3) voter=True pods=1 gaps=[4.007, 0.303] callers=['m16', 'm16', 'm16'] OK
+[  767.2s load 0.56] seed 8 drain m17(m1) voter=True pods=1 gaps=[4.874, 3.905] callers=['m19', 'm12', 'm19'] OK
+[  767.5s load 0.56] uninstall m3 rc=0
+[  768.3s load 0.67] install m3 rc=0
+[  769.9s load 0.67] join m3 via m4 rc=0 out={
+  "machine": "0000000000000014"
+}
+[  770.2s load 0.67] uninstall m1 rc=0
+[  771.0s load 0.67] install m1 rc=0
+[  772.5s load 0.67] join m1 via m4 rc=0 out={
+  "machine": "0000000000000015"
+}
+[  772.5s load 0.67] seed 8 done in 75.0 s: OK
+[  776.7s load 0.86] seed 9: X=m20 D=m21 V=m18 observer=m19 voters=['m12', 'm18', 'm19'] standbys=['m20', 'm21']
+[  796.3s load 0.61] seed 9 label m20(m3) voter=False pods=0 gaps=[1.385, 8.666] callers=['m12', 'm20', 'm21'] OK
+[  843.6s load 0.37] seed 9 leave m18(m2) voter=True pods=1 gaps=[8.983, 0.808] callers=['m18', 'm18', 'm18'] OK
+[  865.0s load 0.27] seed 9 drain m21(m1) voter=False pods=0 gaps=[5.543, 6.167] callers=['m12', 'm20', 'm12'] OK
+[  865.4s load 0.27] uninstall m2 rc=0
+[  866.3s load 0.27] install m2 rc=0
+[  867.8s load 0.27] join m2 via m5 rc=0 out={
+  "machine": "0000000000000016"
+}
+[  868.2s load 0.48] uninstall m1 rc=0
+[  868.9s load 0.48] install m1 rc=0
+[  870.5s load 0.48] join m1 via m5 rc=0 out={
+  "machine": "0000000000000017"
+}
+[  870.5s load 0.48] seed 9 done in 98.0 s: OK
+[  874.7s load 0.45] seed 10: X=m23 D=m12 V=m20 observer=m19 voters=['m12', 'm19', 'm20'] standbys=['m22', 'm23']
+[  892.1s load 0.35] seed 10 label m23(m1) voter=False pods=0 gaps=[5.781, 2.061] callers=['m22', 'm20', 'm19'] OK
+[  936.9s load 0.71] seed 10 leave m20(m3) voter=True pods=1 gaps=[0.344, 4.901] callers=['m20', 'm20', 'm20'] OK
+[  995.5s load 0.26] seed 10 drain m12(m4) voter=True pods=2 gaps=[0.761, 9.524] callers=['m23', 'm22', 'm19'] OK
+[  995.9s load 0.26] uninstall m3 rc=0
+[  996.7s load 0.26] install m3 rc=0
+[  998.2s load 0.56] join m3 via m5 rc=0 out={
+  "machine": "0000000000000018"
+}
+[  998.5s load 0.56] uninstall m4 rc=0
+[  999.3s load 0.56] install m4 rc=0
+[ 1000.8s load 0.56] join m4 via m5 rc=0 out={
+  "machine": "0000000000000019"
+}
+[ 1000.8s load 0.56] seed 10 done in 130.3 s: OK
+[ 1000.8s load 0.56] end: uptime 13:22:05 up 1 day, 14:05,  1 user,  load average: 0.56, 0.59, 1.14

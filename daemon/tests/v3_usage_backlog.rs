@@ -379,7 +379,7 @@ fn seal_end(body: &[u8]) -> Option<i64> {
 }
 
 fn sha16(b: &[u8]) -> String {
-    hex::encode(&ring::digest::digest(&ring::digest::SHA256, b).as_ref()[..8])
+    hex::encode(&aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, b).as_ref()[..8])
 }
 
 /// `(placed, stopped)` oracle input of every app of the event log, with `from` the first

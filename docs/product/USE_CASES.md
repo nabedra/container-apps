@@ -10,7 +10,7 @@ The IDs link to the proof. You don't need to open them.
 
 I run my own apps on Linux machines I control.
 
-- 🟢 I start with one machine and add more. The control plane runs on my machines. [VSET-001], [COR-007], [COR-010]
+- 🟡 I start with one machine and add more. The control plane runs on my machines. The newest check saw it work; its counter-test had not finished. [VSET-001], [COR-007], [COR-010]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
@@ -35,7 +35,7 @@ I use NCA to host apps for many customers.
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
 - 🟡 I set a minimum and a maximum number of machines. The cluster asks for more when apps don't fit and gives idle ones back. My own job or webhook starts and stops them. *Tried only against a simulated AWS.* [VMS-001], [VMS-002], [VRUN-004]
 
-[VSET-001]: ../testing/1.2.5/daemon/evidence/setup/VSET-001.md
+[VSET-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSET-001.md
 [COR-007]: ../testing/1.2.5/daemon/evidence/recheck/COR-007.md
 [COR-010]: ../testing/daemon/evidence/correctness/COR-010.md
 [PYV-005]: ../testing/1.2.0/sdk/python/evidence/correctness/PYV-005.md
@@ -45,7 +45,7 @@ I use NCA to host apps for many customers.
 [COR-301]: ../testing/daemon/evidence/correctness/COR-301.md
 [VZERO-001]: ../testing/1.2.5/daemon/evidence/recheck/VZERO-001.md
 [VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
-[VSTART-001]: ../testing/1.2.4/daemon/evidence/start/VSTART-001.md
+[VSTART-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSTART-001.md
 [VUPD-001]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-001.md
 [VUPD-002]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-002.md
 [VUPD-003]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-003.md
@@ -71,8 +71,8 @@ I use NCA to host apps for many customers.
 [VLINK-007]: ../testing/1.2.5/daemon/evidence/performance/VLINK-007.md
 [VNET-001]: ../testing/1.2.0/daemon/evidence/networking/VNET-001.md
 [VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
-[VUSE-001]: ../testing/1.2.5/daemon/evidence/recheck/VUSE-001.md
-[VUSE-002]: ../testing/1.2.5/daemon/evidence/recheck/VUSE-002.md
+[VUSE-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-001.md
+[VUSE-002]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-002.md
 [VMS-001]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-001.md
 [VMS-002]: ../testing/1.2.2/daemon/evidence/machine_scale/VMS-002.md
 [VRUN-004]: ../testing/1.2.0/daemon/evidence/jobs/VRUN-004.md

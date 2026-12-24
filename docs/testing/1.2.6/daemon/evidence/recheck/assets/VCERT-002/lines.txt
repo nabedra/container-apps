@@ -1,0 +1,71 @@
+PASS SETUP deploy the six routes | deploy rc 0; plain route answering: True
+PASS SETUP ingress machines | [('172.31.240.11:7400', 'controller', True), ('172.31.240.12:7400', 'worker', True), ('172.31.240.13:7400', 'worker', False)]
+PASS VCERT-002 add wildcard: nca cert add wildcard | rc 0, id e6f097d9d34b, replaced [], routes ['app.vcert.test/', 'exact.vcert.test/']
+PASS VCERT-002 add wildcard: exact.vcert.test SNI at m1 | e6f097d9d34b0e8a (wildcard) / e6f097d9d34b0e8a (wildcard)
+PASS VCERT-002 add wildcard: app.vcert.test SNI at m1 | e6f097d9d34b0e8a (wildcard) / e6f097d9d34b0e8a (wildcard)
+PASS VCERT-002 add wildcard: deep.sub.vcert.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add wildcard: uncovered.other.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add wildcard: internal.vcert.test SNI at m1 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add wildcard: plain.vcert.test plain HTTP at m1 | 200 'web-main-0\n'
+PASS VCERT-002 add wildcard: exact.vcert.test SNI at m2 | e6f097d9d34b0e8a (wildcard) / e6f097d9d34b0e8a (wildcard)
+PASS VCERT-002 add wildcard: app.vcert.test SNI at m2 | e6f097d9d34b0e8a (wildcard) / e6f097d9d34b0e8a (wildcard)
+PASS VCERT-002 add wildcard: deep.sub.vcert.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add wildcard: uncovered.other.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add wildcard: internal.vcert.test SNI at m2 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add wildcard: plain.vcert.test plain HTTP at m2 | 200 'web-main-1\n'
+PASS VCERT-002 add wildcard: checker over all handshakes | no mismatch
+PASS VCERT-002 add wildcard: pods unchanged and no deploy | identical; events ['certificate.added']
+PASS VCERT-002 add wildcard: routes in nca cert list equal the observed handshakes | listed {'e6f097d9d34b': ['app.vcert.test/', 'exact.vcert.test/']}
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): nca cert add exact | rc 0, id 606a3bbda4a0, replaced [], routes ['exact.vcert.test/']
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m1 | 606a3bbda4a083fc (exact) / 606a3bbda4a083fc (exact)
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m1 | e6f097d9d34b0e8a (wildcard) / e6f097d9d34b0e8a (wildcard)
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m1 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m1 | 200 'web-main-0\n'
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): exact.vcert.test SNI at m2 | 606a3bbda4a083fc (exact) / 606a3bbda4a083fc (exact)
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): app.vcert.test SNI at m2 | e6f097d9d34b0e8a (wildcard) / e6f097d9d34b0e8a (wildcard)
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): deep.sub.vcert.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): uncovered.other.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): internal.vcert.test SNI at m2 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): plain.vcert.test plain HTTP at m2 | 200 'web-main-0\n'
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): checker over all handshakes | no mismatch
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): pods unchanged and no deploy | identical; events ['certificate.added']
+PASS VCERT-002 add exact-name (earlier expiry than the wildcard): routes in nca cert list equal the observed handshakes | listed {'606a3bbda4a0': ['exact.vcert.test/'], 'e6f097d9d34b': ['app.vcert.test/']}
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): nca cert add later | rc 0, id c2429be8a771, replaced [], routes ['app.vcert.test/']
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m1 | 606a3bbda4a083fc (exact) / 606a3bbda4a083fc (exact)
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m1 | c2429be8a7712d2b (later) / c2429be8a7712d2b (later)
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m1 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m1 | 200 'web-main-1\n'
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): exact.vcert.test SNI at m2 | 606a3bbda4a083fc (exact) / 606a3bbda4a083fc (exact)
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): app.vcert.test SNI at m2 | c2429be8a7712d2b (later) / c2429be8a7712d2b (later)
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): deep.sub.vcert.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): uncovered.other.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): internal.vcert.test SNI at m2 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): plain.vcert.test plain HTTP at m2 | 200 'web-main-1\n'
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): checker over all handshakes | no mismatch
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): pods unchanged and no deploy | identical; events ['certificate.added']
+PASS VCERT-002 add Q (later expiry, shares app.vcert.test): routes in nca cert list equal the observed handshakes | listed {'606a3bbda4a0': ['exact.vcert.test/'], 'c2429be8a771': ['app.vcert.test/'], 'e6f097d9d34b': []}
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): nca cert add earlier | rc 0, id 627d508bcd01, replaced [], routes []
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m1 | 606a3bbda4a083fc (exact) / 606a3bbda4a083fc (exact)
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m1 | c2429be8a7712d2b (later) / c2429be8a7712d2b (later)
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m1 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m1 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m1 | 200 'web-main-0\n'
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): exact.vcert.test SNI at m2 | 606a3bbda4a083fc (exact) / 606a3bbda4a083fc (exact)
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): app.vcert.test SNI at m2 | c2429be8a7712d2b (later) / c2429be8a7712d2b (later)
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): deep.sub.vcert.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): uncovered.other.test SNI at m2 | - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081)) / - (SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1 alert access denied (_ssl.c:1081))
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): internal.vcert.test SNI at m2 | fe0f2fa43ffeac43 (other) / fe0f2fa43ffeac43 (other)
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): plain.vcert.test plain HTTP at m2 | 200 'web-main-0\n'
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): checker over all handshakes | no mismatch
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): pods unchanged and no deploy | identical; events ['certificate.added']
+PASS VCERT-002 add P (earlier expiry, shares app.vcert.test, added after Q): routes in nca cert list equal the observed handshakes | listed {'606a3bbda4a0': ['exact.vcert.test/'], '627d508bcd01': [], 'c2429be8a771': ['app.vcert.test/'], 'e6f097d9d34b': []}
+PASS VCERT-002 control: wrong expected fingerprint is reported as a mismatch | true: no mismatch; wrong: 2 mismatches
+PASS VCERT-002 live observations: scripts/live/vcert.py
+PASS fixed test v3_certificates selection_and_render: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.70s
+PASS fixed test sdk test_certificates.py: Ran 26 tests in 9.669s  OK 
+PASS

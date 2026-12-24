@@ -1,0 +1,9 @@
+08:27:26 plan: [('r1-base', 205001), ('r1-d', 205002), ('r1-b', 205003), ('r1-c', 205004), ('r1-a', 205005)]
+08:27:26 === trial r1-d seed 205002 load 3.3
+08:28:59 === r1-d: rolled {'batch': 25.91, 'a4': 47.43} release_s 24.07 issues [] load 3.6
+08:28:59 === trial r1-b seed 205003 load 3.6
+08:30:22 === r1-b: rolled {'batch': 26.81, 'a4': 46.81} release_s 0.24 issues [] load 4.7
+08:30:22 === trial r1-c seed 205004 load 4.7
+08:32:04 === r1-c: rolled {'batch': 29.61, 'a4': 49.61} release_s 46.86 issues [] load 4.8
+08:32:04 === trial r1-a seed 205005 load 4.8
+08:33:28 === r1-a: rolled {'batch': 26.82, 'a4': 47.81} release_s 0.99 issues [] load 6.0

@@ -1,0 +1,12 @@
+20b80aff62c111e285bdea0c2a9468c4615b8e2c
+9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271  /home/dev/nca123/rel/nca-be1fcf99
+ 08:02:32 up 2 days,  8:45,  1 user,  load average: 10.59, 7.60, 3.73
+Python 3.14.4
+6.18.58.1-microsoft-standard-WSL2
+host docker 29.1.3
+machine docker 26.1.5+dfsg1
+nca 1.2.3
+9edad2e88306903ac1a5c7fd038761c304c21291d47095cef587bfa64e595271  /usr/local/bin/nca
+16
+               total        used        free      shared  buff/cache   available
+Mem:            23Gi       4.0Gi       4.9Gi       9.1Mi        14Gi        19Gi

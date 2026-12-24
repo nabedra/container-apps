@@ -1,0 +1,11 @@
+Dec 21 22:41:14 m1 nca[483]: 2026-12-21T22:41:14.566152Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=1 to=6
+Dec 21 22:41:24 m1 nca[483]: 2026-12-21T22:41:24.334306Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=6 to=10
+Dec 21 22:43:24 m1 nca[483]: 2026-12-21T22:43:24.334431Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=10 to=6
+Dec 21 22:45:35 m1 nca[483]: 2026-12-21T22:45:35.494666Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=6 to=1
+Dec 21 22:45:44 m1 nca[483]: 2026-12-21T22:45:44.567559Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=1 to=6
+Dec 21 22:46:54 m1 nca[483]: 2026-12-21T22:46:54.333874Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=6 to=7
+Dec 21 22:48:54 m1 nca[483]: 2026-12-21T22:48:54.334618Z  INFO nabedra_container_apps::scaling: autoscale app=s301-a pod=main from=7 to=6
+Dec 21 22:49:09 m1 nca[483]: 2026-12-21T22:49:09.333414Z  INFO nabedra_container_apps::scaling: autoscale app=s301-b pod=main from=1 to=6
+Dec 21 22:49:51 m1 nca[483]: 2026-12-21T22:49:51.594983Z  INFO nabedra_container_apps::scaling: autoscale app=s301-c pod=main from=1 to=6
+Dec 21 22:50:25 m1 nca[483]: 2026-12-21T22:50:25.344972Z  INFO nabedra_container_apps::scaling: autoscale app=s301-d pod=main from=1 to=6
+Dec 21 22:51:58 m1 nca[483]: 2026-12-21T22:51:58.680044Z  INFO nabedra_container_apps::scaling: autoscale app=s301-d pod=main from=6 to=1

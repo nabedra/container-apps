@@ -1,0 +1,70 @@
+[     0.0s load 10.02] start {"leader": "0000000000000001", "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "machines": 3, "uptime": "16:52:26 up 1 day, 17:35,  1 user,  load average: 10.02, 10.45, 8.58"}
+[     2.4s load  9.94] waiting for load < 8.0 before part A
+[    32.4s load 10.06] waiting for load < 8.0 before part A
+[    62.4s load 10.44] waiting for load < 8.0 before part A
+[    92.4s load 10.36] waiting for load < 8.0 before part A
+[   122.4s load  9.12] waiting for load < 8.0 before part A
+[   152.4s load  6.43] quiet wait {"before": "part A", "waited_s": 150, "load_now": 6.43, "below_limit": true}
+[   184.2s load  6.26] seed  1: via m1 order web,worker pause 0.26: NOT ready in 30 s (load 6.43 -> 6.26); cleanup 1.2 s
+[   216.3s load  7.40] seed  2: via m1 order web,worker pause 0.36: NOT ready in 30 s (load 6.26 -> 6.82); cleanup 1.3 s
+[   248.2s load  7.16] seed  3: via m1 order web,worker pause 0.37: NOT ready in 30 s (load 7.4 -> 7.16); cleanup 1.1 s
+[   280.6s load  6.30] seed  4: via m1 order web,worker pause 0.72: NOT ready in 30 s (load 7.16 -> 6.3); cleanup 1.3 s
+[   313.8s load  4.95] seed  5: via m3 order worker,web pause 0.80: NOT ready in 30 s (load 5.88 -> 4.95); cleanup 2.1 s
+[   345.9s load  5.39] seed  6: via m3 order worker,web pause 0.76: NOT ready in 30 s (load 4.95 -> 5.39); cleanup 1.1 s
+[   378.0s load  5.68] seed  7: via m2 order worker,web pause 0.65: NOT ready in 30 s (load 5.28 -> 5.68); cleanup 1.1 s
+[   409.9s load  5.63] seed  8: via m1 order worker,web pause 0.13: NOT ready in 30 s (load 5.68 -> 5.63); cleanup 1.1 s
+[   442.9s load  8.12] seed  9: via m2 order worker,web pause 0.27: NOT ready in 30 s (load 5.63 -> 5.43); cleanup 2.3 s
+[   475.1s load  6.37] seed 10: via m3 order worker,web pause 0.48: NOT ready in 30 s (load 8.12 -> 6.37); cleanup 1.3 s
+[   507.3s load  5.31] seed 11: via m2 order worker,web pause 0.45: NOT ready in 30 s (load 6.37 -> 5.43); cleanup 1.1 s
+[   539.3s load  5.04] seed 12: via m2 order worker,web pause 0.14: NOT ready in 30 s (load 5.31 -> 5.04); cleanup 1.2 s
+[   572.8s load  9.20] seed 13: via m2 order web,worker pause 0.65: NOT ready in 30 s (load 5.04 -> 7.82); cleanup 2.5 s
+[   604.8s load 10.27] seed 14: via m1 order web,worker pause 0.27: NOT ready in 30 s (load 9.2 -> 10.27); cleanup 1.2 s
+[   636.9s load  8.02] seed 15: via m1 order web,worker pause 0.16: NOT ready in 30 s (load 10.27 -> 8.11); cleanup 1.2 s
+[   668.7s load  7.51] seed 16: via m2 order worker,web pause 0.28: NOT ready in 30 s (load 8.02 -> 7.51); cleanup 1.3 s
+[   701.4s load  6.95] seed 17: via m3 order worker,web pause 0.96: NOT ready in 30 s (load 7.51 -> 6.07); cleanup 1.2 s
+[   733.2s load  6.62] seed 18: via m1 order worker,web pause 0.34: NOT ready in 30 s (load 6.95 -> 6.62); cleanup 1.1 s
+[   765.3s load  6.34] seed 19: via m3 order web,worker pause 0.51: NOT ready in 30 s (load 6.62 -> 6.34); cleanup 1.1 s
+[   797.3s load  5.88] seed 20: via m3 order web,worker pause 0.26: NOT ready in 30 s (load 6.34 -> 5.0); cleanup 1.2 s
+[   831.4s load  5.14] seed 21: via m1 order worker,web pause 0.64: NOT ready in 30 s (load 5.88 -> 4.63); cleanup 2.9 s
+[   864.5s load  5.37] seed 22: via m1 order web,worker pause 0.61: NOT ready in 30 s (load 5.14 -> 5.37); cleanup 2.1 s
+[   897.7s load  7.97] seed 23: via m2 order web,worker pause 0.59: NOT ready in 30 s (load 5.37 -> 7.71); cleanup 2.1 s
+[   929.8s load  6.49] seed 24: via m3 order web,worker pause 0.22: NOT ready in 30 s (load 7.97 -> 6.49); cleanup 1.6 s
+[   963.6s load  6.37] seed 25: via m2 order web,worker pause 0.93: NOT ready in 30 s (load 6.49 -> 6.14); cleanup 2.4 s
+[   995.9s load  5.39] seed 26: via m3 order web,worker pause 0.43: NOT ready in 30 s (load 6.37 -> 5.39); cleanup 1.3 s
+[  1028.2s load  5.77] seed 27: via m3 order worker,web pause 0.96: NOT ready in 30 s (load 5.2 -> 5.77); cleanup 1.1 s
+[  1062.3s load  7.93] seed 28: via m1 order web,worker pause 0.55: NOT ready in 30 s (load 5.77 -> 7.66); cleanup 3.1 s
+[  1095.3s load  8.51] seed 29: via m3 order worker,web pause 0.60: NOT ready in 30 s (load 7.93 -> 8.51); cleanup 2.1 s
+[  1128.7s load  6.43] seed 30: via m3 order web,worker pause 0.62: NOT ready in 30 s (load 8.51 -> 6.2); cleanup 2.3 s
+[  1161.2s load  5.89] seed 31: via m1 order web,worker pause 0.76: NOT ready in 30 s (load 6.43 -> 5.89); cleanup 1.2 s
+[  1197.3s load  7.74] seed 32: via m1 order web,worker pause 0.30: NOT ready in 30 s (load 5.89 -> 6.68); cleanup 5.1 s
+[  1231.8s load 10.34] seed 33: via m3 order web,worker pause 0.82: NOT ready in 30 s (load 7.74 -> 8.89); cleanup 3.1 s
+[  1264.5s load  9.99] seed 34: via m3 order web,worker pause 0.84: NOT ready in 30 s (load 10.34 -> 9.99); cleanup 1.2 s
+[  1299.1s load  7.42] seed 35: via m3 order web,worker pause 0.75: NOT ready in 30 s (load 9.99 -> 7.64); cleanup 3.6 s
+[  1331.7s load  5.28] seed 36: via m2 order web,worker pause 0.96: NOT ready in 30 s (load 7.42 -> 5.28); cleanup 1.1 s
+[  1364.1s load  5.21] seed 37: via m3 order web,worker pause 0.94: NOT ready in 30 s (load 4.85 -> 5.21); cleanup 1.2 s
+[  1396.5s load  5.22] seed 38: via m3 order worker,web pause 0.76: NOT ready in 30 s (load 5.21 -> 5.22); cleanup 1.3 s
+[  1428.0s load  4.39] seed 39: via m1 order worker,web pause 0.03: NOT ready in 30 s (load 5.22 -> 4.25); cleanup 1.2 s
+[  1461.2s load  4.44] seed 40: via m2 order web,worker pause 0.24: NOT ready in 30 s (load 4.39 -> 4.44); cleanup 2.3 s
+[  1496.2s load  5.27] seed 41: via m2 order web,worker pause 0.99: NOT ready in 30 s (load 4.49 -> 5.27); cleanup 3.3 s
+[  1529.7s load  5.90] seed 42: via m3 order web,worker pause 0.74: NOT ready in 30 s (load 5.33 -> 5.9); cleanup 2.2 s
+[  1562.1s load  5.41] seed 43: via m1 order web,worker pause 0.96: NOT ready in 30 s (load 5.9 -> 5.44); cleanup 1.1 s
+[  1595.7s load  4.31] seed 44: via m2 order web,worker pause 0.18: NOT ready in 30 s (load 5.41 -> 4.31); cleanup 2.9 s
+[  1627.5s load  5.82] seed 45: via m2 order worker,web pause 0.26: NOT ready in 30 s (load 4.31 -> 5.02); cleanup 1.2 s
+[  1660.8s load  5.63] seed 46: via m1 order web,worker pause 0.59: NOT ready in 30 s (load 5.82 -> 5.63); cleanup 2.2 s
+[  1693.0s load  6.65] seed 47: via m2 order worker,web pause 0.55: NOT ready in 30 s (load 5.63 -> 5.48); cleanup 1.1 s
+[  1725.1s load  5.83] seed 48: via m3 order web,worker pause 0.56: NOT ready in 30 s (load 6.65 -> 5.83); cleanup 1.1 s
+[  1757.7s load  7.82] seed 49: via m1 order worker,web pause 0.93: NOT ready in 30 s (load 5.83 -> 7.2); cleanup 1.2 s
+[  1791.8s load  8.41] seed 50: via m2 order worker,web pause 0.64: NOT ready in 30 s (load 7.82 -> 8.41); cleanup 3.0 s
+[  1791.9s load  8.41] waiting for load < 8.0 before part B
+[  1821.9s load  8.77] waiting for load < 8.0 before part B
+[  1851.9s load  6.71] quiet wait {"before": "part B", "waited_s": 60, "load_now": 6.71, "below_limit": true}
+CHECK {"check": "B: the cluster is healthy before the deploy: 3 active machines, 3 voters, quorum", "leader": "0000000000000001", "machines": [{"id": "0000000000000001", "role": "controller", "state": "active"}, {"id": "0000000000000002", "role": "controller", "state": "active"}, {"id": "0000000000000003", "role": "controller", "state": "active"}], "ok": true, "required": true}
+CHECK {"check": "B: no registry login: the declarations carry plain image strings, the cluster holds no secret, the machines' Docker holds no credential", "docker_auth_entries": {"m1": [], "m2": [], "m3": []}, "ok": true, "required": true, "secrets": 0}
+CHECK {"check": "B: before the deploy no machine holds the images (a real pull)", "images_before": {"m1": ["172.31.238.29:5000/live/busybox:stable", "caddy:2.10.2", "coredns/coredns:1.13.1"], "m2": ["172.31.238.29:5000/live/busybox:stable", "caddy:2.10.2", "coredns/coredns:1.13.1"], "m3": ["172.31.238.29:5000/live/busybox:stable", "caddy:2.10.2", "coredns/coredns:1.13.1"]}, "ok": true, "required": true}
+[  1853.4s load  6.66] part B: deploy client starts {"via": "m2", "leader": "0000000000000001", "images": ["nginx:alpine", "alpine:3.20"]}
+CHECK {"call_s": 3.207, "check": "B: the deploy call returned and the client process exited", "exit_after_return_s": 0.05, "ok": true, "required": true, "stderr": ""}
+CHECK {"check": "B: all 5 pods ready within 120 s of the call", "load_at_call": 6.66, "load_at_ready": 8.37, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "B: on each machine docker lists exactly the containers `nca app pods` assigns to it (workload containers, label nca.alloc), each running, one per pod", "have": {"m1": ["web/main/0", "worker/main/0"], "m2": ["web/main/1", "worker/main/1"], "m3": []}, "not_running": [], "ok": false, "required": true, "want": {"m1": ["web/main/0", "worker/main/0"], "m2": ["web/main/1", "worker/main/1"], "m3": []}}
+CHECK {"check": "B: every container of a machine without the nca.alloc label is one of the platform's own (nca-caddy, nca-caddy-dns)", "ok": true, "other_containers": {"m1": ["/nca-caddy caddy:2.10.2", "/nca-caddy-dns coredns/coredns:1.13.1"], "m2": [], "m3": []}, "required": true}
+CHECK {"check": "B (strict reading): `docker ps -a` of each machine lists nothing but the pods' containers, the platform's own included", "ok": false, "other_containers": {"m1": ["/nca-caddy caddy:2.10.2", "/nca-caddy-dns coredns/coredns:1.13.1"], "m2": [], "m3": []}, "required": false}
+CHECK {"check": "B: each container runs the pod's digest-pinned image (config image equals the pod image; the digest is the image's repo digest)", "digests": {"web/main/0": {"config_image_equals_pod_image": true, "container_config_image": "docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8", "digest_in_repo_digests": true, "pod_image": "docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8", "repo_digests": ["sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8"]}, "web/main/1": {"config_image_equals_pod_image": true, "container_config_image": "docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8", "digest_in_repo_digests": true, "pod_image": "docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8", "repo_digests": ["sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8"]}, "worker/main/0": {"config_image_equals_pod_image": true, "container_config_image": "docker.io/library/alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc", "digest_in_repo_digests": true, "pod_image": "docker.io/library/alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc", "repo_digests": ["sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"]}, "worker/main/1": {"config_image_equals_pod_image": true, "container_config_image": "docker.io/library/alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc", "digest_in_repo_digests": true, "pod_image": "docker.io/library/alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc", "repo_digests": ["sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"]}}, "ok": false, "required": true}

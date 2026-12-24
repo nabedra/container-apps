@@ -1,0 +1,48 @@
+0 every episode of the plan ran: 4 of 4: holds
+1 idle_since set at once: 4 of 4: holds
+2 exactly one event at idle_since+67 s, 53..67 s after idle_since: 0 of 4: DOES NOT HOLD
+       {"seed": 1, "m": "m4", "block": "A", "events": [55, 59, 61, 65, 70], "count": 18, "after_s": [1.46, 2.48, 2.6, 3.61, 4.63]}
+       {"seed": 2, "m": "m5", "block": "A", "events": [75, 79, 83, 87, 91], "count": 14, "after_s": [1.65, 3.6, 8.59, 13.59, 18.59]}
+       {"seed": 3, "m": "m6", "block": "A", "events": [62, 66, 71, 76, 80], "count": 17, "after_s": [0.6, 1.61, 2.63, 3.65, 5.6]}
+       {"seed": 4, "m": "m7", "block": "A", "events": [60, 63, 67, 72, 77], "count": 18, "after_s": [1.48, 1.6, 2.61, 3.63, 4.65]}
+2 no event read at idle_since+59 s: 0 of 4: DOES NOT HOLD
+       {"seed": 1, "m": "m4", "block": "A", "events": [55, 59, 61, 65, 70, 74, 78, 82, 86, 90, 94, 98, 102, 106, 110, 114, 118]}
+       {"seed": 2, "m": "m5", "block": "A", "events": [75, 79, 83, 87, 91, 95, 99, 103, 107, 111, 115, 119, 123]}
+       {"seed": 3, "m": "m6", "block": "A", "events": [62, 66, 71, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120]}
+       {"seed": 4, "m": "m7", "block": "A", "events": [60, 63, 67, 72, 77, 81, 85, 89, 93, 97, 101, 105, 109, 113, 117, 121]}
+3 payload equals the fixture: 4 of 4: holds
+4 active with the same idle_since in every sample: 4 of 4: holds
+4 no die, stop, kill or destroy in the machine's Docker events: 4 of 4: holds
+4 no drain, removal or pod stop in the event log: 4 of 4: holds
+4 still exactly one event after the further periods: 0 of 4: DOES NOT HOLD
+       {"seed": 1, "m": "m4", "block": "A", "count": 161, "periods": 12}
+       {"seed": 2, "m": "m5", "block": "A", "count": 160, "periods": 12}
+       {"seed": 3, "m": "m6", "block": "A", "count": 161, "periods": 12}
+       {"seed": 4, "m": "m7", "block": "A", "count": 161, "periods": 12}
+5 idle_since null once a pod has landed: 4 of 4: holds
+8 oracle count matches: 0 of 4: DOES NOT HOLD
+       {"seed": 1, "m": "m4", "block": "A", "length_s": [780.14, 780.15], "expected": 1, "events": 162}
+       {"seed": 2, "m": "m5", "block": "A", "length_s": [780.3, 780.31], "expected": 1, "events": 161}
+       {"seed": 3, "m": "m6", "block": "A", "length_s": [780.82, 780.83], "expected": 1, "events": 161}
+       {"seed": 4, "m": "m7", "block": "A", "length_s": [781.0, 781.01], "expected": 1, "events": 161}
+9 every event after the setup belongs to one episode: 1 of 1: holds
+9 every machine.idle names a worker: 1 of 1: holds
+11 every die, stop or kill in a worker's Docker follows the removal of its app: 12 of 12: holds
+11 every pod stop on a worker follows the harness's removal of its app: 8 of 8: holds
+11 every worker active in every sample: 1 of 1: holds
+11 no machine.drained, machine.left or machine.lost: 1 of 1: holds
+12 the run itself: no error of the harness: 1 of 1: holds
+idle_since minus the remove call (s): n 4, min 0.030, median 0.719, max 0.912
+event timestamp minus idle_since, episodes of A and C, read at 67 s (s): n 67, min 0.595, median 25.593, max 66.594
+first read of idle_since null minus pod.scheduled (s): n 4, min 0.211, median 0.212, max 0.216
+seeds with an episode: 4 ; expected events per seed (oracle): {1: 1, 2: 1, 3: 1, 4: 1}
+observed events per seed: {1: 162, 2: 161, 3: 161, 4: 161}
+seeds where the counts are equal: 0 of 4
+events: 726 in the log, 660 machine.idle, 15 of them before the worker's first seed; samples 817; docker events 32 (12 die/stop/kill); pod stop events on workers 8
+election retries 0 ; observer errors 0 ; watch error None ; docker taps alive at end [True, True, True, True]
+part control seeds 1 to 4 lock wait s None load wait s None lock held s None
+uptime setup | 06:30:30 up 3 days,  7:13,  2 users,  load average: 2.19, 2.29, 3.31
+uptime control start | 06:31:10 up 3 days,  7:14,  2 users,  load average: 4.06, 2.74, 3.42
+uptime control seeds 1-4 done | 06:44:17 up 3 days,  7:27,  2 users,  load average: 0.80, 1.98, 2.64
+uptime end | 06:44:47 up 3 days,  7:28,  2 users,  load average: 0.56, 1.80, 2.56
+DOES NOT HOLD: 2 exactly one event at idle_since+67 s, 53..67 s after idle_since; 2 no event read at idle_since+59 s; 4 still exactly one event after the further periods; 8 oracle count matches

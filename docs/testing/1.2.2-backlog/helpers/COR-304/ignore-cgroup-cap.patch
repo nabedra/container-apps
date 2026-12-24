@@ -1,0 +1,16 @@
+--- a/daemon/src/machine/facts.rs
++++ b/daemon/src/machine/facts.rs
+@@ -70,11 +70,11 @@
+         cores = cores.min(allowed);
+     }
+     let mut cpu_milli = cores.saturating_mul(1000);
+-    if let Some(limit) = cgroups.cpu_limit_milli() {
++    if let Some(limit) = cgroups.cpu_limit_milli().filter(|_| false) {
+         cpu_milli = cpu_milli.min(limit);
+     }
+     let mut memory = mem_total();
+-    if let (Some(total), Some(limit)) = (memory, cgroups.memory_limit()) {
++    if let (Some(total), Some(limit)) = (memory, cgroups.memory_limit().filter(|_| false)) {
+         memory = Some(total.min(limit));
+     }
+     let disk = filesystem_size(data_dir)

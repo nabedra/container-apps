@@ -28,8 +28,6 @@ from .status import JobRun, RunState
 
 __all__ = ["JobCollection", "JobRunCollection"]
 
-# admin API v3: ``runs.wait`` polls the run every second.
-_WAIT_POLL_SECONDS = 1.0
 _TERMINAL = ("succeeded", "failed", "cancelled", "skipped")
 
 
@@ -79,7 +77,7 @@ class JobRunCollection:
         self._transport.request("POST", _run_path(run_id, ":cancel"), {}, write="repeatable")
 
     def wait(self, run_id: str, *, timeout: Timeout | None = "5m") -> JobRun:
-        """Polls the run every second until it succeeds, fails, is cancelled or is skipped and
+        """Polls the run every half second until it succeeds, fails, is cancelled or is skipped and
         returns it. Raises ``WaitTimeoutError`` if it is still pending or running when ``timeout``
         (a ``Duration`` or numeric seconds; ``None``: no deadline) passes.
 
@@ -105,7 +103,7 @@ class JobRunCollection:
             run = seen[0]
             return errors.WaitTimeoutError(f"run {run.id} of job {run.job_id} is still {run.state} after {timeout}")
 
-        return wait_until(self._transport, poll, interval=_WAIT_POLL_SECONDS, deadline=deadline, expired=expired)
+        return wait_until(self._transport, poll, deadline=deadline, expired=expired)
 
     def logs(self, run_id: str, *, attempt: int | None = None, follow: bool = False, tail: int | None = None) -> LogStream:
         """The logs of the run's latest attempt, best effort. ``tail``: the last lines before

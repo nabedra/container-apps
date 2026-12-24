@@ -1,0 +1,47 @@
+A shared (3 voters) {"rounds": 20, "ok": [[1, 20]], "record_ok": 20, "v12_ok": 20, "state_ok": 20, "events_ok": 20, "revision_ok": 20, "overlapped": 20, "other": 0, "resent": 0}
+   winners {'remove@m1': 6, 'remove@m3': 4, 'single@m1': 3, 'remove@m2': 2, 'batch@m2': 2, 'batch@m1': 2, 'single@m2': 1}
+   refusals {'conflict: resources[0]: app/hub changed after the preview; make the preview again': 112, 'conflict: stale app version for hub': 28}
+   seeds 20 rounds per seed [1]
+   ms from first send to last answer: median 142.76 max 1630.43
+A disjoint apps (3 voters) {"rounds": 20, "ok": [[8, 20]], "record_ok": 0, "v12_ok": 20, "state_ok": 20, "events_ok": 20, "revision_ok": 20, "overlapped": 20, "other": 0, "resent": 0}
+   winners {'batch@m2': 26, 'single@m2': 24, 'remove@m1': 22, 'single@m1': 20, 'batch@m1': 18, 'single@m3': 16, 'batch@m3': 16, 'remove@m2': 10, 'remove@m3': 8}
+   refusals {}
+   seeds 20 rounds per seed [1]
+   ms from first send to last answer: median 198.86 max 747.28
+live nca+SDK (4 clients) {"rounds": 200, "ok": [[1, 200]], "record_ok": 197, "v12_ok": 197, "state_ok": 200, "events_ok": 200, "revision_ok": 200, "overlapped": 106, "other": 3, "resent": 0}
+   winners {'cli@m2': 73, 'cli@m1': 50, 'cli@m3': 49, 'sdk@m1': 10, 'sdk@m2': 9, 'sdk@m3': 9}
+   refusals {'conflict: resources[0]: app/live changed after the preview; make the preview again': 372, 'conflict: exit 1: {"error":{"code":"conflict","message":"resources[0]: app/live changed after the preview; make the prev': 225, "RuntimeError: exit 2: error: unexpected argument '-F' found\n\nUsage: nca deploy [OPTIONS] --file <FILE>\n\nFor more information": 1, "RuntimeError: exit 2: error: unexpected argument '-H' found\n\nUsage: nca deploy [OPTIONS] --file <FILE>\n\nFor more information": 1, "RuntimeError: exit 2: error: unexpected argument '-b' found\n\nUsage: nca deploy [OPTIONS] --file <FILE>\n\nFor more information": 1}
+   seeds 1 rounds per seed [200]
+   ms from first send to last answer: median 116.86 max 2937.59
+B plain (standbys) {"rounds": 16000, "ok": [[1, 16000]], "record_ok": 16000, "v12_ok": 16000, "state_ok": 16000, "events_ok": 16000, "revision_ok": 16000, "overlapped": 15180, "other": 0, "resent": 20}
+   winners {'remove@m5': 5478, 'remove@m4': 5377, 'single@m5': 1433, 'single@m4': 1407, 'batch@m5': 1154, 'batch@m4': 1151}
+   refusals {'conflict: resources[0]: app/hub changed after the preview; make the preview again': 90855, 'conflict: stale app version for hub': 21145}
+   seeds 20 rounds per seed [800]
+   ms from first send to last answer: median 66.86 max 12851.69
+B unrelated deploy between (standbys) {"rounds": 4000, "ok": [[1, 4000]], "record_ok": 0, "v12_ok": 4000, "state_ok": 4000, "events_ok": 4000, "revision_ok": 4000, "overlapped": 3772, "other": 0, "resent": 0}
+   winners {'remove@m5': 1459, 'remove@m4': 1322, 'single@m4': 353, 'single@m5': 345, 'batch@m4': 280, 'batch@m5': 241}
+   refusals {'conflict: resources[0]: app/hub changed after the preview; make the preview again': 22781, 'conflict: stale app version for hub': 5219}
+   seeds 20 rounds per seed [200]
+   ms from first send to last answer: median 66.99 max 10132.42
+B stop between {"rounds": 20, "ok": [[1, 20]], "record_ok": 20, "v12_ok": 20, "state_ok": 20, "events_ok": 20, "revision_ok": 20, "overlapped": 19, "other": 0, "resent": 0}
+   winners {'remove@m4': 11, 'batch@m4': 4, 'remove@m5': 3, 'batch@m5': 2}
+   refusals {'conflict: resources[0]: app/pulse changed after the preview; make the preview again': 114, 'conflict: stale app version for pulse': 26}
+   seeds 20 rounds per seed [1]
+   ms from first send to last answer: median 157.01 max 366.46
+B start between {"rounds": 20, "ok": [[1, 20]], "record_ok": 20, "v12_ok": 20, "state_ok": 20, "events_ok": 20, "revision_ok": 20, "overlapped": 19, "other": 0, "resent": 0}
+   winners {'remove@m5': 8, 'remove@m4': 7, 'batch@m5': 2, 'batch@m4': 1, 'single@m4': 1, 'single@m5': 1}
+   refusals {'conflict: resources[0]: app/pulse changed after the preview; make the preview again': 115, 'conflict: stale app version for pulse': 25}
+   seeds 20 rounds per seed [1]
+   ms from first send to last answer: median 121.66 max 276.82
+B autoscaler between {"rounds": 20, "ok": [[1, 20]], "record_ok": 20, "v12_ok": 20, "state_ok": 20, "events_ok": 20, "revision_ok": 20, "overlapped": 18, "other": 0, "resent": 0}
+   winners {'remove@m5': 8, 'single@m4': 3, 'remove@m4': 3, 'batch@m4': 3, 'single@m5': 2, 'batch@m5': 1}
+   refusals {'conflict: resources[0]: app/pulse changed after the preview; make the preview again': 111, 'conflict: stale app version for pulse': 29}
+   seeds 20 rounds per seed [1]
+   ms from first send to last answer: median 107.13 max 709.44
+B disjoint apps (standbys) {"rounds": 20, "ok": [[8, 20]], "record_ok": 0, "v12_ok": 20, "state_ok": 20, "events_ok": 20, "revision_ok": 20, "overlapped": 20, "other": 0, "resent": 0}
+   winners {'single@m4': 32, 'batch@m5': 31, 'batch@m4': 29, 'single@m5': 28, 'remove@m5': 21, 'remove@m4': 19}
+   refusals {}
+   seeds 20 rounds per seed [1]
+   ms from first send to last answer: median 137.35 max 2050.02
+sequential: holds in 20 of 20 seeds
+sentences of the record that did not hold, by group: ['A disjoint apps (3 voters)', 'live nca+SDK (4 clients)', 'B unrelated deploy between (standbys)', 'B disjoint apps (standbys)']

@@ -19,6 +19,17 @@ for r in d["reps"]:
     print("\t".join(str(x) for x in (r["case"], r["rep"], r["mode"], r["stray"], len(r.get("discarded_attempts", [])), r["elapsed_s"], r["within_bound"],
                                       term, gap, die, r["load_before"][0], r["load_after"][0])))
 print()
+print("steps of each stray's removal, seconds after its State.StartedAt ('-': not seen; a stray that handles SIGTERM gets no SIGKILL)")
+steps = ["daemon_stop_request_s", "sigterm_event_s", "dockerd_using_the_force_s", "sigkill_event_s", "task_delete_s", "die_event_s",
+         "remove_request_s", "destroy_event_s", "gone_from_docker_ps_s"]
+print("\t".join(["case", "rep", "mode"] + steps + ["stop_to_sigkill_s", "sigkill_to_gone_s"]))
+for r in d["reps"]:
+    t = r.get("times", {})
+    stop, force, gone = t.get("daemon_stop_request_s"), t.get("dockerd_using_the_force_s"), t.get("gone_from_docker_ps_s")
+    row = [r["case"], r["rep"], r["mode"]] + [t.get(k) for k in steps]
+    row += [None if None in (stop, force) else round(force - stop, 3), None if None in (force, gone) else round(gone - force, 3)]
+    print("\t".join("-" if x is None else str(x) for x in row))
+print()
 print("samples taken while a stray lived: case rep age_s | pods equal to the first sample of the run | svc.internal equals base | ingress m1 / m2 status | stray state")
 first = next((s["pods"] for r in d["reps"] for s in r["samples"]), None)
 for r in d["reps"]:

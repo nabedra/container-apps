@@ -1,0 +1,688 @@
+{
+ "rule": "see the comment above OWN_EVENT_TYPES in check.py",
+ "steps": [
+  {
+   "seed": 0,
+   "step": "0:X2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "1:X3",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "2:K2",
+   "class": "none",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "3:K7",
+   "class": "FAIL",
+   "dump_same": false,
+   "bad_calls": 4,
+   "calls": 784
+  },
+  {
+   "seed": 0,
+   "step": "4:K4",
+   "class": "FAIL",
+   "dump_same": false,
+   "bad_calls": 3,
+   "calls": 783
+  },
+  {
+   "seed": 0,
+   "step": "5:K6",
+   "class": "FAIL",
+   "dump_same": false,
+   "bad_calls": 2,
+   "calls": 782
+  },
+  {
+   "seed": 0,
+   "step": "6:K5",
+   "class": "FAIL",
+   "dump_same": true,
+   "bad_calls": 3,
+   "calls": 783
+  },
+  {
+   "seed": 0,
+   "step": "7:K3",
+   "class": "FAIL",
+   "dump_same": false,
+   "bad_calls": 5,
+   "calls": 785
+  },
+  {
+   "seed": 0,
+   "step": "8:K1",
+   "class": "FAIL",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "9:X4",
+   "class": "own",
+   "dump_same": true,
+   "bad_calls": 0,
+   "calls": 1092
+  },
+  {
+   "seed": 0,
+   "step": "10:X1",
+   "class": "FAIL",
+   "dump_same": false,
+   "bad_calls": 6,
+   "calls": 786
+  },
+  {
+   "seed": 0,
+   "step": "supplementary",
+   "class": "FAIL",
+   "dump_same": false,
+   "bad_calls": 94,
+   "calls": 784
+  }
+ ],
+ "moved": [
+  {
+   "seed": 0,
+   "step": "3:K7",
+   "calls": 784,
+   "bad_calls": 4,
+   "dump_same": false,
+   "dump_diff": [
+    "revision",
+    "apps(+ -sec028-r ~)"
+   ],
+   "tables": [
+    "m1.app_activation",
+    "m1.app_decl",
+    "m1.event",
+    "m1.local_disk",
+    "m1.resource",
+    "m1.state_meta.cluster_revision",
+    "m1.state_meta.event_seq",
+    "m1.state_meta.pod_retired/sec028-rm/main",
+    "m1.state_meta.workload_deleted/app//sec028-rm",
+    "m1.state_meta.workload_deleted/pod/sec028-rm/main",
+    "m1.webhook_cursor",
+    "m2.app_activation",
+    "m2.app_decl",
+    "m2.event",
+    "m2.local_disk",
+    "m2.resource",
+    "m2.state_meta.cluster_revision",
+    "m2.state_meta.event_seq",
+    "m2.state_meta.pod_retired/sec028-rm/main",
+    "m2.state_meta.workload_deleted/app//sec028-rm",
+    "m2.state_meta.workload_deleted/pod/sec028-rm/main",
+    "m2.webhook_cursor",
+    "m3.app_activation",
+    "m3.app_decl",
+    "m3.event",
+    "m3.local_disk",
+    "m3.resource",
+    "m3.state_meta.cluster_revision",
+    "m3.state_meta.event_seq",
+    "m3.state_meta.pod_retired/sec028-rm/main",
+    "m3.state_meta.workload_deleted/app//sec028-rm",
+    "m3.state_meta.workload_deleted/pod/sec028-rm/main",
+    "m3.volume_home",
+    "m3.webhook_cursor"
+   ],
+   "events": [],
+   "event_types": {},
+   "class": "FAIL",
+   "reasons": [
+    "4 call(s) of the step were not refused as expected",
+    "the API dump changed in apps,revision",
+    "the state moved and no event explains it"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "4:K4",
+   "calls": 783,
+   "bad_calls": 3,
+   "dump_same": false,
+   "dump_diff": [
+    "revision",
+    "events"
+   ],
+   "tables": [
+    "m1.certificate",
+    "m1.decl",
+    "m1.event",
+    "m1.local_disk",
+    "m1.machine_scale",
+    "m1.resource",
+    "m1.state_meta.cluster_revision",
+    "m1.state_meta.event_seq",
+    "m1.volume_home",
+    "m1.webhook_cursor",
+    "m2.certificate",
+    "m2.decl",
+    "m2.event",
+    "m2.local_disk",
+    "m2.machine_scale",
+    "m2.resource",
+    "m2.state_meta.cluster_revision",
+    "m2.state_meta.event_seq",
+    "m2.volume_home",
+    "m2.webhook_cursor",
+    "m3.certificate",
+    "m3.decl",
+    "m3.event",
+    "m3.machine_scale",
+    "m3.state_meta.cluster_revision",
+    "m3.state_meta.event_seq",
+    "m3.webhook_cursor"
+   ],
+   "events": [
+    {
+     "cursor": 50,
+     "type": "certificate.removed",
+     "timestamp": 1797854305842,
+     "app_id": null,
+     "machine_id": null,
+     "ids": {},
+     "t_rel": 0.02
+    }
+   ],
+   "event_types": {
+    "certificate.removed -": 1
+   },
+   "class": "FAIL",
+   "reasons": [
+    "3 call(s) of the step were not refused as expected",
+    "the API dump changed in revision",
+    "events of a type that a request commits: certificate.removed"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "5:K6",
+   "calls": 782,
+   "bad_calls": 2,
+   "dump_same": false,
+   "dump_diff": [
+    "secrets(+ -sec028-s ~)"
+   ],
+   "tables": [
+    "m1.secret",
+    "m1.secret_meta",
+    "m1.secret_version_floor",
+    "m2.secret",
+    "m2.secret_meta",
+    "m2.secret_version_floor",
+    "m3.secret",
+    "m3.secret_meta",
+    "m3.secret_version_floor"
+   ],
+   "events": [],
+   "event_types": {},
+   "class": "FAIL",
+   "reasons": [
+    "2 call(s) of the step were not refused as expected",
+    "the API dump changed in secrets",
+    "the state moved and no event explains it"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "6:K5",
+   "calls": 783,
+   "bad_calls": 3,
+   "dump_same": true,
+   "dump_diff": [],
+   "tables": [
+    "m1.volume_operation",
+    "m1.volume_v2",
+    "m2.pod_detail",
+    "m2.volume_operation",
+    "m2.volume_v2",
+    "m3.pod_detail",
+    "m3.volume_operation",
+    "m3.volume_v2"
+   ],
+   "events": [],
+   "event_types": {},
+   "class": "FAIL",
+   "reasons": [
+    "3 call(s) of the step were not refused as expected",
+    "the state moved and no event explains it"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "7:K3",
+   "calls": 785,
+   "bad_calls": 5,
+   "dump_same": false,
+   "dump_diff": [
+    "machines(+ - ~00000000,00000000)"
+   ],
+   "tables": [
+    "m1.allocation",
+    "m1.allocation_extra",
+    "m1.allocation_limits",
+    "m1.attempt_history",
+    "m1.cron_run",
+    "m1.event",
+    "m1.job_attempt",
+    "m1.job_mount_configuration",
+    "m1.job_run",
+    "m1.machine",
+    "m1.pod_address_cursor",
+    "m1.pod_detail",
+    "m1.released_address",
+    "m1.run",
+    "m1.run_trigger",
+    "m1.state_meta.event_seq",
+    "m2.allocation",
+    "m2.allocation_extra",
+    "m2.allocation_limits",
+    "m2.attempt_history",
+    "m2.cron_run",
+    "m2.event",
+    "m2.job_attempt",
+    "m2.job_mount_configuration",
+    "m2.job_run",
+    "m2.machine",
+    "m2.pod_address_cursor",
+    "m2.pod_detail",
+    "m2.released_address",
+    "m2.run",
+    "m2.run_trigger",
+    "m2.state_meta.event_seq",
+    "m2.webhook_cursor",
+    "m3.allocation",
+    "m3.allocation_extra",
+    "m3.allocation_limits",
+    "m3.attempt_history",
+    "m3.cron_run",
+    "m3.event",
+    "m3.job_attempt",
+    "m3.job_mount_configuration",
+    "m3.job_run",
+    "m3.machine",
+    "m3.pod_address_cursor",
+    "m3.pod_detail",
+    "m3.released_address",
+    "m3.run",
+    "m3.run_trigger",
+    "m3.state_meta.event_seq",
+    "m3.webhook_cursor"
+   ],
+   "events": [],
+   "event_types": {},
+   "class": "FAIL",
+   "reasons": [
+    "5 call(s) of the step were not refused as expected",
+    "the API dump changed in machines",
+    "the state moved and no event explains it"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "8:K1",
+   "calls": 1092,
+   "bad_calls": 0,
+   "dump_same": true,
+   "dump_diff": [],
+   "tables": [
+    "m1.webhook_cursor"
+   ],
+   "events": [],
+   "event_types": {},
+   "class": "FAIL",
+   "reasons": [
+    "the state moved and no event explains it"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "9:X4",
+   "calls": 1092,
+   "bad_calls": 0,
+   "dump_same": true,
+   "dump_diff": [],
+   "tables": [],
+   "events": [
+    {
+     "cursor": 52,
+     "type": "run.succeeded",
+     "timestamp": 1797854334251,
+     "app_id": null,
+     "machine_id": "0000000000000002",
+     "ids": {
+      "run_id": "r-dd990554e2055030",
+      "job_id": "sec028-j"
+     },
+     "t_rel": 1.83
+    }
+   ],
+   "event_types": {
+    "run.succeeded 0000000000000002": 1
+   },
+   "class": "own",
+   "reasons": [],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "10:X1",
+   "calls": 786,
+   "bad_calls": 6,
+   "dump_same": false,
+   "dump_diff": [
+    "revision",
+    "apps(+sec028-r - ~)",
+    "machines(+ - ~00000000)"
+   ],
+   "tables": [
+    "m1.allocation",
+    "m1.allocation_extra",
+    "m1.allocation_limits",
+    "m1.app_activation",
+    "m1.app_decl",
+    "m1.attempt_history",
+    "m1.cron_run",
+    "m1.deployment",
+    "m1.event",
+    "m1.job_run",
+    "m1.machine",
+    "m1.machine_vacate",
+    "m1.pod_detail",
+    "m1.released_address",
+    "m1.resource",
+    "m1.revision_v2",
+    "m1.run",
+    "m1.state_meta.cluster_revision",
+    "m1.state_meta.deployment_seq",
+    "m1.state_meta.event_seq",
+    "m1.state_meta.incarnation_seq",
+    "m1.state_meta.pod_generation/sec028-rm/main",
+    "m1.state_meta.resource_version",
+    "m1.webhook_cursor",
+    "m2.allocation",
+    "m2.allocation_extra",
+    "m2.allocation_limits",
+    "m2.app_activation",
+    "m2.app_decl",
+    "m2.attempt_history",
+    "m2.cron_run",
+    "m2.deployment",
+    "m2.event",
+    "m2.job_run",
+    "m2.machine",
+    "m2.machine_vacate",
+    "m2.pod_detail",
+    "m2.released_address",
+    "m2.resource",
+    "m2.revision_v2",
+    "m2.run",
+    "m2.state_meta.cluster_revision",
+    "m2.state_meta.deployment_seq",
+    "m2.state_meta.event_seq",
+    "m2.state_meta.incarnation_seq",
+    "m2.state_meta.pod_generation/sec028-rm/main",
+    "m2.state_meta.resource_version",
+    "m2.webhook_cursor",
+    "m3.allocation",
+    "m3.allocation_extra",
+    "m3.allocation_limits",
+    "m3.app_activation",
+    "m3.app_decl",
+    "m3.attempt_history",
+    "m3.cron_run",
+    "m3.deployment",
+    "m3.event",
+    "m3.job_run",
+    "m3.machine",
+    "m3.machine_identity",
+    "m3.machine_overlay",
+    "m3.machine_view_loaded",
+    "m3.pod_detail",
+    "m3.released_address",
+    "m3.removed_machine",
+    "m3.resource",
+    "m3.retired_overlay_key",
+    "m3.retired_recipient_key",
+    "m3.revision_v2",
+    "m3.run",
+    "m3.state_meta.authorization_epoch",
+    "m3.state_meta.cluster_revision",
+    "m3.state_meta.deployment_seq",
+    "m3.state_meta.event_seq",
+    "m3.state_meta.incarnation_seq",
+    "m3.state_meta.pod_generation/sec028-rm/main",
+    "m3.state_meta.resource_version",
+    "m3.webhook_cursor"
+   ],
+   "events": [
+    {
+     "cursor": 54,
+     "type": "machine.left",
+     "timestamp": 1797854335869,
+     "app_id": null,
+     "machine_id": "0000000000000005",
+     "ids": {},
+     "t_rel": 1.42
+    }
+   ],
+   "event_types": {
+    "machine.left 0000000000000005": 1
+   },
+   "class": "FAIL",
+   "reasons": [
+    "6 call(s) of the step were not refused as expected",
+    "the API dump changed in apps,machines,revision",
+    "events of a type that a request commits: machine.left"
+   ],
+   "unread": null
+  },
+  {
+   "seed": 0,
+   "step": "supplementary",
+   "calls": 784,
+   "bad_calls": 94,
+   "dump_same": false,
+   "dump_diff": [
+    "events"
+   ],
+   "tables": [
+    "m1.attempt_history",
+    "m1.cron_run",
+    "m1.event",
+    "m1.job_attempt",
+    "m1.job_mount_configuration",
+    "m1.job_run",
+    "m1.machine",
+    "m1.machine_identity",
+    "m1.machine_overlay",
+    "m1.machine_vacate",
+    "m1.machine_view_loaded",
+    "m1.pod_address_cursor",
+    "m1.released_address",
+    "m1.removed_machine",
+    "m1.retired_overlay_key",
+    "m1.retired_recipient_key",
+    "m1.rollout_state",
+    "m1.run",
+    "m1.run_trigger",
+    "m1.state_meta.authorization_epoch",
+    "m1.state_meta.event_seq",
+    "m1.token",
+    "m1.volume_v2",
+    "m1.webhook_cursor",
+    "m2.attempt_history",
+    "m2.cron_run",
+    "m2.event",
+    "m2.job_attempt",
+    "m2.job_mount_configuration",
+    "m2.job_run",
+    "m2.machine",
+    "m2.machine_identity",
+    "m2.machine_overlay",
+    "m2.machine_vacate",
+    "m2.machine_view_loaded",
+    "m2.pod_address_cursor",
+    "m2.released_address",
+    "m2.removed_machine",
+    "m2.retired_overlay_key",
+    "m2.retired_recipient_key",
+    "m2.rollout_state",
+    "m2.run",
+    "m2.run_trigger",
+    "m2.state_meta.authorization_epoch",
+    "m2.state_meta.event_seq",
+    "m2.token",
+    "m2.volume_v2",
+    "m2.webhook_cursor",
+    "m3.attempt_history",
+    "m3.cron_run",
+    "m3.event",
+    "m3.job_attempt",
+    "m3.job_mount_configuration",
+    "m3.job_run",
+    "m3.pod_address_cursor",
+    "m3.released_address",
+    "m3.rollout_state",
+    "m3.run",
+    "m3.run_trigger",
+    "m3.state_meta.event_seq",
+    "m3.token",
+    "m3.volume_v2",
+    "m3.webhook_cursor"
+   ],
+   "events": [
+    {
+     "cursor": 56,
+     "type": "volume.create",
+     "timestamp": 1797854847990,
+     "app_id": "sec028-vol",
+     "machine_id": null,
+     "ids": {
+      "volume_id": "v-953dc5bb2dbff35a"
+     },
+     "t_rel": 511.76
+    },
+    {
+     "cursor": 57,
+     "type": "volume.create",
+     "timestamp": 1797854848026,
+     "app_id": "sec028-vol",
+     "machine_id": null,
+     "ids": {
+      "volume_id": "v-3301600011313a3b"
+     },
+     "t_rel": 511.8
+    },
+    {
+     "cursor": 58,
+     "type": "run.started",
+     "timestamp": 1797854848917,
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "ids": {
+      "run_id": "hr-3ec1b70d3b34db05",
+      "job_id": "sec028-vh"
+     },
+     "t_rel": 512.69
+    },
+    {
+     "cursor": 59,
+     "type": "run.succeeded",
+     "timestamp": 1797854853945,
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "ids": {
+      "run_id": "hr-3ec1b70d3b34db05",
+      "job_id": "sec028-vh"
+     },
+     "t_rel": 517.72
+    },
+    {
+     "cursor": 60,
+     "type": "run.started",
+     "timestamp": 1797854854897,
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "ids": {
+      "run_id": "hr-7e354fba790af19a",
+      "job_id": "sec028-vh"
+     },
+     "t_rel": 518.67
+    },
+    {
+     "cursor": 61,
+     "type": "run.succeeded",
+     "timestamp": 1797854860152,
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "ids": {
+      "run_id": "hr-7e354fba790af19a",
+      "job_id": "sec028-vh"
+     },
+     "t_rel": 523.92
+    },
+    {
+     "cursor": 62,
+     "type": "run.started",
+     "timestamp": 1797854860955,
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "ids": {
+      "run_id": "hr-beddfcafdedc0392",
+      "job_id": "sec028-vh"
+     },
+     "t_rel": 524.73
+    },
+    {
+     "cursor": 63,
+     "type": "run.succeeded",
+     "timestamp": 1797854866388,
+     "app_id": null,
+     "machine_id": "0000000000000001",
+     "ids": {
+      "run_id": "hr-beddfcafdedc0392",
+      "job_id": "sec028-vh"
+     },
+     "t_rel": 530.16
+    }
+   ],
+   "event_types": {
+    "volume.create sec028-vol": 2,
+    "run.started 0000000000000001": 3,
+    "run.succeeded 0000000000000001": 3
+   },
+   "class": "FAIL",
+   "reasons": [
+    "94 call(s) of the step were not refused as expected"
+   ],
+   "unread": null
+  }
+ ]
+}

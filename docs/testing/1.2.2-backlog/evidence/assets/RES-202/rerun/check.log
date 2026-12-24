@@ -1,0 +1,19 @@
+[    0.0s] load wait before start: {'limit': 12, 'waited_s': 0.0, 'load': 10.79052734375}
+[    0.0s] uptime start | 17:54:49 up 2 days, 18:38,  2 users,  load average: 10.79, 9.32, 12.39
+[   11.6s] enrolled
+[   34.7s] a filled; available cpu {'m1': 1.0, 'm2': 1.0, 'm3': 1.0} filler cpu {'m1': 0.75, 'm2': 0.75, 'm3': 0.75}
+[   37.8s] a v1 ready; available cpu {'m1': 0.0, 'm2': 0.0, 'm3': 0.0}
+[   37.8s] uptime cluster up | 17:55:27 up 2 days, 18:38,  2 users,  load average: 11.70, 9.82, 12.43
+[  757.8s] load wait before v2 deploy: {'limit': 8, 'waited_s': 720.0, 'load': 7.998046875}
+[  758.1s] a baseline pods [{'id': 'res202:0:56', 'slot': 0, 'generation': 1, 'ready': True, 'machine': 'm1'}, {'id': 'res202:1:56', 'slot': 1, 'generation': 1, 'ready': True, 'machine': 'm2'}, {'id': 'res202:2:56', 'slot': 2, 'generation': 1, 'ready': True, 'machine': 'm3'}]
+[  758.1s] a baseline containers {'m1': [{'id': '3ebea95a9c29888a', 'alloc': 'res202/main/0', 'generation': '1'}], 'm2': [{'id': 'a86a33de8fc1fc8c', 'alloc': 'res202/main/1', 'generation': '1'}], 'm3': [{'id': '1e0577680abf662c', 'alloc': 'res202/main/2', 'generation': '1'}]}
+[  773.1s] uptime v2 deploy | 18:07:42 up 2 days, 18:51,  2 users,  load average: 8.05, 10.15, 11.50
+[  773.1s] a v2 deployed {'id': 'd-3', 'revision': 3, 'action': 'updated'} call took 0.046 s
+[  833.1s] period: 0 s left; load 10.42431640625
+[  833.1s] uptime period end | 18:08:42 up 2 days, 18:52,  2 users,  load average: 10.42, 10.48, 11.53
+[  863.1s] load wait before join: {'limit': 8, 'waited_s': 30.0, 'load': 7.521484375}
+[  863.1s] uptime join start | 18:09:12 up 2 days, 18:52,  2 users,  load average: 7.52, 9.74, 11.25
+[  865.9s] a m4 joined; nca join took 2.58 s
+[  908.7s] a rollout done 45.32 s after the join started
+[  908.7s] uptime join end | 18:09:58 up 2 days, 18:53,  2 users,  load average: 14.60, 11.36, 11.73
+[  938.2s] uptime end | 18:10:27 up 2 days, 18:53,  2 users,  load average: 11.06, 10.83, 11.54

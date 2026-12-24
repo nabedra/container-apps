@@ -1,0 +1,8 @@
+seeds [1, 2, 3, 4, 5]
+leader m1
+cluster machines [('0000000000000001', 'active', 1.75), ('0000000000000002', 'active', 1.75), ('0000000000000003', 'active', 1.75), ('0000000000000004', 'active', 1.75)]
+seed 1 {'ctrl_run': 'm1', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm1', 'offset_s': 0.765, 'dwell_s': 5.477, 'ctrl_again': 'm2'}
+seed 2 {'ctrl_run': 'm1', 'ctrl_cancel': 'm1', 'ctrl_poll': 'm1', 'offset_s': 1.083, 'dwell_s': 3.845, 'ctrl_again': 'm4'}
+seed 3 {'ctrl_run': 'm1', 'ctrl_cancel': 'm4', 'ctrl_poll': 'm4', 'offset_s': 0.391, 'dwell_s': 7.58, 'ctrl_again': 'm2'}
+seed 4 {'ctrl_run': 'm1', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm1', 'offset_s': 2.164, 'dwell_s': 5.394, 'ctrl_again': 'm1'}
+seed 5 {'ctrl_run': 'm4', 'ctrl_cancel': 'm2', 'ctrl_poll': 'm4', 'offset_s': 1.076, 'dwell_s': 6.452, 'ctrl_again': 'm4'}

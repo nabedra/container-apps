@@ -1,0 +1,34 @@
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+index d5fdc89..670d22d 100644
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -176,8 +176,7 @@ impl<'a> Slot<'a> {
+         let q = &p.request;
+         // Capacity: CPU, memory, disk (only when the pod needs disk: a machine whose disk
+         // came back smaller still takes diskless pods), GPU, pod addresses (G05).
+-        if self.rows >= self.addresses
+-            || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
++        if self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
+             || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
+             || (q.disk_bytes > 0 && self.disk.saturating_add(q.disk_bytes) > a.disk_bytes)
+             || self.gpu.saturating_add(u64::from(q.gpu)) > u64::from(a.gpu)
+diff --git a/daemon/src/state/alloc.rs b/daemon/src/state/alloc.rs
+index f805005..bca8332 100644
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -344,6 +344,7 @@ fn check_fit_with(
+         .hosts()
+         .skip(1)
+         .find(|ip| !held.ips.contains(ip))
++        .or_else(|| machine.block.hosts().nth(1))
+         .ok_or_else(|| {
+             violates(
+                 "G05_NoOverCapacity",
+@@ -431,6 +432,7 @@ fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
+             .filter(|(ip, _)| !used.contains(ip) && hosts().any(|h| h == **ip))
+             .min_by_key(|(ip, at)| (**at, **ip))
+             .map(|(ip, _)| *ip)
++            .or_else(|| hosts().next())
+             .ok_or_else(no_room)?,
+     };
+     ctx.c.execute(

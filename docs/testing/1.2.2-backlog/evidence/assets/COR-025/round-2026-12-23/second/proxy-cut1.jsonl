@@ -1,0 +1,2 @@
+{"method": "GET", "path": "/v3/events?follow=true", "status": 200, "stream_bytes": 777, "cut": true}
+{"method": "GET", "path": "/v3/local/status", "status": 403, "bytes": 124}

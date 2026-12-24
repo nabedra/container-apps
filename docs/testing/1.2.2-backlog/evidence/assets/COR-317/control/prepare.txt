@@ -1,0 +1,2 @@
+Prepared nca-bl-cor317 at 172.31.239.29:5000; log /home/dev/nca123/live-nca-bl-cor317/fixture.log
+prepare exit 0

@@ -43,6 +43,26 @@ pub(crate) fn at(i: usize, mut e: Error) -> Error {
     error
 }
 
+/// An error of a whole deploy body inside `resources[i].spec` (a number out of range, which
+/// no `spec` value can hold), named as [`at`] names the errors of item `i`.
+pub(crate) fn in_body(e: Error) -> Error {
+    let Some(path) = e.path.as_deref() else {
+        return e;
+    };
+    let item = path
+        .strip_prefix("resources[")
+        .and_then(|p| p.split_once("].spec."))
+        .and_then(|(i, field)| Some((i.parse().ok()?, field)));
+    let Some((i, field)) = item else {
+        return e;
+    };
+    let reason = e
+        .message
+        .strip_prefix(&format!("{path}: "))
+        .unwrap_or(&e.message);
+    at(i, Error::invalid_at(field, reason))
+}
+
 fn deploy_scope(c: &Db, actor: &TokenId, adopt: bool, now: Millis) -> Result<Option<wire::Labels>> {
     if actor.0 == "local" {
         return Ok(None);
@@ -295,11 +315,18 @@ fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<BTreeMap<String, Valu
                 route["domain"].as_str().unwrap_or_default(),
                 route["path"].as_str().unwrap_or_default(),
             );
-            let owner = c.query_row(
-                "SELECT app, version FROM resource WHERE kind='route'
-                 AND json_extract(spec, '$.domain')=?1 AND json_extract(spec, '$.path')=?2 ORDER BY app LIMIT 1",
-                params![domain, path], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
-            ).optional()?;
+            // `+app`: sorted by plain `app`, SQLite would walk every route in the order of the
+            // primary key instead of taking `route_by_address`.
+            let owner = c
+                .prepare_cached(
+                    "SELECT app, version FROM resource WHERE kind = 'route'
+                     AND json_extract(spec, '$.domain') = ?1 AND json_extract(spec, '$.path') = ?2
+                     ORDER BY +app LIMIT 1",
+                )?
+                .query_row(params![domain, path], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+                })
+                .optional()?;
             inputs.insert(format!("route/{domain}{path}"), json!(owner));
         }
         for volume in d.declared["volumes"]
@@ -615,4 +642,23 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A number out of range in a well-formed deploy body is refused at the field of its item;
+    /// a body that is not JSON keeps an answer without a path.
+    #[test]
+    fn a_number_out_of_range_names_its_item_field() {
+        let body = br#"{"resources":[{"kind":"app","spec":{"id":"a"}},
+            {"kind":"app","spec":{"id":"b","image":"x","reserved_cpu":1e999}}]}"#;
+        let e = wire::parse::<Value>(body).map_err(in_body).unwrap_err();
+        assert_eq!(e.path.as_deref(), Some("resources[1].reserved_cpu"));
+        assert_eq!(e.message, "resources[1].reserved_cpu: number out of range");
+        let e = wire::parse::<Value>(&body[..body.len() - 3]).unwrap_err();
+        assert_eq!(e.path, None);
+        assert!(e.message.starts_with("invalid JSON: "), "{}", e.message);
+    }
 }

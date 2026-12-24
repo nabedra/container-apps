@@ -1,0 +1,1 @@
+m2 2026-12-22T20:02:32.745705+00:00 m2 nca[510]: 2026-12-22T20:02:32.737570Z  INFO nabedra_container_apps::machine::health: health check failed: restarting instance=six/main/1

@@ -1,0 +1,3 @@
+nca 1.2.3
+Enrolled nca-bl-cor317, controllers m1/m2/m4 and worker m3
+enroll exit 0

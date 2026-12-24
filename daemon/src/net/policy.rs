@@ -20,8 +20,8 @@
 //! Established flows between pods are decided again for every packet, at both ends (chain
 //! `established`): a flow lasts as long as the grant that admitted it (an app, a direction of
 //! a connection, a route), so removing a connection cuts its flows within one rule set.
-//! Withdrawn pods keep their flows until they stop. ICMP errors of a flow (`related`) and
-//! replies from outside the pod CIDR pass.
+//! Withdrawn pods keep their flows until they stop, those of a removed route too. ICMP
+//! errors of a flow (`related`) and replies from outside the pod CIDR pass.
 
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};

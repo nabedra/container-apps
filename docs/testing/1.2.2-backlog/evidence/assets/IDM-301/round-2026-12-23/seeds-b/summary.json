@@ -1,0 +1,29 @@
+{
+ "checks_ok": 780,
+ "checks_failed": 0,
+ "failures": [],
+ "table_rows": 460,
+ "seeds": [
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "live_seed": 0,
+ "parts": "1,2,3,4",
+ "leader": "m1",
+ "seconds": 672,
+ "push_answered_not_found": [
+  "s12-a via m4",
+  "s13-a via m2",
+  "s13-c via m4",
+  "s12-c via m2",
+  "s20-a via m2"
+ ]
+}

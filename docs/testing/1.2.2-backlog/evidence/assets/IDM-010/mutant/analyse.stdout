@@ -1,0 +1,97 @@
+{
+ "seeds_judged": 50,
+ "A1_logs_equal": 50,
+ "A2_ready_2_to_4": 33,
+ "A3_ready_leader_and_follower": 2,
+ "arrivals_ready_histogram": {
+  "1": 17,
+  "2": 25,
+  "3": 7,
+  "4": 1
+ },
+ "A2_failed_2_to_4": 15,
+ "A3_failed_leader_and_follower": 1,
+ "arrivals_failed_histogram": {
+  "1": 35,
+  "2": 14,
+  "3": 1
+ },
+ "A2_stopped_2_to_4": 16,
+ "A3_stopped_leader_and_follower": 8,
+ "arrivals_stopped_histogram": {
+  "1": 34,
+  "2": 15,
+  "3": 1
+ },
+ "A2_all_three_in_range": 5,
+ "A4_events_exact": 7,
+ "A4_midway_ok": 7,
+ "A5_pods_stable": 50,
+ "A6_alloc_rows": 12,
+ "A7_stopped": 50,
+ "leader_changed_in_seed": 0
+}
+{
+ "load": [
+  [
+   "0.63",
+   "1.03",
+   "1.43"
+  ],
+  [
+   "0.17",
+   "0.50",
+   "1.08"
+  ]
+ ],
+ "leader": [
+  "m1",
+  "m1",
+  "m1"
+ ],
+ "B1_resync": {
+  "m5": true,
+  "m4": true,
+  "m3": true,
+  "m2": true,
+  "m1": true
+ },
+ "B2_events_in_window": {
+  "m1": 300,
+  "m2": 300,
+  "m3": 300
+ },
+ "B2_event_types": {
+  "m1": [
+   "pod.ready"
+  ],
+  "m2": [
+   "pod.ready"
+  ],
+  "m3": [
+   "pod.ready"
+  ]
+ },
+ "B2_ok": false,
+ "B3_pods": {
+  "samples": 60,
+  "deviations": [],
+  "ok": true,
+  "pods": 5
+ },
+ "B3_alloc_equal": false,
+ "B4_ready_reports_committed_per_pod": {
+  "idm10-steady/main/4": 60,
+  "idm10-steady/main/2": 60,
+  "idm10-steady/main/0": 60,
+  "idm10-steady/main/3": 60,
+  "idm10-steady/main/1": 59
+ },
+ "B4_min_median_max": [
+  59,
+  60,
+  60
+ ],
+ "B4_ok": true,
+ "window_s": 300.2
+}

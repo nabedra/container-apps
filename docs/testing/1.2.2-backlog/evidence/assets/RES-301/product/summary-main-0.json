@@ -1,0 +1,284 @@
+{
+ "part": "main",
+ "args": [
+  "0",
+  "19"
+ ],
+ "seconds": 1974.2,
+ "totals": {
+  "samples": 1220,
+  "unstable": 19,
+  "single_reads": 22302,
+  "releasing_samples": 239,
+  "pods_released": 450,
+  "with_external": 762,
+  "with_shared": 756,
+  "with_unsized": 620,
+  "with_local": 754,
+  "with_ephemeral": 536,
+  "with_run_pod": 0,
+  "with_responder_pod": 4,
+  "negative": 0,
+  "surge": 32,
+  "settle_timeouts": 0,
+  "op_errors": 0
+ },
+ "pod_states_seen": {
+  "pending": 321,
+  "ready": 2167,
+  "starting": 40,
+  "stopped": 136,
+  "draining": 216
+ },
+ "volume_states_seen": {
+  "available": 5908,
+  "deleting": 197,
+  "detached": 636,
+  "creating": 27,
+  "pending": 5,
+  "retained": 546
+ },
+ "violation_kinds": {
+  "allocated-disk": 5,
+  "cluster-allocated": 4,
+  "cluster-available": 4
+ },
+ "violations": [
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 12884901888 != local volumes and ephemeral sizes 10737418240 (diff 2147483648)",
+   "context": "seed 3 step 13 volume-add s3-a2 eph",
+   "t": 1797990135.3871758
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(150, 67108864, 23622320128) != pod lists and volumes (150, 67108864, 21474836480)",
+   "context": "seed 3 step 13 volume-add s3-a2 eph",
+   "t": 1797990135.3872669
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6750, 9992509852, 362924736512) != allocatable - pod lists (6750, 9992509852, 365072220160)",
+   "context": "seed 3 step 13 volume-add s3-a2 eph",
+   "t": 1797990135.3872814
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 12884901888 != local volumes and ephemeral sizes 10737418240 (diff 2147483648)",
+   "context": "seed 7 step 16 volume-add s7-a4 eph",
+   "t": 1797990623.7448235
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(200, 201326592, 12884901888) != pod lists and volumes (200, 201326592, 10737418240)",
+   "context": "seed 7 step 16 volume-add s7-a4 eph",
+   "t": 1797990623.7448847
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6700, 9858292124, 373662154752) != allocatable - pod lists (6700, 9858292124, 375809638400)",
+   "context": "seed 7 step 16 volume-add s7-a4 eph",
+   "t": 1797990623.744895
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 12884901888 != local volumes and ephemeral sizes 10737418240 (diff 2147483648)",
+   "context": "seed 8 step 18 volume-add s8-a5 eph",
+   "t": 1797990716.6431746
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m2: 12884901888 != local volumes and ephemeral sizes 10737418240 (diff 2147483648)",
+   "context": "seed 8 step 18 volume-add s8-a5 eph",
+   "t": 1797990716.6432636
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(100, 201326592, 25769803776) != pod lists and volumes (100, 201326592, 21474836480)",
+   "context": "seed 8 step 18 volume-add s8-a5 eph",
+   "t": 1797990716.643289
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6800, 9858292124, 360777252864) != allocatable - pod lists (6800, 9858292124, 365072220160)",
+   "context": "seed 8 step 18 volume-add s8-a5 eph",
+   "t": 1797990716.6433017
+  },
+  {
+   "kind": "allocated-disk",
+   "detail": "m1: 55834574848 != local volumes and ephemeral sizes 53687091200 (diff 2147483648)",
+   "context": "seed 15 step 25 volume-add s15-a6 eph",
+   "t": 1797991347.1290247
+  },
+  {
+   "kind": "cluster-allocated",
+   "detail": "(100, 67108864, 98784247808) != pod lists and volumes (100, 67108864, 96636764160)",
+   "context": "seed 15 step 25 volume-add s15-a6 eph",
+   "t": 1797991347.1290946
+  },
+  {
+   "kind": "cluster-available",
+   "detail": "(6800, 9992509852, 287762808832) != allocatable - pod lists (6800, 9992509852, 289910292480)",
+   "context": "seed 15 step 25 volume-add s15-a6 eph",
+   "t": 1797991347.129105
+  }
+ ],
+ "results": [
+  {
+   "id": "main-seed-0",
+   "ok": true,
+   "detail": "30 operations {'deploy': 9, 'scale': 8, 'volume-add': 5, 'stop': 3, 'remove': 5}, 0 violations [], refused 0, all released True",
+   "t": 1797989831.0431137,
+   "load": "3.72 7.89 9.76"
+  },
+  {
+   "id": "main-seed-1",
+   "ok": true,
+   "detail": "30 operations {'deploy': 8, 'volume-add': 7, 'scale': 6, 'stop': 5, 'remove': 4}, 0 violations [], refused 0, all released True",
+   "t": 1797989952.6831021,
+   "load": "4.28 6.65 9.06"
+  },
+  {
+   "id": "main-seed-2",
+   "ok": true,
+   "detail": "30 operations {'deploy': 11, 'volume-add': 2, 'remove': 8, 'stop': 3, 'scale': 6}, 0 violations [], refused 0, all released True",
+   "t": 1797990071.3324485,
+   "load": "10.37 7.37 9.00"
+  },
+  {
+   "id": "main-seed-3",
+   "ok": false,
+   "detail": "30 operations {'deploy': 6, 'volume-add': 8, 'remove': 5, 'stop': 4, 'scale': 7}, 3 violations ['allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True",
+   "t": 1797990225.7417305,
+   "load": "27.61 14.57 11.37"
+  },
+  {
+   "id": "main-seed-4",
+   "ok": true,
+   "detail": "30 operations {'deploy': 13, 'remove': 6, 'scale': 5, 'stop': 4, 'volume-add': 2}, 0 violations [], refused 0, all released True",
+   "t": 1797990349.0290713,
+   "load": "23.97 17.32 12.76"
+  },
+  {
+   "id": "main-seed-5",
+   "ok": true,
+   "detail": "30 operations {'deploy': 8, 'scale': 5, 'remove': 6, 'stop': 5, 'volume-add': 6}, 0 violations [], refused 0, all released True",
+   "t": 1797990433.706819,
+   "load": "20.69 18.34 13.55"
+  },
+  {
+   "id": "main-seed-6",
+   "ok": true,
+   "detail": "30 operations {'deploy': 10, 'scale': 7, 'volume-add': 4, 'stop': 6, 'remove': 3}, 0 violations [], refused 0, all released True",
+   "t": 1797990586.5696335,
+   "load": "7.23 13.49 12.43"
+  },
+  {
+   "id": "main-seed-7",
+   "ok": false,
+   "detail": "30 operations {'deploy': 7, 'scale': 9, 'volume-add': 5, 'remove': 4, 'stop': 5}, 3 violations ['allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True",
+   "t": 1797990665.7357478,
+   "load": "9.78 13.11 12.40"
+  },
+  {
+   "id": "main-seed-8",
+   "ok": false,
+   "detail": "30 operations {'deploy': 9, 'volume-add': 6, 'remove': 7, 'stop': 3, 'scale': 5}, 4 violations ['allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True",
+   "t": 1797990752.3303967,
+   "load": "6.05 11.00 11.71"
+  },
+  {
+   "id": "main-seed-9",
+   "ok": true,
+   "detail": "30 operations {'deploy': 11, 'volume-add': 4, 'remove': 7, 'scale': 5, 'stop': 3}, 0 violations [], refused 0, all released True",
+   "t": 1797990836.211249,
+   "load": "7.95 10.50 11.48"
+  },
+  {
+   "id": "main-seed-10",
+   "ok": true,
+   "detail": "30 operations {'deploy': 7, 'stop': 7, 'remove': 5, 'scale': 7, 'volume-add': 4}, 0 violations [], refused 0, all released True",
+   "t": 1797990909.5223758,
+   "load": "14.67 11.70 11.80"
+  },
+  {
+   "id": "main-seed-11",
+   "ok": true,
+   "detail": "30 operations {'deploy': 11, 'scale': 6, 'remove': 7, 'stop': 4, 'volume-add': 2}, 0 violations [], refused 0, all released True",
+   "t": 1797991020.3962646,
+   "load": "20.03 14.68 12.87"
+  },
+  {
+   "id": "main-seed-12",
+   "ok": true,
+   "detail": "30 operations {'deploy': 9, 'remove': 7, 'volume-add': 4, 'scale': 5, 'stop': 5}, 0 violations [], refused 0, all released True",
+   "t": 1797991112.3092287,
+   "load": "7.97 12.12 12.13"
+  },
+  {
+   "id": "main-seed-13",
+   "ok": true,
+   "detail": "30 operations {'deploy': 9, 'scale': 4, 'remove': 7, 'stop': 5, 'volume-add': 5}, 0 violations [], refused 0, all released True",
+   "t": 1797991174.830939,
+   "load": "6.73 11.03 11.76"
+  },
+  {
+   "id": "main-seed-14",
+   "ok": true,
+   "detail": "30 operations {'deploy': 8, 'scale': 6, 'volume-add': 8, 'stop': 5, 'remove': 3}, 0 violations [], refused 0, all released True",
+   "t": 1797991276.6401453,
+   "load": "4.60 9.07 10.98"
+  },
+  {
+   "id": "main-seed-15",
+   "ok": false,
+   "detail": "30 operations {'deploy': 8, 'scale': 5, 'remove': 7, 'volume-add': 7, 'stop': 3}, 3 violations ['allocated-disk', 'cluster-allocated', 'cluster-available'], refused 0, all released True",
+   "t": 1797991364.4740078,
+   "load": "10.12 9.49 10.93"
+  },
+  {
+   "id": "main-seed-16",
+   "ok": true,
+   "detail": "30 operations {'deploy': 10, 'remove': 6, 'stop': 6, 'volume-add': 6, 'scale': 2}, 0 violations [], refused 0, all released True",
+   "t": 1797991445.5879493,
+   "load": "13.95 10.24 11.04"
+  },
+  {
+   "id": "main-seed-17",
+   "ok": true,
+   "detail": "30 operations {'deploy': 9, 'volume-add': 7, 'stop': 4, 'remove': 7, 'scale': 3}, 0 violations [], refused 0, all released True",
+   "t": 1797991543.8812075,
+   "load": "9.81 10.46 11.07"
+  },
+  {
+   "id": "main-seed-18",
+   "ok": true,
+   "detail": "30 operations {'deploy': 10, 'remove': 6, 'scale': 7, 'stop': 4, 'volume-add': 3}, 0 violations [], refused 0, all released True",
+   "t": 1797991629.5668216,
+   "load": "8.71 9.78 10.77"
+  },
+  {
+   "id": "main-seed-19",
+   "ok": true,
+   "detail": "30 operations {'deploy': 11, 'scale': 3, 'remove': 8, 'stop': 6, 'volume-add': 2}, 0 violations [], refused 0, all released True",
+   "t": 1797991691.4403515,
+   "load": "6.31 8.88 10.40"
+  },
+  {
+   "id": "no-violations",
+   "ok": false,
+   "detail": "13 violations {'allocated-disk': 5, 'cluster-allocated': 4, 'cluster-available': 4}",
+   "t": 1797991691.5364563,
+   "load": "6.31 8.88 10.40"
+  }
+ ],
+ "retries": [],
+ "per_seed": [],
+ "handler": {
+  "answers": {
+   "creating": 196,
+   "deleting": 321
+  },
+  "errors": []
+ }
+}

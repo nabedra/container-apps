@@ -1,0 +1,50 @@
+{
+ "events_in_window": 150,
+ "extra_by_seed": {
+  "9": 0,
+  "10": 0,
+  "11": 0,
+  "16": 0,
+  "17": 0,
+  "20": 0
+ },
+ "leader_at_end": "m1",
+ "leader_at_start": "m1",
+ "load_end": "4.45 7.99 8.80",
+ "missing_by_seed": {
+  "9": 0,
+  "10": 0,
+  "11": 0,
+  "16": 0,
+  "17": 0,
+  "20": 0
+ },
+ "route_run_events": 72,
+ "seconds": 120,
+ "seeds": [
+  9,
+  10,
+  11,
+  16,
+  17,
+  20
+ ],
+ "type_counts": {
+  "app.created": 6,
+  "app.degraded": 6,
+  "app.deleted": 6,
+  "app.ready": 12,
+  "app.updated": 12,
+  "pod.draining": 6,
+  "pod.ready": 12,
+  "pod.scheduled": 6,
+  "pod.started": 6,
+  "pod.stopped": 6,
+  "route.failed": 6,
+  "route.ready": 12,
+  "run.cancelled": 6,
+  "run.failed": 6,
+  "run.started": 30,
+  "run.succeeded": 12
+ }
+}

@@ -1,0 +1,13 @@
+commit 0ce6889fd3b987f2b8f27caf4a55e93b3e546f8b
+binary nca-0ce6889f sha256 27a3645d5ef637d80ee1fc7388183cdcd5794b2ddcf9687078ebc1c259c617ed nca 1.2.3
+host: kernel 7.0.0-1024-azure, 4 CPUs, 15982 MiB, docker 29.4.2
+up starts 13:17:47  13:17:47 up 5 min,  0 users,  load average: 4.60, 2.80, 1.18
+setup exit 0 13:18:51  13:18:51 up 6 min,  0 users,  load average: 3.63, 2.85, 1.31
+lock held 13:18:51  13:18:51 up 6 min,  0 users,  load average: 3.63, 2.85, 1.31
+load wait over 13:18:51  13:18:51 up 6 min,  0 users,  load average: 3.63, 2.85, 1.31
+zones starts 13:18:51  13:18:51 up 6 min,  0 users,  load average: 3.63, 2.85, 1.31
+zones exit 0 13:19:13  13:19:13 up 7 min,  0 users,  load average: 2.60, 2.67, 1.28
+lock held 13:19:13  13:19:13 up 7 min,  0 users,  load average: 2.60, 2.67, 1.28
+load wait over 13:19:13  13:19:13 up 7 min,  0 users,  load average: 2.60, 2.67, 1.28
+seeds 0-0 starts 13:19:13  13:19:13 up 7 min,  0 users,  load average: 2.60, 2.67, 1.28
+seeds 0-0 exit 0 13:25:23  13:25:23 up 13 min,  0 users,  load average: 0.20, 0.95, 0.94

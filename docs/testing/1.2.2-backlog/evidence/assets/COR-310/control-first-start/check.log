@@ -1,0 +1,12 @@
+[    0.0s] uptime start | 02:41:19 up 3 days,  3:24,  2 users,  load average: 9.28, 9.23, 8.64
+[   11.0s] voters ['m1', 'm2', 'm3'] machines {'m1': {'role': 'controller', 'zone': 'a', 'arch': 'amd64', 'allocatable_cpu': 3.75, 'allocatable_memory': 2523293287}, 'm2': {'role': 'controller', 'zone': 'a', 'arch': 'amd64', 'allocatable_cpu': 3.75, 'allocatable_memory': 2523293287}, 'm3': {'role': 'controller', 'zone': 'a', 'arch': 'amd64', 'allocatable_cpu': 3.75, 'allocatable_memory': 2523293287}, 'm4': {'role': 'worker', 'zone': 'a', 'arch': 'amd64', 'allocatable_cpu': 3.75, 'allocatable_memory': 2523293287}, 'm5': {'role': 'worker', 'zone': 'b', 'arch': 'amd64', 'allocatable_cpu': 3.75, 'allocatable_memory': 2523293287}, 'm6': {'role': 'worker', 'zone': 'a', 'arch': 'amd64', 'allocatable_cpu': 3.75, 'allocatable_memory': 2523293287}}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-310/check.py", line 728, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/COR-310/check.py", line 643, in main
+    live.mx(m, "sh", "-c", "for i in $(seq 0 127); do [ -e /dev/loop$i ] || mknod /dev/loop$i b 7 $i; done")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/nca123/t4/docs/testing/1.2.2-backlog/helpers/shared/live.py", line 47, in mx
+    raise RuntimeError(f"{machine}: {' '.join(cmd)} exited {r.returncode}: {r.stderr.strip()}")
+RuntimeError: m7: sh -c for i in $(seq 0 127); do [ -e /dev/loop$i ] || mknod /dev/loop$i b 7 $i; done exited 1: Error response from daemon: No such container: nca-bl-cor310-m7

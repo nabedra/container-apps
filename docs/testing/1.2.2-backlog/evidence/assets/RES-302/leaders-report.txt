@@ -1,0 +1,52 @@
+Kills: did the killed machine lead when it was killed?
+  38 of 39 kills hit the leader; not: [(7, 'm1', '06:30:52.19')]
+Changes of leader (a controller became leader):
+  89 from the start of seed 0: 63 within 12 s after a kill or a restart of the leader, 26 with neither (t+ counts from the start of the last completed seed; past about t+450 it lies between seeds or in an abandoned one):
+    05:12:54.01 m4 (seed 0 t+263.2)
+    05:13:03.19 m4 (seed 0 t+272.4)
+    07:14:49.67 m2 (seed 13 t+543.8)
+    07:15:21.63 m2 (seed 13 t+575.8)
+    07:15:38.48 m1 (seed 13 t+592.6)
+    07:21:47.19 m4 (seed 13 t+961.3)
+    07:21:59.56 m4 (seed 13 t+973.7)
+    07:22:18.47 m2 (seed 13 t+992.6)
+    07:22:58.96 m2 (seed 13 t+1033.1)
+    07:23:20.20 m2 (seed 13 t+1054.4)
+    07:24:03.57 m2 (seed 13 t+1097.7)
+    07:24:31.44 m4 (seed 13 t+1125.6)
+    07:27:59.78 m2 (seed 14 t+72.2)
+    07:28:06.75 m4 (seed 14 t+79.2)
+    07:28:46.73 m4 (seed 14 t+119.1)
+    07:29:29.61 m4 (seed 14 t+162.0)
+    07:29:56.63 m4 (seed 14 t+189.0)
+    07:30:24.54 m1 (seed 14 t+217.0)
+    07:36:23.84 m2 (seed 15 t+170.6)
+    07:47:23.68 m1 (seed 17 t+92.3)
+    07:50:15.49 m1 (seed 17 t+264.1)
+    07:51:06.56 m4 (seed 17 t+315.2)
+    07:52:59.59 m2 (seed 18 t+30.0)
+    07:54:22.94 m1 (seed 18 t+113.3)
+    07:54:24.49 m1 (seed 18 t+114.9)
+    07:54:31.68 m1 (seed 18 t+122.1)
+Per seed, from its first event to t=200: seconds, seconds with no controller running leader tasks, passes of 2 s
+  seed  0:  189.7 s, without   7.2 s, at least 91
+  seed  1:  188.2 s, without   4.8 s, at least 91
+  seed  2:  188.8 s, without   4.9 s, at least 91
+  seed  3:  188.9 s, without   4.6 s, at least 92
+  seed  4:  188.5 s, without   6.1 s, at least 91
+  seed  5:  189.6 s, without   9.6 s, at least 90
+  seed  6:  188.8 s, without   4.9 s, at least 91
+  seed  7:  188.7 s, without   5.3 s, at least 91
+  seed  8:  188.9 s, without   8.5 s, at least 90
+  seed  9:  189.4 s, without   4.8 s, at least 92
+  seed 10:  188.2 s, without   5.2 s, at least 91
+  seed 11:  189.3 s, without   5.1 s, at least 92
+  seed 12:  188.4 s, without   5.9 s, at least 91
+  seed 13:  189.3 s, without   5.5 s, at least 91
+  seed 14:  189.7 s, without  52.3 s, at least 68
+  seed 15:  188.5 s, without  13.1 s, at least 87
+  seed 16:  189.9 s, without   8.6 s, at least 90
+  seed 17:  188.2 s, without   3.9 s, at least 92
+  seed 18:  188.3 s, without   6.8 s, at least 90
+  seed 19:  189.0 s, without   3.2 s, at least 92
+  least over the seeds: 68

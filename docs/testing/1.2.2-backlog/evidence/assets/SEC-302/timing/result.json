@@ -1,0 +1,1935 @@
+{
+ "data": {
+  "binary_sha256": {
+   "m1": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+   "m2": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+   "m3": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+   "m4": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38"
+  },
+  "case_end": {
+   "exit0": {
+    "uptime": "08:31:06 up 1 day,  9:14,  1 user,  load average: 4.17, 5.96, 7.01"
+   },
+   "exit1": {
+    "uptime": "08:35:21 up 1 day,  9:18,  1 user,  load average: 6.08, 6.03, 6.76"
+   },
+   "kill": {
+    "uptime": "08:47:05 up 1 day,  9:30,  1 user,  load average: 13.73, 8.95, 7.36"
+   },
+   "timeout": {
+    "uptime": "08:41:10 up 1 day,  9:24,  1 user,  load average: 3.29, 4.27, 5.74"
+   }
+  },
+  "case_start": {
+   "exit0": {
+    "gate": {
+     "load": 6.59,
+     "passed": true,
+     "waited_s": 60,
+     "what": "case exit0"
+    },
+    "uptime": "08:25:46 up 1 day,  9:09,  1 user,  load average: 6.59, 10.04, 8.35"
+   },
+   "exit1": {
+    "gate": {
+     "load": 4.17,
+     "passed": true,
+     "waited_s": 0,
+     "what": "case exit1"
+    },
+    "uptime": "08:31:06 up 1 day,  9:14,  1 user,  load average: 4.17, 5.96, 7.01"
+   },
+   "kill": {
+    "gate": {
+     "load": 3.29,
+     "passed": true,
+     "waited_s": 0,
+     "what": "case kill"
+    },
+    "uptime": "08:41:10 up 1 day,  9:24,  1 user,  load average: 3.29, 4.27, 5.74"
+   },
+   "timeout": {
+    "gate": {
+     "load": 6.08,
+     "passed": true,
+     "waited_s": 0,
+     "what": "case timeout"
+    },
+    "uptime": "08:35:21 up 1 day,  9:18,  1 user,  load average: 6.08, 6.03, 6.76"
+   }
+  },
+  "cluster_status_before": {
+   "leader_id": "0000000000000001",
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  "final_sweep": {
+   "401": 90
+  },
+  "leader": "m1",
+  "machines": {
+   "0000000000000001": [
+    "controller",
+    "active"
+   ],
+   "0000000000000002": [
+    "controller",
+    "active"
+   ],
+   "0000000000000003": [
+    "controller",
+    "active"
+   ],
+   "0000000000000004": [
+    "worker",
+    "active"
+   ]
+  },
+  "uptime_end": "08:47:05 up 1 day,  9:30,  1 user,  load average: 13.73, 8.95, 7.36",
+  "uptime_start": "08:24:31 up 1 day,  9:07,  1 user,  load average: 13.65, 11.64, 8.67",
+  "voter_ids_before": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ],
+  "voter_ids_end": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000003"
+  ]
+ },
+ "fails": [
+  "T1 exit1#1 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers"
+ ],
+ "keys_seen": 30,
+ "lines": [
+  {
+   "name": "S0 m2 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "S0 m3 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "S0 m4 joined as worker",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "S0 four machines active",
+   "ok": true
+  },
+  {
+   "name": "T4 voter_ids has 3 members before the first case",
+   "ok": true,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  {
+   "d200_s": {
+    "m1": 1.999,
+    "m2": 1.999,
+    "m3": 1.999
+   },
+   "d401_s": {
+    "m1": 2.099,
+    "m2": 2.099,
+    "m3": 2.099
+   },
+   "load": 5.59,
+   "machine": "m1",
+   "name": "T1 exit0#1 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#1 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 45,
+    "m2": 45,
+    "m3": 45
+   },
+   "name": "T3 exit0#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.117,
+    "m2": 0.102,
+    "m3": 0.102
+   },
+   "name": "T5 exit0#1 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 3.462,
+    "m2": 3.462,
+    "m3": 3.462
+   },
+   "d401_s": {
+    "m1": 3.561,
+    "m2": 3.561,
+    "m3": 3.561
+   },
+   "load": 5.44,
+   "machine": "m1",
+   "name": "T1 exit0#2 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#2 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 39,
+    "m2": 39,
+    "m3": 39
+   },
+   "name": "T3 exit0#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 exit0#2 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 1.427,
+    "m2": 1.427,
+    "m3": 1.427
+   },
+   "d401_s": {
+    "m1": 1.526,
+    "m2": 1.526,
+    "m3": 1.526
+   },
+   "load": 4.27,
+   "machine": "m1",
+   "name": "T1 exit0#3 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#3 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 49,
+    "m2": 49,
+    "m3": 49
+   },
+   "name": "T3 exit0#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.102,
+    "m3": 0.101
+   },
+   "name": "T5 exit0#3 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.411,
+    "m2": 2.411,
+    "m3": 2.411
+   },
+   "d401_s": {
+    "m1": 2.511,
+    "m2": 2.511,
+    "m3": 2.512
+   },
+   "load": 3.21,
+   "machine": "m1",
+   "name": "T1 exit0#4 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#4 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 46,
+    "m2": 46,
+    "m3": 46
+   },
+   "name": "T3 exit0#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.102,
+    "m3": 0.101
+   },
+   "name": "T5 exit0#4 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 0.293,
+    "m2": 0.293,
+    "m3": 0.293
+   },
+   "d401_s": {
+    "m1": 0.392,
+    "m2": 0.393,
+    "m3": 0.393
+   },
+   "load": 4.4,
+   "machine": "m1",
+   "name": "T1 exit0#5 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#5 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 70,
+    "m2": 70,
+    "m3": 70
+   },
+   "name": "T3 exit0#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 exit0#5 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.743,
+    "m2": 2.743,
+    "m3": 2.744
+   },
+   "d401_s": {
+    "m1": 2.843,
+    "m2": 2.843,
+    "m3": 2.843
+   },
+   "load": 4.59,
+   "machine": "m1",
+   "name": "T1 exit0#6 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#6 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 48,
+    "m2": 48,
+    "m3": 48
+   },
+   "name": "T3 exit0#6 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.104
+   },
+   "name": "T5 exit0#6 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 3.403,
+    "m2": 3.403,
+    "m3": 3.403
+   },
+   "d401_s": {
+    "m1": 3.503,
+    "m2": 3.503,
+    "m3": 3.503
+   },
+   "load": 3.63,
+   "machine": "m1",
+   "name": "T1 exit0#7 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#7 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 43,
+    "m2": 43,
+    "m3": 43
+   },
+   "name": "T3 exit0#7 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.103,
+    "m3": 0.102
+   },
+   "name": "T5 exit0#7 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.687,
+    "m2": 2.687,
+    "m3": 2.687
+   },
+   "d401_s": {
+    "m1": 2.786,
+    "m2": 2.786,
+    "m3": 2.786
+   },
+   "load": 2.82,
+   "machine": "m1",
+   "name": "T1 exit0#8 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#8 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 44,
+    "m2": 44,
+    "m3": 44
+   },
+   "name": "T3 exit0#8 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.104,
+    "m2": 0.104,
+    "m3": 0.104
+   },
+   "name": "T5 exit0#8 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 0.747,
+    "m2": 0.747,
+    "m3": 0.747
+   },
+   "d401_s": {
+    "m1": 0.847,
+    "m2": 0.847,
+    "m3": 0.848
+   },
+   "load": 4.27,
+   "machine": "m1",
+   "name": "T1 exit0#9 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#9 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 63,
+    "m2": 63,
+    "m3": 63
+   },
+   "name": "T3 exit0#9 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.102,
+    "m3": 0.16
+   },
+   "name": "T5 exit0#9 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 1.314,
+    "m2": 1.314,
+    "m3": 1.314
+   },
+   "d401_s": {
+    "m1": 1.414,
+    "m2": 1.414,
+    "m3": 1.415
+   },
+   "load": 4.26,
+   "machine": "m1",
+   "name": "T1 exit0#10 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit0#10 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 54,
+    "m2": 54,
+    "m3": 54
+   },
+   "name": "T3 exit0#10 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.153,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 exit0#10 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.395,
+    "m2": 2.396,
+    "m3": 2.396
+   },
+   "d401_s": {
+    "m1": 2.495,
+    "m2": 2.495,
+    "m3": 2.495
+   },
+   "load": 3.53,
+   "machine": "m1",
+   "name": "T1 exit1#1 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#1 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 46,
+    "m2": 46,
+    "m3": 46
+   },
+   "name": "T3 exit1#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.106,
+    "m2": 0.103,
+    "m3": 0.102
+   },
+   "name": "T5 exit1#1 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 5.02,
+    "m2": 5.02,
+    "m3": 5.02
+   },
+   "d401_s": {
+    "m1": 5.12,
+    "m2": 5.12,
+    "m3": 5.119
+   },
+   "load": 4.61,
+   "machine": "m1",
+   "name": "T1 exit1#1 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": false
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#1 attempt 2: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 40,
+    "m2": 40,
+    "m3": 40
+   },
+   "name": "T3 exit1#1 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.103,
+    "m3": 0.104
+   },
+   "name": "T5 exit1#1 attempt 2: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.325,
+    "m2": 2.325,
+    "m3": 2.325
+   },
+   "d401_s": {
+    "m1": 2.425,
+    "m2": 2.425,
+    "m3": 2.425
+   },
+   "load": 4.82,
+   "machine": "m1",
+   "name": "T1 exit1#2 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#2 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 48,
+    "m2": 48,
+    "m3": 48
+   },
+   "name": "T3 exit1#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.105,
+    "m3": 0.102
+   },
+   "name": "T5 exit1#2 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 0.166,
+    "m2": 0.167,
+    "m3": 0.167
+   },
+   "d401_s": {
+    "m1": 0.267,
+    "m2": 0.267,
+    "m3": 0.266
+   },
+   "load": 4.25,
+   "machine": "m1",
+   "name": "T1 exit1#2 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#2 attempt 2: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 38,
+    "m2": 38,
+    "m3": 38
+   },
+   "name": "T3 exit1#2 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.103,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 exit1#2 attempt 2: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 1.827,
+    "m2": 1.827,
+    "m3": 1.827
+   },
+   "d401_s": {
+    "m1": 1.927,
+    "m2": 1.927,
+    "m3": 1.927
+   },
+   "load": 5.74,
+   "machine": "m1",
+   "name": "T1 exit1#3 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#3 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 50,
+    "m2": 50,
+    "m3": 50
+   },
+   "name": "T3 exit1#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.103
+   },
+   "name": "T5 exit1#3 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 0.301,
+    "m2": 0.202,
+    "m3": 0.301
+   },
+   "d401_s": {
+    "m1": 0.402,
+    "m2": 0.315,
+    "m3": 0.401
+   },
+   "load": 4.99,
+   "machine": "m1",
+   "name": "T1 exit1#3 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#3 attempt 2: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 38,
+    "m2": 38,
+    "m3": 38
+   },
+   "name": "T3 exit1#3 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.113,
+    "m3": 0.101
+   },
+   "name": "T5 exit1#3 attempt 2: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.442,
+    "m2": 2.442,
+    "m3": 2.442
+   },
+   "d401_s": {
+    "m1": 2.542,
+    "m2": 2.541,
+    "m3": 2.542
+   },
+   "load": 6.38,
+   "machine": "m1",
+   "name": "T1 exit1#4 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#4 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 47,
+    "m2": 47,
+    "m3": 47
+   },
+   "name": "T3 exit1#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.103,
+    "m2": 0.103,
+    "m3": 0.103
+   },
+   "name": "T5 exit1#4 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 0.325,
+    "m2": 0.325,
+    "m3": 0.325
+   },
+   "d401_s": {
+    "m1": 0.425,
+    "m2": 0.425,
+    "m3": 0.426
+   },
+   "load": 5.5,
+   "machine": "m1",
+   "name": "T1 exit1#4 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#4 attempt 2: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 39,
+    "m2": 39,
+    "m3": 39
+   },
+   "name": "T3 exit1#4 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.102,
+    "m3": 0.101
+   },
+   "name": "T5 exit1#4 attempt 2: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 1.093,
+    "m2": 1.093,
+    "m3": 1.094
+   },
+   "d401_s": {
+    "m1": 1.194,
+    "m2": 1.194,
+    "m3": 1.194
+   },
+   "load": 7.11,
+   "machine": "m1",
+   "name": "T1 exit1#5 attempt 1 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#5 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 54,
+    "m2": 54,
+    "m3": 54
+   },
+   "name": "T3 exit1#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.102,
+    "m3": 0.101
+   },
+   "name": "T5 exit1#5 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 3.904,
+    "m2": 3.904,
+    "m3": 3.904
+   },
+   "d401_s": {
+    "m1": 4.004,
+    "m2": 4.004,
+    "m3": 4.004
+   },
+   "load": 7.53,
+   "machine": "m1",
+   "name": "T1 exit1#5 attempt 2 (release): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 exit1#5 attempt 2: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 37,
+    "m2": 37,
+    "m3": 37
+   },
+   "name": "T3 exit1#5 attempt 2: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 exit1#5 attempt 2: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": -5.419,
+    "m2": -5.419,
+    "m3": -5.419
+   },
+   "d401_s": {
+    "m1": -5.32,
+    "m2": -5.32,
+    "m3": -5.32
+   },
+   "load": 5.26,
+   "machine": "m1",
+   "name": "T1 timeout#1 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 timeout#1 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 375,
+    "m2": 375,
+    "m3": 375
+   },
+   "name": "T3 timeout#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.102
+   },
+   "name": "T5 timeout#1 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": -5.312,
+    "m2": -5.312,
+    "m3": -5.313
+   },
+   "d401_s": {
+    "m1": -5.213,
+    "m2": -5.213,
+    "m3": -5.213
+   },
+   "load": 3.93,
+   "machine": "m1",
+   "name": "T1 timeout#2 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 timeout#2 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 360,
+    "m2": 360,
+    "m3": 360
+   },
+   "name": "T3 timeout#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 timeout#2 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": -5.292,
+    "m2": -5.293,
+    "m3": -5.292
+   },
+   "d401_s": {
+    "m1": -5.192,
+    "m2": -5.193,
+    "m3": -5.192
+   },
+   "load": 3.84,
+   "machine": "m1",
+   "name": "T1 timeout#3 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 timeout#3 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 379,
+    "m2": 379,
+    "m3": 379
+   },
+   "name": "T3 timeout#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.102,
+    "m3": 0.101
+   },
+   "name": "T5 timeout#3 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": -5.454,
+    "m2": -5.453,
+    "m3": -5.453
+   },
+   "d401_s": {
+    "m1": -5.354,
+    "m2": -5.353,
+    "m3": -5.354
+   },
+   "load": 4.12,
+   "machine": "m1",
+   "name": "T1 timeout#4 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 timeout#4 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 374,
+    "m2": 374,
+    "m3": 374
+   },
+   "name": "T3 timeout#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 timeout#4 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": -5.273,
+    "m2": -5.273,
+    "m3": -5.273
+   },
+   "d401_s": {
+    "m1": -5.173,
+    "m2": -5.173,
+    "m3": -5.173
+   },
+   "load": 3.01,
+   "machine": "m1",
+   "name": "T1 timeout#5 attempt 1 (timeout): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 timeout#5 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 376,
+    "m2": 376,
+    "m3": 376
+   },
+   "name": "T3 timeout#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 timeout#5 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.787,
+    "m2": 2.786,
+    "m3": 2.787
+   },
+   "d401_s": {
+    "m1": 2.886,
+    "m2": 2.886,
+    "m3": 2.887
+   },
+   "load": 3.84,
+   "machine": "m1",
+   "name": "T1 kill#1 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 kill#1 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 43,
+    "m2": 43,
+    "m3": 43
+   },
+   "name": "T3 kill#1 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.101,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 kill#1 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 1.013,
+    "m2": 1.014,
+    "m3": 1.013
+   },
+   "d401_s": {
+    "m1": 1.112,
+    "m2": 1.112,
+    "m3": 1.112
+   },
+   "load": 15.69,
+   "machine": "m1",
+   "name": "T1 kill#2 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 kill#2 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 44,
+    "m2": 44,
+    "m3": 44
+   },
+   "name": "T3 kill#2 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.101,
+    "m3": 0.101
+   },
+   "name": "T5 kill#2 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 1.964,
+    "m2": 1.963,
+    "m3": 1.963
+   },
+   "d401_s": {
+    "m1": 2.063,
+    "m2": 2.063,
+    "m3": 2.064
+   },
+   "load": 5.74,
+   "machine": "m1",
+   "name": "T1 kill#3 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 kill#3 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 44,
+    "m2": 44,
+    "m3": 44
+   },
+   "name": "T3 kill#3 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.102,
+    "m2": 0.102,
+    "m3": 0.102
+   },
+   "name": "T5 kill#3 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 2.703,
+    "m2": 2.686,
+    "m3": 2.686
+   },
+   "d401_s": {
+    "m1": 2.788,
+    "m2": 2.787,
+    "m3": 2.787
+   },
+   "load": 7.47,
+   "machine": "m1",
+   "name": "T1 kill#4 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 kill#4 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 44,
+    "m2": 44,
+    "m3": 44
+   },
+   "name": "T3 kill#4 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.116,
+    "m2": 0.104,
+    "m3": 0.103
+   },
+   "name": "T5 kill#4 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "d200_s": {
+    "m1": 3.3,
+    "m2": 3.303,
+    "m3": 3.299
+   },
+   "d401_s": {
+    "m1": 3.4,
+    "m2": 3.405,
+    "m3": 3.402
+   },
+   "load": 10.52,
+   "machine": "m1",
+   "name": "T1 kill#5 attempt 1 (kill): first 401 within 5.0 s of die on all 3 controllers",
+   "ok": true
+  },
+  {
+   "errors": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "flips": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0
+   },
+   "name": "T2 kill#5 attempt 1: no 200 after a 401, no status other than 200 and 401",
+   "ok": true,
+   "other": {
+    "m1": {},
+    "m2": {},
+    "m3": {}
+   }
+  },
+  {
+   "last": {
+    "m1": 401,
+    "m2": 401,
+    "m3": 401
+   },
+   "n200_before_die": {
+    "m1": 69,
+    "m2": 69,
+    "m3": 69
+   },
+   "name": "T3 kill#5 attempt 1: 200 before the end on all 3 controllers and 401 on the last probe of each",
+   "ok": true
+  },
+  {
+   "late_ticks": 0,
+   "max_spacing_s": {
+    "m1": 0.122,
+    "m2": 0.112,
+    "m3": 0.117
+   },
+   "name": "T5 kill#5 attempt 1: probes spaced 0.25 s or less around the change",
+   "ok": true
+  },
+  {
+   "name": "T4 voter_ids has 3 members at the end",
+   "ok": true,
+   "voter_ids": [
+    "0000000000000001",
+    "0000000000000002",
+    "0000000000000003"
+   ]
+  },
+  {
+   "keys": 30,
+   "name": "T3 final sweep: every key answers 401 on each of the 3 controllers",
+   "ok": true,
+   "statuses": {
+    "401": 90
+   }
+  },
+  {
+   "measured": 30,
+   "name": "every planned key was measured",
+   "ok": true,
+   "planned": 30
+  }
+ ],
+ "mode": "product"
+}

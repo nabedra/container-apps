@@ -1,0 +1,21 @@
+info uptime driver start: 195.89, 88.27, 49.16 | part6 start: 91.99, 78.76, 48.52 | part6 hold: 41.71, 66.99, 46.24 | part6 end: 30.72, 57.59, 44.54 | driver end: 30.72, 57.59, 44.54
+info cluster leader 0000000000000001; poll errors 0; control errors 18
+ok   (1) six: health requests by (target, user agent): /health?probe=live nca-health x38, /health?probe=ready nca-health x121
+info     six: probe peers ['100.64.0.1', '100.64.1.1', '100.64.2.1']
+info cadence six-0 ready after the first pass: n 24, median 5.005 s, min 5.003, max 5.03
+info cadence six-0 live after the first pass: n 11, median 10.004 s, min 10.003, max 10.013
+info cadence six-2 ready after the first pass: n 31, median 5.004 s, min 5.003, max 5.183
+info cadence six-2 live after the first pass: n 15, median 10.004 s, min 10.003, max 10.008
+ok   (6) six/0: first passing probe 10.932 s after the process start (after 5 failing ones), first poll reading ready 0.267 s after that; polls before it reading ready: 0 of 298
+ok   (6) six/1: first passing probe 10.698 s after the process start (after 4 failing ones), first poll reading ready 0.577 s after that; polls before it reading ready: 0 of 142
+ok   (6) six/2: first passing probe 10.663 s after the process start (after 4 failing ones), first poll reading ready 1.075 s after that; polls before it reading ready: 0 of 141
+info (6) poll gap on six: median 0.2 s, max 1.782 s, 907 polls
+ok   (6) ready held 503 for 9.0 s: 2 failed ready probes, at [0.803, 5.806] s
+ok   (6) read ready in 148 of 148 polls from the set to 29.718 s after it
+ok   (6) held for good: read not ready 15.077 s after the set (bound 45 s); failed ready probes before that: [4.779, 9.782, 14.785]
+FAIL (6) until the clear: ready {False: 237}, state {'starting': 21, 'running': 216}, messages ['container running: waiting for the readiness check', 'liveness check failed: restarting']
+FAIL (6) container id and process start over 68.018 s: ids ['93208b1c3c1a'], StartedAt ['2026-12-22T20:00:26.882509388Z', '2026-12-22T20:02:35.029347955Z'], process start [1797969641.51954, 1797969762.4157639], START lines 2
+ok   (6) cleared: read ready 3.279 s after the clear (bound 20 s)
+ok   (6) no health, port opened 7.997 s after the start: read ready 0.421 s after the open (bound 20 s); START lines 1
+info pods whose logs hold other than one START line, of 4: {'six-1': 2}
+RESULT: 2 failed check(s)

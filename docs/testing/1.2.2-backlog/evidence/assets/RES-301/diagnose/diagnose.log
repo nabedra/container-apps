@@ -1,0 +1,12 @@
+03:13:21 before: machine 1 allocated disk 10737418240, pods [('grow:0:44', 1, 'ready')]
+03:13:22 + 0.15s allocated disk 12884901888 pods [('grow:0:44', 1, 'draining')] volumes [('eph', 'ephemeral', '1'), ('loc', 'local', '1')]
+03:13:24 + 2.96s allocated disk 12884901888 pods [('grow:0:60', 2, 'starting')] volumes [('eph', 'ephemeral', '1'), ('loc', 'local', '1')]
+03:13:25 + 3.87s allocated disk 12884901888 pods [('grow:0:60', 2, 'ready')] volumes [('eph', 'ephemeral', '1'), ('loc', 'local', '1')]
+03:13:26 grow: 48 of 69 readings have 12 GiB allocated while no pod of the new generation is listed, from +0.15s to +2.81s
+03:13:27 removed: allocated disk [0, 0, 0, 0]
+03:13:29   pod _crons:res301-vh.hr-42cf9d173c3ecb4b:1 machine 1 starting reserved 0.1 33554432
+03:13:29   pod resp:0:77 machine 1 pending reserved 0.1 67108864
+03:13:29   m1: allocated {'cpu': 0.1, 'memory': 67108864, 'disk': 0} responder_allocated {'cpu': 0.1, 'memory': 33554432, 'disk': 0} responder_reserved {'cpu': 0.1, 'memory': 33554432, 'disk': 0}
+03:13:29   m2: allocated {'cpu': 0.0, 'memory': 0, 'disk': 0} responder_allocated {'cpu': 0.0, 'memory': 0, 'disk': 0} responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+03:13:29   m3: allocated {'cpu': 0.0, 'memory': 0, 'disk': 0} responder_allocated {'cpu': 0.0, 'memory': 0, 'disk': 0} responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}
+03:13:29   m4: allocated {'cpu': 0.0, 'memory': 0, 'disk': 0} responder_allocated {'cpu': 0.0, 'memory': 0, 'disk': 0} responder_reserved {'cpu': 0.0, 'memory': 0, 'disk': 0}

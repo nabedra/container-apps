@@ -1,0 +1,133 @@
+{
+ "retries": [],
+ "uptime": [
+  [
+   1797989915.019,
+   "start",
+   "01:38:35 up 3 days,  2:21,  2 users,  load average: 4.77, 7.07, 9.30"
+  ],
+  [
+   1797990702.811,
+   "fixtures seed 5",
+   "01:51:42 up 3 days,  2:35,  2 users,  load average: 6.57, 11.87, 12.01"
+  ],
+  [
+   1797991425.236,
+   "fixtures seed 10",
+   "02:03:45 up 3 days,  2:47,  2 users,  load average: 8.75, 9.09, 10.70"
+  ],
+  [
+   1797992148.755,
+   "fixtures seed 15",
+   "02:15:48 up 3 days,  2:59,  2 users,  load average: 5.92, 7.12, 8.97"
+  ],
+  [
+   1797992867.035,
+   "fixtures seed 20",
+   "02:27:47 up 3 days,  3:11,  2 users,  load average: 5.23, 5.73, 7.50"
+  ],
+  [
+   1797992870.54,
+   "random start",
+   "02:27:50 up 3 days,  3:11,  2 users,  load average: 5.30, 5.74, 7.49"
+  ],
+  [
+   1797993429.86,
+   "end",
+   "02:37:09 up 3 days,  3:20,  2 users,  load average: 6.78, 9.07, 8.49"
+  ]
+ ],
+ "sampler_errors": [
+  {
+   "t": 1797991126.725,
+   "error": "NotFoundError(code='not_found', message='machine 000000000000000d not found', request_id='req_ebc005410d504e838987e7a8dbfd767d')"
+  },
+  {
+   "t": 1797991854.587,
+   "error": "NotFoundError(code='not_found', message='machine 0000000000000010 not found', request_id='req_96ed0f9b0433409491796ac43f90086a')"
+  }
+ ],
+ "handler_errors": [],
+ "handler_answers": 129,
+ "rejoins": 20,
+ "errors": [],
+ "parts": [
+  "arm",
+  "a",
+  "b",
+  "d",
+  "e",
+  "random"
+ ],
+ "seeds": 20,
+ "voters": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "machines": {
+  "m1": {
+   "role": "controller",
+   "zone": "a",
+   "arch": "amd64",
+   "allocatable_cpu": 3.75,
+   "allocatable_memory": 2523293287
+  },
+  "m2": {
+   "role": "controller",
+   "zone": "a",
+   "arch": "amd64",
+   "allocatable_cpu": 3.75,
+   "allocatable_memory": 2523293287
+  },
+  "m3": {
+   "role": "controller",
+   "zone": "a",
+   "arch": "amd64",
+   "allocatable_cpu": 3.75,
+   "allocatable_memory": 2523293287
+  },
+  "m4": {
+   "role": "worker",
+   "zone": "a",
+   "arch": "amd64",
+   "allocatable_cpu": 3.75,
+   "allocatable_memory": 2523293287
+  },
+  "m5": {
+   "role": "worker",
+   "zone": "b",
+   "arch": "amd64",
+   "allocatable_cpu": 3.75,
+   "allocatable_memory": 2523293287
+  },
+  "m6": {
+   "role": "worker",
+   "zone": "a",
+   "arch": "amd64",
+   "allocatable_cpu": 3.75,
+   "allocatable_memory": 2523293287
+  }
+ },
+ "samples": 7010,
+ "event_types": {
+  "machine.joined": 27,
+  "machine.ready": 27,
+  "app.created": 371,
+  "machine.idle": 215,
+  "app.deleted": 371,
+  "pod.scheduled": 483,
+  "pod.started": 483,
+  "pod.ready": 483,
+  "app.ready": 370,
+  "pod.draining": 483,
+  "pod.stopped": 483,
+  "volume.create": 43,
+  "volume.detach": 43,
+  "volume.delete": 43,
+  "machine.drained": 20,
+  "machine.left": 20,
+  "run.started": 67,
+  "run.succeeded": 67
+ }
+}

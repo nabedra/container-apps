@@ -100,13 +100,20 @@ pub fn reconcile_with(
                 )
             });
             let outdated = current.is_some_and(|g| r.generation < g);
+            // A copy of the current generation on a machine whose architecture its image does
+            // not support: a machine read the image's platform after it was placed there
+            // (`RecordImagePlatform`). It goes; the scheduler places it where the image runs,
+            // or it stays pending.
+            let misplaced = p.is_some_and(|p| {
+                r.generation == p.generation && machine.is_some_and(|m| !p.runs_on(m))
+            });
             let ready = ready_in_pod
                 .get(&(instance.app.as_str(), instance.pod.as_str()))
                 .copied()
                 .unwrap_or(0);
-            let needs_release = if !desired || (draining && stateful) {
+            let needs_release = if !desired || (draining && stateful) || misplaced {
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
-                // stop, then start (its volume moves with it).
+                // stop, then start (its volume moves with it). Or misplaced (above).
                 true
             } else if draining {
                 // Drain (decision 24): surge, then retire. The copy goes once a replacement

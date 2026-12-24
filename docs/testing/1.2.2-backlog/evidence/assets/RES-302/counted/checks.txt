@@ -1,0 +1,132 @@
+CHECK S.timings PASS committed on each controller: {'m1': {'capacity_grace': '10000', 'capacity_repeat': '200000'}, 'm2': {'capacity_grace': '10000', 'capacity_repeat': '200000'}, 'm4': {'capacity_grace': '10000', 'capacity_repeat': '200000'}}
+CHECK S.zones PASS {'m1': 'a', 'm2': 'b', 'm3': 'a', 'm4': 'b', 'm5': 'a'}
+CHECK zones PASS simultaneous shortages with no zone, zone a and zone b: sh-1 zone None pods 2 at t+10.79; sh-2 zone a pods 1 at t+12.79; sh-3 zone b pods 1 at t+12.81
+CHECK seed00.kills PASS t+87.9 m1 leaderless 3.49 s; t+138.0 m2 leaderless 3.87 s
+CHECK seed00.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed00.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed00.times PASS every event within its window
+CHECK seed00.ids PASS E1..E4 ['sh-4'], new episode sh-5, zone episode sh-6
+CHECK seed00.end PASS room appeared, both pods ready and no open shortage at t+312.12; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed00.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed00.passes PASS from the first event to t+200: 189.7 s, 7.4 s without a leader, at least 91 passes of 2 s; events in it [(33.31, 'sh-4', 3), (96.37, 'sh-4', 2)]
+CHECK seed00.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed01.kills PASS t+129.3 m4 leaderless 3.91 s; t+268.8 m1 leaderless 3.51 s
+CHECK seed01.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed01.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed01.times PASS every event within its window
+CHECK seed01.ids PASS E1..E4 ['sh-7'], new episode sh-8, zone episode sh-9
+CHECK seed01.end PASS room appeared, both pods ready and no open shortage at t+315.09; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed01.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed01.passes PASS from the first event to t+200: 188.2 s, 3.9 s without a leader, at least 92 passes of 2 s; events in it [(37.13, 'sh-7', 3), (100.81, 'sh-7', 2)]
+CHECK seed01.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed02.kills PASS t+17.5 m4 leaderless 3.36 s; t+328.0 m1 leaderless 3.36 s
+CHECK seed02.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed02.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed02.times PASS every event within its window
+CHECK seed02.ids PASS E1..E4 ['sh-10'], new episode sh-11, zone episode sh-12
+CHECK seed02.end PASS room appeared, both pods ready and no open shortage at t+316.55; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed02.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed02.passes PASS from the first event to t+200: 188.8 s, 3.4 s without a leader, at least 92 passes of 2 s; events in it [(11.16, 'sh-10', 2), (31.7, 'sh-10', 3), (104.85, 'sh-10', 2)]
+CHECK seed02.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed03.kills PASS t+130.6 m4 leaderless 3.53 s; t+248.2 m1 leaderless 3.9 s
+CHECK seed03.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed03.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed03.times PASS every event within its window
+CHECK seed03.ids PASS E1..E4 ['sh-13'], new episode sh-14, zone episode sh-15
+CHECK seed03.end PASS room appeared, both pods ready and no open shortage at t+312.18; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed03.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed03.passes PASS from the first event to t+200: 188.9 s, 3.5 s without a leader, at least 92 passes of 2 s; events in it [(28.67, 'sh-13', 3), (99.13, 'sh-13', 2)]
+CHECK seed03.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed04.kills PASS t+31.4 m4 leaderless 4.18 s; t+292.3 m1 leaderless 3.35 s
+CHECK seed04.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed04.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed04.times PASS every event within its window
+CHECK seed04.ids PASS E1..E4 ['sh-16'], new episode sh-17, zone episode sh-18
+CHECK seed04.end PASS room appeared, both pods ready and no open shortage at t+313.58; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed04.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed04.passes PASS from the first event to t+200: 188.5 s, 4.7 s without a leader, at least 91 passes of 2 s; events in it [(29.02, 'sh-16', 3), (97.39, 'sh-16', 2)]
+CHECK seed04.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed05.kills PASS t+22.6 m4 leaderless 4.12 s; t+110.0 m1 leaderless 3.84 s
+CHECK seed05.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed05.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed05.times PASS every event within its window
+CHECK seed05.ids PASS E1..E4 ['sh-19'], new episode sh-20, zone episode sh-21
+CHECK seed05.end PASS room appeared, both pods ready and no open shortage at t+305.95; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed05.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed05.passes PASS from the first event to t+200: 189.6 s, 8.0 s without a leader, at least 90 passes of 2 s; events in it [(31.17, 'sh-19', 3), (97.17, 'sh-19', 2)]
+CHECK seed05.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed06.kills PASS t+138.7 m4 leaderless 4.01 s; t+286.6 m1 leaderless 3.7 s
+CHECK seed06.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed06.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed06.times PASS every event within its window
+CHECK seed06.ids PASS E1..E4 ['sh-22'], new episode sh-23, zone episode sh-24
+CHECK seed06.end PASS room appeared, both pods ready and no open shortage at t+313.77; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed06.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed06.passes PASS from the first event to t+200: 188.8 s, 4.0 s without a leader, at least 92 passes of 2 s; events in it [(38.16, 'sh-22', 3), (98.16, 'sh-22', 2)]
+CHECK seed06.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK zones PASS simultaneous shortages with no zone, zone a and zone b: sh-25 zone None pods 2 at t+11.5; sh-26 zone a pods 1 at t+11.52; sh-27 zone b pods 1 at t+11.53
+CHECK seed07.kills PASS t+67.3 m4 leaderless 3.74 s; t+153.2 m1 leaderless 0.53 s
+CHECK seed07.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed07.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed07.times PASS every event within its window
+CHECK seed07.ids PASS E1..E4 ['sh-28'], new episode sh-29, zone episode sh-30
+CHECK seed07.end PASS room appeared, both pods ready and no open shortage at t+325.44; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed07.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed07.passes PASS from the first event to t+200: 188.7 s, 5.8 s without a leader, at least 91 passes of 2 s; events in it [(11.28, 'sh-28', 2), (36.28, 'sh-28', 3), (106.25, 'sh-28', 2)]
+CHECK seed07.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed08.kills PASS t+26.8 m4 leaderless 3.79 s; t+116.5 m1 leaderless 3.77 s
+CHECK seed08.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed08.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed08.times PASS every event within its window
+CHECK seed08.ids PASS E1..E4 ['sh-31'], new episode sh-32, zone episode sh-33
+CHECK seed08.end PASS room appeared, both pods ready and no open shortage at t+318.79; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed08.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed08.passes PASS from the first event to t+200: 188.9 s, 7.6 s without a leader, at least 90 passes of 2 s; events in it [(11.13, 'sh-31', 2), (31.46, 'sh-31', 3), (105.17, 'sh-31', 2)]
+CHECK seed08.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed09.kills PASS t+105.7 m4 leaderless 3.29 s; t+247.6 m1 leaderless 3.8 s
+CHECK seed09.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed09.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed09.times PASS every event within its window
+CHECK seed09.ids PASS E1..E4 ['sh-34'], new episode sh-35, zone episode sh-36
+CHECK seed09.end PASS room appeared, both pods ready and no open shortage at t+310.66; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed09.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed09.passes PASS from the first event to t+200: 189.4 s, 3.3 s without a leader, at least 93 passes of 2 s; events in it [(10.56, 'sh-34', 2), (32.2, 'sh-34', 3), (101.57, 'sh-34', 2)]
+CHECK seed09.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed10.kills PASS t+76.7 m4 leaderless 4.03 s; t+310.3 m1 leaderless 3.39 s
+CHECK seed10.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed10.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed10.times PASS every event within its window
+CHECK seed10.ids PASS E1..E4 ['sh-37'], new episode sh-38, zone episode sh-39
+CHECK seed10.end PASS room appeared, both pods ready and no open shortage at t+310.12; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed10.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed10.passes PASS from the first event to t+200: 188.2 s, 4.3 s without a leader, at least 91 passes of 2 s; events in it [(11.78, 'sh-37', 2), (36.78, 'sh-37', 3), (101.25, 'sh-37', 2)]
+CHECK seed10.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed11.kills PASS t+118.2 m4 leaderless 3.82 s; t+232.6 m1 leaderless 3.83 s
+CHECK seed11.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed11.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed11.times PASS every event within its window
+CHECK seed11.ids PASS E1..E4 ['sh-40'], new episode sh-41, zone episode sh-42
+CHECK seed11.end PASS room appeared, both pods ready and no open shortage at t+312.44; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed11.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed11.passes PASS from the first event to t+200: 189.3 s, 3.8 s without a leader, at least 92 passes of 2 s; events in it [(10.69, 'sh-40', 2), (28.62, 'sh-40', 3), (102.68, 'sh-40', 2)]
+CHECK seed11.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed12.kills PASS t+97.9 m2 leaderless 4.07 s; t+300.7 m1 leaderless 3.77 s
+CHECK seed12.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed12.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed12.times PASS every event within its window
+CHECK seed12.ids PASS E1..E4 ['sh-43'], new episode sh-44, zone episode sh-45
+CHECK seed12.end PASS room appeared, both pods ready and no open shortage at t+320.98; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed12.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed12.passes PASS from the first event to t+200: 188.4 s, 4.1 s without a leader, at least 92 passes of 2 s; events in it [(11.64, 'sh-43', 2), (32.85, 'sh-43', 3), (102.8, 'sh-43', 2)]
+CHECK seed12.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK seed13.kills PASS t+141.4 m2 leaderless 3.91 s; t+322.5 m1 leaderless 3.42 s
+CHECK seed13.count PASS 6 capacity.needed from this seed's start to the end of its reset (the script's 5 and the zone episode's 1)
+CHECK seed13.payload PASS pods, requested memory and zone of each: [True, True, True, True, True, True]
+CHECK seed13.times PASS every event within its window
+CHECK seed13.ids PASS E1..E4 ['sh-46'], new episode sh-47, zone episode sh-48
+CHECK seed13.end PASS room appeared, both pods ready and no open shortage at t+318.22; before it they were {'pend-a': [('pending', None)], 'pend-c': [('pending', None)]}
+CHECK seed13.small PASS the joined machine's allocatable {'cpu': 0.75, 'memory': 483183821, 'disk': 972991059148}
+CHECK seed13.passes PASS from the first event to t+200: 189.3 s, 3.9 s without a leader, at least 92 passes of 2 s; events in it [(10.68, 'sh-46', 2), (32.19, 'sh-46', 3), (103.68, 'sh-46', 2)]
+CHECK seed13.handler PASS runs of the capacity.needed handler of this seed, by state: {'succeeded': 6}; no join by the handler
+CHECK zones PASS simultaneous shortages with no zone, zone a and zone b: sh-49 zone None pods 2 at t+10.31; sh-50 zone a pods 1 at t+12.31; sh-51 zone b pods 1 at t+12.4
+CHECK seed14.ran FAIL RuntimeError('GET /v3/events?cursor=1090&limit=1000 via m1 -> None TimeoutError: The read operation timed out')

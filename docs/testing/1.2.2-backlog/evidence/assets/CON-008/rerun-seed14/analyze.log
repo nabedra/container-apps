@@ -1,0 +1,25 @@
+{"meta": {"bursts": 100, "controllers": ["m1", "m2", "m3"], "cursor_end": 903, "cursor_start": 12, "events_followed": 903, "events_identical": true, "events_per_controller": {"m1": 891, "m2": 891, "m3": 891}, "leader_end": "m1", "leader_start": "m1", "load_end": "12.81 11.39 15.41", "load_start": "7.82 10.80 15.62", "machines": ["m1", "m2", "m3", "m4", "m5", "m6"], "revision_end": 263, "revision_start": 0, "seconds": 78, "seed_errors": [], "settle_each": false, "version": "nca 1.2.3", "wave": 1}, "seeds": 1, "apps": 1, "bursts": 100, "burst_deploys": 300, "changed_incl_create": 262, "unchanged": 39, "removals": 1, "values_sent": {"0": 26, "1": 33, "2": 25, "3": 29, "4": 29, "5": 23, "6": 25, "7": 35, "8": 27, "9": 19, "10": 29}, "by_controller": {"m1": 100, "m2": 100, "m3": 100}, "send_spread_ms": {"p50": 1.0194859933108091, "p99": 2.466548001393676, "max": 2.466548001393676}, "overlap_margin_ms": {"min": 12.093825993360952, "p1": 13.527842005714774, "p50": 53.36741099017672}, "latency_ms": {"p50": 84.60314699914306, "max": 1297.5361699936911}, "reads": 100, "samples": 111, "events": 891, "event_types": {"app.created": 1, "app.deleted": 1, "app.updated": 261, "pod.draining": 184, "pod.scheduled": 184, "pod.started": 76, "pod.stopped": 184}, "placements": 184, "placements_in_highest_slot": 37, "placement_violations": 0, "scheduler_passes": {"lines": 95, "placed": 184, "rejected": 55, "lost": 0, "lines_first_rejection_ordinal_outside": 24}, "retries": 0, "noops": 1, "settle_seconds": {"n": 1, "min": 5.61, "p50": 5.61, "p99": 5.61, "max": 5.61, "none": 0}, "result": "PASS"}
+ok   0a followed events equal the window read through each controller: 1/1
+ok   0b event ids are unique: 1/1
+ok   0c the followed events are the whole window: 1/1
+ok   0d no seed stopped on an error: 1/1
+ok   1a every deploy answered 200: 301/301
+ok   1b no two changed deploys of an app share a revision: 262/262
+ok   1c the three requests of a burst are in flight together: 100/100
+ok   1d the three requests of a burst go to three controllers: 100/100
+ok   1e cluster revisions of changed deploys and removals are exactly (start, end]: 1/1
+ok   1f history never changes an entry: 363/363
+ok   1g history revisions are exactly the changed deploys, with their values: 1/1
+ok   1h two successive changed deploys differ in value: 1/1
+ok   1i app.created/app.updated carry exactly the changed revisions, once each, ascending: 1/1
+ok   2a an unchanged answer has the count committed at its revision: 39/39
+ok   2b deploy of the current count after settling: unchanged, nothing moved: 1/1
+ok   2c one such deploy for every seed: 1/1
+ok   3a the read after a burst shows the latest committed deploy: 100/100
+ok   3b every status sample has the count of its revision: 111/111
+ok   4a every placement is for a slot below the committed count at its position: 184/184
+ok   4b the log index in the pod ids ascends with the event ids: 1/1
+ok   5a after the last burst: slots 0..r-1, all running, r containers, within 60 s: 1/1
+ok   5b the same holds some seconds later: 1/1
+ok   5c an end state was observed for every seed: 1/1
+RESULT PASS

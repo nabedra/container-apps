@@ -1,0 +1,136 @@
+[    0.0s load 15.16 11.41 10.98] COR-204 check, seed 204001, tag c204, parts ['a', 'auto', 'b'], uptime 15.16 11.41 10.98 6/3198 2898763
+[    0.1s load 15.16 11.41 10.98] info leader m1, controllers ['m1', 'm2', 'm4']
+[    0.3s load 15.16 11.41 10.98] ok   [SETUP] cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], quorum True, machines 4, revision 0
+[   16.3s load 16.82 11.98 11.18] ok   [SETUP] other app c204-other: scale 2, ready in 14.5s
+[   22.1s load 16.19 11.93 11.16] info image live/pin-c204:stable marker A (A): registry digest sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4, docker push digest sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4, config digest sha256:5d64c67d797dc09a2cabcf85236a4cd3cb9c8b2b2646a172194358bd8fd43d30
+[   22.1s load 16.19 11.93 11.16] ok   [SETUP] live/pin-c204:stable the digest of docker push equals the registry's
+[   37.4s load 14.79 11.85 11.15] ok   [A1] deploy v1 (digest A): action created, revision 2, ready in 15.3s
+[   37.5s load 14.79 11.85 11.15] ok   [A1] r1 = 2 has resolved_images {'172.31.252.29:5000/live/pin-c204:stable': '172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4'}
+[   43.9s load 15.96 12.20 11.27] ok   [A1] 3 pods ready on digest A  [None]
+[   45.0s load 15.96 12.20 11.27] info image live/pin-c204:stable marker B (B): registry digest sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582, docker push digest sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582, config digest sha256:fc19e5450b50adab7d7c332d13363440e91bf720716f1679b73996e22740b4cd
+[   45.0s load 15.96 12.20 11.27] ok   [SETUP] live/pin-c204:stable the digest of docker push equals the registry's
+[   83.7s load 13.80 12.04 11.25] ok   [A1] redeploy with refresh_images=True after the tag moved to B: action updated, revision 3, ready in 38.6s
+[   83.7s load 13.80 12.04 11.25] ok   [A1] r2 = 3 has resolved_images {'172.31.252.29:5000/live/pin-c204:stable': '172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582'}
+[   84.0s load 13.66 12.04 11.26] ok   [A1] 3 pods ready on digest B  [None]
+[   84.0s load 13.66 12.04 11.26] ok   [A1] the tag now serves B in the registry (sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582)
+[   96.4s load 15.44 12.48 11.41] ok   [A1] quiet before the rollback: two snapshots 3s apart equal on every controller, and equal across (4.4s)
+[   97.7s load 15.44 12.48 11.41] FAIL [A2] A2 rollback pin to r1: rollback to 2 through m1 returns revision 3, cluster revision 3 -> 3 (+1)  [action unchanged, returned in 0.12s]
+[   97.7s load 15.44 12.48 11.41] FAIL [A2] A2 rollback pin to r1: history gains exactly one entry (ids [3, 2] -> [3, 2]); the new id is the new cluster revision
+[   97.7s load 15.44 12.48 11.41] FAIL [A2] A2 rollback pin to r1: the new entry 3 equals entry 2 in kind, resource_id, spec and resolved_images; resolved_images {'172.31.252.29:5000/live/pin-c204:stable': '172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582'}
+[   97.7s load 15.44 12.48 11.41] FAIL [A2] A2 rollback pin to r1: resolved_images of the new entry is the pin of A (172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4)
+[   97.7s load 15.44 12.48 11.41] ok   [A2] A2 rollback pin to r1: the raw text of each of the 2 earlier history entries is byte-identical after the rollback
+[   97.7s load 15.44 12.48 11.41] ok   [A2] A2 rollback pin to r1: GET /v3/apps/c204-pin (without version) equals the declaration read when entry 2 was current
+[  218.0s load 9.81 11.89 11.36] FAIL [A2] A2 rollback pin to r1: within 120s exactly 3 pods are ready at one generation above every earlier one (2), all on 172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4  [120.2s after the call, generation None, last (2, 3, [(2, True, 'sha256:d1d716e3'), (2, True, 'sha256:d1d716e3'), (2, True, 'sha256:d1d716e3')], 3), load 9.81 11.89 11.36]
+[  218.0s load 9.81 11.89 11.36] ok   [A2] at the end of the rollout the registry's tag still serves B
+[  218.0s load 9.81 11.89 11.36] FAIL [A2] every pod's image is 172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4 (['sha256:d1d716e3', 'sha256:d1d716e3', 'sha256:d1d716e3'])
+[  218.0s load 9.81 11.89 11.36] ok   [A3] A3 entries r1=2 and r2=3 byte-identical to the read before the rollback (32da010c1be4, b5c741dfe150)
+[  231.9s load 8.00 11.39 11.21] ok   [A4] quiet before the refusals (3.9s)
+[  232.0s load 8.00 11.39 11.21] info A4 order of the 9 refusals (seed 204001): [('other-app-revision', 'm1'), ('stale-if-version', 'm2'), ('stale-if-version', 'm1'), ('above-newest', 'm1'), ('above-newest', 'm4'), ('above-newest', 'm2'), ('other-app-revision', 'm4'), ('stale-if-version', 'm4'), ('other-app-revision', 'm2')]; leader m1
+[  232.4s load 8.00 11.39 11.21] ok   [A4] A4 other-app-revision (revision 1) through m1: NotFoundError not_found; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  232.8s load 8.00 11.39 11.21] ok   [A4] A4 stale-if-version (revision 3) through m2: ConflictError conflict; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  233.2s load 8.00 11.39 11.21] ok   [A4] A4 stale-if-version (revision 3) through m1: ConflictError conflict; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  233.6s load 8.00 11.39 11.21] ok   [A4] A4 above-newest (revision 4) through m1: NotFoundError not_found; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  234.0s load 8.00 11.39 11.21] ok   [A4] A4 above-newest (revision 4) through m4: NotFoundError not_found; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  234.4s load 7.36 11.20 11.14] ok   [A4] A4 above-newest (revision 4) through m2: NotFoundError not_found; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  234.8s load 7.36 11.20 11.14] ok   [A4] A4 other-app-revision (revision 1) through m4: NotFoundError not_found; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  235.2s load 7.36 11.20 11.14] ok   [A4] A4 stale-if-version (revision 3) through m4: ConflictError conflict; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  235.6s load 7.36 11.20 11.14] ok   [A4] A4 other-app-revision (revision 1) through m2: NotFoundError not_found; state dump (API and stored, 3 controllers) identical, equal across controllers
+[  235.6s load 7.36 11.20 11.14] ok   [A4] A4 the machines' Docker holds 0 container events of c204-pin in the window of the 9 refusals
+[  235.6s load 7.36 11.20 11.14] ok   [A4] A4 history length and cluster revision are those before the refusals
+[  237.3s load 7.36 11.20 11.14] ok   [A5] A5 stopped pin: after apps.stop the app is stopped with 0 pods and 0 running containers (1.7s)  [state stopped]
+[  237.4s load 7.36 11.20 11.14] FAIL [A5] A5 stopped pin: rollback to 3 of the stopped app through m2 commits revision 3 (+1) and one history entry  [action unchanged]
+[  237.4s load 7.36 11.20 11.14] ok   [A5] A5 stopped pin: the new entry equals entry 3
+[  278.6s load 6.43 10.51 10.91] ok   [A5] A5 stopped pin: the app stays stopped: 31 polls in 40s after the rollback, 0 pods and 0 containers in each (0 violations), 0 create or start container events  [first states [(True, 'stopped', 0, 0), (True, 'stopped', 0, 0)]]
+[  459.3s load 7.04 8.36 9.96] FAIL [A5] A5 stopped pin: after apps.start, within 180s 3 pods are ready on the rolled-back declaration (172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582) at a generation above every earlier one (2)  [180.6s, generation None, last (2, 3, [(2, True, 'sha256:d1d716e3'), (2, True, 'sha256:d1d716e3'), (2, True, 'sha256:d1d716e3')], 3)]
+[  459.3s load 7.04 8.36 9.96] ok   [A3] A3 at the end of part A the entries r1 and r2 are still byte-identical
+[  459.7s load 7.04 8.36 9.96] ok   [A6] other apps untouched during part A: container ids {'c204-other': ['e36310e345f59f575f63873b14ccbe9570fa162cb781958daf66abf07f5fd677', 'ee11c533905a06b87c85eb0baade9164314b1d1e551e6ad993675063321817d7']} -> {'c204-other': ['e36310e345f59f575f63873b14ccbe9570fa162cb781958daf66abf07f5fd677', 'ee11c533905a06b87c85eb0baade9164314b1d1e551e6ad993675063321817d7']}
+[  462.6s load 7.04 8.36 9.96] info image live/web-c204:v1 marker v1 (v1): registry digest sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a, docker push digest sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a, config digest sha256:7c4ff4b69575ad33766b07c5308c8df5afb0d745ffa6566da5b508e9d78404e1
+[  462.6s load 7.04 8.36 9.96] ok   [SETUP] live/web-c204:v1 the digest of docker push equals the registry's
+[  464.5s load 7.44 8.42 9.97] info image live/web-c204:v2 marker v2 (v2): registry digest sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0, docker push digest sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0, config digest sha256:5841a9ecf86a6d296e5d80d4cb24ffda75e4d161cbf622746fdd0a78822e3339
+[  464.5s load 7.44 8.42 9.97] ok   [SETUP] live/web-c204:v2 the digest of docker push equals the registry's
+[  464.5s load 7.44 8.42 9.97] ok   [B1] the two tags v1 and v2 have different digests
+[  479.4s load 9.77 8.88 10.09] ok   [B1] web r1 (tag v1, MODE=one, scale 4): action created, revision 4, ready in 14.9s
+[  479.8s load 9.77 8.88 10.09] ok   [B1] r1 = 4: 4 pods ready on v1, resolved_images {'172.31.252.29:5000/live/web-c204:v1': '172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a'}  [None]
+[  542.9s load 10.52 9.24 10.14] ok   [B1] web r2 (tag v2, MODE=two): action updated, revision 5, ready in 63.1s
+[  543.2s load 10.52 9.24 10.14] ok   [B1] r2 = 5: 4 pods ready on v2, resolved_images {'172.31.252.29:5000/live/web-c204:v2': '172.31.252.29:5000/live/web-c204@sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0'}  [None]
+[  543.3s load 10.52 9.24 10.14] ok   [B1] apps.restart: action restarted
+[  598.3s load 15.68 10.73 10.59] ok   [B1] after the restart 4 pods ready on v2 at generation 3 (before 2)  [55.0s]
+[  614.2s load 15.92 11.02 10.69] ok   [B1] quiet before the first rollback (3.9s)
+[  615.0s load 14.80 10.87 10.64] ok   [B2] B2 rollback web to r1: rollback to 4 through m4 returns revision 6, cluster revision 5 -> 6 (+1)  [action updated, returned in 0.07s]
+[  615.0s load 14.80 10.87 10.64] ok   [B2] B2 rollback web to r1: history gains exactly one entry (ids [5, 4] -> [6, 5, 4]); the new id is the new cluster revision
+[  615.0s load 14.80 10.87 10.64] ok   [B2] B2 rollback web to r1: the new entry 6 equals entry 4 in kind, resource_id, spec and resolved_images; resolved_images {'172.31.252.29:5000/live/web-c204:v1': '172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a'}
+[  615.0s load 14.80 10.87 10.64] ok   [B2] B2 rollback web to r1: resolved_images of the new entry is the pin of v1 (172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a)
+[  615.0s load 14.80 10.87 10.64] ok   [B2] B2 rollback web to r1: the raw text of each of the 2 earlier history entries is byte-identical after the rollback
+[  615.0s load 14.80 10.87 10.64] ok   [B2] B2 rollback web to r1: GET /v3/apps/c204-web (without version) equals the declaration read when entry 4 was current
+[  672.2s load 13.71 11.37 10.83] ok   [B2] B2 rollback web to r1: within 180s exactly 4 pods are ready at one generation above every earlier one (3), all on 172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a  [57.2s after the call, generation 4, last None, load 13.71 11.37 10.83]
+[  675.4s load 14.78 11.63 10.92] ok   [B2] B2 rollback web to r1: running containers: 4 running containers, each image id = config digest of v1, RepoDigests has v1, marker 'v1', MODE 'one'  [m1 73842c9ab804 gen 4 sha256:7c4ff4b69575 marker 'v1' mode 'one'; m1 f6e00d4a5a46 gen 4 sha256:7c4ff4b69575 marker 'v1' mode 'one'; m3 29ef41d3ff14 gen 4 sha256:7c4ff4b69575 marker 'v1' mode 'one'; m4 b77d692a6cc9 gen 4 sha256:7c4ff4b69575 marker 'v1' mode 'one']
+[  675.4s load 14.78 11.63 10.92] ok   [B2] B2 rollback web to r1: rollout: from the Docker events the running containers of c204-web stay within 4 to 5 (min 4, max 5); new starts 4, old deaths 4; every old container dies after a replacement started
+[  675.4s load 14.78 11.63 10.92] ok   [B2] B2 rollback web to r1: rollout: ready pods in 112 samples from the call to the end never below 4 (min 4, max 5, read errors 0)  [largest gap between samples 1.21s, gaps over 1s: 1, load 14.78 11.63 10.92]
+[  675.7s load 14.78 11.63 10.92] ok   [B2] B2 rollback web to r1: no container of an older generation is left running at the end (0)
+[  688.9s load 15.65 11.92 11.02] ok   [B3] B3a rollback web to r2: rollback to 5 through m1 returns revision 7, cluster revision 6 -> 7 (+1)  [action updated, returned in 0.58s]
+[  688.9s load 15.65 11.92 11.02] ok   [B3] B3a rollback web to r2: history gains exactly one entry (ids [6, 5, 4] -> [7, 6, 5, 4]); the new id is the new cluster revision
+[  688.9s load 15.65 11.92 11.02] ok   [B3] B3a rollback web to r2: the new entry 7 equals entry 5 in kind, resource_id, spec and resolved_images; resolved_images {'172.31.252.29:5000/live/web-c204:v2': '172.31.252.29:5000/live/web-c204@sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0'}
+[  688.9s load 15.65 11.92 11.02] ok   [B3] B3a rollback web to r2: resolved_images of the new entry is the pin of v2 (172.31.252.29:5000/live/web-c204@sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0)
+[  688.9s load 15.65 11.92 11.02] ok   [B3] B3a rollback web to r2: the raw text of each of the 3 earlier history entries is byte-identical after the rollback
+[  688.9s load 15.65 11.92 11.02] ok   [B3] B3a rollback web to r2: GET /v3/apps/c204-web (without version) equals the declaration read when entry 5 was current
+[  746.8s load 15.21 12.51 11.28] ok   [B3] B3a rollback web to r2: within 180s exactly 4 pods are ready at one generation above every earlier one (4), all on 172.31.252.29:5000/live/web-c204@sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0  [57.9s after the call, generation 5, last None, load 15.21 12.51 11.28]
+[  749.3s load 15.21 12.51 11.28] ok   [B3] B3a rollback web to r2: running containers: 4 running containers, each image id = config digest of v2, RepoDigests has v2, marker 'v2', MODE 'two'  [m1 f43d2e2a2554 gen 5 sha256:5841a9ecf86a marker 'v2' mode 'two'; m2 c12bf0bfcb01 gen 5 sha256:5841a9ecf86a marker 'v2' mode 'two'; m3 1c01f03b1f79 gen 5 sha256:5841a9ecf86a marker 'v2' mode 'two'; m4 c9717fc34dcf gen 5 sha256:5841a9ecf86a marker 'v2' mode 'two']
+[  749.3s load 15.21 12.51 11.28] ok   [B3] B3a rollback web to r2: rollout: from the Docker events the running containers of c204-web stay within 4 to 5 (min 4, max 5); new starts 4, old deaths 4; every old container dies after a replacement started
+[  749.3s load 15.21 12.51 11.28] ok   [B3] B3a rollback web to r2: rollout: ready pods in 114 samples from the call to the end never below 4 (min 4, max 5, read errors 0)  [largest gap between samples 1.35s, gaps over 1s: 2, load 15.21 12.51 11.28]
+[  749.7s load 15.27 12.57 11.31] ok   [B3] B3a rollback web to r2: no container of an older generation is left running at the end (0)
+[  762.1s load 12.92 12.15 11.19] ok   [B3] B3b rollback web to r1 again: rollback to 4 through m2 returns revision 8, cluster revision 7 -> 8 (+1)  [action updated, returned in 0.05s]
+[  762.1s load 12.92 12.15 11.19] ok   [B3] B3b rollback web to r1 again: history gains exactly one entry (ids [7, 6, 5, 4] -> [8, 7, 6, 5, 4]); the new id is the new cluster revision
+[  762.1s load 12.92 12.15 11.19] ok   [B3] B3b rollback web to r1 again: the new entry 8 equals entry 4 in kind, resource_id, spec and resolved_images; resolved_images {'172.31.252.29:5000/live/web-c204:v1': '172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a'}
+[  762.1s load 12.92 12.15 11.19] ok   [B3] B3b rollback web to r1 again: resolved_images of the new entry is the pin of v1 (172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a)
+[  762.1s load 12.92 12.15 11.19] ok   [B3] B3b rollback web to r1 again: the raw text of each of the 4 earlier history entries is byte-identical after the rollback
+[  762.1s load 12.92 12.15 11.19] ok   [B3] B3b rollback web to r1 again: GET /v3/apps/c204-web (without version) equals the declaration read when entry 4 was current
+[  808.9s load 7.81 10.87 10.79] ok   [B3] B3b rollback web to r1 again: within 180s exactly 4 pods are ready at one generation above every earlier one (5), all on 172.31.252.29:5000/live/web-c204@sha256:090e80a041048cdc908028709db59581c4105e326ef94ea5405ca6d560898b3a  [46.8s after the call, generation 6, last None, load 7.81 10.87 10.79]
+[  811.2s load 8.95 11.05 10.85] ok   [B3] B3b rollback web to r1 again: running containers: 4 running containers, each image id = config digest of v1, RepoDigests has v1, marker 'v1', MODE 'one'  [m1 55ea00ee3c3e gen 6 sha256:7c4ff4b69575 marker 'v1' mode 'one'; m2 c2879aa262f7 gen 6 sha256:7c4ff4b69575 marker 'v1' mode 'one'; m3 ea7e4b468c2b gen 6 sha256:7c4ff4b69575 marker 'v1' mode 'one'; m4 c9789a574770 gen 6 sha256:7c4ff4b69575 marker 'v1' mode 'one']
+[  811.2s load 8.95 11.05 10.85] ok   [B3] B3b rollback web to r1 again: rollout: from the Docker events the running containers of c204-web stay within 4 to 5 (min 4, max 5); new starts 4, old deaths 4; every old container dies after a replacement started
+[  811.2s load 8.95 11.05 10.85] ok   [B3] B3b rollback web to r1 again: rollout: ready pods in 93 samples from the call to the end never below 4 (min 4, max 5, read errors 0)  [largest gap between samples 0.50s, gaps over 1s: 0, load 8.95 11.05 10.85]
+[  811.6s load 8.95 11.05 10.85] ok   [B3] B3b rollback web to r1 again: no container of an older generation is left running at the end (0)
+[  811.6s load 8.95 11.05 10.85] ok   [B3] the three rollouts run at strictly rising generations: 3 (before) -> [4, 5, 6]
+[  821.7s load 7.73 10.72 10.75] ok   [B7] B7 the 2 entries that existed before the first rollback are byte-identical after the three rollbacks (ids [4, 5] -> [4, 5, 6, 7, 8])
+[  822.1s load 7.73 10.72 10.75] ok   [B4] B4 other apps untouched across the three rollbacks: container ids {'c204-other': ['e36310e345f59f575f63873b14ccbe9570fa162cb781958daf66abf07f5fd677', 'ee11c533905a06b87c85eb0baade9164314b1d1e551e6ad993675063321817d7']} -> {'c204-other': ['e36310e345f59f575f63873b14ccbe9570fa162cb781958daf66abf07f5fd677', 'ee11c533905a06b87c85eb0baade9164314b1d1e551e6ad993675063321817d7']}; container events in the window [0]
+[  823.9s load 7.73 10.72 10.75] ok   [B5] B5 stopped web: after apps.stop the app is stopped with 0 pods and 0 running containers (1.8s)  [state stopped]
+[  823.9s load 7.73 10.72 10.75] ok   [B5] B5 stopped web: rollback to 5 of the stopped app through m2 commits revision 9 (+1) and one history entry  [action updated]
+[  823.9s load 7.73 10.72 10.75] ok   [B5] B5 stopped web: the new entry equals entry 5
+[  864.5s load 7.43 10.28 10.60] ok   [B5] B5 stopped web: the app stays stopped: 30 polls in 40s after the rollback, 0 pods and 0 containers in each (0 violations), 0 create or start container events  [first states [(True, 'stopped', 0, 0), (True, 'stopped', 0, 0)]]
+[  868.9s load 7.16 10.18 10.56] ok   [B5] B5 stopped web: after apps.start, within 180s 4 pods are ready on the rolled-back declaration (172.31.252.29:5000/live/web-c204@sha256:ca0585330ddd9df11a07504a860009de852dc0da62680c430b02045e05d5f7c0) at a generation above every earlier one (6)  [4.4s, generation 7, last None]
+[  870.8s load 6.98 10.09 10.53] ok   [B5] B5 stopped web: containers after start: 4 running containers, each image id = config digest of v2, RepoDigests has v2, marker 'v2', MODE 'two'  [m1 c7aeb3659ea1 gen 7 sha256:5841a9ecf86a marker 'v2' mode 'two'; m2 766db3b870bd gen 7 sha256:5841a9ecf86a marker 'v2' mode 'two'; m3 d0f783cfee48 gen 7 sha256:5841a9ecf86a marker 'v2' mode 'two'; m4 4bc0b24f1124 gen 7 sha256:5841a9ecf86a marker 'v2' mode 'two']
+[  870.8s load 6.98 10.09 10.53] ok   [B7] B7 at the end of part B entries r1 and r2 of web are still byte-identical
+[  884.1s load 6.90 9.97 10.49] ok   [B6] auto a1 (bounds 1 to 4): action created, revision 10, ready in 13.3s
+[  894.2s load 7.54 10.00 10.49] ok   [B6] after metrics_push q=300 the autoscaler takes the count to 3 (3, 10s)
+[  901.3s load 7.65 9.95 10.47] ok   [B6] a2 (bounds 1 to 2) = revision 11: action updated; the count is 2 and at most 2 in each of 9 samples after the call
+[  929.3s load 6.16 9.42 10.28] ok   [B6] rollback auto to a1=10 through m4 (bounds 1 to 4): in 40 samples after the return the count is within 1 to 4 and at least 2 (kept): min 2, max 3
+[  929.3s load 6.16 9.42 10.28] info auto after rollback to a1: generation 1 -> 1 (not judged, nothing to roll out); counts over 20s [2, 3]
+[  929.4s load 6.16 9.42 10.28] info auto: the autoscaler took the count to 3 after the rollback to a1 (0s of waiting)
+[  954.5s load 4.63 8.81 10.06] ok   [B6] rollback auto to a2=11 through m2 with the count at 3 (bounds 1 to 2): in 50 samples after the return the count is within 1 to 2, the last is 2, pods 2: min 2, max 2
+[  954.5s load 4.63 8.81 10.06] ok   [B7] B7 entries [10, 11] of auto byte-identical at the end
+[  955.5s load 6.58 9.14 10.16] ok   [B4] the other app still has 1 history entry and 2 containers at the end (1, 2)
+[  956.0s load 6.58 9.14 10.16] 
+expectations judged: 101, failing: 8
+  A1: 8 ok, 0 failing
+  A2: 3 ok, 6 failing
+  A3: 2 ok, 0 failing
+  A4: 12 ok, 0 failing
+  A5: 3 ok, 2 failing
+  A6: 1 ok, 0 failing
+  B1: 8 ok, 0 failing
+  B2: 11 ok, 0 failing
+  B3: 23 ok, 0 failing
+  B4: 2 ok, 0 failing
+  B5: 6 ok, 0 failing
+  B6: 5 ok, 0 failing
+  B7: 3 ok, 0 failing
+  SETUP: 6 ok, 0 failing
+failing:
+  A2 A2 rollback pin to r1: rollback to 2 through m1 returns revision 3, cluster revision 3 -> 3 (+1)
+  A2 A2 rollback pin to r1: history gains exactly one entry (ids [3, 2] -> [3, 2]); the new id is the new cluster revision
+  A2 A2 rollback pin to r1: the new entry 3 equals entry 2 in kind, resource_id, spec and resolved_images; resolved_images {'172.31.252.29:5000/live/pin-c204:stable': '172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfce
+  A2 A2 rollback pin to r1: resolved_images of the new entry is the pin of A (172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4)
+  A2 A2 rollback pin to r1: within 120s exactly 3 pods are ready at one generation above every earlier one (2), all on 172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4
+  A2 every pod's image is 172.31.252.29:5000/live/pin-c204@sha256:cbee4db76450e59226f6a2480454a8827d81ec3c35493905c94f8d666954aaf4 (['sha256:d1d716e3', 'sha256:d1d716e3', 'sha256:d1d716e3'])
+  A5 A5 stopped pin: rollback to 3 of the stopped app through m2 commits revision 3 (+1) and one history entry
+  A5 A5 stopped pin: after apps.start, within 180s 3 pods are ready on the rolled-back declaration (172.31.252.29:5000/live/pin-c204@sha256:d1d716e3d572520916ec12ded6e7bdf6e6788e111ca4affbe0dfcef9fe3ed582) at a generation above every earlier one (2)
+uptime 6.58 9.14 10.16 6/3216 3255678

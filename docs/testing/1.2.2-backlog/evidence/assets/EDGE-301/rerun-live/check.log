@@ -1,0 +1,80 @@
+[    0.2s load 7.62] leader m4, autoscale_interval {'m1': {'secs': 4, 'nanos': 0}, 'm2': {'secs': 4, 'nanos': 0}, 'm3': {'secs': 4, 'nanos': 0}, 'm4': {'secs': 4, 'nanos': 0}}, sdk /home/dev/nca123/t3/sdk/python/src/nabedra_container_apps
+[    0.3s load 7.62] ok   new app plain starts at 0 pods: (0, [])
+[    0.3s load 7.62] ok   new app mixed starts at 0 pods: (0, [])
+[   18.5s load 6.88] ok   mean rule alone cannot wake (before repeat 1, no queue sample): 0 pods for 18 s, 89 polls, metrics {'lag': 1000.0}, broke: None
+[   18.5s load 6.88] ok   repeat 1 mixed: at 0 pods before the push: (0, [])
+[   18.5s load 6.88] ok   repeat 1 plain: at 0 pods before the push: (0, [])
+[   19.6s load 6.88] ok   repeat 1 mixed: stays at 0 until the queue push: 6 polls over 1.05 s, broke: None
+[   21.2s load 6.88] ok   repeat 1 plain: stays at 0 until the queue push: 14 polls over 2.53 s, broke: None
+[   22.1s load 6.88] ok   repeat 1 plain: 3 pods within 14 s of the push of 250: 0.89 s, load 6.88
+[   22.1s load 6.88] ok   repeat 1 plain: the first count above 0 is 3: {'after_s': 0.89, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   22.2s load 6.88] ok   repeat 1 mixed: 3 pods within 14 s of the push of 250: 2.61 s, load 6.88
+[   22.2s load 6.88] ok   repeat 1 mixed: the first count above 0 is 3: {'after_s': 2.4, 'desired': 3, 'pods': []}
+[   32.2s load 6.38] ok   repeat 1 plain: stays at 3 until 10 s after the wake with queue 250: 42 polls, broke: None
+[   32.2s load 6.38] ok   repeat 1 mixed: stays at 3 until 10 s after the wake with queue 250: 42 polls, broke: None
+[   32.4s load 6.38] ok   repeat 1 mixed: still 3 until the push of 0: broke: None
+[   33.5s load 6.27] ok   repeat 1 plain: still 3 until the push of 0: broke: None
+[   44.1s load 11.23] ok   repeat 1 mixed: 0 pods within 24 s of the push of 0: desired 0 after 10.0 s, no pod after 11.68 s, 21.92 s after the wake was seen, load 11.23
+[   47.0s load 11.23] ok   repeat 1 plain: 0 pods within 24 s of the push of 0: desired 0 after 12.54 s, no pod after 13.47 s, 24.82 s after the wake was seen, load 11.23
+[   47.0s load 11.23] ok   repeat 2 mixed: at 0 pods before the push: (0, [])
+[   47.0s load 11.23] ok   repeat 2 plain: at 0 pods before the push: (0, [])
+[   52.1s load 11.30] ok   repeat 2 mixed: stays at 0 until the queue push: 26 polls over 5.07 s, broke: None
+[   53.5s load 10.79] ok   repeat 2 plain: stays at 0 until the queue push: 33 polls over 6.38 s, broke: None
+[   54.0s load 10.79] ok   repeat 2 mixed: 3 pods within 14 s of the push of 250: 1.92 s, load 10.79
+[   54.0s load 10.79] ok   repeat 2 mixed: the first count above 0 is 3: {'after_s': 1.92, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   54.3s load 10.79] ok   repeat 2 plain: 3 pods within 14 s of the push of 250: 0.75 s, load 10.79
+[   54.3s load 10.79] ok   repeat 2 plain: the first count above 0 is 3: {'after_s': 0.49, 'desired': 3, 'pods': []}
+[   64.2s load 13.38] ok   repeat 2 mixed: stays at 3 until 10 s after the wake with queue 250: 44 polls, broke: None
+[   64.4s load 13.38] ok   repeat 2 plain: stays at 3 until 10 s after the wake with queue 250: 44 polls, broke: None
+[   68.0s load 12.63] ok   repeat 2 mixed: still 3 until the push of 0: broke: None
+[   68.2s load 12.63] ok   repeat 2 plain: still 3 until the push of 0: broke: None
+[   74.6s load 12.50] ok   repeat 2 mixed: 0 pods within 24 s of the push of 0: desired 0 after 6.05 s, no pod after 6.69 s, 20.62 s after the wake was seen, load 12.50
+[   78.6s load 12.54] ok   repeat 2 plain: 0 pods within 24 s of the push of 0: desired 0 after 9.8 s, no pod after 10.44 s, 24.31 s after the wake was seen, load 12.54
+[   78.6s load 12.54] ok   repeat 3 plain: at 0 pods before the push: (0, [])
+[   78.6s load 12.54] ok   repeat 3 mixed: at 0 pods before the push: (0, [])
+[   85.4s load 12.89] ok   repeat 3 mixed: stays at 0 until the queue push: 34 polls over 6.66 s, broke: None
+[   86.8s load 12.89] ok   repeat 3 mixed: 3 pods within 14 s of the push of 250: 1.36 s, load 12.89
+[   86.8s load 12.89] ok   repeat 3 mixed: the first count above 0 is 3: {'after_s': 0.68, 'desired': 3, 'pods': []}
+[   87.7s load 12.89] ok   repeat 3 plain: stays at 0 until the queue push: 42 polls over 9.01 s, broke: None
+[   90.4s load 12.58] ok   repeat 3 plain: 3 pods within 14 s of the push of 250: 2.71 s, load 12.58
+[   90.4s load 12.58] ok   repeat 3 plain: the first count above 0 is 3: {'after_s': 2.71, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[   96.9s load 12.86] ok   repeat 3 mixed: stays at 3 until 10 s after the wake with queue 250: 47 polls, broke: None
+[   99.0s load 12.95] ok   repeat 3 mixed: still 3 until the push of 0: broke: None
+[  100.6s load 12.95] ok   repeat 3 plain: stays at 3 until 10 s after the wake with queue 250: 49 polls, broke: None
+[  103.2s load 12.71] ok   repeat 3 plain: still 3 until the push of 0: broke: None
+[  111.5s load 12.09] ok   repeat 3 mixed: 0 pods within 24 s of the push of 0: desired 0 after 11.57 s, no pod after 12.51 s, 24.72 s after the wake was seen, load 12.09
+[  115.7s load 13.05] ok   repeat 3 plain: 0 pods within 24 s of the push of 0: desired 0 after 11.35 s, no pod after 12.41 s, 25.24 s after the wake was seen, load 13.05
+[  115.7s load 13.05] ok   repeat 4 mixed: at 0 pods before the push: (0, [])
+[  115.7s load 13.05] ok   repeat 4 plain: at 0 pods before the push: (0, [])
+[  117.5s load 13.05] ok   repeat 4 plain: stays at 0 until the queue push: 10 polls over 1.69 s, broke: None
+[  118.8s load 12.96] ok   repeat 4 mixed: stays at 0 until the queue push: 13 polls over 2.97 s, broke: None
+[  122.6s load 12.96] ok   repeat 4 mixed: 3 pods within 14 s of the push of 250: 3.79 s, load 12.96
+[  122.6s load 12.96] ok   repeat 4 mixed: the first count above 0 is 3: {'after_s': 3.79, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  122.7s load 12.96] ok   repeat 4 plain: 3 pods within 14 s of the push of 250: 5.21 s, load 12.96
+[  122.7s load 12.96] ok   repeat 4 plain: the first count above 0 is 3: {'after_s': 5.21, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  132.7s load 14.14] ok   repeat 4 mixed: stays at 3 until 10 s after the wake with queue 250: 47 polls, broke: None
+[  132.9s load 14.69] ok   repeat 4 plain: stays at 3 until 10 s after the wake with queue 250: 48 polls, broke: None
+[  134.5s load 14.69] ok   repeat 4 plain: still 3 until the push of 0: broke: None
+[  135.1s load 14.69] ok   repeat 4 mixed: still 3 until the push of 0: broke: None
+[  146.7s load 19.54] ok   repeat 4 plain: 0 pods within 24 s of the push of 0: desired 0 after 11.34 s, no pod after 12.14 s, 23.92 s after the wake was seen, load 19.54
+[  174.6s load 13.27] FAIL repeat 4 mixed: 0 pods within 24 s of the push of 0: desired 0 after 7.99 s, no pod after 39.43 s, 52.0 s after the wake was seen, load 13.27
+[  174.6s load 13.27] ok   repeat 5 plain: at 0 pods before the push: (0, [])
+[  174.6s load 13.27] ok   repeat 5 mixed: at 0 pods before the push: (0, [])
+[  178.9s load 13.17] ok   repeat 5 plain: stays at 0 until the queue push: 22 polls over 4.33 s, broke: None
+[  181.9s load 13.17] ok   repeat 5 plain: 3 pods within 14 s of the push of 250: 2.93 s, load 13.17
+[  181.9s load 13.17] ok   repeat 5 plain: the first count above 0 is 3: {'after_s': 2.93, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  184.6s load 12.19] ok   repeat 5 mixed: stays at 0 until the queue push: 48 polls over 9.87 s, broke: None
+[  185.9s load 12.19] ok   repeat 5 mixed: 3 pods within 14 s of the push of 250: 1.25 s, load 12.19
+[  185.9s load 12.19] ok   repeat 5 mixed: the first count above 0 is 3: {'after_s': 1.25, 'desired': 3, 'pods': ['pending', 'pending', 'pending']}
+[  192.0s load 17.54] ok   repeat 5 plain: stays at 3 until 10 s after the wake with queue 250: 46 polls, broke: None
+[  192.9s load 17.82] ok   repeat 5 plain: still 3 until the push of 0: broke: None
+[  196.0s load 17.82] ok   repeat 5 mixed: stays at 3 until 10 s after the wake with queue 250: 47 polls, broke: None
+[  197.4s load 17.82] ok   repeat 5 mixed: still 3 until the push of 0: broke: None
+[  204.4s load 21.41] ok   repeat 5 plain: 0 pods within 24 s of the push of 0: desired 0 after 9.31 s, no pod after 11.48 s, 22.5 s after the wake was seen, load 21.41
+[  207.8s load 21.41] ok   repeat 5 mixed: 0 pods within 24 s of the push of 0: desired 0 after 9.04 s, no pod after 10.33 s, 21.87 s after the wake was seen, load 21.41
+[  226.0s load 23.33] ok   mean rule alone cannot wake (after the last repeat, queue 0): 0 pods for 18 s, 88 polls, metrics {'lag': 1000.0, 'queue': 0.0}, broke: None
+[  226.2s load 23.33] ok   plain: the only changes of the count are 0 to 3 and 3 to 0, 5 times each: [(0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0)]
+[  226.2s load 23.33] ok   plain: every step to 0 is at least 20 s after the step to 3 (commit times of the leader): [24.004, 23.999, 23.999, 23.999, 20.001]
+[  226.2s load 23.33] ok   mixed: the only changes of the count are 0 to 3 and 3 to 0, 5 times each: [(0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0), (0, 3), (3, 0)]
+[  226.2s load 23.33] ok   mixed: every step to 0 is at least 20 s after the step to 3 (commit times of the leader): [20.0, 20.0, 23.999, 20.0, 20.0]
+[  226.2s load 23.33] totals {'required': 78, 'required_failed': 1, 'observations': 0, 'observations_not_met': 0}, election retries 0, harness faults 0

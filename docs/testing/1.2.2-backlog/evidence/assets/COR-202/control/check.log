@@ -1,0 +1,119 @@
+01:16:05 COR-202 check, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], control True; 01:16:05 up 1 day,  1:59,  1 user,  load average: 9.37, 8.02, 9.70
+01:16:05 === seed 0 (live, scale=1) order ['m1', 'm2', 'm4']; 01:16:05 up 1 day,  1:59,  1 user,  load average: 9.37, 8.02, 9.70
+01:16:05 leader m1 (0000000000000001); entry order ['m1', 'm2', 'm4'] = m1:leader, m2:follower, m4:follower
+01:16:11 FAIL E7 seed 0: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s00-rk-m2-sec'], statuses [200]
+01:16:11 FAIL E7 seed 0: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s00-m2-job/runs'], statuses [201]
+01:16:11 FAIL E7 seed 0: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s00-rk-m4-sec'], statuses [200]
+01:16:11 FAIL E7 seed 0: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s00-m4-job/runs'], statuses [201]
+01:16:12 FAIL E7 seed 0: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:16:13 FAIL E5 seed 0: m1: runs ['r-b836bbf7a05205d2'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:16:13 FAIL E5 seed 0: m2: runs ['r-14751512be5b83d4', 'r-574208b0bdeaa08b'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:13 FAIL E5 seed 0: m4: runs ['r-032d39810dda4194', 'r-c7360f15786c6f88'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:13 seed 0 done in 7.7 s; load 9.37 8.02 9.70 -> 8.53 7.89 9.64
+01:16:13 === seed 1 (scale=0) order ['m2', 'm4', 'm1']; 01:16:13 up 1 day,  1:59,  1 user,  load average: 8.53, 7.89, 9.64
+01:16:13 leader m1 (0000000000000001); entry order ['m2', 'm4', 'm1'] = m2:follower, m4:follower, m1:leader
+01:16:21 FAIL E7 seed 1: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s01-rk-m2-sec'], statuses [200]
+01:16:21 FAIL E7 seed 1: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s01-m2-job/runs'], statuses [201]
+01:16:21 FAIL E7 seed 1: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s01-rk-m4-sec'], statuses [200]
+01:16:21 FAIL E7 seed 1: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s01-m4-job/runs'], statuses [201]
+01:16:22 FAIL E7 seed 1: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:16:26 FAIL E5 seed 1: m2: runs ['r-1699024b6297c2dc', 'r-bdd008baa05ad925'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:16:26 FAIL E5 seed 1: m4: runs ['r-45cd7bec772f38e8', 'r-794f5c85715da450'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:26 seed 1 done in 13.3 s; load 8.53 7.89 9.64 -> 8.42 7.89 9.62
+01:16:26 === seed 2 (scale=0) order ['m4', 'm1', 'm2']; 01:16:26 up 1 day,  1:59,  1 user,  load average: 8.42, 7.89, 9.62
+01:16:26 leader m1 (0000000000000001); entry order ['m4', 'm1', 'm2'] = m4:follower, m1:leader, m2:follower
+01:16:30 FAIL E7 seed 2: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s02-rk-m4-sec'], statuses [200]
+01:16:30 FAIL E7 seed 2: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s02-m4-job/runs'], statuses [201]
+01:16:30 FAIL E7 seed 2: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s02-rk-m2-sec'], statuses [200]
+01:16:30 FAIL E7 seed 2: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s02-m2-job/runs'], statuses [201]
+01:16:31 FAIL E7 seed 2: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:16:32 FAIL E5 seed 2: m4: runs ['r-c139c4008a5d9069', 'r-be22dcd70b90b9e6'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:32 FAIL E5 seed 2: m1: runs ['r-5f3c4edd06fe3dd6'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:16:32 FAIL E5 seed 2: m2: runs ['r-03aa56f2323ef853', 'r-6863b3ff1a31ec79'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:16:32 seed 2 done in 6.1 s; load 8.42 7.89 9.62 -> 9.30 8.09 9.67
+01:16:32 === seed 3 (scale=0) order ['m4', 'm2', 'm1']; 01:16:32 up 1 day,  1:59,  1 user,  load average: 9.30, 8.09, 9.67
+01:16:33 leader m1 (0000000000000001); entry order ['m4', 'm2', 'm1'] = m4:follower, m2:follower, m1:leader
+01:16:37 FAIL E7 seed 3: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s03-rk-m4-sec'], statuses [200]
+01:16:37 FAIL E7 seed 3: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s03-m4-job/runs'], statuses [201]
+01:16:37 FAIL E7 seed 3: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s03-rk-m2-sec'], statuses [200]
+01:16:38 FAIL E7 seed 3: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s03-m2-job/runs'], statuses [201]
+01:16:38 FAIL E7 seed 3: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:16:39 FAIL E5 seed 3: m4: runs ['r-c60b96aec923a380', 'r-66193a893d61739d'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:39 FAIL E5 seed 3: m2: runs ['r-3d3e6c5823598a33', 'r-933c3e5773f77ba5'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:40 seed 3 done in 7.5 s; load 9.30 8.09 9.67 -> 8.96 8.04 9.65
+01:16:40 === seed 4 (scale=0) order ['m1', 'm4', 'm2']; 01:16:40 up 1 day,  2:00,  1 user,  load average: 8.96, 8.04, 9.65
+01:16:40 leader m1 (0000000000000001); entry order ['m1', 'm4', 'm2'] = m1:leader, m4:follower, m2:follower
+01:16:44 FAIL E7 seed 4: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s04-rk-m4-sec'], statuses [200]
+01:16:44 FAIL E7 seed 4: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s04-m4-job/runs'], statuses [201]
+01:16:44 FAIL E7 seed 4: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s04-rk-m2-sec'], statuses [200]
+01:16:44 FAIL E7 seed 4: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s04-m2-job/runs'], statuses [201]
+01:16:45 FAIL E7 seed 4: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:16:47 FAIL E5 seed 4: m4: runs ['r-a86409e00a5952ea', 'r-55d24581914a7eb6'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:47 FAIL E5 seed 4: m2: runs ['r-383fa4e61d6e4948', 'r-c981c005ebe55264'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:47 seed 4 done in 7.5 s; load 8.96 8.04 9.65 -> 8.81 8.04 9.63
+01:16:47 === seed 5 (scale=0) order ['m2', 'm1', 'm4']; 01:16:47 up 1 day,  2:00,  1 user,  load average: 8.81, 8.04, 9.63
+01:16:47 leader m1 (0000000000000001); entry order ['m2', 'm1', 'm4'] = m2:follower, m1:leader, m4:follower
+01:16:52 FAIL E7 seed 5: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s05-rk-m2-sec'], statuses [200]
+01:16:52 FAIL E7 seed 5: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s05-m2-job/runs'], statuses [201]
+01:16:52 FAIL E7 seed 5: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s05-rk-m4-sec'], statuses [200]
+01:16:52 FAIL E7 seed 5: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s05-m4-job/runs'], statuses [201]
+01:16:53 FAIL E7 seed 5: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:16:56 FAIL E5 seed 5: m2: runs ['r-c99a606cab1d73d5', 'r-2238105c9b630766'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:56 FAIL E5 seed 5: m4: runs ['r-53c77dfbcd296d20', 'r-1d9de1adbf14a334'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:16:56 seed 5 done in 8.9 s; load 8.81 8.04 9.63 -> 9.63 8.22 9.68
+01:16:56 === seed 6 (scale=0) order ['m1', 'm2', 'm4']; 01:16:56 up 1 day,  2:00,  1 user,  load average: 9.63, 8.22, 9.68
+01:16:56 leader m1 (0000000000000001); entry order ['m1', 'm2', 'm4'] = m1:leader, m2:follower, m4:follower
+01:17:00 FAIL E7 seed 6: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s06-rk-m2-sec'], statuses [200]
+01:17:00 FAIL E7 seed 6: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s06-m2-job/runs'], statuses [201]
+01:17:01 FAIL E7 seed 6: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s06-rk-m4-sec'], statuses [200]
+01:17:01 FAIL E7 seed 6: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s06-m4-job/runs'], statuses [201]
+01:17:01 FAIL E7 seed 6: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:17:03 FAIL E5 seed 6: m2: runs ['r-2e493e29f193c584', 'r-6efae10bb63ffdee'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:04 FAIL E5 seed 6: m4: runs ['r-7275630ae6872c34', 'r-bdfb1d66e111f3aa'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:04 seed 6 done in 7.3 s; load 9.63 8.22 9.68 -> 8.37 8.00 9.59
+01:17:04 === seed 7 (scale=0) order ['m2', 'm4', 'm1']; 01:17:04 up 1 day,  2:00,  1 user,  load average: 8.37, 8.00, 9.59
+01:17:04 leader m1 (0000000000000001); entry order ['m2', 'm4', 'm1'] = m2:follower, m4:follower, m1:leader
+01:17:07 FAIL E7 seed 7: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s07-rk-m2-sec'], statuses [200]
+01:17:07 FAIL E7 seed 7: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s07-m2-job/runs'], statuses [201]
+01:17:07 FAIL E7 seed 7: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s07-rk-m4-sec'], statuses [200]
+01:17:08 FAIL E7 seed 7: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s07-m4-job/runs'], statuses [201]
+01:17:09 FAIL E7 seed 7: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:17:12 FAIL E5 seed 7: m2: runs ['r-6944a9d6ee3d91ab', 'r-74fdab56065a0302'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:13 FAIL E5 seed 7: m4: runs ['r-9ad81ace28a39ae9', 'r-480e586be84c7287'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:13 seed 7 done in 9.3 s; load 8.37 8.00 9.59 -> 7.98 7.93 9.55
+01:17:13 === seed 8 (scale=0) order ['m4', 'm1', 'm2']; 01:17:13 up 1 day,  2:00,  1 user,  load average: 7.98, 7.93, 9.55
+01:17:13 leader m1 (0000000000000001); entry order ['m4', 'm1', 'm2'] = m4:follower, m1:leader, m2:follower
+01:17:17 FAIL E7 seed 8: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s08-rk-m4-sec'], statuses [200]
+01:17:17 FAIL E7 seed 8: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s08-m4-job/runs'], statuses [201]
+01:17:17 FAIL E7 seed 8: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s08-rk-m2-sec'], statuses [200]
+01:17:17 FAIL E7 seed 8: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s08-m2-job/runs'], statuses [201]
+01:17:18 FAIL E7 seed 8: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:17:19 FAIL E5 seed 8: m4: runs ['r-96c546241eac27a7', 'r-17691952e0a744c8'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:19 FAIL E5 seed 8: m2: runs ['r-d7822bc09118ecc1', 'r-3ccbc5753f69a725'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:17:20 seed 8 done in 6.5 s; load 7.98 7.93 9.55 -> 7.98 7.93 9.54
+01:17:20 === seed 9 (scale=0) order ['m4', 'm2', 'm1']; 01:17:20 up 1 day,  2:00,  1 user,  load average: 7.98, 7.93, 9.54
+01:17:20 leader m1 (0000000000000001); entry order ['m4', 'm2', 'm1'] = m4:follower, m2:follower, m1:leader
+01:17:23 FAIL E7 seed 9: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s09-rk-m4-sec'], statuses [200]
+01:17:23 FAIL E7 seed 9: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s09-m4-job/runs'], statuses [201]
+01:17:23 FAIL E7 seed 9: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s09-rk-m2-sec'], statuses [200]
+01:17:23 FAIL E7 seed 9: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s09-m2-job/runs'], statuses [201]
+01:17:24 FAIL E7 seed 9: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:17:25 FAIL E5 seed 9: m4: runs ['r-cd51f35a5aa31dc0', 'r-96e9d02f2c807644'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:25 FAIL E5 seed 9: m2: runs ['r-732242a8a7ae2d41', 'r-c101c6f485d9f5ac'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:25 seed 9 done in 5.7 s; load 7.98 7.93 9.54 -> 7.90 7.92 9.53
+01:17:25 === seed 10 (scale=0) order ['m1', 'm4', 'm2']; 01:17:25 up 1 day,  2:00,  1 user,  load average: 7.90, 7.92, 9.53
+01:17:25 leader m1 (0000000000000001); entry order ['m1', 'm4', 'm2'] = m1:leader, m4:follower, m2:follower
+01:17:29 FAIL E7 seed 10: read key secret at m4: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s10-rk-m4-sec'], statuses [200]
+01:17:29 FAIL E7 seed 10: read key run at m4: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s10-m4-job/runs'], statuses [201]
+01:17:29 FAIL E7 seed 10: read key secret at m2: {'cls': 'none'}, lines ['PUT /v3/secrets/c202-s10-rk-m2-sec'], statuses [200]
+01:17:29 FAIL E7 seed 10: read key run at m2: {'cls': 'none'}, lines ['POST /v3/jobs/c202-s10-m2-job/runs'], statuses [201]
+01:17:30 FAIL E7 seed 10: after the refused writes: revision/runs unchanged False, objects created ['m2 at m1', 'm4 at m1', 'm2 at m2', 'm4 at m2', 'm2 at m4', 'm4 at m4']
+01:17:31 FAIL E5 seed 10: m4: runs ['r-92929a75abf3d558', 'r-952ca4790db28402'], run.started 1, run.succeeded 1, other end 0, final succeeded
+01:17:31 FAIL E5 seed 10: m2: runs ['r-18244c54ae29861e', 'r-a3542e2345495082'], run.started 0, run.succeeded 1, other end 0, final succeeded
+01:17:31 seed 10 done in 5.8 s; load 7.90 7.92 9.53 -> 7.35 7.80 9.48
+01:17:31 === foreign key (single-machine cluster on m5)
+01:17:31 ---- summary (passed, failed) per expectation: {"E1": [34, 0], "E2": [99, 0], "E3": [300, 0], "E4": [77, 0], "E5": [75, 24], "E6": [77, 0], "E7": [88, 55], "E8": [19, 0]}
+01:17:31 failed expectations: ['E5', 'E7']
+01:17:31 control: E7 failed 55 of 143 checks
+01:17:31 uptime at the end: 01:17:31 up 1 day,  2:00,  1 user,  load average: 7.35, 7.80, 9.48
+01:17:31 exit 0

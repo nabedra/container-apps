@@ -1,0 +1,4830 @@
+[
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 1,
+   "seconds": 0.084,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e01a",
+   "app_status/e01b",
+   "app_status/e01c",
+   "apps/e01a",
+   "apps/e01b",
+   "apps/e01c",
+   "pods/e01a",
+   "pods/e01b",
+   "pods/e01c",
+   "sources/e01a",
+   "sources/e01b",
+   "sources/e01c",
+   "status/revision"
+  ],
+  "case": 1,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[0].bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field at the top",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "6.42",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":1,\"seconds\":0.084,\"status\":200}",
+   "API state changed: ['app_status/e01a', 'app_status/e01b', 'app_status/e01c', 'apps/e01a', 'apps/e01b', 'apps/e01c', 'pods/e01a', 'pods/e01b', 'pods/e01c', 'sources/e01a', 'sources/e01b', 'sources/e01c', 'status/revision']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2']}",
+   "cluster revision 0 -> 1",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e01a', 'e01b', 'e01c'], 'jobs': [], 'webhooks': []}",
+   "events after the cursor 8: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': [None, '1'], 'deployment_seq': [None, '1'], 'incarnation_seq': [None, '3'], 'pod_generation/e01a/main': [None, '1'], 'pod_generation/e01b/main': [None, '1'], 'pod_generation/e01c/main': [None, '1'], 'resource_version': ['1', '7']}, 'm2': {'cluster_revision': [None, '1'], 'deployment_seq': [None, '1'], 'incarnation_seq': [None, '3'], 'pod_generation/e01a/main': [None, '1'], 'pod_generation/e01b/main': [None, '1'], 'pod_generation/e01c/main': [None, '1'], 'resource_version': ['1', '7']}, 'm4': {'cluster_revision': [None, '1'], 'deployment_seq': [None, '1'], 'incarnation_seq': [None, '3'], 'pod_generation/e01a/main': [None, '1'], 'pod_generation/e01b/main': [None, '1'], 'pod_generation/e01c/main': [None, '1'], 'resource_version': ['1', '7']}} (events above the previous dump: 6)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 9.4,
+  "revision_after": "1",
+  "revision_before": "0",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     null,
+     "1"
+    ],
+    "deployment_seq": [
+     null,
+     "1"
+    ],
+    "event_seq": [
+     "8",
+     "14"
+    ],
+    "incarnation_seq": [
+     null,
+     "3"
+    ],
+    "pod_generation/e01a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e01b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e01c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "1",
+     "7"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     null,
+     "1"
+    ],
+    "deployment_seq": [
+     null,
+     "1"
+    ],
+    "event_seq": [
+     "8",
+     "14"
+    ],
+    "incarnation_seq": [
+     null,
+     "3"
+    ],
+    "pod_generation/e01a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e01b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e01c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "1",
+     "7"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     null,
+     "1"
+    ],
+    "deployment_seq": [
+     null,
+     "1"
+    ],
+    "event_seq": [
+     "8",
+     "14"
+    ],
+    "incarnation_seq": [
+     null,
+     "3"
+    ],
+    "pod_generation/e01a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e01b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e01c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "1",
+     "7"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 1,
+   "seconds": 0.094,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "pods/e01a",
+   "pods/e01b",
+   "pods/e01c"
+  ],
+  "case": 1,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 9,
+  "expected_path": "resources[0].bogus",
+  "foreground_events": 9,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field at the top",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "7.11",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":1,\"seconds\":0.094,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['pods/e01a', 'pods/e01b', 'pods/e01c']",
+   "stored state changed: {'m1': ['deployment', 'pod_detail'], 'm2': ['deployment', 'pod_detail'], 'm4': ['deployment', 'pod_detail']}",
+   "events after the cursor 8: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['1', '2']}, 'm2': {'deployment_seq': ['1', '2']}, 'm4': {'deployment_seq': ['1', '2']}} (events above the previous dump: 3)",
+   "container starts since the dump before: {'m1': ['nca-e01a-main-0-g1', 'nca-e01c-main-0-g1', 'nca-e01b-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 9.4,
+  "revision_after": "1",
+  "revision_before": "1",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "1",
+     "2"
+    ],
+    "event_seq": [
+     "14",
+     "17"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "1",
+     "2"
+    ],
+    "event_seq": [
+     "14",
+     "17"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "1",
+     "2"
+    ],
+    "event_seq": [
+     "14",
+     "17"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 3,
+  "stored_changed": {
+   "m1": [
+    "deployment",
+    "pod_detail"
+   ],
+   "m2": [
+    "deployment",
+    "pod_detail"
+   ],
+   "m4": [
+    "deployment",
+    "pod_detail"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 1,
+   "seconds": 0.069,
+   "status": 200
+  },
+  "api_changed": [],
+  "case": 1,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 15,
+  "expected_path": "resources[0].bogus",
+  "foreground_events": 15,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field at the top",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "7.11",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":1,\"seconds\":0.069,\"status\":200}",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 8: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['2', '3']}, 'm2': {'deployment_seq': ['2', '3']}, 'm4': {'deployment_seq': ['2', '3']}} (events above the previous dump: 6)",
+   "container starts since the dump before: {'m1': ['nca-e01a-main-0-g1', 'nca-e01c-main-0-g1', 'nca-e01b-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 9.4,
+  "revision_after": "1",
+  "revision_before": "1",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "2",
+     "3"
+    ],
+    "event_seq": [
+     "17",
+     "23"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "2",
+     "3"
+    ],
+    "event_seq": [
+     "17",
+     "23"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "2",
+     "3"
+    ],
+    "event_seq": [
+     "17",
+     "23"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 1,
+   "seconds": 0.034,
+   "status": 200
+  },
+  "case": 1,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "label": "app: unknown field at the top",
+  "layer": "twin",
+  "load_1m": "6.54",
+  "ok": false,
+  "problems": [
+   "twin: revision 1 -> 1, expected +1"
+  ],
+  "revision_after": 1,
+  "revision_before": 1,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 5,
+   "seconds": 0.077,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e02a",
+   "app_status/e02b",
+   "app_status/e02c",
+   "apps/e02a",
+   "apps/e02b",
+   "apps/e02c",
+   "pods/e02a",
+   "pods/e02b",
+   "pods/e02c",
+   "sources/e02a",
+   "sources/e02b",
+   "sources/e02c",
+   "status/revision"
+  ],
+  "case": 2,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[1].scale.bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in scale",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.91",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":5,\"seconds\":0.077,\"status\":200}",
+   "API state changed: ['app_status/e02a', 'app_status/e02b', 'app_status/e02c', 'apps/e02a', 'apps/e02b', 'apps/e02c', 'pods/e02a', 'pods/e02b', 'pods/e02c', 'sources/e02a', 'sources/e02b', 'sources/e02c', 'status/revision']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2']}",
+   "cluster revision 4 -> 5",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e02a', 'e02b', 'e02c'], 'jobs': [], 'webhooks': []}",
+   "events after the cursor 32: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['4', '5'], 'deployment_seq': ['4', '5'], 'incarnation_seq': ['3', '6'], 'pod_generation/e02a/main': [None, '1'], 'pod_generation/e02b/main': [None, '1'], 'pod_generation/e02c/main': [None, '1'], 'resource_version': ['7', '13']}, 'm2': {'cluster_revision': ['4', '5'], 'deployment_seq': ['4', '5'], 'incarnation_seq': ['3', '6'], 'pod_generation/e02a/main': [None, '1'], 'pod_generation/e02b/main': [None, '1'], 'pod_generation/e02c/main': [None, '1'], 'resource_version': ['7', '13']}, 'm4': {'cluster_revision': ['4', '5'], 'deployment_seq': ['4', '5'], 'incarnation_seq': ['3', '6'], 'pod_generation/e02a/main': [None, '1'], 'pod_generation/e02b/main': [None, '1'], 'pod_generation/e02c/main': [None, '1'], 'resource_version': ['7', '13']}} (events above the previous dump: 6)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "5",
+  "revision_before": "4",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "4",
+     "5"
+    ],
+    "deployment_seq": [
+     "4",
+     "5"
+    ],
+    "event_seq": [
+     "32",
+     "38"
+    ],
+    "incarnation_seq": [
+     "3",
+     "6"
+    ],
+    "pod_generation/e02a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e02b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e02c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "7",
+     "13"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "4",
+     "5"
+    ],
+    "deployment_seq": [
+     "4",
+     "5"
+    ],
+    "event_seq": [
+     "32",
+     "38"
+    ],
+    "incarnation_seq": [
+     "3",
+     "6"
+    ],
+    "pod_generation/e02a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e02b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e02c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "7",
+     "13"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "4",
+     "5"
+    ],
+    "deployment_seq": [
+     "4",
+     "5"
+    ],
+    "event_seq": [
+     "32",
+     "38"
+    ],
+    "incarnation_seq": [
+     "3",
+     "6"
+    ],
+    "pod_generation/e02a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e02b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e02c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "7",
+     "13"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 5,
+   "seconds": 0.135,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e02a",
+   "pods/e02a",
+   "pods/e02b",
+   "pods/e02c"
+  ],
+  "case": 2,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 15,
+  "expected_path": "resources[1].scale.bogus",
+  "foreground_events": 15,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in scale",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.91",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":5,\"seconds\":0.135,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e02a', 'pods/e02a', 'pods/e02b', 'pods/e02c']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 32: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['5', '6']}, 'm2': {'deployment_seq': ['5', '6']}, 'm4': {'deployment_seq': ['5', '6']}} (events above the previous dump: 9)",
+   "container starts since the dump before: {'m1': ['nca-e02b-main-0-g1', 'nca-e02a-main-0-g1', 'nca-e02c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "5",
+  "revision_before": "5",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "5",
+     "6"
+    ],
+    "event_seq": [
+     "38",
+     "47"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "5",
+     "6"
+    ],
+    "event_seq": [
+     "38",
+     "47"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "5",
+     "6"
+    ],
+    "event_seq": [
+     "38",
+     "47"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 9,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 5,
+   "seconds": 0.034,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e02a",
+   "app_status/e02b",
+   "app_status/e02c",
+   "pods/e02a",
+   "pods/e02b",
+   "pods/e02c"
+  ],
+  "case": 2,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 15,
+  "expected_path": "resources[1].scale.bogus",
+  "foreground_events": 15,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in scale",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.92",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":5,\"seconds\":0.034,\"status\":200}",
+   "API state changed: ['app_status/e02a', 'app_status/e02b', 'app_status/e02c', 'pods/e02a', 'pods/e02b', 'pods/e02c']",
+   "stored state changed: {'m1': ['allocation', 'app_activation', 'deployment', 'lifecycle_app', 'pod_detail'], 'm2': ['allocation', 'app_activation', 'deployment', 'lifecycle_app', 'pod_detail'], 'm4': ['allocation', 'app_activation', 'deployment', 'lifecycle_app', 'pod_detail']}",
+   "events after the cursor 32: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['6', '7']}, 'm2': {'deployment_seq': ['6', '7']}, 'm4': {'deployment_seq': ['6', '7']}} (events above the previous dump: 0)",
+   "container starts since the dump before: {'m1': ['nca-e02b-main-0-g1', 'nca-e02a-main-0-g1', 'nca-e02c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "5",
+  "revision_before": "5",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "6",
+     "7"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "6",
+     "7"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "6",
+     "7"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 0,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m2": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m4": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "lifecycle_app",
+    "pod_detail"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 5,
+   "seconds": 0.041,
+   "status": 200
+  },
+  "case": 2,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "label": "app: unknown field in scale",
+  "layer": "twin",
+  "load_1m": "5.92",
+  "ok": false,
+  "problems": [
+   "twin: revision 5 -> 5, expected +1"
+  ],
+  "revision_after": 5,
+  "revision_before": 5,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 9,
+   "seconds": 0.054,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e03a",
+   "app_status/e03b",
+   "app_status/e03c",
+   "apps/e03a",
+   "apps/e03b",
+   "apps/e03c",
+   "pods/e03a",
+   "pods/e03b",
+   "pods/e03c",
+   "sources/e03a",
+   "sources/e03b",
+   "sources/e03c",
+   "status/revision"
+  ],
+  "case": 3,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[2].scale.rules[0].bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a scale rule",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.08",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 2,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":9,\"seconds\":0.054,\"status\":200}",
+   "API state changed: ['app_status/e03a', 'app_status/e03b', 'app_status/e03c', 'apps/e03a', 'apps/e03b', 'apps/e03c', 'pods/e03a', 'pods/e03b', 'pods/e03c', 'sources/e03a', 'sources/e03b', 'sources/e03c', 'status/revision']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'resource', 'revision_v2']}",
+   "cluster revision 8 -> 9",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e03a', 'e03b', 'e03c'], 'jobs': [], 'webhooks': []}",
+   "events after the cursor 56: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['8', '9'], 'deployment_seq': ['8', '9'], 'incarnation_seq': ['6', '9'], 'pod_generation/e03a/main': [None, '1'], 'pod_generation/e03b/main': [None, '1'], 'pod_generation/e03c/main': [None, '1'], 'resource_version': ['13', '19']}, 'm2': {'cluster_revision': ['8', '9'], 'deployment_seq': ['8', '9'], 'incarnation_seq': ['6', '9'], 'pod_generation/e03a/main': [None, '1'], 'pod_generation/e03b/main': [None, '1'], 'pod_generation/e03c/main': [None, '1'], 'resource_version': ['13', '19']}, 'm4': {'cluster_revision': ['8', '9'], 'deployment_seq': ['8', '9'], 'incarnation_seq': ['6', '9'], 'pod_generation/e03a/main': [None, '1'], 'pod_generation/e03b/main': [None, '1'], 'pod_generation/e03c/main': [None, '1'], 'resource_version': ['13', '19']}} (events above the previous dump: 6)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "9",
+  "revision_before": "8",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "8",
+     "9"
+    ],
+    "deployment_seq": [
+     "8",
+     "9"
+    ],
+    "event_seq": [
+     "56",
+     "62"
+    ],
+    "incarnation_seq": [
+     "6",
+     "9"
+    ],
+    "pod_generation/e03a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e03b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e03c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "13",
+     "19"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "8",
+     "9"
+    ],
+    "deployment_seq": [
+     "8",
+     "9"
+    ],
+    "event_seq": [
+     "56",
+     "62"
+    ],
+    "incarnation_seq": [
+     "6",
+     "9"
+    ],
+    "pod_generation/e03a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e03b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e03c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "13",
+     "19"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "8",
+     "9"
+    ],
+    "deployment_seq": [
+     "8",
+     "9"
+    ],
+    "event_seq": [
+     "56",
+     "62"
+    ],
+    "incarnation_seq": [
+     "6",
+     "9"
+    ],
+    "pod_generation/e03a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e03b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e03c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "13",
+     "19"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 9,
+   "seconds": 0.105,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e03a",
+   "pods/e03a",
+   "pods/e03b",
+   "pods/e03c"
+  ],
+  "case": 3,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 9,
+  "expected_path": "resources[2].scale.rules[0].bogus",
+  "foreground_events": 9,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a scale rule",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.08",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 2,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":9,\"seconds\":0.105,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e03a', 'pods/e03a', 'pods/e03b', 'pods/e03c']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 56: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['9', '10']}, 'm2': {'deployment_seq': ['9', '10']}, 'm4': {'deployment_seq': ['9', '10']}} (events above the previous dump: 3)",
+   "container starts since the dump before: {'m1': ['nca-e03b-main-0-g1', 'nca-e03c-main-0-g1', 'nca-e03a-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "9",
+  "revision_before": "9",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "9",
+     "10"
+    ],
+    "event_seq": [
+     "62",
+     "65"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "9",
+     "10"
+    ],
+    "event_seq": [
+     "62",
+     "65"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "9",
+     "10"
+    ],
+    "event_seq": [
+     "62",
+     "65"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 3,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 9,
+   "seconds": 0.038,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e03a",
+   "app_status/e03b",
+   "app_status/e03c",
+   "pods/e03a",
+   "pods/e03b",
+   "pods/e03c"
+  ],
+  "case": 3,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 15,
+  "expected_path": "resources[2].scale.rules[0].bogus",
+  "foreground_events": 15,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a scale rule",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.08",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 2,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":9,\"seconds\":0.038,\"status\":200}",
+   "API state changed: ['app_status/e03a', 'app_status/e03b', 'app_status/e03c', 'pods/e03a', 'pods/e03b', 'pods/e03c']",
+   "stored state changed: {'m1': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm2': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm4': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail']}",
+   "events after the cursor 56: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['10', '11']}, 'm2': {'deployment_seq': ['10', '11']}, 'm4': {'deployment_seq': ['10', '11']}} (events above the previous dump: 6)",
+   "container starts since the dump before: {'m1': ['nca-e03b-main-0-g1', 'nca-e03c-main-0-g1', 'nca-e03a-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "9",
+  "revision_before": "9",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "10",
+     "11"
+    ],
+    "event_seq": [
+     "65",
+     "71"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "10",
+     "11"
+    ],
+    "event_seq": [
+     "65",
+     "71"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "10",
+     "11"
+    ],
+    "event_seq": [
+     "65",
+     "71"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m2": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m4": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 9,
+   "seconds": 0.069,
+   "status": 200
+  },
+  "case": 3,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "label": "app: unknown field in a scale rule",
+  "layer": "twin",
+  "load_1m": "5.23",
+  "ok": false,
+  "problems": [
+   "twin: revision 9 -> 9, expected +1"
+  ],
+  "revision_after": 9,
+  "revision_before": 9,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 13,
+   "seconds": 0.066,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e04a",
+   "app_status/e04b",
+   "app_status/e04c",
+   "apps/e04a",
+   "apps/e04b",
+   "apps/e04c",
+   "pods/e04a",
+   "pods/e04b",
+   "pods/e04c",
+   "sources/e04a",
+   "sources/e04b",
+   "sources/e04c",
+   "status/revision"
+  ],
+  "case": 4,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[0].routes[0].bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a route",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "6.08",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":13,\"seconds\":0.066,\"status\":200}",
+   "API state changed: ['app_status/e04a', 'app_status/e04b', 'app_status/e04c', 'apps/e04a', 'apps/e04b', 'apps/e04c', 'pods/e04a', 'pods/e04b', 'pods/e04c', 'sources/e04a', 'sources/e04b', 'sources/e04c', 'status/revision']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2']}",
+   "cluster revision 12 -> 13",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e04a', 'e04b', 'e04c'], 'jobs': [], 'webhooks': []}",
+   "events after the cursor 80: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['12', '13'], 'deployment_seq': ['12', '13'], 'incarnation_seq': ['9', '12'], 'pod_generation/e04a/main': [None, '1'], 'pod_generation/e04b/main': [None, '1'], 'pod_generation/e04c/main': [None, '1'], 'resource_version': ['19', '26']}, 'm2': {'cluster_revision': ['12', '13'], 'deployment_seq': ['12', '13'], 'incarnation_seq': ['9', '12'], 'pod_generation/e04a/main': [None, '1'], 'pod_generation/e04b/main': [None, '1'], 'pod_generation/e04c/main': [None, '1'], 'resource_version': ['19', '26']}, 'm4': {'cluster_revision': ['12', '13'], 'deployment_seq': ['12', '13'], 'incarnation_seq': ['9', '12'], 'pod_generation/e04a/main': [None, '1'], 'pod_generation/e04b/main': [None, '1'], 'pod_generation/e04c/main': [None, '1'], 'resource_version': ['19', '26']}} (events above the previous dump: 6)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 9.5,
+  "revision_after": "13",
+  "revision_before": "12",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "12",
+     "13"
+    ],
+    "deployment_seq": [
+     "12",
+     "13"
+    ],
+    "event_seq": [
+     "80",
+     "86"
+    ],
+    "incarnation_seq": [
+     "9",
+     "12"
+    ],
+    "pod_generation/e04a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e04b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e04c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "19",
+     "26"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "12",
+     "13"
+    ],
+    "deployment_seq": [
+     "12",
+     "13"
+    ],
+    "event_seq": [
+     "80",
+     "86"
+    ],
+    "incarnation_seq": [
+     "9",
+     "12"
+    ],
+    "pod_generation/e04a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e04b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e04c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "19",
+     "26"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "12",
+     "13"
+    ],
+    "deployment_seq": [
+     "12",
+     "13"
+    ],
+    "event_seq": [
+     "80",
+     "86"
+    ],
+    "incarnation_seq": [
+     "9",
+     "12"
+    ],
+    "pod_generation/e04a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e04b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e04c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "19",
+     "26"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 13,
+   "seconds": 0.102,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e04a",
+   "pods/e04a",
+   "pods/e04b",
+   "pods/e04c"
+  ],
+  "case": 4,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m4",
+  "controllers_equal_before": false,
+  "events_after_cursor": 13,
+  "expected_path": "resources[0].routes[0].bogus",
+  "foreground_events": 13,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a route",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "6.40",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":13,\"seconds\":0.102,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e04a', 'pods/e04a', 'pods/e04b', 'pods/e04c']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 80: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['13', '14']}, 'm2': {'deployment_seq': ['13', '14']}, 'm4': {'deployment_seq': ['13', '14']}} (events above the previous dump: 7)",
+   "container starts since the dump before: {'m1': ['nca-e04a-main-0-g1', 'nca-e04b-main-0-g1', 'nca-e04c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 9.5,
+  "revision_after": "13",
+  "revision_before": "13",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "13",
+     "14"
+    ],
+    "event_seq": [
+     "86",
+     "93"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "13",
+     "14"
+    ],
+    "event_seq": [
+     "86",
+     "93"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "13",
+     "14"
+    ],
+    "event_seq": [
+     "86",
+     "93"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 7,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 13,
+   "seconds": 0.047,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e04b",
+   "app_status/e04c",
+   "pods/e04a",
+   "pods/e04b",
+   "pods/e04c"
+  ],
+  "case": 4,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 13,
+  "expected_path": "resources[0].routes[0].bogus",
+  "foreground_events": 13,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a route",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "6.40",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":13,\"seconds\":0.047,\"status\":200}",
+   "API state changed: ['app_status/e04b', 'app_status/e04c', 'pods/e04a', 'pods/e04b', 'pods/e04c']",
+   "stored state changed: {'m1': ['allocation', 'app_activation', 'deployment', 'lifecycle_app'], 'm2': ['allocation', 'app_activation', 'deployment', 'lifecycle_app'], 'm4': ['allocation', 'app_activation', 'deployment', 'lifecycle_app']}",
+   "events after the cursor 80: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['14', '15']}, 'm2': {'deployment_seq': ['14', '15']}, 'm4': {'deployment_seq': ['14', '15']}} (events above the previous dump: 0)",
+   "container starts since the dump before: {'m1': ['nca-e04a-main-0-g1', 'nca-e04b-main-0-g1', 'nca-e04c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 9.5,
+  "revision_after": "13",
+  "revision_before": "13",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "14",
+     "15"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "14",
+     "15"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "14",
+     "15"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 0,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "lifecycle_app"
+   ],
+   "m2": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "lifecycle_app"
+   ],
+   "m4": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "lifecycle_app"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 13,
+   "seconds": 0.036,
+   "status": 200
+  },
+  "case": 4,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "label": "app: unknown field in a route",
+  "layer": "twin",
+  "load_1m": "5.96",
+  "ok": false,
+  "problems": [
+   "twin: revision 13 -> 13, expected +1"
+  ],
+  "revision_after": 13,
+  "revision_before": 13,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 17,
+   "seconds": 0.13,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e05a",
+   "app_status/e05b",
+   "app_status/e05c",
+   "apps/e05a",
+   "apps/e05b",
+   "apps/e05c",
+   "pods/e05a",
+   "pods/e05b",
+   "pods/e05c",
+   "sources/e05a",
+   "sources/e05b",
+   "sources/e05c",
+   "status/revision",
+   "volumes/v-c2223fe95b964da3"
+  ],
+  "case": 5,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[1].volumes[\"/data\"].bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a volume",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.45",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":17,\"seconds\":0.13,\"status\":200}",
+   "API state changed: ['app_status/e05a', 'app_status/e05b', 'app_status/e05c', 'apps/e05a', 'apps/e05b', 'apps/e05c', 'pods/e05a', 'pods/e05b', 'pods/e05c', 'sources/e05a', 'sources/e05b', 'sources/e05c', 'status/revision', 'volumes/v-c2223fe95b964da3']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2']}",
+   "cluster revision 16 -> 17",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e05a', 'e05b', 'e05c'], 'jobs': [], 'webhooks': []}",
+   "events after the cursor 102: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['16', '17'], 'deployment_seq': ['16', '17'], 'incarnation_seq': ['12', '15'], 'pod_generation/e05a/main': [None, '1'], 'pod_generation/e05b/main': [None, '1'], 'pod_generation/e05c/main': [None, '1'], 'resource_version': ['26', '33']}, 'm2': {'cluster_revision': ['16', '17'], 'deployment_seq': ['16', '17'], 'incarnation_seq': ['12', '15'], 'pod_generation/e05a/main': [None, '1'], 'pod_generation/e05b/main': [None, '1'], 'pod_generation/e05c/main': [None, '1'], 'resource_version': ['26', '33']}, 'm4': {'cluster_revision': ['16', '17'], 'deployment_seq': ['16', '17'], 'incarnation_seq': ['12', '15'], 'pod_generation/e05a/main': [None, '1'], 'pod_generation/e05b/main': [None, '1'], 'pod_generation/e05c/main': [None, '1'], 'resource_version': ['26', '33']}} (events above the previous dump: 6)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 12.0,
+  "revision_after": "17",
+  "revision_before": "16",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "16",
+     "17"
+    ],
+    "deployment_seq": [
+     "16",
+     "17"
+    ],
+    "event_seq": [
+     "102",
+     "108"
+    ],
+    "incarnation_seq": [
+     "12",
+     "15"
+    ],
+    "pod_generation/e05a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e05b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e05c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "26",
+     "33"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "16",
+     "17"
+    ],
+    "deployment_seq": [
+     "16",
+     "17"
+    ],
+    "event_seq": [
+     "102",
+     "108"
+    ],
+    "incarnation_seq": [
+     "12",
+     "15"
+    ],
+    "pod_generation/e05a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e05b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e05c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "26",
+     "33"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "16",
+     "17"
+    ],
+    "deployment_seq": [
+     "16",
+     "17"
+    ],
+    "event_seq": [
+     "102",
+     "108"
+    ],
+    "incarnation_seq": [
+     "12",
+     "15"
+    ],
+    "pod_generation/e05a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e05b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e05c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "26",
+     "33"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 17,
+   "seconds": 0.106,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e05a",
+   "pods/e05a",
+   "pods/e05b",
+   "pods/e05c"
+  ],
+  "case": 5,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 9,
+  "expected_path": "resources[1].volumes[\"/data\"].bogus",
+  "foreground_events": 9,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a volume",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.73",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":17,\"seconds\":0.106,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e05a', 'pods/e05a', 'pods/e05b', 'pods/e05c']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 102: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['17', '18']}, 'm2': {'deployment_seq': ['17', '18']}, 'm4': {'deployment_seq': ['17', '18']}} (events above the previous dump: 3)",
+   "container starts since the dump before: {'m1': ['nca-e05c-main-0-g1', 'nca-e05b-main-0-g1', 'nca-e05a-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 12.0,
+  "revision_after": "17",
+  "revision_before": "17",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "17",
+     "18"
+    ],
+    "event_seq": [
+     "108",
+     "111"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "17",
+     "18"
+    ],
+    "event_seq": [
+     "108",
+     "111"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "17",
+     "18"
+    ],
+    "event_seq": [
+     "108",
+     "111"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 3,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 17,
+   "seconds": 0.036,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e05a",
+   "app_status/e05b",
+   "app_status/e05c",
+   "pods/e05a",
+   "pods/e05b",
+   "pods/e05c"
+  ],
+  "case": 5,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 15,
+  "expected_path": "resources[1].volumes[\"/data\"].bogus",
+  "foreground_events": 15,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a volume",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.73",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":17,\"seconds\":0.036,\"status\":200}",
+   "API state changed: ['app_status/e05a', 'app_status/e05b', 'app_status/e05c', 'pods/e05a', 'pods/e05b', 'pods/e05c']",
+   "stored state changed: {'m1': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm2': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm4': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail']}",
+   "events after the cursor 102: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['18', '19']}, 'm2': {'deployment_seq': ['18', '19']}, 'm4': {'deployment_seq': ['18', '19']}} (events above the previous dump: 6)",
+   "container starts since the dump before: {'m1': ['nca-e05c-main-0-g1', 'nca-e05b-main-0-g1', 'nca-e05a-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 12.0,
+  "revision_after": "17",
+  "revision_before": "17",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "18",
+     "19"
+    ],
+    "event_seq": [
+     "111",
+     "118"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "18",
+     "19"
+    ],
+    "event_seq": [
+     "111",
+     "118"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "18",
+     "19"
+    ],
+    "event_seq": [
+     "111",
+     "118"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m2": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m4": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 17,
+   "seconds": 0.05,
+   "status": 200
+  },
+  "case": 5,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "label": "app: unknown field in a volume",
+  "layer": "twin",
+  "load_1m": "5.43",
+  "ok": false,
+  "problems": [
+   "twin: revision 17 -> 17, expected +1"
+  ],
+  "revision_after": 17,
+  "revision_before": 17,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[2].image.bogus: unknown field",
+   "path": "resources[2].image.bogus",
+   "seconds": 0.003,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 6,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].image.bogus",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: unknown field in the image object",
+  "layer": "raw",
+  "lists_equal": true,
+  "load_1m": "5.69",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "20",
+  "revision_before": "20",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "exit": 1,
+   "kind": "refused",
+   "message": "resources[2].image.bogus: unknown field",
+   "path": "resources[2].image.bogus",
+   "seconds": 0.052,
+   "status": null,
+   "stdout_empty": true
+  },
+  "api_changed": [],
+  "case": 6,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].image.bogus",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: unknown field in the image object",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.79",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "20",
+  "revision_before": "20",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "error_class": "ValidationError",
+   "kind": "refused",
+   "message": "resources[2].image.bogus: unknown field",
+   "path": "resources[2].image.bogus",
+   "seconds": 0.006,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 6,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].image.bogus",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: unknown field in the image object",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.79",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "20",
+  "revision_before": "20",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 21,
+   "seconds": 0.048,
+   "status": 200
+  },
+  "case": 6,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "label": "app: unknown field in the image object",
+  "layer": "twin",
+  "load_1m": "5.65",
+  "ok": true,
+  "problems": [],
+  "revision_after": 21,
+  "revision_before": 20,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 25,
+   "seconds": 0.065,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e07a",
+   "app_status/e07b",
+   "app_status/e07c",
+   "apps/e07a",
+   "apps/e07b",
+   "apps/e07c",
+   "pods/e07a",
+   "pods/e07b",
+   "pods/e07c",
+   "sources/e07a",
+   "sources/e07b",
+   "sources/e07c",
+   "status/revision"
+  ],
+  "case": 7,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[0].env[\"X\"].bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a secret reference",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.35",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":25,\"seconds\":0.065,\"status\":200}",
+   "API state changed: ['app_status/e07a', 'app_status/e07b', 'app_status/e07c', 'apps/e07a', 'apps/e07b', 'apps/e07c', 'pods/e07a', 'pods/e07b', 'pods/e07c', 'sources/e07a', 'sources/e07b', 'sources/e07c', 'status/revision']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pinned_secret', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pinned_secret', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'allocation_secret_pins', 'app_activation', 'app_decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pinned_secret', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2']}",
+   "cluster revision 24 -> 25",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e07a', 'e07b', 'e07c'], 'jobs': [], 'webhooks': []}",
+   "events after the cursor 143: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['24', '25'], 'deployment_seq': ['21', '22'], 'incarnation_seq': ['18', '21'], 'pod_generation/e07a/main': [None, '1'], 'pod_generation/e07b/main': [None, '1'], 'pod_generation/e07c/main': [None, '1'], 'resource_version': ['39', '45']}, 'm2': {'cluster_revision': ['24', '25'], 'deployment_seq': ['21', '22'], 'incarnation_seq': ['18', '21'], 'pod_generation/e07a/main': [None, '1'], 'pod_generation/e07b/main': [None, '1'], 'pod_generation/e07c/main': [None, '1'], 'resource_version': ['39', '45']}, 'm4': {'cluster_revision': ['24', '25'], 'deployment_seq': ['21', '22'], 'incarnation_seq': ['18', '21'], 'pod_generation/e07a/main': [None, '1'], 'pod_generation/e07b/main': [None, '1'], 'pod_generation/e07c/main': [None, '1'], 'resource_version': ['39', '45']}} (events above the previous dump: 6)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "25",
+  "revision_before": "24",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "24",
+     "25"
+    ],
+    "deployment_seq": [
+     "21",
+     "22"
+    ],
+    "event_seq": [
+     "143",
+     "149"
+    ],
+    "incarnation_seq": [
+     "18",
+     "21"
+    ],
+    "pod_generation/e07a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e07b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e07c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "39",
+     "45"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "24",
+     "25"
+    ],
+    "deployment_seq": [
+     "21",
+     "22"
+    ],
+    "event_seq": [
+     "143",
+     "149"
+    ],
+    "incarnation_seq": [
+     "18",
+     "21"
+    ],
+    "pod_generation/e07a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e07b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e07c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "39",
+     "45"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "24",
+     "25"
+    ],
+    "deployment_seq": [
+     "21",
+     "22"
+    ],
+    "event_seq": [
+     "143",
+     "149"
+    ],
+    "incarnation_seq": [
+     "18",
+     "21"
+    ],
+    "pod_generation/e07a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e07b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e07c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "39",
+     "45"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "allocation_secret_pins",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pinned_secret",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "allocation_secret_pins",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pinned_secret",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "allocation_secret_pins",
+    "app_activation",
+    "app_decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pinned_secret",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 25,
+   "seconds": 0.101,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e07a",
+   "pods/e07a",
+   "pods/e07b",
+   "pods/e07c"
+  ],
+  "case": 7,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 9,
+  "expected_path": "resources[0].env[\"X\"].bogus",
+  "foreground_events": 9,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a secret reference",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.35",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":25,\"seconds\":0.101,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e07a', 'pods/e07a', 'pods/e07b', 'pods/e07c']",
+   "stored state changed: {'m1': ['deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 143: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['22', '23']}, 'm2': {'deployment_seq': ['22', '23']}, 'm4': {'deployment_seq': ['22', '23']}} (events above the previous dump: 3)",
+   "container starts since the dump before: {'m1': ['nca-e07b-main-0-g1', 'nca-e07a-main-0-g1', 'nca-e07c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "25",
+  "revision_before": "25",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "22",
+     "23"
+    ],
+    "event_seq": [
+     "149",
+     "152"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "22",
+     "23"
+    ],
+    "event_seq": [
+     "149",
+     "152"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "22",
+     "23"
+    ],
+    "event_seq": [
+     "149",
+     "152"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 3,
+  "stored_changed": {
+   "m1": [
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 25,
+   "seconds": 0.03,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e07a",
+   "app_status/e07b",
+   "app_status/e07c",
+   "pods/e07a",
+   "pods/e07b",
+   "pods/e07c"
+  ],
+  "case": 7,
+  "cls": "U",
+  "container_starts": 3,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 15,
+  "expected_path": "resources[0].env[\"X\"].bogus",
+  "foreground_events": 15,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "app: unknown field in a secret reference",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "4.92",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":25,\"seconds\":0.03,\"status\":200}",
+   "API state changed: ['app_status/e07a', 'app_status/e07b', 'app_status/e07c', 'pods/e07a', 'pods/e07b', 'pods/e07c']",
+   "stored state changed: {'m1': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm2': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm4': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail']}",
+   "events after the cursor 143: ['app.created', 'app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['23', '24']}, 'm2': {'deployment_seq': ['23', '24']}, 'm4': {'deployment_seq': ['23', '24']}} (events above the previous dump: 6)",
+   "container starts since the dump before: {'m1': ['nca-e07b-main-0-g1', 'nca-e07a-main-0-g1', 'nca-e07c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.9,
+  "revision_after": "25",
+  "revision_before": "25",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "23",
+     "24"
+    ],
+    "event_seq": [
+     "152",
+     "158"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "23",
+     "24"
+    ],
+    "event_seq": [
+     "152",
+     "158"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "23",
+     "24"
+    ],
+    "event_seq": [
+     "152",
+     "158"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 6,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m2": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m4": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 25,
+   "seconds": 0.059,
+   "status": 200
+  },
+  "case": 7,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "label": "app: unknown field in a secret reference",
+  "layer": "twin",
+  "load_1m": "4.92",
+  "ok": false,
+  "problems": [
+   "twin: revision 25 -> 25, expected +1"
+  ],
+  "revision_after": 25,
+  "revision_before": 25,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 29,
+   "seconds": 0.092,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e08a",
+   "app_status/e08c",
+   "apps/e08a",
+   "apps/e08c",
+   "jobs/e08b",
+   "pods/e08a",
+   "pods/e08c",
+   "sources/e08a",
+   "sources/e08c",
+   "status/revision"
+  ],
+  "case": 8,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 4,
+  "expected_path": "resources[1].bogus",
+  "foreground_events": 4,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "job: unknown field at the top",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.83",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":29,\"seconds\":0.092,\"status\":200}",
+   "API state changed: ['app_status/e08a', 'app_status/e08c', 'apps/e08a', 'apps/e08c', 'jobs/e08b', 'pods/e08a', 'pods/e08c', 'sources/e08a', 'sources/e08c', 'status/revision']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'cron_state', 'decl', 'deployment', 'event', 'generation_digest', 'job_identity', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'cron_state', 'decl', 'deployment', 'event', 'generation_digest', 'job_identity', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'cron_state', 'decl', 'deployment', 'event', 'generation_digest', 'job_identity', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2']}",
+   "cluster revision 28 -> 29",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e08a', 'e08c'], 'jobs': ['e08b'], 'webhooks': []}",
+   "events after the cursor 167: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['28', '29'], 'deployment_seq': ['25', '26'], 'incarnation_seq': ['21', '23'], 'pod_generation/e08a/main': [None, '1'], 'pod_generation/e08c/main': [None, '1'], 'resource_version': ['45', '51']}, 'm2': {'cluster_revision': ['28', '29'], 'deployment_seq': ['25', '26'], 'incarnation_seq': ['21', '23'], 'pod_generation/e08a/main': [None, '1'], 'pod_generation/e08c/main': [None, '1'], 'resource_version': ['45', '51']}, 'm4': {'cluster_revision': ['28', '29'], 'deployment_seq': ['25', '26'], 'incarnation_seq': ['21', '23'], 'pod_generation/e08a/main': [None, '1'], 'pod_generation/e08c/main': [None, '1'], 'resource_version': ['45', '51']}} (events above the previous dump: 4)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "29",
+  "revision_before": "28",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "28",
+     "29"
+    ],
+    "deployment_seq": [
+     "25",
+     "26"
+    ],
+    "event_seq": [
+     "167",
+     "171"
+    ],
+    "incarnation_seq": [
+     "21",
+     "23"
+    ],
+    "pod_generation/e08a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e08c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "45",
+     "51"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "28",
+     "29"
+    ],
+    "deployment_seq": [
+     "25",
+     "26"
+    ],
+    "event_seq": [
+     "167",
+     "171"
+    ],
+    "incarnation_seq": [
+     "21",
+     "23"
+    ],
+    "pod_generation/e08a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e08c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "45",
+     "51"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "28",
+     "29"
+    ],
+    "deployment_seq": [
+     "25",
+     "26"
+    ],
+    "event_seq": [
+     "167",
+     "171"
+    ],
+    "incarnation_seq": [
+     "21",
+     "23"
+    ],
+    "pod_generation/e08a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e08c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "45",
+     "51"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 4,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "cron_state",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "job_identity",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "cron_state",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "job_identity",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "cron_state",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "job_identity",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 29,
+   "seconds": 0.129,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e08a",
+   "pods/e08a",
+   "pods/e08c"
+  ],
+  "case": 8,
+  "cls": "U",
+  "container_starts": 2,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[1].bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "job: unknown field at the top",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.83",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":29,\"seconds\":0.129,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e08a', 'pods/e08a', 'pods/e08c']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt']}",
+   "events after the cursor 167: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['26', '27']}, 'm2': {'deployment_seq': ['26', '27']}, 'm4': {'deployment_seq': ['26', '27']}} (events above the previous dump: 2)",
+   "container starts since the dump before: {'m1': ['nca-e08a-main-0-g1', 'nca-e08c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "29",
+  "revision_before": "29",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "26",
+     "27"
+    ],
+    "event_seq": [
+     "171",
+     "173"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "26",
+     "27"
+    ],
+    "event_seq": [
+     "171",
+     "173"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "26",
+     "27"
+    ],
+    "event_seq": [
+     "171",
+     "173"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 2,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 29,
+   "seconds": 0.045,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e08a",
+   "app_status/e08c",
+   "pods/e08a",
+   "pods/e08c"
+  ],
+  "case": 8,
+  "cls": "U",
+  "container_starts": 2,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 10,
+  "expected_path": "resources[1].bogus",
+  "foreground_events": 10,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "job: unknown field at the top",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.83",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 1,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":29,\"seconds\":0.045,\"status\":200}",
+   "API state changed: ['app_status/e08a', 'app_status/e08c', 'pods/e08a', 'pods/e08c']",
+   "stored state changed: {'m1': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm2': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail'], 'm4': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail']}",
+   "events after the cursor 167: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started', 'pod.ready', 'pod.ready']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['27', '28']}, 'm2': {'deployment_seq': ['27', '28']}, 'm4': {'deployment_seq': ['27', '28']}} (events above the previous dump: 4)",
+   "container starts since the dump before: {'m1': ['nca-e08a-main-0-g1', 'nca-e08c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "29",
+  "revision_before": "29",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "27",
+     "28"
+    ],
+    "event_seq": [
+     "173",
+     "177"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "27",
+     "28"
+    ],
+    "event_seq": [
+     "173",
+     "177"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "27",
+     "28"
+    ],
+    "event_seq": [
+     "173",
+     "177"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 4,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m2": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ],
+   "m4": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 29,
+   "seconds": 0.064,
+   "status": 200
+  },
+  "case": 8,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "label": "job: unknown field at the top",
+  "layer": "twin",
+  "load_1m": "6.00",
+  "ok": false,
+  "problems": [
+   "twin: revision 29 -> 29, expected +1"
+  ],
+  "revision_after": 29,
+  "revision_before": 29,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 33,
+   "seconds": 0.102,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e09a",
+   "app_status/e09b",
+   "apps/e09a",
+   "apps/e09b",
+   "pods/e09a",
+   "pods/e09b",
+   "sources/e09a",
+   "sources/e09b",
+   "status/revision",
+   "webhooks/e09c"
+  ],
+  "case": 9,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 4,
+  "expected_path": "resources[2].bogus",
+  "foreground_events": 4,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "webhook: unknown field at the top",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.72",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 2,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":33,\"seconds\":0.102,\"status\":200}",
+   "API state changed: ['app_status/e09a', 'app_status/e09b', 'apps/e09a', 'apps/e09b', 'pods/e09a', 'pods/e09b', 'sources/e09a', 'sources/e09b', 'status/revision', 'webhooks/e09c']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2', 'webhook_cursor'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2', 'webhook_cursor'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2', 'webhook_cursor']}",
+   "cluster revision 32 -> 33",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e09a', 'e09b'], 'jobs': [], 'webhooks': ['e09c']}",
+   "events after the cursor 183: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['32', '33'], 'deployment_seq': ['29', '30'], 'incarnation_seq': ['23', '25'], 'pod_generation/e09a/main': [None, '1'], 'pod_generation/e09b/main': [None, '1'], 'resource_version': ['51', '56']}, 'm2': {'cluster_revision': ['32', '33'], 'deployment_seq': ['29', '30'], 'incarnation_seq': ['23', '25'], 'pod_generation/e09a/main': [None, '1'], 'pod_generation/e09b/main': [None, '1'], 'resource_version': ['51', '56']}, 'm4': {'cluster_revision': ['32', '33'], 'deployment_seq': ['29', '30'], 'incarnation_seq': ['23', '25'], 'pod_generation/e09a/main': [None, '1'], 'pod_generation/e09b/main': [None, '1'], 'resource_version': ['51', '56']}} (events above the previous dump: 4)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 12.0,
+  "revision_after": "33",
+  "revision_before": "32",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "32",
+     "33"
+    ],
+    "deployment_seq": [
+     "29",
+     "30"
+    ],
+    "event_seq": [
+     "183",
+     "187"
+    ],
+    "incarnation_seq": [
+     "23",
+     "25"
+    ],
+    "pod_generation/e09a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e09b/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "51",
+     "56"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "32",
+     "33"
+    ],
+    "deployment_seq": [
+     "29",
+     "30"
+    ],
+    "event_seq": [
+     "183",
+     "187"
+    ],
+    "incarnation_seq": [
+     "23",
+     "25"
+    ],
+    "pod_generation/e09a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e09b/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "51",
+     "56"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "32",
+     "33"
+    ],
+    "deployment_seq": [
+     "29",
+     "30"
+    ],
+    "event_seq": [
+     "183",
+     "187"
+    ],
+    "incarnation_seq": [
+     "23",
+     "25"
+    ],
+    "pod_generation/e09a/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e09b/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "51",
+     "56"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 4,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2",
+    "webhook_cursor"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2",
+    "webhook_cursor"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2",
+    "webhook_cursor"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 33,
+   "seconds": 0.126,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e09a",
+   "pods/e09a",
+   "pods/e09b"
+  ],
+  "case": 9,
+  "cls": "U",
+  "container_starts": 2,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 8,
+  "expected_path": "resources[2].bogus",
+  "foreground_events": 8,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "webhook: unknown field at the top",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.82",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 2,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":33,\"seconds\":0.126,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e09a', 'pods/e09a', 'pods/e09b']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt', 'webhook_cursor'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt', 'webhook_cursor'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt', 'webhook_cursor']}",
+   "events after the cursor 183: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started', 'pod.ready', 'app.ready']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['30', '31']}, 'm2': {'deployment_seq': ['30', '31']}, 'm4': {'deployment_seq': ['30', '31']}} (events above the previous dump: 4)",
+   "container starts since the dump before: {'m1': ['nca-e09a-main-0-g1', 'nca-e09b-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 12.0,
+  "revision_after": "33",
+  "revision_before": "33",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "30",
+     "31"
+    ],
+    "event_seq": [
+     "187",
+     "191"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "30",
+     "31"
+    ],
+    "event_seq": [
+     "187",
+     "191"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "30",
+     "31"
+    ],
+    "event_seq": [
+     "187",
+     "191"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 4,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt",
+    "webhook_cursor"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt",
+    "webhook_cursor"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt",
+    "webhook_cursor"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 33,
+   "seconds": 0.068,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e09a",
+   "app_status/e09b",
+   "pods/e09a",
+   "pods/e09b"
+  ],
+  "case": 9,
+  "cls": "U",
+  "container_starts": 2,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 10,
+  "expected_path": "resources[2].bogus",
+  "foreground_events": 10,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "webhook: unknown field at the top",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.82",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 2,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":33,\"seconds\":0.068,\"status\":200}",
+   "API state changed: ['app_status/e09a', 'app_status/e09b', 'pods/e09a', 'pods/e09b']",
+   "stored state changed: {'m1': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail', 'webhook_cursor'], 'm2': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail', 'webhook_cursor'], 'm4': ['allocation', 'app_activation', 'deployment', 'event', 'lifecycle_app', 'pod_detail', 'webhook_cursor']}",
+   "events after the cursor 183: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started', 'pod.ready', 'app.ready']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['31', '32']}, 'm2': {'deployment_seq': ['31', '32']}, 'm4': {'deployment_seq': ['31', '32']}} (events above the previous dump: 2)",
+   "container starts since the dump before: {'m1': ['nca-e09a-main-0-g1', 'nca-e09b-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 12.0,
+  "revision_after": "33",
+  "revision_before": "33",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "31",
+     "32"
+    ],
+    "event_seq": [
+     "191",
+     "193"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "31",
+     "32"
+    ],
+    "event_seq": [
+     "191",
+     "193"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "31",
+     "32"
+    ],
+    "event_seq": [
+     "191",
+     "193"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 2,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail",
+    "webhook_cursor"
+   ],
+   "m2": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail",
+    "webhook_cursor"
+   ],
+   "m4": [
+    "allocation",
+    "app_activation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail",
+    "webhook_cursor"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 33,
+   "seconds": 0.043,
+   "status": 200
+  },
+  "case": 9,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "label": "webhook: unknown field at the top",
+  "layer": "twin",
+  "load_1m": "5.36",
+  "ok": false,
+  "problems": [
+   "twin: revision 33 -> 33, expected +1"
+  ],
+  "revision_after": 33,
+  "revision_before": 33,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 37,
+   "seconds": 0.074,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e10b",
+   "app_status/e10c",
+   "apps/e10b",
+   "apps/e10c",
+   "pods/e10b",
+   "pods/e10c",
+   "sources/e10b",
+   "sources/e10c",
+   "status/revision",
+   "webhooks/e10a"
+  ],
+  "case": 10,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 4,
+  "expected_path": "resources[0].secret.bogus",
+  "foreground_events": 4,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "webhook: unknown field in the secret",
+  "layer": "raw",
+  "lists_equal": false,
+  "load_1m": "5.06",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"created\",\"kind\":\"accepted\",\"revision\":37,\"seconds\":0.074,\"status\":200}",
+   "API state changed: ['app_status/e10b', 'app_status/e10c', 'apps/e10b', 'apps/e10c', 'pods/e10b', 'pods/e10c', 'sources/e10b', 'sources/e10c', 'status/revision', 'webhooks/e10a']",
+   "stored state changed: {'m1': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2', 'webhook_cursor'], 'm2': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2', 'webhook_cursor'], 'm4': ['allocation', 'allocation_extra', 'allocation_limits', 'allocation_ports', 'app_activation', 'app_decl', 'decl', 'deployment', 'event', 'generation_digest', 'lifecycle_app', 'pod_address_cursor', 'pod_detail', 'released_address', 'resource', 'revision_v2', 'webhook_cursor']}",
+   "cluster revision 36 -> 37",
+   "lists changed: {'apps': [], 'jobs': [], 'webhooks': []} -> {'apps': ['e10b', 'e10c'], 'jobs': [], 'webhooks': ['e10a']}",
+   "events after the cursor 199: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled']",
+   "state_meta keys changed: {'m1': {'cluster_revision': ['36', '37'], 'deployment_seq': ['33', '34'], 'incarnation_seq': ['25', '27'], 'pod_generation/e10b/main': [None, '1'], 'pod_generation/e10c/main': [None, '1'], 'resource_version': ['56', '61']}, 'm2': {'cluster_revision': ['36', '37'], 'deployment_seq': ['33', '34'], 'incarnation_seq': ['25', '27'], 'pod_generation/e10b/main': [None, '1'], 'pod_generation/e10c/main': [None, '1'], 'resource_version': ['56', '61']}, 'm4': {'cluster_revision': ['36', '37'], 'deployment_seq': ['33', '34'], 'incarnation_seq': ['25', '27'], 'pod_generation/e10b/main': [None, '1'], 'pod_generation/e10c/main': [None, '1'], 'resource_version': ['56', '61']}} (events above the previous dump: 4)"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "37",
+  "revision_before": "36",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "cluster_revision": [
+     "36",
+     "37"
+    ],
+    "deployment_seq": [
+     "33",
+     "34"
+    ],
+    "event_seq": [
+     "199",
+     "203"
+    ],
+    "incarnation_seq": [
+     "25",
+     "27"
+    ],
+    "pod_generation/e10b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e10c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "56",
+     "61"
+    ]
+   },
+   "m2": {
+    "cluster_revision": [
+     "36",
+     "37"
+    ],
+    "deployment_seq": [
+     "33",
+     "34"
+    ],
+    "event_seq": [
+     "199",
+     "203"
+    ],
+    "incarnation_seq": [
+     "25",
+     "27"
+    ],
+    "pod_generation/e10b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e10c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "56",
+     "61"
+    ]
+   },
+   "m4": {
+    "cluster_revision": [
+     "36",
+     "37"
+    ],
+    "deployment_seq": [
+     "33",
+     "34"
+    ],
+    "event_seq": [
+     "199",
+     "203"
+    ],
+    "incarnation_seq": [
+     "25",
+     "27"
+    ],
+    "pod_generation/e10b/main": [
+     null,
+     "1"
+    ],
+    "pod_generation/e10c/main": [
+     null,
+     "1"
+    ],
+    "resource_version": [
+     "56",
+     "61"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 4,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2",
+    "webhook_cursor"
+   ],
+   "m2": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2",
+    "webhook_cursor"
+   ],
+   "m4": [
+    "allocation",
+    "allocation_extra",
+    "allocation_limits",
+    "allocation_ports",
+    "app_activation",
+    "app_decl",
+    "decl",
+    "deployment",
+    "event",
+    "generation_digest",
+    "lifecycle_app",
+    "pod_address_cursor",
+    "pod_detail",
+    "released_address",
+    "resource",
+    "revision_v2",
+    "webhook_cursor"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "exit": 0,
+   "kind": "accepted",
+   "revision": 37,
+   "seconds": 0.124,
+   "status": 200,
+   "stdout_empty": false
+  },
+  "api_changed": [
+   "app_status/e10b",
+   "pods/e10b",
+   "pods/e10c"
+  ],
+  "case": 10,
+  "cls": "U",
+  "container_starts": 2,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 6,
+  "expected_path": "resources[0].secret.bogus",
+  "foreground_events": 6,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "webhook: unknown field in the secret",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "5.06",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"exit\":0,\"kind\":\"accepted\",\"revision\":37,\"seconds\":0.124,\"status\":200,\"stdout_empty\":false}",
+   "API state changed: ['app_status/e10b', 'pods/e10b', 'pods/e10c']",
+   "stored state changed: {'m1': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt', 'webhook_cursor'], 'm2': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt', 'webhook_cursor'], 'm4': ['app_activation', 'deployment', 'event', 'pod_detail', 'pod_start_receipt', 'webhook_cursor']}",
+   "events after the cursor 199: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['34', '35']}, 'm2': {'deployment_seq': ['34', '35']}, 'm4': {'deployment_seq': ['34', '35']}} (events above the previous dump: 2)",
+   "container starts since the dump before: {'m1': ['nca-e10b-main-0-g1', 'nca-e10c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "37",
+  "revision_before": "37",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "34",
+     "35"
+    ],
+    "event_seq": [
+     "203",
+     "205"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "34",
+     "35"
+    ],
+    "event_seq": [
+     "203",
+     "205"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "34",
+     "35"
+    ],
+    "event_seq": [
+     "203",
+     "205"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 2,
+  "stored_changed": {
+   "m1": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt",
+    "webhook_cursor"
+   ],
+   "m2": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt",
+    "webhook_cursor"
+   ],
+   "m4": [
+    "app_activation",
+    "deployment",
+    "event",
+    "pod_detail",
+    "pod_start_receipt",
+    "webhook_cursor"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 37,
+   "seconds": 0.034,
+   "status": 200
+  },
+  "api_changed": [
+   "app_status/e10b",
+   "app_status/e10c",
+   "pods/e10b",
+   "pods/e10c"
+  ],
+  "case": 10,
+  "cls": "U",
+  "container_starts": 2,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 10,
+  "expected_path": "resources[0].secret.bogus",
+  "foreground_events": 10,
+  "idempotency_rows_added": {
+   "m1": 1,
+   "m2": 1,
+   "m4": 1
+  },
+  "label": "webhook: unknown field in the secret",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "5.86",
+  "ok": false,
+  "path_exact": false,
+  "path_named": false,
+  "position": 0,
+  "problems": [
+   "expected a refusal with code invalid, got {\"action\":\"unchanged\",\"kind\":\"accepted\",\"revision\":37,\"seconds\":0.034,\"status\":200}",
+   "API state changed: ['app_status/e10b', 'app_status/e10c', 'pods/e10b', 'pods/e10c']",
+   "stored state changed: {'m1': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail', 'webhook_cursor'], 'm2': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail', 'webhook_cursor'], 'm4': ['allocation', 'deployment', 'event', 'lifecycle_app', 'pod_detail', 'webhook_cursor']}",
+   "events after the cursor 199: ['app.created', 'app.created', 'pod.scheduled', 'pod.scheduled', 'pod.started', 'pod.started', 'pod.ready', 'pod.ready']",
+   "state_meta keys changed: {'m1': {'deployment_seq': ['35', '36']}, 'm2': {'deployment_seq': ['35', '36']}, 'm4': {'deployment_seq': ['35', '36']}} (events above the previous dump: 4)",
+   "container starts since the dump before: {'m1': ['nca-e10b-main-0-g1', 'nca-e10c-main-0-g1'], 'm2': [], 'm3': [], 'm4': []}"
+  ],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "37",
+  "revision_before": "37",
+  "settled_before": true,
+  "state_meta_changed": {
+   "m1": {
+    "deployment_seq": [
+     "35",
+     "36"
+    ],
+    "event_seq": [
+     "205",
+     "209"
+    ]
+   },
+   "m2": {
+    "deployment_seq": [
+     "35",
+     "36"
+    ],
+    "event_seq": [
+     "205",
+     "209"
+    ]
+   },
+   "m4": {
+    "deployment_seq": [
+     "35",
+     "36"
+    ],
+    "event_seq": [
+     "205",
+     "209"
+    ]
+   }
+  },
+  "state_meta_events_in_window": 4,
+  "stored_changed": {
+   "m1": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail",
+    "webhook_cursor"
+   ],
+   "m2": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail",
+    "webhook_cursor"
+   ],
+   "m4": [
+    "allocation",
+    "deployment",
+    "event",
+    "lifecycle_app",
+    "pod_detail",
+    "webhook_cursor"
+   ]
+  }
+ },
+ {
+  "answer": {
+   "action": "unchanged",
+   "kind": "accepted",
+   "revision": 37,
+   "seconds": 0.039,
+   "status": 200
+  },
+  "case": 10,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "label": "webhook: unknown field in the secret",
+  "layer": "twin",
+  "load_1m": "5.86",
+  "ok": false,
+  "problems": [
+   "twin: revision 37 -> 37, expected +1"
+  ],
+  "revision_after": 37,
+  "revision_before": 37,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[1].bogus: unknown field",
+   "path": "resources[1].bogus",
+   "seconds": 0.002,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 11,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[1].bogus",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "unknown field beside kind and spec of a resource",
+  "layer": "raw",
+  "lists_equal": true,
+  "load_1m": "4.47",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 1,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "40",
+  "revision_before": "40",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "exit": 1,
+   "kind": "refused",
+   "message": "resources[1].bogus: unknown field",
+   "path": "resources[1].bogus",
+   "seconds": 0.059,
+   "status": null,
+   "stdout_empty": true
+  },
+  "api_changed": [],
+  "case": 11,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[1].bogus",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "unknown field beside kind and spec of a resource",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "4.47",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 1,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "40",
+  "revision_before": "40",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "error_class": "ValidationError",
+   "kind": "refused",
+   "message": "resources[1].bogus: unknown field",
+   "path": "resources[1].bogus",
+   "seconds": 0.004,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 11,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[1].bogus",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "unknown field beside kind and spec of a resource",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "4.47",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 1,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "40",
+  "revision_before": "40",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 41,
+   "seconds": 0.058,
+   "status": 200
+  },
+  "case": 11,
+  "cls": "U",
+  "container_starts": 0,
+  "controller": "m4",
+  "label": "unknown field beside kind and spec of a resource",
+  "layer": "twin",
+  "load_1m": "4.19",
+  "ok": true,
+  "problems": [],
+  "revision_after": 41,
+  "revision_before": 40,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[2].port: invalid type: string, expected u16",
+   "path": "resources[2].port",
+   "seconds": 0.002,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 12,
+  "cls": "T",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].port",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: port is a string",
+  "layer": "raw",
+  "lists_equal": true,
+  "load_1m": "4.70",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "44",
+  "revision_before": "44",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "exit": 1,
+   "kind": "refused",
+   "message": "resources[2].port: invalid type: string, expected u16",
+   "path": "resources[2].port",
+   "seconds": 0.059,
+   "status": null,
+   "stdout_empty": true
+  },
+  "api_changed": [],
+  "case": 12,
+  "cls": "T",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].port",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: port is a string",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "4.88",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "44",
+  "revision_before": "44",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "error_class": "ValidationError",
+   "kind": "refused",
+   "message": "resources[2].port: invalid type: string, expected u16",
+   "path": "resources[2].port",
+   "seconds": 0.004,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 12,
+  "cls": "T",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].port",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: port is a string",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "4.88",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "44",
+  "revision_before": "44",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 45,
+   "seconds": 0.042,
+   "status": 200
+  },
+  "case": 12,
+  "cls": "T",
+  "container_starts": 0,
+  "controller": "m1",
+  "label": "app: port is a string",
+  "layer": "twin",
+  "load_1m": "4.88",
+  "ok": true,
+  "problems": [],
+  "revision_after": 45,
+  "revision_before": 44,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[2].scale.scale_up_cooldown: must be greater than 0",
+   "path": "resources[2].scale.scale_up_cooldown",
+   "seconds": 0.003,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 30,
+  "cls": "D",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].scale.scale_up_cooldown",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: scale_up_cooldown 0s",
+  "layer": "raw",
+  "lists_equal": true,
+  "load_1m": "6.05",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "48",
+  "revision_before": "48",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 1,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "exit": 1,
+   "kind": "refused",
+   "message": "resources[2].scale.scale_up_cooldown: must be greater than 0",
+   "path": "resources[2].scale.scale_up_cooldown",
+   "seconds": 0.054,
+   "status": null,
+   "stdout_empty": true
+  },
+  "api_changed": [],
+  "case": 30,
+  "cls": "D",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].scale.scale_up_cooldown",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: scale_up_cooldown 0s",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "6.05",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "48",
+  "revision_before": "48",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "error_class": "ValidationError",
+   "kind": "refused",
+   "message": "resources[2].scale.scale_up_cooldown: must be greater than 0",
+   "path": "resources[2].scale.scale_up_cooldown",
+   "seconds": 0.008,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 30,
+  "cls": "D",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[2].scale.scale_up_cooldown",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "app: scale_up_cooldown 0s",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "6.05",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 2,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 11.8,
+  "revision_after": "48",
+  "revision_before": "48",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 49,
+   "seconds": 0.085,
+   "status": 200
+  },
+  "case": 30,
+  "cls": "D",
+  "container_starts": 0,
+  "controller": "m1",
+  "label": "app: scale_up_cooldown 0s",
+  "layer": "twin",
+  "load_1m": "6.05",
+  "ok": true,
+  "problems": [],
+  "revision_after": 49,
+  "revision_before": 48,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "kind": "refused",
+   "message": "resources[0].schedule: \"0 0 30 2 *\" never occurs: no date and time matches it",
+   "path": "resources[0].schedule",
+   "seconds": 0.011,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 52,
+  "cls": "K",
+  "container_starts": 0,
+  "controller": "m2",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[0].schedule",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "job: schedule 0 0 30 2 * (never occurs)",
+  "layer": "raw",
+  "lists_equal": true,
+  "load_1m": "7.73",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 0,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 12.1,
+  "revision_after": "52",
+  "revision_before": "52",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "exit": 1,
+   "kind": "refused",
+   "message": "resources[0].schedule: \"0 0 30 2 *\" never occurs: no date and time matches it",
+   "path": "resources[0].schedule",
+   "seconds": 0.093,
+   "status": null,
+   "stdout_empty": true
+  },
+  "api_changed": [],
+  "case": 52,
+  "cls": "K",
+  "container_starts": 0,
+  "controller": "m4",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[0].schedule",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "job: schedule 0 0 30 2 * (never occurs)",
+  "layer": "cli",
+  "lists_equal": true,
+  "load_1m": "7.52",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 0,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 12.1,
+  "revision_after": "52",
+  "revision_before": "52",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "code": "invalid",
+   "error_class": "ValidationError",
+   "kind": "refused",
+   "message": "resources[0].schedule: \"0 0 30 2 *\" never occurs: no date and time matches it",
+   "path": "resources[0].schedule",
+   "seconds": 0.013,
+   "status": 400
+  },
+  "api_changed": [],
+  "case": 52,
+  "cls": "K",
+  "container_starts": 0,
+  "controller": "m1",
+  "controllers_equal_before": true,
+  "events_after_cursor": 0,
+  "expected_path": "resources[0].schedule",
+  "foreground_events": 0,
+  "idempotency_rows_added": {
+   "m1": 0,
+   "m2": 0,
+   "m4": 0
+  },
+  "label": "job: schedule 0 0 30 2 * (never occurs)",
+  "layer": "sdk",
+  "lists_equal": true,
+  "load_1m": "7.52",
+  "ok": true,
+  "path_exact": true,
+  "path_named": true,
+  "position": 0,
+  "problems": [],
+  "quiet_reached": true,
+  "quiet_seconds": 12.1,
+  "revision_after": "52",
+  "revision_before": "52",
+  "settled_before": true,
+  "state_meta_changed": {},
+  "state_meta_events_in_window": 0,
+  "stored_changed": {}
+ },
+ {
+  "answer": {
+   "action": "created",
+   "kind": "accepted",
+   "revision": 53,
+   "seconds": 1.703,
+   "status": 200
+  },
+  "case": 52,
+  "cls": "K",
+  "container_starts": 0,
+  "controller": "m2",
+  "label": "job: schedule 0 0 30 2 * (never occurs)",
+  "layer": "twin",
+  "load_1m": "7.47",
+  "ok": true,
+  "problems": [],
+  "revision_after": 53,
+  "revision_before": 52,
+  "starts_by_machine": {
+   "m1": 0,
+   "m2": 0,
+   "m3": 0,
+   "m4": 0
+  }
+ }
+]

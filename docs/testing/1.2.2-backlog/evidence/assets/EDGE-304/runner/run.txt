@@ -1,0 +1,7 @@
+commit 020b214f1d03a690b476fc6293e0d814789a2ace
+binary nca-020b214f sha256 34d4046b3c7ee2d2fb4c6ab97ea6b7603b469acc2e8407cab8f9fb9f8c511d28 nca 1.2.3
+host: kernel 7.0.0-1021-aws, 4 CPUs, 15700 MiB, docker 29.4.2
+start  08:34:40 up 4 min,  0 users,  load average: 3.44, 2.26, 0.98
+up exit 0
+check exit 1
+end  09:01:06 up 31 min,  0 users,  load average: 0.08, 0.05, 0.21

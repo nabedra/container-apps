@@ -1,0 +1,41 @@
+kind	seed	roles	held_at_end	reported_at_end	held_max	samples	events_named	oracle_violations
+a1	1	{"order": ["m4", "m5", "m6"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	2	{"order": ["m4", "m5", "m6"]}	m4,m5,m6	m4,m5,m6	3	17	m4,m5,m6	17
+a1	3	{"order": ["m5", "m6", "m4"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	4	{"order": ["m4", "m6", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	5	{"order": ["m5", "m6", "m4"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	6	{"order": ["m6", "m4", "m5"]}	m4,m5,m6	m4,m5,m6	3	17	m4,m5,m6	17
+a1	7	{"order": ["m6", "m5", "m4"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	8	{"order": ["m4", "m6", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	9	{"order": ["m4", "m6", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	10	{"order": ["m6", "m4", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	11	{"order": ["m4", "m5", "m6"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	12	{"order": ["m6", "m5", "m4"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	13	{"order": ["m4", "m5", "m6"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	14	{"order": ["m5", "m6", "m4"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	15	{"order": ["m5", "m4", "m6"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	16	{"order": ["m4", "m6", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	17	{"order": ["m4", "m6", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	18	{"order": ["m4", "m6", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	19	{"order": ["m6", "m4", "m5"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a1	20	{"order": ["m6", "m5", "m4"]}	m4,m5,m6	m4,m5,m6	3	19	m4,m5,m6	19
+a2	1	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	2	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	3	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	4	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	5	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	6	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	7	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	8	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	9	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	10	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	11	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	12	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	13	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	14	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	15	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	16	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	17	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	18	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	19	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0
+a2	20	{"removed": "m4", "left": ["m5", "m6"]}			0	17		0

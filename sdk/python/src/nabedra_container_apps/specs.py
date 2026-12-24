@@ -80,6 +80,7 @@ _EVENT_TYPES = frozenset(
         "route.ready", "route.failed",
         "run.started", "run.succeeded", "run.failed", "run.cancelled",
         "certificate.added", "certificate.removed", "certificate.expiring", "certificate.expired",
+        "certificate.issued", "certificate.failed",
         "usage.delivery_failing", "usage.delivery_recovered",
         "update.available", "update.started", "update.machine_updated", "update.machine_failed",
         "update.finished", "update.stopped",

@@ -1,0 +1,2691 @@
+{
+ "baseline_trials": [
+  "r1-base",
+  "r2-base",
+  "r3-base",
+  "r4-base",
+  "r5-base"
+ ],
+ "bounds": {
+  "a4": [
+   74.99,
+   76.0
+  ],
+  "batch": [
+   56.0,
+   56.0
+  ]
+ },
+ "trials": {
+  "r1-a": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.99,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.25,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 746,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 746,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 735,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 746,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 746,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:45:34 up 1 day,  9:28,  1 user,  load average: 7.30, 7.28, 6.75",
+    "end": "08:46:58 up 1 day,  9:30,  1 user,  load average: 12.80, 8.62, 7.24"
+   },
+   "seed": 205005,
+   "client_endpoint": "m1",
+   "leader": "0000000000000001"
+  },
+  "r1-b": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 27.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.88,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 640,
+      "events_after": 32,
+      "resumed": 32,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 640,
+      "events_after": 32,
+      "resumed": 32,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 623,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 640,
+      "events_after": 32,
+      "resumed": 32,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 640,
+      "events_after": 32,
+      "resumed": 32,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 8,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:40:57 up 1 day,  9:24,  1 user,  load average: 3.76, 4.41, 5.81",
+    "end": "08:42:20 up 1 day,  9:25,  1 user,  load average: 12.29, 6.93, 6.56"
+   },
+   "seed": 205003,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r1-base": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.99,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.46,
+    "release_ref": "close of the client",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 560,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 560,
+      "events_after": 0,
+      "resumed": 1,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 511,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 560,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 560,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:36:19 up 1 day,  9:19,  1 user,  load average: 4.19, 5.53, 6.54",
+    "end": "08:39:26 up 1 day,  9:22,  1 user,  load average: 3.42, 4.72, 6.05"
+   },
+   "seed": 205001,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r1-c": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 49.03,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 30.02,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 49.22,
+    "release_ref": "issue of the disconnect",
+    "ok": false
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 700,
+      "events_after": 28,
+      "resumed": 28,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 700,
+      "events_after": 28,
+      "resumed": 28,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 679,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 700,
+      "events_after": 28,
+      "resumed": 28,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 700,
+      "events_after": 28,
+      "resumed": 28,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 8,
+    "old_pods_after": 8,
+    "ok": true
+   },
+   "ok": false,
+   "load": {
+    "start": "08:43:20 up 1 day,  9:26,  1 user,  load average: 6.43, 6.19, 6.33",
+    "end": "08:45:04 up 1 day,  9:28,  1 user,  load average: 9.11, 7.56, 6.82"
+   },
+   "seed": 205004,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r1-d": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 45.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "d1": "ready",
+     "d2": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.98,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 583,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 583,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 567,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 583,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 583,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 9,
+    "ok": true
+   },
+   "E8": {
+    "alive_after_5s": [],
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:39:26 up 1 day,  9:22,  1 user,  load average: 3.42, 4.72, 6.05",
+    "end": "08:40:57 up 1 day,  9:24,  1 user,  load average: 3.76, 4.41, 5.81"
+   },
+   "seed": 205002,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r2-a": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 47.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 27.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.97,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 814,
+      "events_after": 26,
+      "resumed": 26,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 814,
+      "events_after": 26,
+      "resumed": 26,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 791,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 814,
+      "events_after": 26,
+      "resumed": 26,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 814,
+      "events_after": 26,
+      "resumed": 26,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 6,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:49:58 up 1 day,  9:33,  1 user,  load average: 6.16, 9.64, 8.06",
+    "end": "08:51:22 up 1 day,  9:34,  1 user,  load average: 3.77, 7.97, 7.61"
+   },
+   "seed": 205006,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r2-b": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.39,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1026,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1026,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1015,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1026,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1026,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:57:42 up 1 day,  9:41,  1 user,  load average: 1.60, 3.32, 5.55",
+    "end": "08:59:03 up 1 day,  9:42,  1 user,  load average: 1.50, 2.91, 5.22"
+   },
+   "seed": 205010,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r2-base": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.3,
+    "release_ref": "close of the client",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 896,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 896,
+      "events_after": 0,
+      "resumed": 1,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 847,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 896,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 896,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:51:22 up 1 day,  9:34,  1 user,  load average: 3.77, 7.97, 7.61",
+    "end": "08:54:30 up 1 day,  9:37,  1 user,  load average: 1.41, 4.89, 6.46"
+   },
+   "seed": 205007,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r2-c": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 54.24,
+    "release_ref": "issue of the disconnect",
+    "ok": false
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 970,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 970,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 959,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 970,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 970,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": false,
+   "load": {
+    "start": "08:56:01 up 1 day,  9:39,  1 user,  load average: 1.30, 4.00, 6.00",
+    "end": "08:57:42 up 1 day,  9:41,  1 user,  load average: 1.60, 3.32, 5.55"
+   },
+   "seed": 205009,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r2-d": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 45.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 27.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "d1": "ready",
+     "d2": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.82,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 914,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 914,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 903,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 914,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 914,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "E8": {
+    "alive_after_5s": [],
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:54:30 up 1 day,  9:37,  1 user,  load average: 1.41, 4.89, 6.46",
+    "end": "08:56:01 up 1 day,  9:39,  1 user,  load average: 1.30, 4.00, 6.00"
+   },
+   "seed": 205008,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r3-a": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 43.99,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.8,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1082,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1082,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1071,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1082,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1082,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "08:59:03 up 1 day,  9:42,  1 user,  load average: 1.50, 2.91, 5.22",
+    "end": "09:00:23 up 1 day,  9:43,  1 user,  load average: 1.62, 2.60, 4.91"
+   },
+   "seed": 205011,
+   "client_endpoint": "m1",
+   "leader": "0000000000000001"
+  },
+  "r3-b": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.63,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1306,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1306,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1295,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1306,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1306,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:06:43 up 1 day,  9:50,  1 user,  load average: 1.29, 1.65, 3.71",
+    "end": "09:08:06 up 1 day,  9:51,  1 user,  load average: 1.20, 1.55, 3.50"
+   },
+   "seed": 205015,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r3-base": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 45.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.68,
+    "release_ref": "close of the client",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1232,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1232,
+      "events_after": 0,
+      "resumed": 1,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1183,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1232,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1232,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:02:04 up 1 day,  9:45,  1 user,  load average: 2.39, 2.59, 4.67",
+    "end": "09:05:10 up 1 day,  9:48,  1 user,  load average: 0.85, 1.75, 3.96"
+   },
+   "seed": 205013,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r3-c": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.99,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 52.02,
+    "release_ref": "issue of the disconnect",
+    "ok": false
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1138,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1138,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1127,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1138,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1138,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": false,
+   "load": {
+    "start": "09:00:23 up 1 day,  9:43,  1 user,  load average: 1.62, 2.60, 4.91",
+    "end": "09:02:04 up 1 day,  9:45,  1 user,  load average: 2.39, 2.59, 4.67"
+   },
+   "seed": 205012,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r3-d": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.94,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.94,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "d1": "ready",
+     "d2": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 1.06,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1250,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1250,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1239,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1250,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1250,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "E8": {
+    "alive_after_5s": [],
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:05:10 up 1 day,  9:48,  1 user,  load average: 0.85, 1.75, 3.96",
+    "end": "09:06:43 up 1 day,  9:50,  1 user,  load average: 1.29, 1.65, 3.71"
+   },
+   "seed": 205014,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r4-a": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 24.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.71,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1600,
+      "events_after": 24,
+      "resumed": 24,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1600,
+      "events_after": 24,
+      "resumed": 24,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1575,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1600,
+      "events_after": 24,
+      "resumed": 24,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1600,
+      "events_after": 24,
+      "resumed": 24,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 6,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:15:48 up 1 day,  9:59,  1 user,  load average: 1.06, 1.29, 2.60",
+    "end": "09:17:11 up 1 day, 10:00,  1 user,  load average: 0.79, 1.18, 2.44"
+   },
+   "seed": 205020,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r4-b": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 47.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.38,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1425,
+      "events_after": 31,
+      "resumed": 31,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1425,
+      "events_after": 31,
+      "resumed": 31,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1407,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1425,
+      "events_after": 31,
+      "resumed": 31,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1425,
+      "events_after": 31,
+      "resumed": 31,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 9,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:09:47 up 1 day,  9:53,  1 user,  load average: 0.93, 1.39, 3.24",
+    "end": "09:11:11 up 1 day,  9:54,  1 user,  load average: 0.92, 1.27, 3.03"
+   },
+   "seed": 205017,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r4-base": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.4,
+    "release_ref": "close of the client",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1568,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1568,
+      "events_after": 0,
+      "resumed": 1,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1519,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1568,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1568,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:12:42 up 1 day,  9:56,  1 user,  load average: 1.15, 1.27, 2.87",
+    "end": "09:15:48 up 1 day,  9:59,  1 user,  load average: 1.06, 1.29, 2.60"
+   },
+   "seed": 205019,
+   "client_endpoint": "m1",
+   "leader": "0000000000000001"
+  },
+  "r4-c": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 24.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 49.17,
+    "release_ref": "issue of the disconnect",
+    "ok": false
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1373,
+      "events_after": 27,
+      "resumed": 27,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1373,
+      "events_after": 27,
+      "resumed": 27,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1351,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1373,
+      "events_after": 27,
+      "resumed": 27,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1373,
+      "events_after": 27,
+      "resumed": 27,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 8,
+    "old_pods_after": 6,
+    "ok": true
+   },
+   "ok": false,
+   "load": {
+    "start": "09:08:06 up 1 day,  9:51,  1 user,  load average: 1.20, 1.55, 3.50",
+    "end": "09:09:47 up 1 day,  9:53,  1 user,  load average: 0.93, 1.39, 3.24"
+   },
+   "seed": 205016,
+   "client_endpoint": "m1",
+   "leader": "0000000000000001"
+  },
+  "r4-d": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 45.99,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.99,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "d1": "ready",
+     "d2": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.07,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1482,
+      "events_after": 30,
+      "resumed": 30,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1482,
+      "events_after": 30,
+      "resumed": 30,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1463,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1482,
+      "events_after": 30,
+      "resumed": 30,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1482,
+      "events_after": 30,
+      "resumed": 30,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 6,
+    "ok": true
+   },
+   "E8": {
+    "alive_after_5s": [],
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:11:11 up 1 day,  9:54,  1 user,  load average: 0.92, 1.27, 3.03",
+    "end": "09:12:42 up 1 day,  9:56,  1 user,  load average: 1.15, 1.27, 2.87"
+   },
+   "seed": 205018,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  },
+  "r5-a": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.66,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1881,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1881,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1855,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1881,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1881,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 6,
+    "old_pods_after": 6,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:24:53 up 1 day, 10:08,  1 user,  load average: 0.82, 0.95, 1.83",
+    "end": "09:26:13 up 1 day, 10:09,  1 user,  load average: 1.57, 1.08, 1.80"
+   },
+   "seed": 205025,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r5-b": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 45.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.01,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.91,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1815,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1815,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1799,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1815,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1815,
+      "events_after": 33,
+      "resumed": 33,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 9,
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:23:31 up 1 day, 10:06,  1 user,  load average: 0.69, 0.95, 1.91",
+    "end": "09:24:53 up 1 day, 10:08,  1 user,  load average: 0.82, 0.95, 1.83"
+   },
+   "seed": 205024,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r5-base": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 44.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.55,
+    "release_ref": "close of the client",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1792,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1792,
+      "events_after": 0,
+      "resumed": 1,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1743,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1792,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1792,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:20:25 up 1 day, 10:03,  1 user,  load average: 0.71, 0.98, 2.13",
+    "end": "09:23:31 up 1 day, 10:06,  1 user,  load average: 0.69, 0.95, 1.91"
+   },
+   "seed": 205023,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r5-c": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 45.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 25.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "a4": "ready",
+     "batch": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 53.65,
+    "release_ref": "issue of the disconnect",
+    "ok": false
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1642,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1642,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1631,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1642,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1642,
+      "events_after": 38,
+      "resumed": 38,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 10,
+    "old_pods_after": 10,
+    "ok": true
+   },
+   "ok": false,
+   "load": {
+    "start": "09:17:11 up 1 day, 10:00,  1 user,  load average: 0.79, 1.18, 2.44",
+    "end": "09:18:53 up 1 day, 10:02,  1 user,  load average: 0.81, 1.09, 2.28"
+   },
+   "seed": 205021,
+   "client_endpoint": "m2",
+   "leader": "0000000000000001"
+  },
+  "r5-d": {
+   "issues": [],
+   "E1_a4": {
+    "seconds": 46.0,
+    "bound": 74.99,
+    "bound_with_max": 76.0,
+    "ok": true
+   },
+   "E1_batch": {
+    "seconds": 26.0,
+    "bound": 56.0,
+    "bound_with_max": 56.0,
+    "ok": true
+   },
+   "E2": {
+    "bad_states": {},
+    "final": {
+     "d1": "ready",
+     "d2": "ready"
+    },
+    "ok": true
+   },
+   "E3": {
+    "history_growth": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "revision_growth": 2,
+    "ok": true
+   },
+   "E4": {
+    "bystanders_unchanged": true,
+    "bystander_events": 0,
+    "pod_failed_events": 0,
+    "app_updated_per_app": {
+     "ft205-a4": 1,
+     "ft205-b1": 1,
+     "ft205-b2": 1,
+     "ft205-b3": 1
+    },
+    "final_pods_new_and_ready": true,
+    "pod_stopped_events": 10,
+    "ok": true
+   },
+   "E5": {
+    "connections_with_streams_open": 10,
+    "connections_before": 0,
+    "release_s": 0.44,
+    "release_ref": "issue of the disconnect",
+    "ok": true
+   },
+   "E6": {
+    "watches": {
+     "watch0": {
+      "last": 1713,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     },
+     "watch1": {
+      "last": 1713,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     },
+     "watch2": {
+      "last": 1687,
+      "events_after": 0,
+      "resumed": 0,
+      "ok": true,
+      "error": null
+     },
+     "watch3": {
+      "last": 1713,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     },
+     "watch4": {
+      "last": 1713,
+      "events_after": 23,
+      "resumed": 23,
+      "ok": true,
+      "error": null
+     }
+    },
+    "ok": true
+   },
+   "E7": {
+    "old_pods_before": 9,
+    "old_pods_after": 6,
+    "ok": true
+   },
+   "E8": {
+    "alive_after_5s": [],
+    "ok": true
+   },
+   "ok": true,
+   "load": {
+    "start": "09:18:53 up 1 day, 10:02,  1 user,  load average: 0.81, 1.09, 2.28",
+    "end": "09:20:25 up 1 day, 10:03,  1 user,  load average: 0.71, 0.98, 2.13"
+   },
+   "seed": 205022,
+   "client_endpoint": "m4",
+   "leader": "0000000000000001"
+  }
+ }
+}

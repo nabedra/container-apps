@@ -1,0 +1,163 @@
+seed	ok	info	name	detail
+1	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+1	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+1	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+1	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+1	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+1	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+1	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+1	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+2	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+2	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+2	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+2	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+2	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+2	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+2	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+2	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+3	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+3	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+3	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+3	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+3	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+3	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+3	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+3	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+4	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+4	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+4	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+4	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+4	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+4	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+4	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+4	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+5	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+5	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+5	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+5	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+5	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+5	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+5	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+5	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+6	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+6	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+6	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+6	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+6	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+6	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+6	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+6	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+7	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+7	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+7	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+7	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+7	0	0	0 cause-order inversions in each of the 11 sequences	{'list-m1': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'list-m2': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'list-m3': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'list-m4': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'list-m5': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'watch-m1': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'watch-m2': (1, [['pod ready without a started before it', 'c107-s07-w1:2:8538']]), 'watch-m3': (1, 
+7	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+7	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+7	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+8	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+8	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+8	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+8	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+8	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+8	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+8	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+8	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+9	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+9	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+9	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+9	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+9	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+9	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+9	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+9	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+10	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+10	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+10	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+10	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+10	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+10	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+10	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+10	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+11	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+11	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+11	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+11	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+11	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+11	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+11	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+11	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+12	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+12	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+12	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+12	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+12	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+12	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+12	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+12	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+13	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+13	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+13	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+13	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+13	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+13	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+13	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+13	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+14	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+14	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+14	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+14	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+14	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+14	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+14	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+14	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+15	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+15	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+15	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+15	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+15	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+15	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+15	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+15	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+16	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+16	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+16	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+16	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+16	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+16	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+16	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+16	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+17	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+17	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+17	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+17	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+17	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+17	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+17	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+17	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+18	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+18	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+18	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+18	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+18	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+18	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+18	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+18	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+19	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+19	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+19	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+19	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+19	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+19	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+19	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+19	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+20	1	0	workload: at least 400 events, 30 pods, 10 cron runs, 3 routes	events=433 pods=60 runs=10 routes=3
+20	1	0	scenario ran to its end and all 11 readers reached the marker	errors=[] not_reached=[]
+20	1	0	the 11 sequences are identical in id, type, data and order	events=433 differing={}
+20	1	0	cursors strictly increase in each of the 11 sequences (and cursor == id)	(steps not increasing, repeated ids, cursor != id): 0,0,0 in all 11
+20	1	0	0 cause-order inversions in each of the 11 sequences	0 in all 11
+20	1	1	INFO app_id, machine_id and timestamp also equal in the 11 sequences	[]
+20	1	1	INFO the 20 apps without pods: created, change 1, change 2, deleted, with the deploys' revisions	0 of 20 not so: []
+20	1	1	INFO the revision of app events does not decrease along the log	100 app events, 0 decreases
+0	1	0	the whole log read through all 5 nodes at the end is identical	events={'m1': 8690, 'm2': 8690, 'm3': 8690, 'm4': 8690, 'm5': 8690} sha256={'m1': 'ecf3cb1bf9d9c519', 'm2': 'ecf3cb1bf9d9c519', 'm3': 'ecf3cb1bf9d9c519', 'm4': 'ecf3cb1bf9d9c519', 'm5': 'ecf3cb1bf9d9c519'}
+0	1	0	the whole log has strictly increasing ids through each node	{'m1': (0, 0, 0), 'm2': (0, 0, 0), 'm3': (0, 0, 0), 'm4': (0, 0, 0), 'm5': (0, 0, 0)}

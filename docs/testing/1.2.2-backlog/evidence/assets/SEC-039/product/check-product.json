@@ -1,0 +1,104 @@
+{
+ "failed": [],
+ "groups": {
+  "A verify accepts (at receipt, default max_skew)": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  },
+  "A verify accepts (offline, max_skew 3650d)": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  },
+  "D redelivery signed again, later timestamp, same body": {
+   "failures": [],
+   "of": 20,
+   "ok": true,
+   "passed": 20,
+   "t_gap_ms_max": 1212,
+   "t_gap_ms_min": 980
+  },
+  "I independent HMAC over t.body": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  },
+  "N counts": {
+   "calls_per_controller": {
+    "m1": 60,
+    "m2": 57,
+    "m4": 83
+   },
+   "events": 200,
+   "failures": [],
+   "forced_ranks": [
+    12,
+    13,
+    17,
+    18,
+    33,
+    49,
+    55,
+    59,
+    60,
+    67,
+    114,
+    128,
+    133,
+    143,
+    164,
+    168,
+    173,
+    174,
+    191,
+    197
+   ],
+   "leader": "0000000000000001",
+   "of": 1,
+   "ok": true,
+   "passed": 1,
+   "redelivered": 20,
+   "requests": 221
+  },
+  "P1 replay after max_skew raises AuthenticationError": {
+   "accepted_with_3650d": 221,
+   "age_newest_s": 301.2,
+   "age_oldest_s": 341.7,
+   "failures": [],
+   "messages_naming_skew": 221,
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  },
+  "P2 replay with renewed timestamp raises AuthenticationError": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  },
+  "S changed timestamp raises AuthenticationError": {
+   "failures": [],
+   "of": 663,
+   "ok": true,
+   "passed": 663
+  },
+  "T changed body byte raises AuthenticationError": {
+   "failures": [],
+   "of": 663,
+   "ok": true,
+   "passed": 663
+  },
+  "W wrong secret raises AuthenticationError": {
+   "failures": [],
+   "of": 221,
+   "ok": true,
+   "passed": 221
+  }
+ },
+ "hook": "sec039",
+ "label": "product"
+}

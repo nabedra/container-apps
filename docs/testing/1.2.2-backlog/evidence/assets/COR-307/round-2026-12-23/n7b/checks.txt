@@ -1,0 +1,3 @@
+placements in the zoned runs A: 0
+TOTAL n7/A {"steps": 1477, "pods_asked": 15796, "pods_placed": 15774, "pods_pending": 22, "steps_with_pending": 4, "violating_steps": 0, "pack_decided_steps": 1302, "zone_decided_steps": 0, "two_dimensions_decided_steps": 0}
+CHECK n7/N PASS {"steps": 1477, "violating": 0, "pack_decided": 1302, "zone_decided": 0, "two_dimensions_decided": 0, "had_room": 1246, "had_room_max_spread": 1}

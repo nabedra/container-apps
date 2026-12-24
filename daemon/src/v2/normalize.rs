@@ -227,7 +227,8 @@ impl Normalized {
     }
 
     fn ordered(declared: Value, order: RequestOrder) -> Self {
-        let digest = ring::digest::digest(&ring::digest::SHA256, &canonical_bytes(&declared));
+        let digest =
+            aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &canonical_bytes(&declared));
         let mut hash = [0u8; 32];
         hash.copy_from_slice(digest.as_ref());
         let mut images: Vec<String> = Vec::new();

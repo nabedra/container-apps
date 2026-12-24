@@ -1,0 +1,151 @@
+CHECK {"check": "seed  1: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 1, "before": 0, "check": "seed  1: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s01-web": 1, "c34s01-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  1: all 5 pods ready within 30 s of the call", "load_at_call": 6.43, "load_at_ready": 6.26, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  2: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 4, "before": 3, "check": "seed  2: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s02-web": 1, "c34s02-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  2: all 5 pods ready within 30 s of the call", "load_at_call": 6.26, "load_at_ready": 6.82, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  3: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 7, "before": 6, "check": "seed  3: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s03-web": 1, "c34s03-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  3: all 5 pods ready within 30 s of the call", "load_at_call": 7.4, "load_at_ready": 7.16, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  4: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 10, "before": 9, "check": "seed  4: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s04-web": 1, "c34s04-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  4: all 5 pods ready within 30 s of the call", "load_at_call": 7.16, "load_at_ready": 6.3, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  5: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 13, "before": 12, "check": "seed  5: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s05-web": 1, "c34s05-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  5: all 5 pods ready within 30 s of the call", "load_at_call": 5.88, "load_at_ready": 4.95, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  6: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 16, "before": 15, "check": "seed  6: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s06-web": 1, "c34s06-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  6: all 5 pods ready within 30 s of the call", "load_at_call": 4.95, "load_at_ready": 5.39, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  7: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 19, "before": 18, "check": "seed  7: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s07-web": 1, "c34s07-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  7: all 5 pods ready within 30 s of the call", "load_at_call": 5.28, "load_at_ready": 5.68, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  8: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 22, "before": 21, "check": "seed  8: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s08-web": 1, "c34s08-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  8: all 5 pods ready within 30 s of the call", "load_at_call": 5.68, "load_at_ready": 5.63, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed  9: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 25, "before": 24, "check": "seed  9: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s09-web": 1, "c34s09-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed  9: all 5 pods ready within 30 s of the call", "load_at_call": 5.63, "load_at_ready": 5.43, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 10: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 28, "before": 27, "check": "seed 10: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s10-web": 1, "c34s10-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 10: all 5 pods ready within 30 s of the call", "load_at_call": 8.12, "load_at_ready": 6.37, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 11: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 31, "before": 30, "check": "seed 11: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s11-web": 1, "c34s11-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 11: all 5 pods ready within 30 s of the call", "load_at_call": 6.37, "load_at_ready": 5.43, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 12: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 34, "before": 33, "check": "seed 12: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s12-web": 1, "c34s12-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 12: all 5 pods ready within 30 s of the call", "load_at_call": 5.31, "load_at_ready": 5.04, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 13: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 37, "before": 36, "check": "seed 13: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s13-web": 1, "c34s13-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 13: all 5 pods ready within 30 s of the call", "load_at_call": 5.04, "load_at_ready": 7.82, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 14: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 40, "before": 39, "check": "seed 14: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s14-web": 1, "c34s14-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 14: all 5 pods ready within 30 s of the call", "load_at_call": 9.2, "load_at_ready": 10.27, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 15: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 43, "before": 42, "check": "seed 15: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s15-web": 1, "c34s15-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 15: all 5 pods ready within 30 s of the call", "load_at_call": 10.27, "load_at_ready": 8.11, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 16: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 46, "before": 45, "check": "seed 16: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s16-web": 1, "c34s16-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 16: all 5 pods ready within 30 s of the call", "load_at_call": 8.02, "load_at_ready": 7.51, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 17: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 49, "before": 48, "check": "seed 17: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s17-web": 1, "c34s17-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 17: all 5 pods ready within 30 s of the call", "load_at_call": 7.51, "load_at_ready": 6.07, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 18: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 52, "before": 51, "check": "seed 18: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s18-web": 1, "c34s18-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 18: all 5 pods ready within 30 s of the call", "load_at_call": 6.95, "load_at_ready": 6.62, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 19: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 55, "before": 54, "check": "seed 19: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s19-web": 1, "c34s19-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 19: all 5 pods ready within 30 s of the call", "load_at_call": 6.62, "load_at_ready": 6.34, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 20: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 58, "before": 57, "check": "seed 20: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s20-web": 1, "c34s20-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 20: all 5 pods ready within 30 s of the call", "load_at_call": 6.34, "load_at_ready": 5.0, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 21: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 61, "before": 60, "check": "seed 21: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s21-web": 1, "c34s21-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 21: all 5 pods ready within 30 s of the call", "load_at_call": 5.88, "load_at_ready": 4.63, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 22: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 64, "before": 63, "check": "seed 22: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s22-web": 1, "c34s22-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 22: all 5 pods ready within 30 s of the call", "load_at_call": 5.14, "load_at_ready": 5.37, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 23: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 67, "before": 66, "check": "seed 23: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s23-web": 1, "c34s23-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 23: all 5 pods ready within 30 s of the call", "load_at_call": 5.37, "load_at_ready": 7.71, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 24: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 70, "before": 69, "check": "seed 24: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s24-web": 1, "c34s24-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 24: all 5 pods ready within 30 s of the call", "load_at_call": 7.97, "load_at_ready": 6.49, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 25: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 73, "before": 72, "check": "seed 25: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s25-web": 1, "c34s25-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 25: all 5 pods ready within 30 s of the call", "load_at_call": 6.49, "load_at_ready": 6.14, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 26: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 76, "before": 75, "check": "seed 26: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s26-web": 1, "c34s26-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 26: all 5 pods ready within 30 s of the call", "load_at_call": 6.37, "load_at_ready": 5.39, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 27: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 79, "before": 78, "check": "seed 27: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s27-web": 1, "c34s27-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 27: all 5 pods ready within 30 s of the call", "load_at_call": 5.2, "load_at_ready": 5.77, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 28: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 82, "before": 81, "check": "seed 28: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s28-web": 1, "c34s28-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 28: all 5 pods ready within 30 s of the call", "load_at_call": 5.77, "load_at_ready": 7.66, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 29: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 85, "before": 84, "check": "seed 29: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s29-web": 1, "c34s29-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 29: all 5 pods ready within 30 s of the call", "load_at_call": 7.93, "load_at_ready": 8.51, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 30: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 88, "before": 87, "check": "seed 30: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s30-web": 1, "c34s30-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 30: all 5 pods ready within 30 s of the call", "load_at_call": 8.51, "load_at_ready": 6.2, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 31: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 91, "before": 90, "check": "seed 31: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s31-web": 1, "c34s31-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 31: all 5 pods ready within 30 s of the call", "load_at_call": 6.43, "load_at_ready": 5.89, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 32: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 94, "before": 93, "check": "seed 32: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s32-web": 1, "c34s32-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 32: all 5 pods ready within 30 s of the call", "load_at_call": 5.89, "load_at_ready": 6.68, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 33: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 97, "before": 96, "check": "seed 33: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s33-web": 1, "c34s33-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 33: all 5 pods ready within 30 s of the call", "load_at_call": 7.74, "load_at_ready": 8.89, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 34: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 100, "before": 99, "check": "seed 34: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s34-web": 1, "c34s34-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 34: all 5 pods ready within 30 s of the call", "load_at_call": 10.34, "load_at_ready": 9.99, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 35: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 103, "before": 102, "check": "seed 35: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s35-web": 1, "c34s35-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 35: all 5 pods ready within 30 s of the call", "load_at_call": 9.99, "load_at_ready": 7.64, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 36: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 106, "before": 105, "check": "seed 36: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s36-web": 1, "c34s36-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 36: all 5 pods ready within 30 s of the call", "load_at_call": 7.42, "load_at_ready": 5.28, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 37: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 109, "before": 108, "check": "seed 37: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s37-web": 1, "c34s37-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 37: all 5 pods ready within 30 s of the call", "load_at_call": 4.85, "load_at_ready": 5.21, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 38: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 112, "before": 111, "check": "seed 38: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s38-web": 1, "c34s38-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 38: all 5 pods ready within 30 s of the call", "load_at_call": 5.21, "load_at_ready": 5.22, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 39: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 115, "before": 114, "check": "seed 39: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s39-web": 1, "c34s39-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 39: all 5 pods ready within 30 s of the call", "load_at_call": 5.22, "load_at_ready": 4.25, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 40: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 118, "before": 117, "check": "seed 40: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s40-web": 1, "c34s40-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 40: all 5 pods ready within 30 s of the call", "load_at_call": 4.39, "load_at_ready": 4.44, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 41: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 121, "before": 120, "check": "seed 41: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s41-web": 1, "c34s41-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 41: all 5 pods ready within 30 s of the call", "load_at_call": 4.49, "load_at_ready": 5.27, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 42: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 124, "before": 123, "check": "seed 42: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s42-web": 1, "c34s42-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 42: all 5 pods ready within 30 s of the call", "load_at_call": 5.33, "load_at_ready": 5.9, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 43: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 127, "before": 126, "check": "seed 43: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s43-web": 1, "c34s43-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 43: all 5 pods ready within 30 s of the call", "load_at_call": 5.9, "load_at_ready": 5.44, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 44: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 130, "before": 129, "check": "seed 44: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s44-web": 1, "c34s44-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 44: all 5 pods ready within 30 s of the call", "load_at_call": 5.41, "load_at_ready": 4.31, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 45: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 133, "before": 132, "check": "seed 45: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s45-web": 1, "c34s45-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 45: all 5 pods ready within 30 s of the call", "load_at_call": 4.31, "load_at_ready": 5.02, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 46: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 136, "before": 135, "check": "seed 46: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s46-web": 1, "c34s46-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 46: all 5 pods ready within 30 s of the call", "load_at_call": 5.82, "load_at_ready": 5.63, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 47: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 139, "before": 138, "check": "seed 47: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s47-web": 1, "c34s47-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 47: all 5 pods ready within 30 s of the call", "load_at_call": 5.63, "load_at_ready": 5.48, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 48: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 142, "before": 141, "check": "seed 48: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s48-web": 1, "c34s48-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 48: all 5 pods ready within 30 s of the call", "load_at_call": 6.65, "load_at_ready": 5.83, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 49: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 145, "before": 144, "check": "seed 49: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s49-web": 1, "c34s49-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 49: all 5 pods ready within 30 s of the call", "load_at_call": 5.83, "load_at_ready": 7.2, "ok": false, "ready_s": null, "required": true}
+CHECK {"check": "seed 50: the deploy call returned", "error": null, "ok": true, "required": true}
+CHECK {"after": 148, "before": 147, "check": "seed 50: one revision committed (cluster revision +1, one history entry per app)", "history": {"c34s50-web": 1, "c34s50-wk": 1}, "ok": true, "required": true}
+CHECK {"check": "seed 50: all 5 pods ready within 30 s of the call", "load_at_call": 7.82, "load_at_ready": 8.41, "ok": false, "ready_s": null, "required": true}
+[     0.1s load  7.37] rejudged 50 seeds: 150 checks, 50 required failed

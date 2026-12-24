@@ -1,0 +1,170 @@
+checks: 2049, failing: 29
+
+per part (pass, fail):
+  D         37    15
+  L         54     0
+  M       1890    12
+  M+        23     2
+  S         12     0
+  setup      4     0
+
+per check name, numbers folded (part, pass, fail):
+  D         1    0  D# #th join: cluster status unchanged (machine_count, revision)
+  D         1    0  D# #th join: events unchanged (count, last id)
+  D         1    0  D# #th join: machines unchanged
+  D         3    0  D# #th join: stored state of # unchanged (# tables)
+  D         1    0  D# #th join: tokens.list unchanged
+  D         1    0  D# SDK machines.invite(role='controller') with no other argument: scope, uses_left #, expires_at = issue + # min
+  D         1    0  D# SDK machines.invite(role='worker') with no other argument: scope, uses_left #, expires_at = issue + # min
+  D         1    0  D# default controller invite (expires_in, max_uses omitted): HTTP #, then confirm # and active
+  D         1    0  D# default controller invite (expires_in, max_uses omitted): expires_at = issue time + # ms (inside the host-clock bracket)
+  D         1    0  D# default controller invite (expires_in, max_uses omitted): scope
+  D         0    1  D# default controller invite (expires_in, max_uses omitted): uses_left
+  D         1    0  D# default controller invite (expires_in, max_uses omitted): value present, bootstrap present
+  D         1    0  D# default worker invite (expires_in, max_uses omitted): HTTP #, then confirm # and active
+  D         1    0  D# default worker invite (expires_in, max_uses omitted): expires_at = issue time + # ms (inside the host-clock bracket)
+  D         1    0  D# default worker invite (expires_in, max_uses omitted): scope
+  D         0    1  D# default worker invite (expires_in, max_uses omitted): uses_left
+  D         1    0  D# default worker invite (expires_in, max_uses omitted): value present, bootstrap present
+  D         0    1  D# second join: cluster status unchanged (machine_count, revision)
+  D         1    0  D# second join: events unchanged (count, last id)
+  D         0    1  D# second join: machines unchanged
+  D         0    3  D# second join: stored state of # unchanged (# tables)
+  D         1    0  D# second join: tokens.list unchanged
+  D         1    0  D# worker invite with max_uses #: HTTP #, then confirm # and active
+  D         1    0  D# worker invite with max_uses #: expires_at = issue time + # ms (inside the host-clock bracket)
+  D         1    0  D# worker invite with max_uses #: scope
+  D         1    0  D# worker invite with max_uses #: uses_left
+  D         1    0  D# worker invite with max_uses #: value present, bootstrap present
+  D         1    0  D#: # machine records were added
+  D         0    1  D#: a second join with the same token is refused (# unauthenticated)
+  D         0    1  D#: after the first join uses_left is # (API list)
+  D         0    1  D#: after the first join uses_left is # (stored row) and expires_at unchanged
+  D         1    0  D#: expires_at - # equals created_at (pending_until - #) within # ms
+  D         0    1  D#: expires_at is # ms after the issue moment, uses_left #
+  D         1    0  D#: first join with the default token answers # with a machine id and a block
+  D         3    0  D#: join # answers # with a machine id and a block
+  D         1    0  D#: listed with the same scope, expires_at, uses_left
+  D         0    1  D#: stored row before the confirm: state inactive, expires_at and uses_left as answered
+  D         1    0  D#: the # joins got # distinct machine ids and # distinct blocks
+  D         1    0  D#: the #th join is refused (# unauthenticated, no uses left)
+  D         1    0  D#: the first join added exactly one machine record
+  D         0    1  D#: the refusal carries no machine, block or certificate
+  D         0    1  D#: the refusal says the token has no uses left
+  D         3    0  D#: uses_left is # after join #
+  D         0    1  D#: uses_left is still # after the refusal
+  L         2    0  SCOPE on tokens: cluster status unchanged (machine_count, revision)
+  L         2    0  SCOPE on tokens: events unchanged (count, last id)
+  L         2    0  SCOPE on tokens: machines unchanged
+  L         6    0  SCOPE on tokens: stored state of # unchanged (# tables)
+  L         2    0  SCOPE on tokens: tokens.list unchanged
+  L         2    0  a SCOPE token requested on POST /v#/tokens is refused invalid at scope
+  L         1    0  labels {'k': 'v'} on SCOPE: accepted (#, confirm #)
+  L         4    0  labels {'k': 'v'} on SCOPE: cluster status unchanged (machine_count, revision)
+  L         4    0  labels {'k': 'v'} on SCOPE: events unchanged (count, last id)
+  L         4    0  labels {'k': 'v'} on SCOPE: machines unchanged
+  L         4    0  labels {'k': 'v'} on SCOPE: rejected as invalid at labels
+  L        12    0  labels {'k': 'v'} on SCOPE: stored state of # unchanged (# tables)
+  L         4    0  labels {'k': 'v'} on SCOPE: tokens.list unchanged
+  L         5    0  labels {} on SCOPE: accepted (#, confirm #)
+  M        27    0  SCOPE expires_in=E max_uses=M HTTP #, then confirm # and active
+  M       218    0  SCOPE expires_in=E max_uses=M cluster status unchanged (machine_count, revision)
+  M       218    0  SCOPE expires_in=E max_uses=M events unchanged (count, last id)
+  M        24    0  SCOPE expires_in=E max_uses=M expires_at = issue time + # ms (inside the host-clock bracket)
+  M        21    0  SCOPE expires_in=E max_uses=M listed with the same scope, expires_at, uses_left
+  M       218    0  SCOPE expires_in=E max_uses=M machines unchanged
+  M         3    0  SCOPE expires_in=E max_uses=M no expiry
+  M       104    0  SCOPE expires_in=E max_uses=M rejected as invalid (#, path ['expires_in', 'max_uses'])
+  M        36    0  SCOPE expires_in=E max_uses=M rejected as invalid (#, path ['expires_in'])
+  M        78    0  SCOPE expires_in=E max_uses=M rejected as invalid (#, path ['max_uses'])
+  M        27    0  SCOPE expires_in=E max_uses=M scope
+  M       648    6  SCOPE expires_in=E max_uses=M stored state of # unchanged (# tables)
+  M       218    0  SCOPE expires_in=E max_uses=M tokens.list unchanged
+  M        21    6  SCOPE expires_in=E max_uses=M uses_left
+  M         9    0  SCOPE expires_in=E max_uses=M value present, bootstrap not required
+  M        18    0  SCOPE expires_in=E max_uses=M value present, bootstrap present
+  M         1    0  matrix has # combinations (# scopes x # x #), at least #
+  M         1    0  predicted counts: # documented, # rejected
+  M+        5    0  SCOPE expires_in=E max_uses=M HTTP #, then confirm # and active
+  M+        2    0  SCOPE expires_in=E max_uses=M expires_at = issue time + # ms (inside the host-clock bracket)
+  M+        3    0  SCOPE expires_in=E max_uses=M no expiry
+  M+        5    0  SCOPE expires_in=E max_uses=M scope
+  M+        3    2  SCOPE expires_in=E max_uses=M uses_left
+  M+        3    0  SCOPE expires_in=E max_uses=M value present, bootstrap not required
+  M+        2    0  SCOPE expires_in=E max_uses=M value present, bootstrap present
+  S         1    0  SDK refused block: cluster status unchanged (machine_count, revision)
+  S         1    0  SDK refused block: events unchanged (count, last id)
+  S         1    0  SDK refused block: machines unchanged
+  S         3    0  SDK refused block: stored state of # unchanged (# tables)
+  S         1    0  SDK refused block: tokens.list unchanged
+  S         1    0  SDK tokens.create has no max_uses and no labels parameter; a join scope is refused
+  S         1    0  SDK: # calls predicted documented ran
+  S         1    0  SDK: # calls predicted refused ran
+  S         1    0  SDK: every one of the # documented calls returned the documented token (scope, uses_left, expires_at)
+  S         1    0  SDK: every one of the # refused calls raised ValidationError with code invalid
+  setup     2    0  # joins as controller (exit #)
+  setup     1    0  # voters and # active machines
+  setup     1    0  the stored state of the idle cluster does not change in # s (all tables, # controllers)
+
+failing rows:
+  M join-as-worker expires_in="15m" max_uses=3: stored state of m1 unchanged (88 tables): changed tables: applied
+  M join-as-worker expires_in="15m" max_uses=3: stored state of m2 unchanged (88 tables): changed tables: applied
+  M join-as-worker expires_in="15m" max_uses=3: stored state of m3 unchanged (88 tables): changed tables: applied
+  M read expires_in=900000 max_uses=-1: stored state of m1 unchanged (88 tables): changed tables: applied
+  M read expires_in=900000 max_uses=-1: stored state of m2 unchanged (88 tables): changed tables: applied
+  M read expires_in=900000 max_uses=-1: stored state of m3 unchanged (88 tables): changed tables: applied
+  M join-as-worker expires_in=3600000 max_uses=omitted: uses_left: None want 1
+  M join-as-controller expires_in=900000 max_uses=omitted: uses_left: None want 1
+  M join-as-controller expires_in=omitted max_uses=omitted: uses_left: None want 1
+  M join-as-controller expires_in=3600000 max_uses=omitted: uses_left: None want 1
+  M join-as-worker expires_in=900000 max_uses=omitted: uses_left: None want 1
+  M join-as-worker expires_in=omitted max_uses=omitted: uses_left: None want 1
+  M+ join-as-worker expires_in=null max_uses=null: uses_left: None want 1
+  M+ join-as-controller expires_in=null max_uses=null: uses_left: None want 1
+  D D1 default worker invite (expires_in, max_uses omitted): uses_left: None want 1
+  D D1: expires_at is 900000 ms after the issue moment, uses_left 1: expires_at 1797876067177
+  D D1: stored row before the confirm: state inactive, expires_at and uses_left as answered: inactive 1797876067177 None
+  D D1 default controller invite (expires_in, max_uses omitted): uses_left: None want 1
+  D D2: after the first join uses_left is 0 (stored row) and expires_at unchanged: {'id': '1d17fff2c6d3', 'role': 'join', 'scope': 'join-as-worker', 'state': 'active', 'expires_at': 1797876067177, 'uses_left': None, 'pending_until': 1797875467178}
+  D D2: after the first join uses_left is 0 (API list): {'bootstrap': None, 'expires_at': 1797876067177, 'id': '1d17fff2c6d3', 'scope': 'join-as-worker', 'uses_left': None, 'value': None}
+  D D2: a second join with the same token is refused (401 unauthenticated): 200 None: 
+  D D2: the refusal says the token has no uses left: 
+  D D2: the refusal carries no machine, block or certificate: ['block', 'ca_pem', 'cert_pem', 'cluster_id', 'machine', 'seeds', 'voters', 'worker_ca_pem']
+  D D2 second join: machines unchanged: 5 machines, was 4
+  D D2 second join: cluster status unchanged (machine_count, revision): (5, 0) was (4, 0)
+  D D2 second join: stored state of m1 unchanged (88 tables): changed tables: applied,machine,machine_identity,state_meta
+  D D2 second join: stored state of m2 unchanged (88 tables): changed tables: applied,machine,machine_identity,state_meta
+  D D2 second join: stored state of m3 unchanged (88 tables): changed tables: applied,machine,machine_identity,state_meta
+  D D2: uses_left is still 0 after the refusal: {'id': '1d17fff2c6d3', 'role': 'join', 'scope': 'join-as-worker', 'state': 'active', 'expires_at': 1797876067177, 'uses_left': None, 'pending_until': 1797875467178}
+
+wire matrix: 245 combinations sent
+  admin                status 201 code None: 3
+  admin                status 400 code invalid: 46
+  infrastructure       status 201 code None: 3
+  infrastructure       status 400 code invalid: 46
+  join-as-controller   status 201 code None: 9
+  join-as-controller   status 400 code invalid: 40
+  join-as-worker       status 201 code None: 9
+  join-as-worker       status 400 code invalid: 40
+  read                 status 201 code None: 3
+  read                 status 400 code invalid: 46
+
+timed requests of part T (ms after the issue moment):
+
+live part (seconds after the issue moment of the token):
+
+environment:
+  seed: 201
+  control: True
+  version: 1.2.2
+  leader_start: m1
+  leader_end: m1
+  uptime_start: 1.35 1.67 3.90
+  uptime_end: 5.42 2.89 3.97
+  volatile_tables: []
+  n_tables: {'m1': 88, 'm2': 88, 'm3': 88}
+  controllers_equal: True
+  M_cleanup_revoked: 38
+  S_counts: {'refused': 83, 'documented': 36}
+  idle_applied_index: {'seconds': 32.1, 'first': {'m1': 38, 'm2': 38, 'm3': 38}, 'last': {'m1': 38, 'm2': 38, 'm3': 38}}
+  M_rejected_block: {'calls': 218, 'seconds': 80.8, 'applied_index_before': {'m1': 38, 'm2': 38, 'm3': 38}, 'applied_index_after': {'m1': 44, 'm2': 44, 'm3': 44}}

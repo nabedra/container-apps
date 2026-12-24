@@ -1,0 +1,4 @@
+03:13:42 start up, binary mut-RES-301-nostop 68760a229785c4cc; load 13.69 10.33 9.07; C: free 41G
+03:15:43 up exit 0; load 11.01 10.65 9.37; C: free 40G
+03:15:43 start release:0:1, binary mut-RES-301-nostop 68760a229785c4cc; load 11.01 10.65 9.37; C: free 40G
+03:17:28 release:0:1 exit 1; load 7.95 10.00 9.29; C: free 41G

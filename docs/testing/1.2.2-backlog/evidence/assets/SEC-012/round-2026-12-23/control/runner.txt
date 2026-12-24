@@ -1,0 +1,1 @@
+kernel 7.0.0-1024-azure, 4 CPUs, 15983 MiB memory, docker 29.4.2, cgroup v2

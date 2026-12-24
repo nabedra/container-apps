@@ -1,0 +1,16 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1546,11 +1546,11 @@
+     let (ready, live) = match &spec.health {
+         Some(path) => (
+             Probe::Http {
+-                path: format!("{path}?probe=ready"),
++                path: path.clone(),
+                 port: Some(spec.port),
+             },
+             Probe::Http {
+-                path: format!("{path}?probe=live"),
++                path: path.clone(),
+                 port: Some(spec.port),
+             },
+         ),

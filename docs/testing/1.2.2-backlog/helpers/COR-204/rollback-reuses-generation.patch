@@ -1,0 +1,56 @@
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1780,6 +1780,10 @@
+                 // G22: a pod created again starts above every generation the name had.
+                 _ => (db::pod_generation_mark(c, id, MAIN_POD)? + 1, true),
+             };
++            let (g, bumped) = match REUSED_GENERATION.with(|c| c.take()) {
++                Some(reused) if bumped => (reused, bumped),
++                _ => (g, bumped),
++            };
+             // (1.2.2) A request-woken app runs one pod when this deploy creates it or changes
+             // its pod template, so the rollout is observed; it sleeps again after the
+             // cooldown, counted from now.
+@@ -1960,6 +1964,18 @@
+ 
+ // ───────────────────────────── RollbackApp ─────────────────────────────
+ 
++thread_local! {
++    static REUSED_GENERATION: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
++}
++
++struct ReuseGuard;
++
++impl Drop for ReuseGuard {
++    fn drop(&mut self) {
++        REUSED_GENERATION.with(|c| c.set(None));
++    }
++}
++
+ pub(crate) fn rollback_app(
+     ctx: &Ctx<'_>,
+     app: &str,
+@@ -1993,6 +2009,23 @@
+     super::batch::validate_incoming(ctx.c, app, &old.spec)?;
+     super::batch::replace_grants(ctx.c, "app", app, &old.spec)?;
+     let hash = effective_hash(&old.spec, &old.resolved_images);
++    let reused: Option<u64> = ctx
++        .c
++        .query_row(
++            "SELECT targets FROM deployment WHERE revision = ?1 ORDER BY seq LIMIT 1",
++            [db::i(revision)],
++            |r| r.get::<_, String>(0),
++        )
++        .optional()?
++        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
++        .and_then(|v| {
++            v.as_array()?
++                .iter()
++                .find(|t| t["app"] == app)
++                .and_then(|t| t["generation"].as_u64())
++        });
++    REUSED_GENERATION.with(|c| c.set(reused));
++    let _guard = ReuseGuard;
+     let result = commit(
+         ctx,
+         "app",

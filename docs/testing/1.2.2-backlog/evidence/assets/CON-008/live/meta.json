@@ -1,0 +1,36 @@
+{
+ "bursts": 30,
+ "controllers": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "cursor_end": 462,
+ "cursor_start": 6,
+ "events_followed": 462,
+ "events_identical": true,
+ "events_per_controller": {
+  "m1": 456,
+  "m2": 456,
+  "m3": 456
+ },
+ "leader_end": "m1",
+ "leader_start": "m1",
+ "load_end": "13.32 14.81 19.08",
+ "load_start": "7.81 15.01 19.77",
+ "machines": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "revision_end": 84,
+ "revision_start": 0,
+ "seconds": 129,
+ "seed_errors": [],
+ "seeds": [
+  1001
+ ],
+ "settle_each": true,
+ "version": "nca 1.2.3",
+ "wave": 1
+}

@@ -1,0 +1,23 @@
+part seeds: 5 seeds, 4 clients x 100, 5 machines, voters 3, 5 seeds at a time
+PASS  every seed recorded: 5 seeds recorded: 1 of 1
+PASS  seed ran to the end: every seed ran to the end: 5 of 5
+PASS  E1: 400 of 400 rotations succeeded: 5 of 5
+PASS  E2: successful versions distinct and contiguous from v0+1, one per success: 5 of 5
+PASS  E3: a set sent after another answered has a higher version: 5 of 5
+PASS  E4: all 4 clients had a set in flight at once: 5 of 5
+PASS  E5: stored: get and a set of the same value answer the highest version through all 3 controllers: 5 of 5
+PASS  E6: every pod on the highest version within 120 s of the last answer: 5 of 5
+PASS  E7: still so 10 s later, docker inspect agreeing: 5 of 5
+PASS  E8: no secret value in any output file: 1 of 1
+successes 2000 of 2000, errors 0, duplicates 0, missing 0, order faults 0
+retries by the check 0, attempts by the SDK 2000 for the burst's 2000 answers
+burst s: 81.42 / 81.46 / 81.48 (min / median / max of 5)
+converged after s: 42.47 / 45.03 / 48.57 (min / median / max of 5)
+most sets in flight: 4 / 4 / 4 (min / median / max of 5)
+share of sets overlapping another client's: 0.998 / 1.0 / 1.0 (min / median / max of 5)
+load at the last answer: 11.7 / 11.7 / 11.7 (min / median / max of 5)
+load at convergence: 13.85 / 13.85 / 14.03 (min / median / max of 5)
+leader changes within a seed: 5; leaders seen ['1']
+set through worker m4: TransportError: transport: TLS verification of https://172.31.234.14:7400 failed: self-signed certificate in certificate chain; without a key, TLS unverified: 403; secret exists False
+set through worker m5: TransportError: transport: TLS verification of https://172.31.234.15:7400 failed: self-signed certificate in certificate chain; without a key, TLS unverified: 403; secret exists False
+problems: []

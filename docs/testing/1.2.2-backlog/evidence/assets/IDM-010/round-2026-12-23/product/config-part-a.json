@@ -1,0 +1,34 @@
+{
+ "m4": {
+  "key": "start_backoff_min",
+  "before": {
+   "secs": 1,
+   "nanos": 0
+  },
+  "read_back": {
+   "secs": 15,
+   "nanos": 0
+  },
+  "other_keys_unchanged": true,
+  "resync_interval": {
+   "secs": 60,
+   "nanos": 0
+  }
+ },
+ "m5": {
+  "key": "start_backoff_min",
+  "before": {
+   "secs": 1,
+   "nanos": 0
+  },
+  "read_back": {
+   "secs": 15,
+   "nanos": 0
+  },
+  "other_keys_unchanged": true,
+  "resync_interval": {
+   "secs": 60,
+   "nanos": 0
+  }
+ }
+}

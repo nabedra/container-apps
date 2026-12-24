@@ -1,0 +1,4 @@
+commit 97d37898b31bbedb88f5b838c07ca434743c6e6f; binary /home/dev/nca123/rel/mut-SEC-202 sha256 10075cc3892a56a2b4fce7330db1a86c211dc5c853bf26ccf44c1ca26fc713ff; machines m1 m2 m3 m4 m5
+load 0.22 0.31 1.17
+Prepared nca-bl-sec202 at 172.31.243.29:5000; log /home/dev/nca123/live-nca-bl-sec202/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 1.34 0.57 1.22

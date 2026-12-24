@@ -1,0 +1,58 @@
+04:29:06 [load 6.04 6.83 6.68] RES-019 check start: part main, control False, runs 300, gap 3.0; commit 42a260287585e8418210bc8eb0c649f327242aff; python 3.14.4; sdk 1.2.2; subnet 172.31.247
+04:29:06 [load 6.04 6.83 6.68] == A: one run of 5 MiB on m1; load 6.04 6.83 6.68
+04:29:06 [load 7.08 7.03 6.74] A: run r-b5b0e183c7744437 submitted (81920 lines, 5242880 bytes)
+04:29:13 [load 6.67 6.95 6.72] TRUE  A.run: run r-b5b0e183c7744437 succeeded, exit 0, machine 0000000000000001 (expected 0000000000000001)
+04:29:14 [load 6.67 6.95 6.72] A: file _crons_res019a.r-b5b0e183c7744437_1.log on m1: 1048468 bytes, 8594 lines, longest line 122 bytes, numbers 73327..81920; directory holds 1 file(s)
+04:29:14 [load 6.67 6.95 6.72] TRUE  A.size: file size 1048468 in (1048576 - 122, 1048576] = (1048454, 1048576]
+04:29:14 [load 6.67 6.95 6.72] TRUE  A.content: whole lines only (ends with newline: True), messages intact: True, numbers consecutive: True, last 81920 == 81920, first 73327 == 73327 and > 1
+04:29:15 [load 6.67 6.95 6.72] TRUE  A.api-m2: jobs.runs.logs through m2: 8594 lines (file 8594), last 00081920; request 1797827354.932 answer 1797827355.216
+04:29:15 [load 6.67 6.95 6.72] TRUE  A.api-m4: jobs.runs.logs through m4: 8594 lines (file 8594), last 00081920; request 1797827355.219 answer 1797827355.499
+04:29:15 [load 6.67 6.95 6.72] TRUE  A.api-m1: jobs.runs.logs through m1 (the machine of the run): 8594 lines (file 8594), last 00081920; request 1797827355.501 answer 1797827355.538
+04:29:15 [load 6.67 6.95 6.72] TRUE  A.raw-m2: raw GET /v3/runs/{id}/logs through m2: HTTP 200, 1976620 body bytes, 8594 lines (file 8594 lines, 1048468 bytes); 0.32 s
+04:29:15 [load 6.67 6.95 6.72] == L: live cluster, manual runs writing 3 MiB; load 6.67 6.95 6.72
+04:29:15 [load 6.67 6.95 6.72] L: leader 0000000000000001, voters ['0000000000000001', '0000000000000002', '0000000000000004']
+04:29:16 [load 6.67 6.95 6.72] L: run r-94b3041224401b34 of res019l3 on m3 submitted (49152 lines, 3145728 bytes)
+04:29:22 [load 5.88 6.77 6.66] TRUE  L-m3.run: run r-94b3041224401b34 succeeded, exit 0, machine 0000000000000003 (expected 0000000000000003)
+04:29:23 [load 5.88 6.77 6.66] L-m3: file _crons_res019l3.r-94b3041224401b34_1.log on m3: 1048468 bytes, 8594 lines, longest line 122 bytes, numbers 40559..49152; directory holds 1 file(s)
+04:29:23 [load 5.88 6.77 6.66] TRUE  L-m3.size: file size 1048468 in (1048576 - 122, 1048576] = (1048454, 1048576]
+04:29:23 [load 5.88 6.77 6.66] TRUE  L-m3.content: whole lines only (ends with newline: True), messages intact: True, numbers consecutive: True, last 49152 == 49152, first 40559 == 40559 and > 1
+04:29:23 [load 5.88 6.77 6.66] TRUE  L-m3.api-m1: jobs.runs.logs through m1: 8594 lines (file 8594), last 00049152; request 1797827363.436 answer 1797827363.707
+04:29:23 [load 5.88 6.77 6.66] TRUE  L-m3.api-m2: jobs.runs.logs through m2: 8594 lines (file 8594), last 00049152; request 1797827363.710 answer 1797827363.973
+04:29:24 [load 5.88 6.77 6.66] TRUE  L-m3.api-m4: jobs.runs.logs through m4: 8594 lines (file 8594), last 00049152; request 1797827363.975 answer 1797827364.224
+04:29:24 [load 5.88 6.77 6.66] TRUE  L-m3.raw-m1: raw GET /v3/runs/{id}/logs through m1: HTTP 200, 1993808 body bytes, 8594 lines (file 8594 lines, 1048468 bytes); 0.28 s
+04:29:24 [load 5.88 6.77 6.66] L: run r-f8521ba840ce9187 of res019l4 on m4 submitted (49152 lines, 3145728 bytes)
+04:29:31 [load 5.81 6.74 6.65] TRUE  L-m4.run: run r-f8521ba840ce9187 succeeded, exit 0, machine 0000000000000004 (expected 0000000000000004)
+04:29:31 [load 5.81 6.74 6.65] L-m4: file _crons_res019l4.r-f8521ba840ce9187_1.log on m4: 1048468 bytes, 8594 lines, longest line 122 bytes, numbers 40559..49152; directory holds 1 file(s)
+04:29:31 [load 5.81 6.74 6.65] TRUE  L-m4.size: file size 1048468 in (1048576 - 122, 1048576] = (1048454, 1048576]
+04:29:31 [load 5.81 6.74 6.65] TRUE  L-m4.content: whole lines only (ends with newline: True), messages intact: True, numbers consecutive: True, last 49152 == 49152, first 40559 == 40559 and > 1
+04:29:32 [load 5.99 6.76 6.66] TRUE  L-m4.api-m1: jobs.runs.logs through m1: 8594 lines (file 8594), last 00049152; request 1797827371.820 answer 1797827372.103
+04:29:32 [load 5.99 6.76 6.66] TRUE  L-m4.api-m2: jobs.runs.logs through m2: 8594 lines (file 8594), last 00049152; request 1797827372.108 answer 1797827372.382
+04:29:32 [load 5.99 6.76 6.66] TRUE  L-m4.raw-m1: raw GET /v3/runs/{id}/logs through m1: HTTP 200, 1993808 body bytes, 8594 lines (file 8594 lines, 1048468 bytes); 0.33 s
+04:29:32 [load 5.99 6.76 6.66] == B: 300 runs of 10 KiB on m2, one every 3.0 s; load 5.99 6.76 6.66
+04:29:32 [load 5.99 6.76 6.66] B: submitted 1 of 300 (run r-6d3bb82e84278800 via m1); files seen 0, present 0
+04:30:47 [load 4.73 6.22 6.48] B: submitted 26 of 300 (run r-b72bbf4687897ffb via m2); files seen 24, present 24
+04:32:02 [load 4.21 5.73 6.29] B: submitted 51 of 300 (run r-a46bed72e9793474 via m4); files seen 49, present 49
+04:33:17 [load 4.73 5.56 6.19] B: submitted 76 of 300 (run r-b85f522aa72888f8 via m1); files seen 74, present 74
+04:34:32 [load 2.35 4.65 5.82] B: submitted 101 of 300 (run r-5d16663948e859e3 via m2); files seen 100, present 100
+04:35:47 [load 4.77 4.87 5.81] B: submitted 126 of 300 (run r-76e2ee8802589d7c via m4); files seen 125, present 125
+04:37:02 [load 9.28 6.37 6.26] B: submitted 151 of 300 (run r-8b9d32eb19780ed1 via m1); files seen 149, present 149
+04:38:17 [load 4.94 5.69 6.03] B: submitted 176 of 300 (run r-61ae3a641742e684 via m2); files seen 175, present 175
+04:39:32 [load 5.91 5.94 6.10] B: submitted 201 of 300 (run r-6ef23e6b1200fd43 via m4); files seen 200, present 200
+04:40:47 [load 5.73 5.85 6.05] B: submitted 226 of 300 (run r-817dc142ac685152 via m1); files seen 225, present 225
+04:42:02 [load 6.00 5.84 6.03] B: submitted 251 of 300 (run r-91c6a2b64738fd5f via m2); files seen 249, present 249
+04:43:17 [load 4.34 5.40 5.86] B: submitted 276 of 300 (run r-e111e0e5d94f5343 via m4); files seen 274, present 256
+04:44:29 [load 7.47 6.07 6.06] B: all submitted in 897 s; waiting for the runs
+04:44:36 [load 8.48 6.30 6.13] TRUE  B1: all 300 runs succeeded: {'succeeded': 300}
+04:44:51 [load 7.69 6.24 6.12] B: final directory: 256 entries, 256 *.log; sampler: 1628 samples, 0 errors, 300 files seen, max count 256
+04:44:51 [load 7.69 6.24 6.12] TRUE  B2: never more than 256 *.log files at a sample (max 256); a sample with exactly 256: True
+04:44:51 [load 7.69 6.24 6.12] TRUE  B3: after the last file and 15 s without a change: 256 *.log files, 256 entries in all (other entries ever seen: [])
+04:44:51 [load 7.69 6.24 6.12] TRUE  B4: oldest deleted first at every sample (0 violations)
+04:44:51 [load 7.69 6.24 6.12] TRUE  B5: files seen 300 of 300; the 44 smallest mtimes are absent and the other 256 present: True; the same set as runs 1..44 in submission order: True
+04:44:52 [load 7.69 6.24 6.12] TRUE  B6: jobs.runs.logs raised NotFoundError (not_found) for 44 of 44 runs whose file is absent; raw GET of the first: HTTP 404 b'{"error":{"code":"not_found","message":"no log kept for _crons/res019b1.r-6d3bb82e84278800/1 on this machine","request_id":"req_f6d8b7aeb91b442e953b951ed7122cd3'
+04:44:57 [load 7.88 6.30 6.14] TRUE  B7: jobs.runs.logs returned lines 1..160 for 256 of 256 runs whose file is present
+04:44:57 [load 7.88 6.30 6.14] == S: age limit 7 days with set-back modification times (the clock is untouched); load 7.88 6.30 6.14
+04:44:57 [load 7.41 6.23 6.11] S: set back 3 files to 8 days ago and 1 to 6 days ago; directory holds 256
+04:45:05 [load 6.89 6.14 6.09] TRUE  S1: after one more run: the 3 files of 8 days absent: True, the file of 6 days present: True, new file present: True, directory holds 254 (expected 254)
+04:45:05 [load 6.89 6.14 6.09] == S2: logs lost with the machine; load 6.89 6.14 6.09
+04:45:07 [load 6.89 6.14 6.09] TRUE  S2: m3 removed: True; jobs.runs.logs of the run that was on it raised NotFoundError with a message about the removal :: not_found: machine 0000000000000003 was removed: the logs of run "r-94b3041224401b34" went with it (request req_8d56d24c621a40feae9480fa0c3273ed)
+04:45:07 [load 6.89 6.14 6.09] RES-019 check end: 29 expectations, 0 false []; load 6.89 6.14 6.09

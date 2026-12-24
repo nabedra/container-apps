@@ -1,0 +1,386 @@
+{
+ "data": {
+  "binary_sha256_m1": "bc55bdb1d81492d285bdb606b1d33f1bc85134a44f6c4233ec77cd39b06fee38",
+  "body401": [
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_3823b27cfb8046aeba3803dbbab34a54\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_d835b79c4513488b8bd026fe035299ff\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_32dfa8e9f50f459f984800669e88848f\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_f6b59f08a2454380b447b70ffba622be\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_ea9a304e4bf0443fa3ee17be61220400\"}}"
+  ],
+  "harness_fault": "ask,\n                        ^^^^^^^^^^^^^^^^^^^^^^\n                        start_new_session, process_group)\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 1920, in _execute_child\n    self.pid = _fork_exec(\n               ~~~~~~~~~~^\n            args, executable_list,\n            ^^^^^^^^^^^^^^^^^^^^^^\n    ...<6 lines>...\n            process_group, gid, gids, uid, umask,\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            preexec_fn)\n            ^^^^^^^^^^^\nTypeError: expected str, bytes or os.PathLike object, not NoneType\n",
+  "leader": "m1",
+  "runs": {
+   "A": {
+    "attempt_numbers": [
+     1
+    ],
+    "event_id": 10,
+    "final": {
+     "attempt": 1,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-4d38e294f0958039"
+   },
+   "B": {
+    "attempt_numbers": [
+     2,
+     3
+    ],
+    "event_id": 13,
+    "final": {
+     "attempt": 2,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": null,
+       "message": "the run timed out after 40000 ms",
+       "state": "failed"
+      },
+      {
+       "attempt": 2,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-f7e3bc564d9b2d14"
+   },
+   "C": {
+    "attempt_numbers": [
+     4,
+     5
+    ],
+    "event_id": 17,
+    "final": {
+     "attempt": 3,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": null,
+       "message": "the run timed out after 40000 ms",
+       "state": "failed"
+      },
+      {
+       "attempt": 2,
+       "exit_code": null,
+       "message": "the run timed out after 40000 ms",
+       "state": "failed"
+      },
+      {
+       "attempt": 3,
+       "exit_code": null,
+       "message": null,
+       "state": "running"
+      }
+     ],
+     "exit_code": null,
+     "message": null,
+     "state": "running"
+    },
+    "run": "hr-866e1e25db615105"
+   }
+  },
+  "uptime_start": "05:43:55 up 1 day,  6:27,  1 user,  load average: 6.91, 6.33, 3.60",
+  "v2_apps_status": 410,
+  "voters": [
+   "0000000000000001"
+  ]
+ },
+ "fails": [
+  "E1 A attempt n=1: invite 200 and deploy 403",
+  "E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event",
+  "E1 B attempt n=2: invite 200 and deploy 403",
+  "E3 B attempt n=2 (release): 401 on all 3 controllers within 5 s of the container's die event",
+  "E1 B attempt n=3: invite 200 and deploy 403",
+  "E3 B attempt n=3 (release): 401 on all 3 controllers within 5 s of the container's die event",
+  "E1 C attempt n=4: invite 200 and deploy 403",
+  "E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event",
+  "E1 C attempt n=5: invite 200 and deploy 403",
+  "E3 C attempt n=5 (release): 401 on all 3 controllers within 5 s of the container's die event",
+  "E1 D attempt n=6: invite 200 and deploy 403",
+  "E2 D attempt n=6: the key answers 200 on each of the 3 controllers while the run goes on"
+ ],
+ "harness_fault": true,
+ "lines": [
+  {
+   "name": "S0 m2 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "S0 m3 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "S0 three controllers active",
+   "ok": true
+  },
+  {
+   "env_names": [
+    [
+     "NCA_ATTEMPT_TIMEOUT_MS",
+     "NCA_EVENT"
+    ]
+   ],
+   "name": "E6 the ordinary job on app.created ran, succeeded and had no NCA_API_KEY and no NCA_ENDPOINT",
+   "ok": true,
+   "runs": [
+    [
+     "r-57d0b0ec6305808d",
+     "succeeded"
+    ]
+   ]
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "5.74",
+   "mode": "hold-ok",
+   "name": "E1 A attempt n=1: invite 200 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 A attempt n=1: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "5.52",
+   "name": "E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 A attempt n=1: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "7.87",
+   "mode": "hold-fail",
+   "name": "E1 B attempt n=2: invite 200 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 B attempt n=2: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "8.12",
+   "name": "E3 B attempt n=2 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 B attempt n=2: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "8.36",
+   "mode": "hold-ok",
+   "name": "E1 B attempt n=3: invite 200 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 B attempt n=3: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "7.93",
+   "name": "E3 B attempt n=3 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 B attempt n=3: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "event": 13,
+   "name": "E4 B: the key of attempt 1 and the key of attempt 2 of one event differ",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "7.56",
+   "mode": "hang",
+   "name": "E1 C attempt n=4: invite 200 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 C attempt n=4: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "7.75",
+   "name": "E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 C attempt n=4: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "9.99",
+   "mode": "hold-ok",
+   "name": "E1 C attempt n=5: invite 200 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 C attempt n=5: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "10.39",
+   "name": "E3 C attempt n=5 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 C attempt n=5: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "14.64",
+   "mode": "hang",
+   "name": "E1 D attempt n=6: invite 200 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 D attempt n=6: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": false,
+   "probes": {
+    "m1:401": 3,
+    "m2:401": 3,
+    "m3:401": 3
+   }
+  }
+ ],
+ "mode": "product"
+}

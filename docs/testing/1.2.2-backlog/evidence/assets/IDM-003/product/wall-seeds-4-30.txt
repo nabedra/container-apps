@@ -1,0 +1,2 @@
+start 06:27:05  06:27:05 up 1 day,  7:10,  1 user,  load average: 12.44, 9.70, 10.27
+exit 0 07:14:31  07:14:31 up 1 day,  7:57,  1 user,  load average: 1.91, 2.68, 3.69

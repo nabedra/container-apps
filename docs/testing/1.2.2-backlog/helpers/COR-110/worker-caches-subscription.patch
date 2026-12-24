@@ -1,0 +1,32 @@
+--- a/daemon/src/webhooks/cluster.rs	2026-12-21 11:24:42.354288513 +0000
++++ b/daemon/src/webhooks/cluster.rs	2026-12-21 11:24:42.357883234 +0000
+@@ -193,7 +193,19 @@
+ 
+         // This response authorizes exactly one ordinary HTTP request. A timed-out
+         // proposal response authorizes none. We never load reusable grants from disk.
+-        let secret = match &grant.encrypted_secret {
++        // MUTANT: the worker keeps the subscription it saw at its first authorization of this name.
++        let (cached_url, cached_secret) = {
++            static CACHE: std::sync::OnceLock<std::sync::Mutex<HashMap<String, (String, Option<Vec<u8>>)>>> =
++                std::sync::OnceLock::new();
++            CACHE
++                .get_or_init(Default::default)
++                .lock()
++                .unwrap()
++                .entry(name.to_string())
++                .or_insert_with(|| (grant.webhook.url.clone(), grant.encrypted_secret.clone()))
++                .clone()
++        };
++        let secret = match &cached_secret {
+             Some(ciphertext) => Some(local_data_key(&ctx.local)?.open(ciphertext)?),
+             None => None,
+         };
+@@ -204,7 +216,7 @@
+         let result = deliver_event(
+             &ctx.cfg,
+             policy,
+-            &grant.webhook.url,
++            &cached_url,
+             secret.as_deref(),
+             &envelope,
+             &delivery_id(name, grant.event.seq),

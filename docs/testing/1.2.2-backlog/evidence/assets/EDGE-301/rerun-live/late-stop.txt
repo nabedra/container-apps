@@ -1,0 +1,24 @@
+# Docker events of the pods of e301-c2-mixed around the push of 0 in repeat 4 (push sent 08:53:05.959 UTC,
+# the leader committed 3 -> 0 at 08:53:12.627 UTC). time(ns) action container exitCode signal
+# m1
+1797929574701904330 create nca-e301-c2-mixed-main-0-g1 exit= sig=
+1797929595003247953 start nca-e301-c2-mixed-main-0-g1 exit= sig=
+1797929595071043631 kill nca-e301-c2-mixed-main-0-g1 exit= sig=15
+1797929625088801830 kill nca-e301-c2-mixed-main-0-g1 exit= sig=9
+1797929625309582813 stop nca-e301-c2-mixed-main-0-g1 exit= sig=
+1797929625315647953 die nca-e301-c2-mixed-main-0-g1 exit=137 sig=
+1797929625322583170 destroy nca-e301-c2-mixed-main-0-g1 exit= sig=
+# m2
+1797929574701083248 create nca-e301-c2-mixed-main-1-g1 exit= sig=
+1797929577976060538 start nca-e301-c2-mixed-main-1-g1 exit= sig=
+1797929594047130258 kill nca-e301-c2-mixed-main-1-g1 exit= sig=15
+1797929594305626282 stop nca-e301-c2-mixed-main-1-g1 exit= sig=
+1797929594311633820 die nca-e301-c2-mixed-main-1-g1 exit=0 sig=
+1797929594320346584 destroy nca-e301-c2-mixed-main-1-g1 exit= sig=
+# m3
+1797929574701822466 create nca-e301-c2-mixed-main-2-g1 exit= sig=
+1797929591674128624 start nca-e301-c2-mixed-main-2-g1 exit= sig=
+1797929592712306771 kill nca-e301-c2-mixed-main-2-g1 exit= sig=15
+1797929594012595023 stop nca-e301-c2-mixed-main-2-g1 exit= sig=
+1797929594022259413 die nca-e301-c2-mixed-main-2-g1 exit=0 sig=
+1797929594038535690 destroy nca-e301-c2-mixed-main-2-g1 exit= sig=

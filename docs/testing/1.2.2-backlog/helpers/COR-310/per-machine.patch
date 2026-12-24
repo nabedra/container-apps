@@ -1,0 +1,23 @@
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+index 6e821b3..8bf189d 100644
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -1000,7 +1000,8 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
+         if busy.contains(&m) || chosen.contains(&m) || !free.contains_key(&m) {
+             continue;
+         }
+-        let mut trial = chosen.clone();
++        // COR-310 negative control: each candidate alone, against all the other machines.
++        let mut trial: BTreeSet<MachineId> = BTreeSet::new();
+         trial.insert(m);
+         let pods = homeless(&trial);
+         let need = pods.iter().fold((0u64, 0u64), |a, (_, q)| {
+@@ -1024,7 +1025,7 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
+                 continue;
+             }
+         }
+-        chosen = trial;
++        chosen.extend(trial);
+     }
+     chosen
+ }

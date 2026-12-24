@@ -1,0 +1,48 @@
+{
+ "retries": [],
+ "uptime": [
+  [
+   1798035762.626,
+   "start",
+   "14:22:42 up 12 min,  0 users,  load average: 3.07, 3.24, 1.84"
+  ],
+  [
+   1798037005.681,
+   "end",
+   "14:43:25 up 33 min,  0 users,  load average: 0.31, 0.33, 0.66"
+  ]
+ ],
+ "sampler_errors": [],
+ "handler_errors": [],
+ "handler_answers": 0,
+ "rejoins": 0,
+ "errors": [],
+ "voters": [
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "samples": 2475,
+ "registry_answers": {
+  "arm": {
+   "media_type": "application/vnd.oci.image.manifest.v1+json",
+   "digest": "sha256:c7c4b284fa4e820c5e04c3c97a739b2b8684ffb0e86b269ef18f33b340d7b3d4",
+   "platforms": null
+  },
+  "arm-s2": {
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "digest": "sha256:2ece8b39632852d6cccf41d2c153e0a1b937d2e6905c0a5b801ad9c3d50f8347",
+   "platforms": [
+    {
+     "architecture": "arm64",
+     "os": "linux",
+     "variant": "v8"
+    }
+   ]
+  }
+ },
+ "refusals_on_amd64_workers": {
+  "m5": "0",
+  "m6": "0"
+ }
+}

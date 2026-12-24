@@ -6,7 +6,13 @@ use crate::auth::DataKey;
 use crate::state::secrets::{Assignment, WorkerSecrets};
 use crate::types::{AllocationRecord, AllocationState, ImageAuth, View, ViewAllocation};
 use crate::{Error, Result};
+use futures_util::{StreamExt, stream::FuturesUnordered};
 use rusqlite::{OptionalExtension, params};
+use std::net::SocketAddr;
+use std::time::Duration;
+
+/// How long one voter has the question alone before the next one gets it too.
+const NEXT_VOTER: Duration = Duration::from_secs(1);
 
 const CACHE_KEY: &str = "worker_secret_cache_key";
 
@@ -108,37 +114,60 @@ pub(crate) async fn for_assignment(
 
     let body = serde_json::to_value(&assignment)?;
     let mut last = Error::unavailable("no voter can issue the allocation's secrets");
-    for addr in super::voters(ctx) {
-        let client = super::peer_client(ctx, addr);
-        let request = client.request::<WorkerSecrets>(
-            "POST",
-            crate::api::peer::ASSIGNMENT_SECRETS_PATH,
-            Some(&body),
-            &[],
-        );
-        match tokio::time::timeout(ctx.cfg.propose_timeout, request).await {
-            Ok(Ok(secrets)) => {
-                let ciphertext = ctx.secret_cache_key.seal(&serde_json::to_vec(&secrets)?)?;
-                let local = ctx.local.clone();
-                let cache = ctx.view.clone();
-                crate::probe::blocking(move || -> Result<()> {
-                    let conn = local.conn.lock().map_err(|_| Error::internal("local.db lock poisoned"))?;
-                    // A release may have committed while the voter request was in flight.
-                    let Some(view) = cache.current().filter(|v| v.allocations.iter().any(|a|
-                        a.record.state == AllocationState::Active && Assignment::from(&a.record) == assignment
-                    )) else { return Ok(()) };
-                    conn.execute(
-                        "INSERT OR IGNORE INTO worker_secret_cache (instance, generation, allocated_at, ciphertext)
-                            SELECT ?1, ?2, ?3, ?4 FROM view WHERE id = 1 AND cursor = ?5",
-                        params![assignment.instance.to_string(), assignment.generation as i64, assignment.allocated_at as i64, ciphertext, view.cursor as i64],
-                    )?;
-                    Ok(())
-                }).await.map_err(Error::internal)??;
-                return Ok(secrets);
-            }
-            Ok(Err(e)) => last = e,
-            Err(_) => last = Error::unavailable("assignment secret request timed out"),
+    // The voter that sent this allocation comes first: another one may have died too recently
+    // for the gossip to know. The sender may have died since, so a voter that is slow to answer
+    // does not hold the start: this only reads, and the next voter is asked beside it.
+    let sender = ctx.view.answered_by();
+    let mut voters = super::voters(ctx);
+    voters.sort_by_key(|addr| Some(*addr) != sender);
+    let mut voters = voters.into_iter();
+    let mut asked = FuturesUnordered::new();
+    let secrets = loop {
+        if let Some(addr) = voters.next() {
+            asked.push(ask(ctx, addr, &body));
+        } else if asked.is_empty() {
+            return Err(last);
         }
-    }
-    Err(last)
+        tokio::select! {
+            Some(answer) = asked.next() => match answer {
+                Ok(secrets) => break secrets,
+                Err(e) => last = e,
+            },
+            _ = tokio::time::sleep(NEXT_VOTER), if voters.len() > 0 => {}
+        }
+    };
+    let ciphertext = ctx.secret_cache_key.seal(&serde_json::to_vec(&secrets)?)?;
+    let local = ctx.local.clone();
+    let cache = ctx.view.clone();
+    crate::probe::blocking(move || -> Result<()> {
+        let conn = local.conn.lock().map_err(|_| Error::internal("local.db lock poisoned"))?;
+        // A release may have committed while the voter request was in flight.
+        let Some(view) = cache.current().filter(|v| v.allocations.iter().any(|a|
+            a.record.state == AllocationState::Active && Assignment::from(&a.record) == assignment
+        )) else { return Ok(()) };
+        conn.execute(
+            "INSERT OR IGNORE INTO worker_secret_cache (instance, generation, allocated_at, ciphertext)
+                SELECT ?1, ?2, ?3, ?4 FROM view WHERE id = 1 AND cursor = ?5",
+            params![assignment.instance.to_string(), assignment.generation as i64, assignment.allocated_at as i64, ciphertext, view.cursor as i64],
+        )?;
+        Ok(())
+    }).await.map_err(Error::internal)??;
+    Ok(secrets)
+}
+
+async fn ask(
+    ctx: &MachineContext,
+    voter: SocketAddr,
+    assignment: &serde_json::Value,
+) -> Result<WorkerSecrets> {
+    let client = super::peer_client(ctx, voter);
+    let request = client.request::<WorkerSecrets>(
+        "POST",
+        crate::api::peer::ASSIGNMENT_SECRETS_PATH,
+        Some(assignment),
+        &[],
+    );
+    tokio::time::timeout(ctx.cfg.propose_timeout, request)
+        .await
+        .unwrap_or_else(|_| Err(Error::unavailable("assignment secret request timed out")))
 }

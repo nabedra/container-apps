@@ -1,0 +1,132 @@
+{
+ "data": {
+  "binary_sha256_m1": "ea6012598bcd52dc09a93f745709e2bcd510416d2809d539fc24d6e66add7e23",
+  "body401": [
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_9e5c8dec5275462b85e3a64c322f6102\"}}"
+  ],
+  "leader": "m1",
+  "runs": {
+   "A": {
+    "attempt_numbers": [
+     1
+    ],
+    "event_id": 7,
+    "final": {
+     "attempt": 1,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-3d18afdceef85c55"
+   }
+  },
+  "uptime_end": "14:20:21 up 1 day, 15:03,  1 user,  load average: 10.53, 11.60, 8.97",
+  "uptime_start": "14:19:37 up 1 day, 15:03,  1 user,  load average: 7.38, 11.19, 8.71",
+  "voters": [
+   "0000000000000001",
+   "0000000000000002"
+  ]
+ },
+ "fails": [
+  "E1 A attempt n=1: invite 201 and deploy 403"
+ ],
+ "keys_seen": 1,
+ "lines": [
+  {
+   "name": "S0 m2 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 2.9
+  },
+  {
+   "name": "S0 m3 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "S0 three controllers active",
+   "ok": true
+  },
+  {
+   "host": "sec302-cap.hr-3d18afdceef85c55-1",
+   "name": "A attempt n=1: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     200
+    ]
+   ],
+   "load": "11.02",
+   "mode": "hold-ok",
+   "name": "E1 A attempt n=1: invite 201 and deploy 403",
+   "ok": false
+  },
+  {
+   "name": "E2 A attempt n=1: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 1.281,
+    "m2": 1.285,
+    "m3": 1.025
+   },
+   "die_minus_action_s": 1.145,
+   "load": "11.10",
+   "name": "E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 A attempt n=1: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "deploy": 200,
+   "invite": 201,
+   "name": "E7 control: the mutant passes deploy (2xx) and the invite stays 201",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     200
+    ]
+   ],
+   "name": "E7 control: the E1 status check FAILS on the mutant (statuses are not exactly 201 and 403)",
+   "ok": true
+  }
+ ],
+ "mode": "control"
+}

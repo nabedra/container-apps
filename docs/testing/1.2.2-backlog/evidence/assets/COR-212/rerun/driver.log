@@ -1,0 +1,62 @@
+[    0.0s] driver start: 22:55:58 up 2 days, 23:39,  2 users,  load average: 6.56, 6.18, 7.74
+[    0.6s] votes: m1=t2/1 m2=t2/1 m4=t2/1
+[   29.6s] seven: slot 0 on m1, slot 1 on m2, slot 2 on m3
+[   33.1s] seventcp: slot 0 on m1, slot 1 on m2, slot 2 on m3
+[   57.8s] case 200a seven/1: before False, ready True, expected True
+[   61.6s] case 200a seven/0: before False, ready True, expected True
+[   62.9s] case 200a seven/2: before False, ready True, expected True
+[   63.2s] case tcp-opena seventcp/2: before False, ready True, expected True
+[   63.2s] case tcp-opena seventcp/1: before False, ready True, expected True
+[   66.6s] case tcp-opena seventcp/0: before False, ready True, expected True
+[   82.7s] case 200b seven/2: before True, ready True, expected True
+[   83.0s] case 200b seven/1: before True, ready True, expected True
+[   86.8s] case 200b seven/0: before True, ready True, expected True
+[   93.6s] case tcp-openb seventcp/2: before True, ready True, expected True
+[   93.6s] case tcp-openb seventcp/1: before True, ready True, expected True
+[   96.8s] case tcp-openb seventcp/0: before True, ready True, expected True
+[  113.1s] case 302a seven/2: before False, ready True, expected True
+[  113.1s] case 302a seven/1: before False, ready True, expected True
+[  116.7s] case 302a seven/0: before False, ready True, expected True
+[  123.8s] case tcp-closedb seventcp/2: before True, ready False, expected False
+[  123.9s] case tcp-closedb seventcp/1: before True, ready False, expected False
+[  127.0s] case tcp-closedb seventcp/0: before True, ready False, expected False
+[  133.2s] case 302b seven/2: before True, ready True, expected True
+[  133.2s] case 302b seven/1: before True, ready True, expected True
+[  137.1s] case 302b seven/0: before True, ready True, expected True
+[  163.0s] case 399a seven/2: before False, ready True, expected True
+[  163.1s] case 399a seven/1: before False, ready True, expected True
+[  167.1s] case 399a seven/0: before False, ready True, expected True
+[  183.2s] case 399b seven/2: before True, ready True, expected True
+[  183.4s] case 399b seven/1: before True, ready True, expected True
+[  187.4s] case 399b seven/0: before True, ready True, expected True
+[  213.2s] case 400a seven/2: before False, ready False, expected False
+[  213.5s] case 400a seven/1: before False, ready False, expected False
+[  217.4s] case 400a seven/0: before False, ready False, expected False
+[  233.4s] case 400b seven/2: before True, ready False, expected False
+[  233.4s] case 400b seven/1: before True, ready False, expected False
+[  237.4s] case 400b seven/0: before True, ready False, expected False
+[  248.6s] case 404a seven/2: before False, ready False, expected False
+[  248.8s] case 404a seven/1: before False, ready False, expected False
+[  252.5s] case 404a seven/0: before False, ready False, expected False
+[  273.5s] case 404b seven/2: before True, ready False, expected False
+[  273.5s] case 404b seven/1: before True, ready False, expected False
+[  277.7s] case 404b seven/0: before True, ready False, expected False
+[  288.5s] case 500a seven/1: before False, ready False, expected False
+[  288.8s] case 500a seven/2: before False, ready False, expected False
+[  292.6s] case 500a seven/0: before False, ready False, expected False
+[  313.9s] case 500b seven/2: before True, ready False, expected False
+[  313.9s] case 500b seven/1: before True, ready False, expected False
+[  317.7s] case 500b seven/0: before True, ready False, expected False
+[  334.8s] case latea seven/2: before False, ready False, expected False
+[  335.0s] case latea seven/1: before False, ready False, expected False
+[  338.7s] case latea seven/0: before False, ready False, expected False
+[  360.7s] case lateb seven/2: before True, ready False, expected False
+[  360.8s] case lateb seven/1: before True, ready False, expected False
+[  365.0s] case lateb seven/0: before True, ready False, expected False
+[  379.9s] case refuseda seven/2: before False, ready False, expected False
+[  380.1s] case refuseda seven/1: before False, ready False, expected False
+[  384.2s] case refuseda seven/0: before False, ready False, expected False
+[  404.5s] case refusedb seven/2: before True, ready False, expected False
+[  405.0s] case refusedb seven/1: before True, ready False, expected False
+[  408.9s] case refusedb seven/0: before True, ready False, expected False
+[  409.8s] driver end: 23:02:47 up 2 days, 23:46,  2 users,  load average: 2.85, 5.00, 6.75

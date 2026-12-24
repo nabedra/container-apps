@@ -1,0 +1,30 @@
+placements in the zoned runs A: 1492
+TOTAL live/A {"steps": 4, "pods_asked": 9, "pods_placed": 9, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 2, "zone_decided_steps": 0, "two_dimensions_decided_steps": 0}
+TOTAL sz/A {"steps": 80, "pods_asked": 80, "pods_placed": 80, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 80, "zone_decided_steps": 0, "two_dimensions_decided_steps": 20}
+TOTAL sz/B {"steps": 80, "pods_asked": 80, "pods_placed": 80, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 80, "zone_decided_steps": 0, "two_dimensions_decided_steps": 20}
+TOTAL z31/A {"steps": 40, "pods_asked": 120, "pods_placed": 120, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 20, "zone_decided_steps": 11, "two_dimensions_decided_steps": 0}
+TOTAL z31/B {"steps": 40, "pods_asked": 120, "pods_placed": 120, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 20, "zone_decided_steps": 11, "two_dimensions_decided_steps": 0}
+TOTAL z31/C {"steps": 40, "pods_asked": 120, "pods_placed": 120, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 20, "zone_decided_steps": 11, "two_dimensions_decided_steps": 0}
+TOTAL z6/A {"steps": 200, "pods_asked": 1372, "pods_placed": 1372, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 168, "zone_decided_steps": 31, "two_dimensions_decided_steps": 0}
+TOTAL z6/B {"steps": 200, "pods_asked": 1372, "pods_placed": 1372, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 168, "zone_decided_steps": 31, "two_dimensions_decided_steps": 0}
+TOTAL z6/C {"steps": 200, "pods_asked": 1372, "pods_placed": 1372, "pods_pending": 0, "steps_with_pending": 0, "violating_steps": 0, "pack_decided_steps": 168, "zone_decided_steps": 31, "two_dimensions_decided_steps": 0}
+CHECK live/L1 PASS {"steps": 1, "violating": 0, "pack_decided": 0, "zone_decided": 0, "two_dimensions_decided": 0, "had_room": 1}
+CHECK live/L2 PASS {"steps": 3, "violating": 0, "pack_decided": 2, "zone_decided": 0, "two_dimensions_decided": 0, "had_room": 3}
+CHECK sz/SZ PASS {"steps": 80, "violating": 0, "pack_decided": 80, "zone_decided": 0, "two_dimensions_decided": 0, "on_w": 80, "share_in_use_would_choose_another": 80}
+CHECK sz/SZN PASS {"steps": 40, "violating": 0, "pack_decided": 40, "zone_decided": 0, "two_dimensions_decided": 0, "on_w": 40, "share_in_use_would_choose_another": 40}
+CHECK sz/XC PASS {"steps": 40, "violating": 0, "pack_decided": 40, "zone_decided": 0, "two_dimensions_decided": 40, "won_by_less_cpu": 20, "won_by_less_memory": 20}
+CHECK z31/D2 PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 33, "two_dimensions_decided": 0}
+CHECK z31/D4 PASS {"steps": 60, "violating": 0, "pack_decided": 0, "zone_decided": 0, "two_dimensions_decided": 0}
+CHECK z6/C3 PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 33, "two_dimensions_decided": 0}
+CHECK z6/C4 PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 15, "two_dimensions_decided": 0}
+CHECK z6/C6 PASS {"steps": 60, "violating": 0, "pack_decided": 0, "zone_decided": 0, "two_dimensions_decided": 0}
+CHECK z6/FZ PASS {"steps": 60, "violating": 0, "pack_decided": 54, "zone_decided": 9, "two_dimensions_decided": 0}
+CHECK z6/MIX PASS {"steps": 180, "violating": 0, "pack_decided": 150, "zone_decided": 36, "two_dimensions_decided": 0, "had_room": 180}
+CHECK z6/NARROW PASS {"steps": 60, "violating": 0, "pack_decided": 60, "zone_decided": 0, "two_dimensions_decided": 0, "chosen_is_fullest": 60, "chosen_is_emptiest": 0}
+CHECK z6/PK PASS {"steps": 120, "violating": 0, "pack_decided": 120, "zone_decided": 0, "two_dimensions_decided": 0, "chosen_is_fullest": 120, "chosen_is_emptiest": 0}
+CHECK identical sz/A-B PASS {"steps": 80, "pods": 80, "same_room_before": 80, "same_slots": 80, "same_counts": 80}
+CHECK identical z31/A-B PASS {"steps": 40, "pods": 120, "same_room_before": 40, "same_slots": 40, "same_counts": 40}
+CHECK identical z31/A-C PASS {"steps": 40, "pods": 120, "same_room_before": 40, "same_slots": 40, "same_counts": 40, "labelled_machines_before": 40}
+CHECK identical z6/A-B PASS {"steps": 200, "pods": 1372, "same_room_before": 200, "same_slots": 200, "same_counts": 200}
+CHECK identical z6/A-C PASS {"steps": 200, "pods": 1372, "same_room_before": 200, "same_slots": 200, "same_counts": 200, "labelled_machines_before": 200}
+CHECK live PASS {"L1_docker_pods_per_machine": {"m1": 2, "m2": 2, "m3": 2}, "L2_docker_pods_per_machine": {"m1": 3, "m2": 0, "m3": 0}, "failed": []}

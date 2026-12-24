@@ -1,0 +1,29 @@
+checks 176 failed 0
+write calls 30 ok 30 exc Counter({None: 30}) 2+attempts 15 max attempts 2
+stop 5 write 3.03 3.62 leader change [3.52, 4.02, 4.02, 4.02, 4.03]
+pause 5 write 3.22 12.56 leader change [3.52, 4.02, 4.02, 4.02, 4.03]
+firewall 5 write 5.97 6.06 leader change [3.52, 3.52, 4.02, 4.02, 4.02]
+attempt statuses Counter({(200, None): 30, (504, 'unknown_outcome'): 15})
+pause-1 secrets.set#1 12.546 [(504, 12.002, 'unknown_outcome', None), (200, 0.006, None, None)]
+firewall-1 secrets.set#1 6.05 [(504, 5.473, 'unknown_outcome', None), (200, 0.008, None, None)]
+firewall-1 cluster.deploy#1 6.063 [(504, 5.471, 'unknown_outcome', None), (200, 0.006, None, None)]
+pause-2 cluster.deploy#1 12.558 [(504, 12.002, 'unknown_outcome', None), (200, 0.006, None, None)]
+firewall-2 cluster.deploy#1 5.975 [(504, 5.441, 'unknown_outcome', None), (200, 0.009, None, None)]
+firewall-2 secrets.set#1 6.002 [(504, 5.443, 'unknown_outcome', None), (200, 0.005, None, None)]
+pause-3 secrets.set#1 12.533 [(504, 12.002, 'unknown_outcome', None), (200, 0.005, None, None)]
+firewall-3 cluster.deploy#1 6.004 [(504, 5.475, 'unknown_outcome', None), (200, 0.009, None, None)]
+firewall-3 secrets.set#1 6.009 [(504, 5.474, 'unknown_outcome', None), (200, 0.006, None, None)]
+pause-4 secrets.set#1 12.563 [(504, 12.002, 'unknown_outcome', None), (200, 0.005, None, None)]
+firewall-4 secrets.set#1 5.972 [(504, 5.438, 'unknown_outcome', None), (200, 0.007, None, None)]
+firewall-4 cluster.deploy#1 6.021 [(504, 5.437, 'unknown_outcome', None), (200, 0.007, None, None)]
+pause-5 secrets.set#1 12.534 [(504, 12.002, 'unknown_outcome', None), (200, 0.005, None, None)]
+firewall-5 cluster.deploy#1 6.031 [(504, 5.436, 'unknown_outcome', None), (200, 0.008, None, None)]
+firewall-5 secrets.set#1 6.038 [(504, 5.436, 'unknown_outcome', None), (200, 0.004, None, None)]
+ten 150 ok 150 max 0.007
+apps_list 811 errors 0 max 3.93 slow 15
+m2 [('stopF-1:secrets.set while stopped', 7.79, 'TransportError'), ('stopF-1:apps.list while stopped', 8.36, 'TransportError'), ('stopF-1:first call after restart', 0.01, None)]
+m1 [('stopF-2:secrets.set while stopped', 8.51, 'TransportError'), ('stopF-2:apps.list while stopped', 7.98, 'TransportError'), ('stopF-2:first call after restart', 0.01, None)]
+m2 [('stopF-3:secrets.set while stopped', 7.77, 'TransportError'), ('stopF-3:apps.list while stopped', 8.2, 'TransportError'), ('stopF-3:first call after restart', 0.01, None)]
+m1 [('stopF-4:secrets.set while stopped', 8.19, 'TransportError'), ('stopF-4:apps.list while stopped', 8.59, 'TransportError'), ('stopF-4:first call after restart', 0.01, None)]
+m2 [('stopF-5:secrets.set while stopped', 8.25, 'TransportError'), ('stopF-5:apps.list while stopped', 8.14, 'TransportError'), ('stopF-5:first call after restart', 0.01, None)]
+m2 [('pausedF-1:secrets.set while stopped', 150.0, 'TransportError'), ('pausedF-1:first call after restart', 1.54, None)]

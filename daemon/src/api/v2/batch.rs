@@ -305,7 +305,7 @@ fn invalid_review() -> Error {
 }
 
 pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
-    let req: Request = r.json()?;
+    let req: Request = r.json().map_err(batch::in_body)?;
     let (cluster, state) = voter(&r.ctx)?;
     let actor = r.caller.token_id();
     // Direct app updates can be linearized by the write itself. Only defer
@@ -384,8 +384,8 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
             batch.adopt,
             req.refresh_images
         ]);
-        hex::encode(ring::digest::digest(
-            &ring::digest::SHA256,
+        hex::encode(aws_lc_rs::digest::digest(
+            &aws_lc_rs::digest::SHA256,
             &normalize::canonical_bytes(&value),
         ))
     };

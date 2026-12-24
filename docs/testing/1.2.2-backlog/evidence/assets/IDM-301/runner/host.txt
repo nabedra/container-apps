@@ -1,0 +1,2 @@
+kernel 7.0.0-1024-azure, 4 CPUs, 15982 MiB memory, 84G free on /
+docker 29.4.2, cgroup cgroup2fs, inotify instances 1024

@@ -1,0 +1,263 @@
+[    0.0s load 2.15 1.82 0.82] COR-014 live check; cluster nca-bl-cor014; seeds 14001..14020; wave 5; churn 120 s every 5 s
+[    0.0s load 2.15 1.82 0.82] ok   [setup L0] 4 machines active: m1 m2 m3 m4 (3 controllers and a worker)  [m1 controller active zone us-east-1d, m2 controller active zone us-east-1d, m3 worker active zone us-east-1d, m4 controller active zone us-east-1d]
+[    0.0s load 2.15 1.82 0.82] info [setup] m1 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {'ingress': 'true'}
+[    0.0s load 2.15 1.82 0.82] info [setup] m2 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {'ingress': 'true'}
+[    0.0s load 2.15 1.82 0.82] info [setup] m3 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {}
+[    0.0s load 2.15 1.82 0.82] info [setup] m4 allocatable 1.75 CPU 2523293287 B, allocated 0.0 CPU 0 B, labels {}
+[    1.0s load 2.15 1.82 0.82] info [S01] seed 14001: A=c014-s01-a reserved 0.08 CPU 32 Mi x4, B=c014-s01-b 1 pods of 0.05 CPU 32 Mi, write controllers ['m4', 'm4', 'm2', 'm4', 'm1', 'm4']
+[    1.0s load 2.15 1.82 0.82] info [S02] seed 14002: A=c014-s02-a reserved 0.02 CPU 32 Mi x4, B=c014-s02-b 2 pods of 0.02 CPU 16 Mi, write controllers ['m1', 'm1', 'm2', 'm2', 'm1', 'm4']
+[    1.0s load 2.15 1.82 0.82] info [S03] seed 14003: A=c014-s03-a reserved 0.05 CPU 16 Mi x4, B=c014-s03-b 1 pods of 0.02 CPU 64 Mi, write controllers ['m1', 'm1', 'm4', 'm4', 'm2', 'm2']
+[    1.0s load 2.15 1.82 0.82] info [S04] seed 14004: A=c014-s04-a reserved 0.02 CPU 32 Mi x4, B=c014-s04-b 2 pods of 0.08 CPU 64 Mi, write controllers ['m1', 'm4', 'm1', 'm2', 'm4', 'm2']
+[    1.0s load 2.15 1.82 0.82] info [S05] seed 14005: A=c014-s05-a reserved 0.05 CPU 16 Mi x4, B=c014-s05-b 2 pods of 0.08 CPU 32 Mi, write controllers ['m2', 'm1', 'm1', 'm2', 'm4', 'm1']
+[    1.0s load 2.15 1.82 0.82] info [W1] wave 1: seeds [14001, 14002, 14003, 14004, 14005]; churn seed 14001; load 2.15 1.82 0.82
+[    4.4s load 1.98 1.79 0.82] ok   [S01 L0] app c014-s01-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[    4.5s load 1.98 1.79 0.82] ok   [S02 L0] app c014-s02-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[    4.6s load 1.98 1.79 0.82] ok   [S03 L0] app c014-s03-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[    4.7s load 1.98 1.79 0.82] ok   [S04 L0] app c014-s04-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[    4.7s load 1.98 1.79 0.82] ok   [S05 L0] app c014-s05-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[    4.7s load 1.98 1.79 0.82] info [W1] churn starts: 24 ticks of 5 s over 120 s, labels ('zone', 'disk', 'tier'), start labels {"m1": {}, "m2": {}, "m3": {}, "m4": {}}
+[  124.8s load 0.29 1.20 0.72] ok   [W1 L1] 24 ticks over 120.1 s: every machine got a write at every tick, 96 of 96 writes accepted
+[  124.8s load 0.29 1.20 0.72] ok   [W1 L1] every machine had a set, an overwrite and a delete among its writes: m1 15/25/13, m2 17/22/14, m3 18/26/16, m4 17/28/16 (set/overwrite/delete key writes)
+[  124.8s load 0.29 1.20 0.72] ok   [W1 L1] after each of the 24 ticks the labels read through a random controller equal the labels written
+[  124.8s load 0.29 1.20 0.72] ok   [S01 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s01-a keep ids, machines, generation, ready and the 4 container ids and states
+[  124.8s load 0.29 1.20 0.72] ok   [S01 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s01-a during the churn
+[  124.8s load 0.29 1.20 0.72] ok   [S02 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s02-a keep ids, machines, generation, ready and the 4 container ids and states
+[  124.8s load 0.29 1.20 0.72] ok   [S02 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s02-a during the churn
+[  124.8s load 0.29 1.20 0.72] ok   [S03 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s03-a keep ids, machines, generation, ready and the 4 container ids and states
+[  124.8s load 0.29 1.20 0.72] ok   [S03 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s03-a during the churn
+[  124.8s load 0.29 1.20 0.72] ok   [S04 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s04-a keep ids, machines, generation, ready and the 4 container ids and states
+[  124.8s load 0.29 1.20 0.72] ok   [S04 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s04-a during the churn
+[  124.8s load 0.29 1.20 0.72] ok   [S05 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s05-a keep ids, machines, generation, ready and the 4 container ids and states
+[  124.8s load 0.29 1.20 0.72] ok   [S05 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s05-a during the churn
+[  124.9s load 0.29 1.20 0.72] info [S01] rules choose m1 for the 5th pod of c014-s01-a and ['m1'] for the pods of c014-s01-b; preferred=true goes to m2; ties ['m1'] [['m1']]
+[  124.9s load 0.29 1.20 0.72] ok   [S01 L5] before the placements every machine carries zone, disk and tier, and only m2 carries preferred=true (read back through another controller)
+[  125.9s load 0.29 1.20 0.72] ok   [S01 L3] the 5th pod of c014-s01-a is placed on m1 (the fewest pods of c014-s01-a, then the fullest), not on m2, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  125.9s load 0.29 1.20 0.72] ok   [S01 L3] the 4 pods of c014-s01-a keep their ids, machines and generation when scaled to 5
+[  127.1s load 0.29 1.20 0.72] ok   [S01 L3] the 4 original containers of c014-s01-a are the same containers, running, after the scale
+[  128.1s load 0.26 1.18 0.71] ok   [S01 L4] pod 0 of c014-s01-b is placed on m1 (no pod of c014-s01-b there yet or the fewest, then the fullest), not on m2  [actual m1; ties ['m1']]
+[  129.1s load 0.26 1.18 0.71] info [S02] rules choose m1 for the 5th pod of c014-s02-a and ['m1', 'm2'] for the pods of c014-s02-b; preferred=true goes to m4; ties ['m1'] [['m1'], ['m2']]
+[  129.2s load 0.26 1.18 0.71] ok   [S02 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  130.2s load 0.26 1.18 0.71] ok   [S02 L3] the 5th pod of c014-s02-a is placed on m1 (the fewest pods of c014-s02-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  130.2s load 0.26 1.18 0.71] ok   [S02 L3] the 4 pods of c014-s02-a keep their ids, machines and generation when scaled to 5
+[  132.3s load 0.26 1.18 0.71] ok   [S02 L3] the 4 original containers of c014-s02-a are the same containers, running, after the scale
+[  133.3s load 0.24 1.16 0.71] ok   [S02 L4] pod 0 of c014-s02-b is placed on m1 (no pod of c014-s02-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  133.3s load 0.24 1.16 0.71] ok   [S02 L4] pod 1 of c014-s02-b is placed on m2 (no pod of c014-s02-b there yet or the fewest, then the fullest), not on m4  [actual m2; ties ['m2']]
+[  135.4s load 0.24 1.16 0.71] info [S03] rules choose m1 for the 5th pod of c014-s03-a and ['m1'] for the pods of c014-s03-b; preferred=true goes to m3; ties ['m1'] [['m1']]
+[  135.4s load 0.24 1.16 0.71] ok   [S03 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  136.4s load 0.24 1.16 0.71] ok   [S03 L3] the 5th pod of c014-s03-a is placed on m1 (the fewest pods of c014-s03-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  136.4s load 0.24 1.16 0.71] ok   [S03 L3] the 4 pods of c014-s03-a keep their ids, machines and generation when scaled to 5
+[  137.5s load 0.24 1.16 0.71] ok   [S03 L3] the 4 original containers of c014-s03-a are the same containers, running, after the scale
+[  138.6s load 0.30 1.16 0.71] ok   [S03 L4] pod 0 of c014-s03-b is placed on m1 (no pod of c014-s03-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  139.6s load 0.30 1.16 0.71] info [S04] rules choose m1 for the 5th pod of c014-s04-a and ['m1', 'm2'] for the pods of c014-s04-b; preferred=true goes to m4; ties ['m1'] [['m1'], ['m2']]
+[  139.6s load 0.30 1.16 0.71] ok   [S04 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  140.6s load 0.30 1.16 0.71] ok   [S04 L3] the 5th pod of c014-s04-a is placed on m1 (the fewest pods of c014-s04-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  140.6s load 0.30 1.16 0.71] ok   [S04 L3] the 4 pods of c014-s04-a keep their ids, machines and generation when scaled to 5
+[  141.8s load 0.30 1.16 0.71] ok   [S04 L3] the 4 original containers of c014-s04-a are the same containers, running, after the scale
+[  142.8s load 0.28 1.14 0.71] ok   [S04 L4] pod 0 of c014-s04-b is placed on m1 (no pod of c014-s04-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  142.8s load 0.28 1.14 0.71] ok   [S04 L4] pod 1 of c014-s04-b is placed on m2 (no pod of c014-s04-b there yet or the fewest, then the fullest), not on m4  [actual m2; ties ['m2']]
+[  143.8s load 0.28 1.14 0.71] info [S05] rules choose m1 for the 5th pod of c014-s05-a and ['m1', 'm2'] for the pods of c014-s05-b; preferred=true goes to m4; ties ['m1'] [['m1'], ['m2']]
+[  143.9s load 0.28 1.14 0.71] ok   [S05 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  144.9s load 0.28 1.14 0.71] ok   [S05 L3] the 5th pod of c014-s05-a is placed on m1 (the fewest pods of c014-s05-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  144.9s load 0.28 1.14 0.71] ok   [S05 L3] the 4 pods of c014-s05-a keep their ids, machines and generation when scaled to 5
+[  145.0s load 0.28 1.14 0.71] ok   [S05 L3] the 4 original containers of c014-s05-a are the same containers, running, after the scale
+[  146.1s load 0.28 1.14 0.71] ok   [S05 L4] pod 0 of c014-s05-b is placed on m1 (no pod of c014-s05-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  146.1s load 0.28 1.14 0.71] ok   [S05 L4] pod 1 of c014-s05-b is placed on m2 (no pod of c014-s05-b there yet or the fewest, then the fullest), not on m4  [actual m2; ties ['m2']]
+[  147.1s load 0.28 1.14 0.71] ok   [S01 L2] after the churn, the scale and the deploy of c014-s01-b the original 4 pods and 4 containers of c014-s01-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  147.2s load 0.28 1.14 0.71] ok   [S02 L2] after the churn, the scale and the deploy of c014-s02-b the original 4 pods and 4 containers of c014-s02-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  147.2s load 0.28 1.14 0.71] ok   [S03 L2] after the churn, the scale and the deploy of c014-s03-b the original 4 pods and 4 containers of c014-s03-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  147.2s load 0.28 1.14 0.71] ok   [S04 L2] after the churn, the scale and the deploy of c014-s04-b the original 4 pods and 4 containers of c014-s04-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  147.2s load 0.28 1.14 0.71] ok   [S05 L2] after the churn, the scale and the deploy of c014-s05-b the original 4 pods and 4 containers of c014-s05-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  148.4s load 7.14 2.55 1.17] info [W1] apps of the wave removed, containers gone: True
+[  148.4s load 7.14 2.55 1.17] info [S06] seed 14006: A=c014-s06-a reserved 0.02 CPU 32 Mi x4, B=c014-s06-b 1 pods of 0.05 CPU 64 Mi, write controllers ['m2', 'm4', 'm2', 'm1', 'm1', 'm4']
+[  148.4s load 7.14 2.55 1.17] info [S07] seed 14007: A=c014-s07-a reserved 0.08 CPU 32 Mi x4, B=c014-s07-b 1 pods of 0.05 CPU 32 Mi, write controllers ['m4', 'm1', 'm2', 'm1', 'm2', 'm1']
+[  148.4s load 7.14 2.55 1.17] info [S08] seed 14008: A=c014-s08-a reserved 0.02 CPU 16 Mi x4, B=c014-s08-b 1 pods of 0.08 CPU 32 Mi, write controllers ['m4', 'm1', 'm4', 'm4', 'm2', 'm2']
+[  148.4s load 7.14 2.55 1.17] info [S09] seed 14009: A=c014-s09-a reserved 0.05 CPU 16 Mi x4, B=c014-s09-b 2 pods of 0.08 CPU 16 Mi, write controllers ['m4', 'm4', 'm1', 'm2', 'm2', 'm1']
+[  148.4s load 7.14 2.55 1.17] info [S10] seed 14010: A=c014-s10-a reserved 0.05 CPU 16 Mi x4, B=c014-s10-b 1 pods of 0.02 CPU 32 Mi, write controllers ['m2', 'm1', 'm2', 'm4', 'm1', 'm4']
+[  148.4s load 7.14 2.55 1.17] info [W2] wave 2: seeds [14006, 14007, 14008, 14009, 14010]; churn seed 14006; load 7.14 2.55 1.17
+[  151.8s load 7.14 2.55 1.17] ok   [S06 L0] app c014-s06-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  151.9s load 7.14 2.55 1.17] ok   [S07 L0] app c014-s07-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  151.9s load 7.14 2.55 1.17] ok   [S08 L0] app c014-s08-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  152.0s load 7.14 2.55 1.17] ok   [S09 L0] app c014-s09-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  152.1s load 7.14 2.55 1.17] ok   [S10 L0] app c014-s10-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  152.1s load 7.14 2.55 1.17] info [W2] churn starts: 24 ticks of 5 s over 120 s, labels ('zone', 'disk', 'tier'), start labels {"m1": {"disk": "gold", "tier": "1", "zone": "c"}, "m2": {"disk": "c", "tier": "c", "zone": "us"}, "m3": {"disk": "silver", "tier": "ssd", "zone": "1"}, "m4": {"disk": "a", "tier": "1", "zone": "1"}}
+[  272.2s load 0.96 1.70 1.02] ok   [W2 L1] 24 ticks over 120.1 s: every machine got a write at every tick, 96 of 96 writes accepted
+[  272.2s load 0.96 1.70 1.02] ok   [W2 L1] every machine had a set, an overwrite and a delete among its writes: m1 16/24/18, m2 16/25/17, m3 15/26/16, m4 16/25/16 (set/overwrite/delete key writes)
+[  272.2s load 0.96 1.70 1.02] ok   [W2 L1] after each of the 24 ticks the labels read through a random controller equal the labels written
+[  272.2s load 0.96 1.70 1.02] ok   [S06 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s06-a keep ids, machines, generation, ready and the 4 container ids and states
+[  272.2s load 0.96 1.70 1.02] ok   [S06 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s06-a during the churn
+[  272.2s load 0.96 1.70 1.02] ok   [S07 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s07-a keep ids, machines, generation, ready and the 4 container ids and states
+[  272.2s load 0.96 1.70 1.02] ok   [S07 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s07-a during the churn
+[  272.2s load 0.96 1.70 1.02] ok   [S08 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s08-a keep ids, machines, generation, ready and the 4 container ids and states
+[  272.2s load 0.96 1.70 1.02] ok   [S08 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s08-a during the churn
+[  272.2s load 0.96 1.70 1.02] ok   [S09 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s09-a keep ids, machines, generation, ready and the 4 container ids and states
+[  272.2s load 0.96 1.70 1.02] ok   [S09 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s09-a during the churn
+[  272.2s load 0.96 1.70 1.02] ok   [S10 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s10-a keep ids, machines, generation, ready and the 4 container ids and states
+[  272.2s load 0.96 1.70 1.02] ok   [S10 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s10-a during the churn
+[  272.2s load 0.96 1.70 1.02] info [S06] rules choose m1 for the 5th pod of c014-s06-a and ['m1'] for the pods of c014-s06-b; preferred=true goes to m3; ties ['m1'] [['m1']]
+[  272.2s load 0.96 1.70 1.02] ok   [S06 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  273.2s load 0.88 1.67 1.01] ok   [S06 L3] the 5th pod of c014-s06-a is placed on m1 (the fewest pods of c014-s06-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  273.2s load 0.88 1.67 1.01] ok   [S06 L3] the 4 pods of c014-s06-a keep their ids, machines and generation when scaled to 5
+[  275.4s load 0.88 1.67 1.01] ok   [S06 L3] the 4 original containers of c014-s06-a are the same containers, running, after the scale
+[  276.4s load 0.88 1.67 1.01] ok   [S06 L4] pod 0 of c014-s06-b is placed on m1 (no pod of c014-s06-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  277.5s load 0.88 1.67 1.01] info [S07] rules choose m1 for the 5th pod of c014-s07-a and ['m1'] for the pods of c014-s07-b; preferred=true goes to m3; ties ['m1'] [['m1']]
+[  277.5s load 0.88 1.67 1.01] ok   [S07 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  278.5s load 0.81 1.65 1.01] ok   [S07 L3] the 5th pod of c014-s07-a is placed on m1 (the fewest pods of c014-s07-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  278.5s load 0.81 1.65 1.01] ok   [S07 L3] the 4 pods of c014-s07-a keep their ids, machines and generation when scaled to 5
+[  279.6s load 0.81 1.65 1.01] ok   [S07 L3] the 4 original containers of c014-s07-a are the same containers, running, after the scale
+[  280.7s load 0.81 1.65 1.01] ok   [S07 L4] pod 0 of c014-s07-b is placed on m1 (no pod of c014-s07-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  281.7s load 0.81 1.65 1.01] info [S08] rules choose m1 for the 5th pod of c014-s08-a and ['m1'] for the pods of c014-s08-b; preferred=true goes to m2; ties ['m1'] [['m1']]
+[  281.7s load 0.81 1.65 1.01] ok   [S08 L5] before the placements every machine carries zone, disk and tier, and only m2 carries preferred=true (read back through another controller)
+[  282.7s load 0.81 1.65 1.01] ok   [S08 L3] the 5th pod of c014-s08-a is placed on m1 (the fewest pods of c014-s08-a, then the fullest), not on m2, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  282.7s load 0.81 1.65 1.01] ok   [S08 L3] the 4 pods of c014-s08-a keep their ids, machines and generation when scaled to 5
+[  284.9s load 0.75 1.62 1.00] ok   [S08 L3] the 4 original containers of c014-s08-a are the same containers, running, after the scale
+[  285.9s load 0.75 1.62 1.00] ok   [S08 L4] pod 0 of c014-s08-b is placed on m1 (no pod of c014-s08-b there yet or the fewest, then the fullest), not on m2  [actual m1; ties ['m1']]
+[  286.9s load 0.75 1.62 1.00] info [S09] rules choose m1 for the 5th pod of c014-s09-a and ['m1', 'm2'] for the pods of c014-s09-b; preferred=true goes to m3; ties ['m1'] [['m1'], ['m2']]
+[  286.9s load 0.75 1.62 1.00] ok   [S09 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  287.9s load 0.69 1.59 1.00] ok   [S09 L3] the 5th pod of c014-s09-a is placed on m1 (the fewest pods of c014-s09-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  287.9s load 0.69 1.59 1.00] ok   [S09 L3] the 4 pods of c014-s09-a keep their ids, machines and generation when scaled to 5
+[  289.1s load 0.69 1.59 1.00] ok   [S09 L3] the 4 original containers of c014-s09-a are the same containers, running, after the scale
+[  290.1s load 0.69 1.59 1.00] ok   [S09 L4] pod 0 of c014-s09-b is placed on m1 (no pod of c014-s09-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  290.1s load 0.69 1.59 1.00] ok   [S09 L4] pod 1 of c014-s09-b is placed on m2 (no pod of c014-s09-b there yet or the fewest, then the fullest), not on m3  [actual m2; ties ['m2']]
+[  291.1s load 0.69 1.59 1.00] info [S10] rules choose m1 for the 5th pod of c014-s10-a and ['m1'] for the pods of c014-s10-b; preferred=true goes to m3; ties ['m1'] [['m1']]
+[  291.2s load 0.69 1.59 1.00] ok   [S10 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  292.2s load 0.69 1.59 1.00] ok   [S10 L3] the 5th pod of c014-s10-a is placed on m1 (the fewest pods of c014-s10-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  292.2s load 0.69 1.59 1.00] ok   [S10 L3] the 4 pods of c014-s10-a keep their ids, machines and generation when scaled to 5
+[  292.3s load 0.69 1.59 1.00] ok   [S10 L3] the 4 original containers of c014-s10-a are the same containers, running, after the scale
+[  293.3s load 0.63 1.56 0.99] ok   [S10 L4] pod 0 of c014-s10-b is placed on m1 (no pod of c014-s10-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  294.4s load 0.63 1.56 0.99] ok   [S06 L2] after the churn, the scale and the deploy of c014-s06-b the original 4 pods and 4 containers of c014-s06-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  294.4s load 0.63 1.56 0.99] ok   [S07 L2] after the churn, the scale and the deploy of c014-s07-b the original 4 pods and 4 containers of c014-s07-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  294.4s load 0.63 1.56 0.99] ok   [S08 L2] after the churn, the scale and the deploy of c014-s08-b the original 4 pods and 4 containers of c014-s08-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  294.4s load 0.63 1.56 0.99] ok   [S09 L2] after the churn, the scale and the deploy of c014-s09-b the original 4 pods and 4 containers of c014-s09-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  294.4s load 0.63 1.56 0.99] ok   [S10 L2] after the churn, the scale and the deploy of c014-s10-b the original 4 pods and 4 containers of c014-s10-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  295.7s load 0.63 1.56 0.99] info [W2] apps of the wave removed, containers gone: True
+[  295.7s load 0.63 1.56 0.99] info [S11] seed 14011: A=c014-s11-a reserved 0.05 CPU 32 Mi x4, B=c014-s11-b 2 pods of 0.02 CPU 16 Mi, write controllers ['m4', 'm1', 'm4', 'm1', 'm4', 'm1']
+[  295.7s load 0.63 1.56 0.99] info [S12] seed 14012: A=c014-s12-a reserved 0.08 CPU 16 Mi x4, B=c014-s12-b 2 pods of 0.05 CPU 16 Mi, write controllers ['m2', 'm4', 'm2', 'm4', 'm1', 'm1']
+[  295.7s load 0.63 1.56 0.99] info [S13] seed 14013: A=c014-s13-a reserved 0.08 CPU 64 Mi x4, B=c014-s13-b 1 pods of 0.08 CPU 32 Mi, write controllers ['m1', 'm2', 'm4', 'm1', 'm1', 'm1']
+[  295.7s load 0.63 1.56 0.99] info [S14] seed 14014: A=c014-s14-a reserved 0.02 CPU 16 Mi x4, B=c014-s14-b 2 pods of 0.05 CPU 64 Mi, write controllers ['m1', 'm2', 'm2', 'm4', 'm2', 'm2']
+[  295.7s load 0.63 1.56 0.99] info [S15] seed 14015: A=c014-s15-a reserved 0.05 CPU 64 Mi x4, B=c014-s15-b 2 pods of 0.02 CPU 64 Mi, write controllers ['m2', 'm2', 'm2', 'm2', 'm2', 'm4']
+[  295.7s load 0.63 1.56 0.99] info [W3] wave 3: seeds [14011, 14012, 14013, 14014, 14015]; churn seed 14011; load 0.63 1.56 0.99
+[  299.1s load 0.58 1.54 0.99] ok   [S11 L0] app c014-s11-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  299.1s load 0.58 1.54 0.99] ok   [S12 L0] app c014-s12-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  299.2s load 0.58 1.54 0.99] ok   [S13 L0] app c014-s13-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  299.3s load 0.58 1.54 0.99] ok   [S14 L0] app c014-s14-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  299.3s load 0.58 1.54 0.99] ok   [S15 L0] app c014-s15-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  299.3s load 0.58 1.54 0.99] info [W3] churn starts: 24 ticks of 5 s over 120 s, labels ('zone', 'disk', 'tier'), start labels {"m1": {"disk": "gold", "tier": "ssd", "zone": "silver"}, "m2": {"disk": "eu", "tier": "2", "zone": "hdd"}, "m3": {"disk": "2", "tier": "hdd", "zone": "eu"}, "m4": {"disk": "b", "tier": "a", "zone": "b"}}
+[  419.4s load 0.08 1.02 0.86] ok   [W3 L1] 24 ticks over 120.1 s: every machine got a write at every tick, 96 of 96 writes accepted
+[  419.4s load 0.08 1.02 0.86] ok   [W3 L1] every machine had a set, an overwrite and a delete among its writes: m1 10/35/10, m2 17/24/17, m3 14/22/15, m4 16/22/17 (set/overwrite/delete key writes)
+[  419.4s load 0.08 1.02 0.86] ok   [W3 L1] after each of the 24 ticks the labels read through a random controller equal the labels written
+[  419.4s load 0.08 1.02 0.86] ok   [S11 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s11-a keep ids, machines, generation, ready and the 4 container ids and states
+[  419.4s load 0.08 1.02 0.86] ok   [S11 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s11-a during the churn
+[  419.4s load 0.08 1.02 0.86] ok   [S12 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s12-a keep ids, machines, generation, ready and the 4 container ids and states
+[  419.4s load 0.08 1.02 0.86] ok   [S12 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s12-a during the churn
+[  419.4s load 0.08 1.02 0.86] ok   [S13 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s13-a keep ids, machines, generation, ready and the 4 container ids and states
+[  419.4s load 0.08 1.02 0.86] ok   [S13 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s13-a during the churn
+[  419.4s load 0.08 1.02 0.86] ok   [S14 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s14-a keep ids, machines, generation, ready and the 4 container ids and states
+[  419.4s load 0.08 1.02 0.86] ok   [S14 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s14-a during the churn
+[  419.4s load 0.08 1.02 0.86] ok   [S15 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s15-a keep ids, machines, generation, ready and the 4 container ids and states
+[  419.4s load 0.08 1.02 0.86] ok   [S15 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s15-a during the churn
+[  419.5s load 0.08 1.02 0.86] info [S11] rules choose m1 for the 5th pod of c014-s11-a and ['m1', 'm2'] for the pods of c014-s11-b; preferred=true goes to m3; ties ['m1'] [['m1'], ['m2']]
+[  419.5s load 0.08 1.02 0.86] ok   [S11 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  420.5s load 0.08 1.02 0.86] ok   [S11 L3] the 5th pod of c014-s11-a is placed on m1 (the fewest pods of c014-s11-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  420.5s load 0.08 1.02 0.86] ok   [S11 L3] the 4 pods of c014-s11-a keep their ids, machines and generation when scaled to 5
+[  422.7s load 0.08 1.02 0.86] ok   [S11 L3] the 4 original containers of c014-s11-a are the same containers, running, after the scale
+[  423.7s load 0.15 1.02 0.86] ok   [S11 L4] pod 0 of c014-s11-b is placed on m1 (no pod of c014-s11-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  423.7s load 0.15 1.02 0.86] ok   [S11 L4] pod 1 of c014-s11-b is placed on m2 (no pod of c014-s11-b there yet or the fewest, then the fullest), not on m3  [actual m2; ties ['m2']]
+[  424.7s load 0.15 1.02 0.86] info [S12] rules choose m1 for the 5th pod of c014-s12-a and ['m1', 'm2'] for the pods of c014-s12-b; preferred=true goes to m4; ties ['m1'] [['m1'], ['m2']]
+[  424.7s load 0.15 1.02 0.86] ok   [S12 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  425.7s load 0.15 1.02 0.86] ok   [S12 L3] the 5th pod of c014-s12-a is placed on m1 (the fewest pods of c014-s12-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  425.7s load 0.15 1.02 0.86] ok   [S12 L3] the 4 pods of c014-s12-a keep their ids, machines and generation when scaled to 5
+[  426.9s load 0.15 1.02 0.86] ok   [S12 L3] the 4 original containers of c014-s12-a are the same containers, running, after the scale
+[  427.9s load 0.14 1.01 0.86] ok   [S12 L4] pod 0 of c014-s12-b is placed on m1 (no pod of c014-s12-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  427.9s load 0.14 1.01 0.86] ok   [S12 L4] pod 1 of c014-s12-b is placed on m2 (no pod of c014-s12-b there yet or the fewest, then the fullest), not on m4  [actual m2; ties ['m2']]
+[  428.9s load 0.14 1.01 0.86] info [S13] rules choose m1 for the 5th pod of c014-s13-a and ['m1'] for the pods of c014-s13-b; preferred=true goes to m2; ties ['m1'] [['m1']]
+[  429.0s load 0.14 1.01 0.86] ok   [S13 L5] before the placements every machine carries zone, disk and tier, and only m2 carries preferred=true (read back through another controller)
+[  430.0s load 0.14 1.01 0.86] ok   [S13 L3] the 5th pod of c014-s13-a is placed on m1 (the fewest pods of c014-s13-a, then the fullest), not on m2, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  430.0s load 0.14 1.01 0.86] ok   [S13 L3] the 4 pods of c014-s13-a keep their ids, machines and generation when scaled to 5
+[  431.1s load 0.14 1.01 0.86] ok   [S13 L3] the 4 original containers of c014-s13-a are the same containers, running, after the scale
+[  432.1s load 0.14 1.01 0.86] ok   [S13 L4] pod 0 of c014-s13-b is placed on m1 (no pod of c014-s13-b there yet or the fewest, then the fullest), not on m2  [actual m1; ties ['m1']]
+[  433.2s load 0.13 0.99 0.85] info [S14] rules choose m1 for the 5th pod of c014-s14-a and ['m1', 'm2'] for the pods of c014-s14-b; preferred=true goes to m3; ties ['m1'] [['m1'], ['m2']]
+[  433.2s load 0.13 0.99 0.85] ok   [S14 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  434.2s load 0.13 0.99 0.85] ok   [S14 L3] the 5th pod of c014-s14-a is placed on m1 (the fewest pods of c014-s14-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  434.2s load 0.13 0.99 0.85] ok   [S14 L3] the 4 pods of c014-s14-a keep their ids, machines and generation when scaled to 5
+[  435.3s load 0.13 0.99 0.85] ok   [S14 L3] the 4 original containers of c014-s14-a are the same containers, running, after the scale
+[  436.4s load 0.13 0.99 0.85] ok   [S14 L4] pod 0 of c014-s14-b is placed on m1 (no pod of c014-s14-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  436.4s load 0.13 0.99 0.85] ok   [S14 L4] pod 1 of c014-s14-b is placed on m2 (no pod of c014-s14-b there yet or the fewest, then the fullest), not on m3  [actual m2; ties ['m2']]
+[  437.4s load 0.13 0.99 0.85] info [S15] rules choose m1 for the 5th pod of c014-s15-a and ['m1', 'm2'] for the pods of c014-s15-b; preferred=true goes to m4; ties ['m1'] [['m1'], ['m2']]
+[  437.4s load 0.13 0.99 0.85] ok   [S15 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  438.4s load 0.36 1.02 0.86] ok   [S15 L3] the 5th pod of c014-s15-a is placed on m1 (the fewest pods of c014-s15-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  438.4s load 0.36 1.02 0.86] ok   [S15 L3] the 4 pods of c014-s15-a keep their ids, machines and generation when scaled to 5
+[  439.6s load 0.36 1.02 0.86] ok   [S15 L3] the 4 original containers of c014-s15-a are the same containers, running, after the scale
+[  440.6s load 0.36 1.02 0.86] ok   [S15 L4] pod 0 of c014-s15-b is placed on m1 (no pod of c014-s15-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  440.6s load 0.36 1.02 0.86] ok   [S15 L4] pod 1 of c014-s15-b is placed on m2 (no pod of c014-s15-b there yet or the fewest, then the fullest), not on m4  [actual m2; ties ['m2']]
+[  441.7s load 0.36 1.02 0.86] ok   [S11 L2] after the churn, the scale and the deploy of c014-s11-b the original 4 pods and 4 containers of c014-s11-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  441.7s load 0.36 1.02 0.86] ok   [S12 L2] after the churn, the scale and the deploy of c014-s12-b the original 4 pods and 4 containers of c014-s12-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  441.7s load 0.36 1.02 0.86] ok   [S13 L2] after the churn, the scale and the deploy of c014-s13-b the original 4 pods and 4 containers of c014-s13-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  441.7s load 0.36 1.02 0.86] ok   [S14 L2] after the churn, the scale and the deploy of c014-s14-b the original 4 pods and 4 containers of c014-s14-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  441.7s load 0.36 1.02 0.86] ok   [S15 L2] after the churn, the scale and the deploy of c014-s15-b the original 4 pods and 4 containers of c014-s15-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  444.0s load 1.05 1.16 0.91] info [W3] apps of the wave removed, containers gone: True
+[  444.0s load 1.05 1.16 0.91] info [S16] seed 14016: A=c014-s16-a reserved 0.08 CPU 32 Mi x4, B=c014-s16-b 2 pods of 0.08 CPU 64 Mi, write controllers ['m1', 'm1', 'm4', 'm2', 'm4', 'm1']
+[  444.0s load 1.05 1.16 0.91] info [S17] seed 14017: A=c014-s17-a reserved 0.02 CPU 64 Mi x4, B=c014-s17-b 1 pods of 0.08 CPU 32 Mi, write controllers ['m2', 'm4', 'm4', 'm4', 'm4', 'm2']
+[  444.0s load 1.05 1.16 0.91] info [S18] seed 14018: A=c014-s18-a reserved 0.02 CPU 64 Mi x4, B=c014-s18-b 2 pods of 0.08 CPU 16 Mi, write controllers ['m2', 'm2', 'm4', 'm4', 'm2', 'm2']
+[  444.0s load 1.05 1.16 0.91] info [S19] seed 14019: A=c014-s19-a reserved 0.05 CPU 32 Mi x4, B=c014-s19-b 1 pods of 0.05 CPU 32 Mi, write controllers ['m1', 'm4', 'm4', 'm4', 'm2', 'm4']
+[  444.0s load 1.05 1.16 0.91] info [S20] seed 14020: A=c014-s20-a reserved 0.08 CPU 16 Mi x4, B=c014-s20-b 1 pods of 0.05 CPU 16 Mi, write controllers ['m2', 'm4', 'm1', 'm4', 'm4', 'm2']
+[  444.0s load 1.05 1.16 0.91] info [W4] wave 4: seeds [14016, 14017, 14018, 14019, 14020]; churn seed 14016; load 1.05 1.16 0.91
+[  447.4s load 1.05 1.16 0.91] ok   [S16 L0] app c014-s16-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  447.5s load 1.05 1.16 0.91] ok   [S17 L0] app c014-s17-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  447.5s load 1.05 1.16 0.91] ok   [S18 L0] app c014-s18-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  447.6s load 1.05 1.16 0.91] ok   [S19 L0] app c014-s19-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  447.7s load 1.05 1.16 0.91] ok   [S20 L0] app c014-s20-a with 4 pods is ready: 4 pods ready on machines, 4 running containers  [pods on m1,m2,m3,m4]
+[  447.7s load 1.05 1.16 0.91] info [W4] churn starts: 24 ticks of 5 s over 120 s, labels ('zone', 'disk', 'tier'), start labels {"m1": {"disk": "a", "tier": "ssd", "zone": "ssd"}, "m2": {"disk": "1", "tier": "us", "zone": "hdd"}, "m3": {"disk": "ssd", "tier": "silver", "zone": "silver"}, "m4": {"disk": "hdd", "tier": "ssd", "zone": "silver"}}
+[  567.7s load 0.44 0.94 0.86] ok   [W4 L1] 24 ticks over 120.1 s: every machine got a write at every tick, 96 of 96 writes accepted
+[  567.7s load 0.44 0.94 0.86] ok   [W4 L1] every machine had a set, an overwrite and a delete among its writes: m1 16/25/16, m2 19/23/20, m3 14/22/16, m4 16/27/18 (set/overwrite/delete key writes)
+[  567.7s load 0.44 0.94 0.86] ok   [W4 L1] after each of the 24 ticks the labels read through a random controller equal the labels written
+[  567.7s load 0.44 0.94 0.86] ok   [S16 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s16-a keep ids, machines, generation, ready and the 4 container ids and states
+[  567.7s load 0.44 0.94 0.86] ok   [S16 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s16-a during the churn
+[  567.7s load 0.44 0.94 0.86] ok   [S17 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s17-a keep ids, machines, generation, ready and the 4 container ids and states
+[  567.7s load 0.44 0.94 0.86] ok   [S17 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s17-a during the churn
+[  567.7s load 0.44 0.94 0.86] ok   [S18 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s18-a keep ids, machines, generation, ready and the 4 container ids and states
+[  567.7s load 0.44 0.94 0.86] ok   [S18 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s18-a during the churn
+[  567.7s load 0.44 0.94 0.86] ok   [S19 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s19-a keep ids, machines, generation, ready and the 4 container ids and states
+[  567.7s load 0.44 0.94 0.86] ok   [S19 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s19-a during the churn
+[  567.7s load 0.44 0.94 0.86] ok   [S20 L2] over the churn, in 26 samples (every 5 s) the 4 pods of c014-s20-a keep ids, machines, generation, ready and the 4 container ids and states
+[  567.7s load 0.44 0.94 0.86] ok   [S20 L2] no create, start, stop, kill, die or destroy event of the 4 containers of c014-s20-a during the churn
+[  567.8s load 0.44 0.94 0.86] info [S16] rules choose m1 for the 5th pod of c014-s16-a and ['m1', 'm2'] for the pods of c014-s16-b; preferred=true goes to m3; ties ['m1'] [['m1'], ['m2']]
+[  567.8s load 0.44 0.94 0.86] ok   [S16 L5] before the placements every machine carries zone, disk and tier, and only m3 carries preferred=true (read back through another controller)
+[  568.8s load 0.40 0.92 0.86] ok   [S16 L3] the 5th pod of c014-s16-a is placed on m1 (the fewest pods of c014-s16-a, then the fullest), not on m3, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  568.8s load 0.40 0.92 0.86] ok   [S16 L3] the 4 pods of c014-s16-a keep their ids, machines and generation when scaled to 5
+[  571.0s load 0.40 0.92 0.86] ok   [S16 L3] the 4 original containers of c014-s16-a are the same containers, running, after the scale
+[  572.0s load 0.40 0.92 0.86] ok   [S16 L4] pod 0 of c014-s16-b is placed on m1 (no pod of c014-s16-b there yet or the fewest, then the fullest), not on m3  [actual m1; ties ['m1']]
+[  572.0s load 0.40 0.92 0.86] ok   [S16 L4] pod 1 of c014-s16-b is placed on m2 (no pod of c014-s16-b there yet or the fewest, then the fullest), not on m3  [actual m2; ties ['m2']]
+[  573.0s load 0.37 0.91 0.85] info [S17] rules choose m1 for the 5th pod of c014-s17-a and ['m1'] for the pods of c014-s17-b; preferred=true goes to m2; ties ['m1'] [['m1']]
+[  573.0s load 0.37 0.91 0.85] ok   [S17 L5] before the placements every machine carries zone, disk and tier, and only m2 carries preferred=true (read back through another controller)
+[  574.0s load 0.37 0.91 0.85] ok   [S17 L3] the 5th pod of c014-s17-a is placed on m1 (the fewest pods of c014-s17-a, then the fullest), not on m2, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  574.0s load 0.37 0.91 0.85] ok   [S17 L3] the 4 pods of c014-s17-a keep their ids, machines and generation when scaled to 5
+[  576.2s load 0.37 0.91 0.85] ok   [S17 L3] the 4 original containers of c014-s17-a are the same containers, running, after the scale
+[  577.2s load 0.37 0.91 0.85] ok   [S17 L4] pod 0 of c014-s17-b is placed on m1 (no pod of c014-s17-b there yet or the fewest, then the fullest), not on m2  [actual m1; ties ['m1']]
+[  578.2s load 0.50 0.93 0.86] info [S18] rules choose m1 for the 5th pod of c014-s18-a and ['m1', 'm2'] for the pods of c014-s18-b; preferred=true goes to m4; ties ['m1'] [['m1'], ['m2']]
+[  578.3s load 0.50 0.93 0.86] ok   [S18 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  579.3s load 0.50 0.93 0.86] ok   [S18 L3] the 5th pod of c014-s18-a is placed on m1 (the fewest pods of c014-s18-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  579.3s load 0.50 0.93 0.86] ok   [S18 L3] the 4 pods of c014-s18-a keep their ids, machines and generation when scaled to 5
+[  580.4s load 0.50 0.93 0.86] ok   [S18 L3] the 4 original containers of c014-s18-a are the same containers, running, after the scale
+[  581.4s load 0.50 0.93 0.86] ok   [S18 L4] pod 0 of c014-s18-b is placed on m1 (no pod of c014-s18-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  581.4s load 0.50 0.93 0.86] ok   [S18 L4] pod 1 of c014-s18-b is placed on m2 (no pod of c014-s18-b there yet or the fewest, then the fullest), not on m4  [actual m2; ties ['m2']]
+[  582.5s load 0.50 0.93 0.86] info [S19] rules choose m1 for the 5th pod of c014-s19-a and ['m1'] for the pods of c014-s19-b; preferred=true goes to m4; ties ['m1'] [['m1']]
+[  582.5s load 0.50 0.93 0.86] ok   [S19 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  583.5s load 1.26 1.08 0.91] ok   [S19 L3] the 5th pod of c014-s19-a is placed on m1 (the fewest pods of c014-s19-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  583.5s load 1.26 1.08 0.91] ok   [S19 L3] the 4 pods of c014-s19-a keep their ids, machines and generation when scaled to 5
+[  584.6s load 1.26 1.08 0.91] ok   [S19 L3] the 4 original containers of c014-s19-a are the same containers, running, after the scale
+[  585.6s load 1.26 1.08 0.91] ok   [S19 L4] pod 0 of c014-s19-b is placed on m1 (no pod of c014-s19-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  585.7s load 1.26 1.08 0.91] info [S20] rules choose m1 for the 5th pod of c014-s20-a and ['m1'] for the pods of c014-s20-b; preferred=true goes to m4; ties ['m1'] [['m1']]
+[  585.7s load 1.26 1.08 0.91] ok   [S20 L5] before the placements every machine carries zone, disk and tier, and only m4 carries preferred=true (read back through another controller)
+[  586.7s load 1.26 1.08 0.91] ok   [S20 L3] the 5th pod of c014-s20-a is placed on m1 (the fewest pods of c014-s20-a, then the fullest), not on m4, the machine labelled preferred=true  [actual m1; ties ['m1']]
+[  586.7s load 1.26 1.08 0.91] ok   [S20 L3] the 4 pods of c014-s20-a keep their ids, machines and generation when scaled to 5
+[  586.8s load 1.26 1.08 0.91] ok   [S20 L3] the 4 original containers of c014-s20-a are the same containers, running, after the scale
+[  587.8s load 1.26 1.08 0.91] ok   [S20 L4] pod 0 of c014-s20-b is placed on m1 (no pod of c014-s20-b there yet or the fewest, then the fullest), not on m4  [actual m1; ties ['m1']]
+[  587.9s load 2.20 1.28 0.97] ok   [S16 L2] after the churn, the scale and the deploy of c014-s16-b the original 4 pods and 4 containers of c014-s16-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  587.9s load 2.20 1.28 0.97] ok   [S17 L2] after the churn, the scale and the deploy of c014-s17-b the original 4 pods and 4 containers of c014-s17-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  587.9s load 2.20 1.28 0.97] ok   [S18 L2] after the churn, the scale and the deploy of c014-s18-b the original 4 pods and 4 containers of c014-s18-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  587.9s load 2.20 1.28 0.97] ok   [S19 L2] after the churn, the scale and the deploy of c014-s19-b the original 4 pods and 4 containers of c014-s19-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  587.9s load 2.20 1.28 0.97] ok   [S20 L2] after the churn, the scale and the deploy of c014-s20-b the original 4 pods and 4 containers of c014-s20-a are unchanged and have had no create, start, stop, kill, die or destroy event since the churn began
+[  589.1s load 2.20 1.28 0.97] info [W4] apps of the wave removed, containers gone: True
+[  602.2s load 1.86 1.23 0.96] info [X] extra, not judged: app with requires={disk: ssd} before any machine has the label: [{'machine': None, 'state': 'pending', 'message': 'no eligible machine satisfies required labels disk=ssd (no machine has room: needs 0.02 CPU, 16Mi memory, 0 disk)'}]; after disk=ssd on m3: [{'machine': 'm3', 'state': 'ready'}]
+[  603.3s load 1.71 1.21 0.96] SUMMARY by tag (ok / fail): L0 21/0, L1 12/0, L2 60/0, L3 60/0, L4 30/0, L5 20/0
+[  603.3s load 1.71 1.21 0.96] placements equal to the rule's first choice: A 20 of 20; B 20 of 20; seeds with a tie in the rule's choice: 0

@@ -1,0 +1,104 @@
+{"id":7,"type":"app.created","timestamp":1797948602427,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"revision":1}}
+{"id":8,"type":"pod.scheduled","timestamp":1797948608650,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:0:42"}}
+{"id":9,"type":"pod.scheduled","timestamp":1797948608650,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:1:42"}}
+{"id":10,"type":"pod.scheduled","timestamp":1797948608650,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:2:42"}}
+{"id":11,"type":"pod.scheduled","timestamp":1797948608650,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:3:42"}}
+{"id":12,"type":"pod.scheduled","timestamp":1797948608650,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:4:42"}}
+{"id":13,"type":"pod.scheduled","timestamp":1797948608650,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:5:42"}}
+{"id":14,"type":"pod.failed","timestamp":1797948629960,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":1,"machine_id":"0000000000000001","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:0:42"}}
+{"id":15,"type":"pod.failed","timestamp":1797948629960,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":1,"machine_id":"0000000000000001","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:3:42"}}
+{"id":16,"type":"pod.failed","timestamp":1797948632857,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":1,"machine_id":"0000000000000002","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:1:42"}}
+{"id":17,"type":"pod.failed","timestamp":1797948632857,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":1,"machine_id":"0000000000000002","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:4:42"}}
+{"id":18,"type":"pod.failed","timestamp":1797948632946,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":1,"machine_id":"0000000000000003","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:2:42"}}
+{"id":19,"type":"pod.failed","timestamp":1797948632946,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":1,"machine_id":"0000000000000003","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:5:42"}}
+{"id":20,"type":"pod.started","timestamp":1797948639525,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:1:42"}}
+{"id":21,"type":"pod.started","timestamp":1797948639964,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:0:42"}}
+{"id":22,"type":"pod.started","timestamp":1797948640692,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:2:42"}}
+{"id":23,"type":"pod.started","timestamp":1797948643051,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:4:42"}}
+{"id":24,"type":"pod.ready","timestamp":1797948643316,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:1:42"}}
+{"id":25,"type":"pod.started","timestamp":1797948643629,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:5:42"}}
+{"id":26,"type":"pod.ready","timestamp":1797948643730,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:2:42"}}
+{"id":27,"type":"pod.started","timestamp":1797948643898,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:3:42"}}
+{"id":28,"type":"pod.ready","timestamp":1797948643981,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:0:42"}}
+{"id":29,"type":"pod.ready","timestamp":1797948644042,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:4:42"}}
+{"id":30,"type":"pod.ready","timestamp":1797948644616,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:5:42"}}
+{"id":31,"type":"pod.ready","timestamp":1797948644906,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:3:42"}}
+{"id":32,"type":"app.ready","timestamp":1797948644906,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"ready_pods":6}}
+{"id":33,"type":"app.updated","timestamp":1797948645294,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"requires_rollout":true,"revision":2}}
+{"id":34,"type":"pod.scheduled","timestamp":1797948645480,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:0:73"}}
+{"id":35,"type":"pod.failed","timestamp":1797948646141,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":2,"machine_id":"0000000000000001","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:0:73"}}
+{"id":36,"type":"pod.started","timestamp":1797948653125,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:0:73"}}
+{"id":37,"type":"pod.ready","timestamp":1797948654099,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:0:73"}}
+{"id":38,"type":"pod.draining","timestamp":1797948664122,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:0:42"}}
+{"id":39,"type":"pod.stopped","timestamp":1797948666842,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:0:42"}}
+{"id":40,"type":"pod.scheduled","timestamp":1797948667297,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:1:84"}}
+{"id":41,"type":"pod.failed","timestamp":1797948668361,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":2,"machine_id":"0000000000000001","message":"start failed: docker: 500 c013 injected failure at create","pod_id":"live-1001:1:84"}}
+{"id":42,"type":"pod.started","timestamp":1797948674520,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:1:84"}}
+{"id":43,"type":"pod.ready","timestamp":1797948675486,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:1:84"}}
+{"id":44,"type":"pod.draining","timestamp":1797948685509,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:1:42"}}
+{"id":45,"type":"pod.stopped","timestamp":1797948686389,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:1:42"}}
+{"id":46,"type":"pod.scheduled","timestamp":1797948686612,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000002","pod_id":"live-1001:2:98"}}
+{"id":47,"type":"pod.failed","timestamp":1797948687802,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":2,"machine_id":"0000000000000002","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:2:98"}}
+{"id":48,"type":"app.updated","timestamp":1797948687956,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"requires_rollout":true,"revision":3}}
+{"id":49,"type":"pod.draining","timestamp":1797948688074,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000002","pod_id":"live-1001:2:98"}}
+{"id":50,"type":"pod.stopped","timestamp":1797948688803,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000002","pod_id":"live-1001:2:98"}}
+{"id":51,"type":"pod.scheduled","timestamp":1797948688898,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000002","pod_id":"live-1001:0:105"}}
+{"id":52,"type":"pod.failed","timestamp":1797948689407,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":3,"machine_id":"0000000000000002","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:0:105"}}
+{"id":53,"type":"pod.started","timestamp":1797948695388,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000002","pod_id":"live-1001:0:105"}}
+{"id":54,"type":"pod.ready","timestamp":1797948696384,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000002","pod_id":"live-1001:0:105"}}
+{"id":55,"type":"pod.draining","timestamp":1797948706407,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:0:73"}}
+{"id":56,"type":"pod.stopped","timestamp":1797948707471,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:0:73"}}
+{"id":57,"type":"pod.scheduled","timestamp":1797948707607,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000001","pod_id":"live-1001:1:117"}}
+{"id":58,"type":"pod.failed","timestamp":1797948708035,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":3,"machine_id":"0000000000000001","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:1:117"}}
+{"id":59,"type":"app.updated","timestamp":1797948708318,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"requires_rollout":true,"revision":4}}
+{"id":60,"type":"pod.draining","timestamp":1797948708400,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000001","pod_id":"live-1001:1:117"}}
+{"id":61,"type":"pod.stopped","timestamp":1797948708775,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000001","pod_id":"live-1001:1:117"}}
+{"id":62,"type":"pod.scheduled","timestamp":1797948708926,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:0:123"}}
+{"id":63,"type":"pod.failed","timestamp":1797948709605,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":4,"machine_id":"0000000000000001","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:0:123"}}
+{"id":64,"type":"pod.started","timestamp":1797948715191,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:0:123"}}
+{"id":65,"type":"pod.ready","timestamp":1797948716172,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:0:123"}}
+{"id":66,"type":"pod.draining","timestamp":1797948726196,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000002","pod_id":"live-1001:0:105"}}
+{"id":67,"type":"pod.stopped","timestamp":1797948727327,"app_id":"live-1001","data":{"app_id":"live-1001","generation":3,"machine_id":"0000000000000002","pod_id":"live-1001:0:105"}}
+{"id":68,"type":"pod.scheduled","timestamp":1797948727362,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:1:134"}}
+{"id":69,"type":"pod.failed","timestamp":1797948727627,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":4,"machine_id":"0000000000000002","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:1:134"}}
+{"id":70,"type":"pod.started","timestamp":1797948734889,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:1:134"}}
+{"id":71,"type":"pod.ready","timestamp":1797948735806,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:1:134"}}
+{"id":72,"type":"pod.draining","timestamp":1797948745827,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:1:84"}}
+{"id":73,"type":"pod.stopped","timestamp":1797948746328,"app_id":"live-1001","data":{"app_id":"live-1001","generation":2,"machine_id":"0000000000000001","pod_id":"live-1001:1:84"}}
+{"id":74,"type":"pod.scheduled","timestamp":1797948746351,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:2:148"}}
+{"id":75,"type":"pod.failed","timestamp":1797948746468,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":4,"machine_id":"0000000000000001","message":"start failed: docker: 500 c013 injected failure at create","pod_id":"live-1001:2:148"}}
+{"id":76,"type":"pod.started","timestamp":1797948751993,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:2:148"}}
+{"id":77,"type":"pod.ready","timestamp":1797948752987,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:2:148"}}
+{"id":78,"type":"pod.draining","timestamp":1797948763009,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:2:42"}}
+{"id":79,"type":"pod.stopped","timestamp":1797948763522,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:2:42"}}
+{"id":80,"type":"pod.scheduled","timestamp":1797948763547,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000003","pod_id":"live-1001:3:161"}}
+{"id":81,"type":"pod.failed","timestamp":1797948763785,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":4,"machine_id":"0000000000000003","message":"pull failed: docker: 500 c013 injected failure at pull","pod_id":"live-1001:3:161"}}
+{"id":82,"type":"pod.started","timestamp":1797948770867,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000003","pod_id":"live-1001:3:161"}}
+{"id":83,"type":"pod.ready","timestamp":1797948771812,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000003","pod_id":"live-1001:3:161"}}
+{"id":84,"type":"pod.draining","timestamp":1797948781834,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:3:42"}}
+{"id":85,"type":"pod.stopped","timestamp":1797948783240,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000001","pod_id":"live-1001:3:42"}}
+{"id":86,"type":"pod.scheduled","timestamp":1797948783279,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:4:172"}}
+{"id":87,"type":"pod.failed","timestamp":1797948783453,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":4,"machine_id":"0000000000000001","message":"start failed: docker: 500 c013 injected failure at create","pod_id":"live-1001:4:172"}}
+{"id":88,"type":"pod.started","timestamp":1797948790583,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:4:172"}}
+{"id":89,"type":"pod.ready","timestamp":1797948791537,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:4:172"}}
+{"id":90,"type":"pod.draining","timestamp":1797948801561,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:4:42"}}
+{"id":91,"type":"pod.stopped","timestamp":1797948802590,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000002","pod_id":"live-1001:4:42"}}
+{"id":92,"type":"pod.scheduled","timestamp":1797948802703,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:5:184"}}
+{"id":93,"type":"pod.failed","timestamp":1797948803117,"app_id":"live-1001","data":{"app_id":"live-1001","exit_code":null,"generation":4,"machine_id":"0000000000000002","message":"start failed: docker: 500 c013 injected failure at create","pod_id":"live-1001:5:184"}}
+{"id":94,"type":"pod.started","timestamp":1797948809247,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:5:184"}}
+{"id":95,"type":"pod.ready","timestamp":1797948810233,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:5:184"}}
+{"id":96,"type":"pod.draining","timestamp":1797948820256,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:5:42"}}
+{"id":97,"type":"pod.stopped","timestamp":1797948821162,"app_id":"live-1001","data":{"app_id":"live-1001","generation":1,"machine_id":"0000000000000003","pod_id":"live-1001:5:42"}}
+{"id":98,"type":"pod.draining","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:0:123"}}
+{"id":99,"type":"pod.draining","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:1:134"}}
+{"id":100,"type":"pod.draining","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:2:148"}}
+{"id":101,"type":"pod.draining","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000003","pod_id":"live-1001:3:161"}}
+{"id":102,"type":"pod.draining","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:4:172"}}
+{"id":103,"type":"pod.draining","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:5:184"}}
+{"id":104,"type":"app.deleted","timestamp":1797948825780,"app_id":"live-1001","data":{"app_id":"live-1001","revision":5}}
+{"id":105,"type":"pod.stopped","timestamp":1797948827701,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000003","pod_id":"live-1001:3:161"}}
+{"id":106,"type":"pod.stopped","timestamp":1797948827716,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:1:134"}}
+{"id":107,"type":"pod.stopped","timestamp":1797948827773,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:2:148"}}
+{"id":108,"type":"pod.stopped","timestamp":1797948827883,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000002","pod_id":"live-1001:5:184"}}
+{"id":109,"type":"pod.stopped","timestamp":1797948827896,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:0:123"}}
+{"id":110,"type":"pod.stopped","timestamp":1797948827896,"app_id":"live-1001","data":{"app_id":"live-1001","generation":4,"machine_id":"0000000000000001","pod_id":"live-1001:4:172"}}

@@ -1,0 +1,5 @@
+left with prefix: 0 containers, 0 networks
+up exit 0
+Prepared nca-bl-idm003 at 172.31.242.29:5000; log /home/dev/nca123/live-nca-bl-idm003/fixture.log
+5 machines active, 3 voters and 2 standbys;  13:05:23 up 1 day, 13:48,  1 user,  load average: 1.29, 0.98, 2.16
+ 13:05:23 up 1 day, 13:48,  1 user,  load average: 1.29, 0.98, 2.16

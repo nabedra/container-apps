@@ -1,0 +1,168 @@
+CON-006 check: 2 seeds x 40 rounds, 10 CLI rounds, 0 leader restarts
+load at the start: 12.70 13.55 15.31
+cluster: voters ['0000000000000001', '0000000000000002', '0000000000000004'], machines 3, apps 0, revision 0, leader 0000000000000001
+progress: 39 of 80 rounds after 5 s; load 12.69 13.52 15.28
+progress: 67 of 80 rounds after 20 s; load 10.36 12.96 15.06
+progress: 80 of 80 rounds after 25 s; load 9.77 12.79 15.00
+races: 80 rounds in 25 s; load 9.77 12.79 15.00
+probes done for 2 seeds; load 9.77 12.79 15.00
+CLI: 10 rounds in 3 s; load 9.87 12.76 14.98
+committed log: indexes 49 to 304, 256 entries read, 0 missing, 0 differences between controllers
+
+rounds by kind and order:
+  both-same: 2
+  both-same: rollback first in the log: 2
+  change: 30
+  change: a deploy first in the log: 1
+  change: rollback first in the log: 29
+  dup: 4
+  dup: a deploy first in the log: 1
+  dup: concurrent pairs with one key (deploy): 2
+  dup: concurrent pairs with one key (rollback): 2
+  dup: duplicates of a conflicted write: 3
+  dup: duplicates of a succeeded write: 5
+  dup: rollback first in the log: 3
+  multi-same: 4
+  multi-same: rollback first in the log: 4
+  multi-same: several identical deploys succeeded: 1
+  rb-same: 8
+  rb-same: rollback first in the log: 8
+  rounds where the cluster revision read before the race differed from the app's version: 22
+  rounds whose writes overlapped: 80
+  same-deploy: 12
+  same-deploy: a deploy first in the log: 1
+  same-deploy: rollback first in the log: 11
+  scale-change: 2
+  scale-change: rollback first in the log: 2
+  scale-change: the winner had scale 0: 2
+  scale-heal: 2
+  scale-heal: rollback first in the log: 2
+  uncond: 12
+  uncond: 0 revisions appended: 3
+  uncond: 1 revisions appended: 5
+  uncond: 2 revisions appended: 4
+  uncond: a deploy first in the log: 3
+  uncond: rollback first in the log: 9
+  unknown: 4
+  unknown: of those, committed before the retry was sent: 1
+  unknown: of those, not yet committed when the retry was sent: 3
+  unknown: rollback first in the log: 4
+  unknown: writes whose connection was closed before the answer: 4
+CLI rounds:
+  change: 5
+  change: rollback first in the log: 5
+  overlapped: 10
+  same-deploy: 5
+  same-deploy: rollback first in the log: 5
+reported against the record:
+  R1 rollbacks to identical content: unchanged, nothing appended (the record expects an append): 9
+  R2 P1 If-Match = app version after an unrelated write (record: conflict): status 200 unchanged: 1
+  R2 P1 If-Match = app version after an unrelated write (record: conflict): status 200 updated: 1
+  R2 P2 If-Match = current cluster revision after an unrelated write (record: succeeds): status 200: 2
+  R2 P3 preview committed after an unrelated write (record: conflict): status 200 updated: 2
+  R3 unchanged deploys whose answer revision is not the app's latest revision: 3
+  R3 unchanged rollbacks whose answer revision is not the app's latest revision: 4
+  unchanged deploys: 8
+  unchanged rollbacks: 9
+term changes in the log: 0; leader restarts: 0
+scale-heal seconds from the kill to a ready replacement: 2 rounds, min 4.4, median 5.9, max 5.9
+scale rounds whose pods were not gone 120 s after the write back to scale 0: 0
+retries (request sent again with the same key):
+
+checks (passed of made):
+  FAIL CLI answer equals the model: 10 of 20
+       CLI round 0 (same-deploy) rollback: exit 0 , model {'replay': False, 'hash': '6115fd0ae4168499', 'idx': 283, 'at': 1797967633553, 'app': 'c6cli', 'conditional': True, 'appended': False, 'status': 409}
+       CLI round 1 (change) rollback: exit 0 , model {'replay': False, 'hash': 'b61d0a295d4a8af6', 'idx': 285, 'at': 1797967633838, 'app': 'c6cli', 'conditional': True, 'appended': False, 'status': 409}
+       CLI round 2 (same-deploy) rollback: exit 0 , model {'replay': False, 'hash': '6115fd0ae4168499', 'idx': 287, 'at': 1797967634259, 'app': 'c6cli', 'conditional': True, 'appended': False, 'status': 409}
+       CLI round 3 (same-deploy) rollback: exit 0 , model {'replay': False, 'hash': 'b61d0a295d4a8af6', 'idx': 289, 'at': 1797967634563, 'app': 'c6cli', 'conditional': True, 'appended': False, 'status': 409}
+       CLI round 4 (change) rollback: exit 0 , model {'replay': False, 'hash': '931d9869753562ae', 'idx': 291, 'at': 1797967634861, 'app': 'c6cli', 'conditional': True, 'appended': False, 'status': 409}
+  ok   CLI changing race: one winner, the first in the log: 5 of 5
+  ok   CLI entries have one key each, none twice: 1 of 1
+  FAIL CLI history equals the model: 0 of 10
+       CLI round 0 (same-deploy): [(109, 'a'), (108, 'b'), (107, 'a')] model [(64, 'b'), (63, 'a')]
+       CLI round 1 (change): [(110, 'b'), (109, 'a'), (108, 'b')] model [(64, 'b'), (63, 'a')]
+       CLI round 2 (same-deploy): [(111, 'a'), (110, 'b'), (109, 'a')] model [(64, 'b'), (63, 'a')]
+       CLI round 3 (same-deploy): [(112, 'b'), (111, 'a'), (110, 'b')] model [(64, 'b'), (63, 'a')]
+       CLI round 4 (change): [(113, 'a'), (112, 'b'), (111, 'a')] model [(64, 'b'), (63, 'a')]
+  ok   CLI identical deploy after the rollback: conflict: 5 of 5
+  ok   CLI one deploy and one rollback entry per round: 10 of 10
+  ok   CLI rounds complete: 1 of 1
+  ok   CLI the deploy was conditional and so was the rollback: 10 of 10
+  FAIL CLI version and content equal the model: 0 of 10
+       CLI round 0 (same-deploy)
+       CLI round 1 (change)
+       CLI round 2 (same-deploy)
+       CLI round 3 (same-deploy)
+       CLI round 4 (change)
+  FAIL E1 answer equals the model at the key's first entry: 137 of 208
+       c6s01 rollback via m4: answer (200, 'updated', 54, 'd-67', 1, None, None), model {'replay': False, 'hash': 'acf656658da8908a', 'idx': 180, 'at': 1797967623706, 'app': 'c6s01', 'conditional': True, 'appended': False, 'status': 409}
+       c6s01 rollback via m2: answer (200, 'updated', 54, 'd-67', 1, None, None), model {'replay': False, 'hash': 'acf656658da8908a', 'idx': 180, 'at': 1797967623706, 'app': 'c6s01', 'conditional': True, 'appended': False, 'status': 409}
+       c6s01 deploy via m1: answer (200, 'updated', 55, 'd-68', 1, None, None), model {'replay': False, 'hash': 'c93737f691d7fac3', 'idx': 182, 'at': 1797967623861, 'app': 'c6s01', 'conditional': True, 'appended': False, 'status': 409}
+       c6s01 deploy via m4: answer (200, 'updated', 55, 'd-68', 1, None, None), model {'replay': False, 'hash': 'c93737f691d7fac3', 'idx': 182, 'at': 1797967623861, 'app': 'c6s01', 'conditional': True, 'appended': False, 'status': 409}
+       c6s01 deploy via m4: answer (200, 'updated', 56, 'd-70', 1, None, None), model {'replay': False, 'hash': 'a80666d5a6bed58d', 'idx': 186, 'at': 1797967623986, 'app': 'c6s01', 'conditional': True, 'appended': False, 'status': 409}
+  FAIL E10 stale deploy and rollback: conflict, app and history unchanged: 0 of 2
+       seed 1: (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again') (200, 'unchanged', 100, 'd-126', 0, None, None) unchanged True
+       seed 2: (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s02 changed after the preview; make the preview again') (200, 'updated', 106, 'd-133', 1, None, None) unchanged False
+  ok   E11 scale-change: the app reaches the winner's scale: 2 of 2
+  ok   E11 scale-heal: killed pod replaced, same generation: 2 of 2
+  ok   E12 a leader change for every restart: 1 of 1
+  ok   E13 the writes overlapped in at least 95 % of the rounds: 1 of 1
+  ok   E2 entry carries a key the run sent: 207 of 207
+  FAIL E3 one winner, the first in the log, one revision: 21 of 40
+       seed 1 round 14 (dup): [(200, 'updated', 53, 'd-66', 1, None, None), (200, 'updated', 54, 'd-67', 1, None, None)] idx [179, 180]
+       seed 1 round 16 (change): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 58, 'd-73', 1, None, None)] idx [190, 189]
+       seed 2 round 29 (change): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s02 changed after the preview; make the preview again'), (200, 'updated', 59, 'd-74', 1, None, None)] idx [192, 191]
+       seed 1 round 17 (change): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 60, 'd-75', 1, None, None)] idx [194, 193]
+       seed 1 round 19 (unknown): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 63, 'd-80', 1, None, None)] idx [203, 201]
+  ok   E4 identical deploy after a changing write: conflict: 14 of 14
+  FAIL E4 identical deploy before any changing write: unchanged, nothing appended: 5 of 14
+       seed 2 round 30 (same-deploy): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s02 changed after the preview; make the preview again'), (200, 'updated', 61, 'd-76', 1, None, None)] idx [196, 195]
+       seed 1 round 18 (same-deploy): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 62, 'd-77', 1, None, None)] idx [198, 197]
+       seed 1 round 22 (multi-same): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 68, 'd-85', 1, None, None)] idx [215, 213, 214, 211]
+       seed 1 round 22 (multi-same): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 68, 'd-85', 1, None, None)] idx [215, 213, 214, 211]
+       seed 1 round 22 (multi-same): [(409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (409, None, None, None, None, 'conflict', 'resources[0]: app/c6s01 changed after the preview; make the preview again'), (200, 'updated', 68, 'd-85', 1, None, None)] idx [215, 213, 214, 211]
+  ok   E5 identical rollback beside an identical deploy: unchanged: 4 of 4
+  FAIL E5 rollback to identical content first: unchanged, the deploy succeeds: 4 of 8
+       seed 1 round 15 (rb-same): [(200, 'updated', 56, 'd-70', 1, None, None), (200, 'unchanged', 55, 'd-69', 0, None, None)] idx [186, 185]
+       seed 2 round 38 (rb-same): [(200, 'updated', 77, 'd-99', 1, None, None), (200, 'unchanged', 76, 'd-97', 0, None, None)] idx [233, 231]
+       seed 1 round 27 (rb-same): [(200, 'updated', 78, 'd-100', 1, None, None), (200, 'unchanged', 76, 'd-98', 0, None, None)] idx [234, 232]
+       seed 1 round 33 (rb-same): [(200, 'updated', 86, 'd-109', 1, None, None), (200, 'unchanged', 85, 'd-108', 0, None, None)] idx [252, 251]
+  ok   E6 without a precondition: both succeed: 12 of 12
+  FAIL E7 concurrent pair with one key: one outcome, one append: 2 of 4
+       seed 1 round 14 (dup): [(200, 'updated', 55, 'd-68', 1, None, None), (200, 'updated', 55, 'd-68', 1, None, None)]
+       seed 1 round 28 (dup): [(200, 'updated', 81, 'd-103', 1, None, None), (200, 'updated', 81, 'd-103', 1, None, None)]
+  ok   E7 duplicate answers as the first delivery: 8 of 8
+  ok   E7 the same key with another body: conflict: 4 of 4
+  FAIL E8 history read through the API equals the model: 1 of 4
+       seed 1 round 24: read [(71, 'a', 0), (68, 'f', 0), (66, 'a', 0), (65, 'c', 0)], model [(55, 'f', 0), (53, 'a', 0), (52, 'c', 0), (50, 'b', 0)]
+       seed 2 round 39: read [(79, 'e', 0), (77, 'f', 0), (75, 'b', 0), (72, 'd', 0)], model [(54, 'e', 0), (51, 'a', 0), (49, 'a', 1), (48, 'a', 0)]
+       seed 1 round 39: read [(94, 'b', 0), (93, 'e', 0), (92, 'd', 0), (91, 'a', 0)], model [(57, 'd', 0), (56, 'b', 0), (55, 'f', 0), (53, 'a', 0)]
+  FAIL E8 version and content read after a round equal the model: 42 of 78
+       seed 1 round 14: read 55 ['f', 0], model 53 ['3fc81a4c4277046d', 'a', 0]
+       seed 1 round 15: read 56 ['b', 0], model 53 ['3fc81a4c4277046d', 'a', 0]
+       seed 1 round 16: read 58 ['c', 0], model 53 ['3fc81a4c4277046d', 'a', 0]
+       seed 1 round 17: read 60 ['a', 0], model 53 ['3fc81a4c4277046d', 'a', 0]
+       seed 1 round 18: read 62 ['c', 0], model 53 ['3fc81a4c4277046d', 'a', 0]
+  FAIL E9 app_decl equals the model on every controller: 0 of 5
+       c6cli: [[118, 'c43083c05247225e', 'b', 0], [118, 'c43083c05247225e', 'b', 0], [118, 'c43083c05247225e', 'b', 0]] model [64, 'c43083c05247225e', 'b', 0]
+       c6s01: [[100, '3fc81a4c4277046d', 'a', 0], [100, '3fc81a4c4277046d', 'a', 0], [100, '3fc81a4c4277046d', 'a', 0]] model [60, '3fc81a4c4277046d', 'a', 0]
+       c6s02: [[106, 'bef3982474aaa891', 'b', 0], [106, 'bef3982474aaa891', 'b', 0], [106, 'bef3982474aaa891', 'b', 0]] model [54, '5ed97d1afbd919b5', 'e', 0]
+       c6u01: [[98, '24e28f3ca249fd83', 'f89af0f0', 0], [98, '24e28f3ca249fd83', 'f89af0f0', 0], [98, '24e28f3ca249fd83', 'f89af0f0', 0]] model [59, '24e28f3ca249fd83', 'f89af0f0', 0]
+       c6u02: [[103, '47fbcc4f38f0b2a4', 'd436bdf7', 0], [103, '47fbcc4f38f0b2a4', 'd436bdf7', 0], [103, '47fbcc4f38f0b2a4', 'd436bdf7', 0]] model [62, '47fbcc4f38f0b2a4', 'd436bdf7', 0]
+  ok   E9 resource rows equal on the three controllers: 5 of 5
+  FAIL E9 revision_v2 equals the model on every controller: 0 of 5
+       c6cli: lengths [12, 12, 12] model 2
+       c6s01: lengths [52, 52, 52] model 22
+       c6s02: lengths [50, 50, 50] model 36
+       c6u01: lengths [2, 2, 2] model 2
+       c6u02: lengths [2, 2, 2] model 2
+  ok   committed log read without a gap, equal on all controllers: 1 of 1
+  ok   no error of the run: 1 of 1
+  FAIL probe P1 to P3 as 1.2 says: 0 of 2
+       seed 1: (200, 'updated', 96, 'd-121', 1, None, None) (200, 'updated', 97, 'd-122', 1, None, None) (200, 'updated', 99, 'd-124', 1, None, None)
+       seed 2: (200, 'updated', 102, 'd-128', 1, None, None) (200, 'unchanged', 102, 'd-129', 0, None, None) (200, 'updated', 104, 'd-131', 1, None, None)
+  ok   probe precondition: the cluster revision is past the app's version: 2 of 2
+  ok   round complete (both writes answered and in the log): 80 of 80
+
+whole run 38 s; load at the end: 10.05 12.70 14.93
+FAIL: 188 of 786 checks failed; failing: ['CLI answer equals the model', 'CLI history equals the model', 'CLI version and content equal the model', "E1 answer equals the model at the key's first entry", 'E10 stale deploy and rollback: conflict, app and history unchanged', 'E3 one winner, the first in the log, one revision', 'E4 identical deploy before any changing write: unchanged, nothing appended', 'E5 rollback to identical content first: unchanged, the deploy succeeds', 'E7 concurrent pair with one key: one outcome, one append', 'E8 history read through the API equals the model', 'E8 version and content read after a round equal the model', 'E9 app_decl equals the model on every controller', 'E9 revision_v2 equals the model on every controller', 'probe P1 to P3 as 1.2 says']

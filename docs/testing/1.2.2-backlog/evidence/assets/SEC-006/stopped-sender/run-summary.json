@@ -1,0 +1,540 @@
+{
+ "binary_sha256_prefix_by_machine": {
+  "m1": "6f7b6d29",
+  "m2": "6f7b6d29",
+  "m3": "6f7b6d29",
+  "m4": "6f7b6d29",
+  "m5": "6f7b6d29"
+ },
+ "case_C_summary": {
+  "changed": {
+   "any": true,
+   "reasons": [
+    "60 s after the last round: state differs from the stopped baseline"
+   ]
+  },
+  "positive_control_active": true
+ },
+ "case_W_summary": {
+  "changed": {
+   "any": false,
+   "reasons": []
+  },
+  "positive_control_active": true
+ },
+ "controller_C": "m2",
+ "events": [
+  {
+   "epoch": 1797831583.063,
+   "event": "start",
+   "uptime": "05:39:43 up 1 day,  6:23,  1 user,  load average: 5.06, 3.07, 1.90",
+   "uptime_start": "05:39:43 up 1 day,  6:23,  1 user,  load average: 5.06, 3.07, 1.90"
+  },
+  {
+   "C": "m2",
+   "W": "m5",
+   "epoch": 1797831584.499,
+   "event": "plan",
+   "leader": "0000000000000001",
+   "order_C": [
+    "m3",
+    "m1",
+    "m4",
+    "m5"
+   ],
+   "order_W": [
+    "m2",
+    "m4",
+    "m3",
+    "m1"
+   ],
+   "uptime": "05:39:44 up 1 day,  6:23,  1 user,  load average: 5.06, 3.07, 1.90"
+  },
+  {
+   "epoch": 1797831587.023,
+   "event": "step 1 capture started",
+   "seconds": 180,
+   "uptime": "05:39:47 up 1 day,  6:23,  1 user,  load average: 4.82, 3.05, 1.90"
+  },
+  {
+   "datagrams": 1796,
+   "epoch": 1797831767.663,
+   "event": "step 1 capture done",
+   "min_datagrams_per_ordered_pair": 86,
+   "sent_by_C_to_each": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "sent_by_W_to_each": {
+    "m1": 88,
+    "m2": 92,
+    "m3": 90,
+    "m4": 92
+   },
+   "uptime": "05:42:47 up 1 day,  6:26,  1 user,  load average: 10.43, 6.63, 3.50",
+   "window_s": 180.0
+  },
+  {
+   "epoch": 1797831768.664,
+   "event": "W baseline taken",
+   "uptime": "05:42:48 up 1 day,  6:26,  1 user,  load average: 10.43, 6.63, 3.50",
+   "views_m1": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   }
+  },
+  {
+   "container_running": "true",
+   "epoch": 1797831781.36,
+   "event": "W daemon of m5 stopped",
+   "is_active": "inactive",
+   "rc": 0,
+   "uptime": "05:43:01 up 1 day,  6:26,  1 user,  load average: 8.92, 6.48, 3.50"
+  },
+  {
+   "condition_reached": true,
+   "epoch": 1797831850.026,
+   "event": "W not-alive wait over",
+   "first_dead_line_s_by_member": {
+    "m1": 8.8,
+    "m2": 8.8,
+    "m3": 8.8,
+    "m4": 8.6
+   },
+   "first_suspect_line_s_by_member": {
+    "m2": 4.1,
+    "m3": 4.8,
+    "m4": 3.6
+   },
+   "machine_lost_event_s": 68.2,
+   "seconds_to_condition": 68.8,
+   "uptime": "05:44:10 up 1 day,  6:27,  1 user,  load average: 6.92, 6.36, 3.66"
+  },
+  {
+   "epoch": 1797831865.834,
+   "event": "W stopped baseline taken",
+   "events_added_since_baseline": [
+    [
+     13,
+     "machine.lost"
+    ]
+   ],
+   "uptime": "05:44:25 up 1 day,  6:27,  1 user,  load average: 5.60, 6.10, 3.63",
+   "view_of_stopped": {
+    "m1": "unreachable",
+    "m2": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "accepted": {
+    "m1": 88,
+    "m2": 92,
+    "m3": 90,
+    "m4": 92
+   },
+   "changed": false,
+   "epoch": 1797831882.693,
+   "event": "W round 1 done",
+   "lines": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "sent": 362,
+   "uptime": "05:44:42 up 1 day,  6:28,  1 user,  load average: 5.97, 6.16, 3.69",
+   "view": {
+    "m1": "unreachable",
+    "m2": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "accepted": {
+    "m1": 88,
+    "m2": 92,
+    "m3": 90,
+    "m4": 92
+   },
+   "changed": false,
+   "epoch": 1797831943.239,
+   "event": "W round 2 done",
+   "lines": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "sent": 362,
+   "uptime": "05:45:43 up 1 day,  6:29,  1 user,  load average: 6.32, 6.18, 3.85",
+   "view": {
+    "m1": "unreachable",
+    "m2": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "accepted": {
+    "m1": 88,
+    "m2": 92,
+    "m3": 90,
+    "m4": 92
+   },
+   "changed": false,
+   "epoch": 1797832002.648,
+   "event": "W round 3 done",
+   "lines": {
+    "m1": 0,
+    "m2": 0,
+    "m3": 0,
+    "m4": 0
+   },
+   "sent": 362,
+   "uptime": "05:46:42 up 1 day,  6:30,  1 user,  load average: 7.93, 6.87, 4.25",
+   "view": {
+    "m1": "unreachable",
+    "m2": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "changed": false,
+   "epoch": 1797832047.782,
+   "event": "W copies over",
+   "reasons": [],
+   "uptime": "05:47:27 up 1 day,  6:30,  1 user,  load average: 6.91, 6.75, 4.33"
+  },
+  {
+   "epoch": 1797832050.365,
+   "event": "W daemon of m5 started again",
+   "seconds_to_socket": 2.2,
+   "socket_up": true,
+   "uptime": "05:47:30 up 1 day,  6:30,  1 user,  load average: 6.91, 6.75, 4.33"
+  },
+  {
+   "active_s": {
+    "m1": 2.9,
+    "m2": 2.9,
+    "m4": 2.9
+   },
+   "epoch": 1797832074.407,
+   "event": "W positive control",
+   "events": [
+    [
+     14,
+     "machine.ready"
+    ]
+   ],
+   "seen": {},
+   "uptime": "05:47:54 up 1 day,  6:31,  1 user,  load average: 7.77, 6.98, 4.47"
+  },
+  {
+   "epoch": 1797832085.988,
+   "event": "cluster as at the first baseline (after case W)",
+   "restored": true,
+   "revision_first_baseline_vs_now": {
+    "m1": [
+     0,
+     0
+    ],
+    "m2": [
+     0,
+     0
+    ],
+    "m4": [
+     0,
+     0
+    ]
+   },
+   "seconds": 0.8,
+   "uptime": "05:48:05 up 1 day,  6:31,  1 user,  load average: 8.20, 7.10, 4.55"
+  },
+  {
+   "epoch": 1797832087.654,
+   "event": "C baseline taken",
+   "uptime": "05:48:07 up 1 day,  6:31,  1 user,  load average: 8.20, 7.10, 4.55",
+   "views_m1": {
+    "0000000000000001": "active",
+    "0000000000000002": "active",
+    "0000000000000003": "active",
+    "0000000000000004": "active",
+    "0000000000000005": "active"
+   }
+  },
+  {
+   "container_running": "true",
+   "epoch": 1797832100.466,
+   "event": "C daemon of m2 stopped",
+   "is_active": "inactive",
+   "rc": 0,
+   "uptime": "05:48:20 up 1 day,  6:31,  1 user,  load average: 9.46, 7.40, 4.68"
+  },
+  {
+   "condition_reached": true,
+   "epoch": 1797832169.09,
+   "event": "C not-alive wait over",
+   "first_dead_line_s_by_member": {
+    "m1": 11.1,
+    "m3": 10.8,
+    "m4": 10.8,
+    "m5": 10.8
+   },
+   "first_suspect_line_s_by_member": {
+    "m1": 6.0,
+    "m3": 7.5,
+    "m4": 5.8,
+    "m5": 6.8
+   },
+   "machine_lost_event_s": 65.1,
+   "seconds_to_condition": 68.9,
+   "uptime": "05:49:29 up 1 day,  6:32,  1 user,  load average: 15.34, 9.85, 5.74"
+  },
+  {
+   "epoch": 1797832185.733,
+   "event": "C stopped baseline taken",
+   "events_added_since_baseline": [
+    [
+     15,
+     "machine.suspected"
+    ],
+    [
+     16,
+     "machine.lost"
+    ]
+   ],
+   "uptime": "05:49:45 up 1 day,  6:33,  1 user,  load average: 14.36, 9.91, 5.83",
+   "view_of_stopped": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "accepted": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "changed": false,
+   "epoch": 1797832202.751,
+   "event": "C round 1 done",
+   "lines": {
+    "m1": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0
+   },
+   "sent": 358,
+   "uptime": "05:50:02 up 1 day,  6:33,  1 user,  load average: 13.51, 10.01, 5.95",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "accepted": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "changed": false,
+   "epoch": 1797832262.7,
+   "event": "C round 2 done",
+   "lines": {
+    "m1": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0
+   },
+   "sent": 358,
+   "uptime": "05:51:02 up 1 day,  6:34,  1 user,  load average: 9.08, 9.42, 6.00",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "accepted": {
+    "m1": 91,
+    "m3": 89,
+    "m4": 86,
+    "m5": 92
+   },
+   "changed": false,
+   "epoch": 1797832322.98,
+   "event": "C round 3 done",
+   "lines": {
+    "m1": 0,
+    "m3": 0,
+    "m4": 0,
+    "m5": 0
+   },
+   "sent": 358,
+   "uptime": "05:52:02 up 1 day,  6:35,  1 user,  load average: 12.59, 10.45, 6.58",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "changed": true,
+   "epoch": 1797832368.278,
+   "event": "C copies over",
+   "reasons": [
+    "60 s after the last round: state differs from the stopped baseline"
+   ],
+   "uptime": "05:52:48 up 1 day,  6:36,  1 user,  load average: 10.86, 10.31, 6.72"
+  },
+  {
+   "epoch": 1797832368.287,
+   "event": "C step 6: waiting 300 s without copies",
+   "uptime": "05:52:48 up 1 day,  6:36,  1 user,  load average: 10.86, 10.31, 6.72"
+  },
+  {
+   "changed": true,
+   "epoch": 1797832748.367,
+   "event": "C extra round done",
+   "sent": 358,
+   "uptime": "05:59:08 up 1 day,  6:42,  1 user,  load average: 19.03, 15.45, 10.21",
+   "view": {
+    "m1": "unreachable",
+    "m4": "unreachable"
+   }
+  },
+  {
+   "epoch": 1797832750.978,
+   "event": "C daemon of m2 started again",
+   "seconds_to_socket": 2.2,
+   "socket_up": true,
+   "uptime": "05:59:10 up 1 day,  6:42,  1 user,  load average: 19.03, 15.45, 10.21"
+  },
+  {
+   "active_s": {
+    "m1": 3.0,
+    "m2": 3.0,
+    "m4": 3.0
+   },
+   "epoch": 1797832776.332,
+   "event": "C positive control",
+   "events": [
+    [
+     17,
+     "machine.idle"
+    ],
+    [
+     18,
+     "machine.suspected"
+    ],
+    [
+     19,
+     "machine.ready"
+    ]
+   ],
+   "seen": {},
+   "uptime": "05:59:36 up 1 day,  6:42,  1 user,  load average: 19.31, 15.79, 10.49"
+  },
+  {
+   "epoch": 1797832787.872,
+   "event": "cluster as at the first baseline (after case C)",
+   "restored": true,
+   "revision_first_baseline_vs_now": {
+    "m1": [
+     0,
+     0
+    ],
+    "m2": [
+     0,
+     0
+    ],
+    "m4": [
+     0,
+     0
+    ]
+   },
+   "seconds": 0.6,
+   "uptime": "05:59:47 up 1 day,  6:43,  1 user,  load average: 17.66, 15.55, 10.47"
+  }
+ ],
+ "followers": [
+  "m2",
+  "m4"
+ ],
+ "leader_at_first_baseline": "0000000000000001",
+ "order_C_case": [
+  "m3",
+  "m1",
+  "m4",
+  "m5"
+ ],
+ "order_W_case": [
+  "m2",
+  "m4",
+  "m3",
+  "m1"
+ ],
+ "restored_after_C": {
+  "restored": true,
+  "revision_first_baseline_vs_now": {
+   "m1": [
+    0,
+    0
+   ],
+   "m2": [
+    0,
+    0
+   ],
+   "m4": [
+    0,
+    0
+   ]
+  },
+  "seconds": 0.6
+ },
+ "restored_after_W": {
+  "restored": true,
+  "revision_first_baseline_vs_now": {
+   "m1": [
+    0,
+    0
+   ],
+   "m2": [
+    0,
+    0
+   ],
+   "m4": [
+    0,
+    0
+   ]
+  },
+  "seconds": 0.8
+ },
+ "seed": 20261222,
+ "step1": {
+  "datagrams": 1796,
+  "min_datagrams_per_ordered_pair": 86,
+  "sent_by_C_to_each": {
+   "m1": 91,
+   "m3": 89,
+   "m4": 86,
+   "m5": 92
+  },
+  "sent_by_W_to_each": {
+   "m1": 88,
+   "m2": 92,
+   "m3": 90,
+   "m4": 92
+  },
+  "uptime": "05:42:47 up 1 day,  6:26,  1 user,  load average: 10.43, 6.63, 3.50",
+  "window_s": 180.0
+ },
+ "uptime_end": "05:59:47 up 1 day,  6:43,  1 user,  load average: 17.66, 15.55, 10.47",
+ "uptime_start": "05:39:43 up 1 day,  6:23,  1 user,  load average: 5.06, 3.07, 1.90",
+ "worker_W": "m5"
+}

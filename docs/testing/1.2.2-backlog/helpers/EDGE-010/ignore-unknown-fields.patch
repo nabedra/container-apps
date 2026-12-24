@@ -1,0 +1,223 @@
+--- a/daemon/src/v2/wire.rs
++++ b/daemon/src/v2/wire.rs
+@@ -151,7 +151,6 @@
+ 
+ /// `{}`: the body of actions that take none. Anything else in it is `invalid`.
+ #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Empty {}
+ 
+ // ───────────────────────────── §7 specs ─────────────────────────────
+@@ -211,7 +210,6 @@
+ 
+ /// §7.1 `App`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct App {
+     #[serde(default)]
+     pub connects_to: Vec<String>,
+@@ -239,7 +237,6 @@
+ 
+ /// §7.1 PodSpec, also used by handlers and crons.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct PodSpec {
+     #[serde(default)]
+     pub requires: Labels,
+@@ -323,7 +320,6 @@
+ 
+ /// `{"secret": "<name>"}` (1.0.0 form).
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct SecretRef {
+     pub secret: String,
+ }
+@@ -333,7 +329,7 @@
+ /// or `{"type": "aws_iam", "access_key": "AKIA...", "secret_key": {"secret": "s"},
+ /// "region": "eu-west-1"}`; `aws_iam` without keys uses the pulling machine's instance role.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
++#[serde(tag = "type", rename_all = "snake_case")]
+ pub enum ImageCredentials {
+     Login {
+         username: String,
+@@ -385,7 +381,6 @@
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Autoscale {
+     #[serde(default = "default_min")]
+     pub min: u32,
+@@ -408,7 +403,6 @@
+ /// One autoscaling rule. One flat object for all three types so a bad field keeps its path;
+ /// the fields a type does not use must be absent or `null` (checked by validation).
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Metric {
+     #[serde(rename = "type")]
+     pub kind: MetricType,
+@@ -451,7 +445,6 @@
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Route {
+     pub domain: String,
+     #[serde(default = "default_route_path")]
+@@ -503,7 +496,6 @@
+ 
+ /// `volumes["<path>"]`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct VolumeDecl {
+     pub name: String,
+     #[serde(rename = "type", default)]
+@@ -527,7 +519,6 @@
+ 
+ /// `handlers[i]`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct HandlerDecl {
+     /// A §12 type or `"<prefix>.*"`.
+     pub event: String,
+@@ -542,7 +533,6 @@
+ 
+ /// §7.2 `Connection`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Connection {
+     pub source: String,
+     pub target: String,
+@@ -582,7 +572,6 @@
+ 
+ /// §7.3 `Cron`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Cron {
+     #[serde(default)]
+     pub connects_to: Vec<String>,
+@@ -613,7 +602,6 @@
+ 
+ /// §7.4 `Webhook`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct Webhook {
+     #[serde(default)]
+     pub infrastructure: bool,
+@@ -633,7 +621,6 @@
+ /// `MachineScale`: the bounds on the cluster's workers. `min` defaults to 0; `max` is
+ /// required (`normalize::machine_scale` checks `min <= max` and `max >= 1`).
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct MachineScale {
+     #[serde(default)]
+     pub min: u64,
+@@ -644,7 +631,6 @@
+ /// each price are optional with the plan's defaults (`usage.md`: `"USD"`, `reserved+burst`,
+ /// `"0"`).
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct PriceSheet {
+     #[serde(default = "default_currency")]
+     pub currency: String,
+@@ -665,7 +651,6 @@
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct PriceRule {
+     /// `{}` or `null` matches every machine.
+     #[serde(rename = "match", default)]
+@@ -682,7 +667,6 @@
+ 
+ /// `PUT /v2/secrets/{name}`, `POST /v2/secrets/{name}:rotate`. Never printed.
+ #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct SecretValue {
+     pub value: String,
+ }
+@@ -695,21 +679,18 @@
+ 
+ /// `POST /v2/apps:deploy`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct DeployBatch {
+     pub apps: Vec<App>,
+ }
+ 
+ /// `POST /v2/apps/{app_id}:rollback`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct RollbackRequest {
+     pub revision: u64,
+ }
+ 
+ /// `POST /v2/apps/{app_id}/metrics`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct MetricsPush {
+     pub name: String,
+     pub value: f64,
+@@ -721,7 +702,6 @@
+ 
+ /// `POST /v2/images:resolve`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct ImageResolveRequest {
+     pub image: String,
+ }
+@@ -735,7 +715,6 @@
+ 
+ /// `POST /v2/machines:invite`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct InviteRequest {
+     #[serde(default)]
+     pub role: MachineRole,
+@@ -750,14 +729,12 @@
+ 
+ /// `POST /v2/machines/{id}:label`: `null` deletes a label.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct LabelRequest {
+     pub labels: BTreeMap<String, Option<String>>,
+ }
+ 
+ /// `POST /v2/machines/{id}:drain`: `timeout` ms, `null` = no deadline.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct DrainRequest {
+     #[serde(default)]
+     pub timeout: Option<u64>,
+@@ -796,7 +773,6 @@
+ 
+ /// `POST /v2/volumes/{volume_id}:ready`.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct VolumeReady {
+     #[serde(default)]
+     pub external_id: Option<String>,
+@@ -808,14 +784,12 @@
+ 
+ /// `POST /v2/volumes/{volume_id}:failed`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct VolumeFailed {
+     pub message: String,
+ }
+ 
+ /// `POST /v2/tokens`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct TokenCreate {
+     #[serde(default)]
+     pub workloads: Vec<String>,
+@@ -830,7 +804,6 @@
+ 
+ /// `POST /v2/usage:costs`.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+ pub struct CostsRequest {
+     pub start: String,
+     pub end: String,

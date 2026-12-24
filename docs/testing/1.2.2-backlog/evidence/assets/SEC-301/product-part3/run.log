@@ -1,0 +1,24 @@
+uptime start  04:43:40 up 1 day,  5:27,  1 user,  load average: 4.89, 5.46, 5.87
+04:43:40 +    0s load 4.89  SEC-301 product, stages ['S6'], uptime: 04:43:40 up 1 day,  5:27,  1 user,  load average: 4.89, 5.46, 5.87
+04:43:40 +    0s load 4.89  resume: the cluster of the first part is up; sentinels read back from the work folder
+04:43:42 +    2s load 4.66  leader m1; sentinels: {'key': 16, 'join': 5, 'secret': 4} (84 strings incl. derived)
+04:43:42 +    2s load 4.66  S6: collect and scan
+04:43:48 +    8s load 4.45  ok   S6 backup of m1 taken by `nca cluster backup` (exit 0)  {"rc": 0}
+04:43:49 +    9s load 4.45  ok   S6 backup of m2 taken by `nca cluster backup` (exit 0)  {"rc": 0}
+04:43:50 +   10s load 4.45  ok   S6 backup of m4 taken by `nca cluster backup` (exit 0)  {"rc": 0}
+04:43:50 +   10s load 4.45  ok   S6 all of K1 to K7 were read and scanned (items > 0 for 7 kinds)  {"kinds": {"K1 event store (GET /v3/events)": 3, "K2 cluster.watch()": 339, "K3 webhook receiver (bodies and headers)": 295, "K4 handler pods (NCA_EVENT dumps and logs)": 12, "K5 daemon logs (journalctl -u nca)": 4, "K6 deliveries and run records": 16, "K7 backup file (nca cluster backup)": 270}}
+04:43:50 +   10s load 4.45  ok   S6 events scanned: at least 200 distinct ids in the event store  {"events": 339}
+04:43:50 +   10s load 4.45  ok   S6 the three controllers' event logs and the watch agree  {"watched": 339, "in_log": 339}
+04:43:50 +   10s load 4.45  ok   S6 hits (sentinels, derived strings, prefixes) in all artifacts: 0  {"total_hits": 0, "flagged_kinds": [], "detail": []}
+04:43:50 +   10s load 4.45  ok   S6 scanner self-test: a planted join token and a planted key are flagged in each kind  {"flagged": 14, "of": 14}
+04:43:50 +   10s load 4.45  ok   S6 every webhook body carries an x-nca-signature header (lower case on the wire)  {"count": 295, "with_signature_header": 295}
+04:43:50 +   10s load 4.45  informational: 8 target events with fields beyond the documented list: ['request_id']
+04:43:50 +   10s load 4.45  ok   P1 capacity.needed with joining above 0: at least 2 (one min, one pending)  {"events": [[8, "min", 2], [14, "pending", 2]]}
+04:43:50 +   10s load 4.45  ok   P1 machine.idle, volume.create, volume.attach, volume.detach observed  {"counts": {"capacity.needed": 2, "machine.idle": 2, "volume.create": 2, "volume.detach": 3, "volume.delete": 2, "volume.attach": 1}}
+04:43:50 +   10s load 4.45  FAIL P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log  {"events": 12, "failing": [293]}
+04:43:50 +   10s load 4.45  ok   P1 for each of capacity.needed, machine.idle, volume.create, volume.attach, volume.detach: at least one event has a webhook delivery, a succeeded run and its NCA_EVENT in the run log  {"per_type": {"capacity.needed": [2, 2], "machine.idle": [2, 2], "volume.create": [1, 2], "volume.detach": [3, 3], "volume.delete": [2, 2], "volume.attach": [1, 1]}}
+04:43:50 +   10s load 4.45  FAIL P1 every target event after the start of this part has a webhook delivery, a succeeded run and its NCA_EVENT in the run log  {"failing": [293], "from_event": 0}
+04:43:50 +   10s load 4.45  ok   P1 at least 3 join tokens issued, I1 used for a join, a run key captured for each of the 3 infrastructure jobs  {"tokens": 5, "capture": {"/key": 11, "/invite": 2}, "key_event_types": ["capacity.needed", "machine.idle", "volume.attach", "volume.create", "volume.delete", "volume.detach"], "runs": {"sec301-cap": {"succeeded": 2}, "sec301-idle": {"succeeded": 2}, "sec301-vol": {"succeeded": 7, "skipped": 1}}}
+04:43:50 +   10s load 4.45  2 failing line(s): ['P1 every target event: webhook delivery, a succeeded run, and its NCA_EVENT in the run log', 'P1 every target event after the start of this part has a webhook delivery, a succeeded run and its NCA_EVENT in the run log']
+exit code 1
+uptime end  04:43:50 up 1 day,  5:27,  1 user,  load average: 4.45, 5.35, 5.83

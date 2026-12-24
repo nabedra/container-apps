@@ -1,0 +1,4 @@
+commit 186a3a385d0edb192798b0c57637046c97f409f2; binary /home/dev/nca123/rel/mut-COR-124 sha256 cf534340ab90f1d2e66da274c0e829f6c4147e205619fcd4814ce0593f665285; machines m1 m2 m3 m4 m5
+load 12.11 12.40 11.44
+Prepared nca-bl-cor124 at 172.31.237.29:5000; log /home/dev/nca123/live-nca-bl-cor124/fixture.log
+fleet up: m1 m2 m3 m4 m5 idle; load 9.76 11.63 11.24

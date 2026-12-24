@@ -1,0 +1,2 @@
+Dec 21 19:49:43 m1 nca[488]: 2026-12-21T19:49:43.656834Z  WARN nabedra_container_apps: bridge setup failed; the machine reconciler retries error=unavailable: wg could not configure the local WireGuard identity and port
+Dec 21 19:49:43 m1 nca[488]: 2026-12-21T19:49:43.739169Z  WARN nabedra_container_apps::machine: overlay update failed: unavailable: wg could not configure the local WireGuard identity and port

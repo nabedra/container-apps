@@ -1,0 +1,46 @@
+rows 460 bad []
+SEEDS | 2 b at 6 | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 2 max 10 to 8 | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,8]'] img ['busybox:stable']
+SEEDS | 2 min 1 to 7 | n 10 | expected ['7'] read ['7'] ready ['6'] scale ['[7,8]'] img ['busybox:stable']
+SEEDS | 1 at 6 pods, load lowered | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 1 sequential deploy N | n 200 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 2 min 1 to 7, settled | n 10 | expected ['7'] read ['7'] ready ['7'] scale ['[7,8]'] img ['busybox:stable']
+SEEDS | 1 concurrent round N | n 50 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 1 after all redeploys | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 2 c at 6 | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 2 max to 4 | n 10 | expected ['4'] read ['4'] ready ['4'] scale ['[1,4]'] img ['busybox:stable']
+SEEDS | 2 max to 4, settled | n 10 | expected ['4'] read ['4'] ready ['4'] scale ['[1,4]'] img ['busybox:stable']
+SEEDS | 2 d at 6 | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 2 rules only | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 2 rules only, 3 s later | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 1 next scale-down | n 10 | expected ['2'] read ['2'] ready ['2'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 3 before the image change | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['busybox:stable']
+SEEDS | 3 image change committed | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['idm301:v2']
+SEEDS | 4 scale=3 | n 10 | expected ['3'] read ['3'] ready ['3'] scale ['3'] img ['busybox:stable']
+SEEDS | 4 to Autoscale(5,8) | n 10 | expected ['5'] read ['5'] ready ['3'] scale ['[5,8]'] img ['busybox:stable']
+SEEDS | 4 to Autoscale(5,8), settled | n 10 | expected ['5'] read ['5'] ready ['5'] scale ['[5,8]'] img ['busybox:stable']
+SEEDS | 4 to scale=2 | n 10 | expected ['2'] read ['2'] ready ['2'] scale ['2'] img ['busybox:stable']
+SEEDS | 4 to scale=2, settled | n 10 | expected ['2'] read ['2'] ready ['2'] scale ['2'] img ['busybox:stable']
+SEEDS | 3 rollout complete, 60 s later | n 10 | expected ['6'] read ['6'] ready ['6'] scale ['[1,10]'] img ['idm301:v2']
+rounds 50 all sent before any answer 50 margin ms min/max 3.496 413.843 call-level overlap ms min/max 4 415 one request each True
+identical deploys 350 ms median 9 max 454
+actions Counter({'unchanged': 350, 'updated': 70, 'created': 50})
+seeds with before/after 10 10
+ids equal True containers equal True clock equal True rev equal True events 0 samples 910 sample values [6]
+live cluster revision None -> None
+scale-down waits seeds 10 120001 135044 live [] counts [2] last redeploy after 60106 63270
+rollout seed 11 reads 153 desired [6] max gap ms 1001 failed reads 0 rollout ms 84508 reads after 65 span after ms 64491 clock same True
+rollout seed 12 reads 157 desired [6] max gap ms 1000 failed reads 0 rollout ms 88559 reads after 65 span after ms 64441 clock same True
+rollout seed 13 reads 156 desired [6] max gap ms 1002 failed reads 0 rollout ms 87673 reads after 65 span after ms 64326 clock same True
+rollout seed 14 reads 155 desired [6] max gap ms 1005 failed reads 0 rollout ms 86531 reads after 65 span after ms 64469 clock same True
+rollout seed 15 reads 153 desired [6] max gap ms 1001 failed reads 0 rollout ms 84980 reads after 65 span after ms 64019 clock same True
+rollout seed 16 reads 160 desired [6] max gap ms 1001 failed reads 0 rollout ms 91085 reads after 65 span after ms 64914 clock same True
+rollout seed 17 reads 157 desired [6] max gap ms 1001 failed reads 0 rollout ms 88913 reads after 65 span after ms 64087 clock same True
+rollout seed 18 reads 155 desired [6] max gap ms 1002 failed reads 0 rollout ms 86430 reads after 65 span after ms 64567 clock same True
+rollout seed 19 reads 156 desired [6] max gap ms 1002 failed reads 0 rollout ms 87303 reads after 65 span after ms 64696 clock same True
+rollout seed 20 reads 154 desired [6] max gap ms 1003 failed reads 0 rollout ms 85235 reads after 65 span after ms 64765 clock same True
+rollouts 10 reads 1556 desired values [6]
+watch 2 max to 4 seeds 10 samples 7670 min per controller 130 pairs {('1|10|6', '1|4|4')} distinct sizes {2}
+watch 2 min 1 to 7 seeds 10 samples 10390 min per controller 228 pairs {('1|8|6', '7|8|7')} distinct sizes {2}
+next decision 10 [3] 90001 105033 []
+summary {'checks_ok': 780, 'checks_failed': 0, 'table_rows': 460, 'seeds': [11, 12, 13, 14, 15, 16, 17, 18, 19, 20], 'live_seed': 0, 'parts': '1,2,3,4', 'leader': 'm1', 'seconds': 672, 'push_answered_not_found': ['s12-a via m4', 's13-a via m2', 's13-c via m4', 's12-c via m2', 's20-a via m2']}

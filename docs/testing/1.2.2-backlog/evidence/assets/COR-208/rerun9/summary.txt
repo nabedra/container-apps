@@ -1,0 +1,10 @@
+quick False leader 0000000000000001
+== 9 image change took-window 65.7 rev None -> None hist None -> None ver None -> None
+   judged {'generation_unchanged': False, 'ids_unchanged': False, 'ready_3_all_samples': False, 'starts_unchanged': False} starts 3 3 stops 3 gen 2 3 containers 3
+   samples 661 errors 0 min_ready 3 max_gap 0.156
+   change {'action': 'update', 'diff_keys': ['image', 'resolved_images["172.31.241.29:5000/live/py:3.11"]', 'resolved_images["172.31.241.29:5000/live/py:3.11b"]'], 'id': 'web', 'kind': 'app', 'requires_rollout': True}
+Traceback (most recent call last):
+  File "/home/dev/nca123/t8/.run/COR-208-sum.py", line 13, in <module>
+    print(json.dumps(r["streams"]["stay"]["per_machine"]), r["streams"]["stay"]["sent"], r["streams"]["stay"]["failed"], r["streams"]["stay"]["duration_s"], r["streams"]["stay"]["rate"])
+                     ~~~~~~~~~~~~^^^^^^^^
+KeyError: 'stay'

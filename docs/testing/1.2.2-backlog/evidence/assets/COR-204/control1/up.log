@@ -1,0 +1,5 @@
+305d62fb05c892d60e8d01d26bf10d9f96cf0261
+ 06:16:02 up 1 day,  6:59,  1 user,  load average: 8.56, 9.61, 10.43
+Prepared nca-bl-cor204 at 172.31.252.29:5000; log /home/dev/nca123/live-nca-bl-cor204/fixture.log
+nca 1.2.2
+Enrolled nca-bl-cor204, controllers m1/m2/m4 and worker m3

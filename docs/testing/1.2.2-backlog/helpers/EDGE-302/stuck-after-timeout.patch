@@ -1,0 +1,11 @@
+--- a/daemon/src/state/drain.rs
++++ b/daemon/src/state/drain.rs
+@@ -346,7 +346,7 @@
+                  WHERE machine = ?1",
+                 params![machine.to_string(), FAILED, message, ctx.at, reason],
+             )?;
+-            if m.state == OperationalState::Draining {
++            if m.state == OperationalState::Draining && outcome != DrainOutcome::TimedOut {
+                 super::machines::set_state(
+                     ctx,
+                     machine,

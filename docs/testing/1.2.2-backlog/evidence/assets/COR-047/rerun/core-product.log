@@ -1,0 +1,42 @@
+mode product; commit 73ec2a732f87a85a4fcd7b98fcff2e71a1a25bac; load 7.91 11.29 11.06; seeds 2000
+ M daemon/src/state/read.rs
+?? daemon/src/state/read/
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling nabedra-container-apps v1.2.3 (/home/dev/nca123/mut/daemon)
+    Finished `test` profile [optimized] target(s) in 3m 29s
+     Running unittests src/lib.rs (target/debug/deps/nabedra_container_apps-f0fcb347f6eda4f8)
+
+running 2 tests
+test state::read::cor047_sim::cor047_registry_names_nothing ... COR047 U seeds run: 2000
+COR047 U seeds in which no machine supports some app's image (pending seeds): 824
+COR047 U Allocate commands judged: 71886
+COR047 U   OciAmd placed on amd64: 32212
+COR047 U   OciAmd placed on arm64: 3462
+COR047 U   OciArm placed on amd64: 3484
+COR047 U   OciArm placed on arm64: 32728
+COR047 U instance checks after settled phases: 101594 (74013 with a machine that supports the image, all placed; 27581 with none, all pending with the reason: 27581)
+COR047 U Allocate commands for a stopped app: 0
+COR047 U machine refusals (no container created): 6946 in 1772 seeds; parsed back from the product's message: 6946; platforms learned: 3644
+COR047 U seeds failing: 0 of 2000
+ok
+test state::read::cor047_sim::cor047_registry_names_the_platforms ... COR047 A seeds run: 2000
+COR047 A seeds in which no machine supports some app's image (pending seeds): 624
+COR047 A Allocate commands judged: 73428
+COR047 A   AmdOnly placed on amd64: 21464
+COR047 A   ArmOnly placed on arm64: 22152
+COR047 A   Multi placed on amd64: 14752
+COR047 A   Multi placed on arm64: 15060
+COR047 A instance checks after settled phases: 101594 (83652 with a machine that supports the image, all placed; 17942 with none, all pending with the reason: 17942)
+COR047 A Allocate commands for a stopped app: 0
+COR047 A machine refusals (no container created): 0 in 0 seeds; parsed back from the product's message: 0; platforms learned: 0
+COR047 A seeds failing: 0 of 2000
+COR047 A multi placed on (amd64, arm64): (true, true)
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 2.06s
+
+cargo test exit 0
+load 12.41 10.58 10.72

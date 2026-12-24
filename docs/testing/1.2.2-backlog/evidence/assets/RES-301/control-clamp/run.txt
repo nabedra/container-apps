@@ -1,0 +1,4 @@
+03:17:28 start up, binary mut-RES-301-clamp c7d2c4e7ac7ea957; load 7.95 10.00 9.29; C: free 41G
+03:19:01 up exit 0; load 8.55 9.42 9.14; C: free 41G
+03:19:02 start shrink, binary mut-RES-301-clamp c7d2c4e7ac7ea957; load 8.55 9.42 9.14; C: free 41G
+03:25:11 shrink exit 1; load 0.79 3.31 6.41; C: free 41G

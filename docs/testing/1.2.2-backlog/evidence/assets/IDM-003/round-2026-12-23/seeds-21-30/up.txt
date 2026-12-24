@@ -1,0 +1,6 @@
+commit 14ec4eed76649203192300838674127aba4e1da9; binary /home/runner/nca123/rel/nca-14ec4eed sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0; machines m1 m2 m3 m4 m5
+ 17:22:43 up 1 min,  0 users,  load average: 2.42, 0.76, 0.27
+Prepared nca-pp-t7 at 172.31.116.29:5000; log /home/runner/nca123/live-nca-pp-t7/fixture.log
+5 machines active, 3 voters and 2 standbys;  17:23:29 up 2 min,  0 users,  load average: 1.79, 0.81, 0.31
+6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0  /usr/local/bin/nca
+ 17:41:45 up 20 min,  0 users,  load average: 0.52, 0.60, 0.54

@@ -1,0 +1,13 @@
+diff --git a/daemon/src/state/lifecycle.rs b/daemon/src/state/lifecycle.rs
+index c75d896..7d17f26 100644
+--- a/daemon/src/state/lifecycle.rs
++++ b/daemon/src/state/lifecycle.rs
+@@ -344,7 +344,7 @@ fn observe_app(
+         if seen.serving(pods, &fresh) {
+             ("ready", None)
+         } else {
+-            (DEGRADED, Some(event_type::APP_DEGRADED))
++            (DEGRADED, None)
+         }
+     } else if prior.as_deref() == Some(DEGRADED) {
+         (DEGRADED, None)

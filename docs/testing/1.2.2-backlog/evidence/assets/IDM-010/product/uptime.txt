@@ -1,0 +1,8 @@
+ 14:29:04 up 1 day, 15:12,  1 user,  load average: 4.03, 5.79, 7.22
+--- second launch 2026-12-21T15:01:49Z
+ 15:01:49 up 1 day, 15:45,  1 user,  load average: 2.40, 3.46, 4.95
+run.py A (go2) exit 0
+ 15:14:44 up 1 day, 15:58,  1 user,  load average: 5.56, 4.73, 4.72
+run.py B exit 0
+ 15:20:12 up 1 day, 16:03,  1 user,  load average: 1.37, 2.87, 3.92
+analyse.py exit 0

@@ -1,0 +1,40 @@
+--- a/daemon/src/cli/cert.rs	2026-12-23 16:12:55.023822570 +0000
++++ b/daemon/src/cli/cert.rs	2026-12-23 16:12:55.041516290 +0000
+@@ -55,7 +55,12 @@
+             );
+         }
+         CertCmd::Get { id } => {
+-            show(g, &get(&cl, &cert_path(&id)?).await?, kv);
++            let v = get(&cl, &cert_path(&id)?).await?;
++            if g.json {
++                print_json(&v);
++            } else {
++                print_block(&v, &BTreeMap::new(), false);
++            }
+         }
+         CertCmd::Remove { id, force } => {
+             let mut path = cert_path(&id)?;
+--- a/daemon/src/cli/mod.rs	2026-12-23 16:12:55.019601075 +0000
++++ b/daemon/src/cli/mod.rs	2026-12-23 16:12:55.041397850 +0000
+@@ -274,6 +274,7 @@
+         match after_page(out.len(), limit, next) {
+             Err(why) => return Err(Error::unavailable(format!("{method} {path}: {why}"))),
+             Ok(Page::End(next)) => return Ok((out, next)),
++            Ok(Page::Next(_)) if path == "/v3/apps" => return Ok((out, None)),
+             Ok(Page::Next(next)) => {
+                 if token.as_deref() == Some(next.as_str()) {
+                     return Err(Error::unavailable(format!(
+@@ -1475,7 +1476,12 @@
+         ClusterCmd::Status => {
+             let cl = admin_client(g).await?;
+             let v = get(&cl, "/v3/cluster/status").await?;
+-            show(g, &v, kv);
++            // Only through the check's context `c1`: `live enroll` reads this body on the machines.
++            let v = match selected_context(g)? {
++                Some((name, _)) if name == "c1" => json!({ "status": v }),
++                _ => v,
++            };
++            show(g, &v, kv);
+         }
+         ClusterCmd::Resources => {
+             let cl = admin_client(g).await?;

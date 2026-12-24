@@ -1,0 +1,229 @@
+machine	json	args	rc	stdout_bytes	stderr_bytes	seconds
+m1	True	init --name sec204 --advertise 172.31.235.11:7400	0	1314	0	1.85
+m1	True	machine invite --role controller --expires-in 15m	0	3059	0	0.11
+m2	True	join --peer 172.31.235.11:7400 --token-stdin --advertise 172.31.235.12:7400	0	36	0	1.75
+m1	True	machine invite --role controller --expires-in 15m	0	3059	0	0.11
+m3	True	join --peer 172.31.235.11:7400 --token-stdin --advertise 172.31.235.13:7400	0	36	0	1.77
+m4	True	join --peer 172.31.235.11:7400 --token-stdin --advertise 172.31.235.14:7400	0	36	0	2.23
+m1	True	machine invite --role worker --expires-in 15m --label sec204=w5	0	3163	0	0.25
+m5	True	join --peer 172.31.235.11:7400 --token-stdin --advertise 172.31.235.15:7400	0	36	0	2.52
+m3	True	secret set k3 --value-stdin	0	66	0	0.12
+m1	True	context add rd --endpoint https://172.31.235.11:7400 --api-key-stdin	0	119	0	0.24
+m1	True	context add inf --endpoint https://172.31.235.11:7400 --api-key-stdin	0	120	0	0.08
+m1	False	context list	0	498	0	0.06
+m1	True	context list	0	885	0	0.05
+m1	False	context use local	0	20	0	0.07
+m1	True	context use local	0	25	0	0.05
+m1	False	--context rd secret list	0	307	0	0.09
+m1	True	--context rd secret list	0	667	0	0.09
+m1	False	--context rd secret get k1	0	62	0	0.09
+m1	True	--context rd secret get k1	0	66	0	0.07
+m1	False	--context rd apps	0	558	0	0.1
+m1	True	--context rd apps	0	4320	0	0.09
+m1	False	--context rd machines	0	709	0	0.1
+m1	True	--context rd machines	0	5838	0	0.09
+m1	False	--context rd token list	1	0	103	0.08
+m1	True	--context rd token list	1	0	140	0.05
+m1	False	--context rd cluster backup --out /root/rd-6a64f2-0.db	1	0	103	0.08
+m1	True	--context rd cluster backup --out /root/rd-6a64f2-1.db	1	0	140	0.1
+m1	False	--context inf secret list	1	0	114	0.09
+m1	True	--context inf secret list	1	0	151	0.1
+m1	False	--context inf secret get k1	1	0	121	0.24
+m1	True	--context inf secret get k1	1	0	158	0.08
+m1	False	--context inf apps	1	0	111	0.09
+m1	True	--context inf apps	1	0	148	0.05
+m1	False	--context inf machines	0	709	0	0.09
+m1	True	--context inf machines	0	5838	0	0.09
+m1	False	--context inf token list	1	0	113	0.05
+m1	True	--context inf token list	1	0	150	0.09
+m1	False	--context inf cluster backup --out /root/inf-6a64f2-0.db	1	0	113	0.06
+m1	True	--context inf cluster backup --out /root/inf-6a64f2-1.db	1	0	150	0.09
+m2	False	status	0	510	0	0.11
+m2	True	status	0	753	0	0.07
+m3	False	status	0	510	0	0.11
+m3	True	status	0	753	0	0.27
+m1	False	status	0	510	0	0.07
+m1	True	status	0	753	0	0.1
+m1	False	version	0	25	0	0.07
+m1	True	version	0	45	0	0.06
+m1	False	logs	0	72870858	0	3.11
+m1	True	logs	0	271546804	0	14.42
+m1	False	cluster status	0	295	0	0.76
+m1	True	cluster status	0	302	0	0.06
+m1	False	cluster resources	0	274	0	0.09
+m1	True	cluster resources	0	514	0	0.09
+m1	False	cluster backup --out /root/b-6a64f2-0.db	0	53	0	2.06
+m1	False	cluster restore-authority --out /root/ra-6a64f2-0.json	0	125	0	0.15
+m1	True	cluster backup --out /root/b-6a64f2-1.db	0	55	0	0.28
+m1	True	cluster restore-authority --out /root/ra-6a64f2-1.json	0	119	0	0.21
+m1	False	events --limit 30	0	3955	0	0.18
+m1	True	events --limit 30	0	11983	0	0.19
+m1	False	events --types app.* --limit 10	0	1192	0	0.15
+m1	True	events --types app.* --limit 10	0	3405	0	0.17
+m1	False	events --daemon	0	608	0	0.13
+m1	True	events --daemon	0	1953	0	0.11
+m1	False	machines	0	709	0	0.13
+m1	True	machines	0	5831	0	0.08
+m1	False	machine get 0000000000000004	0	651	0	0.13
+m1	True	machine get 0000000000000004	0	962	0	0.1
+m1	False	machine label 0000000000000004 cli=1	0	49	0	0.31
+m1	True	machine label 0000000000000004 cli=1	0	978	0	0.18
+m1	False	machine invite --role worker --expires-in 5m	0	318	0	0.33
+m1	False	token create --scope read --expires-in 1h	0	1118	0	0.67
+m1	False	token list	0	704	0	0.12
+m1	True	token list	0	2009	0	0.13
+m1	True	machine invite --role worker --expires-in 5m	0	3163	0	0.83
+m1	True	token create --scope read --expires-in 1h	0	1251	0	0.61
+m1	False	token list	0	820	0	0.17
+m1	True	token list	0	2354	0	0.24
+m1	False	token revoke 7c200088d303	0	27	0	0.2
+m1	True	token revoke 7c200088d303	0	23	0	0.42
+m1	False	apps	0	558	0	0.12
+m1	True	apps	0	4320	0	0.12
+m1	False	app get sec204-app	0	792	0	0.14
+m1	True	app get sec204-app	0	886	0	0.11
+m1	False	app status sec204-app	0	260	0	0.12
+m1	True	app status sec204-app	0	300	0	0.09
+m1	False	app pods sec204-app	0	174	0	0.1
+m1	True	app pods sec204-app	0	688	0	0.21
+m1	False	app history sec204-app	0	198	0	0.1
+m1	True	app history sec204-app	0	1481	0	0.1
+m1	False	app sources sec204-app	0	19	0	0.1
+m1	True	app sources sec204-app	0	45	0	0.14
+m1	False	app logs sec204-app --tail 10	0	183	0	0.09
+m1	True	app logs sec204-app --tail 10	0	253	0	0.12
+m1	False	app set-max-runtime sec204-app 3h	0	31	0	0.15
+m1	True	app set-max-runtime sec204-app 3h	0	3	0	0.18
+m1	False	app set-max-runtime sec204-app none	0	36	0	0.21
+m1	True	app set-max-runtime sec204-app none	0	3	0	0.19
+m1	False	app stop sec204-aux	0	71	0	0.15
+m1	True	app stop sec204-aux	0	3	0	0.58
+m1	False	app start sec204-aux	0	23	0	0.25
+m1	True	app start sec204-aux	0	3	0	0.32
+m1	False	app restart sec204-aux	0	55	0	0.15
+m1	True	app restart sec204-aux	0	151	0	0.11
+m1	False	app rollback sec204-aux 1	0	55	0	0.12
+m1	True	app rollback sec204-aux 1	0	151	0	0.15
+m1	False	jobs	0	504	0	0.42
+m1	True	jobs	0	2424	0	0.39
+m1	False	job get sec204-job	0	665	0	0.11
+m1	True	job get sec204-job	0	743	0	0.12
+m1	False	job pause sec204-cron	0	23	0	0.15
+m1	True	job pause sec204-cron	0	3	0	0.14
+m1	False	job resume sec204-cron	0	47	0	0.23
+m1	True	job resume sec204-cron	0	3	0	0.28
+m1	False	job trigger sec204-job	0	50	0	0.79
+m1	True	job trigger sec204-job	0	761	0	0.68
+m1	False	job runs	0	1842	0	0.23
+m1	True	job runs	0	15303	0	0.15
+m1	False	job runs sec204-job	0	422	0	0.45
+m1	True	job runs sec204-job	0	2913	0	0.17
+m1	False	job run get r-a87d80b018f8bc26	0	784	0	0.13
+m1	True	job run get r-a87d80b018f8bc26	0	845	0	0.11
+m1	False	job run logs r-a87d80b018f8bc26	0	137	0	0.13
+m1	True	job run logs r-a87d80b018f8bc26	0	249	0	1.35
+m1	False	job run cancel r-a87d80b018f8bc26	0	34	0	0.16
+m1	True	job run cancel r-a87d80b018f8bc26	0	845	0	0.15
+m1	False	secret list	0	307	0	0.25
+m1	True	secret list	0	667	0	0.18
+m1	False	secret get k1	0	62	0	0.19
+m1	True	secret get k1	0	66	0	0.16
+m2	False	secret set sec204-cli --value-stdin	0	29	0	0.2
+m2	True	secret set sec204-cli --value-stdin	0	74	0	0.25
+m1	False	secret remove sec204-cli	0	26	0	0.17
+m1	True	secret remove sec204-cli	0	23	0	0.2
+m1	False	cert list	0	37	0	0.14
+m1	True	cert list	0	45	0	0.12
+m1	False	cert get nope	1	0	77	0.08
+m1	True	cert get nope	1	0	116	0.11
+m1	False	cert add /root/garbage.pem	1	0	110	0.14
+m1	True	cert add /root/garbage.pem	1	0	147	0.12
+m1	False	cert remove nope	1	0	77	0.07
+m1	True	cert remove nope	1	0	116	0.12
+m1	False	volumes	0	42	0	0.09
+m1	True	volumes	0	45	0	0.07
+m1	False	volume get nope	1	0	82	0.18
+m1	True	volume get nope	1	0	119	0.08
+m1	False	volume remove nope	1	0	82	0.26
+m1	True	volume remove nope	1	0	119	0.16
+m1	False	machine-scale get	1	0	94	0.1
+m1	True	machine-scale get	1	0	131	0.27
+m1	False	machine-scale remove	0	30	0	0.15
+m1	True	machine-scale remove	0	40	0	0.14
+m1	False	local-webhook create --name sec204-local0 --url https://172.31.235.30:8443/hook/204/local --events daemon.*	0	30	0	0.09
+m1	True	local-webhook create --name sec204-local1 --url https://172.31.235.30:8443/hook/204/local --events daemon.*	0	157	0	0.08
+m1	False	local-webhook list	0	207	0	0.11
+m1	True	local-webhook list	0	435	0	0.09
+m1	False	local-webhook update sec204-local0 --events daemon.started,daemon.stopping	0	30	0	0.08
+m1	True	local-webhook update sec204-local0 --events daemon.started,daemon.stopping	0	186	0	0.1
+m1	False	local-webhook test sec204-local0	0	40	0	0.16
+m1	True	local-webhook test sec204-local0	0	34	0	0.07
+m1	False	local-webhook deliveries sec204-local0	0	145	0	0.1
+m1	True	local-webhook deliveries sec204-local0	0	423	0	0.06
+m1	False	webhook list	0	222	0	0.09
+m1	True	webhook list	0	343	0	0.11
+m1	False	webhook get sec204-hook	0	212	0	0.09
+m1	True	webhook get sec204-hook	0	235	0	0.1
+m1	False	webhook test sec204-hook	0	59	0	0.09
+m1	True	webhook test sec204-hook	0	55	0	0.09
+m1	False	webhook deliveries sec204-hook	0	5307	0	0.1
+m1	True	webhook deliveries sec204-hook	0	18275	0	0.09
+m1	False	deploy -f /root/d.json --dry-run	0	768	0	0.09
+m1	True	deploy -f /root/d.json --dry-run	0	834	0	0.12
+m1	False	deploy -f /root/d.json	0	61	0	0.17
+m1	True	deploy -f /root/d.json	0	150	0	0.11
+m1	False	deploy -f /root/bad.json	1	0	172	0.08
+m1	True	deploy -f /root/bad.json	1	0	248	0.05
+m1	False	deploy -f /root/bad.json --dry-run	1	0	172	0.1
+m1	True	deploy -f /root/bad.json --dry-run	1	0	248	0.08
+m1	False	restart	0	20	0	0.14
+m1	True	status	1	0	125	0.06
+m2	False	restart	0	20	0	0.15
+m2	True	status	1	0	125	0.1
+m3	False	restart	0	20	0	0.29
+m3	True	status	1	0	125	0.12
+m4	False	restart	0	20	0	0.21
+m4	True	status	1	0	125	0.11
+m5	False	restart	0	20	0	0.68
+m5	True	status	1	0	125	0.1
+m1	False	secret list	0	307	0	0.08
+m1	False	secret get k1	0	62	0	0.06
+m1	False	apps	0	558	0	0.09
+m1	False	app get sec204-app	0	792	0	0.06
+m1	False	app history sec204-app	0	198	0	0.08
+m1	False	cluster status	0	295	0	0.08
+m1	False	machines	0	709	0	0.08
+m1	False	webhook list	0	222	0	0.08
+m1	False	events --limit 20	0	2612	0	0.08
+m1	False	status	0	510	0	0.1
+m1	True	secret list	0	667	0	0.08
+m1	True	secret get k1	0	66	0	0.08
+m1	True	apps	0	4320	0	0.08
+m1	True	app get sec204-app	0	886	0	0.11
+m1	True	app history sec204-app	0	1481	0	0.07
+m1	True	cluster status	0	302	0	0.06
+m1	True	machines	0	5856	0	0.08
+m1	True	webhook list	0	343	0	0.08
+m1	True	events --limit 20	0	8087	0	0.08
+m1	True	status	0	753	0	0.08
+m1	False	logs	0	108122886	0	4.42
+m1	False	app remove sec204-pull	0	37	0	1.34
+m1	True	app remove sec204-pull	0	40	0	0.21
+m4	False	stop	0	22	0	0.17
+m4	True	start	0	45	0	0.18
+m1	False	machine drain 0000000000000005 --timeout 2m	0	67	0	2.76
+m1	True	machine drain 0000000000000005 --timeout 2m	0	129	0	0.11
+m1	False	machine remove 0000000000000005	0	33	0	0.13
+m1	True	machine remove 0000000000000005	0	23	0	0.12
+m4	False	machine leave	0	214	0	4.15
+m4	True	machine leave	0	114	0	0.12
+m4	False	uninstall	0	142	0	0.8
+m5	True	version	0	45	0	0.06
+m1	False	local-webhook delete sec204-local0	0	30	0	0.21
+m1	True	local-webhook delete sec204-local1	0	21	0	0.33
+m1	False	webhook remove sec204-hook	0	41	0	0.26
+m1	True	webhook remove sec204-hook	0	40	0	0.19
+m1	False	job remove sec204-cron	0	24	0	0.18
+m1	True	job remove sec204-cron	0	40	0	0.25
+m1	False	app remove sec204-aux	0	36	0	0.15
+m1	True	app remove sec204-aux	0	40	0	0.17

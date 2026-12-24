@@ -1,0 +1,86 @@
+{
+ "part": "control",
+ "results": [
+  {
+   "id": "precondition",
+   "ok": true,
+   "detail": "machine 2 holds at least 3 ready pods of 2 apps, every machine active: 1 of 1 drains (expected 1); failed []",
+   "t": 1797940717.1894658,
+   "load": "9.94 12.00 13.53"
+  },
+  {
+   "id": "sigterm",
+   "ok": false,
+   "detail": "each pod on m2 exited 0 within 2 s of SIGTERM, no other signal: 0 of 1 drains (expected 1); failed ['live']",
+   "t": 1797940717.189569,
+   "load": "9.94 12.00 13.53"
+  },
+  {
+   "id": "returns_90s",
+   "ok": false,
+   "detail": "machines.drain returns, without error, within 90 s: 0 of 1 drains (expected 1); failed ['live']",
+   "t": 1797940717.1896412,
+   "load": "9.94 12.00 13.53"
+  },
+  {
+   "id": "zero_pods",
+   "ok": false,
+   "detail": "at the return machine 2 holds 0 pods (docker ps, docker ps -a, the machine's pod list): 0 of 1 drains (expected 1); failed ['live']",
+   "t": 1797940717.1897004,
+   "load": "9.94 12.00 13.53"
+  },
+  {
+   "id": "full_elsewhere",
+   "ok": false,
+   "detail": "at the return each app has its full pod count ready on m1 and m3: 0 of 1 drains (expected 1); failed ['live']",
+   "t": 1797940717.189757,
+   "load": "9.94 12.00 13.53"
+  },
+  {
+   "id": "draining",
+   "ok": true,
+   "detail": "machine 2 reads draining, at the return and at the end: 1 of 1 drains (expected 1); failed []",
+   "t": 1797940717.1898143,
+   "load": "9.94 12.00 13.53"
+  },
+  {
+   "id": "nothing_lands",
+   "ok": false,
+   "detail": "no pod lands on machine 2 after the drain commits: 0 of 1 drains (expected 1); failed ['live']",
+   "t": 1797940717.1898713,
+   "load": "9.94 12.00 13.53"
+  }
+ ],
+ "failed": [
+  "sigterm",
+  "returns_90s",
+  "zero_pods",
+  "full_elsewhere",
+  "nothing_lands"
+ ],
+ "info": {
+  "drains": 1,
+  "seeds": [
+   null
+  ],
+  "call_s": null,
+  "pods_on_m2_before": 3,
+  "exit_after_sigterm_s": null,
+  "via": {
+   "m1": 1,
+   "m2": 0,
+   "m3": 0
+  },
+  "voters_unchanged": 1,
+  "m2_still_listed": 1,
+  "m2_host_not_stopped": 1,
+  "ready_never_below_desired_by_events": 1,
+  "drain_states_at_end": [
+   "running"
+  ],
+  "other_containers_on_m2_at_return": [],
+  "leader_retries_503": [],
+  "setup_resends": [],
+  "stopped_by_error": []
+ }
+}

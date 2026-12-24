@@ -1,0 +1,15 @@
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+index 80cda1b..a67db32 100644
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -2007,6 +2007,10 @@ pub(crate) fn rollback_app(
+     }
+     super::batch::validate_incoming(ctx.c, app, &old.spec)?;
+     super::batch::replace_grants(ctx.c, "app", app, &old.spec)?;
++    ctx.c.execute(
++        "DELETE FROM revision_v2 WHERE kind = 'app' AND resource_id = ?1 AND revision > ?2",
++        params![app, db::i(revision)],
++    )?;
+     let hash = effective_hash(&old.spec, &old.resolved_images);
+     let result = commit(
+         ctx,

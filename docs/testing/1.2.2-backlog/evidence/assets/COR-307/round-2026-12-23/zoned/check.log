@@ -1,0 +1,76 @@
+[    0.0s] uptime start | 16:20:40 up 3 min,  0 users,  load average: 1.11, 0.48, 0.19
+[    1.5s] cluster for n3: {'m1': (None, 'controller', (1750, 2523293287)), 'm2': (None, 'controller', (1750, 2523293287)), 'm3': (None, 'controller', (1750, 2523293287))}
+[    1.5s] uptime live start | 16:20:42 up 3 min,  0 users,  load average: 1.02, 0.47, 0.19
+[    8.3s] uptime live done | 16:20:49 up 3 min,  0 users,  load average: 0.94, 0.46, 0.19
+[   10.1s] cluster for z31: {'m1': ('a', 'controller', (1750, 2523293287)), 'm2': ('a', 'controller', (1750, 2523293287)), 'm3': ('a', 'controller', (1750, 2523293287)), 'm4': ('b', 'worker', (1750, 2523293287))}
+[   10.1s] uptime z31 start | 16:20:51 up 3 min,  0 users,  load average: 0.94, 0.46, 0.19
+[   19.3s] z31: 1/20 seeds
+[   28.3s] z31: 2/20 seeds
+[   37.3s] z31: 3/20 seeds
+[   45.8s] z31: 4/20 seeds
+[   54.9s] z31: 5/20 seeds
+[   63.9s] z31: 6/20 seeds
+[   72.9s] z31: 7/20 seeds
+[   81.9s] z31: 8/20 seeds
+[   90.9s] z31: 9/20 seeds
+[  100.0s] z31: 10/20 seeds
+[  109.0s] z31: 11/20 seeds
+[  118.0s] z31: 12/20 seeds
+[  127.0s] z31: 13/20 seeds
+[  136.0s] z31: 14/20 seeds
+[  145.0s] z31: 15/20 seeds
+[  154.1s] z31: 16/20 seeds
+[  163.1s] z31: 17/20 seeds
+[  172.1s] z31: 18/20 seeds
+[  181.1s] z31: 19/20 seeds
+[  190.1s] z31: 20/20 seeds
+[  190.1s] uptime z31 done | 16:23:51 up 6 min,  0 users,  load average: 0.86, 0.65, 0.30
+[  191.6s] cluster for z6: {'m1': ('a', 'controller', (1750, 2523293287)), 'm2': ('a', 'controller', (1750, 2523293287)), 'm3': ('b', 'controller', (1750, 2523293287)), 'm4': ('b', 'worker', (1750, 2523293287)), 'm5': ('c', 'worker', (1750, 2523293287)), 'm6': ('c', 'worker', (1750, 2523293287))}
+[  191.6s] uptime z6 start | 16:23:52 up 6 min,  0 users,  load average: 1.51, 0.79, 0.34
+[  220.7s] z6: 1/20 seeds
+[  250.4s] z6: 2/20 seeds
+[  279.2s] z6: 3/20 seeds
+[  308.7s] z6: 4/20 seeds
+[  342.1s] z6: 5/20 seeds
+[  372.8s] z6: 6/20 seeds
+[  402.6s] z6: 7/20 seeds
+[  433.0s] z6: 8/20 seeds
+[  462.5s] z6: 9/20 seeds
+[  492.9s] z6: 10/20 seeds
+[  523.4s] z6: 11/20 seeds
+[  554.5s] z6: 12/20 seeds
+[  584.7s] z6: 13/20 seeds
+[  618.0s] z6: 14/20 seeds
+[  649.7s] z6: 15/20 seeds
+[  682.8s] z6: 16/20 seeds
+[  712.9s] z6: 17/20 seeds
+[  741.0s] z6: 18/20 seeds
+[  772.0s] z6: 19/20 seeds
+[  804.0s] z6: 20/20 seeds
+[  804.0s] uptime z6 done | 16:34:04 up 16 min,  0 users,  load average: 1.87, 3.20, 2.03
+[  805.4s] cluster for sz: {'m1': (None, 'controller', (1750, 2523293287)), 'm2': (None, 'controller', (1750, 2523293287)), 'm3': (None, 'controller', (1750, 2523293287)), 'm4': (None, 'worker', (1750, 2523293287)), 'm5': (None, 'worker', (1750, 2523293287)), 'm6': (None, 'worker', (1750, 2523293287))}
+[  805.4s] uptime sz start | 16:34:06 up 16 min,  0 users,  load average: 1.87, 3.20, 2.03
+[  806.9s] machines of different sizes: {'m1': (3750, 5583457485), 'm2': (2750, 4563402752), 'm3': (1750, 3543348020), 'm4': (1750, 2523293287), 'm5': (750, 1503238554), 'm6': (750, 1503238554)}
+[  818.9s] sz: 1/20 seeds
+[  831.0s] sz: 2/20 seeds
+[  841.7s] sz: 3/20 seeds
+[  853.9s] sz: 4/20 seeds
+[  866.1s] sz: 5/20 seeds
+[  878.0s] sz: 6/20 seeds
+[  890.1s] sz: 7/20 seeds
+[  901.9s] sz: 8/20 seeds
+[  914.2s] sz: 9/20 seeds
+[  925.9s] sz: 10/20 seeds
+[  938.3s] sz: 11/20 seeds
+[  950.3s] sz: 12/20 seeds
+[  961.0s] sz: 13/20 seeds
+[  973.0s] sz: 14/20 seeds
+[  985.0s] sz: 15/20 seeds
+[  997.0s] sz: 16/20 seeds
+[ 1009.4s] sz: 17/20 seeds
+[ 1021.4s] sz: 18/20 seeds
+[ 1033.3s] sz: 19/20 seeds
+[ 1045.3s] sz: 20/20 seeds
+[ 1045.3s] uptime sz done | 16:38:06 up 20 min,  0 users,  load average: 0.81, 1.71, 1.67
+[ 1046.8s] uptime end | 16:38:07 up 21 min,  0 users,  load average: 0.74, 1.69, 1.66
+[ 1046.8s] done; election retries: 0

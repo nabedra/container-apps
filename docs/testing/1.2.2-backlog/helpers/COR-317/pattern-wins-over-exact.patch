@@ -1,0 +1,28 @@
+--- a/daemon/src/state/event_jobs.rs
++++ b/daemon/src/state/event_jobs.rs
+@@ -56,6 +56,15 @@
+         .map(|s| s.id.to_string())
+         .unwrap_or_default();
+     let envelope = serde_json::to_string(&crate::events::envelope(&cluster, &event))?;
++    // Mutant: the pattern wins over the exact type. When a job with a `prefix.*` pattern matches this event, a job whose patterns are
++    // all exact types gets no run.
++    let pattern_job_matches = ids.iter().any(|other| {
++        decl_cron::load(c, other)
++            .ok()
++            .flatten()
++            .and_then(|d| d.spec().ok())
++            .is_some_and(|s| s.on.iter().any(|p| p.ends_with('*') && crate::v3::matches_event(p, &event.event_type)))
++    });
+     for id in ids {
+         if ancestors.contains(&id) {
+             continue;
+@@ -71,6 +80,9 @@
+         {
+             continue;
+         }
++        if pattern_job_matches && !spec.on.iter().any(|p| p.ends_with('*')) {
++            continue;
++        }
+         let (family, subject) = if spec.infrastructure {
+             match event.event_type.as_str() {
+                 event_type::CAPACITY_NEEDED => ("provision", event.data["shortage_id"].as_str()),

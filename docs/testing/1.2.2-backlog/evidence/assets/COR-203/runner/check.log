@@ -1,0 +1,128 @@
+[    0.1s load 3.45 2.45 1.09] info leader m1; registry 172.31.241.29:5000 (host port 127.0.0.1:32768); parts ['live', 'main', 'seeds']; seeds 50; uptime 3.45 2.45 1.09
+[    0.1s load 3.45 2.45 1.09] == setup
+[    4.3s load 3.58 2.50 1.11] ok   [SETUP] live/c203a:1 (m5) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:8850e3dd4da6 config sha256:a99a1af30e16 push printed sha256:8850e3dd4da6]
+[    4.4s load 3.58 2.50 1.11] ok   [SETUP] live/c203b:1 (m5) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:8850e3dd4da6 config sha256:a99a1af30e16 push printed sha256:8850e3dd4da6]
+[    4.5s load 3.58 2.50 1.11] ok   [SETUP] live/c203d:p (m5) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:8850e3dd4da6 config sha256:a99a1af30e16 push printed sha256:8850e3dd4da6]
+[    4.6s load 3.58 2.50 1.11] ok   [SETUP] live/c203a:preB (m6) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:41c062a04e7a config sha256:081d4a697c1e push printed sha256:41c062a04e7a]
+[    4.7s load 3.58 2.50 1.11] ok   [SETUP] live/c203l:1 (m7) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:c546f5c065ed config sha256:c7913ba76e44 push printed sha256:c546f5c065ed]
+[    4.8s load 3.58 2.50 1.11] ok   [SETUP] live/c203l:preB (m8) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:1bbd256c583b config sha256:bb900307cb72 push printed sha256:1bbd256c583b]
+[    4.8s load 3.58 2.50 1.11] ok   [SETUP] live/c203s:v0 (m0) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:0289d8b755cb config sha256:8855babffd14 push printed sha256:0289d8b755cb]
+[    4.9s load 3.58 2.50 1.11] ok   [SETUP] live/c203s:v1 (m1) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:cfcdbdfffcf0 config sha256:e46f7e3e627a push printed sha256:cfcdbdfffcf0]
+[    5.0s load 3.58 2.50 1.11] ok   [SETUP] live/c203s:v2 (m2) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:6a0840bfff44 config sha256:1b047e12885f push printed sha256:6a0840bfff44]
+[    5.1s load 3.58 2.50 1.11] ok   [SETUP] live/c203s:v3 (m3) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:ecc313cd15b4 config sha256:43a41a82a4e3 push printed sha256:ecc313cd15b4]
+[    5.3s load 3.58 2.50 1.11] ok   [SETUP] live/c203s:v4 (m4) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:790b2c0cc290 config sha256:07822444b568 push printed sha256:790b2c0cc290]
+[    5.3s load 3.58 2.50 1.11] == part main: items (1) to (6)
+[    5.3s load 3.58 2.50 1.11] ok   [M0] tag c203a:1 points at digest A  [sha256:8850e3dd4da6]
+[   17.5s load 3.18 2.45 1.11] info first deploy: action created revision 1, ready after 12.1 s, state ready
+[   17.5s load 3.18 2.45 1.11] ok   [M0] first deploy is created
+[   17.6s load 3.18 2.45 1.11] ok   [M0] 3 pods ready, each Pod.image = repo@A, 3 containers on A, after 0.1 s
+[   17.6s load 3.18 2.45 1.11] ok   [M0] history has 1 entry and its resolved_images pins the tag to A  [[{'172.31.241.29:5000/live/c203a:1': '172.31.241.29:5000/live/c203a@sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b'}]]
+[   17.7s load 3.18 2.45 1.11] ok   [M0] first deploy: 3 running containers (want 3), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203a@sha256:8850e3dd4da6bef923f65d  [m1 dda636a7c3eb gen 1 sha256:a99a1af30e16 image sha256:8850e3dd; m2 6eb785cd2213 gen 1 sha256:a99a1af30e16 image sha256:8850e3dd; m3 a4778879f4c5 gen 1 sha256:a99a1af30e16 image sha256:8850e3dd]
+[   17.8s load 3.18 2.45 1.11] ok   [M0] the registry log shows by-tag manifest requests of the repository from the machines during the first deploy: 1  [172.31.241.14 HEAD 1]
+[   30.0s load 2.48 2.33 1.09] ok   [M4] second app c203-b: 2 pods ready on its digest, after 0.1 s
+[   30.0s load 2.48 2.33 1.09] ok   [SETUP] live/c203a:1 (m6) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:41c062a04e7a config sha256:081d4a697c1e push printed sha256:41c062a04e7a]
+[   30.0s load 2.48 2.33 1.09] ok   [M1] tag c203a:1 now answers digest B (moved by docker push)  [sha256:41c062a04e7a]
+[   30.4s load 2.48 2.33 1.09] info (1) three identical redeploys through ['m2', 'm4', 'm1']: [('m2', 'unchanged', 2, 0.01), ('m4', 'unchanged', 2, 0.01), ('m1', 'unchanged', 2, 0.01)]
+[   30.4s load 2.48 2.33 1.09] ok   [M1] (1) the three identical redeploys are unchanged  [[('m2', 'unchanged', 2, 0.01), ('m4', 'unchanged', 2, 0.01), ('m1', 'unchanged', 2, 0.01)]]
+[   30.4s load 2.48 2.33 1.09] ok   [M1] (1) the three receipts carry one revision  [[2, 2, 2]]
+[   30.4s load 2.48 2.33 1.09] info (1) the receipts' revision 2; revision of the preceding write (deploy of c203-b) was 2
+[   40.5s load 2.10 2.25 1.08] ok   [M1] (1) history count and newest id unchanged: (1, 1) -> (1, 1)
+[   40.5s load 2.10 2.25 1.08] ok   [M1] (1) container IDs unchanged after 10 s (3 before, 3 after)
+[   40.5s load 2.10 2.25 1.08] ok   [M1] (1) the same pod IDs at the same generation, all on repo@A
+[   40.6s load 2.10 2.25 1.08] info (1) by-tag manifest requests of c203a from the machines during the three redeploys: 0
+[   40.9s load 2.10 2.25 1.08] info (2) docker kill of container a4778879f4c5 on m3 at 1797881840.7
+[   44.2s load 1.93 2.21 1.07] ok   [M2] (2) after the kill 3 pods ready, each repo@A, 3 containers on A, after 3.4 s
+[   44.2s load 1.93 2.21 1.07] ok   [M2] (2) a container of the app started after the kill: 1 start events  [m3 nca-c203-a-main-2-g1]
+[   44.4s load 1.93 2.21 1.07] ok   [M2] replacement: 3 running containers (want 3), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203a@sha256:8850e3dd4da6bef923f65d  [m1 dda636a7c3eb gen 1 sha256:a99a1af30e16 image sha256:8850e3dd; m2 6eb785cd2213 gen 1 sha256:a99a1af30e16 image sha256:8850e3dd; m3 a4778879f4c5 gen 1 sha256:a99a1af30e16 image sha256:8850e3dd]
+[   44.4s load 1.93 2.21 1.07] info (2) containers running after the recovery: 3, of which new since before the kill: 0; the killed container is among them: True
+[   44.4s load 1.93 2.21 1.07] ok   [M2] (2) the kill added no history entry
+[   44.5s load 1.93 2.21 1.07] info (2) by-tag manifest requests of c203a from the machines since the first deploy ended: 0 (the redeploy and kill parts)
+[   44.5s load 1.93 2.21 1.07] ok   [M3] (3) cpu change is updated (revision 3)
+[   78.8s load 2.27 2.21 1.11] ok   [M3] (3) 3 pods ready at generation 2 (was 1), all repo@A, 3 containers on A, after 34.2 s
+[   88.8s load 2.00 2.16 1.10] ok   [M3] (3) exactly one new revision: history (1, 1) -> (2, 3)
+[   88.8s load 2.00 2.16 1.10] ok   [M3] (3) the new revision's resolved_images pins A  [{'172.31.241.29:5000/live/c203a:1': '172.31.241.29:5000/live/c203a@sha256:8850e3dd4da6bef923f65d8d0acd89d1aff314a766c1ee318447d3ab49c2e12b'}]
+[   88.9s load 2.00 2.16 1.10] ok   [M3] after the cpu change: 3 running containers (want 3), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203a@sha256:8850e3dd4da6bef923f65d  [m1 ab5ad7412337 gen 2 sha256:a99a1af30e16 image sha256:8850e3dd; m2 aa1c4e4ee6d6 gen 2 sha256:a99a1af30e16 image sha256:8850e3dd; m4 af3326a7b63d gen 2 sha256:a99a1af30e16 image sha256:8850e3dd]
+[   89.0s load 2.00 2.16 1.10] info (4) refresh_images=True on c203-b: action unchanged revision 3
+[   89.0s load 2.00 2.16 1.10] ok   [M4] (4) refresh_images=True on an app whose tag did not move is unchanged
+[   99.0s load 1.69 2.08 1.09] ok   [M4] (4) no revision: history (1, 2) -> (1, 2)
+[   99.1s load 1.69 2.08 1.09] ok   [M4] (4) no rollout: container IDs of c203-b unchanged after 10 s
+[   99.2s load 1.69 2.08 1.09] ok   [M5] (5) refresh_images=True on the moved app is updated (revision 4)
+[  133.4s load 1.18 1.92 1.07] ok   [M5] (5) 3 pods ready at generation 3 (was 2), all repo@B, 3 containers on B, 34.3 s after the call (bound 120 s)
+[  143.4s load 1.44 1.95 1.09] ok   [M5] (5) exactly one new revision: history (2, 3) -> (3, 4)
+[  143.4s load 1.44 1.95 1.09] ok   [M5] (5) the new revision's resolved_images pins B  [{'172.31.241.29:5000/live/c203a:1': '172.31.241.29:5000/live/c203a@sha256:41c062a04e7a1ddb10e4182873845bf99c88e31740d348876b8e82a7223199bb'}]
+[  143.6s load 1.44 1.95 1.09] ok   [M5] after the refresh: 3 running containers (want 3), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203a@sha256:41c062a04e7a1ddb10e418  [m1 17cff52caae4 gen 3 sha256:081d4a697c1e image sha256:41c062a0; m3 9a04c5ba1aa1 gen 3 sha256:081d4a697c1e image sha256:41c062a0; m4 46b747418dae gen 3 sha256:081d4a697c1e image sha256:41c062a0]
+[  159.0s load 1.09 1.84 1.07] ok   [M6] (6) deploy of image@sha256:... made 0 by-tag manifest requests in the registry log (by-digest: 9)
+[  159.0s load 1.09 1.84 1.07] ok   [M6] (6) the pods of c203-d ready on repo@D after 0.1 s
+[  159.0s load 1.09 1.84 1.07] info (6) by-digest manifest requests in the window: 172.31.241.14 GET sha256:8850e3dd4da6 200; 172.31.241.11 HEAD sha256:8850e3dd4da6 404; 172.31.241.13 HEAD sha256:8850e3dd4da6 404; 172.31.241.11 GET sha256:8850e3dd4da6 200; 172.31.241.13 GET sha256:8850e3dd4da6 200; 172.31.241.11 HEAD sha256:1cbc292907af 404; 172.31.241.13 HEAD sha256:1cbc292907af 404; 172.31.241.11 GET sha256:1cbc292907af 200; 172.31.241.13 GET sha256:1cbc292907af 200
+[  159.1s load 1.09 1.84 1.07] == part live: item (7)
+[  171.3s load 0.92 1.78 1.06] ok   [L1] (7) 3 pods ready on A, 3 containers on A, after 0.1 s
+[  171.4s load 0.92 1.78 1.06] ok   [SETUP] live/c203l:1 (m8) the registry holds the image and the digest of docker push (when it prints one) equals the registry's  [sha256:1bbd256c583b config sha256:bb900307cb72 push printed sha256:1bbd256c583b]
+[  171.4s load 0.92 1.78 1.06] ok   [L1] (7) the tag was pushed to another image: it answers B now  [sha256:1bbd256c583b]
+[  174.4s load 0.85 1.75 1.05] ok   [L2] (7) the unchanged redeploy is unchanged, history (1, 9) -> (1, 9)
+[  176.5s load 0.85 1.75 1.05] ok   [L3] (7) scale to 6: 6 pods ready on A, 6 containers on A, after 2.1 s (receipt updated)
+[  176.7s load 0.85 1.75 1.05] info (7) docker rm -f 5d104fc831bb on m1 (machines hold {'m1': 2, 'm2': 2, 'm3': 1, 'm4': 1})
+[  182.4s load 0.78 1.72 1.05] ok   [L4] (7) after the container was removed: 6 pods ready on A and 6 containers on A, after 5.7 s
+[  182.4s load 0.78 1.72 1.05] ok   [L4] (7) the removed container is gone and a container started after the removal (1 start events)
+[  182.9s load 0.78 1.72 1.05] ok   [L5] (7) the image of A is absent from the cache of m4 after docker rm -f of its 1 containers and docker rmi  [image id sha256:c7913ba76e44]
+[  189.6s load 0.66 1.66 1.03] ok   [L5] (7) after the cache deletion on m4: 6 pods ready on A and 6 containers on A, after 6.7 s
+[  189.6s load 0.66 1.66 1.03] ok   [L5] (7) the machine m4 pulled the image of A again (by digest) and holds it: sha256:c7913ba76e44
+[  189.8s load 0.66 1.66 1.03] ok   [L5] (7) m4 made 0 by-tag manifest requests of c203l while it recreated the containers (by-digest manifest: 2)
+[  189.8s load 0.66 1.66 1.03] ok   [L5] (7) m4 fetched the image from the registry again: 4 requests of c203l from m4 in the window (2 blob, 2 manifest by digest, 0 manifest by tag)
+[  189.8s load 0.66 1.66 1.03] ok   [L6] (7) all 6 pods report ready, each Pod.image = repo@A  [['sha256:c546f5c0']]
+[  190.2s load 0.66 1.66 1.03] ok   [L6] (7) end state: 6 running containers (want 6), each image id = config digest of the pinned image, RepoDigests has it, Config.Image = live/c203l@sha256:c546f5c065ede16b0d29b7  [m1 380016e4f53c gen 1 sha256:c7913ba76e44 image sha256:c546f5c0; m1 e41c60c74172 gen 1 sha256:c7913ba76e44 image sha256:c546f5c0; m2 06c59b41b87a gen 1 sha256:c7913ba76e44 image sha256:c546f5c0; m2 bc2d51d3d1a3 gen 1 sha256:c7913ba76e44 image sha256:c546f5c0; m3 6a8c07bb11bb gen 1 sha256:c7913ba76e44 image sha256:c546f5c0; m4 299775e5cf27 gen 1 sha256:c7913ba76e44 image sha256:c546f5c0]
+[  190.2s load 0.66 1.66 1.03] ok   [L6] (7) the registry's tag still answers B at the end (a tag resolution would have given B)  [sha256:1bbd256c583b]
+[  190.3s load 0.66 1.66 1.03] == part seeds: 50 seeds, 17 at a time, seed base 203000, leader m1
+[  275.9s load 5.47 2.76 1.46] ok   [S1] seed 14: 8 steps, ops redeploy,redeploy,refresh,redeploy,refresh,redeploy,redeploy,kill, 86 s
+[  326.0s load 9.18 4.26 2.04] ok   [S1] seed 1: 8 steps, ops kill,kill,redeploy,redeploy,refresh,redeploy,scale,kill, 136 s
+[  346.3s load 8.80 4.47 2.16] ok   [S1] seed 13: 8 steps, ops kill,refresh,kill,kill,kill,scale,kill,redeploy, 156 s
+[  350.1s load 8.34 4.45 2.17] ok   [S1] seed 3: 8 steps, ops refresh,refresh,redeploy,refresh,scale,redeploy,redeploy,redeploy, 160 s
+[  354.2s load 7.75 4.39 2.16] ok   [S1] seed 2: 8 steps, ops refresh,redeploy,refresh,refresh,kill,kill,kill,scale, 164 s
+[  367.3s load 6.63 4.26 2.14] ok   [S1] seed 15: 8 steps, ops refresh,kill,kill,redeploy,redeploy,kill,kill,change, 177 s
+[  373.3s load 7.14 4.41 2.20] ok   [S1] seed 5: 8 steps, ops redeploy,refresh,kill,redeploy,change,change,change,kill, 183 s
+[  374.4s load 7.13 4.45 2.23] ok   [S1] seed 11: 8 steps, ops change,redeploy,redeploy,refresh,refresh,redeploy,change,redeploy, 184 s
+[  383.6s load 7.60 4.59 2.29] ok   [S1] seed 16: 8 steps, ops scale,change,kill,scale,scale,change,redeploy,refresh, 193 s
+[  385.3s load 6.99 4.52 2.27] ok   [S1] seed 12: 8 steps, ops redeploy,redeploy,refresh,kill,change,redeploy,kill,kill, 195 s
+[  401.3s load 6.27 4.49 2.30] ok   [S1] seed 7: 8 steps, ops kill,scale,change,change,kill,kill,scale,refresh, 211 s
+[  405.6s load 5.77 4.41 2.29] ok   [S1] seed 8: 8 steps, ops kill,refresh,scale,redeploy,change,redeploy,kill,change, 215 s
+[  420.1s load 6.37 4.61 2.38] ok   [S1] seed 6: 8 steps, ops kill,refresh,change,change,kill,refresh,change,refresh, 230 s
+[  423.0s load 6.37 4.61 2.38] ok   [S1] seed 10: 8 steps, ops refresh,redeploy,change,redeploy,scale,kill,change,refresh, 233 s
+[  426.5s load 6.82 4.73 2.44] ok   [S1] seed 17: 8 steps, ops redeploy,refresh,change,change,scale,redeploy,refresh,change, 236 s
+[  428.9s load 8.52 5.12 2.57] ok   [S1] seed 9: 8 steps, ops refresh,scale,scale,kill,refresh,kill,scale,change, 239 s
+[  456.1s load 7.19 5.10 2.64] ok   [S1] seed 18: 8 steps, ops kill,refresh,change,kill,refresh,kill,redeploy,redeploy, 180 s
+[  461.6s load 6.61 5.02 2.62] ok   [S1] seed 4: 8 steps, ops scale,scale,change,change,redeploy,change,refresh,change, 271 s
+[  506.6s load 5.27 4.94 2.71] ok   [S1] seed 19: 8 steps, ops scale,refresh,change,redeploy,kill,change,redeploy,kill, 181 s
+[  536.7s load 3.82 4.61 2.67] ok   [S1] seed 23: 8 steps, ops scale,redeploy,kill,kill,scale,change,refresh,kill, 169 s
+[  542.8s load 4.24 4.68 2.71] ok   [S1] seed 21: 8 steps, ops change,kill,redeploy,change,refresh,kill,scale,scale, 193 s
+[  550.5s load 4.22 4.66 2.72] ok   [S1] seed 25: 8 steps, ops change,kill,redeploy,change,redeploy,refresh,redeploy,kill, 176 s
+[  552.0s load 4.22 4.66 2.72] ok   [S1] seed 22: 8 steps, ops redeploy,change,kill,refresh,change,redeploy,change,redeploy, 198 s
+[  576.2s load 3.73 4.51 2.72] ok   [S1] seed 31: 8 steps, ops kill,redeploy,kill,kill,refresh,change,redeploy,kill, 153 s
+[  591.2s load 3.85 4.49 2.75] ok   [S1] seed 24: 8 steps, ops change,scale,change,refresh,change,kill,refresh,redeploy, 218 s
+[  600.4s load 3.78 4.45 2.75] ok   [S1] seed 20: 8 steps, ops refresh,change,redeploy,change,change,change,change,refresh, 254 s
+[  603.2s load 3.78 4.45 2.75] ok   [S1] seed 33: 8 steps, ops scale,scale,change,refresh,kill,change,redeploy,redeploy, 174 s
+[  610.4s load 3.42 4.36 2.74] ok   [S1] seed 29: 8 steps, ops redeploy,change,refresh,redeploy,change,refresh,change,redeploy, 205 s
+[  623.8s load 3.43 4.33 2.75] ok   [S1] seed 27: 8 steps, ops kill,redeploy,kill,kill,scale,change,redeploy,refresh, 238 s
+[  624.9s load 5.32 4.70 2.88] ok   [S1] seed 34: 8 steps, ops redeploy,redeploy,change,redeploy,kill,refresh,scale,change, 169 s
+[  629.0s load 5.37 4.73 2.89] ok   [S1] seed 32: 8 steps, ops scale,change,change,refresh,kill,redeploy,redeploy,redeploy, 203 s
+[  631.2s load 5.37 4.73 2.89] ok   [S1] seed 26: 8 steps, ops change,refresh,scale,change,change,change,redeploy,kill, 248 s
+[  647.8s load 4.34 4.53 2.86] ok   [S1] seed 28: 8 steps, ops refresh,redeploy,scale,change,change,change,refresh,kill, 246 s
+[  686.3s load 7.15 5.15 3.14] ok   [S1] seed 36: 8 steps, ops redeploy,scale,scale,refresh,scale,refresh,refresh,redeploy, 180 s
+[  718.0s load 5.00 4.82 3.09] ok   [S1] seed 35: 8 steps, ops refresh,change,scale,kill,change,redeploy,change,change, 256 s
+[  721.3s load 4.60 4.74 3.07] ok   [S1] seed 38: 8 steps, ops change,change,change,redeploy,redeploy,refresh,kill,change, 179 s
+[  739.5s load 3.29 4.43 3.01] ok   [S1] seed 30: 8 steps, ops scale,change,kill,change,change,kill,refresh,kill, 319 s
+[  743.4s load 3.29 4.43 3.01] ok   [S1] seed 43: 8 steps, ops redeploy,change,scale,scale,redeploy,kill,kill,refresh, 143 s
+[  749.3s load 3.08 4.35 2.99] ok   [S1] seed 41: 8 steps, ops redeploy,scale,redeploy,change,kill,kill,redeploy,refresh, 173 s
+[  753.3s load 3.08 4.35 2.99] ok   [S1] seed 40: 8 steps, ops change,kill,change,change,kill,refresh,scale,scale, 201 s
+[  779.0s load 3.46 4.32 3.03] ok   [S1] seed 45: 8 steps, ops kill,kill,refresh,redeploy,change,redeploy,scale,redeploy, 169 s
+[  779.5s load 3.46 4.32 3.03] ok   [S1] seed 44: 8 steps, ops refresh,redeploy,kill,change,redeploy,kill,change,scale, 176 s
+[  799.3s load 2.63 4.07 2.97] ok   [S1] seed 39: 8 steps, ops refresh,change,scale,redeploy,kill,change,change,change, 249 s
+[  807.3s load 2.50 4.02 2.96] ok   [S1] seed 48: 8 steps, ops change,change,kill,refresh,change,redeploy,scale,redeploy, 178 s
+[  812.6s load 2.30 3.95 2.94] ok   [S1] seed 37: 8 steps, ops change,change,scale,change,change,scale,change,refresh, 276 s
+[  817.5s load 2.19 3.90 2.93] ok   [S1] seed 46: 8 steps, ops change,kill,change,change,refresh,redeploy,redeploy,redeploy, 194 s
+[  826.3s load 2.01 3.81 2.91] ok   [S1] seed 49: 8 steps, ops redeploy,refresh,change,redeploy,change,change,refresh,redeploy, 195 s
+[  869.3s load 1.09 3.32 2.79] ok   [S1] seed 42: 8 steps, ops redeploy,redeploy,scale,refresh,change,change,change,redeploy, 278 s
+[  878.3s load 1.32 3.33 2.80] ok   [S1] seed 50: 8 steps, ops kill,refresh,change,refresh,change,scale,redeploy,change, 231 s
+[  879.4s load 1.22 3.27 2.78] ok   [S1] seed 47: 8 steps, ops refresh,scale,refresh,redeploy,kill,change,change,scale, 255 s
+[  881.4s load 1.22 3.27 2.78] ok   [S2] no (app, generation) with two digests over 212 generations seen on 594 container sightings and 212 pod samples: 0  [[]]
+[  881.4s load 1.22 3.27 2.78] info (S3) 400 steps, 252 with a tag move, 7 steps whose move overlapped the call in time, 158 moves of non-refresh steps that landed between the start of the call and the end of the settle; most seeds with a call in flight at one instant: 4; most deploy calls in flight at once: 13
+[  881.5s load 1.22 3.27 2.78] ok   [S3] at least one tag move overlapped an operation in time (7 of 252 moves)
+[  881.8s load 1.22 3.27 2.78] SUMMARY 111 judged lines, 0 failing. L1: 2 ok 0 fail; L2: 1 ok 0 fail; L3: 1 ok 0 fail; L4: 2 ok 0 fail; L5: 5 ok 0 fail; L6: 3 ok 0 fail; M0: 6 ok 0 fail; M1: 6 ok 0 fail; M2: 4 ok 0 fail; M3: 5 ok 0 fail; M4: 4 ok 0 fail; M5: 5 ok 0 fail; M6: 2 ok 0 fail; S1: 50 ok 0 fail; S2: 1 ok 0 fail; S3: 1 ok 0 fail; SETUP: 13 ok 0 fail

@@ -1,0 +1,139 @@
+seeds recorded: 10  ran to the end: 10  with a harness error: 0
+  label   10 seeds  true  10  false   0  J1 all 3 calls exit 0
+  label   10 seeds  true  10  false   0  J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T)
+  label   10 seeds  true  10  false   0  J2 final lists: voters and standbys as expected
+  label   10 seeds  true  10  false   0  J2 three voters at the end
+  label   10 seeds  true  10  false   0  J3 events machine.* of the target: exactly one per transition
+  label   10 seeds  true  10  false   0  J4 Promote ok and RemoveVoter ok counts in the journals
+  label   10 seeds  true  10  false   0  J5 baseline B reached (first call's consequences complete)
+  label   10 seeds  true  10  false   0  J5 the label is set once: idm3 equals the seed's value in B
+  label   10 seeds  true  10  false   0  J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, t
+  label   10 seeds  true  10  false   0  J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on that 
+  label   10 seeds  true  10  false   0  J5 repeat 2 (sent after/before B): record, voters, standbys, pods equal B
+  label   10 seeds  true  10  false   0  J5 repeat 3 (sent after/before B): record, voters, standbys, pods equal B
+  label   10 seeds  true  10  false   0  J6 no new pod on the target; new pod ids equal the pods the target held (label: none)
+  leave   10 seeds  true   4  false   6  J1 all 3 calls exit 0
+  leave   10 seeds  true   3  false   7  J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T)
+  leave   10 seeds  true   3  false   7  J2 final lists: voters and standbys as expected
+  leave   10 seeds  true   3  false   7  J2 three voters at the end
+  leave   10 seeds  true  10  false   0  J3 events machine.* of the target: exactly one per transition
+  leave   10 seeds  true   2  false   8  J4 Promote ok and RemoveVoter ok counts in the journals
+  leave   10 seeds  true   3  false   7  J5 baseline B reached (first call's consequences complete)
+  leave   10 seeds  true  10  false   0  J8 precondition: the leaving machine is a voter and a standby exists, also 5 s before
+  leave   10 seeds  true  10  false   0  J7 leave of a machine that left, status, DELETE and GET of it
+  drain   10 seeds  true  10  false   0  J1 all 3 calls exit 0
+  drain   10 seeds  true   3  false   7  J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T)
+  drain   10 seeds  true   3  false   7  J2 final lists: voters and standbys as expected
+  drain   10 seeds  true  10  false   0  J2 three voters at the end
+  drain   10 seeds  true  10  false   0  J3 events machine.* of the target: exactly one per transition
+  drain   10 seeds  true   3  false   7  J4 Promote ok and RemoveVoter ok counts in the journals
+  drain   10 seeds  true   3  false   7  J5 baseline B reached (first call's consequences complete)
+  leave    3 seeds  true   3  false   0  J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, t
+  leave    3 seeds  true   3  false   0  J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on that 
+  leave    3 seeds  true   3  false   0  J5 repeat 2 (sent after/before B): record, voters, standbys, pods equal B
+  leave    3 seeds  true   3  false   0  J5 repeat 3 (sent after/before B): record, voters, standbys, pods equal B
+  leave    3 seeds  true   3  false   0  J6 no new pod on the target; new pod ids equal the pods the target held (label: none)
+  drain    3 seeds  true   3  false   0  J5 every sample from B to the end of the case equals B (record apart from last_seen, voters, standbys, pods, t
+  drain    3 seeds  true   3  false   0  J5 `nca machine get ID --json` (apart from last_seen) equals the record of B in every CLI read from B on that 
+  drain    3 seeds  true   3  false   0  J5 repeat 2 (sent after/before B): record, voters, standbys, pods equal B
+  drain    3 seeds  true   3  false   0  J5 repeat 3 (sent after/before B): record, voters, standbys, pods equal B
+  drain    3 seeds  true   3  false   0  J6 no new pod on the target; new pod ids equal the pods the target held (label: none)
+
+FALSE leave: J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T) in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {"seen_voters": [["m1", "m2", "m3"], ["m1", "m2", "m3", "m4", "m5"], ["m2", "m3", "m4", "m5"]], "seen_standbys": [[], ["m4", "m5"]], "promoted": null}
+    seed 2: {"seen_voters": [["m2", "m3", "m4"], ["m2", "m3", "m4", "m6"], ["m2", "m3", "m4", "m6", "m7"], ["m2", "m4", "m6", "m7"]], "seen_standbys": [[], ["m6", "m7"], ["m7"]], "promoted": null}
+    seed 4: {"seen_voters": [["m4", "m6", "m8"], ["m4", "m6", "m8", "m10"], ["m4", "m6", "m8", "m10", "m11"], ["m6", "m8", "m10", "m11"]], "seen_standbys": [[], ["m10", "m11"], ["m11"]], "promoted": null}
+    seed 5: {"seen_voters": [["m6", "m10", "m11"], ["m6", "m10", "m11", "m12"], ["m6", "m11", "m12", "m13"]], "seen_standbys": [[], ["m12", "m13"], ["m13"]], "promoted": null}
+    seed 6: {"seen_voters": [["m6", "m12", "m13"], ["m6", "m12", "m13", "m14"], ["m6", "m12", "m13", "m14", "m15"], ["m6", "m12", "m14", "m15"]], "seen_standbys": [[], ["m14", "m15"], ["m15"]], "promoted": null}
+    seed 7: {"seen_voters": [["m12", "m14", "m15"], ["m12", "m14", "m15", "m16", "m17"], ["m12", "m14", "m16", "m17"]], "seen_standbys": [[], ["m16", "m17"]], "promoted": null}
+    seed 10: {"seen_voters": [["m12", "m19", "m20"], ["m12", "m19", "m20", "m22", "m23"], ["m12", "m19", "m22", "m23"]], "seen_standbys": [[], ["m22", "m23"]], "promoted": null}
+FALSE leave: J2 final lists: voters and standbys as expected in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {"final_voters": ["m2", "m3", "m4", "m5"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 2: {"final_voters": ["m2", "m4", "m6", "m7"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 4: {"final_voters": ["m6", "m8", "m10", "m11"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 5: {"final_voters": ["m6", "m11", "m12", "m13"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 6: {"final_voters": ["m6", "m12", "m14", "m15"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 7: {"final_voters": ["m12", "m14", "m16", "m17"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 10: {"final_voters": ["m12", "m19", "m22", "m23"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+FALSE leave: J2 three voters at the end in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {"n": 4}
+    seed 2: {"n": 4}
+    seed 4: {"n": 4}
+    seed 5: {"n": 4}
+    seed 6: {"n": 4}
+    seed 7: {"n": 4}
+    seed 10: {"n": 4}
+FALSE leave: J4 Promote ok and RemoveVoter ok counts in the journals in seeds [1, 3, 4, 5, 6, 7, 8, 9]
+    seed 1: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 3: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 4: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 1}
+    seed 5: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 6: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 7: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 8: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 9: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+FALSE leave: J5 baseline B reached (first call's consequences complete) in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {}
+    seed 2: {}
+    seed 4: {}
+    seed 5: {}
+    seed 6: {}
+    seed 7: {}
+    seed 10: {}
+FALSE drain: J2 voter lists only V0, V0+S, V0-T+S; standby lists only L0, L0-S (or L0-T) in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {"seen_voters": [["m2", "m3", "m4"], ["m2", "m3", "m4", "m5"]], "seen_standbys": [[]], "promoted": null}
+    seed 2: {"seen_voters": [["m2", "m4", "m6", "m7"], ["m4", "m6", "m7"]], "seen_standbys": [[]], "promoted": null}
+    seed 4: {"seen_voters": [["m6", "m10", "m11"], ["m6", "m8", "m10", "m11"]], "seen_standbys": [[]], "promoted": null}
+    seed 5: {"seen_voters": [["m6", "m11", "m12", "m13"], ["m6", "m12", "m13"]], "seen_standbys": [[]], "promoted": null}
+    seed 6: {"seen_voters": [["m12", "m14", "m15"], ["m6", "m12", "m14", "m15"]], "seen_standbys": [[]], "promoted": null}
+    seed 7: {"seen_voters": [["m12", "m14", "m16", "m17"], ["m12", "m16", "m17"]], "seen_standbys": [[]], "promoted": null}
+    seed 10: {"seen_voters": [["m12", "m19", "m22", "m23"], ["m19", "m22", "m23"]], "seen_standbys": [[]], "promoted": null}
+FALSE drain: J2 final lists: voters and standbys as expected in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {"final_voters": ["m2", "m3", "m4"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 2: {"final_voters": ["m4", "m6", "m7"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 4: {"final_voters": ["m6", "m10", "m11"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 5: {"final_voters": ["m6", "m12", "m13"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 6: {"final_voters": ["m12", "m14", "m15"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 7: {"final_voters": ["m12", "m16", "m17"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+    seed 10: {"final_voters": ["m19", "m22", "m23"], "final_standbys": [], "expected_voters": null, "expected_standbys": null}
+FALSE drain: J4 Promote ok and RemoveVoter ok counts in the journals in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 2: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 4: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 5: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 6: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 7: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 0}
+    seed 10: {"promotes": 0, "remove_voters": 1, "expected": 1, "handover_lines_of_the_target": 1}
+FALSE drain: J5 baseline B reached (first call's consequences complete) in seeds [1, 2, 4, 5, 6, 7, 10]
+    seed 1: {}
+    seed 2: {}
+    seed 4: {}
+    seed 5: {}
+    seed 6: {}
+    seed 7: {}
+    seed 10: {}
+FALSE leave: J1 all 3 calls exit 0 in seeds [2, 3, 4, 5, 8, 9]
+    seed 2: {"rcs": [0, 0, 1]}
+    seed 3: {"rcs": [0, 1, 1]}
+    seed 4: {"rcs": [0, 0, 1]}
+    seed 5: {"rcs": [0, 0, 1]}
+    seed 8: {"rcs": [0, 1, 1]}
+    seed 9: {"rcs": [0, 1, 1]}
+
+leave case: second and third call, seconds after the first call started / when the machine left the voter set / exit codes
+  seed  1 V=m1 (m1) leader_before=m1 voter_set_left_at=1.9 gaps=[0.275, 0.223] repeats=[(0.3, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (0.5, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach')]
+  seed  2 V=m3 (m3) leader_before=m2 voter_set_left_at=1.3 gaps=[0.685, 0.665] repeats=[(0.7, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (1.4, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed  3 V=m7 (m5) leader_before=m4 voter_set_left_at=0.4 gaps=[0.927, 0.575] repeats=[(0.9, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (1.5, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed  4 V=m4 (m4) leader_before=m4 voter_set_left_at=1.6 gaps=[0.84, 0.812] repeats=[(0.8, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (1.7, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed  5 V=m10 (m5) leader_before=m6 voter_set_left_at=0.7 gaps=[0.291, 0.575] repeats=[(0.3, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (0.9, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed  6 V=m13 (m3) leader_before=m6 voter_set_left_at=1.0 gaps=[0.456, 0.218] repeats=[(0.5, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (0.7, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach')]
+  seed  7 V=m15 (m2) leader_before=m12 voter_set_left_at=1.3 gaps=[0.23, 0.547] repeats=[(0.2, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (0.8, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach')]
+  seed  8 V=m16 (m3) leader_before=m12 voter_set_left_at=0.7 gaps=[0.521, 0.224] repeats=[(0.5, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (0.7, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed  9 V=m18 (m2) leader_before=m12 voter_set_left_at=1.0 gaps=[0.919, 0.265] repeats=[(0.9, 1, 'error: unavailable: read barrier: this node lags the leader (request r'), (1.2, 1, 'error: unavailable: read barrier: this node lags the leader (request r')]
+  seed 10 V=m20 (m3) leader_before=m12 voter_set_left_at=1.3 gaps=[0.228, 0.592] repeats=[(0.2, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach'), (0.8, 0, 'ller gives up its Raft seat, then the machine is removed from nca mach')]
+repeats sent before the machine left the voter set: 13, with exit code != 0: 2; after: 7, with exit code != 0: 7
+repeats (label/drain/leave) sent before B / after B: {('label', 'after B'): 19, ('leave', 'before B'): 6, ('drain', 'after B'): 4, ('label', 'before B'): 1, ('drain', 'before B'): 2}
+leave: audit lines `machine.left` in the leaving machine's own journal per case (cases): {3: 4, 2: 3, 1: 3}
+leave: all audit machine.* lines of all five journals per case (cases): {3: 4, 2: 3, 1: 3}
+leave: CLI `machine get` reads from B on: {'reads': 45, 'compared': 45, 'found_gone': 0, 'differing': 0}
+seed seconds: [85.6, 103.6, 77.3, 116.0, 97.5, 112.5, 88.4, 76.0, 97.5, 118.4]

@@ -1,0 +1,13 @@
+# select id,state,reachable,joined,changed_at from machine order by id   (leader of the run read at the end of the live part; m1)
+0000000000000001|active|1|1|7
+0000000000000002|active|1|1|28
+0000000000000003|active|1|1|36
+0000000000000004|active|0|0|78
+0000000000000005|active|0|0|79
+0000000000000006|active|0|0|80
+0000000000000007|active|0|0|81
+0000000000000008|active|0|0|82
+0000000000000009|active|1|1|337
+000000000000000a|active|1|1|354
+# select log_idx from applied
+361

@@ -1,0 +1,6 @@
+seed,leader,leader_after,via,successes,errors,retries,sdk_attempts,v0,top,missing,duplicates,order_faults,max_in_flight,clients_at_once,overlap_share,burst_s,g0,final_generation,converged_s,containers_on_top_s,load_stop,load_converged
+6,1,3,m3 m1 m2 m2,400,0,0,400,1,401,0,0,0,4,4,1.0,81.42,1,401,45.03,45.03,11.7,13.85
+7,1,3,m1 m3 m2 m3,400,0,0,400,1,401,0,0,0,4,4,1.0,81.46,1,401,46.77,46.77,11.7,14.03
+8,1,3,m3 m2 m1 m2,400,0,0,400,1,401,0,0,0,4,4,0.998,81.48,1,401,42.47,42.47,11.7,13.85
+9,1,3,m3 m1 m2 m3,400,0,0,400,1,401,0,0,0,4,4,1.0,81.47,1,401,48.57,48.57,11.7,14.03
+10,1,3,m1 m3 m2 m2,400,0,0,400,1,401,0,0,0,4,4,1.0,81.43,1,401,44.16,44.16,11.7,13.85

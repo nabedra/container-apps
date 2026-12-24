@@ -1,0 +1,27 @@
+ok   every seed ran to the end: 1 of 1 seeds, 1 of 1 rounds, 0 aborted
+ok   every set made the next version of a new value: 2 sets, 0 not previous+1, 2 distinct value hashes
+ok   each deploy and each rotation made the next app generation: 3 generations, 0 unexpected numbers, 1 of 1 apps end at generation 1 + 2 per round
+ok   every create request carries its generation's version: 9 of 9 create requests
+ok   every created container holds its generation's version (docker inspect): 7 of 7 containers
+ok   every read inside a running container gives its generation's version: 15 of 15 reads, of 6 containers; 2 reads found the container gone
+ok   within each generation every container carries the same version: 3 of 3 generations with containers hold one hash (3 generations committed, 0 never got a container)
+ok   hashes of the variable inside the containers agree per nca.generation label: 2 of 2 (app, label) pairs
+ok   Docker's create events are exactly the containers the proxy saw made: 7 events, 7 seen, 0 differ
+ok   every container Docker started or that was read is one of them, with that generation label: 7 start events, 0 unknown; 0 label differences
+info containers: 7 created, 7 ran, 6 of those read inside
+info containers created after a newer version had committed: 0, of them 0 whose allocation had not asked for a create before it; 0 hold the old version
+info successful starts after a newer version had committed: 0: 0 after failed attempts of the allocation, 0 restarts, 0 first attempts; 0 hold the old version
+info reads inside old containers after a newer version had committed: 3 of 3 containers, 3 give the old version
+info restarts of an old-generation pod after the rotation (kill): 0 containers killed; 0 of those allocations started again (0 in a new container), 0 with their generation's version
+info restarts of an old-generation pod after the rotation (rm): 0 containers removed; 0 of those allocations started again (0 in a new container), 0 with their generation's version
+info restarts not made: 0 rounds found no running old container, 0 commands failed
+ok   every rotation was sent at the moment its round names: 1 of 1 rounds
+info rotation 'first': 1 rounds (1 with failing starts); containers of the deploy's generation: 1 in 1 rounds, 0 of them created after the rotation had answered, in 0 rounds; set sent 31 to 31 ms after the first start had answered
+ok   the rotation was made during a rollout: pods (generation, ready) just before the set: [[1, True], [2, False], [1, True], [1, True]]
+ok   the proxy had no error: 0 errors
+ok   no secret value is in any output file: 0 occurrences of 2 values
+info injected failures: {'pull': 2, 'start': 4, 'create': 2}
+info api retries: 0
+info driver problems: 0: []
+info leader: 0000000000000001 at the start, 0000000000000001 at the end
+info observers: longest interval between two sweeps 3.26 s

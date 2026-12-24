@@ -1,0 +1,18 @@
+{
+ "runs": 138,
+ "equal_histogram": {
+  "yes": 85,
+  "no": 2,
+  "n/a": 51
+ },
+ "nonzero_exits": [
+  "app logs --follow ticker [plain stream 10 s] exit -2",
+  "events --follow [plain stream 10 s] exit -2"
+ ],
+ "deviating": [
+  "cluster status  [direct]: $.app_count: missing from the CLI output (API: 28); $.id: missing from the CLI output (API: \"64cbba4a-1fa6-4397-9153-15f1f4088df3\"); $.leader_id: missing from the CLI output (API: \"0000000000000001\"); $.machine_count: missing from the CLI output (API: 23); $.name: missing from the CLI output (API: \"nca-pp-t3\"); $.pod_count: missing from the CLI output (API: 50); $.quorum_available: missing from the CLI output (API: true); $.revision: missing from the CLI output (API: 26)",
+  "apps  [pages]: $.items: 7 items in the CLI output, 28 in the API body",
+  "cert get  [plain]: fields of --json not printed: ['created_at', 'domains', 'expires_at', 'id', 'issuer', 'key_type', 'not_before', 'routes']",
+  "status  [plain@m1]: fields of --json not printed: ['local.initialised', 'local.leader_addr', 'local.view_cursor', 'local.voter']"
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "detail": [],
+ "needles": 27,
+ "report": {
+  "K1 events m1": {
+   "bytes": 8480,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K1 events m2": {
+   "bytes": 8480,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K1 events m3": {
+   "bytes": 8480,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K2 journal m1": {
+   "bytes": 324619,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K2 journal m2": {
+   "bytes": 288542,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K2 journal m3": {
+   "bytes": 286296,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K3 webhook receiver bodies and headers": {
+   "bytes": 15969,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 21
+  },
+  "K4 webhook deliveries m1": {
+   "bytes": 2737,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K4 webhook deliveries m2": {
+   "bytes": 2737,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K4 webhook deliveries m3": {
+   "bytes": 2737,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K5 run logs": {
+   "bytes": 7110,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 9
+  },
+  "K5 run records m1": {
+   "bytes": 5026,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K5 run records m2": {
+   "bytes": 5026,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K5 run records m3": {
+   "bytes": 5026,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K6 first 401 answer bodies": {
+   "bytes": 1040,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 8
+  },
+  "K6 handler reported statuses and bodies": {
+   "bytes": 3849,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 8
+  },
+  "K7 token list m1": {
+   "bytes": 381,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K7 token list m2": {
+   "bytes": 381,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K7 token list m3": {
+   "bytes": 381,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  },
+  "K8 backup file (raw bytes)": {
+   "bytes": 884800,
+   "flagged_items": 0,
+   "hits": {},
+   "items": 1
+  }
+ },
+ "sentinels": {
+  "key": 9
+ }
+}

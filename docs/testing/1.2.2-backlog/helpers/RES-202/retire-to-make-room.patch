@@ -1,0 +1,30 @@
+--- a/daemon/src/reconciler/rollout.rs
++++ b/daemon/src/reconciler/rollout.rs
+@@ -61,6 +61,10 @@
+     if failed(inputs, &r.instance, current) {
+         return false;
+     }
++    // MUTANT RES-202: the old pod of slot 0 is stopped to free room when its replacement has no machine.
++    if r.instance.ordinal == 0 && !rows.iter().any(|q| q.generation > r.generation) {
++        return true;
++    }
+     let newer = |q: &AllocationRecord| {
+         q.generation > r.generation
+             && q.state == AllocationState::Active
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -989,6 +989,14 @@
+     }
+
+     let halted = rollout_halted(ctx.c, instance, current)?;
++    // MUTANT RES-202: the apply step lets it go too.
++    if instance.ordinal == 0
++        && db::allocs_of_instance(ctx.c, instance)?
++            .iter()
++            .all(|n| n.generation <= old.generation)
++    {
++        return Ok(true);
++    }
+     for next in db::allocs_of_instance(ctx.c, instance)? {
+         if next.allocated_at == old.allocated_at
+             || next.generation < old.generation

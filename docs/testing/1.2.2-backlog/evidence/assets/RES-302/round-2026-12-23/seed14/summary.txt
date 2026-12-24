@@ -1,0 +1,23 @@
+Events per seed: seconds after the seed's start (after what starts its bound); shortage id.
+| Seed | E1 first (after deploy) | E2 grown | E3 join | E4 repeat (after E3) | E5 new episode | E6 zone | events | ids A / B / C |
+|---|---|---|---|---|---|---|---:|---|
+| 14 | 10.4 (10.4) | 37.9 (0.0) | 102.4 (0.0) | 303.9 (201.4) | 345.9 (10.1) | 345.9 (10.1) | 6 | sh-4 / sh-5 / sh-6 zone a |
+
+| Seed | kill 1: at, without a leader | kill 2: at, without a leader | daemon restart | passes (at least) | responder runs | unscripted leader changes | load at E1..E6 |
+|---|---|---|---|---:|---|---|---|
+| 14 | t+153 m1, 3.37 s | t+242 m2, 3.38 s | m4 t+29 | 93 | {'succeeded': 6} | 0 | 0.32 to 1.56 |
+
+seeds 1; kills 2; without a leader after a kill: min 3.37, median 3.38, max 3.38 s
+capacity.needed per seed: [6]; total 6
+at least passes: min 93
+unscripted leader changes: 0
+join attempts beyond the first: 0
+requests sent again: 0
+E1: 10.43 to 10.43 s
+E2: 0.02 to 0.02 s
+E3: 0.03 to 0.03 s
+E4: 201.42 to 201.42 s
+E5: 10.09 to 10.09 s
+E6: 10.10 to 10.10 s
+checks: 13, failed: 0
+zones step: PASS simultaneous shortages with no zone, zone a and zone b: sh-1 zone None pods 2 at t+10.36; sh-2 zone a pods 1 at t+12.36; sh-3 zone b pods 1 at t+12.36

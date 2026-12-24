@@ -1,0 +1,55 @@
+{
+ "seed_base": 203000,
+ "main": {
+  "registry_digests": {
+   "A": "sha256:acb923c472b0d6a423c98ac154b9c0e3ea3436ab014cba5a6e4c2f56772eaaa9",
+   "B": "sha256:732ba7eb2787018f68be5628e8fe70d936862d7b52162a952d816d652f1651a6",
+   "cfgA": "sha256:a2a8de3e6103b9c1b220fc1e8114bd9b34da9c81edbda111781bd5a1866d8be3",
+   "cfgB": "sha256:4b2256cf2e351fe1ab87abef0102301de0c6f020022686dac32f1f1d81ab3af6"
+  },
+  "rollout_seconds_refresh": 120.4007773399353,
+  "load_after_refresh": "0.13 0.63 2.63"
+ },
+ "tags": {
+  "SETUP": [
+   12,
+   0
+  ],
+  "M0": [
+   4,
+   1
+  ],
+  "M4": [
+   3,
+   1
+  ],
+  "M1": [
+   6,
+   0
+  ],
+  "M2": [
+   2,
+   1
+  ],
+  "M3": [
+   3,
+   1
+  ],
+  "M5": [
+   3,
+   1
+  ],
+  "HARNESS": [
+   0,
+   1
+  ]
+ },
+ "fails": [
+  "M0 3 pods ready, each Pod.image = repo@A, 3 containers on A, after 120.4 s",
+  "M4 second app c203-b: 2 pods ready on its digest, after 120.4 s",
+  "M2 (2) after the kill 3 pods ready, each repo@A, 3 containers on A, after 120.4 s",
+  "M3 (3) 3 pods ready at generation None (was 1), all repo@A, 3 containers on A, after 120.3 s",
+  "M5 (5) 3 pods ready at generation None (was 2), all repo@B, 3 containers on B, 120.4 s after the call (bound 120 s)",
+  "HARNESS the check stopped on an exception: DeploymentError: deployment: deployment d-9 was not ready within 4m; its last state is rolling_out: pod c203-d:0:210: pull failed: docker: 404 manifest for 172.31.241.29:5000/live/c203d:1 not found: manifest unknown: "
+ ]
+}

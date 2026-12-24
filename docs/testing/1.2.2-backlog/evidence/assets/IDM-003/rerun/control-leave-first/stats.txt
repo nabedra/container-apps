@@ -1,0 +1,28 @@
+seeds 10 first 1 last 10
+label: cases 10, target a voter 6, target the leader 1, pods on target at start {0: 4, 1: 5, 2: 1}, case seconds min 7.2 median 14.3 max 21.7
+   B reached 0.4 to 0.4 s after the first call started (median 0.4)
+   second call 0.37 to 8.40 s after the first, third 0.44 to 8.67 s after the second
+   second call started before the first call had ended in 0 cases, the third in 0
+   second call through another machine than the first: 10 of 10
+drain: cases 10, target a voter 8, target the leader 3, pods on target at start {0: 2, 1: 5, 2: 3}, case seconds min 12.9 median 26.3 max 40.6
+   B reached 2.2 to 18.41 s after the first call started (median 2.2)
+   second call 0.70 to 8.36 s after the first, third 0.91 to 9.52 s after the second
+   second call started before the first call had ended in 8 cases, the third in 8
+   second call through another machine than the first: 10 of 10
+leave: cases 10, target a voter 10, target the leader 2, pods on target at start {1: 9, 2: 1}, case seconds min 21.5 median 28.2 max 43.6
+   B reached 2.2 to 2.8 s after the first call started (median 2.2)
+   second call 0.23 to 0.93 s after the first, third 0.22 to 0.81 s after the second
+   second call started before the first call had ended in 10 cases, the third in 10
+leave repeats exit 0: 11 of 20 ; exit 1: 9
+leave repeats by (exit code, output): {(0, 'left cluster'): 11, (1, 'error: unavailable: read barrier: this node lags the leader '): 9}
+first call of leave: exit codes Counter({0: 10}) all three calls exit 0 in 4 of 10
+refusals: {'read barrier': 9}
+every refusal is `error: unavailable:`: True
+promotes per leave case: Counter({0: 8, 1: 2})
+leave cases where a standby promoted, voters after = 3: 3
+J7 ok: 10 of 10
+J7 leave again outputs: Counter({'machine 0000': 10})
+drain calls exit codes: Counter({0: 30})
+label calls exit codes: Counter({0: 30})
+rejoin seconds (median): 2.8
+uptime/loads at seed start: min 0.59 max 1.79

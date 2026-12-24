@@ -1,0 +1,52 @@
+case	rep	mode	stray	discarded	elapsed_s	within_bound	sigterm_after_start_s	sigkill_after_sigterm_s	die_exit	load1_before	load1_after
+a	1	handle	251de3d601da	0	0.3	True	0.1		0	3.41	3.22
+a	2	handle	1acc5ceb3fc7	0	0.519	True	0.38		0	2.80	2.66
+a	3	ignore	6e41d3743c78	0	30.314	True	0.16	30.01	137	2.32	1.52
+a	4	handle	20f45993b726	0	0.318	True	0.18		0	1.40	1.61
+a	5	ignore	25547eefdd4c	0	30.451	True	0.19	30.01	137	1.36	1.01
+b	1	handle	5eb865018f54	0	0.296	True	0.1		0	0.85	0.79
+b	2	handle	2980820fbd51	0	0.292	True	0.13		0	0.72	0.66
+b	3	ignore	4e0081a4358c	0	30.444	True	0.14	30.06	137	0.56	0.37
+b	4	handle	81dabdd4513b	0	0.299	True	0.07		0	0.31	0.29
+b	5	ignore	365c4ee7b1e8	0	30.335	True	0.14	30.01	137	0.26	0.46
+c	1	handle	ff0906f18e35	0	0.305	True	0.17		0	0.39	0.35
+c	2	handle	c6ae143a9483	0	0.402	True	0.21		0	0.30	0.52
+c	3	ignore	0e981dcfb546	0	30.575	True	0.11	30.25	137	0.47	0.43
+c	4	handle	94a414f844ea	0	0.292	True	0.14		0	0.44	0.40
+c	5	ignore	b582193668bb	0	30.384	True	0.16	30.01	137	0.50	0.48
+
+steps of each stray's removal, seconds after its State.StartedAt ('-': not seen; a stray that handles SIGTERM gets no SIGKILL)
+case	rep	mode	daemon_stop_request_s	sigterm_event_s	dockerd_using_the_force_s	sigkill_event_s	task_delete_s	die_event_s	remove_request_s	destroy_event_s	gone_from_docker_ps_s	stop_to_sigkill_s	sigkill_to_gone_s
+a	1	handle	0.095	0.102	-	-	0.112	0.2	0.199	0.204	0.3	-	-
+a	2	handle	0.368	0.375	-	-	0.384	0.483	0.478	0.487	0.519	-	-
+a	3	ignore	0.155	0.162	30.163	30.17	30.179	30.273	30.272	30.277	30.314	30.008	0.151
+a	4	handle	0.173	0.181	-	-	0.189	0.293	0.292	0.297	0.318	-	-
+a	5	ignore	0.186	0.193	30.194	30.201	30.214	30.35	30.35	30.354	30.451	30.008	0.257
+b	1	handle	0.097	0.103	-	-	0.112	0.217	0.216	0.221	0.296	-	-
+b	2	handle	0.119	0.127	-	-	0.137	0.239	0.239	0.244	0.292	-	-
+b	3	ignore	0.131	0.138	30.138	30.202	30.214	30.321	30.32	30.326	30.444	30.007	0.306
+b	4	handle	0.064	0.071	-	-	0.08	0.187	0.187	0.192	0.299	-	-
+b	5	ignore	0.136	0.142	30.143	30.15	30.159	30.278	30.276	30.282	30.335	30.007	0.192
+c	1	handle	0.158	0.166	-	-	0.174	0.283	0.282	0.287	0.305	-	-
+c	2	handle	0.204	0.212	-	-	0.221	0.326	0.326	0.337	0.402	-	-
+c	3	ignore	0.101	0.108	30.109	30.361	30.37	30.489	30.488	30.493	30.575	30.008	0.466
+c	4	handle	0.131	0.138	-	-	0.147	0.257	0.257	0.262	0.292	-	-
+c	5	ignore	0.157	0.163	30.164	30.17	30.178	30.284	30.282	30.294	30.384	30.007	0.22
+
+samples taken while a stray lived: case rep age_s | pods equal to the first sample of the run | svc.internal equals base | ingress m1 / m2 status | stray state
+a 3 1.52 | pods_equal | True | 200 200 | running
+a 3 15.01 | pods_equal | True | 200 200 | running
+a 5 1.52 | pods_equal | True | 200 200 | running
+a 5 15.02 | pods_equal | True | 200 200 | running
+b 3 1.52 | pods_equal | True | 200 200 | running
+b 3 15.03 | pods_equal | True | 200 200 | running
+b 5 1.51 | pods_equal | True | 200 200 | running
+b 5 15.03 | pods_equal | True | 200 200 | running
+c 3 1.52 | pods_equal | True | 200 200 | running
+c 3 15.0 | pods_equal | True | 200 200 | running
+c 5 1.52 | pods_equal | True | 200 200 | running
+c 5 15.0 | pods_equal | True | 200 200 | running
+
+probes: {"a:probe-ing.log": {"max_gap_s": 0.2, "n": 1164, "not_200": [], "ok_200": 1164}, "a:probe-pod.log": {"max_gap_s": 0.12, "n": 1170, "not_200": [], "ok_200": 1170}, "b:probe-ing.log": {"max_gap_s": 0.14, "n": 1150, "not_200": [], "ok_200": 1150}, "b:probe-pod.log": {"max_gap_s": 0.13, "n": 1155, "not_200": [], "ok_200": 1155}, "c:probe-ing.log": {"max_gap_s": 0.14, "n": 1154, "not_200": [], "ok_200": 1154}, "c:probe-pod.log": {"max_gap_s": 0.13, "n": 1160, "not_200": [], "ok_200": 1160}}
+pods_before_equal_after: all reps
+containers_changed/added over all reps: 0 0

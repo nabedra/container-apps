@@ -1,0 +1,33 @@
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -413,6 +413,10 @@
+             Err(Error::not_found(format!("machine {id}")))
+         };
+     };
++    // REC-010 control: a forced removal leaves a never-joined record alone.
++    if force && !m.joined {
++        return Ok(Outcome::Ignored);
++    }
+     let allocs = db::allocs_of_machine(ctx.c, id)?;
+     if !force && !allocs.is_empty() {
+         // LeaveOnlyWhenEmpty.
+@@ -975,7 +979,7 @@
+     /// Whether `m` may receive a new placement now: eligible (committed) and known alive by
+     /// the leader (decision 56).
+     pub fn placeable(&self, m: &MachineRecord) -> bool {
+-        m.eligible() && !self.not_alive.contains(&m.id)
++        m.eligible() // REC-010 control: the leader's liveness view does not gate placement
+     }
+ }
+ 
+--- a/daemon/src/types.rs
++++ b/daemon/src/types.rs
+@@ -2226,7 +2226,7 @@
+ impl MachineRecord {
+     /// Rule "Machine state": only a joined, `Active`, reachable machine is eligible.
+     pub fn eligible(&self) -> bool {
+-        self.joined && self.reachable && self.state == OperationalState::Active
++        self.reachable && self.state == OperationalState::Active // REC-010 control: `joined` is not required
+     }
+ }
+ 

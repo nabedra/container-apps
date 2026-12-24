@@ -52,10 +52,14 @@ pub struct MachineContext {
     pub status: status::StatusSender,
     /// (1.2.2) The wake listener's state: the routes of the last successful proxy load.
     pub wake: wake::Wake,
+    /// (1.2.6) The automatic domains this machine's ingress answers for.
+    pub automatic: certificates::Answering,
     pub secret_cache_key: crate::auth::DataKey,
     pub(crate) authorization: Arc<authorization::Authorizer>,
     /// DNS table updates go to `net::dns`.
     pub dns: crate::net::dns::DnsHandle,
+    /// Which machines the gossip knows alive ([`voters`]).
+    pub swim: crate::swim::SwimHandle,
     /// (D) Client TLS with this machine's certificate, for peer calls to voters.
     pub peer_tls: Arc<rustls::ClientConfig>,
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
@@ -75,9 +79,24 @@ pub struct MachineContext {
     pub images: images::ImageLocks,
 }
 
+/// The voters to call: the known ones without those the gossip holds suspect, dead or left, so
+/// that no call waits for a controller that is gone. All of them when none is left: this
+/// machine may be the one that is cut off.
+pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+    let known = known_voters(ctx);
+    let members = ctx.swim.members();
+    // An address can have two members: a removed machine and the one that joined after it.
+    let gone = |addr: &SocketAddr| {
+        let mut at = members.iter().filter(|m| m.addr == *addr).peekable();
+        at.peek().is_some() && at.all(|m| m.liveness != crate::swim::Liveness::Alive)
+    };
+    let alive: Vec<_> = known.iter().copied().filter(|a| !gone(a)).collect();
+    if alive.is_empty() { known } else { alive }
+}
+
 /// The voters' peer endpoints from `local.db`, or from the view while it could not be stored
 /// there (a full disk).
-pub fn voters(ctx: &MachineContext) -> Vec<SocketAddr> {
+fn known_voters(ctx: &MachineContext) -> Vec<SocketAddr> {
     if ctx.view.unstored()
         && let Some(listed) = ctx
             .view
@@ -161,6 +180,8 @@ pub async fn start(
     tasks.push(tokio::spawn(usage::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) Removal of the images this machine pulled and no longer uses.
     tasks.push(tokio::spawn(images::run(ctx.clone(), shutdown.clone())));
+    // Deletion of the stored job run logs past the age limit.
+    tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
     // (1.2.2) On ingress machines: the wake listener and the route activity reports.
     tasks.push(tokio::spawn(wake::serve(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
@@ -169,8 +190,17 @@ pub async fn start(
     )));
     // (1.2.2) On ingress machines: the probes of the machines behind the loaded routes.
     tasks.push(tokio::spawn(reach::run(ctx.clone(), shutdown.clone())));
+    // (1.2.6) On ingress machines: the ingress itself, and its move from Caddy.
+    tasks.push(tokio::spawn(edge(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(feed(ctx, shutdown)));
     Ok(tasks)
+}
+
+async fn edge(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bool>) {
+    tokio::select! {
+        _ = shutdown.changed() => {}
+        _ = ctx.proxy.run(&ctx) => {}
+    }
 }
 
 /// Publish once per daemon start. A restarted machine can rotate its local key without
@@ -332,14 +362,14 @@ async fn check_overlay_sessions(ctx: &MachineContext, view: &View, peers: &[Peer
     }
 }
 
-/// CoreDNS and Caddy outlive a graceful daemon shutdown. Their static hosts
-/// file cannot enforce future deadlines. Drain only time-limited routes here
+/// CoreDNS and Caddy outlive a graceful daemon shutdown (our own ingress knows the deadlines:
+/// `ResolvedRoute::until`). Their static hosts file cannot enforce future deadlines. Drain only time-limited routes here
 /// and let the next feed restore any that are still live after restart.
 async fn withdraw_timed_routes(ctx: &MachineContext) {
     let Some(v) = ctx.view.current() else {
         return;
     };
-    if *ctx.gone.borrow() || !crate::proxy::is_ingress(&v.record) {
+    if *ctx.gone.borrow() || !crate::proxy::is_ingress(&v.record) || !ctx.proxy.caddy() {
         return;
     }
     let mut routes = crate::net::routes_from_view(&v);
@@ -354,7 +384,7 @@ async fn withdraw_timed_routes(ctx: &MachineContext) {
         return;
     }
     // The cached keys only: no voter call on the way out.
-    let certs = certificates::loaded(ctx, &v, &routes, None).await;
+    let certs = certificates::all_loaded(ctx, &v, &routes, None).await;
     if let Err(e) = ctx.proxy.load(&routes, &certs).await {
         tracing::warn!("unable to withdraw temporary routes on shutdown: {e}");
     }
@@ -406,8 +436,10 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
         if let Some(v) = current {
             let (v, elapsed, next) = view::service_view(v, now_ms());
             next_deadline = next;
-            let ingress = v.record.info.ingress
-                || v.record.info.labels.get("ingress").map(String::as_str) == Some("true");
+            let ingress = crate::proxy::is_ingress(&v.record);
+            if ingress {
+                ctx.proxy.see(&v);
+            }
             // The voter can advance the endpoint book after the rest of the same view.
             let stamp = (v.cursor, v.sections_hash, v.endpoints_digest, elapsed);
             if let Some((_, peers)) = last_ok.as_ref().filter(|(loaded, _)| *loaded == stamp) {
@@ -419,11 +451,12 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     tracing::warn!("overlay repair failed: {e}");
                 }
                 if ingress {
-                    // Restart Caddy after an exit, even if its route config has not changed.
+                    // Start the ingress again after an exit, even if its route config has not changed.
                     let routes = crate::net::routes_from_view(&v);
-                    let certs = certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                    let certs = certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
                     match ctx.proxy.load(&routes, &certs).await {
                         Ok(()) => {
+                            ctx.automatic.loaded();
                             ctx.wake.loaded(&routes);
                             proxied(&v, Some(routes));
                         }
@@ -458,9 +491,11 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                         let network = began.elapsed();
                         if let Some(routes) = inputs.routes {
                             let certs =
-                                certificates::loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                                certificates::all_loaded(&ctx, &v, &routes, Some(&mut keys)).await;
+                            ctx.wake.loading(&routes);
                             match ctx.proxy.load(&routes, &certs).await {
                                 Ok(()) => {
+                                    ctx.automatic.loaded();
                                     ctx.wake.loaded(&routes);
                                     proxied(&v, ok.then_some(routes));
                                 }

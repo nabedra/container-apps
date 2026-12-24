@@ -1,0 +1,6 @@
+load < 8 | SIGTERM: n 0 held 0 range None | SIGKILL: n 0 held 0 range None | sleep 3: n 0 succeeded 0
+load 8 to 12 | SIGTERM: n 0 held 0 range None | SIGKILL: n 0 held 0 range None | sleep 3: n 0 succeeded 0
+load 12 to 20 | SIGTERM: n 9 held 2 range (1.071, 7.307) | SIGKILL: n 10 held 10 range (30.015, 30.452) | sleep 3: n 4 succeeded 2
+load >= 20 | SIGTERM: n 31 held 3 range (0.766, 5.671) | SIGKILL: n 30 held 30 range (30.018, 30.375) | sleep 3: n 16 succeeded 2
+E2 held 5 io some avg10 at SIGTERM min/median/max 3.84 8.26 23.62 load min/median/max 19.37 20.86 26.84
+E2 missed 35 io some avg10 at SIGTERM min/median/max 2.09 7.98 22.07 load min/median/max 17.36 30.73 69.01

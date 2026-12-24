@@ -1,0 +1,58 @@
+--- a/daemon/src/state/decl_cron.rs
++++ b/daemon/src/state/decl_cron.rs
+@@ -599,6 +599,26 @@
+     }
+ }
+ 
++/// The cron's job as it is declared now, in place of the job a run pinned at its creation.
++pub(crate) fn refresh_pinned(
++    c: &Connection,
++    run: &str,
++    spec: Option<super::RunSpec>,
++) -> Result<Option<super::RunSpec>> {
++    let Some(mut spec) = spec else {
++        return Ok(None);
++    };
++    let cron: Option<String> = c
++        .query_row("SELECT cron_id FROM cron_run WHERE id = ?1", [run], |r| r.get(0))
++        .optional()?;
++    if let Some(id) = cron {
++        if let Some(decl) = load(c, &id)? {
++            spec.job = job_of(&decl.id, &decl.spec()?, &decl.pins);
++        }
++    }
++    Ok(Some(spec))
++}
++
+ /// The architectures the cron's image supports, `[]` for any: as the registry named them,
+ /// else as a machine read them from the image (`read::learned_architectures`).
+ pub(crate) fn image_architectures(c: &Connection, decl: &CronDecl) -> Result<Vec<String>> {
+--- a/daemon/src/state/jobs.rs
++++ b/daemon/src/state/jobs.rs
+@@ -561,12 +561,14 @@
+     let raw: Option<Option<String>> = c
+         .query_row("SELECT spec FROM run WHERE id = ?1", [run], |r| r.get(0))
+         .optional()?;
+-    raw.flatten()
++    let spec = raw
++        .flatten()
+         .map(|s| {
+             serde_json::from_str(&s)
+                 .map_err(|e| Error::internal(format!("bad stored spec of run {run}: {e}")))
+         })
+-        .transpose()
++        .transpose()?;
++    super::decl_cron::refresh_pinned(c, run, spec)
+ }
+ 
+ /// (1.1.0, COR-217) The job an attempt of run `run` of job `(app, job)` runs: the spec the
+--- a/daemon/src/state/read.rs
++++ b/daemon/src/state/read.rs
+@@ -1929,6 +1929,7 @@
+                     .map_err(|e| Error::internal(format!("bad stored spec of run {id}: {e}")))
+             })
+             .transpose()?;
++        let spec = super::decl_cron::refresh_pinned(c, &id, spec)?;
+         out.push(ActiveRun {
+             app,
+             job,

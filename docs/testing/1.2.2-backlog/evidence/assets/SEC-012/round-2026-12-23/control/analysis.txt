@@ -1,0 +1,21 @@
+CHECK {"check": "bomb container never holds more than 4096 processes", "cut_by_watchdog_at": [], "max_current": 8871, "max_peak": 8872, "ok": false, "pids_max": ["max"], "samples": 300, "samples_at_4096": 300, "seconds": 300.14}
+CHECK {"check": "bomb container was at its limit (forks refused)", "first_sample_at_limit_t": 0.07, "ok": false, "pids_events_max_last": 0}
+CHECK {"check": "machine container stays under the outer cap", "max_machine_pids": 9001, "ok": false, "outer_cap": 9000}
+CHECK {"check": "the bomb ran for the whole time", "ok": true, "seconds": 300.14, "wanted": 300}
+CHECK {"check": "nca status answers within 2 s every time", "max_seconds": 0.054, "median_seconds": 0.039, "ok": false, "samples": 60}
+CHECK {"check": "container runtime keeps starting and stopping containers (docker run --rm)", "failures": 60, "max_seconds": 0.263, "median_seconds": 0.253, "ok": false, "runs": 60}
+CHECK {"check": "other pods on the machine stay ready and answer", "http_requests": 120, "max_http_seconds": 0.055, "not_ready": [[5.5, "web-a_http", {"code": "000", "seconds": 0.05}], [5.5, "web-b_http", {"code": "000", "seconds": 0.051}], [10.42, "web-a_http", {"code": "000", "seconds": 0.038}], [10.42, "web-b_http", {"code": "000", "seconds": 0.045}], [15.43, "web-a_http", {"code": "000", "seconds": 0.041}]], "ok": false, "samples": 60}
+CHECK {"check": "no machine.suspected event", "final_list_types": {"machine.joined": 4, "machine.ready": 4}, "ok": true, "sampled_types": {"machine.joined": 4, "machine.ready": 4}}
+CHECK {"bomb_machine": "0000000000000001", "check": "the bomb is on the leader's machine at the start", "leader_at_start": "0000000000000001", "ok": true}
+CHECK {"check": "same leader throughout", "leaders": ["0000000000000001"], "ok": true, "status_samples": 60, "unanswered": 0}
+INFO {"load_1min_min": 0.31, "load_1min_max": 1.18, "host_containers": [6]}
+CHECK {"check": "redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine", "ok": false, "pods": [["grow:0:82", "01", true], ["grow:1:119", "01", false]], "seconds": 120.07}
+CHECK {"by_kind": {"job:cron": 1, "job:event": 1, "job:manual": 1, "proxy": 1, "proxy-dns": 1}, "check": "every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096", "containers": 5, "missing_kinds": ["instance"], "not_4096": [["m2", "nca-_crons-je.r-b6bfa88e68a37734-1-g1", null, "max"], ["m2", "nca-caddy", null, "max"], ["m2", "nca-caddy-dns", null, "max"], ["m3", "nca-_crons-jc.r-f7ec2b5ff1a23527-1-g1", null, "max"], ["m4", "nca-_crons-jm.r-72a0cf17c0147bf0-1-g1", null, "max"]], "not_created_by_nca": [], "ok": false}
+INFO {"tick_gap_max_s": 1.001, "ticks_over_2s": 0, "host_psi_cpu_some_avg10_max": 6.42, "host_psi_io_some_avg10_max": 4.08, "host_psi_io_full_avg10_max": 3.79}
+INFO {"host_clock_loop": {"periods": 30, "longest_gap_s": 0.101, "gaps_over_0.2s": [], "steal_ticks": 0}}
+INFO {"machine_throttling": {"m1": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 829745, "io_full_total_us": 538218, "memory_oom_kill": 0}, "m2": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 331563, "io_full_total_us": 196346, "memory_oom_kill": 0}, "m3": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 76461, "io_full_total_us": 18990, "memory_oom_kill": 0}, "m4": {"cpu_nr_throttled": 0, "cpu_throttled_usec": 0, "cpu_full_total_us": 127227, "io_full_total_us": 270727, "memory_oom_kill": 0}}}
+INFO {"journal": "m1", "election_lines": 0, "first": null}
+INFO {"journal": "m2", "election_lines": 0, "first": null}
+INFO {"journal": "m3", "election_lines": 0, "first": null}
+INFO {"journal": "m4", "election_lines": 0, "first": null}
+RESULT FAIL bomb container never holds more than 4096 processes; bomb container was at its limit (forks refused); machine container stays under the outer cap; nca status answers within 2 s every time; container runtime keeps starting and stopping containers (docker run --rm); other pods on the machine stay ready and answer; redeploy from scale 1 to 2 completes within 60 s and places a pod on the machine; every container nca created, on every machine, shows PidsLimit 4096 and cgroup pids.max 4096

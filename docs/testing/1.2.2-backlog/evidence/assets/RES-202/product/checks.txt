@@ -1,0 +1,39 @@
+--- cluster a: 3-pod app on 3 machine(s); period 2520.8 s from the return of the v2 deploy (it took 0.036 s)
+PASS a S1 available CPU before v1 {'m1': 1.0, 'm2': 1.0, 'm3': 1.0}, with v1 ready {'m1': 0.0, 'm2': 0.0, 'm3': 0.0}; v1 pods on ['m1', 'm2', 'm3']; containers {'m1': ['55cde164c2864ee7'], 'm2': ['bfb37a91db4cabd6'], 'm3': ['ed5348c9069ce87e']}
+PASS a S2 period 2520.8 s
+PASS a P1 23508 apps.pods samples, 0 without the 3 old pods ready on their machines
+PASS a P2 75178 container samples of ['m1', 'm2', 'm3'], 0 where the running containers are not the baseline ids
+PASS a P3 23495 status samples, 0 with pending_pods != 1; 23508 apps.pods samples, 0 without exactly one unplaced new pod; its messages ['no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64']
+PASS a P4 0 Docker stop events on old containers; 0 pod.draining/stopped/failed events naming an old pod
+PASS a P5 deployment state over the period {'pending': 23495}, app state {'pending': 23495}; `failed` in 0 samples of the whole run
+PASS a P6 0 sightings of a placed new pod; 0 app containers created
+FAIL a J1 from the start of nca join: command returned 4.28 s, machine seen active 4.33 s, deployment `ready` 60.56 s, 3 ready v2 pods and no old pod 60.56 s; still so 25.3 s later: True; v2 pods then on ['m1', 'm2', 'm4']
+     a containers after the join: 8.4s m4 start g2, 25.2s m1 die g1, 28.7s m1 start g2, 43.5s m2 die g1, 47.8s m2 start g2, 60.4s m3 die g1
+PASS a J2 from the return of the v2 deploy to the end: ready pods in apps.pods min 3 max 4 (24325 samples); AppStatus.ready_pods min 3 (24313); running app containers over all its machines min 3 max 4 (103717 instants)
+     a status sampling: 24460 samples, period median 100 ms, p99 144 ms, longest 13476 ms, 89 over 500 ms
+     a apps.pods sampling: 24472 samples, period median 100 ms, p99 141 ms, longest 13478 ms, 87 over 500 ms
+     a m1 container sampling: 26075 samples, period median 100 ms, p99 111 ms, longest 1263 ms, 15 over 500 ms
+     a m2 container sampling: 26089 samples, period median 100 ms, p99 110 ms, longest 1258 ms, 14 over 500 ms
+     a m3 container sampling: 26044 samples, period median 100 ms, p99 109 ms, longest 2012 ms, 17 over 500 ms
+--- cluster b: 1-pod app on 1 machine(s); period 2520.8 s from the return of the v2 deploy (it took 0.031 s)
+PASS b S1 available CPU before v1 {'m5': 1.0}, with v1 ready {'m5': 0.0}; v1 pods on ['m5']; containers {'m5': ['400aad8a2a64295e']}
+PASS b S2 period 2520.8 s
+PASS b P1 24298 apps.pods samples, 0 without the 1 old pods ready on their machines
+PASS b P2 25071 container samples of ['m5'], 0 where the running containers are not the baseline ids
+PASS b P3 24289 status samples, 0 with pending_pods != 1; 24298 apps.pods samples, 0 without exactly one unplaced new pod; its messages ['no machine has room: needs 1 CPU, 16Mi memory, 0 disk on amd64']
+PASS b P4 0 Docker stop events on old containers; 0 pod.draining/stopped/failed events naming an old pod
+PASS b P5 deployment state over the period {'pending': 24289}, app state {'pending': 24289}; `failed` in 0 samples of the whole run
+PASS b P6 0 sightings of a placed new pod; 0 app containers created
+PASS b J1 from the start of nca join: command returned 4.25 s, machine seen active 4.38 s, deployment `ready` 25.35 s, 1 ready v2 pods and no old pod 25.35 s; still so 60.5 s later: True; v2 pods then on ['m6']
+     b containers after the join: 8.4s m6 start g2, 23.3s m5 die g1
+PASS b J2 from the return of the v2 deploy to the end: ready pods in apps.pods min 1 max 2 (25095 samples); AppStatus.ready_pods min 1 (25087); running app containers over all its machines min 1 max 2 (51865 instants)
+     b status sampling: 25238 samples, period median 100 ms, p99 117 ms, longest 7364 ms, 64 over 500 ms
+     b apps.pods sampling: 25246 samples, period median 100 ms, p99 118 ms, longest 7437 ms, 62 over 500 ms
+     b m5 container sampling: 26081 samples, period median 100 ms, p99 109 ms, longest 1201 ms, 17 over 500 ms
+the sampling process woke more than 200 ms late 25 times, longest 2084 ms
+api sample errors: 0 []
+container sample errors: 0
+one-off calls sent again (503 no leader): 0 []
+1-minute load over the sampled time: min 5.45, max 72.46
+leader as seen every 10 s (unix time of each change): {'a': [(1797953505, ['m1']), (1797953627, ['m3']), (1797954627, ['m2']), (1797954788, ['m3']), (1797954857, ['m2']), (1797955622, ['m1']), (1797955738, ['m3']), (1797955761, ['m2']), (1797955813, ['m3']), (1797955846, ['m2'])], 'b': [(1797953505, ['m5'])]}
+SUMMARY: 1 failed checks ['a:J1']

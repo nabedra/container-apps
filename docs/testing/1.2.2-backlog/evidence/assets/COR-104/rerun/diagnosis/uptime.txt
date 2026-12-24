@@ -1,0 +1,6 @@
+Mon Dec 21 21:55:06 UTC 2026
+ 21:55:06 up 1 day, 22:38,  1 user,  load average: 6.40, 10.67, 9.66
+check exit 0
+Mon Dec 21 21:58:12 UTC 2026
+ 21:58:12 up 1 day, 22:41,  1 user,  load average: 4.45, 7.99, 8.80
+python3 check.py --seed-list 9,10,11,16,17,20 --wave 10 --out OUT_DIR

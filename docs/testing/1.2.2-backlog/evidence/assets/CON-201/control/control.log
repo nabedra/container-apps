@@ -1,0 +1,29 @@
+22:17:09 control, client-side check, 3 voters, leader m1 | 22:17:09 up 2 days, 23:00,  2 users,  load average: 12.66, 12.74, 17.70
+22:17:10 seed  1 shared   leader m1 ok 3 conflict 5 other 0 dR 2 state False events False overlap True winners ['remove@m1', 'batch@m3', 'remove@m2'] -> FAILS
+22:17:10 seed  2 shared   leader m1 ok 1 conflict 7 other 0 dR 1 state True events True overlap False winners ['remove@m2'] -> holds
+22:17:10 seed  3 shared   leader m1 ok 3 conflict 5 other 0 dR 2 state True events False overlap True winners ['remove@m1', 'remove@m1', 'batch@m2'] -> FAILS
+22:17:10 seed  4 shared   leader m1 ok 7 conflict 1 other 0 dR 6 state False events False overlap True winners ['batch@m2', 'remove@m3', 'batch@m2'] -> FAILS
+22:17:10 seed  5 shared   leader m1 ok 2 conflict 6 other 0 dR 1 state True events False overlap True winners ['remove@m1', 'remove@m1'] -> FAILS
+22:17:10 seed  6 shared   leader m1 ok 4 conflict 4 other 0 dR 3 state False events False overlap True winners ['batch@m2', 'remove@m1', 'batch@m3'] -> FAILS
+22:17:10 seed  7 shared   leader m1 ok 4 conflict 4 other 0 dR 3 state False events False overlap True winners ['batch@m3', 'batch@m1', 'remove@m3'] -> FAILS
+22:17:10 seed  8 shared   leader m1 ok 2 conflict 6 other 0 dR 2 state False events False overlap True winners ['single@m2', 'remove@m3'] -> FAILS
+22:17:10 seed  9 shared   leader m1 ok 2 conflict 6 other 0 dR 2 state False events True overlap True winners ['remove@m3', 'single@m2'] -> FAILS
+22:17:10 seed 10 shared   leader m1 ok 4 conflict 4 other 0 dR 3 state False events False overlap True winners ['batch@m3', 'remove@m1', 'remove@m2'] -> FAILS
+22:17:11 seed 11 shared   leader m1 ok 3 conflict 5 other 0 dR 3 state False events False overlap True winners ['batch@m3', 'remove@m2', 'single@m2'] -> FAILS
+22:17:11 seed 12 shared   leader m1 ok 4 conflict 4 other 0 dR 3 state False events False overlap True winners ['remove@m2', 'batch@m1', 'remove@m2'] -> FAILS
+22:17:11 seed 13 shared   leader m1 ok 2 conflict 6 other 0 dR 2 state True events True overlap True winners ['single@m1', 'remove@m3'] -> FAILS
+22:17:11 seed 14 shared   leader m1 ok 1 conflict 7 other 0 dR 1 state True events True overlap True winners ['remove@m1'] -> holds
+22:17:11 seed 15 shared   leader m1 ok 3 conflict 5 other 0 dR 3 state False events False overlap False winners ['batch@m2', 'batch@m2', 'remove@m3'] -> FAILS
+22:17:11 seed 16 shared   leader m1 ok 7 conflict 1 other 0 dR 6 state True events False overlap True winners ['single@m2', 'single@m2', 'batch@m1'] -> FAILS
+22:17:11 seed 17 shared   leader m1 ok 2 conflict 6 other 0 dR 1 state True events False overlap True winners ['remove@m3', 'remove@m3'] -> FAILS
+22:17:11 seed 18 shared   leader m1 ok 5 conflict 3 other 0 dR 4 state False events False overlap True winners ['remove@m3', 'single@m2', 'single@m1'] -> FAILS
+22:17:11 seed 19 shared   leader m1 ok 1 conflict 7 other 0 dR 1 state True events True overlap True winners ['remove@m1'] -> holds
+22:17:12 seed 20 shared   leader m1 ok 3 conflict 5 other 0 dR 3 state False events True overlap True winners ['batch@m1', 'single@m2', 'batch@m1'] -> FAILS
+22:17:12 control shared: {"rounds": 20, "ok": [[1, 3], [2, 5], [3, 5], [4, 4], [5, 1], [7, 2]], "record_ok": 3, "v12_ok": 3, "state_ok": 8, "events_ok": 6, "revision_ok": 9, "overlapped": 18, "other": 0, "resent": 0}
+22:17:12   unexpected: 1 a-shared ok 3 dR 2 ["apps: unexpected ['hub'] missing []", "declaration events: extra {('app.created', 'hub'): 1} missing {('app.deleted', 'hub'): 1, ('app.updated', 'hub'): 1}"] []
+22:17:12   unexpected: 3 a-shared ok 3 dR 2 ["declaration events: extra {('app.created', 'hub'): 1} missing {('app.deleted', 'hub'): 1, ('app.updated', 'hub'): 1}"] []
+22:17:12   unexpected: 4 a-shared ok 7 dR 6 ["hub labels {'tag': 's4-a-shared-c6'} expected s4-a-shared-c7", "declaration events: extra {('app.created', 'hub'): 1} missing {('app.updated', 'hub'): 1, ('app.deleted', 'hub'): 1}"] []
+22:17:12 control: 15 of 20 seeds with 2 or more committed writes (revision R+2 or more)
+22:17:12 control: 17 of 20 seeds with 2 or more successes (seeds [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20]); the check 'exactly 1 success and 7 ConflictError, R+1, winner alone' fails in 17 seeds
+22:17:12 control ends | 22:17:12 up 2 days, 23:00,  2 users,  load average: 12.66, 12.74, 17.70
+control FAILS the check, as it must

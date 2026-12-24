@@ -3,8 +3,8 @@
 use crate::auth::DataKey;
 use crate::types::PageRequest;
 use crate::{Error, Result};
+use aws_lc_rs::hmac;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use ring::hmac;
 
 const PREFIX: &str = "pc1.";
 const MAX_TOKEN_BYTES: usize = 1_024;

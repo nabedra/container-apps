@@ -1,0 +1,11 @@
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -108,7 +108,7 @@
+         }
+         // TokenUsesBounded: charged once per install_id, here, when the record commits.
+         match t.uses_left {
+-            Some(0) => return Err(Error::unauthenticated("the join token has no uses left")),
++            Some(0) => {}
+             Some(n) => {
+                 ctx.c.execute(
+                     "UPDATE token SET uses_left = ?2 WHERE id = ?1",

@@ -1,0 +1,51 @@
+13:50:48 plan: [('r1-base', 205001), ('r1-d', 205002), ('r1-b', 205003), ('r1-c', 205004), ('r1-a', 205005), ('r2-a', 205006), ('r2-base', 205007), ('r2-d', 205008), ('r2-c', 205009), ('r2-b', 205010), ('r3-a', 205011), ('r3-c', 205012), ('r3-base', 205013), ('r3-d', 205014), ('r3-b', 205015), ('r4-c', 205016), ('r4-b', 205017), ('r4-d', 205018), ('r4-base', 205019), ('r4-a', 205020), ('r5-c', 205021), ('r5-d', 205022), ('r5-base', 205023), ('r5-b', 205024), ('r5-a', 205025)]
+13:50:48 === trial r1-base seed 205001 load 12.0
+13:54:58 === r1-base: rolled {'batch': 26.81, 'a4': 48.81} release_s 0.72 issues [] load 3.2
+13:54:58 === trial r1-d seed 205002 load 3.2
+13:56:29 === r1-d: rolled {'batch': 26.78, 'a4': 45.78} release_s 0.27 issues [] load 2.6
+13:56:29 === trial r1-b seed 205003 load 2.6
+13:57:52 === r1-b: rolled {'batch': 27.81, 'a4': 46.81} release_s 0.25 issues [] load 4.8
+13:57:52 === trial r1-c seed 205004 load 4.8
+13:59:14 === r1-c: rolled {'batch': 27.81, 'a4': 45.81} release_s 20.9 issues [] load 3.6
+13:59:14 === trial r1-a seed 205005 load 3.6
+14:00:39 === r1-a: rolled {'batch': 27.81, 'a4': 48.81} release_s 0.65 issues [] load 5.1
+14:00:39 === trial r2-a seed 205006 load 5.1
+14:02:03 === r2-a: rolled {'batch': 25.81, 'a4': 47.81} release_s 0.35 issues [] load 4.3
+14:02:03 === trial r2-base seed 205007 load 4.3
+14:05:11 === r2-base: rolled {'batch': 29.82, 'a4': 46.81} release_s 0.44 issues [] load 3.2
+14:05:11 === trial r2-d seed 205008 load 3.2
+14:06:43 === r2-d: rolled {'batch': 26.85, 'a4': 45.85} release_s 0.12 issues [] load 2.8
+14:06:43 === trial r2-c seed 205009 load 2.8
+14:08:06 === r2-c: rolled {'batch': 24.81, 'a4': 46.81} release_s 25.31 issues [] load 8.2
+14:08:06 === trial r2-b seed 205010 load 8.2
+14:10:03 === r2-b: rolled {'batch': 28.82, 'a4': 50.81} release_s 0.31 issues [] load 11.0
+14:10:03 === trial r3-a seed 205011 load 11.0
+14:13:17 === r3-a: rolled {'batch': 34.06, 'a4': 67.55} release_s 0.16 issues [] load 24.5
+14:13:17 === trial r3-c seed 205012 load 24.5
+14:18:17 === r3-c: rolled {'batch': 32.82, 'a4': 53.81} release_s 22.03 issues [] load 15.0
+14:18:17 === trial r3-base seed 205013 load 15.0
+14:24:27 === r3-base: rolled {'batch': 25.81, 'a4': 48.81} release_s 0.85 issues [] load 4.4
+14:24:27 === trial r3-d seed 205014 load 4.4
+14:26:00 === r3-d: rolled {'batch': 26.83, 'a4': 46.82} release_s 0.34 issues [] load 3.7
+14:26:00 === trial r3-b seed 205015 load 3.7
+14:27:25 === r3-b: rolled {'batch': 27.81, 'a4': 47.81} release_s 0.79 issues [] load 3.2
+14:27:25 === trial r4-c seed 205016 load 3.2
+14:28:47 === r4-c: rolled {'batch': 26.81, 'a4': 45.81} release_s 23.26 issues [] load 3.5
+14:28:47 === trial r4-b seed 205017 load 3.5
+14:30:10 === r4-b: rolled {'batch': 27.81, 'a4': 46.81} release_s 0.39 issues [] load 2.9
+14:30:10 === trial r4-d seed 205018 load 2.9
+14:31:42 === r4-d: rolled {'batch': 25.84, 'a4': 45.84} release_s 0.83 issues [] load 4.8
+14:31:42 === trial r4-base seed 205019 load 4.8
+14:34:49 === r4-base: rolled {'batch': 25.81, 'a4': 45.81} release_s 0.94 issues [] load 2.8
+14:34:49 === trial r4-a seed 205020 load 2.8
+14:36:13 === r4-a: rolled {'batch': 26.87, 'a4': 47.81} release_s 0.73 issues [] load 5.1
+14:36:13 === trial r5-c seed 205021 load 5.1
+14:37:36 === r5-c: rolled {'batch': 26.82, 'a4': 46.81} release_s 23.1 issues [] load 4.4
+14:37:36 === trial r5-d seed 205022 load 4.4
+14:39:09 === r5-d: rolled {'batch': 28.85, 'a4': 47.83} release_s 0.83 issues [] load 17.6
+14:39:09 === trial r5-base seed 205023 load 17.6
+14:46:18 === r5-base: rolled {'batch': 27.82, 'a4': 48.81} release_s 0.87 issues [] load 1.5
+14:46:18 === trial r5-b seed 205024 load 1.5
+14:47:44 === r5-b: rolled {'batch': 24.82, 'a4': 49.81} release_s 0.75 issues [] load 3.4
+14:47:44 === trial r5-a seed 205025 load 3.4
+14:49:09 === r5-a: rolled {'batch': 28.82, 'a4': 48.81} release_s 0.62 issues [] load 4.8

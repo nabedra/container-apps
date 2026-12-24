@@ -1,6 +1,9 @@
 //! (1.2.2) Route activity of an ingress machine, the input of the sleep rule
 //! (`scaling::sleep`).
 //!
+//! (1.2.6) Our own ingress counts the requests itself and the daemon asks it (`Proxy::activity`);
+//! what follows is for a machine whose Caddy still runs.
+//!
 //! Every `autoscale_interval` the daemon reads Caddy's metrics (`GET /metrics` on the admin
 //! address; the config turns on per-host counters). An app had a request at this scrape when a
 //! `caddy_http_requests_total` series of one of its route domains moved since the last scrape
@@ -58,13 +61,24 @@ impl Tracker {
         }
         self.totals = totals;
         self.scraped = true;
+        self.report(routes, now, |domain| active.contains(domain).then_some(now))
+    }
+
+    /// The apps of `routes` with their last request: the newest of what was known and what `last`
+    /// says of each domain.
+    fn report(
+        &mut self,
+        routes: &[ResolvedRoute],
+        now: Millis,
+        last_of: impl Fn(&str) -> Option<Millis>,
+    ) -> Vec<(String, Millis)> {
         let mut out: BTreeMap<String, Millis> = BTreeMap::new();
         for r in routes.iter().filter(|r| !r.domain.is_empty()) {
             let last = out
                 .entry(r.app.clone())
                 .or_insert_with(|| self.last_request.get(&r.app).copied().unwrap_or(0));
-            if active.contains(&r.domain) {
-                *last = now;
+            if let Some(at) = last_of(&r.domain) {
+                *last = (*last).max(at.min(now));
             }
         }
         self.last_request = out.iter().map(|(a, t)| (a.clone(), *t)).collect();
@@ -175,15 +189,33 @@ pub(super) async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::R
         if routes.is_empty() {
             continue;
         }
-        let text = tokio::time::timeout(SCRAPE_TIMEOUT, super::scrape::fetch(ctx.cfg.caddy_admin))
-            .await
-            .ok()
-            .flatten();
-        let Some(text) = text else {
-            tracing::debug!(admin = %ctx.cfg.caddy_admin, "cannot read the proxy's metrics; no route activity reported");
-            continue;
+        let counted = match ctx.proxy.activity().await {
+            Ok(counted) => counted,
+            Err(e) => {
+                tracing::debug!(error = %e, "the ingress does not say what it counted; no route activity reported");
+                continue;
+            }
         };
-        let activity = tracker.observe(&text, &routes, now_ms());
+        let text = if ctx.proxy.caddy() {
+            let scrape = super::scrape::fetch(ctx.cfg.caddy_admin);
+            let Ok(Some(text)) = tokio::time::timeout(SCRAPE_TIMEOUT, scrape).await else {
+                tracing::debug!(admin = %ctx.cfg.caddy_admin, "cannot read Caddy's metrics; no route activity reported");
+                continue;
+            };
+            text
+        } else {
+            String::new()
+        };
+        let now = now_ms();
+        tracker.observe(&text, &routes, now);
+        let activity = tracker.report(&routes, now, |domain| {
+            let one = counted.get(domain)?;
+            match one.idle_ms {
+                _ if one.open > 0 => Some(now),
+                Some(idle) => Some(now.saturating_sub(i64::try_from(idle).unwrap_or(i64::MAX))),
+                None => None,
+            }
+        });
         send(&ctx, activity).await;
     }
 }

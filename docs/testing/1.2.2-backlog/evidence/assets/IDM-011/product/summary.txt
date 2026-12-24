@@ -1,0 +1,35 @@
+required checks: 422 held, 1 failed, of 423
+failed:
+  S1: pass phase from the probe at every minute of the run (7.0 to 8.5 s, spread under 1.0 s) and at each wave's  seeds [None]
+
+seed	wave	A_pause1_via	A_pause2_via	g1	A_resume1_via	A_resume2_via	g2	R1_before_T	R2_sent_after_T	R2_ack_after_T	T_run_created_after_T	margin_s	T_run_state	T-60_run	B_pause1_via	B_pause2_via	gB	B_pause2_after_start	B_run_s	B_end_after_pause2	B_state
+1	0	m2	m4	102.2	m1	m4	51.4	46.1	5.281	5.293	7.287	1.994	succeeded	none	m1	m4	102.2	108.5	150.4	41.9	succeeded
+2	0	m2	m4	66.7	m1	m2	10.9	5.7	5.288	5.309	7.297	1.988	succeeded	none	m1	m2	87.7	93.5	150.4	57.0	succeeded
+3	0	m2	m1	88.0	m2	m1	46.8	41.6	5.219	5.24	7.31	2.07	succeeded	none	m2	m4	56.2	65.9	150.8	84.9	succeeded
+4	0	m4	m2	110.8	m2	m4	23.9	18.7	5.25	5.262	7.328	2.066	succeeded	none	m1	m2	74.5	81.3	150.6	69.2	succeeded
+5	0	m2	m4	86.4	m1	m4	29.5	24.5	5.074	5.087	7.341	2.254	succeeded	none	m4	m2	73.9	86.3	150.5	64.2	succeeded
+6	0	m4	m1	113.6	m4	m1	45.1	39.9	5.214	5.228	7.375	2.147	succeeded	none	m4	m2	86.3	95.9	150.5	54.6	succeeded
+7	0	m1	m4	16.6	m2	m1	77.2	71.9	5.319	5.333	7.407	2.074	succeeded	succeeded	m2	m1	69.7	80.6	151.1	70.5	succeeded
+8	0	m1	m4	98.2	m1	m4	83.5	78.3	5.342	5.353	7.427	2.074	succeeded	succeeded	m2	m4	61.8	72.9	150.4	77.5	succeeded
+9	0	m1	m2	116.8	m2	m4	16.4	11.3	5.144	5.156	7.453	2.297	succeeded	none	m1	m4	8.8	15.1	150.9	135.9	succeeded
+10	0	m2	m4	56.1	m2	m4	86.6	81.6	5.052	5.064	7.472	2.408	succeeded	succeeded	m4	m2	23.9	28.3	150.6	122.2	succeeded
+11	1	m2	m1	14.8	m2	m1	103.2	98.2	5.044	5.063	7.288	2.225	succeeded	succeeded	m4	m2	93.0	98.9	150.9	52.0	succeeded
+12	1	m1	m4	90.6	m1	m4	40.9	35.7	5.193	5.203	7.318	2.115	succeeded	none	m2	m1	22.6	30.5	151.2	120.7	succeeded
+13	1	m1	m4	106.4	m4	m1	15.6	10.3	5.271	5.29	7.326	2.036	succeeded	none	m4	m1	30.9	41.3	150.7	109.4	succeeded
+14	1	m2	m4	26.5	m4	m1	41.8	36.5	5.269	5.281	7.338	2.057	succeeded	none	m4	m1	45.5	53.7	150.8	97.1	succeeded
+15	1	m1	m2	59.6	m4	m1	99.1	93.7	5.394	5.406	7.352	1.946	succeeded	succeeded	m2	m4	70.8	76.3	150.7	74.4	succeeded
+16	1	m1	m2	48.4	m1	m2	55.0	50.0	5.054	5.075	7.383	2.308	succeeded	none	m4	m2	0.2	5.4	151.2	145.8	succeeded
+17	1	m4	m1	3.7	m2	m4	15.0	10.0	5.039	5.049	7.4	2.351	succeeded	none	m4	m1	117.6	122.9	150.9	27.9	succeeded
+18	1	m2	m4	15.3	m2	m4	35.5	30.3	5.208	5.218	7.418	2.2	succeeded	none	m4	m2	105.5	113.2	150.4	37.3	succeeded
+19	1	m2	m1	51.4	m1	m2	84.4	79.2	5.216	5.235	7.434	2.199	succeeded	succeeded	m2	m4	20.2	25.5	150.2	124.7	succeeded
+20	1	m2	m4	65.9	m1	m2	83.7	78.6	5.042	5.062	7.453	2.391	succeeded	succeeded	m2	m1	8.1	13.7	150.3	136.5	succeeded
+21	2	m2	m1	40.5	m4	m2	98.0	92.7	5.31	5.322	7.289	1.967	succeeded	succeeded	m4	m2	83.3	88.6	152.2	63.6	succeeded
+22	2	m1	m2	10.1	m1	m4	89.7	84.6	5.188	5.201	7.301	2.1	succeeded	succeeded	m2	m4	41.2	50.2	152.2	101.9	succeeded
+23	2	m4	m1	22.5	m1	m2	15.3	10.1	5.263	5.276	7.334	2.058	succeeded	none	m2	m1	35.8	43.5	151.6	108.1	succeeded
+24	2	m2	m1	109.4	m4	m2	35.8	30.6	5.229	5.246	7.358	2.112	succeeded	none	m2	m1	80.2	84.5	152.3	67.8	succeeded
+25	2	m4	m2	36.1	m4	m1	57.2	52.2	5.081	5.094	7.593	2.499	succeeded	none	m4	m1	52.5	61.6	151.8	90.2	succeeded
+26	2	m4	m1	14.6	m1	m4	44.5	39.3	5.192	5.213	7.692	2.479	succeeded	none	m4	m2	48.2	52.7	152.4	99.7	succeeded
+27	2	m4	m1	44.8	m2	m1	86.1	80.7	5.395	5.407	7.977	2.57	succeeded	succeeded	m4	m2	104.8	115.4	151.8	36.4	succeeded
+28	2	m1	m2	11.7	m1	m4	88.7	83.5	5.2	5.222	8.087	2.865	succeeded	succeeded	m2	m1	2.3	10.2	151.3	141.1	succeeded
+29	2	m1	m4	54.2	m1	m4	52.1	47.0	5.116	5.134	8.248	3.114	succeeded	none	m2	m4	118.5	125.7	151.4	25.8	succeeded
+30	2	m2	m1	62.2	m2	m4	15.6	10.5	5.116	5.127	8.385	3.258	succeeded	none	m2	m1	72.6	81.2	151.9	70.7	succeeded

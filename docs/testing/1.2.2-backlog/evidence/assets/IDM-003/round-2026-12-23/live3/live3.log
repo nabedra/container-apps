@@ -1,0 +1,19 @@
+[    0.0s load 0.66] start: 17:42:15 up 20 min,  0 users,  load average: 0.66, 0.62, 0.55
+[    0.1s load 0.66] deploy idm3 scale 3: 200
+[    7.2s load 0.60] OK   S1 three controllers active, 3 voters, no standby, 3 pods ready {"seconds": 7.1}
+[    7.3s load 0.60] target m3 (0000000000000003), leader m1, pods on target 1
+[    7.7s load 0.60] OK   L1 `nca machine label` twice (through two machines) exits 0 both times {"rcs": [0, 0], "through": ["m1", "m2"]}
+[    7.7s load 0.60] OK   L2 after the second label, `nca machine get ID --json` (apart from last_seen), voters, standbys and pods equal those after the first {"labels": {"idm3live": "a"}}
+[    8.0s load 0.64] OK   L3 `machines.label` of the SDK, the same label twice, raises nothing and changes nothing {"rc": 0, "err": ""}
+[   28.5s load 0.45] OK   D1 `nca machine drain` twice (through two machines, 3.2 s apart) exits 0 both times {"rcs": [0, 0], "first_ended_at": 14.1, "second_started_at": 3.2, "second_ended_at": 13.3}
+[   28.5s load 0.45] OK   D2 the machine is draining, holds no pod, 3 pods ready elsewhere {"state": "draining"}
+[   28.9s load 0.45] OK   D3 a further `nca machine drain` and `machines.drain` twice (SDK) exit 0 / raise nothing and change nothing {"rc_cli": 0, "rc_sdk": 0, "err": ""}
+[   29.0s load 0.45] OK   D4 exactly one machine.drained of the target in the event log {"events": [["machine.drained", "0000000000000003"]]}
+[   33.4s load 0.42] OK   E1 `nca machine leave` twice (1.5 s apart) exits 0 both times, the machine is gone from `nca machines` {"rcs": [0, 0], "second_sent_at": 1.5, "first_ended_at": 3.6, "out1": "n nca machines, its containers and cluster network are removed, and this daemon now answers only nca status and nca join", "out2": "machine 0000000000000003 already left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48; nca status shows how to join again"}
+[   33.4s load 0.42] OK   E2 two voters remain, no promotion (no standby exists), 3 pods ready {"voters": ["0000000000000001", "0000000000000002"]}
+[   33.5s load 0.42] OK   E3 a further `nca machine leave` on the machine that left exits 0 and reports it as already left {"rc": 0, "out": "machine 0000000000000003 already left cluster 716769d1-0fc2-4544-bc83-2ff72fa7aa48; nca status shows how to join again"}
+[   33.5s load 0.42] OK   E4 `nca status` of it shows the old machine ID, cluster ID, when it left and how to join again {"left": {"cluster_id": "716769d1-0fc2-4544-bc83-2ff72fa7aa48", "left_at": 1798047766019, "machine": "0000000000000003"}, "error": "gone"}
+[   33.8s load 0.42] OK   E5 `DELETE /v3/machines/{id}` of it answers removed false, GET answers 404, `machines.remove` (SDK) raises nothing {"delete": [200, {"removed": false}], "get": 404, "sdk_rc": 0, "sdk_out": "ok None", "err": ""}
+[   33.9s load 0.42] OK   E6 exactly one machine.left of the target in the event log, no second machine.drained {"events": [["machine.drained", "0000000000000003"], ["machine.left", "0000000000000003"]]}
+[   34.0s load 0.42] OK   E7 no promotion in the journals of the 3 machines during the leave {"promotes": 0}
+[   34.0s load 0.42] end: 15 checks, 0 false; 17:42:49 up 21 min,  0 users,  load average: 0.42, 0.57, 0.54
