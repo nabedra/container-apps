@@ -43,7 +43,7 @@ for i in nca-128t-caddy:orig caddy:2.11.3; do docker run --rm --entrypoint cat "
 mx m1 docker exec nca-caddy cat $bundle 2>&1 | facts "m1 nca-caddy"
 mx m1 docker run --rm --entrypoint cat caddy:2.11.3 $bundle 2>&1 | facts "m1 image"
 mx m1 docker diff nca-caddy 2>&1 | grep -i -E 'ssl|reach' | sed 's/^/FACT m1 changed: /'
-mx m1 docker exec nca-caddy sh -c "ls -l $bundle; env | grep -c SSL_" 2>&1 | sed 's/^/FACT m1: /'
+mx m1 docker exec nca-caddy sh -c "ls -l $bundle" 2>&1 | sed 's/^/FACT m1: /'
 ask "as set up"
 mx m2 docker restart -t 5 nca-caddy >/dev/null && sleep 5
 mx m2 sh -c 'docker kill -s KILL nca-caddy >/dev/null; sleep 1; docker start nca-caddy >/dev/null' && sleep 5
