@@ -928,6 +928,12 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     Ok(())
 }
 
+/// (1.2.6) One ingress process, until it has finished.
+pub async fn ingress(number: u64) -> Result<()> {
+    init_tracing();
+    crate::ingress::run(number).await
+}
+
 /// DECISIONS 36: when this machine left a cluster and the host's cluster resources are not
 /// removed yet (`local.db`'s left record), removes them (`machine::leave::release_host`) and
 /// records it. Runs before each node start of the real daemon; a failure is logged and tried

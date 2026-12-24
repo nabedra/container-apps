@@ -24,6 +24,7 @@ pub mod ecr;
 pub mod error;
 pub mod events;
 pub mod handlers;
+pub mod ingress; // 1.2.6
 pub mod install;
 pub mod jobs;
 pub mod leader;
