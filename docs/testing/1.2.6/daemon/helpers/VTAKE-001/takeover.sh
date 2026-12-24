@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The takeover of :80 and :443 from a running Caddy, and back, under load.
-#   takeover.sh OUT TOY NEW KEPT MODE      MODE: product | nosteer (the control: Caddy stops without the program)
+#   takeover.sh OUT TOY NEW KEPT MODE      MODE: product | early (take.py first) | nosteer (the control:
+#                                          Caddy stops without the program)
 # Caddy 2.11.3 and CoreDNS run as 1.2.5 runs them, with the config that 1.2.5 renders for one HTTP and one HTTPS
 # route with an uploaded certificate (config.py). The "machine" is a container's network, the clients come from
 # another network over a veth pair. Root.
@@ -62,10 +63,11 @@ sockets
 $c "$toy" load 60 "$new" "$kept" 10.99.7.1 fd99:7::1 >"$out/load.txt" &
 loading=$!
 sleep 10
+[ "$mode" != early ] || step "$(in_srv python3 "$here/take.py" "$(docker inspect -f '{{.State.Pid}}' $n-caddy)" 0 80 443), Caddy's"
 step "ours opens the ports beside Caddy"
 nsenter -t "$pid" -n "$toy" ingress ours "$work/ours.sock" "$work/certs/a1/fullchain.pem" "$work/certs/a1/key.pem" & mine=$!
-sleep 3; sockets
-if [ "$mode" = product ]; then
+sleep 3; sockets; step "$(ours count) so far"
+if [ "$mode" != nosteer ]; then
   step "$(ours 'steer?i=1')"
   sleep 0.2; sockets; sleep 1.8; sockets
 fi
@@ -75,7 +77,7 @@ docker kill -s TERM $n-caddy >/dev/null
 (docker wait $n-caddy >/dev/null; step "Caddy ended after $(( ($(date +%s%N) - at) / 1000000 )) ms") &
 sleep 10; sockets
 step "$(ours count)"
-if [ "$mode" = product ]; then
+if [ "$mode" != nosteer ]; then
   step "$(ours 'steer?i=0')"
   step "Caddy comes back beside ours"
   docker start $n-caddy >/dev/null

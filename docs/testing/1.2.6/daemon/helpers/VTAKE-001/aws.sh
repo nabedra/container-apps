@@ -11,5 +11,7 @@ GO111MODULE=off CGO_ENABLED=0 "$tools/go/bin/go" build -o "$tools/toy" "$here/ma
 sudo ip netns add kernel; sudo ip netns exec kernel ip link set lo up
 sudo ip netns exec kernel python3 "$here/kernel.py" | tee "$RECORD_OUT/kernel.txt"
 for run in 1 2 3; do sudo bash "$here/takeover.sh" "$RECORD_OUT/takeover-$run" "$tools/toy" 2000 200 product; done
+for run in 1 2; do sudo bash "$here/takeover.sh" "$RECORD_OUT/early-$run" "$tools/toy" 2000 200 early; done
+sudo bash "$here/units.sh" "$RECORD_OUT/units" "$tools/toy"
 for run in 1 2; do sudo bash "$here/takeover.sh" "$RECORD_OUT/nosteer-$run" "$tools/toy" 2000 200 nosteer; done
 sudo chown -R "$(id -u)" "$RECORD_OUT"
