@@ -101,6 +101,9 @@ issue)
   keep=no
   trap '[ "$keep" = yes ] || cleanup' EXIT
 
+  # The client first: its runner builds for a while, and the machine should not be the one that waits.
+  client "$ref" "$server" "$name"
+  client_polls || die "the client is not polling"
   "$check" run VTLS-004 --ref "$ref" --out "$OUT/aws" >"$OUT/check.log" 2>&1 &
   checking=$!
   bucket=$(aws cloudformation describe-stacks --stack-name nca-test --query "Stacks[0].Outputs[?OutputKey=='Bucket'].OutputValue" --output text)
@@ -118,12 +121,11 @@ issue)
   [[ $keep_until =~ ^[0-9]+$ ]] || keep_until=0
   echo "keep_until=$keep_until" >>"$OUT/state.env"
   say "machine of run $run"
-  client "$ref" "$server" "$name"
   until address=$(aws s3 cp --quiet "$at/ready" - 2>/dev/null); do
     kill -0 $checking 2>/dev/null || die "the machine ended before it was ready"
     sleep 10
   done
-  client_polls || die "the client is not polling"
+  [ "$(gh run view "$run_id" -R $repo --json status -q .status)" = in_progress ] || die "the client is not polling any more"
   say "machine ready and client polling"
   dns create "$name" "$address" || die "no DNS record"
   dns create "$negative" 8.8.8.8 || die "no DNS record"
