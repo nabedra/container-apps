@@ -24,4 +24,26 @@ Each record gets at most two attempts.
 
 ## Readings
 
-None yet. A reading is written here before the counted run it concerns.
+### VROLL-001
+
+The frozen row says “(6) A one-pod app with a local volume answers again at most 1 s after its new pod
+is ready.” It also says “Negative control: the release build of 1.2.5 fails (1) and (6).” The 1.2.5
+allocation code at `5deee38c9` calls `hold_traffic` only under the exact guard
+`if pod.replicas >= 2 && generation > 1`. That guard excludes the one-pod app.
+[1.2.5 allocation code](https://github.com/nabedra/container-apps/blob/5deee38c9/daemon/src/state/alloc.rs#L846-L850)
+
+In the uncounted 1.2.5 rehearsal, (1) failed with a median of 10.156 s across seven deploys. The
+one-pod volume app met (6) in all three deploys, answering in 0.063, 0.041 and 0.086 s. Keep the one-pod
+workload, the 1.2.5 release build and the requirement that the control fail both (1) and (6). Report
+the product and control results separately, including each control criterion. If the control meets
+(6), the record cannot receive a PASS.
+
+Use the first successful startup probe as the conservative primary timestamp because it starts the
+first-answer budget earlier. Record the subsequent readiness probe that triggers the daemon's ready
+report and report the measurements using that timestamp separately.
+
+For (5), count failures on the three-pod app throughout the load observation, including during the
+volume app's deploys. For (6), measure the one-pod volume app from the new pod's primary timestamp to
+its first answer. Also report how long the old pod had been stopped and the request outage during
+replacement. Check that every request started from 1 s after readiness until the next deploy begins is
+answered by the new pod. [VROLL-001 check and evidence readings](daemon/helpers/VROLL-001/EXPECTED.md)
