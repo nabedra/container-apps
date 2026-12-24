@@ -98,7 +98,7 @@ The last table and its keys are kept in `/var/lib/nca-ingress/`, readable by tha
 |---|---|
 | Routes, pods or certificates change | One pointer is swapped. Requests in progress finish with the old table |
 | The daemon restarts or is down | The ingress goes on. As today, only waking an app needs the daemon |
-| `nca update` | The running ingress starts the new binary and gives it the open ports. The new one says it is ready. The old one takes no new connections, finishes its requests and keeps WebSockets open for up to 24 h |
+| `nca update` | A process of the new version starts beside the running one and shares its ports, which systemd holds. When it says it is ready, the old one takes no new connections, finishes its requests and keeps WebSockets open for up to 24 h |
 | The ingress crashes | systemd holds the open ports and starts it again, so new connections wait instead of failing. Open connections are lost, as with any proxy |
 | `nca uninstall` | As today: the pods and the ingress stay. `--purge` removes both |
 
@@ -108,7 +108,7 @@ An old process with open WebSockets still counts for the sleep rule: the daemon 
 
 ### Locked down
 
-Its own user without root, the single right to open ports below 1024, a read-only view of the system, no access to Docker, the cluster's state or the daemon's keys. All of it through the systemd unit.
+Its own user without root and without any special right (systemd opens the ports for it), a read-only view of the system, no access to Docker, the cluster's state or the daemon's keys. All of it through the systemd unit.
 
 ---
 
@@ -138,7 +138,7 @@ Renewals that follow ARI don't count against any of Let's Encrypt's limits.
 
 ### When it fails
 
-The old certificate keeps being served. The first try uses port 80 and then port 443. Later tries use one of them in turn: after 5 and 15 min, then every hour for a day, then every 6 h, and at once when the domain's DNS record changes. Let's Encrypt blocks a domain after 5 failures in an hour, and each port counts as one. So the leader counts them and never goes past 4, whatever asks for the next try.
+The old certificate keeps being served. The first try uses port 80 and then port 443. Later tries use one of them in turn: after 5 and 15 min, then every hour for a day, then every 6 h, and at once when the domain's DNS record changes. Let's Encrypt blocks a domain after 5 failures in an hour, and each port counts as one. So the leader counts them and never goes past 4, whatever asks for the next try. After a week of failures it tries once a day, because Let's Encrypt pauses a name that fails more often than that for months.
 
 | Cause | What the app and `nca cert list` say |
 |---|---|
@@ -199,7 +199,7 @@ A quantum computer that breaks today's key exchange doesn't exist yet. But someo
 | Connection | 1.2.5 | 1.2.6 |
 |---|---|---|
 | Visitors to the ingress | Protected, if their browser can (Caddy) | The same |
-| Machine to machine: API, state, joining | **Not protected** | Required. A connection without it is refused |
+| Machine to machine: API, state, joining | **Not protected** | Required. A machine without it is refused |
 | App traffic between machines (WireGuard) | **Not protected** | Protected |
 | CLI to the cluster | **Not protected** | Protected |
 | Python SDK to the cluster | **Not protected** | Protected when Python uses OpenSSL 3.5 or newer |
@@ -208,7 +208,7 @@ A quantum computer that breaks today's key exchange doesn't exist yet. But someo
 
 **TLS** gets it from `aws-lc-rs`, for every connection at once. Machines require it from each other only when all of them run 1.2.6, so that the update isn't cut off.
 
-**WireGuard's own key exchange isn't safe against this.** It accepts one more secret for each pair of machines (a "preshared key"), meant for exactly this case. The cluster creates one sealed secret, and only after every machine runs 1.2.6, so that it never crosses an unprotected connection. The leader derives a key for each pair from it and gives each machine only its own. A pair switches it on when both have theirs. WireGuard uses it from its next handshake on, about every two minutes, so open connections stay. `net/wireguard.rs` sets it like the other settings.
+**WireGuard's own key exchange isn't safe against this.** It accepts one more secret for each pair of machines (a "preshared key"), meant for exactly this case. The cluster creates one sealed secret, and only after every machine runs 1.2.6, so that it never crosses an unprotected connection. The controllers derive a key for each pair from it and give each machine only its own. A pair switches it on when both have theirs. WireGuard uses it from its next handshake on, about every two minutes, so open connections stay. `net/wireguard.rs` sets it like the other settings.
 
 Not covered, and why:
 
@@ -225,9 +225,9 @@ The owner does nothing. The rule of 1.2.4 holds: apps and deploys never stop.
 1. **Machines move to 1.2.6 one by one and keep Caddy.** The new daemon drives it exactly as 1.2.5 does. A machine can go back at any point, and a cluster with a machine that is off stays like this for as long as it takes.
 2. **When every machine runs 1.2.6** (the gate of `AllocateSurge`), each ingress machine hands its Let's Encrypt certificates and its internal root to the cluster. For each domain the one that lasts longest wins. Nothing is ordered again.
 3. **Ingress machines switch one at a time.** The new ingress starts beside Caddy and is checked on a private port: every domain has a route and a certificate that opens. No request goes to an app for this. Then it takes over the ports.
-4. **Caddy finishes its open requests and stops.** HTTP/3 connections stay with it until then, and those browsers go on with HTTP/2. A day later both containers, their images and `/var/lib/nca/caddy` are removed. Until then a failed check starts Caddy again, and the machine reports why.
+4. **Caddy keeps the connections it has** and gets no new ones. It stops when none is left, when a route or certificate changes (its reload cuts WebSockets in 1.2.5 too), or after a day. Browsers on HTTP/3 then go on with HTTP/2. A day after the switch both containers, their images and `/var/lib/nca/caddy` are removed. Until then a failed check gives the ports back to Caddy, and the machine reports why. A machine that can't switch doesn't stop the others, nor the cluster's certificates.
 
-For step 3 both programs hold port 80 and 443 for a moment. Linux allows that when both ask for it (`SO_REUSEPORT`), and Caddy does. The daemon opens the ports as root and tells Linux to give every new connection to ours. WP0 proves this before anything is built on it.
+For step 3 both programs hold port 80 and 443 for a moment. Linux allows that when both ask for it (`SO_REUSEPORT`), and Caddy does. Root opens the ports and tells Linux to give every new connection to ours. The experiment of 2026-12-24 lost none of 600,000 new connections this way, and no request on a kept connection or WebSocket.
 
 A new cluster on 1.2.6 never downloads either image.
 
@@ -242,6 +242,11 @@ A new cluster on 1.2.6 never downloads either image.
 | Answers no longer carry `Server: Caddy` and `Via` | Someone who reads them |
 | No revocation proof (OCSP) attached to an uploaded certificate | Someone whose certificate demands it ("must-staple"). `nca cert add` warns. Let's Encrypt no longer offers it |
 | Ports 2019, 2053 and 2054 on `127.0.0.1` are closed | Someone who used Caddy's admin port |
+| Broken requests are refused with `400` (`505` for an unknown HTTP version) and no longer repaired and forwarded: a length together with `chunked`, bare line feeds, a folded header, a bad port in `Host`, a malformed chunk | A client that sends them. They are how attackers smuggle requests past a proxy |
+| `CONNECT` gets `405`, a target over 64 KiB `414`, more than 1,000 headers `431` | Nobody known |
+| Requests to a pod no longer carry `Via`, or an `Accept-Encoding: gzip` that the client never sent | An app that reads them |
+| An answer without a `Content-Type` stays without one. Caddy guessed it | An app that never sets it: browsers guess by themselves |
+| `103 Early Hints` from a pod isn't passed on. Trailers of an answer reach an HTTP/1.1 client only if it asks for them (`TE: trailers`). Trailers of a request are now passed on | An app that uses them |
 
 ---
 
