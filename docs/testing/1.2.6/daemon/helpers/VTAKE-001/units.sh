@@ -72,6 +72,7 @@ systemctl daemon-reload
 
 # 300 new connections a second to :18480, and one that stays open the whole time.
 cat >/run/$n/load.py <<'E'
+import resource; resource.setrlimit(resource.RLIMIT_NOFILE, (60000, 60000))
 import collections, http.client, socket, sys, threading, time
 seconds, got, errors, slow = float(sys.argv[1]), collections.Counter(), [], 0
 def one(at):

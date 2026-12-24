@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The takeover of :80 and :443 from a running Caddy, and back, under load.
-#   takeover.sh OUT TOY NEW KEPT MODE      MODE: product | early (take.py first) | nosteer (the control:
+#   takeover.sh OUT TOY NEW KEPT MODE      MODE: product | early (take.py first) | stay (early, and Caddy is not
+#                                          stopped) | nosteer (the control:
 #                                          Caddy stops without the program)
 # Caddy 2.11.3 and CoreDNS run as 1.2.5 runs them, with the config that 1.2.5 renders for one HTTP and one HTTPS
 # route with an uploaded certificate (config.py). The "machine" is a container's network, the clients come from
@@ -40,7 +41,7 @@ python3 "$here/config.py" uploaded >"$work/config.json"
 printf '127.0.0.1 web.upstreams.nca\n' >"$work/upstreams/hosts"
 printf 'upstreams.nca:2053 {\n bind 127.0.0.1\n hosts /etc/nca-upstreams/hosts {\n  reload 100ms\n  ttl 1\n  no_reverse\n }\n}\n' >"$work/upstreams/Corefile"
 chmod -R a+rX "$work"
-nsenter -t "$pid" -n "$toy" pod 127.0.0.1:18090 &
+nsenter -t "$pid" -n "$toy" pod :18090 &
 docker run -d --name $n-dns --network container:$n-net -v "$work/upstreams:/etc/nca-upstreams:ro" \
   coredns/coredns:1.13.1 -conf /etc/nca-upstreams/Corefile >/dev/null
 docker run -d --name $n-caddy --network container:$n-net -e XDG_DATA_HOME=/data -e XDG_CONFIG_HOME=/config \
@@ -63,13 +64,21 @@ sockets
 $c "$toy" load 60 "$new" "$kept" 10.99.7.1 fd99:7::1 >"$out/load.txt" &
 loading=$!
 sleep 10
-[ "$mode" != early ] || step "$(in_srv python3 "$here/take.py" "$(docker inspect -f '{{.State.Pid}}' $n-caddy)" 0 80 443), Caddy's"
+[ "$mode" != early ] && [ "$mode" != stay ] || step "$(in_srv python3 "$here/take.py" "$(docker inspect -f '{{.State.Pid}}' $n-caddy)" 0 80 443), Caddy's"
 step "ours opens the ports beside Caddy"
 nsenter -t "$pid" -n "$toy" ingress ours "$work/ours.sock" "$work/certs/a1/fullchain.pem" "$work/certs/a1/key.pem" & mine=$!
 sleep 3; sockets; step "$(ours count) so far"
 if [ "$mode" != nosteer ]; then
   step "$(ours 'steer?i=1')"
   sleep 0.2; sockets; sleep 1.8; sockets
+fi
+if [ "$mode" = stay ]; then
+  sleep 20; step "Caddy keeps its connections; a pod is added in the hosts file, without a load"
+  printf '127.0.0.1 web.upstreams.nca\n127.0.0.2 web.upstreams.nca\n' >"$work/upstreams/hosts"
+  sleep 10; echo "    connections Caddy still holds: $(in_srv ss -tnpH state established '( sport = :80 or sport = :443 )' | grep -c caddy)"
+  wait $loading
+  echo "    and after the clients left: $(in_srv ss -tnpH state established '( sport = :80 or sport = :443 )' | grep -c caddy || true)"
+  step done; cat "$out/load.txt"; exit
 fi
 step "Caddy is told to stop"
 at=$(date +%s%N)
