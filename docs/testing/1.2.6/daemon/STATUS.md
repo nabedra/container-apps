@@ -17,7 +17,7 @@ Each record gets at most two attempts: a fix round that touches it, or a tester'
 
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
-| VTLS-001 | A route is all it takes to get HTTPS | use-case | PENDING | Not checked yet. |
+| VTLS-001 | A route is all it takes to get HTTPS | use-case | PASS | [Evidence](evidence/certificates/VTLS-001.md). Attempt 1 of 2, product of `71880554a`. |
 | VTLS-002 | A certificate is renewed for ever and no visitor notices | liveness | PENDING | Not checked yet. |
 | VTLS-003 | NCA says which DNS record or port is wrong | use-case | PENDING | Not checked yet. |
 | VTLS-004 | It works with the real Let's Encrypt | use-case | PENDING | Not checked yet. |
@@ -25,4 +25,12 @@ Each record gets at most two attempts: a fix round that touches it, or a tester'
 | VING-002 | Nothing a cluster does to itself loses a request | invariant | PENDING | Not checked yet. |
 | VING-003 | A running cluster moves from Caddy to our ingress by itself | use-case | PENDING | Not checked yet. |
 | VING-004 | Our ingress is at least as fast as Caddy and smaller | use-case | PENDING | Not checked yet. |
-| VPQ-001 | Traffic recorded today can't be opened by a quantum computer later | invariant | PENDING | Not checked yet. |
+| VPQ-001 | Traffic recorded today can't be opened by a quantum computer later | invariant | PASS | [Evidence](evidence/quantum/VPQ-001.md). Attempt 1 of 2, product of `71880554a`. |
+
+## Older records checked again
+
+The new ingress, name server and WireGuard code touch records of earlier releases. Their rows are unchanged; [READINGS.md](../READINGS.md) says how a row that names Caddy or `wg` is read.
+
+| Record | Status | Note |
+|---|---|---|
+| VNET-004 | PASS | [Evidence](evidence/recheck/VNET-004.md). Attempt 1 of 2, product of `71880554a`. |
