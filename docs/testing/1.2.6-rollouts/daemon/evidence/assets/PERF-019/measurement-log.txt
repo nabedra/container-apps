@@ -1,0 +1,24 @@
+nca repetition 0 (warm-up) a->b: first new 0.17 s, last old 2.15 s, failed 0 of 750, load 1.2
+nca repetition 1 b->a: first new 0.21 s, last old 2.19 s, failed 0 of 750, load 0.9
+nca repetition 2 a->b: first new 0.21 s, last old 2.19 s, failed 0 of 750, load 0.7
+nca repetition 3 b->a: first new 0.22 s, last old 2.20 s, failed 0 of 750, load 0.8
+nca repetition 4 a->b: first new 0.22 s, last old 2.20 s, failed 0 of 750, load 0.6
+nca repetition 5 b->a: first new 0.20 s, last old 2.18 s, failed 0 of 750, load 0.5
+nca repetition 6 a->b: first new 0.22 s, last old 2.20 s, failed 0 of 750, load 0.4
+nca repetition 7 b->a: first new 0.20 s, last old 2.18 s, failed 0 of 750, load 0.3
+removed every nca-p19-* object
+k3s: k3s version v1.33.6+k3s1 (b5847677)
+k3s repetition 0 (warm-up) a->b: first new 3.01 s, last old 25.49 s, failed 0 of 1800, load 1.2
+k3s repetition 1 b->a: first new 2.98 s, last old 25.40 s, failed 0 of 1800, load 0.7
+k3s repetition 2 a->b: first new 2.87 s, last old 25.25 s, failed 0 of 1800, load 0.4
+k3s repetition 3 b->a: first new 2.78 s, last old 25.09 s, failed 0 of 1800, load 0.3
+k3s repetition 4 a->b: first new 2.72 s, last old 25.16 s, failed 0 of 1800, load 0.2
+k3s repetition 5 b->a: first new 2.55 s, last old 25.79 s, failed 0 of 1800, load 0.1
+k3s repetition 6 a->b: first new 2.47 s, last old 25.07 s, failed 0 of 1801, load 0.1
+k3s repetition 7 b->a: first new 3.38 s, last old 25.96 s, failed 0 of 1800, load 0.0
+PASS first response of the new digest within 16 s median and 20 s at most: median 0.21, min 0.20, max 0.22 s; failed responses 0
+PASS first response of the new digest: median at most 1.5 times k3s: 0.21 against 2.78 s, 0.08
+INFO first response of the new digest without the 10 s hold of a new pod: median -9.79 s, -3.53 times k3s's 2.78 s
+PASS last response of the old digest within 40 s median and 50 s at most: median 2.19, min 2.18, max 2.20 s; failed responses 0
+PASS last response of the old digest: median at most 1.5 times k3s: 2.19 against 25.25 s, 0.09
+removed every nca-p19-* object
