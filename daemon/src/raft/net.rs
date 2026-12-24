@@ -152,6 +152,8 @@ pub struct Network {
     /// Persistent connections to the other group members (and to the leader for forwards
     /// and read indexes). Shared by every client OpenRaft creates.
     pub(crate) pool: Arc<Pool>,
+    /// The same to any machine of the cluster: `pool` trusts controllers alone.
+    pub(crate) members: Arc<Pool>,
     /// Lower bound of one RPC's own timeout (OpenRaft hands append RPCs a TTL equal to the
     /// heartbeat interval). Heartbeats stay bounded by OpenRaft's own timer.
     pub(crate) rpc_floor: Duration,
