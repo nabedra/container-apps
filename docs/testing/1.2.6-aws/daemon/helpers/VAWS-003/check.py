@@ -1,0 +1,385 @@
+"""VAWS-003 on real AWS. EXPECTED.md says how each sentence is observed. Run by aws.sh on the test
+machine, which the shared fixture makes a controller."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared-disks"))
+
+from lib import *  # noqa: E402,F403
+import fixture  # noqa: E402
+from nabedra_container_apps import Cluster, Job, MachineScale, Volume, aws, errors  # noqa: E402
+
+TYPE = "t3.medium"
+GIB = 2**30
+IMAGE = START = ""  # the helper's image of this commit and the script that puts nca on a worker
+EFS = os.environ.get("NCA_TEST_EFS", "")
+OWN = {**TAGS, "team": "vaws-disks"}  # the owner's tags: the account asks for TAGS, "team" is ours
+METADATA = ["FORWARD", "-d", "169.254.169.254", "-j", "DROP"]  # the containers' way to it, one hop further
+OLD_COMMIT = "30f96d2e99776aecd117b145b9fe0b5f2ba536c8"  # release/1.2.5
+HERE = Path(__file__).resolve().parent
+
+v = Verdicts({
+    "1": ["three apps run on one machine at the same time", "three disks are attached to it", "gp3 and encrypted",
+          "with the owner's tags"],
+    "2": ["drained, the app runs on the other machine", "with the same file", "the old machine no longer has the disk"],
+    "3": ["ended in EC2 without a drain, the app runs on another machine", "with the same file",
+          "the ended machine no longer has the disk"],
+    "4": ["4 GiB inside the pod", "without losing the file", "4 GiB in EC2"],
+    "5": ["a deleted retained volume is gone in EC2", "a volume without retain is gone with its app"],
+    "6": ["the file system had no folder of this cluster", "two pods on two machines", "each reads the other's files",
+          "from the first deploy on"],
+    "7": ["the volume says that no file system is configured"],
+    "8": ["a refused disk type is told on the volume", "a refused key is told on the volume"],
+    "9": ["13 disks are attached to one machine", "all 13 write and read"],
+    "control": ["the handler of 1.2.5 fails (1)", "for the reason of the row: its second disk"],
+})
+
+
+def volumes_helper(**settings) -> Job:
+    settings.setdefault("tags", OWN)
+    return aws.Volumes(image=IMAGE, **settings)
+
+
+def machines_helper() -> Job:
+    return aws.Machines(TYPE, start_script=START, tags=OWN, image=IMAGE)
+
+
+def persistent(size: str = "1Gi", retain: bool = True, name: str = "data") -> Volume:
+    return Volume(name, type="persistent", size=size, retain=retain)
+
+
+def efs_listing() -> list[str]:
+    """What is in the file system, three folders deep, mounted by the kernel alone: no NFS program
+    is installed for the check, so none can hide that a machine lacks one."""
+    at = socket.gethostbyname(f"{EFS}.efs.{os.environ['AWS_DEFAULT_REGION']}.amazonaws.com")
+    mount = "/run/vaws-efs"
+    subprocess.run(["sudo", "mkdir", "-p", mount], check=True)
+    options = f"vers=4.1,soft,timeo=100,addr={at},clientaddr={fixture.imds('meta-data/local-ipv4')}"
+    subprocess.run(["sudo", "timeout", "60", "mount", "-i", "-t", "nfs4", "-o", options, f"{at}:/", mount], check=True)
+    try:
+        found = subprocess.run(["sudo", "timeout", "60", "find", mount, "-mindepth", "1", "-maxdepth", "3", "-printf",
+                                "%P\n"], capture_output=True, text=True, check=True)
+        return sorted(found.stdout.split())
+    finally:
+        subprocess.run(["sudo", "umount", "-l", mount], check=False)
+
+
+def new_worker(cluster: Cluster, known: set[str], limit: float = 600):
+    return wait("a new worker is active", lambda: next((m for m in workers(cluster) if m.id not in known), None), limit)
+
+
+def body(check: "fixture.Check") -> None:
+    global IMAGE, START
+    if not EFS:
+        raise fixture.Failed("no NCA_TEST_EFS from the AWS check runner")
+    check.controller()
+    cluster = use(check)
+    # The machine's metadata service answers two hops away for the control. The product gets AWS's one.
+    fixture.root("iptables", "-t", "mangle", "-I", *METADATA)
+    IMAGE, START = check.helper_image(), check.start_script()
+    try:
+        checks(check, cluster)
+    finally:
+        v.report(check)
+
+
+def checks(check: "fixture.Check", cluster: Cluster) -> None:
+    try:
+        folders_before = efs_listing()
+    except Exception as error:  # noqa: BLE001 - the other sentences don't need it
+        folders_before = None
+        v.note("6", f"the file system could not be listed: {error}")
+
+    log("== setup: two workers from aws.Machines in the controller's subnet, aws.Volumes with efs=")
+    cluster.deploy(MachineScale(min=2, max=2), machines_helper(), volumes_helper(efs=EFS))
+    two = wait("two workers are active", lambda: workers(cluster) if len(workers(cluster)) == 2 else None, 900)
+    w1, w2 = sorted(two, key=lambda m: m.id)
+    zones = {instance(m.instance_id)["Placement"]["AvailabilityZone"] for m in (w1, w2)}
+    log(f"  workers: {w1.instance_type}, {w2.instance_type}, zones {sorted(zones)}")
+    if len(zones) != 1:
+        raise RuntimeError(f"the two workers are in {len(zones)} zones: the setup asks for one")
+    cluster_id = cluster.status().id
+    for m in (w1, w2):
+        cluster.machines.label(m.id, {"vaws-share": "yes"})
+
+    # (6) first, so that it is the first deploy of a shared volume on the file system.
+    with v.step("6"):
+        if folders_before is not None:
+            v.part("6", "the file system had no folder of this cluster", not [p for p in folders_before if cluster_id in p],
+                   f"before the first deploy it held {folders_before or 'nothing'}")
+        began = time.monotonic()
+        cluster.deploy(test_app("vaws-share", {"/share": Volume("files", type="shared")},
+                                requires={"vaws-share": "yes"}, scale=2, hello=True, cpu=1.2))
+        try:
+            ready = wait("two pods of the shared app are ready",
+                         lambda: ready_on(cluster, "vaws-share", {w1.id, w2.id}, 2), 600)
+        except Missed as missed:
+            raise Missed(f"{missed}; the cluster says: {said_about(cluster, 'vaws-share')}") from None
+        v.part("6", "two pods on two machines", {p.machine_id for p in ready} == {w1.id, w2.id},
+               f"{len(ready)} ready pods on {len({p.machine_id for p in ready})} machines")
+        v.part("6", "from the first deploy on", True, f"ready {took(began)} after the first deploy, nothing done by hand")
+
+        def both() -> dict | None:
+            seen = {}
+            for _ in range(30):
+                answer = ask("vaws-share", timeout=3)
+                seen[answer["host"]] = answer
+                if len(seen) == 2:
+                    return seen
+            return None
+
+        def crossed() -> str | None:
+            seen = wait("both pods answer", both, 120, every=3)
+            a, b = sorted(seen)
+            for reader, writer in ((a, b), (b, a)):
+                for name, digest in seen[writer]["written"].items():
+                    if seen[reader]["dirs"]["/share"]["files"].get(name) != digest:
+                        return None
+            names = sorted(seen[a]["dirs"]["/share"]["files"])
+            return f"each pod reads the other's files with the same SHA-256 ({len(names)} files, type {seen[a]['dirs']['/share']['type']})"
+
+        first = wait("each pod reads what the other wrote at its start", crossed, 180)
+        late = answer_of("vaws-share", "POST", "/write?dir=/share&name=later&mib=4")
+        wait("a later file is read by both",
+             lambda: (s := both()) and all(i["dirs"]["/share"]["files"].get("later") == late["sha256"] for i in s.values()), 120, every=3)
+        v.part("6", "each reads the other's files", True, f"{first}; a 4 MiB file written later is read by both")
+        log(f"  the file system now holds {efs_listing()}")
+    with v.step():
+        cluster.apps.remove("vaws-share")
+
+    # (1) Only w1 is labelled, so the three apps can run nowhere else.
+    with v.step("1"):
+        cluster.machines.label(w1.id, {"vaws": "here"})
+        names = ["vaws-a", "vaws-b", "vaws-c"]
+        began = time.monotonic()
+        cluster.deploy(test_app("vaws-a", {"/data": persistent()}, requires={"vaws": "here"}),
+                       test_app("vaws-b", {"/data": persistent()}, requires={"vaws": "here"}),
+                       test_app("vaws-c", {"/data": persistent("2Gi")}, requires={"vaws": "here"}))
+        try:
+            wait("the three apps are ready on one machine",
+                 lambda: all(ready_on(cluster, n, {w1.id}) for n in names), 600)
+        except Missed as missed:
+            raise Missed(f"{missed}; the cluster says: {[said_about(cluster, n) for n in names]}") from None
+        v.part("1", "three apps run on one machine at the same time", True, f"all three ready {took(began)} after the deploy")
+        disks = [disk_of(cluster, n) for n in names]
+        seen = awscli("ec2", "describe-volumes", "--volume-ids", *disks)["Volumes"]  # one answer: the same moment
+        v.part("1", "three disks are attached to it",
+               len(disks) == len(set(disks)) == len(seen) == 3 and all(attached_to(d) == [w1.instance_id] for d in seen),
+               f"{len(set(disks))} disks, attached to the worker: {sum(attached_to(d) == [w1.instance_id] for d in seen)}")
+        v.part("1", "gp3 and encrypted", len(seen) == 3 and all(d["VolumeType"] == "gp3" and d["Encrypted"] for d in seen),
+               ", ".join(f"{d['VolumeType']} {'encrypted' if d['Encrypted'] else 'NOT encrypted'} {d['Size']} GiB" for d in seen))
+        missing = [sorted(k for k, val in OWN.items() if tags_of(d).get(k) != val) for d in seen]
+        v.part("1", "with the owner's tags", len(missing) == 3 and not any(missing),
+               f"tags {sorted(OWN)} on each disk" if len(missing) == 3 and not any(missing) else f"missing or different: {missing}")
+
+    # (2)
+    sha = sha_c = None
+    with v.step("2"):
+        sha = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob&mib=64")["sha256"]
+        disk = disk_of(cluster, "vaws-a")
+        cluster.machines.label(w2.id, {"vaws": "here"})
+        began = time.monotonic()
+        try:
+            cluster.machines.drain(w1.id, timeout="10m")
+        except errors.ContainerAppsError as error:
+            raise Missed(f"the drain failed: {error}") from None
+        wait("the app is ready on the other machine", lambda: ready_on(cluster, "vaws-a", {w2.id}), 600)
+        v.part("2", "drained, the app runs on the other machine", True, f"ready there {took(began)} after the drain began")
+        after = answer_of("vaws-a")["dirs"]["/data"]["files"].get("blob")
+        v.part("2", "with the same file", after == sha, f"64 MiB, SHA-256 {'the same' if after == sha else f'{after} instead of {sha}'}")
+        wait("EC2 shows the disk on the new machine only", lambda: attached_to(volume(disk)) == [w2.instance_id], 120)
+        held = [b["Ebs"]["VolumeId"] for b in instance(w1.instance_id)["BlockDeviceMappings"]]
+        v.part("2", "the old machine no longer has the disk", disk not in held,
+               f"EC2: the disk is attached to the new machine only; the old one has {len(held)} disk(s), not it")
+
+    # (3) The drained machine goes, a new one comes, then the one with the apps is ended in EC2.
+    w3 = None
+    with v.step("3"):
+        cluster.machines.remove(w1.id)
+        terminate(w1.instance_id)
+        w3 = new_worker(cluster, {w1.id, w2.id})
+        cluster.machines.label(w3.id, {"vaws": "here"})
+        disk = disk_of(cluster, "vaws-a")
+        sha2 = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob2&mib=16")["sha256"]
+        sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
+        began = time.monotonic()
+        terminate(w2.instance_id)
+        # Unreachable after 60 s, a forced detach after 5 minutes unless the machine is removed first.
+        wait("the app is ready on the new machine", lambda: ready_on(cluster, "vaws-a", {w3.id}), 720)
+        v.part("3", "ended in EC2 without a drain, the app runs on another machine", True,
+               f"ready {took(began)} after the instance was ended")
+        files = answer_of("vaws-a")["dirs"]["/data"]["files"]
+        same = files.get("blob2") == sha2 and (sha is None or files.get("blob") == sha)
+        v.part("3", "with the same file", same, "both files have their SHA-256" if same else f"found {files}")
+        now = wait("EC2 shows the disk on the new machine only",
+                   lambda: (d := volume(disk)) and attached_to(d) == [w3.instance_id] and d, 120)
+        state = instance(w2.instance_id)["State"]["Name"]
+        v.part("3", "the ended machine no longer has the disk", w2.instance_id not in attached_to(now) and state in ("shutting-down", "terminated"),
+               f"the ended instance is {state}, the disk is attached to the new one only")
+        wait("the other two apps are ready there too",
+             lambda: ready_on(cluster, "vaws-b", {w3.id}) and ready_on(cluster, "vaws-c", {w3.id}), 600)
+
+    # (4)
+    with v.step("4"):
+        before = answer_of("vaws-c")["dirs"]["/data"]
+        if sha_c is None:
+            sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
+        disk = disk_of(cluster, "vaws-c")
+        began = time.monotonic()
+        cluster.deploy(test_app("vaws-c", {"/data": persistent("4Gi")}, requires={"vaws": "here"}))
+        # ext4 keeps a few percent for itself: 2 GiB show as 1.9, 4 GiB as 3.9.
+        grown = wait("the pod shows the new size",
+                     lambda: (d := ask("vaws-c")["dirs"]["/data"]) and d["bytes"] > 3.6 * GIB and d, 900)
+        v.part("4", "4 GiB inside the pod", 1.8 * GIB < before["bytes"] <= 2 * GIB and grown["bytes"] <= 4 * GIB,
+               f"{before['bytes'] / GIB:.2f} GiB before, {grown['bytes'] / GIB:.2f} GiB {took(began)} after the deploy")
+        v.part("4", "without losing the file", grown["files"].get("blob") == sha_c, "same SHA-256")
+        size = volume(disk)["Size"]
+        v.part("4", "4 GiB in EC2", size == 4 and disk_of(cluster, "vaws-c") == disk, f"{size} GiB, the same disk")
+
+    # (5)
+    with v.step("5"):
+        disk = disk_of(cluster, "vaws-b")
+        ident = next(x.id for x in cluster.volumes.list(app_id="vaws-b") if x.external_id == disk)
+        cluster.apps.remove("vaws-b")
+        wait("the volume is retained", lambda: cluster.volumes.get(ident).state == "retained", 300)
+        kept = volume(disk) is not None
+        began = time.monotonic()
+        cluster.volumes.remove(ident)
+        wait("EC2 no longer has the disk", lambda: volume(disk) is None, 600)
+        v.part("5", "a deleted retained volume is gone in EC2", kept,
+               f"the disk was there while retained and gone {took(began)} after the volume was deleted")
+        cluster.deploy(test_app("vaws-tmp", {"/data": persistent(retain=False)}, requires={"vaws": "here"}))
+        wait("the app without retain is ready", lambda: ready_on(cluster, "vaws-tmp", {w3.id} if w3 else {w1.id, w2.id}), 600)
+        disk = disk_of(cluster, "vaws-tmp")
+        began = time.monotonic()
+        cluster.apps.remove("vaws-tmp")
+        wait("EC2 no longer has its disk", lambda: volume(disk) is None, 600)
+        v.part("5", "a volume without retain is gone with its app", True, f"gone {took(began)} after the app was removed")
+
+    # (9)
+    with v.step("9"):
+        dirs = [f"/v{n:02}" for n in range(1, 14)]
+        began = time.monotonic()
+        cluster.deploy(test_app("vaws-many", {d: persistent(retain=False, name=d[1:]) for d in dirs},
+                                requires={"vaws": "here"}))
+        try:
+            ready = wait("the app with 13 disks is ready",
+                         lambda: ready_on(cluster, "vaws-many", {w3.id} if w3 else {w1.id, w2.id}), 900)
+        except Missed as missed:
+            raise Missed(f"{missed}; the cluster says: {said_about(cluster, 'vaws-many')}") from None
+        machine = cluster.machines.get(ready[0].machine_id)
+        ids = {x.external_id for x in cluster.volumes.list(app_id="vaws-many") if x.external_id}
+        held = {b["Ebs"]["VolumeId"] for b in instance(machine.instance_id)["BlockDeviceMappings"]}
+        v.part("9", "13 disks are attached to one machine", len(ids) == 13 and ids <= held,
+               f"{len(ids & held)} of the app's 13 on one {machine.instance_type}, which has {len(held)} disks in all; ready {took(began)} after the deploy")
+        wrote = {d: answer_of("vaws-many", "POST", f"/write?dir={d}&name=f&mib=4")["sha256"] for d in dirs}
+        seen = answer_of("vaws-many")["dirs"]
+        good = [d for d in dirs if seen[d]["files"].get("f") == wrote[d] and seen[d]["type"] == "ext4"]
+        devices = {seen[d]["device"] for d in dirs}
+        v.part("9", "all 13 write and read", len(good) == 13 and len(devices) == 13,
+               f"{len(good)} of 13 read back what was written, on {len(devices)} different devices")
+    with v.step():
+        cluster.apps.remove("vaws-many")
+
+    # (7)
+    with v.step("7"):
+        cluster.deploy(volumes_helper())  # without efs=
+        began = time.monotonic()
+        cluster.deploy(test_app("vaws-noefs", {"/share": Volume("files", type="shared", retain=False)}, requires={"vaws": "here"}))
+        pattern = re.compile(r"no .{0,20}file ?system|file ?system.{0,40}(not |no )(configured|given|set)|efs=", re.I)
+        told = wait("the volume says so",
+                    lambda: next((x.message for x in cluster.volumes.list(app_id="vaws-noefs")
+                                  if x.message and pattern.search(x.message)), None), 300)
+        v.part("7", "the volume says that no file system is configured", True, f"after {took(began)}: {told!r}")
+    with v.step():
+        log(f"  vaws-noefs: {said_about(cluster, 'vaws-noefs')}")
+        cluster.apps.remove("vaws-noefs")
+
+    # (8) The account allows gp3 only, so AWS refuses io2. No key has this alias.
+    for part, app, settings, pattern in (
+        ("a refused disk type is told on the volume", "vaws-badtype", {"type": "io2", "iops": 100},
+         r"io2|volume ?type|disk type|UnauthorizedOperation|not authorized"),
+        ("a refused key is told on the volume", "vaws-badkey", {"kms_key": "alias/nca-vaws-no-such-key"}, r"kms|\bkey\b"),
+    ):
+        with v.step("8"):
+            before = {d["VolumeId"] for d in volumes_of_run()}
+            cluster.deploy(volumes_helper(**settings))
+            began = time.monotonic()
+            cluster.deploy(test_app(app, {"/data": persistent("4Gi", retain=False)}, requires={"vaws": "here"}))
+            try:
+                told = wait("the volume says why",
+                            lambda: next((f"{x.state}: {x.message}" for x in cluster.volumes.list(app_id=app)
+                                          if x.message and re.search(pattern, x.message, re.I)), None), 600)
+            except Missed as missed:
+                raise Missed(f"{missed}; the cluster says: {said_about(cluster, app)}") from None
+            said = took(began)
+            time.sleep(60)  # a disk that AWS accepts and then drops is gone by now
+            left = {d["VolumeId"] for d in volumes_of_run() if d["Size"] == 4} - before  # not a system disk
+            v.part("8", part, not left and not ready_on(cluster, app, {m.id for m in workers(cluster)}),
+                   f"after {said}: {told[:300]!r}; {len(left)} new disks in EC2")
+        with v.step():
+            log(f"  {app}: {said_about(cluster, app)}")
+            cluster.apps.remove(app)
+    with v.step():
+        cluster.deploy(volumes_helper(efs=EFS))
+
+    control(check, cluster)
+
+
+def old_handler_image(check: "fixture.Check") -> str:
+    """The handler of 1.2.5 with the SDK it shipped with, changed only as control-tags.patch says."""
+    work = check.work / "old-handler"
+    for command in (["git", "init", "-q", str(work)],
+                    ["git", "-C", str(work), "fetch", "-q", "--depth", "1", "https://github.com/nabedra/container-apps", OLD_COMMIT],
+                    ["git", "-C", str(work), "checkout", "-q", "FETCH_HEAD"],
+                    ["git", "-C", str(work), "apply", str(HERE / "control-tags.patch")]):
+        subprocess.run(command, check=True)
+    return check.helper_image(context=work, name="nca-aws-125")
+
+
+def control(check: "fixture.Check", cluster: Cluster) -> None:
+    with v.step("control"):
+        cluster.jobs.remove("aws-volumes")
+        ref = old_handler_image(check)
+        # The old handler reads its keys from the metadata service itself, two hops away.
+        fixture.root("iptables", "-t", "mangle", "-D", *METADATA)
+        cluster.deploy(Job("aws-old", image=ref, on=["volume.*"], infrastructure=True, timeout="15m",
+                           env={"AWS_DEFAULT_REGION": os.environ["AWS_DEFAULT_REGION"], "VAWS_TAGS": json.dumps(TAGS)},
+                           reserved_cpu=0.1, max_cpu=1, reserved_memory="128Mi", max_memory="256Mi"))
+        clean = need("a worker without a disk",
+                     lambda: next((m for m in workers(cluster)
+                                   if len(instance(m.instance_id)["BlockDeviceMappings"]) == 1), None), 600)
+        cluster.machines.label(clean.id, {"vaws-old": "yes"})
+        names = ["vaws-old-a", "vaws-old-b", "vaws-old-c"]
+        cluster.deploy(*(test_app(n, {"/data": persistent()}, requires={"vaws-old": "yes"}) for n in names))
+        try:
+            wait("all three apps of the control are ready", lambda: all(ready_on(cluster, n, {clean.id}) for n in names), 300)
+            ran = 3
+        except Missed:
+            ran = sum(bool(ready_on(cluster, n, {clean.id})) for n in names)
+        said = [said_about(cluster, n) for n in names]
+        held = len(instance(clean.instance_id)["BlockDeviceMappings"]) - 1
+        v.part("control", "the handler of 1.2.5 fails (1)", ran < 3 and held < 3,
+               f"after 5 minutes {ran} of 3 apps ready, {held} of 3 disks attached to the one machine")
+        for run in cluster.jobs.runs.list("aws-old", limit=20):
+            try:
+                with cluster.jobs.runs.logs(run.id) as stream:
+                    said.extend(line.message for line in stream)
+            except errors.ContainerAppsError as error:
+                log(f"  no log of an old-handler run: {error}")
+        reason = next((t for t in said if re.search(r"/dev/sdf|device.{0,80}already in use", t, re.I)), None)
+        v.part("control", "for the reason of the row: its second disk", held >= 1 and reason is not None,
+               f"{(reason or said)!s:.400}")
+
+
+if __name__ == "__main__":
+    fixture.run("VAWS-003", list(v.parts), body, minutes=90)
