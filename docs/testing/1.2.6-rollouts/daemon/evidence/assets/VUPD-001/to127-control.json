@@ -1,0 +1,444 @@
+{
+  "run": {
+    "start_call_wall": 1798125921.412,
+    "window_s": 145.2,
+    "update_started_to_finished_s": 113.13,
+    "call_answer": {
+      "state": "updating",
+      "target": "1.2.7",
+      "version": "1.2.6"
+    },
+    "uptime_start": "15:24:27 up 17 min,  0 users,  load average: 1.37, 0.70, 0.46",
+    "uptime_end": "15:27:52 up 21 min,  0 users,  load average: 0.10, 0.44, 0.41"
+  },
+  "setup": {
+    "observed": "true",
+    "roles": [
+      "controller",
+      "controller",
+      "controller",
+      "worker",
+      "worker"
+    ],
+    "nca_version_and_sha_is_the_runs": {
+      "m1": [
+        "nca 1.2.6 (admin API v3)",
+        true
+      ],
+      "m2": [
+        "nca 1.2.6 (admin API v3)",
+        true
+      ],
+      "m3": [
+        "nca 1.2.6 (admin API v3)",
+        true
+      ],
+      "m4": [
+        "nca 1.2.6 (admin API v3)",
+        true
+      ],
+      "m5": [
+        "nca 1.2.6 (admin API v3)",
+        true
+      ]
+    },
+    "web_pods": [
+      [
+        "web:0:64",
+        "m1",
+        true
+      ],
+      [
+        "web:1:64",
+        "m2",
+        true
+      ],
+      [
+        "web:2:64",
+        "m3",
+        true
+      ],
+      [
+        "web:3:64",
+        "m4",
+        true
+      ]
+    ],
+    "start_target": "1.2.7"
+  },
+  "deploys": {
+    "observed": "true",
+    "needed": 26,
+    "actions": [
+      "updated"
+    ],
+    "distinct_deployments": 29,
+    "in_window": 29,
+    "bad_in_window": 0,
+    "unfinished": 0,
+    "max_deploy_ms": 27.4,
+    "max_ready_ms": 11582.1,
+    "in_all": 39,
+    "ready_in_all": 39,
+    "first_failures": []
+  },
+  "all_on_b": {
+    "observed": "true",
+    "seconds_from_call": 113.3,
+    "nca_version_and_sha_is_b": {
+      "m1": [
+        "nca 1.2.7 (admin API v3)",
+        true
+      ],
+      "m2": [
+        "nca 1.2.7 (admin API v3)",
+        true
+      ],
+      "m3": [
+        "nca 1.2.7 (admin API v3)",
+        true
+      ],
+      "m4": [
+        "nca 1.2.7 (admin API v3)",
+        true
+      ],
+      "m5": [
+        "nca 1.2.7 (admin API v3)",
+        true
+      ]
+    }
+  },
+  "one_controller": {
+    "observed": "false",
+    "away_s": {
+      "m1": [
+        0.096
+      ],
+      "m2": [
+        0.126
+      ],
+      "m3": [
+        0.128
+      ]
+    },
+    "away_at": {
+      "m1": [
+        [
+          51.191,
+          51.287
+        ]
+      ],
+      "m2": [
+        [
+          20.218,
+          20.344
+        ]
+      ],
+      "m3": [
+        [
+          20.208,
+          20.336
+        ]
+      ]
+    },
+    "overlapping_gaps": [
+      [
+        "m3",
+        "m2",
+        0.118
+      ]
+    ],
+    "polls_with_two_controllers_updating": 20
+  },
+  "leader_last": {
+    "observed": "true",
+    "leader_at_start": "m1",
+    "controller_move_order": [
+      "m3",
+      "m2",
+      "m1"
+    ],
+    "controller_updated_event_order": [
+      "m2",
+      "m3",
+      "m1"
+    ],
+    "hand_over_logged_by": [
+      "m1"
+    ]
+  },
+  "deploy_endpoint": {
+    "observed": "true",
+    "machine": "m2",
+    "leader_at_start": "m1",
+    "moved_as_controller_number": 2
+  },
+  "one_after_another": {
+    "observed": "false",
+    "moves": [
+      {
+        "machine": "m3",
+        "id": "0000000000000003",
+        "role": "controller",
+        "download_at_s": 1.269,
+        "restart_at_s": 20.203,
+        "active_at_s": 30.595
+      },
+      {
+        "machine": "m2",
+        "id": "0000000000000002",
+        "role": "controller",
+        "download_at_s": 1.271,
+        "restart_at_s": 20.213,
+        "active_at_s": 20.719
+      },
+      {
+        "machine": "m1",
+        "id": "0000000000000001",
+        "role": "controller",
+        "download_at_s": 32.265,
+        "restart_at_s": 51.186,
+        "active_at_s": 52.168
+      },
+      {
+        "machine": "m4",
+        "id": "0000000000000004",
+        "role": "worker",
+        "download_at_s": 53.71,
+        "restart_at_s": 72.62,
+        "active_at_s": 82.95
+      },
+      {
+        "machine": "m5",
+        "id": "0000000000000005",
+        "role": "worker",
+        "download_at_s": 83.948,
+        "restart_at_s": 102.873,
+        "active_at_s": 113.225
+      }
+    ],
+    "gaps_between_moves": [
+      {
+        "next": "m2",
+        "after": "m3",
+        "s_after_the_one_before_was_active": -29.324
+      },
+      {
+        "next": "m1",
+        "after": "m2",
+        "s_after_the_one_before_was_active": 11.546
+      },
+      {
+        "next": "m4",
+        "after": "m1",
+        "s_after_the_one_before_was_active": 1.541
+      },
+      {
+        "next": "m5",
+        "after": "m4",
+        "s_after_the_one_before_was_active": 0.998
+      }
+    ],
+    "polls_out_of_order": 20,
+    "workers_after_all_controllers": true
+  },
+  "pods_untouched": {
+    "observed": "true",
+    "before": {
+      "web:0:64": [
+        "m1",
+        "92dde0d2a46d",
+        "2026-12-24T15:24:26.560112221Z"
+      ],
+      "web:1:64": [
+        "m2",
+        "1624f84efca3",
+        "2026-12-24T15:24:26.557689418Z"
+      ],
+      "web:2:64": [
+        "m3",
+        "5b2f4a0880cb",
+        "2026-12-24T15:24:26.55756283Z"
+      ],
+      "web:3:64": [
+        "m4",
+        "00d6d7f29dfe",
+        "2026-12-24T15:24:26.559686999Z"
+      ]
+    },
+    "after": {
+      "web:0:64": [
+        "m1",
+        "92dde0d2a46d",
+        "2026-12-24T15:24:26.560112221Z"
+      ],
+      "web:1:64": [
+        "m2",
+        "1624f84efca3",
+        "2026-12-24T15:24:26.557689418Z"
+      ],
+      "web:2:64": [
+        "m3",
+        "5b2f4a0880cb",
+        "2026-12-24T15:24:26.55756283Z"
+      ],
+      "web:3:64": [
+        "m4",
+        "00d6d7f29dfe",
+        "2026-12-24T15:24:26.559686999Z"
+      ]
+    },
+    "machines_with_a_web_pod": 4
+  },
+  "events": {
+    "observed": "true",
+    "stream": [
+      [
+        "update.available",
+        null,
+        0.098
+      ],
+      [
+        "update.started",
+        null,
+        0.098
+      ],
+      [
+        "update.machine_updated",
+        "m2",
+        20.72
+      ],
+      [
+        "update.machine_updated",
+        "m3",
+        30.597
+      ],
+      [
+        "update.machine_updated",
+        "m1",
+        52.169
+      ],
+      [
+        "update.machine_updated",
+        "m4",
+        82.953
+      ],
+      [
+        "update.machine_updated",
+        "m5",
+        113.228
+      ],
+      [
+        "update.finished",
+        null,
+        113.228
+      ]
+    ]
+  },
+  "status_during": {
+    "observed": "true",
+    "polls": 113,
+    "failed": 0,
+    "wrong": 0,
+    "straddling_an_edge": [],
+    "wrong_examples": [],
+    "polls_showing_updating": {
+      "m1": 20,
+      "m2": 20,
+      "m3": 30,
+      "m4": 30,
+      "m5": 29
+    },
+    "machine_states_seen": [
+      "updated",
+      "updating",
+      "waiting"
+    ],
+    "polls_in_all": 196,
+    "poll_errors_in_all": 0
+  },
+  "status_after": {
+    "observed": "true",
+    "machines": [
+      [
+        "m1",
+        "1.2.7",
+        "updated"
+      ],
+      [
+        "m2",
+        "1.2.7",
+        "updated"
+      ],
+      [
+        "m3",
+        "1.2.7",
+        "updated"
+      ],
+      [
+        "m4",
+        "1.2.7",
+        "updated"
+      ],
+      [
+        "m5",
+        "1.2.7",
+        "updated"
+      ]
+    ],
+    "status": {
+      "version": "1.2.7",
+      "target": null,
+      "state": "idle"
+    }
+  },
+  "old_refused": {
+    "observed": "not observed",
+    "incompatible_api": false,
+    "mentions_old_daemon_version": false
+  },
+  "second_start": {
+    "observed": "not observed"
+  },
+  "cli_status": {
+    "observed": "not observed",
+    "different_fields": []
+  },
+  "requests": {
+    "observed": "true",
+    "route": {
+      "sent_in_window": 2905,
+      "needed": 2614,
+      "failed_in_window": 0,
+      "covers_the_update": true,
+      "max_ms": 6.0,
+      "max_late_ms": 4.4,
+      "sent_in_all": 3904,
+      "failed_in_all": 0,
+      "first_failures": []
+    },
+    "pod": {
+      "sent_in_window": 2904,
+      "needed": 2614,
+      "failed_in_window": 0,
+      "covers_the_update": true,
+      "max_ms": 8.6,
+      "max_late_ms": 1.6,
+      "sent_in_all": 3900,
+      "failed_in_all": 0,
+      "first_failures": []
+    }
+  },
+  "load": {
+    "samples_in_window": 72,
+    "load1_min": 0.12,
+    "load1_max": 1.07,
+    "samples_with_a_rustc": 0
+  },
+  "analysis_file_sha256": "e7272adcb3bf63fdbea2bbc43b126aef4d32ccce31c443861033f1a42e1f74d7",
+  "fixture_binary_sha256": {
+    "a": "5b58061d95cab27544bb9283815b3e179954f38cb67b35778add007322aca39a",
+    "b": "f8f8c7e662480a12d76c3afa48d97310c31aaff22db1b1e65f71f306514c9f5d",
+    "cluster_start_binary": "71196268cc9b263df80104ae65633354dfcd72c603ee0b02680f0458a2bec64d"
+  }
+}
