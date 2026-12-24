@@ -18,9 +18,10 @@ other; the domain that is left failing (`stuck.nca.test`, pointed at the outside
 ## The order of the causes
 
 (a), (b), (c), (e), (f), (g), then (d), each in a time window of its own, on one cluster. (d) is last because of
-this: while an ingress machine has both ports taken, the product tells every domain that fails a check about that
-machine's port, also one whose record points elsewhere. The other causes are over by then. The domain that is left
-failing runs beside (d); of it only the failed validations and the events are judged, not the reason.
+this: while an ingress machine has both ports taken, the product may speak of that machine's port about a domain
+that points elsewhere (at `9f3263cbe` in place of its own message, at `6cbaf645c` as an ending of it). The other
+causes are over by then. The domain that is left failing runs beside (d); of it only the failed validations and the
+events are judged, not the reason.
 
 ## Sentences
 
