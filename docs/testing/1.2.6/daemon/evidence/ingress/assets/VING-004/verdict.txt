@@ -1,0 +1,102 @@
+Values (median, then each run); CPU busy is ingress/pod/client in percent of its own CPUs
+  caddy h1-max      rps                   20047.2 (of 19887.7, 20100.7, 19957.8, 20047.2, 20157)
+  caddy h1-max      p99_ms                9.68 (of 9.14, 9.6, 9.98, 9.78, 9.68)
+  caddy h1-max      failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1-max      cpu                   [99, 15, 9]
+  caddy h1tls-max   rps                   19335.6 (of 19190.2, 19275, 19335.6, 19365.7, 19345.4)
+  caddy h1tls-max   p99_ms                10.01 (of 9.55, 10.09, 10.04, 9.93, 10.01)
+  caddy h1tls-max   failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1tls-max   cpu                   [99, 14, 11]
+  caddy h2-max      rps                   12606.8 (of 12573.3, 12606.8, 12727.5, 12667.7, 12514)
+  caddy h2-max      failed                0 (of 0, 0, 0, 0, 0)
+  caddy h2-max      cpu                   [99, 10, 12]
+  caddy h2m10-max   rps                   731.57 (of 581.6, 585.5, 795.9, 731.57, 750.83)
+  caddy h2m10-max   failed                26916 (of 15436, 16064, 26916, 26978, 27108)
+  caddy h2m10-max   cpu                   [73, 1, 3]
+  caddy h1-rate     rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  caddy h1-rate     p99_ms                1.023 (of 1.028, 1.014, 1.024, 1.023, 1.011)
+  caddy h1-rate     p50_ms                0.434 (of 0.439, 0.434, 0.426, 0.438, 0.429)
+  caddy h1-rate     p999_ms               3.183 (of 3.103, 3.183, 3.469, 3.19, 2.222)
+  caddy h1-rate     failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1-rate     generator_late_p99_ms 1.085 (of 1.104, 1.078, 1.085, 1.111, 1.075)
+  caddy h1-rate     cpu                   [17, 5, 5]
+  caddy h1tls-rate  rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  caddy h1tls-rate  p99_ms                1.042 (of 1.047, 1.017, 1.037, 1.053, 1.042)
+  caddy h1tls-rate  p50_ms                0.442 (of 0.445, 0.432, 0.439, 0.443, 0.442)
+  caddy h1tls-rate  p999_ms               3.509 (of 3.272, 3.097, 3.774, 3.731, 3.509)
+  caddy h1tls-rate  failed                0 (of 0, 0, 0, 0, 0)
+  caddy h1tls-rate  generator_late_p99_ms 1.088 (of 1.112, 1.08, 1.082, 1.111, 1.088)
+  caddy h1tls-rate  cpu                   [22, 5, 5]
+  caddy h2-rate     rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  caddy h2-rate     p99_ms                1.153 (of 1.159, 1.117, 1.153, 1.114, 1.157)
+  caddy h2-rate     p50_ms                0.389 (of 0.391, 0.383, 0.384, 0.389, 0.389)
+  caddy h2-rate     p999_ms               4.618 (of 4.631, 4.509, 4.618, 4.466, 4.774)
+  caddy h2-rate     failed                0 (of 0, 0, 0, 0, 0)
+  caddy h2-rate     generator_late_p99_ms 1.153 (of 1.153, 1.144, 1.139, 1.155, 1.153)
+  caddy h2-rate     cpu                   [23, 4, 6]
+  caddy newtls-max  new_tls_a_second      3185.33 (of 3151.4, 3184.57, 3186.6, 3185.33, 3186.77)
+  caddy newtls-max  failed                0 (of 0, 0, 0, 0, 0)
+  caddy newtls-max  cpu                   [100, 6, 44]
+  ours  h1-max      rps                   72026.7 (of 72196.7, 71995, 72131.5, 71973.7, 72026.7)
+  ours  h1-max      p99_ms                1.24 (of 1.24, 1.24, 1.24, 1.24, 1.24)
+  ours  h1-max      failed                0 (of 0, 0, 0, 0, 0)
+  ours  h1-max      cpu                   [99, 45, 20]
+  ours  h1tls-max   rps                   67417.7 (of 67068.1, 67454.3, 67417.7, 67368.1, 67533.8)
+  ours  h1tls-max   p99_ms                1.32 (of 1.34, 1.32, 1.32, 1.32, 1.32)
+  ours  h1tls-max   failed                0 (of 0, 0, 0, 0, 0)
+  ours  h1tls-max   cpu                   [99, 44, 23]
+  ours  h2-max      rps                   55000.1 (of 54783.2, 54982.6, 55000.1, 55000.6, 55061.4)
+  ours  h2-max      failed                0 (of 0, 0, 0, 0, 0)
+  ours  h2-max      cpu                   [99, 37, 26]
+  ours  h2m10-max   rps                   61147 (of 61037.4, 61147, 61063.7, 61189.9, 61172.7)
+  ours  h2m10-max   failed                0 (of 0, 0, 0, 0, 0)
+  ours  h2m10-max   cpu                   [100, 41, 19]
+  ours  h1-rate     rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  ours  h1-rate     p99_ms                0.871 (of 0.871, 0.863, 0.871, 0.866, 0.871)
+  ours  h1-rate     p50_ms                0.577 (of 0.581, 0.579, 0.577, 0.569, 0.572)
+  ours  h1-rate     p999_ms               0.99 (of 0.976, 0.99, 0.99, 0.98, 0.991)
+  ours  h1-rate     failed                0 (of 0, 0, 0, 0, 0)
+  ours  h1-rate     generator_late_p99_ms 1.079 (of 1.093, 1.075, 1.092, 1.063, 1.079)
+  ours  h1-rate     cpu                   [10, 4, 6]
+  ours  h1tls-rate  rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  ours  h1tls-rate  p99_ms                0.887 (of 0.894, 0.88, 0.885, 0.887, 0.887)
+  ours  h1tls-rate  p50_ms                0.596 (of 0.597, 0.584, 0.596, 0.596, 0.594)
+  ours  h1tls-rate  p999_ms               0.994 (of 0.991, 1.007, 0.994, 1.013, 0.991)
+  ours  h1tls-rate  failed                0 (of 0, 0, 0, 0, 0)
+  ours  h1tls-rate  generator_late_p99_ms 1.074 (of 1.083, 1.074, 1.061, 1.092, 1.053)
+  ours  h1tls-rate  cpu                   [9, 4, 5]
+  ours  h2-rate     rps                   2000 (of 2000, 2000, 2000, 2000, 2000)
+  ours  h2-rate     p99_ms                0.916 (of 0.937, 0.918, 0.914, 0.914, 0.916)
+  ours  h2-rate     p50_ms                0.611 (of 0.626, 0.615, 0.611, 0.6, 0.602)
+  ours  h2-rate     p999_ms               1.031 (of 1.046, 1.036, 1.031, 1.031, 1.028)
+  ours  h2-rate     failed                0 (of 0, 0, 0, 0, 0)
+  ours  h2-rate     generator_late_p99_ms 1.072 (of 1.079, 1.083, 1.069, 1.072, 1.06)
+  ours  h2-rate     cpu                   [12, 5, 6]
+  ours  newtls-max  new_tls_a_second      6424.7 (of 6418.87, 6430.97, 6424.7, 6427.73, 5035.33)
+  ours  newtls-max  failed                0 (of 0, 0, 0, 0, 0)
+  ours  newtls-max  cpu                   [77, 11, 99]
+  the pod without an ingress: 177625 (of 177625) requests a second
+  note: Caddy failed 112502 requests with 10 streams a connection (caddy-errors.txt)
+PASS         reference: Caddy's own CPUs are what limits it (under 90 % or a busy pod or client: none; pod alone 177625/s, Caddy at most 20047/s)
+PASS         (1): h1-max ours 72026.7 (of 72196.7, 71995, 72131.5, 71973.7, 72026.7), Caddy 20047.2 (of 19887.7, 20100.7, 19957.8, 20047.2, 20157)
+PASS         (1): h1tls-max ours 67417.7 (of 67068.1, 67454.3, 67417.7, 67368.1, 67533.8), Caddy 19335.6 (of 19190.2, 19275, 19335.6, 19365.7, 19345.4)
+PASS         (1): h2-max ours 55000.1 (of 54783.2, 54982.6, 55000.1, 55000.6, 55061.4), Caddy 12606.8 (of 12573.3, 12606.8, 12727.5, 12667.7, 12514)
+PASS         (1): h2m10-max ours 61147 (of 61037.4, 61147, 61063.7, 61189.9, 61172.7), Caddy 731.57 (of 581.6, 585.5, 795.9, 731.57, 750.83)
+PASS         (4): newtls-max ours 6424.7 (of 6418.87, 6430.97, 6424.7, 6427.73, 5035.33), Caddy 3185.33 (of 3151.4, 3184.57, 3186.6, 3185.33, 3186.77)
+  beside (1) caddy 'the ingress does not answer' 0 times (whole journal 0), NRestarts of nca-ingress@* +0, process numbers none, 81 looks
+  beside (1) ours  'the ingress does not answer' 0 times (whole journal 0), NRestarts of nca-ingress@* +0, process numbers [2], 86 looks
+PASS         (2): h1-rate p99 ms ours 0.871 (of 0.871, 0.863, 0.871, 0.866, 0.871), Caddy 1.023 (of 1.028, 1.014, 1.024, 1.023, 1.011)
+PASS         (2): h1tls-rate p99 ms ours 0.887 (of 0.894, 0.88, 0.885, 0.887, 0.887), Caddy 1.042 (of 1.047, 1.017, 1.037, 1.053, 1.042)
+PASS         (2): h2-rate p99 ms ours 0.916 (of 0.937, 0.918, 0.914, 0.914, 0.916), Caddy 1.153 (of 1.159, 1.117, 1.153, 1.114, 1.157)
+PASS         (3): ours 0 failed requests in 40 measurements (Caddy 112502)
+PASS         (5): highest resident memory, KiB: ours [('nca', 69292)], Caddy and CoreDNS [('caddy', 136324), ('coredns', 53756)]
+  (6) value {"system": "ours", "test": "scale-deploy", "ok": true, "ms": 675, "file_bytes": 520557}
+  (6) value {"system": "ours", "test": "scale-sweep", "distinct_certificates": 10000, "last_error": "Get \"https://d864.ving.test/\": remote error: tls: access denied", "not_their_own": 0, "of": 10000, "seconds": 7.260764132, "served": 10000}
+  (6) value {"system": "ours", "test": "scale-one-more", "deploy_ms": 345, "served_ms_after_deploy_began": 751, "served_ms_after_deploy_returned": 406}
+  (6) value {"system": "ours", "test": "scale-spread", "domains_visited": 10001, "errors": null, "failed": 0, "generator_late_p99_ms": 1.056, "new_connection_p99_ms": 2.266, "of": 10001, "p50_ms": 0.309, "p99_ms": 1.279, "requests": 60000, "rps": 2000}
+  (6) value {"system": "ours", "test": "memory", "when": "after-6", "process": "nca", "peak_rss_kb": 141628, "rss_kb": 136164}
+PASS         (6) 10,000 domains: served 10000, own certificates 10000
+PASS         (6) one more within 1 s: 751 ms after the deploy began, 406 ms after it returned
+PASS         (6) no failure: 0 of 60000
+PASS         (6) p99 under 5 ms: 1.279 ms
+PASS         (6) memory under 400 MB: highest 145 MB
