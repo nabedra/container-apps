@@ -1,6 +1,6 @@
 """VAWS-001, machines come and go on real AWS, as configured. EXPECTED.md says what counts.
 
-    python3 -u run.py a|b|b-diagnostic|c|control
+    python3 -u run.py a|b|b-diagnostic|c|c-diagnostic|control
 
 a: sentences 1 to 6 and 9. b: 7. c: 8. control: the negative control.
 """
@@ -352,8 +352,11 @@ def part_c(c) -> None:
     image = c.helper_image()
     build_like_the_release(c)
     cases = [(v, ["m7i.large"], {"os": v}, says(v), "x86_64") for v in accepted]
-    # The ARM worker is in the first batch: what only it can show shows early.
-    cases.insert(2, ("arm", ["t4g.medium"], {}, "ubuntu:24.04", "aarch64"))
+    if PART == "c-diagnostic":
+        cases = [case for case in cases if case[0].split(":")[0] in {"debian", "amazon-linux"}]
+    else:
+        # The ARM worker is in the first batch: what only it can show shows early.
+        cases.insert(2, ("arm", ["t4g.medium"], {}, "ubuntu:24.04", "aarch64"))
     for first in range(0, len(cases), 3):
         batch = cases[first:first + 3]
         started = []
@@ -406,6 +409,7 @@ PARTS = {
     "b": (part_b, ["7"], 65),
     "b-diagnostic": (part_b, ["7"], 65),
     "c": (part_c, ["8", "9"], 78),
+    "c-diagnostic": (part_c, ["8", "9"], 78),
     "control": (part_control, ["control"], 25),
 }
 

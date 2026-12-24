@@ -16,7 +16,21 @@ when all four end with 0. Each prints `PASS`, `FAIL` or `NOT OBSERVED` for each 
 | VAWSC-001 | 8, 9 | 3 `m7i.large` and 1 `t4g.medium` | 90 |
 | VAWSD-001 | the negative control | 1 `t3.small` (none should start) | 37 |
 
-The controller is the test machine (4 CPUs, Ubuntu 24.04). The controller reserves all but 0.2 CPU in part A and 0.5 CPU in the remaining parts, so the app pods must run on workers. `idle_after` is 1 minute in all parts (the row asks for it in sentence 6). The helper runs the image
+For the VAWS-001 diagnostic after the first attempt, use the standard launchers:
+
+```sh
+scripts/aws/check run VAWSA-001 VAWSR-001 VAWSS-001
+```
+
+Part A runs in full. `VAWSR-001` runs the explicit Debian AMI and launch template cases from part B.
+`VAWSS-001` runs the three Debian choices and two Amazon Linux choices from part C and checks cleanup
+(sentence 9). Carry forward the first run's Ubuntu 26.04 overrides from part B, all Ubuntu choices and
+ARM from part C, and the negative control from part D. Find each diagnostic's launcher log under its
+launcher ID in the retained run directory (`<run>/VAWSR-001/files/check.log` or
+`<run>/VAWSS-001/files/check.log`). Read its evidence files under the corresponding `files/out/`
+directory. The Python check still reports these observations against `VAWS-001`.
+
+The controller is the test machine (4 CPUs, Ubuntu 24.04). Part A leaves 0.4 CPU allocatable. Three machine responders hold 0.1 CPU each, leaving 0.1 CPU for apps. The remaining parts leave 0.5 CPU allocatable. App pods must run on workers. `idle_after` is 1 minute in all parts (the row asks for it in sentence 6). The helper runs the image
 built from `aws-handler/` of the commit, given as `image=`, because no image of an unpublished commit exists.
 The owner's `tags=` are the ones the test account demands.
 
