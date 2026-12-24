@@ -29,6 +29,8 @@ pub trait Waker: Send + Sync {
 /// half way, for a time limit: what was asked is then done all the same.
 pub struct Client {
     hello: Hello,
+    /// Of the process.
+    pid: Option<i32>,
     send: mpsc::UnboundedSender<Vec<u8>>,
     waiting: Arc<Mutex<HashMap<u64, oneshot::Sender<Answer>>>>,
     next: AtomicU64,
@@ -61,6 +63,11 @@ pub fn processes() -> io::Result<BTreeSet<u64>> {
         }));
     }
     Ok(numbers)
+}
+
+/// What a process says of itself now, without becoming the daemon it calls.
+pub async fn hello(number: u64) -> Result<Hello> {
+    Ok(Client::open(number, None).await?.hello().clone())
 }
 
 /// Tells a process to finish, without becoming the daemon it calls. Returns when it accepts
@@ -97,6 +104,7 @@ impl Client {
         let stream = UnixStream::connect(control_socket(number))
             .await
             .map_err(|e| Error::unavailable(format!("ingress process {number}: {e}")))?;
+        let pid = stream.peer_cred().ok().and_then(|peer| peer.pid());
         let (mut from, mut to) = stream.into_split();
         let hello = tokio::time::timeout(HELLO, frame::read::<FromIngress>(&mut from))
             .await
@@ -137,6 +145,7 @@ impl Client {
         Ok(Client {
             holds: tokio::sync::Mutex::new(hello.certificates.clone()),
             hello,
+            pid,
             send,
             waiting,
             next: AtomicU64::new(1),
@@ -147,6 +156,16 @@ impl Client {
 
     pub fn hello(&self) -> &Hello {
         &self.hello
+    }
+
+    /// The CPU time that the process has used, in hundredths of a second.
+    pub fn cpu_time(&self) -> Option<u64> {
+        let stat = std::fs::read_to_string(format!("/proc/{}/stat", self.pid?)).ok()?;
+        // After the name, which may hold anything: the state is the third field of proc(5), and
+        // the time in the program and in the kernel are fields 14 and 15.
+        let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
+        let mut next = || fields.next()?.parse::<u64>().ok();
+        Some(next()? + next()?)
     }
 
     /// Sends the certificates that the table names and the process lacks, then the table. Returns

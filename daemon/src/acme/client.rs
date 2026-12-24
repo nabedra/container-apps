@@ -146,6 +146,9 @@ impl AccountKey {
     }
 }
 
+/// The longest wait that the authority is believed to want.
+const LONGEST_WAIT: Duration = Duration::from_millis(super::schedule::LONGEST_LIMIT.unsigned_abs());
+
 /// When the next request may go: shared by everything that asks the authority.
 #[derive(Default)]
 struct Pace(Mutex<Option<Instant>>);
@@ -210,15 +213,18 @@ impl Answer {
         self.headers.get(name)?.to_str().ok()
     }
 
-    /// `Retry-After`, in seconds or as a date.
+    /// `Retry-After`, in seconds or as a date, but not without an end.
     fn wait(&self) -> Option<Duration> {
         let text = self.header("retry-after")?.trim();
-        if let Ok(seconds) = text.parse::<u64>() {
-            return Some(Duration::from_secs(seconds.min(30 * 86_400)));
-        }
-        let at = chrono::DateTime::parse_from_rfc2822(text).ok()?;
-        let left = at.timestamp_millis() - now_ms();
-        Some(Duration::from_millis(u64::try_from(left).unwrap_or(0)))
+        let wait = match text.parse::<u64>() {
+            Ok(seconds) => Duration::from_secs(seconds),
+            Err(_) => {
+                let at = chrono::DateTime::parse_from_rfc2822(text).ok()?;
+                let left = at.timestamp_millis() - now_ms();
+                Duration::from_millis(u64::try_from(left).unwrap_or(0))
+            }
+        };
+        Some(wait.min(LONGEST_WAIT))
     }
 
     fn json(&self) -> Result<Value> {

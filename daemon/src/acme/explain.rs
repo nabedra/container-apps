@@ -1,7 +1,7 @@
 //! Why a domain has no certificate, in one sentence that names what to change.
 
 use super::client::{Fault, Problem};
-use super::look::{Addresses, Visit};
+use super::look::{Addresses, Visit, is_public};
 use crate::state::automatic::Cause;
 use crate::types::{MachineId, Millis};
 use std::net::IpAddr;
@@ -63,11 +63,17 @@ pub fn authority_name(directory: &str) -> String {
     }
 }
 
+/// The reason is shown to whoever may read the app's status, so it never names an address that is
+/// neither public nor the cluster's: where a domain leads inside a network is not theirs to know.
 pub fn explain(f: &Findings, now: Millis) -> Explained {
+    let asked = match &f.fault {
+        Some(Fault::Problem(problem)) => problem.retry_at,
+        _ => None,
+    };
     let plain = |cause, reason| Explained {
         cause,
         reason,
-        not_before: None,
+        not_before: asked,
         limit: None,
     };
     let (domain, authority) = (&f.domain, &f.authority);
@@ -99,38 +105,34 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
         );
     }
     let addresses = match &f.addresses {
-        Addresses::None => {
+        // The authority's look is the one that counts, and it may have found one.
+        Addresses::None if f.checks.is_empty() || problems().any(|p| p.is("dns")) => {
             return plain(
                 Cause::NoDns,
                 format!("{domain} has no DNS record. {}", point_it(f)),
             );
         }
         Addresses::Found(addresses) => addresses.as_slice(),
-        Addresses::Unknown => &[],
+        Addresses::None | Addresses::Unknown => &[],
     };
     // A refusal of the order itself, or of what the DNS holds: no port has to do with it.
     let port = |p: &Problem| matches!(p.kind.as_str(), "connection" | "tls" | "unauthorized");
     if let Some(problem) = problems().find(|p| !port(p)).or(refusal) {
         return plain(
             Cause::Refused,
-            format!("{authority} refused {domain}: {}", problem.detail),
+            format!("{authority} refused {domain}: {}", detail(f, problem)),
         );
     }
-    let taken = |machine: MachineId, port: u16| {
+    let holds = |machine: MachineId, port: u16| {
         f.taken
             .iter()
             .any(|t| t.machine == machine && t.port == port)
     };
-    if let Some((machine, _)) = f
+    let taken: Vec<&(MachineId, Vec<IpAddr>)> = f
         .machines
         .iter()
-        .find(|(machine, _)| taken(*machine, 80) && taken(*machine, 443))
-    {
-        return plain(
-            Cause::PortTaken,
-            format!("another program on machine {machine} uses port 80"),
-        );
-    }
+        .filter(|(machine, _)| holds(*machine, 80) && holds(*machine, 443))
+        .collect();
     let visited = |address: &IpAddr| {
         f.visits
             .iter()
@@ -140,16 +142,37 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
     let is_ours = |address: &IpAddr| {
         visited(address) == Some(Visit::Ours) || f.machines.iter().any(|(_, a)| a.contains(address))
     };
+    // Before the ports: whatever holds one on a machine, the domain has to lead there first.
     if let Some(elsewhere) = addresses.iter().find(|a| !is_ours(a)) {
         // A machine in a cloud may not know its own public address.
-        let hint = if visited(elsewhere) == Some(Visit::Silent) {
-            ". If that is your cluster, open ports 80 and 443 in its firewall"
-        } else {
-            ""
+        let hint = match (visited(elsewhere), taken.first()) {
+            (Some(Visit::Silent), _) => {
+                ". If that is your cluster, open ports 80 and 443 in its firewall".into()
+            }
+            (_, Some((machine, _))) => {
+                format!(
+                    ". If that is your cluster, another program on machine {machine} uses port 80"
+                )
+            }
+            _ => String::new(),
+        };
+        let at = match is_public(*elsewhere) {
+            true => elsewhere.to_string(),
+            false => "an address inside a private network".into(),
         };
         return plain(
             Cause::PointsElsewhere,
-            format!("{domain} points at {elsewhere}, which is not answering as this cluster{hint}"),
+            format!("{domain} points at {at}, which is not answering as this cluster{hint}"),
+        );
+    }
+    // Of a machine that the domain leads to; which one that is may not be known.
+    let known = |a: &IpAddr| f.machines.iter().any(|(_, own)| own.contains(a));
+    let leads = |own: &[IpAddr]| addresses.iter().any(|a| own.contains(a));
+    let unclear = addresses.is_empty() || !addresses.iter().all(known);
+    if let Some((machine, _)) = taken.iter().find(|(_, own)| unclear || leads(own)) {
+        return plain(
+            Cause::PortTaken,
+            format!("another program on machine {machine} uses port 80"),
         );
     }
     match addresses.first() {
@@ -160,16 +183,44 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
             ),
         ),
         None => {
-            let detail = problems().next().map(|p| p.detail.as_str());
+            let detail = problems()
+                .next()
+                .map_or_else(|| "it didn't say why".into(), |p| detail(f, p));
             plain(
                 Cause::Refused,
-                format!(
-                    "{authority} refused {domain}: {}",
-                    detail.unwrap_or("it didn't say why")
-                ),
+                format!("{authority} refused {domain}: {detail}"),
             )
         }
     }
+}
+
+/// What the authority said, without the addresses that are nobody's business.
+fn detail(f: &Findings, problem: &Problem) -> String {
+    let nobodys = |a: IpAddr| !is_public(a) && !f.machines.iter().any(|(_, own)| own.contains(&a));
+    // An address may stand before a port, a colon or the end of a sentence.
+    let hidden = |text: &str| {
+        let text = text.trim_end_matches([':', '.']);
+        let host = text.rsplit_once(':').map_or("", |(host, _)| host);
+        let inner = text.trim_start_matches([':', '.']);
+        [text, host, inner]
+            .iter()
+            .any(|t| t.parse().is_ok_and(nobodys))
+    };
+    let mut out = String::with_capacity(problem.detail.len());
+    let mut rest = problem.detail.as_str();
+    let of_address = |c: char| c.is_ascii_hexdigit() || c == ':' || c == '.';
+    while let Some(start) = rest.find(of_address) {
+        let end = rest[start..]
+            .find(|c| !of_address(c))
+            .map_or(rest.len(), |length| start + length);
+        out.push_str(&rest[..start]);
+        match &rest[start..end] {
+            word if hidden(word) => out.push_str("a private address"),
+            word => out.push_str(word),
+        }
+        rest = &rest[end..];
+    }
+    out + rest
 }
 
 /// Where the domain should point.
@@ -185,20 +236,6 @@ fn point_it(f: &Findings) -> String {
             format!("Point it at the public address of machine {machine}")
         }
         (None, None) => "This cluster has no ingress machine it could point at".into(),
-    }
-}
-
-fn is_public(address: IpAddr) -> bool {
-    match address {
-        IpAddr::V4(ip) => {
-            let [a, b, ..] = ip.octets();
-            !(ip.is_private()
-                || ip.is_loopback()
-                || ip.is_link_local()
-                || ip.is_unspecified()
-                || (a == 100 && (64..128).contains(&b)))
-        }
-        IpAddr::V6(ip) => ip.segments()[0] & 0xe000 == 0x2000,
     }
 }
 
@@ -270,7 +307,10 @@ fn limited(f: &Findings, problem: &Problem, now: Millis) -> Explained {
             )
         }
         _ => explained(
-            format!("{authority} has a limit that {domain} is over: {detail}. Next try: {next}"),
+            format!(
+                "{authority} has a limit that {domain} is over: {}. Next try: {next}",
+                self::detail(f, problem)
+            ),
             None,
         ),
     }
