@@ -1,8 +1,9 @@
 """VAWS-001, machines come and go on real AWS, as configured. EXPECTED.md says what counts.
 
-    python3 -u run.py a|b|b-diagnostic|c|c-diagnostic|control
+    python3 -u run.py a|a-floor-diagnostic|b|b-diagnostic|c|c-diagnostic|control
 
-a: sentences 1 to 6 and 9. b: 7. c: 8. control: the negative control.
+a: sentences 1 to 6 and 9. a-floor-diagnostic: preconditions and sentence 1.
+b: 7. c: 8. control: the negative control.
 """
 
 import json
@@ -131,7 +132,7 @@ def nothing_left(c) -> None:
 # -- part a: sentences 1 to 6 and 9 ------------------------------------------------------------
 
 
-def part_a(c) -> None:
+def observe_floor(c) -> None:
     c.prepare()
     preconditions(c)
     # The three machine responders reserve 0.1 CPU each, leaving 0.1 for apps.
@@ -157,6 +158,10 @@ def part_a(c) -> None:
     disks = attached_disks(seen)
     c.sentence("1", disks and all(d["Encrypted"] for d in disks),
                f"its disks are encrypted: {[(d['Size'], d['Encrypted']) for d in disks]} (GiB, encrypted)")
+
+
+def part_a(c) -> None:
+    observe_floor(c)
 
     began = time.time()
     c.cluster.deploy(c.app("fill", replicas=3))
@@ -406,6 +411,7 @@ def part_control(c) -> None:
 
 PARTS = {
     "a": (part_a, ["pre", "1", "2", "3", "4", "5", "6", "9"], 78),
+    "a-floor-diagnostic": (observe_floor, ["pre", "1"], 78),
     "b": (part_b, ["7"], 65),
     "b-diagnostic": (part_b, ["7"], 65),
     "c": (part_c, ["8", "9"], 78),
