@@ -37,11 +37,15 @@ INVITE = "570s"
 # How long the same settings aren't tried again after a machine didn't join. Changed settings are
 # tried at once.
 PAUSE = timedelta(minutes=30)
-# AWS usually shows the console of an ended machine at once, sometimes only minutes later.
-CONSOLE_LAG = timedelta(minutes=10)
 
-_FAILED = re.compile(r"nca-aws: failed: ([^\r\n]*)")
-_STEP = re.compile(r"nca-aws: (?!failed)([^\r\n]*)")
+# Even an owner's script can write to the console. Only relay known markers, never command output.
+_STEPS = (r"running start_script|installing Docker(?: and network tools)?|installing the NFS client|"
+          r"starting Docker|joining the cluster|starting the system")
+_FAILED = re.compile(rf"nca-aws: failed: (start_script ended with exit code [0-9]{{1,3}}|"
+                     r"no apt-get or dnf; include Docker, nft, ip, curl, bridge filtering and WireGuard in the image|"
+                     r"the kernel needs bridge filtering and WireGuard support|"
+                     rf"(?:{_STEPS}) took longer than 8 minutes)\b")
+_STEP = re.compile(rf"nca-aws: ({_STEPS})\b")
 _ESCAPES = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -200,30 +204,54 @@ class _Capacity:
                        and (i.shortage == self.shortage or self.floor and i.for_floor)
                        and (joined is None or i.launched > joined)), key=lambda i: (i.launched, i.id), reverse=True)
         for instance in dead:
-            reason = self._reason(fleet, instance)
+            prefix = (f"a machine of type {instance.type} ({instance.id}, {self.shortage}) "
+                      "was started and didn't join: ")
+            reason = self._reason(instance)
             if reason is not None:
-                return (f"a machine of type {instance.type} was started and didn't join: {reason}. aws.Machines tries "
-                        f"again every 30 minutes, and at once after a change of its settings")
+                # A later console snapshot may contain more (or fewer) lines. Keep this instance's
+                # first report while it is still the problem. Never copy text from another shortage.
+                try:
+                    current = self.cluster.machine_scale.get().problem
+                except nca.NotFoundError:
+                    current = None
+                if current and current.startswith(prefix):
+                    return current
+                return (f"{prefix}{reason}. aws.Machines tries again every 30 minutes, "
+                        "and at once after a change of its settings")
         return None
 
-    def _reason(self, fleet: Fleet, instance: Instance) -> str | None:
+    def _reason(self, instance: Instance) -> str | None:
         """The words of the machine; ``None`` when it did join and ended later."""
+        text = self._ended_console(instance)
+        if "nca-aws: joined" in text:
+            return None
         if "nca-failed" in instance.tags:
             return instance.tags["nca-failed"]
         if instance.end_code and instance.end_code != "Client.InstanceInitiatedShutdown":
             return _ended_by_aws(instance)
-        text = self._console(instance)
-        if "nca-aws: joined" in text:
-            return None
         failed = _FAILED.findall(text)
         if failed:
-            return _with_hint(failed[-1].strip())
-        # Launched long enough ago, it ended a while ago too.
-        if fleet.age(instance) < timedelta(minutes=8) + CONSOLE_LAG:
-            raise Later(f"the machine {instance.id} ended without joining, and AWS doesn't show its console yet")
+            return _with_hint(failed[-1])
         steps = _STEP.findall(text)
-        return f"it turned itself off after the step \"{steps[-1].strip()}\"" if steps else \
-            "it turned itself off, and AWS shows nothing of its console"
+        if steps and steps[-1] == "joining the cluster":
+            return _with_hint("joining the cluster did not finish")
+        # No final line. Even the last step can be stale by several minutes.
+        return ("it shut down without a final report; check start_script, the image and whether the security "
+                "groups let it reach the controllers")
+
+    def _ended_console(self, instance: Instance) -> str:
+        # Latest is available on Nitro. A terminated worker may have only the buffered
+        # snapshot, or neither. Bound both calls and finish in this capacity run.
+        text = ""
+        for options in ({"Latest": True}, {}):
+            try:
+                reply = self.aws.console.get_console_output(InstanceId=instance.id, **options)
+            except (ClientError, BotoCoreError):
+                continue
+            text += "\n" + _ESCAPES.sub("", reply.get("Output") or "")
+            if "nca-aws: joined" in text:
+                break
+        return text
 
     def _console(self, instance: Instance) -> str:
         try:
@@ -262,7 +290,7 @@ def _with_hint(reason: str) -> str:
         return f"{reason.rstrip('.')}; check that the security groups and the subnet let it reach the controllers"
     if reason.startswith("installing"):
         return f"{reason.rstrip('.')}; check that its subnet has a way to the internet, or use an image with Docker in it"
-    if reason.startswith("start_script"):
+    if reason.startswith(("start_script", "running start_script")):
         return f"{reason.rstrip('.')}; correct start_script of aws.Machines"
     return reason.rstrip(".")
 

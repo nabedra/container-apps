@@ -16,8 +16,6 @@ cat > "$dir/end" <<'END'
 dir=/var/lib/nca-aws
 mkdir "$(cat "$dir/mark")" 2>/dev/null || exit 0
 reason=${1:-"$(cat "$dir/step" 2>/dev/null || echo 'starting the system') took longer than 8 minutes"}
-last=$(cat "$dir/last" 2>/dev/null)
-[ -n "$1" ] || [ -z "$last" ] || reason="$reason: $last"
 printf '\nnca-aws: failed: %s\n' "$reason" > /dev/console
 rm -f "$dir/join"
 sync
