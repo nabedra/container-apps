@@ -1,0 +1,27 @@
+handshakes: 40488, of them not successful: 2397
+  before every machine served: 123 {'SSLError: [SSL: TLSV1_ALERT_ACCESS_DENIED] tlsv1': 123}
+  on m3 while it was off: 2274 {'TimeoutError: timed out': 376, 'OSError: [Errno 113] No route to host': 1886, 'ConnectionRefusedError: [Errno 111] Connection r': 12}
+  at any other time: 0 {}
+m3 was off for 228 s; started 0.78 s before nca was active; its last failure ended 0.41 s before that
+a.nca.test: 7 certificates of 359 s shown; each successor first shown before the old end by: 134, 122, 118, 99, 172, 170 s
+  order at + 225 s, 62% of the life, window 62-72%, replaces right, answered 201
+  order at + 454 s, 64% of the life, window 62-72%, replaces right, answered 201
+  order at + 698 s, 67% of the life, window 62-72%, replaces right, answered 400 badNonce
+  order at + 698 s, 67% of the life, window 62-72%, replaces right, answered 201
+  order at + 955 s, 72% of the life, window 62-72%, replaces right, answered 201
+  order at +1141 s, 52% of the life, no window, replaces right, answered 201
+  order at +1328 s, 52% of the life, no window, replaces right, answered 201
+b.nca.test: 7 certificates of 359 s shown; each successor first shown before the old end by: 101, 124, 129, 102, 170, 170 s
+  order at + 258 s, 72% of the life, window 62-72%, replaces right, answered 201
+  order at + 489 s, 65% of the life, window 62-72%, replaces right, answered 201
+  order at + 718 s, 64% of the life, window 62-72%, replaces right, answered 201
+  order at + 973 s, 71% of the life, window 62-72%, replaces right, answered 201
+  order at +1160 s, 52% of the life, no window, replaces right, answered 201
+  order at +1347 s, 52% of the life, no window, replaces right, answered 201
+the killed renewal, in seconds after its order:
+  +0.00 order 201
+  +0.06 finalize_held
+  +0.37 kill -9 of the leader, m1
+  +0.42 finalize_dropped
+  +5.40 finalize 200
+  +6.61 cert

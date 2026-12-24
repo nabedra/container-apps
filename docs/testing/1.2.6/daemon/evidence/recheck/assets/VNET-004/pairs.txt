@@ -1,0 +1,33 @@
+== form
+p1 -> p2 (100.64.1.2) attempt 1, 06:49:13.812 to 06:49:14.702: m2
+p1 -> p3 (100.64.2.2) attempt 1, 06:49:14.723 to 06:49:14.366: m3
+p2 -> p1 (100.64.0.2) attempt 1, 06:49:14.368 to 06:49:14.633: m1
+p2 -> p3 (100.64.2.2) attempt 1, 06:49:14.635 to 06:49:14.932: m3
+p3 -> p1 (100.64.0.2) attempt 1, 06:49:14.934 to 06:49:15.160: m1
+p3 -> p2 (100.64.1.2) attempt 1, 06:49:15.162 to 06:49:15.460: m2
+== nowg
+p1 -> p2 (100.64.1.2) attempt 1, 06:53:08.838 to 06:53:09.502: m2
+p1 -> p3 (100.64.2.2) attempt 1, 06:53:09.523 to 06:53:09.251: m3
+p2 -> p1 (100.64.0.2) attempt 1, 06:53:09.253 to 06:53:09.493: m1
+p2 -> p3 (100.64.2.2) attempt 1, 06:53:09.495 to 06:53:09.694: m3
+p3 -> p1 (100.64.0.2) attempt 1, 06:53:09.696 to 06:53:09.934: m1
+p3 -> p2 (100.64.1.2) attempt 1, 06:53:09.936 to 06:53:10.137: m2
+== control
+p1 -> p2 (100.64.1.2) attempt 1, 06:50:09.268 to 06:50:14.439: wget: download timed out
+p1 -> p2 (100.64.1.2) attempt 2, 06:50:16.444 to 06:50:21.638: wget: download timed out
+p1 -> p2 (100.64.1.2) attempt 3, 06:50:23.643 to 06:50:28.839: wget: download timed out
+p1 -> p3 (100.64.2.2) attempt 1, 06:50:30.845 to 06:50:36.396: wget: download timed out
+p1 -> p3 (100.64.2.2) attempt 2, 06:50:38.445 to 06:50:43.239: wget: download timed out
+p1 -> p3 (100.64.2.2) attempt 3, 06:50:45.244 to 06:50:50.439: wget: download timed out
+p2 -> p1 (100.64.0.2) attempt 1, 06:50:52.444 to 06:50:57.616: wget: download timed out
+p2 -> p1 (100.64.0.2) attempt 2, 06:50:59.621 to 06:51:04.818: wget: download timed out
+p2 -> p1 (100.64.0.2) attempt 3, 06:51:06.822 to 06:51:12.164: wget: download timed out
+p2 -> p3 (100.64.2.2) attempt 1, 06:51:14.215 to 06:51:19.215: wget: download timed out
+p2 -> p3 (100.64.2.2) attempt 2, 06:51:21.220 to 06:51:26.415: wget: download timed out
+p2 -> p3 (100.64.2.2) attempt 3, 06:51:28.420 to 06:51:33.616: wget: download timed out
+p3 -> p1 (100.64.0.2) attempt 1, 06:51:35.621 to 06:51:40.857: wget: download timed out
+p3 -> p1 (100.64.0.2) attempt 2, 06:51:42.862 to 06:51:48.581: wget: download timed out
+p3 -> p1 (100.64.0.2) attempt 3, 06:51:50.630 to 06:51:55.258: wget: download timed out
+p3 -> p2 (100.64.1.2) attempt 1, 06:51:57.263 to 06:52:02.458: wget: download timed out
+p3 -> p2 (100.64.1.2) attempt 2, 06:52:04.462 to 06:52:09.656: wget: download timed out
+p3 -> p2 (100.64.1.2) attempt 3, 06:52:11.661 to 06:52:16.858: wget: download timed out

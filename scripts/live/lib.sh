@@ -251,7 +251,8 @@ start_client() {
 # cx ARGS...: run in the client container.
 cx() { timeout "${CX_TIMEOUT:-600}" docker exec -i "$(ctr client)" "$@"; }
 
-now_ms() { date +%s%3N; }
+# Not `date +%s%3N`: the date of Ubuntu 26.04 drops the leading zeros of the milliseconds.
+now_ms() { local t=${EPOCHREALTIME/[.,]/}; echo $((t / 1000)); }
 # timing NAME START_MS: appends "NAME seconds" to the timings file.
 timing() {
 	local ms=$(($(now_ms) - $2))

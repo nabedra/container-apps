@@ -1,0 +1,10 @@
+date (uutils coreutils) 0.10.0
+the time was between 1798098399055 and 1798098399064, date +%s%3N said 1798098399620
+the time was between 1798098400066 and 1798098400073, date +%s%3N said 1798098400711
+the time was between 1798098400093 and 1798098400101, date +%s%3N said 1798098400997
+the time was between 1798098401005 and 1798098401013, date +%s%3N said 1798098401109
+the time was between 1798098401073 and 1798098401080, date +%s%3N said 1798098401788
+the time was between 1798098402001 and 1798098402008, date +%s%3N said 1798098402669
+the time was between 1798098402066 and 1798098402073, date +%s%3N said 1798098402720
+the time was between 1798098402091 and 1798098402100, date +%s%3N said 1798098402980
+outside: 63 of 600

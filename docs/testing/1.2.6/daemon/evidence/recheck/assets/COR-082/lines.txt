@@ -1,0 +1,3 @@
+PASS product: 3 updates, every check of run.py:   315.9s 21 checks passed, 0 failed
+PASS control: stopping old pods at once gives at least 1 failed request:    91.7s PASS run 1 control: at least 1 failed request: 950 failed of 5587: {'ok': 4637, '503': 950}
+PASS

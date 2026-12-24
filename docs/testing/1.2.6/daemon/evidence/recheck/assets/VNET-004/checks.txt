@@ -1,0 +1,61 @@
+== part form
+CHECK runner: "Ubuntu 26.04.1 LTS" kernel 7.0.0-1021-aws, host list: wg (enforce)
+CHECK product: nca 1.2.6, sha256 6e72e3367928b66c347371e2fbfe8186261708112785ab752fe1521a3446c801
+CHECK control: nca 1.2.5, sha256 a79ceb71884809291817eebc9eb308f76d0db25a1fc48ef119d498311033e2c4
+CHECK binary product on m1: sha256 6e72e3367928b66c347371e2fbfe8186261708112785ab752fe1521a3446c801
+CHECK nca setup on m1: exit 0
+CHECK nca join on m2: exit 0
+CHECK nca join on m3: exit 0
+CHECK cluster: 3 machines active, 3 voters
+CHECK profile product-formed: in force in 3 of 3 machines
+CHECK pairs: 6 of 6 answer
+CHECK profile product-after: in force in 3 of 3 machines
+CHECK product m1 daemon log, overlay failures: 0 lines
+CHECK product m2 daemon log, overlay failures: 0 lines
+CHECK product m3 daemon log, overlay failures: 0 lines
+CHECK tracer: 2970 programs started were recorded, lost-event lines: 0
+CHECK control: apparmor_parser -r /etc/apparmor.d/wg exit 0
+CHECK binary control on m1: sha256 a79ceb71884809291817eebc9eb308f76d0db25a1fc48ef119d498311033e2c4
+CHECK nca setup on m1: exit 0
+CHECK nca join on m2: exit 0
+CHECK nca join on m3: exit 0
+CHECK cluster: 3 machines active, 3 voters
+CHECK profile control-formed: in force in 3 of 3 machines
+CHECK pairs: 0 of 6 answer
+CHECK profile control-after: in force in 3 of 3 machines
+== part nowg
+CHECK runner: "Ubuntu 26.04.1 LTS" kernel 7.0.0-1021-aws, host list: wg (enforce)
+CHECK product: nca 1.2.6, sha256 6e72e3367928b66c347371e2fbfe8186261708112785ab752fe1521a3446c801
+CHECK control: nca 1.2.5, sha256 a79ceb71884809291817eebc9eb308f76d0db25a1fc48ef119d498311033e2c4
+CHECK binary product on m1: sha256 6e72e3367928b66c347371e2fbfe8186261708112785ab752fe1521a3446c801
+CHECK nca setup on m1: exit 0
+CHECK nca join on m2: exit 0
+CHECK nca join on m3: exit 0
+CHECK cluster: 3 machines active, 3 voters
+CHECK machines without wg, product-formed: 3 of 3; host's list: wg (enforce)
+CHECK pairs: 6 of 6 answer
+CHECK machines without wg, product-after: 3 of 3; host's list: wg (enforce)
+CHECK product m1 daemon log, overlay failures: 0 lines
+CHECK product m2 daemon log, overlay failures: 0 lines
+CHECK product m3 daemon log, overlay failures: 0 lines
+CHECK tracer: 2885 programs started were recorded, lost-event lines: 0
+== part update
+CHECK runner: "Ubuntu 26.04.1 LTS" kernel 7.0.0-1021-aws, host list: wg (enforce)
+CHECK A nca 1.2.5 sha256 a2d84b7cac559af6aa48132c6fec46a9adf62c415803b98c3096da70d1ee6a2d; B nca 1.2.6 sha256 eed7342dc394dbfce18a7383f706f10718978d6198a7b8777e1d43b50b0be2b7
+CHECK cluster on A (nca setup, join): exit 0
+CHECK profile before-update: in force in 3 of 3 machines
+CHECK nca update on m1
+CHECK update over after 16.7 s (deadline reached: no): 
+CHECK after the update m1: binary sha256 eed7342dc394dbfce18a7383f706f10718978d6198a7b8777e1d43b50b0be2b7, nca version: nca 1.2.6 (admin API v3) 
+CHECK after the update m2: binary sha256 eed7342dc394dbfce18a7383f706f10718978d6198a7b8777e1d43b50b0be2b7, nca version: nca 1.2.6 (admin API v3) 
+CHECK after the update m3: binary sha256 eed7342dc394dbfce18a7383f706f10718978d6198a7b8777e1d43b50b0be2b7, nca version: nca 1.2.6 (admin API v3) 
+CHECK profile after-update: in force in 3 of 3 machines
+CHECK HANDSHAKE m1: before 1798095229, after 1798095229 (+0 s) ok
+CHECK HANDSHAKE m1: before 1798095229, after 1798095229 (+0 s) ok
+CHECK HANDSHAKE m2: before 1798095229, after 1798095229 (+0 s) ok
+CHECK HANDSHAKE m2: before 1798095229, after 1798095229 (+0 s) ok
+CHECK HANDSHAKE m3: before 1798095229, after 1798095229 (+0 s) ok
+CHECK HANDSHAKE m3: before 1798095229, after 1798095229 (+0 s) ok
+CHECK SAMPLES 141 readings of one machine each: 0 without both peers, 0 values zero, 0 lower than the one before
+CHECK CONNECTION 350 lines came back, numbers 1..350 with none missing; largest gap from 10 s before nca update 0.29 s (whole connection 0.29 s), 0.00 s from the last line to the last reading; 162 lines after the update was over; same process and socket before
+CHECK tracer: 12395 programs started were recorded, lost-event lines: 0

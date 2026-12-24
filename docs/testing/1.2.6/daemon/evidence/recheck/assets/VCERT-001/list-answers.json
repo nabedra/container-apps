@@ -1,0 +1,117 @@
+{
+ "python": [
+  "Certificate(id='15741380def1', domains=('cmp.vcert.test', 'cmp2.vcert.test'), issuer='NCA vcert test', key_type='ecdsa-p256', not_before=datetime.datetime(2026, 12, 24, 6, 37, 42, tzinfo=datetime.timezone.utc), expires_at=datetime.datetime(2027, 10, 20, 7, 37, 42, tzinfo=datetime.timezone.utc), created_at=datetime.datetime(2026, 12, 24, 7, 37, 43, 778000, tzinfo=datetime.timezone.utc), routes=(), kind='uploaded', state='ready', reason=None, renews_at=None, next_try=None, root=None)",
+  "Certificate(id='999d5d49ab59', domains=('exp.vcert.test',), issuer='NCA vcert test', key_type='ecdsa-p256', not_before=datetime.datetime(2026, 12, 24, 6, 37, 42, tzinfo=datetime.timezone.utc), expires_at=datetime.datetime(2026, 12, 24, 7, 39, 42, tzinfo=datetime.timezone.utc), created_at=datetime.datetime(2026, 12, 24, 7, 37, 42, 770000, tzinfo=datetime.timezone.utc), routes=('exp.vcert.test/',), kind='uploaded', state='ready', reason=None, renews_at=None, next_try=None, root=None)",
+  "Certificate(id=None, domains=('app.vcert.test',), issuer=None, key_type=None, not_before=None, expires_at=None, created_at=None, routes=('app.vcert.test/',), kind='automatic', state='failing', reason='app.vcert.test has no DNS record. Point it at the public address of machine 0000000000000001', renews_at=None, next_try=datetime.datetime(2026, 12, 24, 7, 42, 42, 557000, tzinfo=datetime.timezone.utc), root=None)"
+ ],
+ "nca cert list --json": {
+  "items": [
+   {
+    "created_at": 1798097863778,
+    "domains": [
+     "cmp.vcert.test",
+     "cmp2.vcert.test"
+    ],
+    "expires_at": 1824017862000,
+    "id": "15741380def1",
+    "issuer": "NCA vcert test",
+    "key_type": "ecdsa-p256",
+    "kind": "uploaded",
+    "next_try": null,
+    "not_before": 1798094262000,
+    "reason": null,
+    "renews_at": null,
+    "routes": [],
+    "state": "ready"
+   },
+   {
+    "created_at": 1798097862770,
+    "domains": [
+     "exp.vcert.test"
+    ],
+    "expires_at": 1798097982000,
+    "id": "999d5d49ab59",
+    "issuer": "NCA vcert test",
+    "key_type": "ecdsa-p256",
+    "kind": "uploaded",
+    "next_try": null,
+    "not_before": 1798094262000,
+    "reason": null,
+    "renews_at": null,
+    "routes": [
+     "exp.vcert.test/"
+    ],
+    "state": "ready"
+   },
+   {
+    "domains": [
+     "app.vcert.test"
+    ],
+    "kind": "automatic",
+    "next_try": 1798098162557,
+    "reason": "app.vcert.test has no DNS record. Point it at the public address of machine 0000000000000001",
+    "routes": [
+     "app.vcert.test/"
+    ],
+    "state": "failing"
+   }
+  ],
+  "next_page_token": null
+ },
+ "GET /v3/certificates": {
+  "items": [
+   {
+    "id": "15741380def1",
+    "domains": [
+     "cmp.vcert.test",
+     "cmp2.vcert.test"
+    ],
+    "issuer": "NCA vcert test",
+    "key_type": "ecdsa-p256",
+    "not_before": 1798094262000,
+    "expires_at": 1824017862000,
+    "created_at": 1798097863778,
+    "routes": [],
+    "kind": "uploaded",
+    "state": "ready",
+    "reason": null,
+    "renews_at": null,
+    "next_try": null
+   },
+   {
+    "id": "999d5d49ab59",
+    "domains": [
+     "exp.vcert.test"
+    ],
+    "issuer": "NCA vcert test",
+    "key_type": "ecdsa-p256",
+    "not_before": 1798094262000,
+    "expires_at": 1798097982000,
+    "created_at": 1798097862770,
+    "routes": [
+     "exp.vcert.test/"
+    ],
+    "kind": "uploaded",
+    "state": "ready",
+    "reason": null,
+    "renews_at": null,
+    "next_try": null
+   }
+  ],
+  "pending": [
+   {
+    "domains": [
+     "app.vcert.test"
+    ],
+    "routes": [
+     "app.vcert.test/"
+    ],
+    "kind": "automatic",
+    "state": "failing",
+    "reason": "app.vcert.test has no DNS record. Point it at the public address of machine 0000000000000001",
+    "next_try": 1798098162557
+   }
+  ],
+  "next_page_token": null
+ }
+}

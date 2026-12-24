@@ -1,0 +1,69 @@
+06:52:51 all machines serve
+06:52:56 cycle 1: switched off m3
+cycle 1, m3: machine started 1798095191.506
+  socket 80 listened start+0.319 s, socket 443 listened start+0.318 s
+  nca active start+0.656 s; first successful handshake start+0.495 s
+  AFTER nca active: 138 connections, not successful: 4 {'TimeoutError': 4}
+    began start-3.307 s ended start+0.696 s a.nca.test TimeoutError: timed out
+    began start-3.306 s ended start+0.698 s b.nca.test TimeoutError: timed out
+    began start-3.107 s ended start+0.896 s a.nca.test TimeoutError: timed out
+    began start-3.107 s ended start+0.897 s b.nca.test TimeoutError: timed out
+  between start and nca active, not successful: 16 {'TimeoutError': 6, 'ConnectionRefusedError': 10}, the last at start+0.497 s
+  other machines since the switch-off, not successful: 0 {}
+06:53:24 cycle 1: journal of nca-ingress* and nca's start on m3 (seconds since 1970; machine started 1798095191.505667243, nca active 1798095192.161218)
+1798095191.823874 m3 systemd[1]: Listening on nca-ingress-443.socket - Port 443 of the nca ingress.
+1798095191.824739 m3 systemd[1]: Listening on nca-ingress-80.socket - Port 80 of the nca ingress.
+1798095191.826623 m3 systemd[1]: Starting nca-ingress.service - Nabedra Container Apps ingress...
+1798095191.839304 m3 systemd[1]: Starting nca-ingress@1.service - Nabedra Container Apps ingress, process 1...
+1798095191.887661 m3 nca[86]: 2026-12-24T06:53:11.887634Z  INFO nabedra_container_apps::ingress: the last table is in use table=7
+1798095191.887881 m3 nca[86]: 2026-12-24T06:53:11.887732Z  INFO nabedra_container_apps::ingress: nca ingress started number=1 version="1.2.6" ports={Http, Https}
+1798095191.887862 m3 systemd[1]: Started nca-ingress@1.service - Nabedra Container Apps ingress, process 1.
+1798095191.890595 m3 systemd[1]: Finished nca-ingress.service - Nabedra Container Apps ingress.
+1798095192.249333 m3 nca[86]: 2026-12-24T06:53:12.249307Z  INFO nabedra_container_apps::ingress::control: table in use table=8 missing=0 unusable=0
+1798095192.161228 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+06:53:29 cycle 2: switched off m3
+cycle 2, m3: machine started 1798095224.688
+  socket 80 listened start+0.327 s, socket 443 listened start+0.326 s
+  nca active start+0.666 s; first successful handshake start+0.512 s
+  AFTER nca active: 136 connections, not successful: 4 {'TimeoutError': 4}
+    began start-3.290 s ended start+0.714 s a.nca.test TimeoutError: timed out
+    began start-3.289 s ended start+0.715 s b.nca.test TimeoutError: timed out
+    began start-3.090 s ended start+0.914 s a.nca.test TimeoutError: timed out
+    began start-3.089 s ended start+0.915 s b.nca.test TimeoutError: timed out
+  between start and nca active, not successful: 16 {'ConnectionRefusedError': 10, 'TimeoutError': 6}, the last at start+0.515 s
+  other machines since the switch-off, not successful: 0 {}
+06:53:57 cycle 2: journal of nca-ingress* and nca's start on m3 (seconds since 1970; machine started 1798095224.687907133, nca active 1798095225.35422)
+1798095225.014017 m3 systemd[1]: Listening on nca-ingress-443.socket - Port 443 of the nca ingress.
+1798095225.014925 m3 systemd[1]: Listening on nca-ingress-80.socket - Port 80 of the nca ingress.
+1798095225.017078 m3 systemd[1]: Starting nca-ingress.service - Nabedra Container Apps ingress...
+1798095225.020952 m3 systemd[1]: Starting nca-ingress-port@443.service - Port 443 of the nca ingress is in use...
+1798095225.025266 m3 systemd[1]: Finished nca-ingress-port@443.service - Port 443 of the nca ingress is in use.
+1798095225.033970 m3 systemd[1]: Starting nca-ingress@1.service - Nabedra Container Apps ingress, process 1...
+1798095225.082766 m3 nca[90]: 2026-12-24T06:53:45.082739Z  INFO nabedra_container_apps::ingress: the last table is in use table=8
+1798095225.083021 m3 nca[90]: 2026-12-24T06:53:45.082975Z  INFO nabedra_container_apps::ingress: nca ingress started number=1 version="1.2.6" ports={Http, Https}
+1798095225.083097 m3 systemd[1]: Started nca-ingress@1.service - Nabedra Container Apps ingress, process 1.
+1798095225.086192 m3 systemd[1]: Finished nca-ingress.service - Nabedra Container Apps ingress.
+1798095225.450745 m3 nca[90]: 2026-12-24T06:53:45.450724Z  INFO nabedra_container_apps::ingress::control: table in use table=9 missing=0 unusable=0
+1798095225.354229 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+06:54:03 cycle 3: switched off m3
+cycle 3, m3: machine started 1798095258.095
+  socket 80 listened start+0.313 s, socket 443 listened start+0.312 s
+  nca active start+0.647 s; first successful handshake start+0.505 s
+  AFTER nca active: 136 connections, not successful: 4 {'TimeoutError': 4}
+    began start-3.297 s ended start+0.707 s a.nca.test TimeoutError: timed out
+    began start-3.296 s ended start+0.708 s b.nca.test TimeoutError: timed out
+    began start-3.097 s ended start+0.907 s a.nca.test TimeoutError: timed out
+    began start-3.096 s ended start+0.908 s b.nca.test TimeoutError: timed out
+  between start and nca active, not successful: 16 {'ConnectionRefusedError': 10, 'TimeoutError': 6}, the last at start+0.508 s
+  other machines since the switch-off, not successful: 0 {}
+06:54:30 cycle 3: journal of nca-ingress* and nca's start on m3 (seconds since 1970; machine started 1798095258.095125902, nca active 1798095258.742566)
+1798095258.407136 m3 systemd[1]: Listening on nca-ingress-443.socket - Port 443 of the nca ingress.
+1798095258.408016 m3 systemd[1]: Listening on nca-ingress-80.socket - Port 80 of the nca ingress.
+1798095258.409930 m3 systemd[1]: Starting nca-ingress.service - Nabedra Container Apps ingress...
+1798095258.423568 m3 systemd[1]: Starting nca-ingress@1.service - Nabedra Container Apps ingress, process 1...
+1798095258.474127 m3 nca[86]: 2026-12-24T06:54:18.474071Z  INFO nabedra_container_apps::ingress: the last table is in use table=9
+1798095258.474246 m3 nca[86]: 2026-12-24T06:54:18.474169Z  INFO nabedra_container_apps::ingress: nca ingress started number=1 version="1.2.6" ports={Http, Https}
+1798095258.474256 m3 systemd[1]: Started nca-ingress@1.service - Nabedra Container Apps ingress, process 1.
+1798095258.477192 m3 systemd[1]: Finished nca-ingress.service - Nabedra Container Apps ingress.
+1798095258.833916 m3 nca[86]: 2026-12-24T06:54:18.833889Z  INFO nabedra_container_apps::ingress::control: table in use table=10 missing=0 unusable=0
+1798095258.742574 m3 systemd[1]: Started nca.service - Nabedra Container Apps daemon.

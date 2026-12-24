@@ -1,0 +1,23 @@
+PASS SETUP deploy the app with app.vcert.test and exp.vcert.test | rc 0
+PASS VCERT-004 upload of the password-protected PFX | {'id': '58dfe5b5241b', 'domains': ['app.vcert.test'], 'issuer': 'NCA vcert test', 'key_type': 'ecdsa-p256', 'not_before': 1798094293000, 'expires_at': 1824017893000, 'created_at': 1798097894594, 'routes': ['app.vcert.test/']}
+PASS VCERT-004 handshake to m1 and m2 returns the uploaded leaf | served at both: True
+PASS VCERT-004 control: the search finds planted copies of the key (PEM, DER, re-wrapped PEM, passwords) | found ['PFX password', 'encrypted-key password', 'key DER bytes (PKCS#8)', 'key base64 body (PKCS#8 PEM, newlines removed)', 'key base64 line chunks (24 characters from offset 56)', 'private scalar (32 bytes)']; missing []
+PASS VCERT-004 backup archive taken | rc 0, 1044544 bytes
+PASS VCERT-004 the key (base64, DER, scalar) and the passwords are found only in the ingress's state directory (certificates/<hash of id>.json) on m1 and m2 | hits in ['m1:/var/lib/nca-ingress/certificates/61c13746bba1ff3abf7dd90d0cbbbe8afdfb5a60fc18119c7718bd4f641900d0.json', 'm2:/var/lib/nca-ingress/certificates/61c13746bba1ff3abf7dd90d0cbbbe8afdfb5a60fc18119c7718bd4f641900d0.json']; needles per hit [('m1:/var/lib/nca-ingress/certificates/61c13746bba1ff
+PASS VCERT-004 m1: the key's file has mode 0600 inside a 0700 directory | file ('0o600', 'file'), directory ('0o700', 'dir')
+PASS VCERT-004 m2: the key's file has mode 0600 inside a 0700 directory | file ('0o600', 'file'), directory ('0o700', 'dir')
+PASS VCERT-004 m3 (no ingress): no certs directory, no key.pem | tree []; find []
+PASS VCERT-004 access: admin credential: list, get, add, remove statuses | (200, 200, 200, 200)
+PASS VCERT-004 access: read credential: list, get, add, remove statuses | (200, 200, 403, 403)
+PASS VCERT-004 access: deploy credential: list, get, add, remove statuses | (403, 403, 403, 403)
+PASS VCERT-004 access: infrastructure credential: list, get, add, remove statuses | (403, 403, 403, 403)
+PASS VCERT-004 access: join token credential: list, get, add, remove statuses | (403, 403, 403, 403)
+PASS VCERT-004 peer key route: non-ingress machine m3, the selected ID | 403, 132 bytes, key in body: False
+PASS VCERT-004 peer key route: ingress machine m2, an unselected ID | 403, 166 bytes, key in body: False
+PASS VCERT-004 peer key route: ingress machine m2, one selected plus one unselected ID | 403, 166 bytes, key in body: False
+PASS VCERT-004 control: m2's request for its selected ID returns the key | 200, key equals the uploaded key: True
+PASS VCERT-004 live observations: scripts/live/vcert_more.py
+PASS fixed test v3_certificates authorization_and_secrecy: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 34.75s
+PASS fixed test sdk test_certificates.py: Ran 26 tests in 9.661s  OK 
+REMARK nca at mode 700 root: nca setup exit 0; ingress units running: nca-ingress@1.service ; the program they run (mode, path): 755 /usr/local/libexec/nca/nca ; port 80 answers 404
+PASS

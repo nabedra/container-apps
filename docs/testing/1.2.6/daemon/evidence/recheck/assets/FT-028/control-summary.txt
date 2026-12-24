@@ -1,0 +1,2 @@
+SUMMARY
+{"name": "control-1", "A": false, "B": false, "C": true, "fails": 652, "late": 553, "pre": 0, "ready_after": 66.56878805160522, "requests": 2530}
