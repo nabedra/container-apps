@@ -1,0 +1,62 @@
+06:52:02 cluster of 3: nca 1.2.6 (admin API v3); directory caaIdentities ['pebble.letsencrypt.org']
+06:52:05 the event receiver got a signed test delivery
+06:52:06 (ok) ok.nca.test deployed: True
+06:52:10     ok.nca.test: valid certificate
+06:52:12 (ledger) stuck.nca.test deployed: True
+06:52:12 (churn) churn.nca.test deployed: True
+06:52:12 (a) a.nca.test deployed: True
+06:53:17 (a) fixed; next_try shown 1798095432538; probing for 210 s
+06:53:50     a.nca.test: valid certificate
+06:53:50 (b) b.nca.test deployed: True
+06:54:55 (b) fixed; next_try shown 1798095533477; probing for 210 s
+06:55:32     b.nca.test: valid certificate
+06:55:32 (c) c.nca.test deployed: True
+06:56:37 (c) fixed; next_try shown 1798095670583; probing for 483 s
+07:01:15     c.nca.test: valid certificate
+07:01:15 (e) e.nca.test deployed: True
+07:02:20 (e) fixed; next_try shown 1798095977269; probing for 446 s
+07:06:22     e.nca.test: valid certificate
+07:06:22 (f) f.limited.test deployed: True
+07:07:27 (f) fixed; next_try shown 1798096222261; probing for 385 s
+07:10:25     f.limited.test: valid certificate
+07:10:26 (g) g.nca.test deployed: True
+07:11:31 (g) fixed; next_try shown 1798096530072; probing for 449 s
+07:15:34     g.nca.test: valid certificate
+07:15:36     holder on m3 port 80: exit 0, holds it: True Running as unit: vtls-holder-80.service; invocation ID: baabaec45db0483399b13c73e69704ef
+07:15:39     m3 listens on 443: True
+07:15:39 (d1) d1.nca.test deployed: True
+07:15:46     d1.nca.test: valid certificate
+07:15:51     holder on m3 port 443: exit 0, holds it: True Running as unit: vtls-holder-443.service; invocation ID: 6c049d0eb778470f8b9b5b4750741d2d
+07:16:11 (d) d.nca.test deployed: True
+07:17:17 (d) fixed; next_try shown 1798096874895; probing for 210 s
+07:17:53     d.nca.test: valid certificate
+07:17:53 waiting 2719 s: one domain is left failing for 71.0 min
+08:03:13 seen (ok): {"status_reason": null, "status_next_try": 1798095126002, "list_reason": null, "list_text": ["-   ok.nca.test  automatic  waiting  -       -        ok.nca.test/"]}
+08:03:13 seen (ledger): {"status_reason": "stuck.nca.test points at 198.51.100.4, which is not answering as this cluster", "status_next_try": 1798099939027, "list_reason": "stuck.nca.test points at 198.51.100.4, which is not answering as this cluster", "list_text": ["-             stuck.nca.test  automatic  failing  -                              -           stuck.nca.test/", "stuck.nca.test: stuck.nca.test points at 198.51.100.4, which is not answering as this cluster"]}
+08:03:13 seen (churn): {"status_reason": null, "status_next_try": null, "list_reason": null, "list_text": null}
+08:03:13 seen (a): {"status_reason": "a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001", "status_next_try": 1798095432538, "list_reason": "a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001", "list_text": ["-             a.nca.test      automatic  failing  -                              -           a.nca.test/", "a.nca.test: a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001"]}
+08:03:13 seen (b): {"status_reason": "b.nca.test points at 198.51.100.4, which is not answering as this cluster", "status_next_try": 1798095230450, "list_reason": "b.nca.test points at 198.51.100.4, which is not answering as this cluster", "list_text": ["-             b.nca.test      automatic  issuing  -                              -           b.nca.test/"]}
+08:03:13 seen (c): {"status_reason": "pebble can't reach 172.31.203.12 on port 80 or 443. Open them in your firewall", "status_next_try": 1798095332534, "list_reason": "pebble can't reach 172.31.203.12 on port 80 or 443. Open them in your firewall", "list_text": ["-             c.nca.test      automatic  issuing  -                              -           c.nca.test/"]}
+08:03:13 seen (e): {"status_reason": "the CAA record of e.nca.test doesn't allow pebble.letsencrypt.org", "status_next_try": 1798095675648, "list_reason": "the CAA record of e.nca.test doesn't allow pebble.letsencrypt.org", "list_text": ["-             e.nca.test      automatic  issuing  -                              -           e.nca.test/"]}
+08:03:13 seen (f): {"status_reason": "pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this", "status_next_try": 1798095982196, "list_reason": "pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this", "list_text": ["-             f.limited.test  automatic  failing  -                              -           f.limited.test/", "f.limited.test: pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this"]}
+08:03:13 seen (g): {"status_reason": "this cluster can't reach pebble", "status_next_try": 1798096226051, "list_reason": "this cluster can't reach pebble", "list_text": ["-             g.nca.test      automatic  waiting  -                              -           g.nca.test/"]}
+08:03:13 seen (d1): {"status_reason": null, "status_next_try": 1798096539885, "list_reason": null, "list_text": ["-             d1.nca.test     automatic  issuing  -                              -           d1.nca.test/"]} ingress_note='another program (vtls-holder) uses port 80'
+08:03:13 seen (d): {"status_reason": "another program on machine 0000000000000003 uses port 80", "status_next_try": 1798096571793, "list_reason": "another program on machine 0000000000000003 uses port 80", "list_text": ["-             d.nca.test      automatic  waiting  -                              -           d.nca.test/"]}
+08:03:13 seen event: signed=True {"id": 13, "cursor": 13, "type": "certificate.issued", "timestamp": 1798095129695, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "ok.nca.test", "expires_at": 1805871126000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 24, "cursor": 24, "type": "certificate.failed", "timestamp": 1798095132538, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "a.nca.test", "next_try": 1798095432538, "reason": "a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001"}}
+08:03:13 seen event: signed=True {"id": 33, "cursor": 33, "type": "certificate.failed", "timestamp": 1798095135371, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "stuck.nca.test", "next_try": 1798095435371, "reason": "stuck.nca.test points at 198.51.100.4, which is not answering as this cluster"}}
+08:03:13 seen event: signed=True {"id": 34, "cursor": 34, "type": "certificate.failed", "timestamp": 1798095135633, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "churn.nca.test", "next_try": 1798095435633, "reason": "churn.nca.test points at 198.51.100.4, which is not answering as this cluster"}}
+08:03:13 seen event: signed=True {"id": 35, "cursor": 35, "type": "certificate.issued", "timestamp": 1798095229694, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "a.nca.test", "expires_at": 1805871226000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 42, "cursor": 42, "type": "certificate.failed", "timestamp": 1798095233477, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "b.nca.test", "next_try": 1798095533477, "reason": "b.nca.test points at 198.51.100.4, which is not answering as this cluster"}}
+08:03:13 seen event: signed=True {"id": 43, "cursor": 43, "type": "certificate.issued", "timestamp": 1798095331690, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "b.nca.test", "expires_at": 1805871328000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 50, "cursor": 50, "type": "certificate.failed", "timestamp": 1798095370583, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "c.nca.test", "next_try": 1798095670583, "reason": "pebble can't reach 172.31.203.12 on port 80 or 443. Open them in your firewall"}}
+08:03:13 seen event: signed=True {"id": 51, "cursor": 51, "type": "certificate.issued", "timestamp": 1798095674782, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "c.nca.test", "expires_at": 1805871672000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 58, "cursor": 58, "type": "certificate.failed", "timestamp": 1798095677269, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "e.nca.test", "next_try": 1798095977269, "reason": "the CAA record of e.nca.test doesn't allow pebble.letsencrypt.org"}}
+08:03:13 seen event: signed=True {"id": 59, "cursor": 59, "type": "certificate.issued", "timestamp": 1798095980766, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "e.nca.test", "expires_at": 1805871977000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 62, "cursor": 62, "type": "certificate.failed", "timestamp": 1798095982261, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "f.limited.test", "next_try": 1798096222261, "reason": "pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this"}}
+08:03:13 seen event: signed=True {"id": 67, "cursor": 67, "type": "certificate.issued", "timestamp": 1798096225691, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "f.limited.test", "expires_at": 1805872222000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 74, "cursor": 74, "type": "certificate.failed", "timestamp": 1798096230072, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "g.nca.test", "next_try": 1798096530072, "reason": "this cluster can't reach pebble"}}
+08:03:13 seen event: signed=True {"id": 75, "cursor": 75, "type": "certificate.issued", "timestamp": 1798096533600, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "g.nca.test", "expires_at": 1805872530000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 82, "cursor": 82, "type": "certificate.issued", "timestamp": 1798096544809, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "d1.nca.test", "expires_at": 1805872542000, "renewed": false}}
+08:03:13 seen event: signed=True {"id": 89, "cursor": 89, "type": "certificate.failed", "timestamp": 1798096574895, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "d.nca.test", "next_try": 1798096874895, "reason": "another program on machine 0000000000000003 uses port 80"}}
+08:03:13 seen event: signed=True {"id": 90, "cursor": 90, "type": "certificate.issued", "timestamp": 1798096672601, "cluster_id": "5a0f03f8-b0f1-46ac-8adf-d6c3d1ff881e", "app_id": null, "machine_id": null, "data": {"domain": "d.nca.test", "expires_at": 1805872669000, "renewed": false}}

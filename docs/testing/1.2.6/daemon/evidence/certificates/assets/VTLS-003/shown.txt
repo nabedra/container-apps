@@ -1,0 +1,45 @@
+== (ok) ok.nca.test, deployed 06:52:06.005
+first valid HTTPS answer 06:52:10.263
+== (ledger) stuck.nca.test, deployed 06:52:12.357
+failing and never a certificate; state and next_try every 5 minutes from the end of the causes:
+  07:22:54.334 failing, next_try 08:12:19.027
+  07:27:54.580 failing, next_try 08:12:19.027
+  07:32:54.812 failing, next_try 08:12:19.027
+  07:37:55.066 failing, next_try 08:12:19.027
+  07:42:55.311 failing, next_try 08:12:19.027
+  07:47:55.570 failing, next_try 08:12:19.027
+  07:52:55.880 failing, next_try 08:52:15.039
+  07:57:56.176 failing, next_try 08:52:15.039
+  08:02:56.469 failing, next_try 08:52:15.039
+  08:03:12.655 failing, next_try 08:52:15.039
+== (a) a.nca.test, deployed 06:52:12.524
+app status, +0.3 s: a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001
+nca cert list, +0.3 s: a.nca.test: a.nca.test has no DNS record. Point it at the public address of machine 0000000000000001
+first valid HTTPS answer 06:53:50.363
+== (b) b.nca.test, deployed 06:53:50.454
+app status, +3.5 s: b.nca.test points at 198.51.100.4, which is not answering as this cluster
+nca cert list, +3.5 s: b.nca.test: b.nca.test points at 198.51.100.4, which is not answering as this cluster
+first valid HTTPS answer 06:55:32.370
+== (c) c.nca.test, deployed 06:55:32.537
+app status, +39.1 s: pebble can't reach 172.31.203.12 on port 80 or 443. Open them in your firewall
+nca cert list, +39.1 s: c.nca.test: pebble can't reach 172.31.203.12 on port 80 or 443. Open them in your firewall
+first valid HTTPS answer 07:01:15.544
+== (e) e.nca.test, deployed 07:01:15.651
+app status, +3.5 s: the CAA record of e.nca.test doesn't allow pebble.letsencrypt.org
+nca cert list, +3.5 s: e.nca.test: the CAA record of e.nca.test doesn't allow pebble.letsencrypt.org
+first valid HTTPS answer 07:06:22.093
+== (f) f.limited.test, deployed 07:06:22.200
+app status, +3.5 s: pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this
+nca cert list, +0.2 s: f.limited.test: pebble allows 50 new certificates a week for limited.test. Next try: 2026-12-24 07:10 UTC. A wildcard certificate of your own avoids this
+first valid HTTPS answer 07:10:25.957
+== (g) g.nca.test, deployed 07:10:26.055
+app status, +6.7 s: this cluster can't reach pebble
+nca cert list, +6.7 s: g.nca.test: this cluster can't reach pebble
+first valid HTTPS answer 07:15:34.478
+== (d1) d1.nca.test, deployed 07:15:39.887
+first valid HTTPS answer 07:15:46.144
+nca machine get, ingress_note: another program (vtls-holder) uses port 80
+== (d) d.nca.test, deployed 07:16:11.796
+app status, +3.5 s: another program on machine 0000000000000003 uses port 80
+nca cert list, +3.5 s: d.nca.test: another program on machine 0000000000000003 uses port 80
+first valid HTTPS answer 07:17:53.841
