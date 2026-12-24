@@ -58,12 +58,16 @@ TRACING=
 tracer_start() {
     docker build -q -t "$TRACER_IMAGE" -f "$V_BASE/Dockerfile.tracer" "$V_BASE" || return 1
     docker rm -f "$TRACER" >/dev/null 2>&1
+    # The handler exists only once the module is loaded, and the tracer starts before the cluster does.
+    sudo modprobe wireguard || return 1
     docker run -d --name "$TRACER" --privileged --pid=host -v /sys:/sys -v /lib/modules:/lib/modules:ro \
         -v "$V_BASE:/bt:ro" -v "$V_HERE:/bt6:ro" -v "$PRIV/trace:/t" "$TRACER_IMAGE" sh -c '
         mountpoint -q /sys/kernel/tracing || mount -t tracefs tracefs /sys/kernel/tracing
         umask 077
         export BPFTRACE_PERF_RB_PAGES=16384
-        bpftrace /bt6/keys.bt >/t/keys.raw 2>/t/keys.err &
+        sym=$(awk "\$3 ~ /^wg_set_device(_doit)?\$/ { print \$3; exit }" /proc/kallsyms)
+        sed "s/^kprobe:SET_DEVICE\$/kprobe:${sym:-wg_set_device}/" /bt6/keys.bt >/t/keys.bt
+        bpftrace /t/keys.bt >/t/keys.raw 2>/t/keys.err &
         bpftrace /bt/exec.bt >/t/exec.log 2>/t/exec.err &
         wait' >/dev/null || return 1
     local i

@@ -478,8 +478,13 @@ def update():
     stamp("update")
     nca("m1", "update")
     # The leader moves last and downloads for itself then: without the source it stays on the old version.
-    on(leader, "nft", "-f", "-", input="table inet vpq_block { chain out { type filter hook output priority -10; "
-       f"ip daddr {SUBNET}.40 reject with tcp reset; }} }}\n")
+    on(leader, "nft", "-f", "-", input=f"""table inet vpq_block {{
+    chain out {{
+        type filter hook output priority -10
+        ip daddr {SUBNET}.40 meta l4proto tcp reject with tcp reset
+    }}
+}}
+""")
     say(f"update started; the source is closed for {leader}, the leader now")
     stopped = until(600, "the update to stop at the leader's download",
                     lambda: update_status()["state"] == "stopped" and update_status(), step=3)
