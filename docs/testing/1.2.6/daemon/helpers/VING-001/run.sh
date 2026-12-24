@@ -34,9 +34,9 @@ for s in ref product control; do say "$s: $("${BIN[$s]}" --version) $(sha256sum 
 say "certificate, registry, images"
 (
   cd "$work"
-  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3 -subj /CN=ving001-ca -keyout ca.key -out ca.pem 2>/dev/null
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3 -subj /CN=ving001-ca -addext keyUsage=critical,keyCertSign,cRLSign -keyout ca.key -out ca.pem 2>/dev/null
   openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=tls.test -keyout key.pem -out leaf.csr 2>/dev/null
-  printf 'subjectAltName=DNS:tls.test,DNS:tlspath.test,DNS:tlspath2.test,DNS:both.test\nextendedKeyUsage=serverAuth\n' >ext
+  printf 'subjectAltName=DNS:tls.test,DNS:tlspath.test,DNS:tlspath2.test,DNS:both.test\nextendedKeyUsage=serverAuth\nauthorityKeyIdentifier=keyid\nkeyUsage=critical,digitalSignature\n' >ext
   openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out leaf.pem 2>/dev/null
   cat leaf.pem ca.pem >chain.pem
 )
