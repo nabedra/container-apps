@@ -1,0 +1,256 @@
+{"system": "caddy", "test": "watch", "phase": "start", "run": 0, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "start", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "none", "test": "direct", "rps": 177624.62}
+{"system": "caddy", "test": "h1-max", "run": 1, "time_wait_after": 14229, "cpu_ingress_pod_client": [99, 15, 8], "rps": 19887.69, "failed": 0, "p99_ms": 9.14}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-max", "run": 1, "time_wait_after": 27, "cpu_ingress_pod_client": [99, 45, 20], "rps": 72196.68, "failed": 0, "p99_ms": 1.24}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-max", "run": 1, "time_wait_after": 14192, "cpu_ingress_pod_client": [99, 15, 11], "rps": 19190.25, "failed": 0, "p99_ms": 9.55}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-max", "run": 1, "time_wait_after": 33, "cpu_ingress_pod_client": [99, 43, 23], "rps": 67068.09, "failed": 0, "p99_ms": 1.34}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-max", "run": 1, "time_wait_after": 16441, "cpu_ingress_pod_client": [99, 10, 12], "rps": 12573.3, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-max", "run": 1, "time_wait_after": 25, "cpu_ingress_pod_client": [99, 36, 26], "rps": 54783.2, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 1, "journal_lines": 60, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2m10-max", "run": 1, "time_wait_after": 29947, "cpu_ingress_pod_client": [85, 1, 3], "rps": 581.6, "failed": 15436, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2m10-max", "run": 1, "time_wait_after": 23, "cpu_ingress_pod_client": [100, 41, 19], "rps": 61037.37, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-rate", "run": 1, "time_wait_after": 126, "cpu_ingress_pod_client": [17, 4, 7], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.104, "p50_ms": 0.439, "p999_ms": 3.103, "p99_ms": 1.028, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-rate", "run": 1, "time_wait_after": 282, "cpu_ingress_pod_client": [9, 5, 7], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.093, "p50_ms": 0.581, "p999_ms": 0.976, "p99_ms": 0.871, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-rate", "run": 1, "time_wait_after": 116, "cpu_ingress_pod_client": [20, 5, 12], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.112, "p50_ms": 0.445, "p999_ms": 3.272, "p99_ms": 1.047, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-rate", "run": 1, "time_wait_after": 36, "cpu_ingress_pod_client": [9, 5, 8], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.083, "p50_ms": 0.597, "p999_ms": 0.991, "p99_ms": 0.894, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-rate", "run": 1, "time_wait_after": 60, "cpu_ingress_pod_client": [23, 4, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.153, "p50_ms": 0.391, "p999_ms": 4.631, "p99_ms": 1.159, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-rate", "run": 1, "time_wait_after": 91, "cpu_ingress_pod_client": [11, 5, 7], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.079, "p50_ms": 0.626, "p999_ms": 1.046, "p99_ms": 0.937, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "newtls-max", "run": 1, "time_wait_after": 9430, "cpu_ingress_pod_client": [100, 6, 44], "errors": null, "failed": 0, "new_tls_a_second": 3151.4}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "newtls-max", "run": 1, "time_wait_after": 20, "cpu_ingress_pod_client": [77, 11, 99], "errors": null, "failed": 0, "new_tls_a_second": 6418.866666666667}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 1, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 1, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-max", "run": 2, "time_wait_after": 30, "cpu_ingress_pod_client": [99, 46, 20], "rps": 71995.03, "failed": 0, "p99_ms": 1.24}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-max", "run": 2, "time_wait_after": 14061, "cpu_ingress_pod_client": [99, 15, 9], "rps": 20100.73, "failed": 0, "p99_ms": 9.6}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-max", "run": 2, "time_wait_after": 25, "cpu_ingress_pod_client": [99, 44, 22], "rps": 67454.26, "failed": 0, "p99_ms": 1.32}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-max", "run": 2, "time_wait_after": 14314, "cpu_ingress_pod_client": [99, 14, 11], "rps": 19275.03, "failed": 0, "p99_ms": 10.09}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-max", "run": 2, "time_wait_after": 23, "cpu_ingress_pod_client": [99, 37, 26], "rps": 54982.6, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-max", "run": 2, "time_wait_after": 16504, "cpu_ingress_pod_client": [100, 11, 12], "rps": 12606.77, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2m10-max", "run": 2, "time_wait_after": 20, "cpu_ingress_pod_client": [100, 42, 19], "rps": 61147.0, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 2, "journal_lines": 6617, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2m10-max", "run": 2, "time_wait_after": 29853, "cpu_ingress_pod_client": [86, 2, 2], "rps": 585.5, "failed": 16064, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-rate", "run": 2, "time_wait_after": 268, "cpu_ingress_pod_client": [10, 4, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.075, "p50_ms": 0.579, "p999_ms": 0.99, "p99_ms": 0.863, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-rate", "run": 2, "time_wait_after": 124, "cpu_ingress_pod_client": [22, 5, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.078, "p50_ms": 0.434, "p999_ms": 3.183, "p99_ms": 1.014, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-rate", "run": 2, "time_wait_after": 21, "cpu_ingress_pod_client": [11, 4, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.074, "p50_ms": 0.584, "p999_ms": 1.007, "p99_ms": 0.88, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-rate", "run": 2, "time_wait_after": 82, "cpu_ingress_pod_client": [21, 6, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.08, "p50_ms": 0.432, "p999_ms": 3.097, "p99_ms": 1.017, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-rate", "run": 2, "time_wait_after": 87, "cpu_ingress_pod_client": [12, 5, 7], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.083, "p50_ms": 0.615, "p999_ms": 1.036, "p99_ms": 0.918, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-rate", "run": 2, "time_wait_after": 62, "cpu_ingress_pod_client": [20, 4, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.144, "p50_ms": 0.383, "p999_ms": 4.509, "p99_ms": 1.117, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "newtls-max", "run": 2, "time_wait_after": 20, "cpu_ingress_pod_client": [77, 10, 99], "errors": null, "failed": 0, "new_tls_a_second": 6430.966666666666}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "newtls-max", "run": 2, "time_wait_after": 10601, "cpu_ingress_pod_client": [100, 5, 44], "errors": null, "failed": 0, "new_tls_a_second": 3184.5666666666666}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 2, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 2, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-max", "run": 3, "time_wait_after": 14358, "cpu_ingress_pod_client": [99, 16, 8], "rps": 19957.84, "failed": 0, "p99_ms": 9.98}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 3, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-max", "run": 3, "time_wait_after": 28, "cpu_ingress_pod_client": [99, 45, 19], "rps": 72131.47, "failed": 0, "p99_ms": 1.24}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 3, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-max", "run": 3, "time_wait_after": 13835, "cpu_ingress_pod_client": [99, 14, 11], "rps": 19335.59, "failed": 0, "p99_ms": 10.04}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 3, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-max", "run": 3, "time_wait_after": 29, "cpu_ingress_pod_client": [99, 44, 23], "rps": 67417.71, "failed": 0, "p99_ms": 1.32}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 3, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-max", "run": 3, "time_wait_after": 16047, "cpu_ingress_pod_client": [99, 10, 12], "rps": 12727.5, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 3, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-max", "run": 3, "time_wait_after": 23, "cpu_ingress_pod_client": [99, 37, 26], "rps": 55000.1, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 3, "journal_lines": 13050, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2m10-max", "run": 3, "time_wait_after": 29440, "cpu_ingress_pod_client": [73, 2, 3], "rps": 795.9, "failed": 26916, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2m10-max", "run": 3, "time_wait_after": 21, "cpu_ingress_pod_client": [100, 41, 18], "rps": 61063.67, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-rate", "run": 3, "time_wait_after": 120, "cpu_ingress_pod_client": [16, 5, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.085, "p50_ms": 0.426, "p999_ms": 3.469, "p99_ms": 1.024, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-rate", "run": 3, "time_wait_after": 363, "cpu_ingress_pod_client": [9, 4, 7], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.092, "p50_ms": 0.577, "p999_ms": 0.99, "p99_ms": 0.871, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-rate", "run": 3, "time_wait_after": 145, "cpu_ingress_pod_client": [22, 5, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.082, "p50_ms": 0.439, "p999_ms": 3.774, "p99_ms": 1.037, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-rate", "run": 3, "time_wait_after": 20, "cpu_ingress_pod_client": [8, 4, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.061, "p50_ms": 0.596, "p999_ms": 0.994, "p99_ms": 0.885, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-rate", "run": 3, "time_wait_after": 53, "cpu_ingress_pod_client": [20, 4, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.139, "p50_ms": 0.384, "p999_ms": 4.618, "p99_ms": 1.153, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-rate", "run": 3, "time_wait_after": 92, "cpu_ingress_pod_client": [11, 5, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.069, "p50_ms": 0.611, "p999_ms": 1.031, "p99_ms": 0.914, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "newtls-max", "run": 3, "time_wait_after": 9911, "cpu_ingress_pod_client": [100, 6, 44], "errors": null, "failed": 0, "new_tls_a_second": 3186.6}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "newtls-max", "run": 3, "time_wait_after": 19, "cpu_ingress_pod_client": [77, 11, 99], "errors": null, "failed": 0, "new_tls_a_second": 6424.7}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 3, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 3, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-max", "run": 4, "time_wait_after": 27, "cpu_ingress_pod_client": [99, 45, 20], "rps": 71973.7, "failed": 0, "p99_ms": 1.24}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-max", "run": 4, "time_wait_after": 14292, "cpu_ingress_pod_client": [99, 15, 9], "rps": 20047.19, "failed": 0, "p99_ms": 9.78}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-max", "run": 4, "time_wait_after": 23, "cpu_ingress_pod_client": [99, 44, 23], "rps": 67368.05, "failed": 0, "p99_ms": 1.32}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-max", "run": 4, "time_wait_after": 13756, "cpu_ingress_pod_client": [99, 15, 10], "rps": 19365.7, "failed": 0, "p99_ms": 9.93}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-max", "run": 4, "time_wait_after": 28, "cpu_ingress_pod_client": [99, 36, 27], "rps": 55000.57, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-max", "run": 4, "time_wait_after": 16295, "cpu_ingress_pod_client": [99, 10, 12], "rps": 12667.67, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2m10-max", "run": 4, "time_wait_after": 20, "cpu_ingress_pod_client": [100, 41, 19], "rps": 61189.87, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 4, "journal_lines": 25606, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2m10-max", "run": 4, "time_wait_after": 29837, "cpu_ingress_pod_client": [71, 1, 4], "rps": 731.57, "failed": 26978, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-rate", "run": 4, "time_wait_after": 251, "cpu_ingress_pod_client": [10, 6, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.063, "p50_ms": 0.569, "p999_ms": 0.98, "p99_ms": 0.866, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-rate", "run": 4, "time_wait_after": 126, "cpu_ingress_pod_client": [16, 6, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.111, "p50_ms": 0.438, "p999_ms": 3.19, "p99_ms": 1.023, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-rate", "run": 4, "time_wait_after": 19, "cpu_ingress_pod_client": [10, 5, 9], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.092, "p50_ms": 0.596, "p999_ms": 1.013, "p99_ms": 0.887, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-rate", "run": 4, "time_wait_after": 132, "cpu_ingress_pod_client": [22, 5, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.111, "p50_ms": 0.443, "p999_ms": 3.731, "p99_ms": 1.053, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-rate", "run": 4, "time_wait_after": 92, "cpu_ingress_pod_client": [14, 6, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.072, "p50_ms": 0.6, "p999_ms": 1.031, "p99_ms": 0.914, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-rate", "run": 4, "time_wait_after": 70, "cpu_ingress_pod_client": [23, 3, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.155, "p50_ms": 0.389, "p999_ms": 4.466, "p99_ms": 1.114, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "newtls-max", "run": 4, "time_wait_after": 19, "cpu_ingress_pod_client": [77, 11, 99], "errors": null, "failed": 0, "new_tls_a_second": 6427.733333333334}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "newtls-max", "run": 4, "time_wait_after": 10134, "cpu_ingress_pod_client": [100, 6, 44], "errors": null, "failed": 0, "new_tls_a_second": 3185.3333333333335}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 4, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 4, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-max", "run": 5, "time_wait_after": 13984, "cpu_ingress_pod_client": [99, 15, 9], "rps": 20156.96, "failed": 0, "p99_ms": 9.68}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 5, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-max", "run": 5, "time_wait_after": 29, "cpu_ingress_pod_client": [99, 45, 19], "rps": 72026.67, "failed": 0, "p99_ms": 1.24}
+{"system": "caddy", "test": "watch", "phase": "h1-max", "run": 5, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-max", "run": 5, "time_wait_after": 13834, "cpu_ingress_pod_client": [99, 14, 11], "rps": 19345.36, "failed": 0, "p99_ms": 10.01}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 5, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-max", "run": 5, "time_wait_after": 30, "cpu_ingress_pod_client": [99, 43, 22], "rps": 67533.8, "failed": 0, "p99_ms": 1.32}
+{"system": "caddy", "test": "watch", "phase": "h1tls-max", "run": 5, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-max", "run": 5, "time_wait_after": 16700, "cpu_ingress_pod_client": [99, 11, 12], "rps": 12514.0, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 5, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-max", "run": 5, "time_wait_after": 23, "cpu_ingress_pod_client": [99, 38, 26], "rps": 55061.4, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2-max", "run": 5, "journal_lines": 38414, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2m10-max", "run": 5, "time_wait_after": 29565, "cpu_ingress_pod_client": [72, 1, 3], "rps": 750.83, "failed": 27108, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2m10-max", "run": 5, "time_wait_after": 23, "cpu_ingress_pod_client": [100, 39, 19], "rps": 61172.67, "failed": 0, "protocol": "h2"}
+{"system": "caddy", "test": "watch", "phase": "h2m10-max", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2m10-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1-rate", "run": 5, "time_wait_after": 98, "cpu_ingress_pod_client": [18, 6, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.075, "p50_ms": 0.429, "p999_ms": 2.222, "p99_ms": 1.011, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1-rate", "run": 5, "time_wait_after": 240, "cpu_ingress_pod_client": [10, 4, 6], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.079, "p50_ms": 0.572, "p999_ms": 0.991, "p99_ms": 0.871, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1-rate", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1-rate", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h1tls-rate", "run": 5, "time_wait_after": 138, "cpu_ingress_pod_client": [23, 5, 4], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.088, "p50_ms": 0.442, "p999_ms": 3.509, "p99_ms": 1.042, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h1tls-rate", "run": 5, "time_wait_after": 24, "cpu_ingress_pod_client": [9, 4, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.053, "p50_ms": 0.594, "p999_ms": 0.991, "p99_ms": 0.887, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h1tls-rate", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h1tls-rate", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "h2-rate", "run": 5, "time_wait_after": 58, "cpu_ingress_pod_client": [23, 2, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.153, "p50_ms": 0.389, "p999_ms": 4.774, "p99_ms": 1.157, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "h2-rate", "run": 5, "time_wait_after": 89, "cpu_ingress_pod_client": [14, 4, 5], "connections_opened": 64, "errors": null, "failed": 0, "generator_late_p99_ms": 1.06, "p50_ms": 0.602, "p999_ms": 1.028, "p99_ms": 0.916, "requests": 60000, "rps": 2000}
+{"system": "caddy", "test": "watch", "phase": "h2-rate", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "h2-rate", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "newtls-max", "run": 5, "time_wait_after": 9781, "cpu_ingress_pod_client": [100, 5, 44], "errors": null, "failed": 0, "new_tls_a_second": 3186.766666666667}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "newtls-max", "run": 5, "time_wait_after": 18, "cpu_ingress_pod_client": [57, 8, 99], "errors": null, "failed": 0, "new_tls_a_second": 5035.333333333333}
+{"system": "caddy", "test": "watch", "phase": "newtls-max", "run": 5, "journal_lines": 51124, "hang_lines": 0, "processes": []}
+{"system": "ours", "test": "watch", "phase": "newtls-max", "run": 5, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "caddy", "test": "memory", "when": "after-1-to-4", "process": "caddy", "peak_rss_kb": 136324, "rss_kb": 70544}
+{"system": "caddy", "test": "memory", "when": "after-1-to-4", "process": "coredns", "peak_rss_kb": 53756, "rss_kb": 53756}
+{"system": "ours", "test": "memory", "when": "after-1-to-4", "process": "nca", "peak_rss_kb": 69292, "rss_kb": 59788}
+{"system": "ours", "test": "scale-deploy", "ok": true, "ms": 675, "file_bytes": 520557}
+{"system": "ours", "test": "watch", "phase": "scale-deploy", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "scale-sweep", "distinct_certificates": 10000, "last_error": "Get \"https://d864.ving.test/\": remote error: tls: access denied", "not_their_own": 0, "of": 10000, "seconds": 7.260764132, "served": 10000}
+{"system": "ours", "test": "watch", "phase": "scale-sweep", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "scale-one-more", "deploy_ms": 345, "served_ms_after_deploy_began": 751, "served_ms_after_deploy_returned": 406}
+{"system": "ours", "test": "watch", "phase": "scale-one-more", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "scale-spread", "domains_visited": 10001, "errors": null, "failed": 0, "generator_late_p99_ms": 1.056, "new_connection_p99_ms": 2.266, "of": 10001, "p50_ms": 0.309, "p99_ms": 1.279, "requests": 60000, "rps": 2000}
+{"system": "ours", "test": "watch", "phase": "scale-spread", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}
+{"system": "ours", "test": "memory", "when": "after-6", "process": "nca", "peak_rss_kb": 141628, "rss_kb": 136164}
+{"system": "ours", "test": "watch", "phase": "end", "run": 0, "journal_lines": 61, "hang_lines": 0, "processes": [[2,0,693]]}

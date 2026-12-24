@@ -1,0 +1,22 @@
+caddy pid 876 caddy run --resume : CPUs 0,4, threads 7
+caddy pid 799 /coredns -conf /etc/nca-upstreams/Corefile : CPUs 0,4, threads 8
+PID                 COMMAND
+607                 nginx
+639                 nginx
+640                 nginx
+caddy pod: cpuset 1,5, nano-cpus 4000000000
+{"level":"info","ts":1798100638.8816743,"msg":"maxprocs: Leaving GOMAXPROCS=8: CPU quota undefined"}
+{"level":"info","ts":1798100638.8817341,"msg":"GOMEMLIMIT is updated","GOMEMLIMIT":29775517286,"previous":9223372036854775807}
+{"level":"info","ts":1798100640.9024534,"msg":"maxprocs: Leaving GOMAXPROCS=2: CPU quota undefined"}
+caddy:2.11.3 [] net=host cpus=0,4
+coredns/coredns:1.13.1 [-conf /etc/nca-upstreams/Corefile] net=host cpus=0,4
+ours pid 693 /usr/local/libexec/nca/nca ingress --number 2 : CPUs 0,4, threads 5
+PID                 COMMAND
+599                 nginx
+632                 nginx
+633                 nginx
+ours pod: cpuset 1,5, nano-cpus 4000000000
+ours: nca 1.2.6; ingress.json: {"phase":"ours","caddy":"gone","since":1798100648546,"attempt":0}
+ours: containers nca-web-main-0-g1 
+LISTEN 0      4096   *:443 *:* users:(("nca",pid=693,fd=3),("systemd",pid=1,fd=105))
+LISTEN 0      4096   *:80  *:* users:(("nca",pid=693,fd=4),("systemd",pid=1,fd=85)) 
