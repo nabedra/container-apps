@@ -52,7 +52,7 @@ UPDATE_WAIT = 600  # s for three machines; one takes about 20 s at the source's 
 SOURCE_RATE = 2_000_000  # bytes/s, so that two versions run together for a while
 
 OUT = pathlib.Path(sys.argv[1]).resolve()
-REL = pathlib.Path(os.environ.get("VAWS_REL", pathlib.Path.home() / "nca127/rel/vaws004"))
+REL = pathlib.Path(os.environ.get("VAWS_REL", pathlib.Path.home() / ".cache/vaws004/rel"))
 SHAKE = sys.argv[2:] == ["shake"]
 verdicts = []
 
@@ -76,16 +76,21 @@ def run(*words, check=True, timeout=600, env=None, stdin=None):
 
 
 def until(seconds, probe, every=1.0):
-    """The first true value of probe() within `seconds`, else None. An error of the probe is "not yet"."""
+    """The first true value of probe() within `seconds`, else None. An error of the probe is "not yet", and the
+    last one is printed when the time is up, so that a broken probe is not taken for a slow product."""
     deadline = time.monotonic() + seconds
+    failure = None
     while True:
         try:
             value = probe()
             if value:
                 return value
+            failure = None
         except Exception as error:  # an API call during a restart
-            probe.last = error
+            probe.last = failure = error
         if time.monotonic() >= deadline:
+            if failure is not None:
+                note(f"gave up after {seconds} s; the last error: {type(failure).__name__}: {failure}"[:600])
             return None
         time.sleep(every)
 
@@ -97,23 +102,33 @@ class Flow:
         self.name, self.controllers = name, controllers
         self.out = OUT / name
         self.out.mkdir(parents=True, exist_ok=True)
-        self.work = pathlib.Path.home() / f"nca127/live-{PREFIX}-{name}"
+        self.work = pathlib.Path.home() / f".cache/vaws004/live-{PREFIX}-{name}"
         self.env = {"FIX_PREFIX": PREFIX, "FIX_SUBNET": SUBNET, "FIX_WORK": str(self.work)}
         self.seen = []  # (time, resolved_image) of the helper's job, when it changes
-        self.shortages = {}  # app id -> time its deploy was accepted
+        self.shortages = {}  # app id -> time its deploy was asked for; None when it was never accepted
+        self.opened, self.lock, self.opening = 0, threading.Lock(), []
+        self.local = threading.local()
         note(f"== flow {name}: cluster of {controllers} on {binary.name}, source serving {serve.name}")
+        try:
+            self.up(binary, serve, updates)
+        except BaseException:
+            self.close()
+            raise
+
+    def up(self, binary, serve, updates):
+        controllers = self.controllers
         args = ["up", "--manual", "--binary", binary, "--serve", serve, "--controllers", controllers, "--workers", 0]
         self.fixture(*args, *([] if updates else ["--no-updates"]), timeout=900)
         self.key = (self.work / "api_key").read_text().strip()
-        self.local = threading.local()
         run("docker", "run", "-d", "--name", f"{PREFIX}-helpers", "--network", f"{PREFIX}-net", "--ip", f"{SUBNET}.28",
             "registry:2.8.3")
         until(30, lambda: run("curl", "-fsS", f"http://{HELPERS}/v2/"))
         run(sys.executable, "-I", HERE / "image/images.py", "push", HELPERS)
         for m in self.machines():
-            self.mx(m, "python3", "-c",
-                    "import json;p='/etc/docker/daemon.json';c=json.load(open(p));"
-                    f"c['insecure-registries']=c.get('insecure-registries',[])+['{HELPERS}'];json.dump(c,open(p,'w'))")
+            config = json.loads(self.mx(m, "cat", "/etc/docker/daemon.json"))  # the machines have no Python
+            config["insecure-registries"] = config.get("insecure-registries", []) + [HELPERS]
+            run("docker", "exec", "-i", f"{PREFIX}-{m}", "sh", "-c", "cat > /etc/docker/daemon.json",
+                stdin=json.dumps(config))
             self.mx(m, "systemctl", "reload", "docker")
             assert until(30, lambda: f"{SUBNET}.28:5000" in self.mx(m, "docker", "info")), f"{m} ignores the registry"
 
@@ -193,7 +208,10 @@ class Flow:
 
     def start_update(self):
         self.source("rate", SOURCE_RATE)
-        until(60, lambda: self.call(lambda c: c.updates.start()))
+        def start():
+            return self.call(lambda c: c.updates.start())
+        if not until(60, start):
+            raise RuntimeError(f"the update can't be started: {getattr(start, 'last', None)}")
         note("update started")
 
     def updated(self, version):
@@ -222,7 +240,10 @@ class Flow:
 
     def open_shortage(self):
         """A pod no machine can hold, with a label of its own, so that it is a shortage of its own."""
-        name = f"short-{len(self.shortages) + 1:03d}"
+        with self.lock:
+            self.opened += 1
+            name = f"short-{self.opened:03d}"
+            self.shortages[name] = None
         app = App(name, image=BUSYBOX, port=None, command=["sleep", "3600"], requires={"vaws": name},
                   reserved_cpu=0.01, reserved_memory="16Mi", max_memory="32Mi", stop_timeout="1s")
         opened = time.time()
@@ -231,18 +252,21 @@ class Flow:
             self.deploy(app)
             return True
         ok = until(90, attempt, every=2)
-        self.shortages[name] = opened if ok else None
-        if not ok:
+        if ok:
+            self.shortages[name] = opened
+        else:
             note(f"{name} could not be deployed within 90 s: {getattr(attempt, 'last', None)}")
         return name
 
     def opener(self, stop):
         due = time.monotonic()
         while not stop.is_set():
-            threading.Thread(target=self.open_shortage).start()
-            time.sleep(0.2)  # so that the next number is taken after this one
+            self.opening.append(threading.Thread(target=self.open_shortage))
+            self.opening[-1].start()
             due += OPEN_EVERY
             stop.wait(max(0.0, due - time.monotonic()))
+        for thread in self.opening:
+            thread.join()
 
     def answers(self):
         """What the cluster recorded: {app: {"events", "answers": [{marker,status,run,image,...}]}}.
@@ -250,8 +274,8 @@ class Flow:
         The events say which shortage belongs to which pod's label, the runs of the helper's job say which image
         each run had (the cluster's record), and the run's log says which marker answered and what the API said
         (the helper's record)."""
-        events = self.call(lambda c: c._transport.paginate("/v3/events", query=[("types", "capacity.needed,capacity.failed"),
-                                                                                  ("cursor", 0)]))
+        types = "capacity.needed" if SHAKE else "capacity.needed,capacity.failed"  # the second is new in this product
+        events = self.call(lambda c: c._transport.paginate("/v3/events", query=[("types", types), ("cursor", 0)]))
         needed = {e["id"]: e for e in events if e["type"] == "capacity.needed"}
         apps = {}
         for e in needed.values():
@@ -289,12 +313,15 @@ class Flow:
                 return []
             raise
 
-    def answered(self, name):
-        """The markers that answered the shortage of `name`: the API took the answer (in a shake-out: the helper ran,
-        because this product has no such route)."""
-        found = self.answers().get(name, {}).get("answers", [])
-        return sorted({a["marker"] for a in found if (a["step"] in ("answered", "refused") and SHAKE)
+    @staticmethod
+    def markers(entry):
+        """The markers that answered a shortage: the API took the answer (in a shake-out: the helper ran, because
+        this product has no such route)."""
+        return sorted({a["marker"] for a in entry.get("answers", []) if (a["step"] in ("answered", "refused") and SHAKE)
                        or (a["step"] == "answered" and a.get("status") == 200)})
+
+    def answered(self, name):
+        return self.markers(self.answers().get(name, {}))
 
     def next_answer(self):
         name = self.open_shortage()
@@ -312,14 +339,16 @@ class Flow:
     def judge_stream(self, number, label, wanted):
         """Every shortage of this flow was answered, each by exactly one of the two digests."""
         time.sleep(30)  # for a second run of the same shortage, if there were one
-        table = until(ANSWER_WAIT, lambda: self.answers() if all(self.answered(n) for n in self.shortages) else None, every=5) \
-            or self.answers()
+        def all_answered():
+            found = self.answers()
+            return found if all(self.markers(found.get(n, {})) for n in self.shortages) else None
+        table = until(ANSWER_WAIT, all_answered, every=5) or self.answers()
         (self.out / "shortages.json").write_text(json.dumps(
             {n: {"opened": t, **table.get(n, {})} for n, t in self.shortages.items()}, indent=1))
         bad, count = [], {}
         for name, opened in self.shortages.items():
             entry = table.get(name, {})
-            markers = self.answered(name)
+            markers = self.markers(entry)
             used = {a["run_image"] for a in entry.get("answers", []) if a["marker"] in markers}
             said = {re.sub(r".*answered by image (\w+).*", r"\1", m or "") for m in entry.get("reasons", [])}
             if opened is None or len(markers) != 1 or markers[0] not in wanted or len(said - set(markers)) \

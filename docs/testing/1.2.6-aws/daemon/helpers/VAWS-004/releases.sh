@@ -5,7 +5,7 @@ export PYTHONDONTWRITEBYTECODE=1
 FINAL=docs/testing/1.2.4/daemon/helpers/shared/final
 # shellcheck source=docs/testing/1.2.4/daemon/helpers/shared/final/aws.sh
 . "$FINAL/aws.sh"
-export VAWS_REL=$HOME/nca127/rel/vaws004
+export VAWS_REL=$HOME/.cache/vaws004/rel
 export VAWS_CACHE=$HOME/.cache/vaws004-base
 git remote get-url origin >/dev/null 2>&1 || git remote add origin https://github.com/nabedra/container-apps
 
