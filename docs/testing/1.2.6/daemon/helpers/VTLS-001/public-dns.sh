@@ -55,7 +55,8 @@ m1 sh -ec "systemctl disable --quiet --now fix-route.service; ip route replace d
 acme_trust "$FIX_PREFIX-m1"
 printf '{"acme_directory": "%s", "extra_acme_roots": ["/etc/nca-acme-root.pem"]}\n' "$ACME_DIRECTORY" |
   m1 sh -c 'mkdir -p /etc/nca && cat >/etc/nca/config.json'
-fx setup m1 2>&1 | sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g; s/ncaj_[A-Za-z0-9_=-]+/<join token>/g' >"$OUT/setup.log" ||
+# With two ways out, the machine is told which address is its own.
+fx setup m1 -- --advertise "$FIX_SUBNET.11:7400" 2>&1 | sed -E 's/nca_v1\.[A-Za-z0-9_.=-]+/<admin key>/g; s/ncaj_[A-Za-z0-9_=-]+/<join token>/g' >"$OUT/setup.log" ||
   { tail -20 "$OUT/setup.log"; exit 1; }
 
 docker run -d --name "$DIG" --network host debian:trixie-slim sleep 1200 >/dev/null
