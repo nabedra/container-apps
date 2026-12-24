@@ -102,6 +102,8 @@ pub struct CertificateTask {
     /// Certificates of the authority may be ordered; internal ones may be signed.
     may_order: bool,
     may_sign: bool,
+    /// After a failure to sign.
+    sign_at: Option<Instant>,
     shared: Option<Arc<Shared>>,
     opened_at: Option<Instant>,
     opening: bool,
@@ -143,8 +145,13 @@ impl LeaderTask for CertificateTask {
         if self.stale || self.refresh_at.is_none_or(|at| at <= now) {
             self.refresh(ctx).await?;
         }
-        if self.may_sign {
-            self.sign(ctx).await?;
+        if self.may_sign && self.sign_at.is_none_or(|at| at <= now) {
+            self.sign_at = None;
+            // A root that can't sign is no reason to let the other certificates end.
+            if let Err(e) = self.sign(ctx).await {
+                tracing::warn!(error = %e, "no internal certificate could be signed; the next try is in a minute");
+                self.sign_at = Some(now + REFRESH);
+            }
         }
         if self.may_order {
             self.order(ctx).await?;
