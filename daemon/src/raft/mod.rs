@@ -532,6 +532,9 @@ impl RaftHandle {
                     crate::state::LABEL_AND_PLATFORM_SINCE,
                     "this machine command",
                 )),
+                Command::IngressHandedOver { .. } | Command::IngressMove { .. } => {
+                    Some((crate::state::SINCE_126, "the ingress of nca"))
+                }
                 _ => None,
             })
             .collect();
@@ -2130,6 +2133,11 @@ impl RaftHandle {
                 }
                 Command::ScalePodBounded { .. } => {
                     return Err(Error::forbidden("guarded scale is selected by the leader"));
+                }
+                Command::IngressMove { .. } => {
+                    return Err(Error::forbidden(
+                        "the leader decides which ingress machine moves",
+                    ));
                 }
                 Command::SetLinkState { .. } => {
                     return Err(Error::forbidden(

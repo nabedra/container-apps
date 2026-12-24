@@ -785,6 +785,23 @@ pub enum Command {
         allocated_at: LogIndex,
         platform: String,
     },
+    // 1.2.6: the move from Caddy (`state/ingress.rs`), gated by `state::SINCE_126`.
+    /// An ingress machine gave the cluster what Caddy kept for it. Answers [`Outcome::Applied`]:
+    /// `false` when the machine is not in the cluster.
+    IngressHandedOver {
+        machine: MachineId,
+        /// Whether Caddy serves its ports. Without it the machine has nothing left to move.
+        caddy: bool,
+    },
+    /// The leader lets an ingress machine switch, or records how that went; proposed by the
+    /// leader only. Answers [`Outcome::Applied`]: `false` when the machine moved on meanwhile.
+    IngressMove {
+        machine: MachineId,
+        state: IngressState,
+        attempt: u64,
+        /// Why it stays with Caddy.
+        reason: Option<String>,
+    },
     /// Several independent commands in one log entry (a scheduler pass's placements, one
     /// status report): `apply` runs and checks each exactly as if it were its own entry, in
     /// order, and a rejected one changes nothing while the others still apply. Answers
@@ -874,6 +891,37 @@ impl LinkState {
 
     pub fn parse(s: &str) -> Option<LinkState> {
         [Self::Connecting, Self::Connected, Self::Failing]
+            .into_iter()
+            .find(|state| state.as_str() == s)
+    }
+}
+
+/// (1.2.6) Where an ingress machine stands in the move from Caddy to the ingress of nca.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IngressState {
+    /// Caddy serves, and the machine waits for the leader.
+    Caddy,
+    /// It may switch now.
+    Switching,
+    /// The ingress of nca serves.
+    Ours,
+    /// It stays with Caddy; the reason says why. The leader tries again later.
+    Failed,
+}
+
+impl IngressState {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            IngressState::Caddy => "caddy",
+            IngressState::Switching => "switching",
+            IngressState::Ours => "ours",
+            IngressState::Failed => "failed",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<IngressState> {
+        [Self::Caddy, Self::Switching, Self::Ours, Self::Failed]
             .into_iter()
             .find(|state| state.as_str() == s)
     }

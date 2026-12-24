@@ -458,6 +458,15 @@ CREATE TABLE IF NOT EXISTS link (
     state TEXT NOT NULL,                                     -- connecting | connected | failing
     reason TEXT, last_answer_at INTEGER, created_at INTEGER NOT NULL
 );
+-- (1.2.6) The move of each ingress machine from Caddy to the ingress of nca (`state/ingress.rs`).
+CREATE TABLE IF NOT EXISTS ingress_machine (
+    machine TEXT PRIMARY KEY,
+    handed_over INTEGER,                                     -- when it gave what Caddy kept
+    state TEXT NOT NULL,                                     -- caddy | switching | ours | failed
+    attempt INTEGER NOT NULL,                                -- the last leave to switch; 0 before
+    since INTEGER NOT NULL,                                  -- of the state and the attempt
+    reason TEXT                                              -- why it stays with Caddy
+);
 ";
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
