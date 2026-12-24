@@ -11,6 +11,7 @@ use crate::types::*;
 use crate::{Error, Result};
 use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use base64::Engine;
+use pkcs8::der::zeroize::Zeroizing;
 use rcgen::PublicKeyData;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
@@ -835,6 +836,7 @@ impl GossipKey {
 pub(crate) fn key32_from_b64(s: &str) -> Result<[u8; 32]> {
     let v = base64::engine::general_purpose::STANDARD
         .decode(s.trim())
+        .map(Zeroizing::new)
         .map_err(|_| Error::invalid("bad key encoding"))?;
     <[u8; 32]>::try_from(v.as_slice()).map_err(|_| Error::invalid("key is not 32 bytes"))
 }

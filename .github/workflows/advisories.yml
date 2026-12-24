@@ -1,0 +1,30 @@
+# Published vulnerabilities in the crates `nca` is built from: every week, and by hand. It reads
+# `daemon/Cargo.lock` and nothing else. A red run is the report; no merge or release waits for it.
+name: advisories
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: cargo install --locked cargo-audit --version 0.23.0
+      - name: Compare the locked crates with the RustSec database
+        run: |
+          set -o pipefail
+          {
+            echo '```'
+            cargo audit --color never --file daemon/Cargo.lock 2>&1
+          } | tee -a "$GITHUB_STEP_SUMMARY" || code=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "${code:-0}"
