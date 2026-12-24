@@ -41,6 +41,7 @@ for name, machine_id in sorted(ids.items()):
         "ingress_file": inside("sh", "-c", "cat /var/lib/nca/ingress.json 2>/dev/null || true"),
         "units": (inside("sh", "-c", "systemctl list-units --all --plain --no-legend 'nca-ingress*' | awk '{print $1, $3, $4}'") or "").splitlines(),
         "short_stay": inside("sh", "-c", "grep -q ingress_caddy_stay /etc/nca/config.json && echo yes || echo no"),
+        "extra_root": inside("sh", "-c", "grep -q nca-issuer-root /etc/nca/config.json && echo yes || echo no"),
         "shown": json.loads(shown) if shown else None,
     }
 open(out, "w").write(json.dumps(result, indent=1) + "\n")
@@ -49,4 +50,4 @@ for name, m in result["machines"].items():
     shown = m.get("shown") or {}
     print(name, m.get("version"), "caddy_dir", m.get("caddy_dir"), "proxy containers", ours,
           "ingress", shown.get("ingress"), "note", repr(shown.get("ingress_note")) if "ingress_note" in shown else "(no field)",
-          "ingress.json", m.get("ingress_file") or "none", "units", m.get("units"), "short stay", m.get("short_stay"))
+          "ingress.json", m.get("ingress_file") or "none", "units", m.get("units"), "short stay", m.get("short_stay"), "issuing root in config", m.get("extra_root"))

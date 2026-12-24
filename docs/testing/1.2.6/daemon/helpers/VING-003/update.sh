@@ -4,16 +4,21 @@
 # those of its code: config key `ingress_caddy_stay`, /var/lib/nca/ingress.json `phase`,
 # `ingress_note` of `nca --json machine get`.
 
-# The clean-up time of the move (design C steps 10 and 11) is a key of the node's config that 1.2.5
-# ignores, so it is written before the update; the 1.2.6 daemon reads it when it starts. Reading
-# VING-003 (3), (5): it also ends the time Caddy may keep its open connections.
-short_stay() { # MACHINE...
+# Two keys of the node's config, written before the update; the 1.2.6 daemon reads them when it starts.
+# `ingress_caddy_stay`: the clean-up time of the move (design C steps 10 and 11), which 1.2.5 ignores.
+# Reading VING-003 (3), (5): it also ends the time Caddy may keep its open connections.
+# `extra_acme_roots`: the roots of the test authority. A certificate that Caddy got is handed over only
+# when clients would trust it, so Pebble's issuing root (new at each start of Pebble) has to be there,
+# beside the root of the server in front of it.
+configure() { # MACHINE...
     local m config
     for m in "$@"; do
+        docker cp "$WORK/acme/issuer-root.pem" "$FIX_PREFIX-$m:/etc/nca-issuer-root.pem" || return 1
         config=$(mx "$m" cat /etc/nca/config.json) || return 1
         config=$(printf '%s' "$config" | STAY=$STAY python3 -I -c 'import json, os, sys
 c = json.load(sys.stdin)
 c["ingress_caddy_stay"] = {"secs": int(os.environ["STAY"]), "nanos": 0}
+c["extra_acme_roots"] = ["/etc/nca-acme-root.pem", "/etc/nca-issuer-root.pem"]
 print(json.dumps(c, indent=2))') || return 1
         printf '%s\n' "$config" | mx "$m" sh -c 'cat >/etc/nca/config.json' || return 1
     done
@@ -115,7 +120,7 @@ move_second() { # sentence (6): one certificate that m2's Caddy holds is made un
 }
 
 move() {
-    short_stay m1 m2 || return 1
+    configure m1 m2 m3 || return 1
     watch_caddy
     sleep 2
     mark move-start

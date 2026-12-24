@@ -93,6 +93,16 @@ IMAGE=$FIX_SUBNET.29:5000/live/echo:1
 
 # Every machine resolves through the fixture and trusts its front.
 for m in m1 m2 m3; do acme_point "$FIX_PREFIX-$m"; acme_trust "$FIX_PREFIX-$m"; done
+# A container keeps the resolver it started with, so Caddy is restarted. It must never ask a real
+# authority: no route is deployed before each Caddy resolves through the fixture.
+caddy_resolves_here() { # MACHINE
+    mx "$1" docker exec nca-caddy grep -m1 nameserver /etc/resolv.conf | grep -qx "nameserver $FIX_SUBNET.50"
+}
+for m in m1 m2; do
+    for _ in $(seq 60); do mx "$m" sh -c 'docker ps --format "{{.Names}}" | grep -qx nca-caddy' && break; sleep 2; done
+    mx "$m" docker restart -t 5 nca-caddy >/dev/null
+    caddy_resolves_here "$m" || { echo "Caddy on $m does not resolve through the fixture: no route is deployed"; exit 1; }
+done
 for m in m1 m2; do
     id=$(awk -F'\t' -v n="$m" '$1 == n { print $2 }' "$OUT/machines.tsv")
     mx m1 nca machine label "$id" edge=1 >/dev/null
@@ -144,13 +154,13 @@ for d in "${FIRST[@]}"; do acme_dns "$d" A "$IP2"; done
 # m2's Caddy failed while the names pointed at m1. Its retries would go to Let's Encrypt's staging
 # server, which does not exist here; a restarted Caddy starts with the real authority again.
 mx m2 docker restart -t 5 nca-caddy >/dev/null
+caddy_resolves_here m2 || { echo "Caddy on m2 does not resolve through the fixture"; exit 1; }
 wait_cert m2 "$IP2" 600 a.nca.test b.nca.test || { caddy_sees m2; exit 1; }
 for d in "${SHARED_NAMES[@]}"; do acme_dns "$d.nca.test" A "$IP1" "$IP2"; done
 mark "certificates"
 
 mx m1 cat /var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt >"$WORK/certs/m1local.pem"
 mx m2 cat /var/lib/nca/caddy/data/caddy/pki/authorities/local/root.crt >"$WORK/certs/m2local.pem"
-mx m1 docker exec nca-caddy grep -m1 nameserver /etc/resolv.conf | sed 's/^/caddy resolves by: /'
 observe before
 
 sudo sysctl -q -w net.ipv4.tcp_tw_reuse=1 net.ipv4.ip_local_port_range="1024 65535"
