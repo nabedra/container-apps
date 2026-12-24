@@ -1,0 +1,19 @@
+7 documented listeners
+PASS fixture m1 0 listeners 
+PASS fixture m2 0 listeners 
+PASS fixture m3 0 listeners 
+PASS enrolled m1 7 listeners 
+PASS enrolled m2 5 listeners 
+PASS enrolled m3 5 listeners 
+PASS workload m1 7 listeners 
+PASS workload m2 5 listeners 
+PASS workload m3 5 listeners 
+PASS daemons m1 7 listeners 
+PASS daemons m2 5 listeners 
+PASS daemons m3 5 listeners 
+PASS machine m1 7 listeners 
+PASS machine m2 5 listeners 
+PASS machine m3 5 listeners 
+PASS removed m1 7 listeners 
+PASS removed m2 5 listeners 
+PASS removed m3 5 listeners 

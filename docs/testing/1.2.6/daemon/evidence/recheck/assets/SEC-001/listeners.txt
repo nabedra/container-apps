@@ -1,0 +1,178 @@
+== fixture m1: 1 namespaces ['root']; gateway None; host-network containers []
+   root                                   tcp 127.0.0.1:37445 containerd
+   root                                   tcp 127.0.0.11:45391 -
+   root                                   udp 127.0.0.11:37137 -
+== fixture m2: 1 namespaces ['root']; gateway None; host-network containers []
+   root                                   tcp 127.0.0.1:41301 containerd
+   root                                   tcp 127.0.0.11:33561 -
+   root                                   udp 127.0.0.11:53196 -
+== fixture m3: 1 namespaces ['root']; gateway None; host-network containers []
+   root                                   tcp 127.0.0.1:33063 containerd
+   root                                   tcp 127.0.0.11:35867 -
+   root                                   udp 127.0.0.11:36333 -
+== enrolled m1: 1 namespaces ['root']; gateway 100.64.0.1; host-network containers []
+   root                                   tcp 127.0.0.1:37445 containerd
+   root                                   tcp 127.0.0.11:45391 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:80 nca,systemd
+   root                                   tcp wildcard:443 nca,systemd
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:37137 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== enrolled m2: 1 namespaces ['root']; gateway 100.64.1.1; host-network containers []
+   root                                   tcp 127.0.0.1:41301 containerd
+   root                                   tcp 127.0.0.11:33561 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:53196 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== enrolled m3: 1 namespaces ['root']; gateway 100.64.2.1; host-network containers []
+   root                                   tcp 127.0.0.1:33063 containerd
+   root                                   tcp 127.0.0.11:35867 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:36333 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== workload m1: 3 namespaces ['container:nca-client-main-0-g1', 'container:nca-web-main-0-g1', 'root']; gateway 100.64.0.1; host-network containers []
+   root                                   tcp 127.0.0.1:37445 containerd
+   root                                   tcp 127.0.0.11:45391 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:80 nca,systemd
+   root                                   tcp wildcard:443 nca,systemd
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:37137 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+   container:nca-web-main-0-g1            tcp wildcard:8080 httpd
+== workload m2: 3 namespaces ['container:nca-client-main-1-g1', 'container:nca-web-main-1-g1', 'root']; gateway 100.64.1.1; host-network containers []
+   root                                   tcp 127.0.0.1:41301 containerd
+   root                                   tcp 127.0.0.11:33561 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:53196 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+   container:nca-web-main-1-g1            tcp wildcard:8080 httpd
+== workload m3: 3 namespaces ['container:nca-_crons-report.r-11a22e8b443db297-1-g1', 'container:nca-client-main-2-g1', 'root']; gateway 100.64.2.1; host-network containers []
+   root                                   tcp 127.0.0.1:33063 containerd
+   root                                   tcp 127.0.0.11:35867 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:36333 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== daemons m1: 3 namespaces ['container:nca-client-main-0-g1', 'container:nca-web-main-0-g1', 'root']; gateway 100.64.0.1; host-network containers []
+   root                                   tcp 127.0.0.1:37445 containerd
+   root                                   tcp 127.0.0.11:45391 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:80 nca,systemd
+   root                                   tcp wildcard:443 nca,systemd
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:37137 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+   container:nca-web-main-0-g1            tcp wildcard:8080 httpd
+== daemons m2: 3 namespaces ['container:nca-client-main-1-g1', 'container:nca-web-main-1-g1', 'root']; gateway 100.64.1.1; host-network containers []
+   root                                   tcp 127.0.0.1:41301 containerd
+   root                                   tcp 127.0.0.11:33561 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:53196 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+   container:nca-web-main-1-g1            tcp wildcard:8080 httpd
+== daemons m3: 2 namespaces ['container:nca-client-main-2-g1', 'root']; gateway 100.64.2.1; host-network containers []
+   root                                   tcp 127.0.0.1:33063 containerd
+   root                                   tcp 127.0.0.11:35867 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:36333 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== machine m1: 3 namespaces ['container:nca-client-main-0-g1', 'container:nca-web-main-0-g1', 'root']; gateway 100.64.0.1; host-network containers []
+   root                                   tcp 127.0.0.1:37181 containerd
+   root                                   tcp 127.0.0.11:39533 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:80 nca,systemd
+   root                                   tcp wildcard:443 nca,systemd
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:44747 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+   container:nca-web-main-0-g1            tcp wildcard:8080 httpd
+== machine m2: 3 namespaces ['container:nca-client-main-1-g1', 'container:nca-web-main-1-g1', 'root']; gateway 100.64.1.1; host-network containers []
+   root                                   tcp 127.0.0.1:41301 containerd
+   root                                   tcp 127.0.0.11:33561 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:53196 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+   container:nca-web-main-1-g1            tcp wildcard:8080 httpd
+== machine m3: 2 namespaces ['container:nca-client-main-2-g1', 'root']; gateway 100.64.2.1; host-network containers []
+   root                                   tcp 127.0.0.1:33063 containerd
+   root                                   tcp 127.0.0.11:35867 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:36333 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== removed m1: 1 namespaces ['root']; gateway 100.64.0.1; host-network containers []
+   root                                   tcp 127.0.0.1:37181 containerd
+   root                                   tcp 127.0.0.11:39533 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:80 nca,systemd
+   root                                   tcp wildcard:443 nca,systemd
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:44747 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== removed m2: 1 namespaces ['root']; gateway 100.64.1.1; host-network containers []
+   root                                   tcp 127.0.0.1:41301 containerd
+   root                                   tcp 127.0.0.11:33561 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:53196 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -
+== removed m3: 1 namespaces ['root']; gateway 100.64.2.1; host-network containers []
+   root                                   tcp 127.0.0.1:33063 containerd
+   root                                   tcp 127.0.0.11:35867 -
+   root                                   tcp gateway:53 nca
+   root                                   tcp wildcard:7400 nca
+   root                                   udp 127.0.0.11:36333 -
+   root                                   udp gateway:53 nca
+   root                                   udp wildcard:7400 nca
+   root                                   udp wildcard:51820 -
+   root                                   udp wildcard:51820 -

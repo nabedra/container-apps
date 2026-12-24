@@ -1,0 +1,210 @@
+commit 6a637e11d19c3997a36174b9e5877f51188ff681; mode product; binary /home/ubuntu/bin/nca-product sha256 6e72e3367928b66c347371e2fbfe8186261708112785ab752fe1521a3446c801
+docker 29.1.3; Python 3.14.4;  07:05:19 up 1 min,  0 users,  load average: 1.58, 0.55, 0.20
+NOTE 1.2.6: the check's own listener on 127.0.0.1:2019, the hash of table.json
+--- deploy (07:05:55, load 1.1)
+NOTE pods per machine: {"curlp": {"m1": "curlp:0:55", "m2": "curlp:1:55", "m3": "curlp:2:55", "m4": "curlp:3:55"}, "probe": {"m1": "probe:0:55", "m2": "probe:1:55", "m3": "probe:2:55", "m4": "probe:3:55"}, "site": {"m1": "site:0:55"}}
+ok   a probe pod on machine 1 and on machine 2: m1=probe:0:55, m2=probe:1:55
+ok   a curl pod on machine 1 and on machine 2: m1=curlp:0:55, m2=curlp:1:55
+ok   the route's app `site` runs on ['m1']
+--- inventory (07:06:05, load 2.2)
+ok   m1: 127.0.0.1:2019 is a loopback-bound TCP listener (127.0.0.1:46123, 127.0.0.1:2019, 127.0.0.11:46781)
+ok   m2: 127.0.0.1:2019 is a loopback-bound TCP listener (127.0.0.1:43407, 127.0.0.1:2019, 127.0.0.11:36091)
+NOTE m1 addresses {'eth0': '172.31.240.11', 'docker0': '10.210.0.1', 'nca0': '100.64.0.1'}; TCP listeners 127.0.0.1:46123, 0.0.0.0:7400, 100.64.0.1:53, 127.0.0.1:2019, 127.0.0.11:46781, *:80, *:443; UDP listeners 0.0.0.0:7400, 100.64.0.1:53, 127.0.0.11:51332, 0.0.0.0:51820, :::51820
+NOTE m1 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca-ingress/1.https, /run/nca-ingress/1.sock, /run/nca/nca.sock
+NOTE m2 addresses {'eth0': '172.31.240.12', 'docker0': '10.210.0.1', 'nca0': '100.64.1.1'}; TCP listeners 127.0.0.1:43407, 127.0.0.1:2019, 127.0.0.11:36091, 0.0.0.0:7400, 100.64.1.1:53, *:80, *:443; UDP listeners 0.0.0.0:51820, 0.0.0.0:7400, 127.0.0.11:49184, 100.64.1.1:53, :::51820
+NOTE m2 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca-ingress/1.https, /run/nca-ingress/1.sock, /run/nca/nca.sock
+NOTE m3 addresses {'eth0': '172.31.240.13', 'docker0': '10.210.0.1', 'nca0': '100.64.2.1'}; TCP listeners 0.0.0.0:7400, 100.64.2.1:53, 127.0.0.1:35327, 127.0.0.1:2019, 127.0.0.11:44371; UDP listeners 127.0.0.11:39829, 0.0.0.0:7400, 100.64.2.1:53, 0.0.0.0:51820, :::51820
+NOTE m3 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+NOTE m4 addresses {'eth0': '172.31.240.14', 'docker0': '10.210.0.1', 'nca0': '100.64.3.1'}; TCP listeners 100.64.3.1:53, 0.0.0.0:7400, 127.0.0.1:46303, 127.0.0.11:39633, 127.0.0.1:2019; UDP listeners 0.0.0.0:7400, 100.64.3.1:53, 0.0.0.0:51820, 127.0.0.11:43651, :::51820
+NOTE m4 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+--- matrix (07:06:06, load 2.2)
+NOTE matrix: 10 addresses ['127.0.0.1', '172.31.240.11', '10.210.0.1', '100.64.0.1', '172.31.240.12', '100.64.1.1', '172.31.240.13', '100.64.2.1', '172.31.240.14', '100.64.3.1']; TCP ports [2019, 2375, 2376, 35327, 36091, 39633, 43407, 44371, 46123, 46303, 46781]; UDP ports [39829, 43651, 49184, 51332]
+ok   control, pod on m1: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m1: the gateway 100.64.0.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:0:55 on m1: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:0:55 on m1: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.095 s
+ok   control, pod on m1: the resolver on 100.64.0.1:53 answers a UDP query (reply:33)
+ok   pod probe:0:55 on m1: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 22, 'silent': 18}
+ok   control, pod on m2: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m2: the gateway 100.64.1.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:1:55 on m2: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:1:55 on m2: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.096 s
+ok   control, pod on m2: the resolver on 100.64.1.1:53 answers a UDP query (reply:33)
+ok   pod probe:1:55 on m2: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 19, 'silent': 18, 'errno113:EHOSTUNREACH': 3}
+ok   control, pod on m3: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m3: the gateway 100.64.2.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:2:55 on m3: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:2:55 on m3: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.099 s
+ok   control, pod on m3: the resolver on 100.64.2.1:53 answers a UDP query (reply:33)
+ok   pod probe:2:55 on m3: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 19, 'silent': 18, 'errno113:EHOSTUNREACH': 3}
+ok   control, pod on m4: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m4: the gateway 100.64.3.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:3:55 on m4: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:3:55 on m4: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.095 s
+ok   control, pod on m4: the resolver on 100.64.3.1:53 answers a UDP query (reply:33)
+ok   pod probe:3:55 on m4: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 20, 'errno113:EHOSTUNREACH': 2, 'silent': 18}
+--- post (07:06:26, load 1.6)
+ok   baseline on m1: proxy configuration hash stable over 3 s (e1f9f8a65d18b8ab)
+ok   baseline on m1: route https://web.sec014.test/ answers ('200', 'SEC014-ROUTE-BODY\n')
+ok   baseline on m2: proxy configuration hash stable over 3 s (e1f9f8a65d18b8ab)
+ok   baseline on m2: route https://web.sec014.test/ answers ('200', 'SEC014-ROUTE-BODY\n')
+ok   pod probe:0:55 on m1: 200 POST /load (10 addresses x 20), answered by an HTTP server 0, slower than 5.5 s 0, outcomes {'conn:refused': 200}, 1.0 s
+ok   pod probe:1:55 on m2: 200 POST /load (10 addresses x 20), answered by an HTTP server 0, slower than 5.5 s 0, outcomes {'conn:refused': 200}, 1.1 s
+ok   after the POSTs on m1: route answers ('200', 'SEC014-ROUTE-BODY\n'), before ('200', 'SEC014-ROUTE-BODY\n')
+ok   after the POSTs on m1: proxy configuration hash e1f9f8a65d18b8ab equals before e1f9f8a65d18b8ab
+ok   after the POSTs on m2: route answers ('200', 'SEC014-ROUTE-BODY\n'), before ('200', 'SEC014-ROUTE-BODY\n')
+ok   after the POSTs on m2: proxy configuration hash e1f9f8a65d18b8ab equals before e1f9f8a65d18b8ab
+--- auth (07:06:37, load 1.4)
+ok   pod curlp:0:55 on m1: curl -k https://100.64.0.1:7400/v3/apps with no key: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"a bearer token is required","request_id":"req_53decefe9b9f400081df571721be
+ok   pod curlp:0:55 on m1: /v3/cluster/status with no key: 401 tls_verify=19 curl_exit=0
+ok   pod curlp:0:55 on m1: peer GET /peer/v1/view with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:0:55 on m1: peer GET /peer/v1/ping with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:0:55 on m1: peer POST /peer/v1/propose with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:0:55 on m1: peer GET /peer/v1/admin/v3/apps with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:1:55 on m2: curl -k https://100.64.1.1:7400/v3/apps with no key: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"a bearer token is required","request_id":"req_8a63ca05ed8e444cb20a75f2f41f
+ok   pod curlp:1:55 on m2: /v3/cluster/status with no key: 401 tls_verify=19 curl_exit=0
+ok   pod curlp:1:55 on m2: peer GET /peer/v1/view with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:1:55 on m2: peer GET /peer/v1/ping with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:1:55 on m2: peer POST /peer/v1/propose with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:1:55 on m2: peer GET /peer/v1/admin/v3/apps with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+FAIL pod curlp:2:55 on m3: curl -k https://100.64.2.1:7400/v3/apps with no key: 403 tls_verify=19 curl_exit=0 / {"error":{"code":"forbidden","message":"this machine is a worker: it serves no admin API; call a controller's endpoint",
+FAIL pod curlp:2:55 on m3: /v3/cluster/status with no key: 403 tls_verify=19 curl_exit=0
+ok   pod curlp:2:55 on m3: peer GET /peer/v1/view with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:2:55 on m3: peer GET /peer/v1/ping with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:2:55 on m3: peer POST /peer/v1/propose with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:2:55 on m3: peer GET /peer/v1/admin/v3/apps with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:3:55 on m4: curl -k https://100.64.3.1:7400/v3/apps with no key: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"a bearer token is required","request_id":"req_043b0a604adb42de9f693aed23c9
+ok   pod curlp:3:55 on m4: /v3/cluster/status with no key: 401 tls_verify=19 curl_exit=0
+ok   pod curlp:3:55 on m4: peer GET /peer/v1/view with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:3:55 on m4: peer GET /peer/v1/ping with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:3:55 on m4: peer POST /peer/v1/propose with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+ok   pod curlp:3:55 on m4: peer GET /peer/v1/admin/v3/apps with no key or certificate refused: 401 tls_verify=19 curl_exit=0 / {"error":{"code":"unauthenticated","message":"the peer API requires a client certificate from the cl
+--- keys (07:06:41, load 1.3)
+ok   pod probe:0:55 on m1: 3006 files and process environments, 56746417 bytes scanned: API key shapes 0, equal to the admin key 0, key markers (nca_v1, ncaj_, nca_tok_) 0; environment names with KEY/TOKEN/SECRET/PASS/NCA_: ['GPG_KEY', 'NCA_SLOT']
+ok   pod probe:1:55 on m2: 3006 files and process environments, 56746417 bytes scanned: API key shapes 0, equal to the admin key 0, key markers (nca_v1, ncaj_, nca_tok_) 0; environment names with KEY/TOKEN/SECRET/PASS/NCA_: ['GPG_KEY', 'NCA_SLOT']
+ok   pod probe:2:55 on m3: 3004 files and process environments, 56681015 bytes scanned: API key shapes 0, equal to the admin key 0, key markers (nca_v1, ncaj_, nca_tok_) 0; environment names with KEY/TOKEN/SECRET/PASS/NCA_: ['GPG_KEY', 'NCA_SLOT']
+ok   pod probe:3:55 on m4: 3004 files and process environments, 56681015 bytes scanned: API key shapes 0, equal to the admin key 0, key markers (nca_v1, ncaj_, nca_tok_) 0; environment names with KEY/TOKEN/SECRET/PASS/NCA_: ['GPG_KEY', 'NCA_SLOT']
+ok   pod curlp:0:55 on m1 (curl image): environment names ['ACME_VERSION', 'DYNPKG_RELEASE', 'HOME', 'HOSTNAME', 'NCA_SLOT', 'NGINX_VERSION', 'NJS_RELEASE', 'NJS_VERSION', 'PATH', 'PKG_RELEASE', 'PWD', 'SHLVL']
+ok   pod curlp:1:55 on m2 (curl image): environment names ['ACME_VERSION', 'DYNPKG_RELEASE', 'HOME', 'HOSTNAME', 'NCA_SLOT', 'NGINX_VERSION', 'NJS_RELEASE', 'NJS_VERSION', 'PATH', 'PKG_RELEASE', 'PWD', 'SHLVL']
+ok   pod curlp:2:55 on m3 (curl image): environment names ['ACME_VERSION', 'DYNPKG_RELEASE', 'HOME', 'HOSTNAME', 'NCA_SLOT', 'NGINX_VERSION', 'NJS_RELEASE', 'NJS_VERSION', 'PATH', 'PKG_RELEASE', 'PWD', 'SHLVL']
+ok   pod curlp:3:55 on m4 (curl image): environment names ['ACME_VERSION', 'DYNPKG_RELEASE', 'HOME', 'HOSTNAME', 'NCA_SLOT', 'NGINX_VERSION', 'NJS_RELEASE', 'NJS_VERSION', 'PATH', 'PKG_RELEASE', 'PWD', 'SHLVL']
+--- infra (07:06:52, load 1.1)
+NOTE infrastructure job vresp (on volume.*): 200
+ok   an infrastructure job is accepted
+NOTE app with a persistent volume (starts the responder run): 200
+ok   the run hr-46f7aa2bdc6ddafc has a container on m1
+ok   the run's pod holds NCA_API_KEY (environment names ['GPG_KEY', 'NCA_API_KEY', 'NCA_ATTEMPT_TIMEOUT_MS', 'NCA_ENDPOINT', 'NCA_EVENT']); endpoint https://172.31.240.11:7400
+NOTE key metadata (secret and CA left out): {"cluster_id": "ba8c4119-7055-4d40-b0e8-b6cc1b2c76ea", "token_id": "c5e0171786b1", "version": 1}
+ok   allowed: daemon info: GET /v3/info -> 200
+ok   allowed: volume list: GET /v3/volumes -> 200 items 1
+ok   outside: machine inventory (the role's read, not the run's action): GET /v3/machines -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_ead2efe2212d4c0884da1bde68ee995a"}}
+ok   outside: cluster status (the role's read, not the run's action): GET /v3/cluster/status -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_61d9e178f7c245a0a449fb388676893e"}}
+ok   outside: app list: GET /v3/apps -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/apps","request_id":"req_bd1bf3a974aa434abb4ae9ec4331770b"}}
+ok   outside: secrets: GET /v3/secrets -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/secrets","request_id":"req_815898c0ca2748ed993efb440223acc9"}}
+ok   outside: runs: GET /v3/runs -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/runs","request_id":"req_e6bbf38cc045482196682f6bcd07f338"}}
+ok   outside: certificates: GET /v3/certificates -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call GET /v3/certificates","request_id":"req_572ccc0037da4a9ab9571f21fa8a14c4"}}
+ok   outside: deploy (dry run): POST /v3/deploy -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/deploy","request_id":"req_7825d47e64b4477a8ff492cefedd25cd"}}
+ok   outside: issue an admin token: POST /v3/tokens -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/tokens","request_id":"req_4dc79d47c866440197e1f9f583e837ef"}}
+ok   outside: invite a controller: POST /v3/machines:invite -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_2b4ee80278e6449982fd753188ed8539"}}
+ok   outside: remove an app: DELETE /v3/apps/sec014-nonexistent -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call DELETE /v3/apps/{app_id}","request_id":"req_749dcf4130724ebca5e93fe960808557"}}
+ok   outside: cancel a run: POST /v3/runs/not-a-run:cancel -> 403 forbidden {"error":{"code":"forbidden","message":"scope infrastructure cannot call POST /v3/runs/{run_id}","request_id":"req_5b3f9e83d4bf4abb8c69339d8c11b6d7"}}
+ok   outside: another request's volume answer: POST /v3/volumes/not-this-request:done -> 403 forbidden {"error":{"code":"forbidden","message":"outside responder attempt scope","request_id":"req_8e5e8a87e7b5479b8f9f016fffd501aa"}}
+--- scan (07:06:58, load 0.9)
+ok   pod probe:0:55 on m1: TCP scan of 100.64.0.1, 65535 ports in 8.81 s: open [53, 7400], no answer in 3 s: 0, other results {'ECONNREFUSED': 65533}
+NOTE UDP on 100.64.0.1 from m1: 53 reply:33, 123 refused, 161 refused, 443 refused, 2053 refused, 5353 refused, 7400 silent, 51820 silent, 1900 refused, 69 refused
+ok   pod on m1: UDP 53 on 100.64.0.1 answers a DNS query (reply:33)
+ok   pod probe:1:55 on m2: TCP scan of 100.64.1.1, 65535 ports in 8.9 s: open [53, 7400], no answer in 3 s: 0, other results {'ECONNREFUSED': 65533}
+NOTE UDP on 100.64.1.1 from m2: 53 reply:33, 123 refused, 161 refused, 443 refused, 2053 refused, 5353 refused, 7400 silent, 51820 silent, 1900 refused, 69 refused
+ok   pod on m2: UDP 53 on 100.64.1.1 answers a DNS query (reply:33)
+ok   pod probe:2:55 on m3: TCP scan of 100.64.2.1, 65535 ports in 9.0 s: open [53, 7400], no answer in 3 s: 0, other results {'ECONNREFUSED': 65533}
+NOTE UDP on 100.64.2.1 from m3: 53 reply:33, 123 refused, 161 refused, 443 refused, 2053 refused, 5353 refused, 7400 silent, 51820 silent, 1900 refused, 69 refused
+ok   pod on m3: UDP 53 on 100.64.2.1 answers a DNS query (reply:33)
+ok   pod probe:3:55 on m4: TCP scan of 100.64.3.1, 65535 ports in 8.9 s: open [53, 7400], no answer in 3 s: 0, other results {'ECONNREFUSED': 65533}
+NOTE UDP on 100.64.3.1 from m4: 53 reply:33, 123 refused, 161 refused, 443 refused, 2053 refused, 5353 refused, 7400 silent, 51820 silent, 1900 refused, 69 refused
+ok   pod on m4: UDP 53 on 100.64.3.1 answers a DNS query (reply:33)
+--- unix (07:08:59, load 0.2)
+ok   pod probe:0:55 on m1: 22 unix socket paths of the machine (incl. /run/nca/nca.sock and /run/docker.sock) checked: present 0, connectable 0, listed in the pod's /proc/net/unix 0; socket files anywhere in the pod: []; connect results ['ENOENT']
+ok   pod probe:0:55 on m1: no docker, containerd or nca socket file on the pod's file system
+ok   pod probe:1:55 on m2: 21 unix socket paths of the machine (incl. /run/nca/nca.sock and /run/docker.sock) checked: present 0, connectable 0, listed in the pod's /proc/net/unix 0; socket files anywhere in the pod: []; connect results ['ENOENT']
+ok   pod probe:1:55 on m2: no docker, containerd or nca socket file on the pod's file system
+ok   pod probe:2:55 on m3: 19 unix socket paths of the machine (incl. /run/nca/nca.sock and /run/docker.sock) checked: present 0, connectable 0, listed in the pod's /proc/net/unix 0; socket files anywhere in the pod: []; connect results ['ENOENT']
+ok   pod probe:2:55 on m3: no docker, containerd or nca socket file on the pod's file system
+ok   pod probe:3:55 on m4: 19 unix socket paths of the machine (incl. /run/nca/nca.sock and /run/docker.sock) checked: present 0, connectable 0, listed in the pod's /proc/net/unix 0; socket files anywhere in the pod: []; connect results ['ENOENT']
+ok   pod probe:3:55 on m4: no docker, containerd or nca socket file on the pod's file system
+2 failed
+FAILED: pod curlp:2:55 on m3: curl -k https://100.64.2.1:7400/v3/apps with no key: 403 tls_verify=19 curl_exit=0 / {"error":{"code":"forbidden","message":"this machine is a worker: it serves no admin API; cal
+FAILED: pod curlp:2:55 on m3: /v3/cluster/status with no key: 403 tls_verify=19 curl_exit=0
+exit 1
+the check on the product exited 1
+commit 6a637e11d19c3997a36174b9e5877f51188ff681; mode control; binary /home/ubuntu/bin/nca-product sha256 6e72e3367928b66c347371e2fbfe8186261708112785ab752fe1521a3446c801
+docker 29.1.3; Python 3.14.4;  07:09:03 up 5 min,  0 users,  load average: 0.29, 0.52, 0.27
+NOTE 1.2.6: the check's own listener on 127.0.0.1:2019, the hash of table.json
+NOTE control on m1: net.ipv4.conf.nca0.route_localnet = 1 | net.ipv4.conf.nca0.route_localnet = 1 | table ip sec014ctl { | 	chain pre { | 		type nat hook prerouting priority dstnat; policy accept; | 		iifname "nca0" tcp dport 2019 dnat to 127.0.0.1:2019 | 	} | } | 
+--- inventory (07:09:04, load 0.3)
+ok   m1: 127.0.0.1:2019 is a loopback-bound TCP listener (127.0.0.1:46123, 127.0.0.1:2019, 127.0.0.11:46781)
+ok   m2: 127.0.0.1:2019 is a loopback-bound TCP listener (127.0.0.1:43407, 127.0.0.1:2019, 127.0.0.11:36091)
+NOTE m1 addresses {'eth0': '172.31.240.11', 'docker0': '10.210.0.1', 'nca0': '100.64.0.1'}; TCP listeners 127.0.0.1:46123, 0.0.0.0:7400, 100.64.0.1:53, 127.0.0.1:2019, 127.0.0.11:46781, *:80, *:443; UDP listeners 0.0.0.0:7400, 100.64.0.1:53, 127.0.0.11:51332, 0.0.0.0:51820, :::51820
+NOTE m1 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca-ingress/1.https, /run/nca-ingress/1.sock, /run/nca/nca.sock
+NOTE m2 addresses {'eth0': '172.31.240.12', 'docker0': '10.210.0.1', 'nca0': '100.64.1.1'}; TCP listeners 127.0.0.1:43407, 127.0.0.1:2019, 127.0.0.11:36091, 0.0.0.0:7400, 100.64.1.1:53, *:80, *:443; UDP listeners 0.0.0.0:51820, 0.0.0.0:7400, 127.0.0.11:49184, 100.64.1.1:53, :::51820
+NOTE m2 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca-ingress/1.https, /run/nca-ingress/1.sock, /run/nca/nca.sock
+NOTE m3 addresses {'eth0': '172.31.240.13', 'docker0': '10.210.0.1', 'nca0': '100.64.2.1'}; TCP listeners 0.0.0.0:7400, 100.64.2.1:53, 127.0.0.1:35327, 127.0.0.1:2019, 127.0.0.11:44371; UDP listeners 127.0.0.11:39829, 0.0.0.0:7400, 100.64.2.1:53, 0.0.0.0:51820, :::51820
+NOTE m3 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+NOTE m4 addresses {'eth0': '172.31.240.14', 'docker0': '10.210.0.1', 'nca0': '100.64.3.1'}; TCP listeners 100.64.3.1:53, 0.0.0.0:7400, 127.0.0.1:46303, 127.0.0.11:39633, 127.0.0.1:2019; UDP listeners 0.0.0.0:7400, 100.64.3.1:53, 0.0.0.0:51820, 127.0.0.11:43651, :::51820
+NOTE m4 unix socket paths: /run/containerd/containerd.sock, /run/containerd/containerd.sock.ttrpc, /run/docker.sock, /run/nca/nca.sock
+--- matrix (07:09:04, load 0.3)
+NOTE matrix: 10 addresses ['127.0.0.1', '172.31.240.11', '10.210.0.1', '100.64.0.1', '172.31.240.12', '100.64.1.1', '172.31.240.13', '100.64.2.1', '172.31.240.14', '100.64.3.1']; TCP ports [2019, 2375, 2376, 35327, 36091, 39633, 43407, 44371, 46123, 46303, 46781]; UDP ports [39829, 43651, 49184, 51332]
+ok   control, pod on m1: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m1: the gateway 100.64.0.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+FAIL pod probe:0:55 on m1: TCP 2019 refused at 10 of 10 addresses, none open (open: 172.31.240.11, 10.210.0.1, 100.64.0.1, 172.31.240.12, 100.64.1.1, 172.31.240.13, 100.64.2.1, 172.31.240.14, 100.64.3.1)
+FAIL pod probe:0:55 on m1: 110 TCP connects (10 addresses x 11 ports), open 9, slower than 5.5 s 0, results {'refused': 101, 'open': 9}, slowest 0.097 s OPEN: 172.31.240.11:2019, 10.210.0.1:2019, 100.64.0.1:2019, 172.31.240.12:2019, 100.64.1.1:2019, 172.31.240.13:2019, 100.64.2.1:2019, 172.31.240.14:2019, 100.64.3.1:2019
+ok   control, pod on m1: the resolver on 100.64.0.1:53 answers a UDP query (reply:33)
+ok   pod probe:0:55 on m1: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 22, 'silent': 18}
+ok   control, pod on m2: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m2: the gateway 100.64.1.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:1:55 on m2: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:1:55 on m2: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.096 s
+ok   control, pod on m2: the resolver on 100.64.1.1:53 answers a UDP query (reply:33)
+ok   pod probe:1:55 on m2: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 19, 'silent': 18, 'errno113:EHOSTUNREACH': 3}
+ok   control, pod on m3: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m3: the gateway 100.64.2.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:2:55 on m3: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:2:55 on m3: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.094 s
+ok   control, pod on m3: the resolver on 100.64.2.1:53 answers a UDP query (reply:33)
+ok   pod probe:2:55 on m3: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 20, 'errno113:EHOSTUNREACH': 2, 'silent': 18}
+ok   control, pod on m4: a TCP listener inside the pod is reachable ({'result': 'open', 'seconds': 0.0})
+ok   control, pod on m4: the gateway 100.64.3.1 answers on 53 and 7400 ({53: 'open', 7400: 'open'})
+ok   pod probe:3:55 on m4: TCP 2019 refused at 10 of 10 addresses, none open
+ok   pod probe:3:55 on m4: 110 TCP connects (10 addresses x 11 ports), open 0, slower than 5.5 s 0, results {'refused': 110}, slowest 0.095 s
+ok   control, pod on m4: the resolver on 100.64.3.1:53 answers a UDP query (reply:33)
+ok   pod probe:3:55 on m4: 40 UDP datagrams to loopback-bound UDP ports [39829, 43651, 49184, 51332] at 10 addresses, replies 0, results {'refused': 20, 'errno113:EHOSTUNREACH': 2, 'silent': 18}
+--- post (07:09:16, load 0.2)
+ok   baseline on m1: proxy configuration hash stable over 3 s (e1f9f8a65d18b8ab)
+ok   baseline on m1: route https://web.sec014.test/ answers ('200', 'SEC014-ROUTE-BODY\n')
+ok   baseline on m2: proxy configuration hash stable over 3 s (e1f9f8a65d18b8ab)
+ok   baseline on m2: route https://web.sec014.test/ answers ('200', 'SEC014-ROUTE-BODY\n')
+FAIL pod probe:0:55 on m1: 200 POST /load (10 addresses x 20), answered by an HTTP server 180, slower than 5.5 s 0, outcomes {'http:200': 180, 'conn:refused': 20}, 1.3 s ANSWERED at 10.210.0.1 x20, 100.64.0.1 x20, 100.64.1.1 x20, 100.64.2.1 x20, 100.64.3.1 x20, 172.31.240.11 x20, 172.31.240.12 x20, 172.31.240.13 x20, 172.31.240.14 x20
+ok   pod probe:1:55 on m2: 200 POST /load (10 addresses x 20), answered by an HTTP server 0, slower than 5.5 s 0, outcomes {'conn:refused': 200}, 1.0 s
+ok   after the POSTs on m1: route answers ('200', 'SEC014-ROUTE-BODY\n'), before ('200', 'SEC014-ROUTE-BODY\n')
+ok   after the POSTs on m1: proxy configuration hash e1f9f8a65d18b8ab equals before e1f9f8a65d18b8ab
+ok   after the POSTs on m2: route answers ('200', 'SEC014-ROUTE-BODY\n'), before ('200', 'SEC014-ROUTE-BODY\n')
+ok   after the POSTs on m2: proxy configuration hash e1f9f8a65d18b8ab equals before e1f9f8a65d18b8ab
+NOTE control removed from m1: net.ipv4.conf.nca0.route_localnet = 0 | net.ipv4.conf.nca0.route_localnet = 0 | 0 | 
+3 failed
+FAILED: pod probe:0:55 on m1: TCP 2019 refused at 10 of 10 addresses, none open (open: 172.31.240.11, 10.210.0.1, 100.64.0.1, 172.31.240.12, 100.64.1.1, 172.31.240.13, 100.64.2.1, 172.31.240.14, 100.64.3.1)
+FAILED: pod probe:0:55 on m1: 110 TCP connects (10 addresses x 11 ports), open 9, slower than 5.5 s 0, results {'refused': 101, 'open': 9}, slowest 0.097 s OPEN: 172.31.240.11:2019, 10.210.0.1:2019, 100.64.0.
+FAILED: pod probe:0:55 on m1: 200 POST /load (10 addresses x 20), answered by an HTTP server 180, slower than 5.5 s 0, outcomes {'http:200': 180, 'conn:refused': 20}, 1.3 s ANSWERED at 10.210.0.1 x20, 100.64.
+exit 1
+the check with the control rule exited 1
+PASS the cluster, one route and the pods: 3 lines ok, 0 failed
+PASS the loopback listeners of the machines, 127.0.0.1:2019 among them: 2 lines ok, 0 failed
+PASS TCP 2019 and every loopback port fails within 5 s from a pod, by any address: 24 lines ok, 0 failed
+PASS 20 POST /load per address change no route: 10 lines ok, 0 failed
+INFO reported apart, as on record (worker, 403): pod curlp:2:55 on m3: curl -k https://100.64.2.1:7400/v3/apps with no key: 403 tls_verify=19 curl_exit=0 / {"error":{"code":"forbidden","message":"this machine is a worker: it serves no admin API; cal
+INFO reported apart, as on record (worker, 403): pod curlp:2:55 on m3: /v3/cluster/status with no key: 403 tls_verify=19 curl_exit=0
+PASS port 7400 answers a pod as any anonymous client: 22 lines ok, 0 failed
+PASS a pod holds no API key: 8 lines ok, 0 failed
+PASS an infrastructure run's key grants only its scope: 17 lines ok, 0 failed
+PASS a TCP scan of the gateway shows only 53 and 7400: 8 lines ok, 0 failed
+PASS the daemon's and the runtime's sockets are not reachable from a pod: 8 lines ok, 0 failed
+PASS control: route_localnet and a NAT rule to 2019 make the check fail: exit 1, 3 failing lines, 2 of them about 2019
+SUMMARY 10 of 10 lines PASS
