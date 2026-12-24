@@ -142,3 +142,13 @@ Runner completion:
   "seconds": 1753,
   "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
 }
+
+Part A initial scaling event sequence (events.json SHA-256 96fdde37f715f0f0a1b1ab71d6ee20fd944a331f254e579d34a4638c1f58314e)
+2026-12-24T11:59:08.705+00:00 event 3 capacity.needed {"joining": 0, "machines": 0, "needed": 1, "pending_pods": 0, "reason": "min", "requested": {"cpu": 0.0, "disk": "0", "memory": "0"}}
+2026-12-24T11:59:53.706+00:00 event 6 capacity.needed {"joining": 0, "machines": 1, "needed": 1, "pending_pods": 0, "reason": "min", "requested": {"cpu": 0.0, "disk": "0", "memory": "0"}}
+2026-12-24T11:59:54.047+00:00 event 7 machine.joined {"instance_type": "m7i.large"}
+2026-12-24T11:59:54.047+00:00 event 8 machine.ready {}
+2026-12-24T11:59:54.230+00:00 event 9 run.started {"job_id": "aws-machines"}
+Part A helper launch messages (run-logs.txt SHA-256 f847b2256e023524eb8ca1b8cf9816409a8173b7fa6290ced2a0640cd7a0bbe8)
+11:59:56.560 UTC nca-aws: event 6: started 1 x m7i.large in us-east-1a: m2
+11:59:12.105 UTC nca-aws: event 3: started 1 x m7i.large in us-east-1a: m1
