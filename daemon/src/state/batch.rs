@@ -315,11 +315,18 @@ fn dependencies(c: &Db, batch: &DeploymentBatch) -> Result<BTreeMap<String, Valu
                 route["domain"].as_str().unwrap_or_default(),
                 route["path"].as_str().unwrap_or_default(),
             );
-            let owner = c.query_row(
-                "SELECT app, version FROM resource WHERE kind='route'
-                 AND json_extract(spec, '$.domain')=?1 AND json_extract(spec, '$.path')=?2 ORDER BY app LIMIT 1",
-                params![domain, path], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
-            ).optional()?;
+            // `+app`: sorted by plain `app`, SQLite would walk every route in the order of the
+            // primary key instead of taking `route_by_address`.
+            let owner = c
+                .prepare_cached(
+                    "SELECT app, version FROM resource WHERE kind = 'route'
+                     AND json_extract(spec, '$.domain') = ?1 AND json_extract(spec, '$.path') = ?2
+                     ORDER BY +app LIMIT 1",
+                )?
+                .query_row(params![domain, path], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+                })
+                .optional()?;
             inputs.insert(format!("route/{domain}{path}"), json!(owner));
         }
         for volume in d.declared["volumes"]

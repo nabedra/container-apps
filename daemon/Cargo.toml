@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.94.1"
 license = "FSL-1.1-ALv2"
 license-file = "../LICENSE"
-description = "A lightweight container orchestrator: one binary (nca) that is daemon and CLI on every machine, with Raft state, SWIM membership, a routed overlay and Caddy ingress."
+description = "A lightweight container orchestrator: one binary (nca) that is daemon and CLI on every machine, with Raft state, SWIM membership, an encrypted overlay and an HTTPS ingress that gets its own certificates."
 repository = "https://github.com/nabedra/container-apps"
 homepage = "https://github.com/nabedra/container-apps"
 documentation = "https://docs.rs/nabedra-container-apps"
@@ -55,7 +55,7 @@ x509-parser = { version = "=0.18.1", features = ["verify-aws"] }
 p12-keystore = "=0.4.2"
 pkcs8 = { version = "=0.11.0", features = ["pem", "encryption"] }
 
-# HTTP: admin API, peer RPC, Docker Engine over its Unix socket, Caddy admin API, webhooks
+# HTTP: admin API, peer RPC, Docker Engine over its Unix socket, ingress, webhooks
 # `http2` is for visitors of the ingress. The admin and peer APIs stay on HTTP/1.1.
 hyper = { version = "=1.12.0", default-features = false, features = ["client", "server", "http1", "http2"] }
 hyper-util = { version = "=0.1.21", default-features = false, features = ["client-legacy", "server", "http1", "tokio"] }

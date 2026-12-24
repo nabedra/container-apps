@@ -563,6 +563,8 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
         Arc::new(c)
     };
     std::fs::create_dir_all(&cfg.data_dir)?;
+    // A daemon before 1.2.6 left it there when the machine left its cluster.
+    crate::proxy::forget_caddy(&cfg)?;
     let (keys, cluster_id, settings, predicted, staged_restore) = match (&opts.restore, authority) {
         (None, _) => {
             let keys = ClusterKeys {
@@ -947,6 +949,8 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
         return id.parse();
     }
+    // A daemon before 1.2.6 left it there when the machine left its cluster.
+    crate::proxy::forget_caddy(&node.cfg)?;
     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let install = install_id(local)?;
     let private_key = match get_str(local, keys::KEY)? {
