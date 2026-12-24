@@ -759,9 +759,10 @@ pub struct PendingPod {
 /// Every pod a new machine could place (plan: "Only pods that a new machine could fix are
 /// counted"): app pods the scheduler finds no room for ([`crate::scheduler::pending_for_room`],
 /// which already leaves out stopped apps, a local volume's slot waiting for its machine,
-/// quotas and unresolved images; a surge pod of a rollout counts like any other pod), plus
-/// cron runs waiting for a machine with room. Handler runs never count: they run on
-/// controllers against the handler reservation, which no new worker changes.
+/// volumes that wait for their handler or failed, quotas and unresolved images; a surge pod of
+/// a rollout counts like any other pod), plus cron runs waiting for a machine with room.
+/// Handler runs never count: they run on controllers against the handler reservation, which no
+/// new worker changes.
 pub fn pending_pods(
     snap: &ClusterSnapshot,
     handler_jobs: &BTreeSet<(String, String)>,

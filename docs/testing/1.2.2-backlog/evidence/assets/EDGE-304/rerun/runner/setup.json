@@ -1,0 +1,227 @@
+{
+ "capacity_grace_ms": {
+  "m1": [
+   [
+    "10000"
+   ]
+  ],
+  "m2": [
+   [
+    "10000"
+   ]
+  ],
+  "m4": [
+   [
+    "10000"
+   ]
+  ]
+ },
+ "cluster": {
+  "app_count": 0,
+  "id": "cf690ecc-8e3d-4426-bdd0-d097fd53a486",
+  "leader_id": "0000000000000001",
+  "machine_count": 4,
+  "name": "nca-bl-edge304",
+  "pod_count": 0,
+  "quorum_available": true,
+  "revision": 1,
+  "voter_ids": [
+   "0000000000000001",
+   "0000000000000002",
+   "0000000000000004"
+  ]
+ },
+ "config": {
+  "m1": {
+   "nanos": 0,
+   "secs": 10
+  },
+  "m2": {
+   "nanos": 0,
+   "secs": 10
+  },
+  "m3": {
+   "nanos": 0,
+   "secs": 10
+  },
+  "m4": {
+   "nanos": 0,
+   "secs": 10
+  }
+ },
+ "hold_s": 150,
+ "info": {
+  "api_version": 3,
+  "cluster_id": "cf690ecc-8e3d-4426-bdd0-d097fd53a486",
+  "cluster_name": "nca-bl-edge304",
+  "daemon_version": "1.2.3",
+  "machine_id": "0000000000000001",
+  "scope": "admin"
+ },
+ "machines": {
+  "m1": {
+   "id": "0000000000000001",
+   "labels": {
+    "ingress": "true",
+    "zn": "a"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.7,
+     "disk": 139494304972,
+     "memory": 2489738855
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "available": {
+     "cpu": 1.7,
+     "disk": 139494304972,
+     "memory": 2489738855
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 154993672192,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.05,
+     "disk": 0,
+     "memory": 33554432
+    }
+   },
+   "state": "active",
+   "zone": "a"
+  },
+  "m2": {
+   "id": "0000000000000002",
+   "labels": {
+    "edge304": "d",
+    "ingress": "true",
+    "zn": "b"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.7,
+     "disk": 139494304972,
+     "memory": 2489738855
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "available": {
+     "cpu": 1.7,
+     "disk": 139494304972,
+     "memory": 2489738855
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 154993672192,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.05,
+     "disk": 0,
+     "memory": 33554432
+    }
+   },
+   "state": "active",
+   "zone": "b"
+  },
+  "m3": {
+   "id": "0000000000000003",
+   "labels": {
+    "edge304": "w"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.75,
+     "disk": 139494304972,
+     "memory": 2523293287
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "available": {
+     "cpu": 1.75,
+     "disk": 139494304972,
+     "memory": 2523293287
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 154993672192,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    }
+   },
+   "state": "active",
+   "zone": "a"
+  },
+  "m4": {
+   "id": "0000000000000004",
+   "labels": {
+    "edge304": "e"
+   },
+   "resources": {
+    "allocatable": {
+     "cpu": 1.7,
+     "disk": 139494304972,
+     "memory": 2489738855
+    },
+    "allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "available": {
+     "cpu": 1.7,
+     "disk": 139494304972,
+     "memory": 2489738855
+    },
+    "capacity": {
+     "cpu": 2.0,
+     "disk": 154993672192,
+     "memory": 3221225472
+    },
+    "responder_allocated": {
+     "cpu": 0.0,
+     "disk": 0,
+     "memory": 0
+    },
+    "responder_reserved": {
+     "cpu": 0.05,
+     "disk": 0,
+     "memory": 33554432
+    }
+   },
+   "state": "active",
+   "zone": "b"
+  }
+ },
+ "size_M_bytes": 1476395008
+}

@@ -1,0 +1,37 @@
+commit 12626157c31c67638a62d15a432d22cc395980f1; binary /home/runner/nca123/rel/nca-12626157 sha256 6cb017dc5015523a0763ad85a7a051d1785c3a25c1fd205c8221c2b3234e06c0; machines m1 m2 m3 m4 m5
+ 17:44:18 up 1 min,  0 users,  load average: 2.27, 0.69, 0.24
+Prepared nca-pp-t10 at 172.31.118.29:5000; log /home/runner/nca123/live-nca-pp-t10/fixture.log
+loop device /dev/loop0 on /home/runner/nca123/live-nca-pp-t10/m4-nca.img
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Block count:              16384
+Reserved block count:     0
+Free blocks:              14287
+Block size:               4096
+TARGET       SOURCE     FSTYPE OPTIONS
+/var/lib/nca /dev/loop0 ext4   rw,relatime
+Filesystem     1B-blocks   Used Available Use% Mounted on
+/dev/loop0      58675200 155648  57180160   1% /var/lib/nca
+five machines active, three voters;  17:45:02 up 2 min,  0 users,  load average: 1.81, 0.76, 0.28
+no 'wg could not configure' line on any machine
+Filesystem        1B-blocks        Used   Available Use% Mounted on
+/dev/loop0         58675200     2670592    54665216   5% /var/lib/nca
+/dev/root      154993672192 67461013504 87515881472  44% /var/lib/docker
+2487613	/var/lib/nca
+total 2480
+drwx------ 4 root root    4096 Dec 23 17:44 .
+drwxr-xr-x 1 root root    4096 Dec 23 17:44 ..
+-rw------- 1 root root  151552 Dec 23 17:44 local.db
+-rw------- 1 root root   32768 Dec 23 17:44 local.db-shm
+-rw------- 1 root root  119512 Dec 23 17:45 local.db-wal
+drwx------ 2 root root   16384 Dec 23 17:44 lost+found
+-rw------- 1 root root      45 Dec 23 17:44 overlay.key
+-rw-r--r-- 1 root root    4096 Dec 23 17:44 raft.db
+-rw-r--r-- 1 root root   32768 Dec 23 17:44 raft.db-shm
+-rw-r--r-- 1 root root   20632 Dec 23 17:44 raft.db-wal
+-rw-r--r-- 1 root root    4096 Dec 23 17:44 state.db
+-rw-r--r-- 1 root root   32768 Dec 23 17:44 state.db-shm
+-rw-r--r-- 1 root root 2014712 Dec 23 17:44 state.db-wal
+drwxr-xr-x 2 root root    4096 Dec 23 17:44 tls
+-rw-r--r-- 1 root root    4096 Dec 23 17:44 usage.db
+-rw-r--r-- 1 root root   32768 Dec 23 17:44 usage.db-shm
+-rw-r--r-- 1 root root   37112 Dec 23 17:44 usage.db-wal

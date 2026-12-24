@@ -1,0 +1,7 @@
+commit dc03f741083d083a8dc642bdc6857e608bc8787e
+binary mut-EDGE-304 sha256 2a86e997547e9d1ba9eb037af2fc3827dc2aee3271f07aa1d35c6c09db450d43 nca 1.2.3
+host: kernel 6.18.58.1-microsoft-standard-WSL2, 16 CPUs, 24033 MiB, docker 29.1.3
+start  13:30:24 up 2 days, 14:13,  1 user,  load average: 10.10, 9.83, 9.20
+up exit 0
+check exit 1
+end  13:36:04 up 2 days, 14:19,  1 user,  load average: 26.36, 16.31, 12.09

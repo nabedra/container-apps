@@ -403,7 +403,7 @@ pub fn idempotency_key(
             "Idempotency-Key must be 1 to 256 printable characters",
         ));
     }
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut ctx = aws_lc_rs::digest::Context::new(&aws_lc_rs::digest::SHA256);
     ctx.update(method.as_str().as_bytes());
     ctx.update(b"\n");
     ctx.update(path.as_bytes());
@@ -589,7 +589,6 @@ impl TlsListener {
         let tcp = tokio::net::TcpListener::bind(addr).await?;
         let local = tcp.local_addr()?;
         let (tx, rx) = mpsc::channel(256);
-        let acceptor = tokio_rustls::TlsAcceptor::from(tls.server.clone());
         let tls = Arc::new(tls);
         let permits = Arc::new(tokio::sync::Semaphore::new(MAX_PENDING_HANDSHAKES));
         tokio::spawn(async move {
@@ -612,27 +611,29 @@ impl TlsListener {
                     continue; // too many handshakes in flight: drop the connection
                 };
                 let _ = sock.set_nodelay(true);
-                bound_silent_peer(&sock);
-                let acceptor = acceptor.clone();
+                bound_silent_peer(
+                    &sock,
+                    KEEPALIVE_IDLE,
+                    KEEPALIVE_INTERVAL,
+                    SILENT_PEER_TIMEOUT,
+                );
                 let tls = tls.clone();
                 let tx = tx.clone();
                 tokio::spawn(async move {
                     let _permit = permit;
-                    let stream = match tokio::time::timeout(
-                        HANDSHAKE_TIMEOUT,
-                        acceptor.accept(sock),
-                    )
-                    .await
-                    {
-                        Ok(Ok(s)) => s,
-                        _ => return,
+                    let accepted =
+                        tokio::time::timeout(HANDSHAKE_TIMEOUT, handshake(&tls, sock, remote));
+                    let Ok(Some(stream)) = accepted.await else {
+                        return;
                     };
-                    let peer = stream
-                        .get_ref()
-                        .1
+                    let connection = stream.get_ref().1;
+                    let peer = connection
                         .peer_certificates()
                         .and_then(|c| c.first())
                         .and_then(|der| tls.peer_identity(der.as_ref()).ok());
+                    if peer.is_some() && crate::auth::check_exchange(connection).is_err() {
+                        return;
+                    }
                     let info = ConnInfo {
                         remote: Some(remote),
                         peer,
@@ -645,47 +646,102 @@ impl TlsListener {
     }
 }
 
+/// The caller's first message decides how the handshake goes on ([`PeerTls::server_for`]).
+///
+/// [`PeerTls::server_for`]: crate::auth::PeerTls::server_for
+async fn handshake(
+    tls: &crate::auth::PeerTls,
+    sock: tokio::net::TcpStream,
+    remote: SocketAddr,
+) -> Option<tokio_rustls::server::TlsStream<tokio::net::TcpStream>> {
+    let started = tokio_rustls::LazyConfigAcceptor::new(Default::default(), sock)
+        .await
+        .ok()?;
+    let Some(config) = tls.server_for(&started.client_hello()).cloned() else {
+        old_machine(remote);
+        return None;
+    };
+    match started.into_stream(config).await {
+        Ok(stream) => Some(stream),
+        Err(e) => {
+            if crate::auth::refused_machine(&e) {
+                old_machine(remote);
+            }
+            None
+        }
+    }
+}
+
+/// At most once an hour: such a machine calls again and again.
+fn old_machine(remote: SocketAddr) {
+    static SAID: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut said = SAID
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if said.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600)) {
+        *said = Some(std::time::Instant::now());
+        tracing::warn!(
+            "a machine at {} offers only an old key exchange: it runs nca older than {}",
+            remote.ip(),
+            crate::state::SINCE_126
+        );
+    }
+}
+
+/// Every long-lived response (event watch, log follow) writes at least this often: an empty
+/// line after this much silence (v2.md §13).
+pub const STREAM_KEEPALIVE: Duration = Duration::from_secs(5);
+
 /// How long data this daemon sent may stay unacknowledged before the kernel drops an
 /// accepted connection (`TCP_USER_TIMEOUT`), and how long a silent one idles before
 /// keepalive probes start (FT-205). A client whose host or network vanished without a FIN or
-/// an RST is otherwise held for about 15 minutes of retransmissions: every stream writes a
-/// line at least every 15 s, so its connection now ends within about a minute.
-const SILENT_PEER_TIMEOUT: Duration = Duration::from_secs(45);
-const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
+/// an RST is otherwise held for about 15 minutes of retransmissions. A stream writes within
+/// [`STREAM_KEEPALIVE`] (5 s) of the client's disappearance and is dropped 20 s after that
+/// write: 5 s + 20 s = 25 s at most. An idle connection (no data in flight) is probed after
+/// 10 s of silence and dropped 20 s after the last segment it received. A live client keeps
+/// its connection as long as its kernel acknowledges within 20 s, which asks nothing of the
+/// application unless it stops reading until its receive window stays closed for 20 s.
+const SILENT_PEER_TIMEOUT: Duration = Duration::from_secs(20);
+const KEEPALIVE_IDLE: Duration = Duration::from_secs(10);
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
+// A vanished client's streams are released within 25 s, 5 s inside the 30 s of FT-205.
+const _: () = assert!(STREAM_KEEPALIVE.as_secs() + SILENT_PEER_TIMEOUT.as_secs() <= 25);
 
-/// Bounds how long an accepted connection outlives a peer that went silent: TCP keepalive
-/// probes on an idle connection, and [`SILENT_PEER_TIMEOUT`] on unacknowledged data (which
+/// Bounds how long a connection outlives a peer that went silent: TCP keepalive probes every
+/// `interval` after `idle` without a segment, and `silent` for unacknowledged data (which
 /// also bounds the probes). Best effort: a socket option that fails leaves the default.
-fn bound_silent_peer(sock: &tokio::net::TcpStream) {
-    keepalive(sock, KEEPALIVE_IDLE);
+pub(crate) fn bound_silent_peer(
+    sock: &tokio::net::TcpStream,
+    idle: Duration,
+    interval: Duration,
+    silent: Duration,
+) {
+    keepalive(sock, idle, interval);
     #[cfg(target_os = "linux")]
     set_socket_option(
         sock,
         libc::IPPROTO_TCP,
         libc::TCP_USER_TIMEOUT,
-        SILENT_PEER_TIMEOUT.as_millis() as libc::c_int,
+        silent.as_millis() as libc::c_int,
     );
+    #[cfg(not(target_os = "linux"))]
+    let _ = silent;
 }
 
-/// Ends a connection whose other side vanished: probes after `idle` without traffic, given up
-/// after three without an answer.
-fn keepalive(sock: &tokio::net::TcpStream, idle: Duration) {
+/// Ends a connection whose other side vanished: probes every `interval` after `idle` without
+/// traffic, given up after three without an answer.
+fn keepalive(sock: &tokio::net::TcpStream, idle: Duration, interval: Duration) {
     #[cfg(target_os = "linux")]
     {
         let set = |level, name, value| set_socket_option(sock, level, name, value);
         let secs = |d: Duration| d.as_secs() as libc::c_int;
         set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
         set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, secs(idle));
-        set(
-            libc::IPPROTO_TCP,
-            libc::TCP_KEEPINTVL,
-            secs(KEEPALIVE_INTERVAL),
-        );
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, secs(interval));
         set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 3);
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = (sock, idle);
+    let _ = (sock, idle, interval);
 }
 
 #[cfg(target_os = "linux")]
@@ -739,7 +795,7 @@ pub type ClientTls = (
 
 /// Why a TLS handshake failed, in words: a certificate that is not accepted is something a
 /// person can put right.
-fn tls_failure(e: &std::io::Error) -> String {
+pub(crate) fn tls_failure(e: &std::io::Error) -> String {
     use rustls::CertificateError as C;
     let inner = e.get_ref().and_then(|e| e.downcast_ref::<rustls::Error>());
     let Some(rustls::Error::InvalidCertificate(why)) = inner else {
@@ -793,58 +849,77 @@ async fn connect_and_send(
     tls: Option<ClientTls>,
     mut req: Request<Full<Bytes>>,
     timeout: Duration,
-    probe: bool,
+    outside: bool,
 ) -> crate::Result<Response<hyper::body::Incoming>> {
     // (1.1.0) Every daemon-to-daemon call names this daemon's version (v2.md §16).
     req.headers_mut()
         .entry(crate::v2::DAEMON_VERSION_HEADER)
         .or_insert(HeaderValue::from_static(crate::VERSION));
     let fut = async move {
-        let tcp = tokio::time::timeout(
-            CONNECT_TIMEOUT.min(timeout),
-            crate::api::client::connect_tcp(bind, addr),
-        )
-        .await
-        .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
-        .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
-        let _ = tcp.set_nodelay(true);
-        if probe {
-            keepalive(&tcp, SEND_KEEPALIVE_IDLE);
-        }
-        match tls {
-            Some((cfg, name)) => {
-                let s = tokio_rustls::TlsConnector::from(cfg)
-                    .connect(name, tcp)
-                    .await
-                    .map_err(|e| {
-                        Error::unavailable(format!("tls to {addr}: {}", tls_failure(&e)))
-                    })?;
-                over(s, req).await
-            }
-            None => over(tcp, req).await,
-        }
+        let mut sender = connect(bind, addr, tls, timeout, outside).await?;
+        sender.send_request(req).await.map_err(no_answer)
     };
     tokio::time::timeout(timeout, fut)
         .await
         .map_err(|_| Error::unavailable(format!("request to {addr} timed out")))?
 }
 
-async fn over<I>(io: I, req: Request<Full<Bytes>>) -> crate::Result<Response<hyper::body::Incoming>>
+/// A fresh HTTP/1.1 connection to `addr` that takes requests one after another.
+/// `timeout` bounds the connect; the caller bounds the handshakes. `outside`: the host is not one
+/// of the cluster: it may use any key exchange, and one that vanishes while it holds a call ends
+/// it within about 25 s.
+pub async fn connect(
+    bind: Option<std::net::IpAddr>,
+    addr: SocketAddr,
+    tls: Option<ClientTls>,
+    timeout: Duration,
+    outside: bool,
+) -> crate::Result<hyper::client::conn::http1::SendRequest<Full<Bytes>>> {
+    let tcp = tokio::time::timeout(
+        CONNECT_TIMEOUT.min(timeout),
+        crate::api::client::connect_tcp(bind, addr),
+    )
+    .await
+    .map_err(|_| Error::unavailable(format!("connect to {addr} timed out")))?
+    .map_err(|e| Error::unavailable(format!("connect to {addr}: {e}")))?;
+    let _ = tcp.set_nodelay(true);
+    if outside {
+        keepalive(&tcp, SEND_KEEPALIVE_IDLE, KEEPALIVE_INTERVAL);
+    }
+    match tls {
+        Some((cfg, name)) => {
+            let s = tokio_rustls::TlsConnector::from(cfg)
+                .connect(name, tcp)
+                .await
+                .map_err(|e| Error::unavailable(format!("tls to {addr}: {}", tls_failure(&e))))?;
+            if !outside {
+                crate::auth::check_exchange(s.get_ref().1)?;
+            }
+            over(s).await
+        }
+        None => over(tcp).await,
+    }
+}
+
+async fn over<I>(io: I) -> crate::Result<hyper::client::conn::http1::SendRequest<Full<Bytes>>>
 where
     I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let (mut sender, conn) =
+    let (sender, conn) =
         hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(io)).await?;
     tokio::spawn(async move {
         let _ = conn.await;
     });
-    sender.send_request(req).await.map_err(|e| {
-        if e.is_parse() {
-            return e.into();
-        }
-        // The text of the error alone is "connection error".
-        Error::internal(format!("the connection ended before an answer came ({e})"))
-    })
+    Ok(sender)
+}
+
+/// The error of a request whose connection ended before the head of its answer.
+pub(crate) fn no_answer(e: hyper::Error) -> Error {
+    if e.is_parse() {
+        return e.into();
+    }
+    // The text of the error alone is "connection error".
+    Error::internal(format!("the connection ended before an answer came ({e})"))
 }
 
 /// Reads a whole response body with a limit and a timeout.

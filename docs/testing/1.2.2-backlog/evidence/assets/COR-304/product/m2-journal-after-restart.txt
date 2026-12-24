@@ -1,0 +1,16 @@
+Dec 21 08:14:25 m2 systemd[1]: Stopping nca.service - Nabedra Container Apps daemon...
+Dec 21 08:14:25 m2 nca[523]: 2026-12-21T08:14:25.596498Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 21 08:14:25 m2 nca[523]: 2026-12-21T08:14:25.596862Z  INFO nabedra_container_apps::net::dns: pod DNS stopped
+Dec 21 08:14:25 m2 nca[523]: 2026-12-21T08:14:25.602523Z  INFO nabedra_container_apps::swim: swim: stopped
+Dec 21 08:14:25 m2 systemd[1]: nca.service: Deactivated successfully.
+Dec 21 08:14:25 m2 systemd[1]: Stopped nca.service - Nabedra Container Apps daemon.
+Dec 21 08:14:25 m2 systemd[1]: nca.service: Consumed 1.297s CPU time, 49.2M memory peak.
+Dec 21 08:14:25 m2 systemd[1]: Started nca.service - Nabedra Container Apps daemon.
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.674496Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.2.2"
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.746563Z  INFO nabedra_container_apps::swim: swim: started listen=0.0.0.0:7400
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.747387Z  INFO nabedra_container_apps::net::dns: pod DNS listening listen=100.64.1.1:53 upstreams=1
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.747422Z  INFO nabedra_container_apps: DNS serving listen=100.64.1.1:53
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.750294Z  INFO nabedra_container_apps::machine::wake: wake listener started addr=127.0.0.1:2054
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.755450Z  INFO nabedra_container_apps: daemon started machine=0000000000000002
+Dec 21 08:14:25 m2 nca[912]: 2026-12-21T08:14:25.755511Z  INFO nabedra_container_apps::cli: nca daemon started
+Dec 21 08:15:39 m2 nca[912]: 2026-12-21T08:15:39.236143Z  INFO nabedra_container_apps::auth::admin_cert: issued the admin certificate machine=0000000000000002 names=[]

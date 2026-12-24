@@ -1,0 +1,55 @@
+--- a/daemon/src/machine/facts.rs
++++ b/daemon/src/machine/facts.rs
+@@ -694,3 +694,52 @@
+     }
+     Cloud::default()
+ }
++
++// COR-304: an in-process check of the architecture a machine reports, with injected host probes.
++// The raw name is what a host's probe gives (`uname -m`, Rust's ARCH); `measure_local` runs it
++// through `architecture`, and the machine record and the scheduler read it back.
++#[cfg(test)]
++mod cor304_arch_probe {
++    use super::*;
++
++    fn record_of(raw: &str, through_facts: bool) -> MachineInfo {
++        let facts = MachineFacts {
++            arch: through_facts.then(|| architecture(raw)),
++            ..MachineFacts::default()
++        };
++        let mut info = crate::cluster::machine_info_with(
++            &crate::NodeConfig::default(),
++            "10.0.0.1:7400".parse().unwrap(),
++            facts,
++            Reserve::default(),
++        );
++        // The raw architecture of the injected host probe.
++        info.architecture = raw.to_string();
++        info
++    }
++
++    #[test]
++    fn cor304_x86_64_reports_amd64() {
++        assert_eq!(architecture("x86_64"), "amd64");
++        for through_facts in [true, false] {
++            let info = record_of("x86_64", through_facts);
++            assert_eq!(crate::scheduler::model::machine_architecture(&info), "amd64");
++        }
++    }
++
++    #[test]
++    fn cor304_aarch64_reports_arm64() {
++        assert_eq!(architecture("aarch64"), "arm64");
++        for through_facts in [true, false] {
++            let info = record_of("aarch64", through_facts);
++            assert_eq!(crate::scheduler::model::machine_architecture(&info), "arm64");
++        }
++    }
++
++    #[test]
++    fn cor304_the_host_probe_of_this_build_maps_to_the_wire_name() {
++        let wire = host_architecture();
++        assert_eq!(wire, architecture(std::env::consts::ARCH));
++        println!("cor304 host probe: ARCH={} wire={}", std::env::consts::ARCH, wire);
++    }
++}

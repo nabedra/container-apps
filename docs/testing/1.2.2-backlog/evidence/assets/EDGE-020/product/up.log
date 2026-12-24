@@ -1,0 +1,12 @@
+uptime  22:58:49 up 2 days, 23:42,  2 users,  load average: 4.52, 5.91, 7.41
+commit d74c0b1de97d0f3ae0a9a37c1162e2a4687ab366; binary nca-dffcb3e0 sha256 1634b1f4a24b1b24ae106b40d7e31ed963acc61711fefd9ca43a3bd2a7059389
+Prepared nca-bl-edge020 at 172.31.239.29:5000; log /home/dev/nca123/live-nca-bl-edge020/fixture.log
+22:59:45 init m1 ok
+22:59:54 join m2 controller rc=0 8.5s
+22:59:56 join m3 controller rc=0 2.1s
+23:00:00 3 active machines, 3 voters: True
+m1 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 2147483648
+m2 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 2147483648
+m3 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 2000000000 2147483648
+m4 nca sha256 1634b1f4a24b1b24 nca 1.2.3 limits 16000000000 17179869184
+up done rc=0 uptime  23:00:01 up 2 days, 23:43,  2 users,  load average: 5.68, 5.95, 7.30

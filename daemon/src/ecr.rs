@@ -13,9 +13,9 @@
 
 use crate::types::RegistryAuth;
 use crate::{Error, Result};
+use aws_lc_rs::{digest, hmac};
 use bytes::Bytes;
 use http_body_util::Full;
-use ring::{digest, hmac};
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Mutex;
@@ -185,18 +185,7 @@ impl EcrTokens {
         let req = req
             .body(Full::new(Bytes::from_static(b"{}")))
             .map_err(|_| Error::internal("ECR request could not be built"))?;
-        let addr = tokio::net::lookup_host((target.host.as_str(), target.port))
-            .await
-            .map_err(|e| Error::unavailable(format!("resolve {}: {e}", target.host)))?
-            .next()
-            .ok_or_else(|| Error::unavailable(format!("resolve {}: no address", target.host)))?;
-        let tls = if target.tls {
-            let name = rustls::pki_types::ServerName::try_from(target.host.clone())
-                .map_err(|e| Error::invalid(format!("ECR endpoint host: {e}")))?;
-            Some((crate::api::client::native_tls()?, name))
-        } else {
-            None
-        };
+        let (addr, tls) = target.resolve().await?;
         let resp = crate::api::http::send(addr, tls, req, CALL_TIMEOUT)
             .await
             .map_err(|e| Error::unavailable(format!("ECR GetAuthorizationToken: {e}")))?;
@@ -247,17 +236,34 @@ fn call_region(host: &str, region: Option<&str>) -> Result<String> {
 }
 
 /// A parsed `http[s]://host[:port][/path]` endpoint.
-struct Endpoint {
-    tls: bool,
+pub(crate) struct Endpoint {
+    pub(crate) tls: bool,
     host: String,
     port: u16,
     /// `host` or `host:port`, as sent in `Host` and signed.
-    authority: String,
-    path: String,
+    pub(crate) authority: String,
+    pub(crate) path: String,
 }
 
 impl Endpoint {
-    fn parse(url: &str) -> Result<Endpoint> {
+    /// The address to connect to, and the TLS that verifies the host when the URL asks for it.
+    pub(crate) async fn resolve(
+        &self,
+    ) -> Result<(std::net::SocketAddr, Option<crate::api::http::ClientTls>)> {
+        let addr = tokio::net::lookup_host((self.host.as_str(), self.port))
+            .await
+            .map_err(|e| Error::unavailable(format!("resolve {}: {e}", self.host)))?
+            .next()
+            .ok_or_else(|| Error::unavailable(format!("resolve {}: no address", self.host)))?;
+        if !self.tls {
+            return Ok((addr, None));
+        }
+        let name = rustls::pki_types::ServerName::try_from(self.host.clone())
+            .map_err(|e| Error::invalid(format!("endpoint host {:?}: {e}", self.host)))?;
+        Ok((addr, Some((crate::api::client::native_tls()?, name))))
+    }
+
+    pub(crate) fn parse(url: &str) -> Result<Endpoint> {
         let bad = || {
             Error::invalid(format!(
                 "ECR endpoint {url:?} is not http[s]://host[:port][/path]"

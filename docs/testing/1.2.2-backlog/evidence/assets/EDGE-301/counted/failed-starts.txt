@@ -1,0 +1,22 @@
+# kernel log (dmesg -T; its clock is a few seconds off the daemons'), OOM kills during the counted run
+[Tue Dec 22 08:48:18 2026] Memory cgroup out of memory: Killed process 12111 (runc:[2:INIT]) total-vm:1606324kB, anon-rss:1920kB, file-rss:1488kB, shmem-rss:7604kB, UID:0 pgtables:148kB oom_score_adj:0
+# m1 nca daemon, lines of the liveness apps other than autoscale
+2026-12-22T08:46:54.162983Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 500 cannot start a stopped process: unknown instance=e301-c1-mixed/main/0 generation=1
+2026-12-22T08:46:54.163058Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 500 cannot start a stopped process: unknown instance=e301-c1-plain/main/0 generation=1
+2026-12-22T08:48:12.026659Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 500 cannot start a stopped process: unknown instance=e301-c1-p2/main/0 generation=1
+# m1 dockerd, failed starts
+2026-12-22T08:46:54+00:00 m1 dockerd[230]: time="2026-12-22T08:46:54.139922056Z" level=error msg="Handler for POST /containers/e150b2a4198aedbcf2501ff4b99eed9fec85b4dceb1ab1a7e71a5f32286599f5/start returned error: cannot start a stopped process: unknown"
+2026-12-22T08:46:54+00:00 m1 dockerd[230]: time="2026-12-22T08:46:54.162344965Z" level=error msg="Handler for POST /containers/60bfa68c210763a1a7f492b2d41c3271de0966b5e5f19d9c1e482072eb22e834/start returned error: cannot start a stopped process: unknown"
+2026-12-22T08:48:11+00:00 m1 dockerd[230]: time="2026-12-22T08:48:11.331425589Z" level=error msg="Handler for POST /containers/2ff57c5c313e7578b167e565d69454a366e23cb0de86cce6812c8cb3ae6448fb/start returned error: cannot start a stopped process: unknown"
+# m2 nca daemon, lines of the liveness apps other than autoscale
+2026-12-22T08:45:13.986563Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 500 cannot start a stopped process: unknown instance=e301-c1-mixed/main/1 generation=1
+# m2 dockerd, failed starts
+2026-12-22T08:45:13+00:00 m2 dockerd[230]: time="2026-12-22T08:45:13.986298230Z" level=error msg="Handler for POST /containers/95396fa7283993a6953690372c34aa70c7b076ba3b97a007c17542abb69b61c5/start returned error: cannot start a stopped process: unknown"
+# m3 nca daemon, lines of the liveness apps other than autoscale
+2026-12-22T08:45:13.604335Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 500 cannot start a stopped process: unknown instance=e301-c1-mixed/main/2 generation=1
+2026-12-22T08:46:53.864731Z  WARN nabedra_container_apps::machine::reconciler: start failed: docker: 500 cannot start a stopped process: unknown instance=e301-c1-plain/main/2 generation=1
+# m3 dockerd, failed starts
+2026-12-22T08:45:13+00:00 m3 dockerd[229]: time="2026-12-22T08:45:13.604043702Z" level=error msg="Handler for POST /containers/89bce80fcf4dfac0c49dc322ae92332e9d4086191c6589a4ae49bae16e0c57ef/start returned error: cannot start a stopped process: unknown"
+2026-12-22T08:46:53+00:00 m3 dockerd[229]: time="2026-12-22T08:46:53.864409598Z" level=error msg="Handler for POST /containers/ffc65d078ecb45d82124c95f5eac2c41f08b0b3deedf6eb22c01264a18243a0f/start returned error: cannot start a stopped process: unknown"
+# m4 nca daemon, lines of the liveness apps other than autoscale
+# m4 dockerd, failed starts

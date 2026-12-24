@@ -54,7 +54,8 @@ pub struct Go {
 
 /// Accepts peers of the versions the running update moves between, as this machine's view and,
 /// on a member of the Raft group, the applied state name them; only this daemon's own version
-/// without an update (v3.md "Daemon versions").
+/// without an update (v3.md "Daemon versions"). (1.2.6) Once the cluster has a secret for the keys
+/// between its machines, it also refuses a machine without the key exchange of 1.2.6.
 pub fn accept(view: &crate::machine::view::ViewCache, state: Option<&crate::state::StateReader>) {
     let mut versions = view
         .current()
@@ -70,6 +71,13 @@ pub fn accept(view: &crate::machine::view::ViewCache, state: Option<&crate::stat
         }
     }
     crate::v2::accept_versions(versions);
+    let secret = view
+        .current()
+        .is_some_and(|v| crate::state::pairs::PairView::of(&v).is_some())
+        || state.is_some_and(|s| s.has_pair_secret().unwrap_or(false));
+    if secret {
+        crate::auth::require_quantum_safe();
+    }
 }
 
 impl ViewUpdate {

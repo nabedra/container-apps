@@ -1,0 +1,128 @@
+10:53:19 == seeds-start (load 25.69 21.71 21.92)
+10:59:34 seed 2: 31 ops, 50 starts, 355.4 s, 8/8 kinds, 1 settle timeouts
+10:59:44 seed 10: 28 ops, 52 starts, 365.3 s, 8/8 kinds, 0 settle timeouts
+11:00:01 seed 9: 26 ops, 51 starts, 382.5 s, 8/8 kinds, 0 settle timeouts
+11:00:47 seed 7: 31 ops, 50 starts, 428.2 s, 8/8 kinds, 0 settle timeouts
+11:01:29 seed 5: 53 ops, 50 starts, 470.7 s, 8/8 kinds, 0 settle timeouts
+11:02:22 seed 6: 28 ops, 52 starts, 522.9 s, 8/8 kinds, 2 settle timeouts
+11:02:31 seed 1: 29 ops, 54 starts, 532.5 s, 8/8 kinds, 2 settle timeouts
+11:03:33 seed 3: 35 ops, 53 starts, 594.8 s, 8/8 kinds, 1 settle timeouts
+11:03:50 seed 13: 36 ops, 51 starts, 228.5 s, 8/8 kinds, 0 settle timeouts
+11:04:16 seed 8: 57 ops, 57 starts, 637.7 s, 8/8 kinds, 0 settle timeouts
+11:05:40 seed 12: 35 ops, 55 starts, 355.5 s, 8/8 kinds, 1 settle timeouts
+11:06:09 seed 11: 23 ops, 53 starts, 395.3 s, 8/8 kinds, 1 settle timeouts
+11:07:03 seed 4: 28 ops, 53 starts, 804.1 s, 8/8 kinds, 3 settle timeouts
+11:09:03 seed 18: 33 ops, 51 starts, 329.6 s, 8/8 kinds, 0 settle timeouts
+11:09:43 seed 17: 37 ops, 51 starts, 431.9 s, 8/8 kinds, 1 settle timeouts
+11:09:48 seed 20: 29 ops, 55 starts, 331.3 s, 8/8 kinds, 0 settle timeouts
+11:10:11 seed 16: 42 ops, 58 starts, 469.5 s, 8/8 kinds, 0 settle timeouts
+11:10:21 seed 14: 38 ops, 51 starts, 574.1 s, 8/8 kinds, 1 settle timeouts
+11:12:24 seed 15: 23 ops, 52 starts, 654.2 s, 8/8 kinds, 3 settle timeouts
+11:13:16 seed 21: 45 ops, 54 starts, 456.2 s, 8/8 kinds, 0 settle timeouts
+11:13:41 seed 19: 29 ops, 53 starts, 591.1 s, 8/8 kinds, 2 settle timeouts
+11:15:47 seed 22: 47 ops, 53 starts, 577.5 s, 8/8 kinds, 1 settle timeouts
+11:16:42 seed 23: 42 ops, 50 starts, 579.6 s, 8/8 kinds, 1 settle timeouts
+11:17:03 seed 25: 25 ops, 52 starts, 439.9 s, 8/8 kinds, 1 settle timeouts
+11:17:03 seed 27: 28 ops, 55 starts, 411.9 s, 8/8 kinds, 1 settle timeouts
+11:17:19 seed 24: 53 ops, 50 starts, 495.9 s, 8/8 kinds, 0 settle timeouts
+11:18:04 seed 28: 36 ops, 54 starts, 463.0 s, 8/8 kinds, 2 settle timeouts
+11:19:06 seed 26: 38 ops, 51 starts, 558.6 s, 8/8 kinds, 2 settle timeouts
+11:20:06 seed 30: 37 ops, 50 starts, 410.7 s, 8/8 kinds, 0 settle timeouts
+11:21:16 seed 29: 21 ops, 50 starts, 532.8 s, 8/8 kinds, 3 settle timeouts
+11:21:52 seed 33: 38 ops, 50 starts, 309.5 s, 8/8 kinds, 0 settle timeouts
+11:22:16 seed 31: 38 ops, 50 starts, 514.9 s, 8/8 kinds, 1 settle timeouts
+11:22:19 seed 32: 32 ops, 51 starts, 391.8 s, 8/8 kinds, 1 settle timeouts
+11:23:17 seed 35: 35 ops, 50 starts, 373.7 s, 8/8 kinds, 1 settle timeouts
+11:23:49 seed 36: 36 ops, 54 starts, 389.8 s, 8/8 kinds, 0 settle timeouts
+11:23:59 seed 39: 24 ops, 50 starts, 232.7 s, 8/8 kinds, 0 settle timeouts
+11:25:07 seed 37: 29 ops, 50 starts, 422.5 s, 8/8 kinds, 0 settle timeouts
+11:25:46 seed 34: 40 ops, 53 starts, 523.4 s, 8/8 kinds, 0 settle timeouts
+11:26:16 seed 38: 33 ops, 50 starts, 429.4 s, 8/8 kinds, 1 settle timeouts
+11:26:49 seed 42: 33 ops, 50 starts, 273.2 s, 8/8 kinds, 0 settle timeouts
+11:27:47 seed 40: 31 ops, 54 starts, 390.2 s, 8/8 kinds, 0 settle timeouts
+11:28:24 seed 41: 48 ops, 51 starts, 392.5 s, 8/8 kinds, 0 settle timeouts
+11:29:02 seed 46: 49 ops, 50 starts, 302.4 s, 8/8 kinds, 0 settle timeouts
+11:29:34 seed 48: 24 ops, 50 starts, 227.3 s, 8/8 kinds, 0 settle timeouts
+11:29:44 seed 43: 31 ops, 50 starts, 445.5 s, 8/8 kinds, 1 settle timeouts
+11:29:49 seed 47: 38 ops, 50 starts, 282.7 s, 8/8 kinds, 0 settle timeouts
+11:30:45 seed 44: 42 ops, 52 starts, 448.1 s, 8/8 kinds, 1 settle timeouts
+11:31:10 seed 49: 39 ops, 50 starts, 294.2 s, 8/8 kinds, 0 settle timeouts
+11:31:35 seed 45: 37 ops, 56 starts, 465.9 s, 8/8 kinds, 1 settle timeouts
+11:33:57 seed 50: 23 ops, 51 starts, 427.7 s, 8/8 kinds, 1 settle timeouts
+11:34:14 seed 51: 33 ops, 53 starts, 387.8 s, 8/8 kinds, 0 settle timeouts
+11:34:31 seed 53: 36 ops, 51 starts, 329.2 s, 8/8 kinds, 0 settle timeouts
+11:34:31 seed 52: 27 ops, 50 starts, 366.3 s, 8/8 kinds, 0 settle timeouts
+11:35:25 seed 55: 44 ops, 53 starts, 340.5 s, 8/8 kinds, 0 settle timeouts
+11:36:02 seed 54: 29 ops, 55 starts, 388.8 s, 8/8 kinds, 2 settle timeouts
+11:37:28 seed 56: 41 ops, 55 starts, 458.4 s, 8/8 kinds, 1 settle timeouts
+11:37:59 seed 59: 32 ops, 54 starts, 384.5 s, 8/8 kinds, 0 settle timeouts
+11:38:33 seed 57: 34 ops, 52 starts, 468.7 s, 8/8 kinds, 0 settle timeouts
+11:39:15 seed 58: 49 ops, 52 starts, 485.1 s, 8/8 kinds, 0 settle timeouts
+11:42:08 seed 64: 30 ops, 50 starts, 403.4 s, 8/8 kinds, 1 settle timeouts
+11:42:25 seed 62: 23 ops, 54 starts, 474.6 s, 8/8 kinds, 1 settle timeouts
+11:43:06 seed 60: 26 ops, 51 starts, 548.8 s, 8/8 kinds, 2 settle timeouts
+11:43:23 seed 66: 32 ops, 51 starts, 355.6 s, 8/8 kinds, 0 settle timeouts
+11:43:57 seed 65: 46 ops, 55 starts, 474.8 s, 8/8 kinds, 0 settle timeouts
+11:44:27 seed 61: 35 ops, 50 starts, 612.8 s, 8/8 kinds, 2 settle timeouts
+11:46:47 seed 67: 32 ops, 53 starts, 528.3 s, 8/8 kinds, 2 settle timeouts
+11:47:03 seed 68: 35 ops, 52 starts, 509.7 s, 8/8 kinds, 1 settle timeouts
+11:48:22 seed 63: 33 ops, 50 starts, 830.9 s, 8/8 kinds, 1 settle timeouts
+11:48:26 seed 69: 26 ops, 50 starts, 550.6 s, 8/8 kinds, 1 settle timeouts
+11:49:05 seed 70: 60 ops, 51 starts, 416.4 s, 8/8 kinds, 0 settle timeouts
+11:49:15 seed 72: 31 ops, 53 starts, 369.5 s, 8/8 kinds, 0 settle timeouts
+11:51:08 seed 73: 60 ops, 56 starts, 464.3 s, 8/8 kinds, 0 settle timeouts
+11:51:38 seed 71: 29 ops, 53 starts, 552.7 s, 8/8 kinds, 2 settle timeouts
+11:52:03 seed 74: 35 ops, 50 starts, 485.6 s, 8/8 kinds, 1 settle timeouts
+11:54:00 seed 78: 24 ops, 51 starts, 338.0 s, 8/8 kinds, 1 settle timeouts
+11:54:18 seed 76: 27 ops, 50 starts, 450.7 s, 8/8 kinds, 2 settle timeouts
+11:54:25 seed 75: 33 ops, 55 starts, 598.0 s, 8/8 kinds, 2 settle timeouts
+11:56:25 seed 81: 45 ops, 54 starts, 429.6 s, 8/8 kinds, 0 settle timeouts
+11:56:27 seed 77: 21 ops, 56 starts, 564.1 s, 8/8 kinds, 2 settle timeouts
+11:57:01 seed 80: 25 ops, 51 starts, 476.8 s, 8/8 kinds, 0 settle timeouts
+11:57:14 seed 82: 38 ops, 50 starts, 366.0 s, 8/8 kinds, 0 settle timeouts
+11:57:30 seed 79: 26 ops, 56 starts, 544.6 s, 8/8 kinds, 1 settle timeouts
+11:58:36 seed 84: 42 ops, 54 starts, 393.1 s, 8/8 kinds, 0 settle timeouts
+11:58:47 seed 83: 41 ops, 52 starts, 429.3 s, 8/8 kinds, 0 settle timeouts
+11:59:53 seed 85: 26 ops, 51 starts, 353.3 s, 8/8 kinds, 0 settle timeouts
+12:00:25 seed 86: 23 ops, 55 starts, 367.3 s, 8/8 kinds, 1 settle timeouts
+12:02:18 seed 92: 28 ops, 51 starts, 287.7 s, 8/8 kinds, 0 settle timeouts
+12:02:50 seed 88: 29 ops, 50 starts, 385.1 s, 8/8 kinds, 0 settle timeouts
+12:02:54 seed 91: 36 ops, 57 starts, 340.9 s, 8/8 kinds, 0 settle timeouts
+12:05:10 seed 87: 34 ops, 53 starts, 644.6 s, 8/8 kinds, 2 settle timeouts
+12:05:37 seed 89: 37 ops, 53 starts, 549.8 s, 8/8 kinds, 2 settle timeouts
+12:05:52 seed 96: 39 ops, 57 starts, 327.0 s, 8/8 kinds, 0 settle timeouts
+12:06:02 seed 90: 35 ops, 52 starts, 541.1 s, 8/8 kinds, 1 settle timeouts
+12:06:07 seed 95: 28 ops, 50 starts, 373.7 s, 8/8 kinds, 0 settle timeouts
+12:06:44 seed 93: 24 ops, 51 starts, 488.3 s, 8/8 kinds, 2 settle timeouts
+12:07:17 seed 94: 24 ops, 54 starts, 509.2 s, 8/8 kinds, 1 settle timeouts
+12:08:06 seed 97: 40 ops, 51 starts, 348.0 s, 8/8 kinds, 0 settle timeouts
+12:08:48 seed 98: 34 ops, 57 starts, 358.4 s, 8/8 kinds, 0 settle timeouts
+12:09:01 seed 100: 28 ops, 51 starts, 231.1 s, 8/8 kinds, 0 settle timeouts
+12:09:37 seed 99: 19 ops, 53 starts, 402.1 s, 8/8 kinds, 1 settle timeouts
+12:09:37 == seeds-end (load 5.20 10.85 12.59)
+12:09:42 == live-start (load 5.43 10.81 12.57)
+12:10:05 live step 1 deploy: {'ok': True, 'answer': None} settled=True
+12:10:27 live step 2 scale: {'ok': True, 'answer': None} settled=True
+12:11:40 live step 3 update: {'ok': True, 'answer': None} settled=True
+12:12:59 live step 4 restart: {'ok': True, 'answer': None} settled=True
+12:13:06 live step 5 stop: {'ok': True, 'answer': None} settled=True
+12:13:25 live step 6 start: {'ok': True, 'answer': None} settled=True
+12:13:35 live step 7 scale: {'ok': True, 'answer': None} settled=True
+12:13:41 live step 8 remove: {'ok': True, 'answer': None} settled=True
+12:14:01 live step 9 deploy: {'ok': True, 'answer': None} settled=True
+12:14:22 live step 10 drain: {'machine': 'm4', 'mode': 'started', 'timeout_ms': 15243, 'ok': True, 'answer': 'running', 'end': 'failed'} settled=True
+12:14:23 live step 11 update: {'ok': True, 'answer': None} settled=None
+12:14:24 live step 12 scale: {'ok': True, 'answer': None} settled=None
+12:15:22 live step 13 deploy: {'ok': True, 'answer': None} settled=True
+12:15:23 live step 14 restart: {'ok': True, 'answer': None} settled=None
+12:17:25 live step 15 drain: {'machine': 'm1', 'mode': 'started', 'timeout_ms': 8257, 'ok': True, 'answer': 'running', 'end': 'failed'} settled=True
+12:17:27 live step 16 remove: {'ok': True, 'answer': None} settled=None
+12:17:29 live step 17 deploy: {'ok': True, 'answer': None} settled=None
+12:18:05 live step 18 stop: {'ok': True, 'answer': None} settled=True
+12:18:24 live step 19 start: {'ok': True, 'answer': None} settled=True
+12:19:40 live step 20 drain-complete: {'ok': True, 'machine': 'm1', 'answer': 'completed'} settled=True
+12:19:43 == idle-start (load 2.01 4.47 8.35)
+12:20:43 == idle-end (load 2.26 4.06 7.96)
+12:20:44 == live-end (load 2.26 4.06 7.96)
+12:20:44 == adoption-start (load 2.26 4.06 7.96)
+12:21:21 == adoption-end (load 2.35 3.88 7.75)

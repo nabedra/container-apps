@@ -16,6 +16,15 @@ pub(crate) fn required_zone<'a>(i: &InstanceId, p: &PodModel<'a>) -> Option<&'a 
     p.volume_zones.get(&i.ordinal).copied()
 }
 
+/// Why instance `i` of `p` could run on no machine now, a new one included: a volume of it
+/// waits for its handler's answer or failed.
+pub(crate) fn waits_for<'a>(i: &InstanceId, p: &PodModel<'a>) -> Option<&'a str> {
+    p.volume_waits
+        .iter()
+        .find(|(slot, _)| slot.is_none_or(|s| s == i.ordinal))
+        .map(|(_, why)| *why)
+}
+
 /// Whether instance `i` of `p` may go on machine `m` under the volume rule.
 pub(crate) fn check(m: &MachineRecord, i: &InstanceId, p: &PodModel<'_>) -> bool {
     match required_zone(i, p) {

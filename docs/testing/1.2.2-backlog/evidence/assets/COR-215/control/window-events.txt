@@ -1,0 +1,1 @@
+window 8.7 s: events per app {"app-a": 2, "app-b": 2, "app-c": 2, "app-d": 2}

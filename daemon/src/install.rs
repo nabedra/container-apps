@@ -159,7 +159,7 @@ pub fn unit_state() -> String {
 }
 
 /// The installed binary path written into the unit.
-fn binary_path() -> Result<PathBuf> {
+pub(crate) fn binary_path() -> Result<PathBuf> {
     let exe = std::env::current_exe().map_err(|e| Error::internal(format!("current_exe: {e}")))?;
     // An update may have put another nca in the place of this program since it started: the
     // kernel then names the file it replaced, and the path is still the right one.
@@ -322,6 +322,7 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
 /// enrolled again then got a new pod block that no longer matched the network's subnet, so
 /// no container could start): every host resource the daemon created goes, so the machine
 /// can be installed and enrolled again from scratch. In order, after the daemon is stopped:
+/// (1.2.6) the ingress with its units, its last table and its certificates;
 /// every container labelled `nca.*` (workloads, job and handler runs, the Caddy proxy) with
 /// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
 /// the `inet nca*` and `netdev nca_ports` nftables tables; the WireGuard device (its routes
@@ -344,6 +345,8 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
     ));
     let mut failed: Vec<String> = Vec::new();
     if purge {
+        // Without it the ingress goes on, as the pods do.
+        removed.extend(crate::proxy::units::remove());
         purge_docker(&cfg, &mut removed, &mut failed).await;
         purge_host_network(&cfg, &mut removed, &mut failed).await;
     }

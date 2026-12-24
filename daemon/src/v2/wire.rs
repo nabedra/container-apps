@@ -35,10 +35,22 @@ const MAP_FIELDS: &[&str] = &[
 ];
 
 /// Parses a request body strictly. Malformed JSON is `invalid` without a path; a field of
-/// the wrong shape is `invalid` with its path (`"<path>: <reason>"`).
+/// the wrong shape, or a number out of range in well-formed JSON, is `invalid` with its path
+/// (`"<path>: <reason>"`).
 pub fn parse<T: DeserializeOwned>(body: &[u8]) -> crate::Result<T> {
     let mut de = serde_json::Deserializer::from_slice(body);
-    let value = serde_path_to_error::deserialize(&mut de).map_err(path_error)?;
+    let value = serde_path_to_error::deserialize(&mut de).map_err(|e| {
+        // serde_json reports a number out of range as a syntax error. Skipping a value checks
+        // no range, so a body that skips whole is well-formed and the number is a bad value.
+        let path = render_path(e.path());
+        if e.inner().is_syntax()
+            && !path.is_empty()
+            && serde_json::from_slice::<serde::de::IgnoredAny>(body).is_ok()
+        {
+            return Error::invalid_at(path, reason(e.inner()));
+        }
+        path_error(e)
+    })?;
     de.end()
         .map_err(|e| Error::invalid(format!("invalid JSON: {}", reason(&e))))?;
     Ok(value)
@@ -924,6 +936,35 @@ pub struct AppStatus {
     pub stopped: bool,
     pub state: DeploymentState,
     pub message: Option<String>,
+    /// (1.2.6) `apps.status` only: the certificate of each HTTPS route.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub certificates: Vec<RouteCertificate>,
+}
+
+/// (1.2.6) What an HTTPS route is served with.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RouteCertificate {
+    /// `domain + path`.
+    pub route: String,
+    pub kind: CertificateKind,
+    /// `waiting`, `issuing`, `ready` or `failing`; an uploaded one is `ready` or `expired`.
+    pub state: String,
+    /// Why the last try failed, and what to do.
+    pub reason: Option<String>,
+    /// Of the certificate that is served now, if there is one.
+    pub expires_at: Option<Millis>,
+    pub next_try: Option<Millis>,
+}
+
+/// (1.2.6) Who sees to a certificate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CertificateKind {
+    Uploaded,
+    /// The cluster gets and renews it at the certificate authority.
+    Automatic,
+    /// The cluster signs it with its own root.
+    Internal,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -997,6 +1038,10 @@ pub struct Machine {
     pub role: MachineRole,
     pub raft_role: Option<RaftRole>,
     pub ingress: bool,
+    /// (1.2.6) What is wrong with its ingress: a port that another program has, or why it still
+    /// has Caddy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ingress_note: Option<String>,
     pub zone: Option<String>,
     pub cloud: Option<String>,
     pub instance_id: Option<String>,

@@ -1,0 +1,9 @@
+PASS accepted: 50 of 50 deploys of 8 apps accepted (seeds expected 50); refused [] [load 5.65 8.29 7.79]
+PASS sizes: small {"m1": {"capacity": {"cpu": 2.0, "memory": 2147483648, "disk": 2147483648}, "allocatable": {"cpu": 1.75, "memory": 1503238554, "disk": 1932735283}}, "m2": {"capacity": {"cpu": 2.0, "memory": 2147483648, "disk": 2147483648}, "allocatable": {"cpu": 1.75, "memory": 1503238554, "disk": 1932735283}}, "m3": {"capacity": {"cpu": 2.0, "memory": 2147483648, "disk": 2147483648}, "allocatable": {"cpu": 1.75, "memory": 1503238554, "disk": 1932735283}}}; joined {"id": "0000000000000004", "capacity": {"cpu": 16.0, "memory": 17179869184, "disk": 17179869184}, "allocatable": {"cpu": 15.75, "memory": 15784004813, "disk": 15461882265}} [load 5.65 8.29 7.79]
+PASS pending: 50 of 50 seeds (expected 50); failed [] [load 5.65 8.29 7.79]
+PASS small_ready: 50 of 50 seeds (expected 50); failed [] [load 5.65 8.29 7.79]
+PASS ready_30s: 50 of 50 seeds (expected 50); failed [] [load 5.65 8.29 7.79]
+PASS no_move: 50 of 50 seeds (expected 50); failed [] [load 5.65 8.29 7.79]
+PASS events_seen: 50 of 50 seeds (expected 50); failed [] [load 5.65 8.29 7.79]
+PASS no_error: 0 seeds stopped by an error of the check or the cluster [load 5.65 8.29 7.79]
+retries 0

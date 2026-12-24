@@ -1,0 +1,22 @@
+-3.1 [1, 'pending', [1], ['pending']]
+-2.5 [1, 'pending', [1], ['pending']]
+-2.0 [1, 'running', [1], ['running']]
+0.1 [1, 'pending', [1], ['failed']]
+31.6 [2, 'pending', [1, 2], ['failed', 'pending']]
+32.7 [2, 'running', [1, 2], ['failed', 'running']]
+-2.8 create /1 None ts-m3
+-2.2 start /1 None ts-m3
+1.0 kill /1 None ts-m3
+31.1 kill /1 None ts-m3
+31.3 stop /1 None ts-m3
+31.3 die /1 137 ts-m3
+31.3 destroy /1 None ts-m3
+31.9 create /2 None ts-m3
+32.5 start /2 None ts-m3
+107.3 kill /2 None ts-m3
+138.8 kill /2 None ts-m3
+139.1 stop /2 None ts-m3
+139.2 die /2 137 ts-m3
+139.2 destroy /2 None ts-m3
+139.7 create /3 None ts-m1
+140.1 start /3 None ts-m1

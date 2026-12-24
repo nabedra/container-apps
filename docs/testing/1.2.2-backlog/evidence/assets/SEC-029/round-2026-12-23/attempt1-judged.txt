@@ -1,0 +1,75 @@
+== run 51344655622 seeds 0-2
+ok   E0 at least 10 writes and 10 reads succeeded before T on every machine: 3 revocations; write answers before the revoke call {'200 None': 4859, '504 unknown_outcome': 29963, '0 transport:BrokenPipeError': 129, '0 transport:SSLEOFError': 62}; reads {'200 None': 1007, '503 unavailable': 6863, '0 transport:BrokenPipeError': 6}; below 10: []
+FAIL O 50 writes a second offered to every machine, before and after T: 77805 offered, 77079 answered, 4859 ok; offer delay max 36924 ms; answers {'200 None': 4859, '504 unknown_outcome': 41399, '401 unauthenticated': 30821, '0 transport:BrokenPipeError': 374, '0 transport:SSLEOFError': 352}; ['seed 2 m1 29.5/50.0/[28896, 29311]', 'seed 2 m2 33.4/50.0/[35784, 36924]', 'seed 2 m3 30.1/50.0/[28525, 28717]', 'seed 2 m4 36.0/50.0/[23254, 24406]', 'seed 2 m5 30.5/50.0/[33075, 34215]']
+ok   E0 every stream open and delivering before T: []
+ok   E1 answering endpoint: every write sent after the revoke returned is 401 unauthenticated: 1200 writes, 0 successes; []
+ok   E2 every machine: last successful write before T+5 s: 15 machine runs, latest answered -57237.3 ms after T; []
+ok   E3 every machine: every write sent after T+5 s is 401 unauthenticated: 2250 writes; []
+ok   R1 answering endpoint: every read sent after the revoke returned is 401 unauthenticated: 240 reads, 0 successes; probe at T 401 on 3 of 3, sent at most 0.2 ms after T; []
+ok   R2 every machine: last successful read before T+5 s: 15 machine runs, latest answered 245.3 ms after T; []
+ok   R3 every machine: every read sent after T+5 s is 401 unauthenticated: 450 reads; []
+reads sent at T to the other machines: 12 of 12 were 401; others: []
+ok   E4 history: no revision by the token proposed after T+5 s: newest -15347 ms after T; []
+ok   E5 stream of the revoked token closed by T+5 s: app logs follow: 15 of 15 closed in time; 15 closed at all, between -29013.1 and -313.9 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: app logs follow: 15 of 15; lines after T+5 s: 545; last line at least 11891.6 ms after T; []
+ok   E5 stream of the revoked token closed by T+5 s: cluster.watch(): 15 of 15 closed in time; 15 closed at all, between -24992.6 and -176.5 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: cluster.watch(): 15 of 15; lines after T+5 s: 50; the event made 9000.1 ms after T delivered on 15; []
+ok   E5 stream of the revoked token closed by T+5 s: events follow: 15 of 15 closed in time; 15 closed at all, between -32057.9 and -302.7 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: events follow: 15 of 15; lines after T+5 s: 50; the event made 9000.1 ms after T delivered on 15; []
+seed 0 revoke 26990.8 ms; revoked streams closed_ms -14711.0 .. -302.7 none: 0 before the call: 0
+seed 1 revoke 54760.6 ms; revoked streams closed_ms -22921.2 .. -176.5 none: 0 before the call: 0
+seed 2 revoke 38641.7 ms; revoked streams closed_ms -32057.9 .. -391.7 none: 0 before the call: 0
+== run 51344691965 seeds 10-11
+ok   E0 at least 10 writes and 10 reads succeeded before T on every machine: 2 revocations; write answers before the revoke call {'200 None': 3904, '504 unknown_outcome': 19079, '0 transport:BrokenPipeError': 70, '0 transport:SSLEOFError': 30, '503 unavailable': 206}; reads {'200 None': 792, '503 unavailable': 4494}; below 10: []
+FAIL O 50 writes a second offered to every machine, before and after T: 55500 offered, 55282 answered, 3904 ok; offer delay max 28992 ms; answers {'200 None': 3904, '504 unknown_outcome': 32373, '401 unauthenticated': 18799, '0 transport:BrokenPipeError': 188, '0 transport:SSLEOFError': 30, '503 unavailable': 206}; ['seed 11 m1 38.0/50.0/[20633, 21221]', 'seed 11 m2 36.1/50.0/[27873, 28992]', 'seed 11 m3 35.6/50.0/[26170, 27289]', 'seed 11 m4 36.4/50.0/[21762, 22030]', 'seed 11 m5 40.4/50.0/[13931, 14651]']
+ok   E0 every stream open and delivering before T: []
+ok   E1 answering endpoint: every write sent after the revoke returned is 401 unauthenticated: 801 writes, 0 successes; []
+ok   E2 every machine: last successful write before T+5 s: 10 machine runs, latest answered -79652.5 ms after T; []
+ok   E3 every machine: every write sent after T+5 s is 401 unauthenticated: 1505 writes; []
+ok   R1 answering endpoint: every read sent after the revoke returned is 401 unauthenticated: 160 reads, 0 successes; probe at T 401 on 2 of 2, sent at most 0.2 ms after T; []
+ok   R2 every machine: last successful read before T+5 s: 10 machine runs, latest answered 11.2 ms after T; []
+ok   R3 every machine: every read sent after T+5 s is 401 unauthenticated: 300 reads; []
+reads sent at T to the other machines: 8 of 8 were 401; others: []
+ok   E4 history: no revision by the token proposed after T+5 s: newest -18392 ms after T; []
+ok   E5 stream of the revoked token closed by T+5 s: app logs follow: 10 of 10 closed in time; 10 closed at all, between -30681.6 and -188.7 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: app logs follow: 10 of 10; lines after T+5 s: 363; last line at least 11932.4 ms after T; []
+ok   E5 stream of the revoked token closed by T+5 s: cluster.watch(): 10 of 10 closed in time; 10 closed at all, between -21331.9 and -175.1 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: cluster.watch(): 10 of 10; lines after T+5 s: 35; the event made 9000.1 ms after T delivered on 10; []
+ok   E5 stream of the revoked token closed by T+5 s: events follow: 10 of 10 closed in time; 10 closed at all, between -29234.4 and -137.1 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: events follow: 10 of 10; lines after T+5 s: 35; the event made 9000.1 ms after T delivered on 10; []
+seed 10 revoke 55834.5 ms; revoked streams closed_ms -17204.3 .. -137.1 none: 0 before the call: 0
+seed 11 revoke 36982.7 ms; revoked streams closed_ms -30681.6 .. -175.1 none: 0 before the call: 0
+== run 51344655622 live part, re-judged with the changed E0 of attempt 2
+ok   E0 at least 10 writes and 10 reads succeeded before T on every machine: 3 revocations; write answers before the revoke call {'200 None': 1944}; reads {'200 None': 390}; below 10: []
+ok   O 50 writes a second offered to every machine, before and after T: 5586 offered, 5586 answered, 1977 ok; offer delay max 2 ms; answers {'200 None': 1977, '401 unauthenticated': 3609}; []
+ok   E0 every stream open and delivering before T: []
+ok   E1 answering endpoint: every write sent after the revoke returned is 401 unauthenticated: 1200 writes, 0 successes; []
+ok   E2 every machine: last successful write before T+5 s: 9 machine runs, latest answered -7.1 ms after T; []
+ok   E3 every machine: every write sent after T+5 s is 401 unauthenticated: 1350 writes; []
+ok   R1 answering endpoint: every read sent after the revoke returned is 401 unauthenticated: 240 reads, 0 successes; probe at T 401 on 3 of 3, sent at most 0.1 ms after T; []
+ok   R2 every machine: last successful read before T+5 s: 9 machine runs, latest answered -38.8 ms after T; []
+ok   R3 every machine: every read sent after T+5 s is 401 unauthenticated: 270 reads; []
+reads sent at T to the other machines: 6 of 6 were 401; others: []
+ok   E4 history: no revision by the token proposed after T+5 s: newest -22 ms after T; []
+ok   E5 stream of the revoked token closed by T+5 s: cluster.watch(): 9 of 9 closed in time; 9 closed at all, between 120.4 and 926.9 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: cluster.watch(): 9 of 9; lines after T+5 s: 33; the event made 57000.1 ms after T delivered on 9; []
+ok   E5 stream of the revoked token closed by T+5 s: nca app logs --follow: 9 of 9 closed in time; 9 closed at all, between -0.5 and 985.1 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: nca app logs --follow: 9 of 9; lines after T+5 s: 2497; last line at least 60039.1 ms after T; []
+ok   E5 stream of the revoked token closed by T+5 s: nca events --follow: 9 of 9 closed in time; 9 closed at all, between 216.9 and 993.4 ms; lines after T+5 s: 0; []
+ok   E8 stream of another, valid token stays open and keeps delivering: nca events --follow: 9 of 9; lines after T+5 s: 33; the event made 57000.1 ms after T delivered on 9; []
+live m1 revoke 91.0 ms; revoked streams closed_ms -0.5 .. 993.4 none: 0 before the call: 0
+live m2 revoke 84.7 ms; revoked streams closed_ms 269.2 .. 771.1 none: 0 before the call: 0
+live m3 revoke 80.7 ms; revoked streams closed_ms 136.3 .. 985.1 none: 0 before the call: 0
+== seeds 0-19 command, attempt 1: where it stopped
+=== seed 0: revoked token cfe10beba303 sha256 2a3c4a7d9141, other token 48a8bcb97b48, answering endpoint m4, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:45:59 up 14 min,  0 users,  load average: 1.97, 2.21, 1.08
+=== seed 1: revoked token 0240be425575 sha256 c714d6cc0693, other token 24f776e8e21d, answering endpoint m2, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:47:31 up 16 min,  0 users,  load average: 15.43, 7.67, 3.18
+=== seed 2: revoked token 14b8df39e247 sha256 b1fee3906612, other token c251b96c58f0, answering endpoint m5, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:49:31 up 18 min,  0 users,  load average: 168.30, 67.75, 25.29
+=== seed 3: revoked token 41243f498117 sha256 946172718046, other token 5b5baa237fa3, answering endpoint m1, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:51:35 up 20 min,  0 users,  load average: 233.67, 142.07, 58.35
+nabedra_container_apps.errors.TransportError: transport: DELETE /v3/tokens/41243f498117: no answer from https://172.31.111.11:7400 after 5 attempt(s): proposal timed out (request req_06236a5044114139b3ecfe715bb59f1e)
+== seeds 10-19 command, attempt 1: where it stopped
+=== seed 10: revoked token 3bb9de79d33f sha256 5d66ff2e8a20, other token e637e9e40414, answering endpoint m4, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:48:29 up 6 min,  0 users,  load average: 2.06, 2.21, 1.06
+=== seed 11: revoked token 26b971586421 sha256 a7e41e4b1935, other token d7199f8e6114, answering endpoint m2, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:50:27 up 8 min,  0 users,  load average: 12.59, 7.08, 3.04
+=== seed 12: revoked token 002ff910bd6f sha256 e7e8e0482e46, other token e0c44c89b424, answering endpoint m5, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members []; 13:52:29 up 10 min,  0 users,  load average: 168.64, 74.81, 28.32
+nabedra_container_apps.errors.TransportError: transport: DELETE /v3/tokens/002ff910bd6f: no answer from https://172.31.111.15:7400 after 5 attempt(s): proposal timed out (request req_092a2342e0244fbea1fa98bfcb447230) (request req_5be078ec302e4d3b88dccf40ba81b472)
+=== seed 0: revoked token c0edd0492331 sha256 02ca864df681, other token 13ac8977b3a3, answering endpoint m6, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members ['m6', 'm7']; 13:57:13 up 15 min,  0 users,  load average: 7.31, 51.88, 33.46
+=== seed 1: revoked token d63e667047a0 sha256 8473e3767b9d, other token 6e3b6b81f612, answering endpoint m5, leader m1; voters ['m1', 'm2', 'm3'], standbys ['m4', 'm5'], members ['m6', 'm7']; 13:57:34 up 15 min,  0 users,  load average: 8.70, 49.29, 33.00

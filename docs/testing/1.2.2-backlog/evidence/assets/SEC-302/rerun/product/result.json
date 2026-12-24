@@ -1,0 +1,641 @@
+{
+ "data": {
+  "binary_sha256_m1": "70f0b1ce86666f2c908922fa9edb1ac8ba989d585619eb87d11ae3907a0092bc",
+  "body401": [
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_13153bd22c1c49ba9f9b3b7832a54165\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_873026719abf4e20b3060cc53cde689a\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_c8fd2c1df11640c7bd0176c8b858624e\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_63a725c84fe547f39a43e41847693694\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_9ba409400b1542008e0068f1c7fd8a8b\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_3e92284dca9c41febe4a20502a032651\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_49b1e0ea32df4fb794149c4761230197\"}}",
+   "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"invalid or expired credential\",\"request_id\":\"req_74c023e1294144d3b018b38a16785969\"}}"
+  ],
+  "journal_bytes": {
+   "m1": 222865,
+   "m2": 182906,
+   "m3": 182153
+  },
+  "leader": "m1",
+  "log_statuses": {
+   "200": 9
+  },
+  "runs": {
+   "A": {
+    "attempt_numbers": [
+     1
+    ],
+    "event_id": 10,
+    "final": {
+     "attempt": 1,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-4d38e294f0958039"
+   },
+   "B": {
+    "attempt_numbers": [
+     2,
+     3
+    ],
+    "event_id": 13,
+    "final": {
+     "attempt": 2,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": 1,
+       "message": "container exited with code 1",
+       "state": "failed"
+      },
+      {
+       "attempt": 2,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-f7e3bc564d9b2d14"
+   },
+   "C": {
+    "attempt_numbers": [
+     4,
+     5
+    ],
+    "event_id": 17,
+    "final": {
+     "attempt": 2,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": null,
+       "message": "the run timed out after 40000 ms",
+       "state": "failed"
+      },
+      {
+       "attempt": 2,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-866e1e25db615105"
+   },
+   "D": {
+    "attempt_numbers": [
+     6,
+     7
+    ],
+    "event_id": 21,
+    "final": {
+     "attempt": 2,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": 137,
+       "message": "container exited with code 137",
+       "state": "failed"
+      },
+      {
+       "attempt": 2,
+       "exit_code": 0,
+       "message": null,
+       "state": "succeeded"
+      }
+     ],
+     "exit_code": 0,
+     "message": null,
+     "state": "succeeded"
+    },
+    "run": "hr-5d31b3e1d2b79a28"
+   },
+   "E": {
+    "attempt_numbers": [
+     8
+    ],
+    "event_id": 25,
+    "final": {
+     "attempt": 1,
+     "attempts": [
+      {
+       "attempt": 1,
+       "exit_code": null,
+       "message": null,
+       "state": "running"
+      }
+     ],
+     "exit_code": null,
+     "message": null,
+     "state": "running"
+    },
+    "run": "hr-c103058cbfbe8729"
+   }
+  },
+  "sweep": {
+   "401": 24
+  },
+  "uptime_end": "13:47:17 up 1 day, 14:30,  1 user,  load average: 10.03, 5.45, 2.84",
+  "uptime_start": "13:43:31 up 1 day, 14:26,  1 user,  load average: 1.85, 1.59, 1.29",
+  "v2_apps_status": 410,
+  "voters": [
+   "0000000000000001",
+   "0000000000000002"
+  ],
+  "webhook_bodies": 21
+ },
+ "fails": [
+  "E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event",
+  "E3 E attempt n=8 (cancel): 401 on all 3 controllers within 5 s of the container's die event"
+ ],
+ "keys_seen": 8,
+ "lines": [
+  {
+   "name": "S0 m2 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "S0 m3 joined as controller",
+   "ok": true,
+   "rc": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "S0 three controllers active",
+   "ok": true
+  },
+  {
+   "env_names": [
+    [
+     "NCA_ATTEMPT_TIMEOUT_MS",
+     "NCA_EVENT"
+    ]
+   ],
+   "name": "E6 the ordinary job on app.created ran, succeeded and had no NCA_API_KEY and no NCA_ENDPOINT",
+   "ok": true,
+   "runs": [
+    [
+     "r-57d0b0ec6305808d",
+     "succeeded"
+    ]
+   ]
+  },
+  {
+   "name": "E6b the ordinary run's calls without a key (list apps, invite worker) are refused 401",
+   "ok": true,
+   "unkeyed": [
+    [
+     {
+      "body": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"req_7e9286531cb345c7a533b9c30a1fe99c\"}}",
+      "method": "GET",
+      "path": "/v3/apps",
+      "status": 401
+     },
+     {
+      "body": "{\"error\":{\"code\":\"unauthenticated\",\"message\":\"a bearer token is required\",\"request_id\":\"req_95e2521cbca74b9485345fc8d7d8f429\"}}",
+      "method": "POST",
+      "path": "/v3/machines:invite",
+      "status": 401
+     }
+    ]
+   ]
+  },
+  {
+   "host": "sec302-cap.hr-4d38e294f0958039-1",
+   "name": "A attempt n=1: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "2.29",
+   "mode": "hold-ok",
+   "name": "E1 A attempt n=1: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 A attempt n=1: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 0.263,
+    "m2": 0.265,
+    "m3": 0.268
+   },
+   "die_minus_action_s": 0.524,
+   "load": "2.58",
+   "name": "E3 A attempt n=1 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 A attempt n=1: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "host": "sec302-cap.hr-f7e3bc564d9b2d14-1",
+   "name": "B attempt n=2: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "2.44",
+   "mode": "hold-fail",
+   "name": "E1 B attempt n=2: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 B attempt n=2: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 1.102,
+    "m2": 1.105,
+    "m3": 1.107
+   },
+   "die_minus_action_s": 0.462,
+   "load": "2.41",
+   "name": "E3 B attempt n=2 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 B attempt n=2: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "host": "sec302-cap.hr-f7e3bc564d9b2d14-2",
+   "name": "B attempt n=3: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "2.61",
+   "mode": "hold-ok",
+   "name": "E1 B attempt n=3: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 B attempt n=3: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 0.991,
+    "m2": 0.993,
+    "m3": 0.739
+   },
+   "die_minus_action_s": 0.596,
+   "load": "2.73",
+   "name": "E3 B attempt n=3 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 B attempt n=3: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "event": 13,
+   "name": "E4 B: the key of attempt 1 and the key of attempt 2 of one event differ",
+   "ok": true
+  },
+  {
+   "host": "sec302-cap.hr-866e1e25db615105-1",
+   "name": "C attempt n=4: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "3.49",
+   "mode": "hang",
+   "name": "E1 C attempt n=4: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 C attempt n=4: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "7.70",
+   "name": "E3 C attempt n=4 (timeout): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 C attempt n=4: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "host": "sec302-cap.hr-866e1e25db615105-2",
+   "name": "C attempt n=5: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "10.88",
+   "mode": "hold-ok",
+   "name": "E1 C attempt n=5: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 C attempt n=5: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 1.105,
+    "m2": 1.108,
+    "m3": 1.111
+   },
+   "die_minus_action_s": 1.254,
+   "load": "10.49",
+   "name": "E3 C attempt n=5 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 C attempt n=5: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "host": "sec302-cap.hr-5d31b3e1d2b79a28-1",
+   "name": "D attempt n=6: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "9.20",
+   "mode": "hang",
+   "name": "E1 D attempt n=6: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 D attempt n=6: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 1.05,
+    "m2": 1.053,
+    "m3": 1.056
+   },
+   "die_minus_action_s": -0.002,
+   "load": "9.11",
+   "name": "E3 D attempt n=6 (kill): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 D attempt n=6: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "host": "sec302-cap.hr-5d31b3e1d2b79a28-2",
+   "name": "D attempt n=7: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "10.91",
+   "mode": "hold-ok",
+   "name": "E1 D attempt n=7: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 D attempt n=7: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": {
+    "m1": 0.512,
+    "m2": 0.515,
+    "m3": 0.518
+   },
+   "die_minus_action_s": 0.81,
+   "load": "10.91",
+   "name": "E3 D attempt n=7 (release): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": true
+  },
+  {
+   "flips": [],
+   "name": "E3 D attempt n=7: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "host": "sec302-cap.hr-c103058cbfbe8729-1",
+   "name": "E attempt n=8: its container was found on one of the 3 machines by hostname",
+   "ok": true
+  },
+  {
+   "got": [
+    [
+     "POST",
+     "/v3/machines:invite",
+     201
+    ],
+    [
+     "POST",
+     "/v3/deploy",
+     403
+    ]
+   ],
+   "load": "9.74",
+   "mode": "hang",
+   "name": "E1 E attempt n=8: invite 201 and deploy 403",
+   "ok": true
+  },
+  {
+   "name": "E2 E attempt n=8: the key answers 200 on each of the 3 controllers while the run goes on",
+   "ok": true,
+   "probes": {
+    "m1:200": 3,
+    "m2:200": 3,
+    "m3:200": 3
+   }
+  },
+  {
+   "delta_s": null,
+   "die_minus_action_s": null,
+   "load": "9.68",
+   "name": "E3 E attempt n=8 (cancel): 401 on all 3 controllers within 5 s of the container's die event",
+   "ok": false
+  },
+  {
+   "flips": [],
+   "name": "E3 E attempt n=8: probes saw only 200 before and 401 after, no flip back",
+   "ok": true,
+   "other": []
+  },
+  {
+   "attempts": 8,
+   "distinct": 8,
+   "name": "E4 all keys of all attempts are pairwise different",
+   "ok": true
+  },
+  {
+   "keys": 8,
+   "name": "E3 final sweep: every key of every attempt answers 401 on each of the 3 controllers",
+   "ok": true,
+   "probes": 24,
+   "statuses": {
+    "401": 24
+   }
+  },
+  {
+   "found": 8,
+   "keys": 8,
+   "name": "E5 the scanner finds every run key in the receiver's own key capture (the one place they must be)",
+   "ok": true
+  },
+  {
+   "bytes": 1554648,
+   "flagged": {},
+   "items": 62,
+   "kinds": 20,
+   "name": "E5 zero hits for the run keys, their segments and the prefix in K1 to K8",
+   "ok": true
+  }
+ ],
+ "mode": "product"
+}
