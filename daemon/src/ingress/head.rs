@@ -293,7 +293,8 @@ impl<I: AsyncRead + Unpin> Reader<I> {
 
     /// Reads more into the buffer. False at the end of what the visitor sends.
     fn more(&mut self, cx: &mut Context<'_>) -> Poll<io::Result<bool>> {
-        self.buffer.reserve(8192);
+        let body = matches!(self.phase, Phase::Chunked(_));
+        self.buffer.reserve(if body { AT_ONCE } else { 8192 });
         let first = self.buffer.is_empty();
         // Safety: a `ReadBuf` never uninitialises what it is given, and only `filled` bytes, which
         // are initialised, are added to the buffer's length.
@@ -748,9 +749,19 @@ impl<I: AsyncRead + Unpin> AsyncRead for Reader<I> {
                 Phase::Length(left) => {
                     // Straight to `hyper`: a large body is not copied twice.
                     let most = usize::try_from(*left).unwrap_or(usize::MAX);
-                    let read = ready!(wire::read(&mut me.io, cx, out, most.min(AT_ONCE)))?;
-                    *left -= read as u64;
+                    let most = most.min(AT_ONCE);
+                    let mut read = ready!(wire::read(&mut me.io, cx, out, most))?;
                     me.ended = read == 0;
+                    // TLS gives one record at a time, and each part costs `hyper` the same. An error
+                    // or the end comes again.
+                    while read > 0
+                        && read < most
+                        && let Poll::Ready(Ok(more @ 1..)) =
+                            wire::read(&mut me.io, cx, out, most - read)
+                    {
+                        read += more;
+                    }
+                    *left -= read as u64;
                     if *left == 0 {
                         me.phase = Phase::Head;
                     }
