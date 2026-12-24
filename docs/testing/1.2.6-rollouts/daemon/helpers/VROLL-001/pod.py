@@ -1,5 +1,5 @@
 """The pod of VROLL-001. It answers with its image's version and its slot, and it writes down when its ready
-check first passed (only NCA calls /health). SLOW=N makes every slot but FAST_SLOT ready N seconds later.
+check first passed: NCA asks for /health?probe=ready, and for /health?probe=live once the pod runs. SLOW=N makes every slot but FAST_SLOT ready N seconds later.
 It ends well: on SIGTERM it takes no new connection, finishes what it has for 1 s and exits."""
 import os
 import signal
@@ -30,13 +30,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path != "/health":
+        path, _, query = self.path.partition("?")
+        if path != "/health":
             return self.answer(200, BODY)
         now = time.time()
         if now - STARTED < DELAY:
             return self.answer(503, b"not yet")
         with lock:
-            if len(passes) < 2:
+            if query != "probe=live" and len(passes) < 2:
                 passes.append(now)
                 print(f"ready {now:.6f} {self.headers.get('User-Agent')}", flush=True)
         self.answer(200, b"ok")

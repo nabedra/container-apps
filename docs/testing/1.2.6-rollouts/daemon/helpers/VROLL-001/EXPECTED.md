@@ -25,7 +25,7 @@ passed) and `events-mN.jsonl` (when each container was told to stop and ended).
 
 | Word | Read as |
 | --- | --- |
-| A pod is ready | The moment its ready check was first answered with 200, written down by the pod itself. Only NCA calls `/health` |
+| A pod is ready | The moment its ready check (`GET /health?probe=ready`) was first answered with 200, written down by the pod itself. Only NCA calls `/health` |
 | An answer | A response with status 200, at the time it arrived, from both ingress machines together |
 | A failed request | No answer within 5 s, a connection error, a connection closed without an answer, or a status that is not 200 |
 
