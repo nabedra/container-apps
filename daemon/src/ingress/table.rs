@@ -37,14 +37,14 @@ pub struct Domain {
 }
 
 pub struct Route {
-    pub app: Arc<str>,
+    app: Arc<str>,
     /// Without a `/` at its end: `""` is everything.
     path: Box<str>,
-    pub pods: Box<[Arc<Pod>]>,
+    pods: Box<[Arc<Pod>]>,
     when_empty: WhenEmpty,
     until: Option<u64>,
     /// Whose turn it is.
-    pub turn: AtomicUsize,
+    turn: AtomicUsize,
 }
 
 /// A certificate that can be served.
@@ -87,7 +87,7 @@ impl Drop for Open {
 }
 
 impl Domain {
-    pub fn route(&self, https: bool, path: &str) -> Option<&Route> {
+    fn route(&self, https: bool, path: &str) -> Option<&Route> {
         let path = super::path::cleaned(path);
         let routes = if https { &self.https } else { &self.http };
         routes.iter().find(|r| super::path::covers(&r.path, &path))
@@ -126,7 +126,7 @@ impl Route {
     }
 
     /// What a request finds here now.
-    pub fn when_empty(&self) -> WhenEmpty {
+    fn when_empty(&self) -> WhenEmpty {
         if self.over() {
             WhenEmpty::Stopped
         } else {
@@ -135,7 +135,7 @@ impl Route {
     }
 
     /// The app's time is up: no request goes to a pod, whether or not the daemon has said so.
-    pub fn over(&self) -> bool {
+    fn over(&self) -> bool {
         self.until
             .is_some_and(|until| clock::time_of_day() >= until)
     }
@@ -151,6 +151,45 @@ impl Route {
                 .iter()
                 .zip(&other.pods)
                 .all(|(a, b)| Arc::ptr_eq(a, b))
+    }
+}
+
+/// Where a request goes now.
+pub enum Way {
+    Pod {
+        pod: Arc<Pod>,
+        /// How often a request that failed is sent in all.
+        tries: usize,
+    },
+    /// No pod: what the request finds instead, and the app to wake.
+    Empty(WhenEmpty, Arc<str>),
+    /// The domain has no such path.
+    Nowhere,
+}
+
+/// A pod that failed is passed over for so long (ms).
+const PASSED_OVER: u64 = 10_000;
+
+impl Domain {
+    pub fn way(&self, https: bool, path: &str) -> Way {
+        let Some(route) = self.route(https, path) else {
+            return Way::Nowhere;
+        };
+        let count = route.pods.len();
+        if count == 0 || route.over() {
+            return Way::Empty(route.when_empty(), route.app.clone());
+        }
+        // In turn, past the ones that failed; if all did, in turn among all.
+        let turn = route.turn.fetch_add(1, Ordering::Relaxed);
+        let now = clock::now();
+        let pod = (0..count)
+            .map(|i| &route.pods[turn.wrapping_add(i) % count])
+            .find(|pod| !pod.failed_since(now - PASSED_OVER))
+            .unwrap_or(&route.pods[turn % count]);
+        Way::Pod {
+            pod: pod.clone(),
+            tries: if count > 1 { 5 } else { 3 },
+        }
     }
 }
 
@@ -194,10 +233,10 @@ fn with_current<R>(read: impl FnOnce(&Live) -> R) -> Option<R> {
     })
 }
 
-/// The domain a `Host` or a TLS handshake names.
+/// The domain a `Host` or a TLS handshake names. `example.com.` is not `example.com`, as it was
+/// for the ingress before this one.
 pub fn domain(host: &str) -> Option<Arc<Domain>> {
     let host = without_port(host);
-    let host = host.strip_suffix('.').unwrap_or(host);
     let find = |name: &str| with_current(|live| live.domains.get(name).cloned())?;
     if host.bytes().any(|b| b.is_ascii_uppercase()) {
         find(&host.to_ascii_lowercase())

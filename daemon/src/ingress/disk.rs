@@ -168,6 +168,11 @@ fn write(number: u64, jobs: mpsc::Receiver<Job>) {
 
 /// The right to write, or `None` while another process has it.
 fn own(dir: &Path) -> io::Result<Option<File>> {
+    // systemd makes it, if there is one.
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)?;
     let file = private(&dir.join("lock"), false)?;
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),
@@ -211,7 +216,7 @@ impl State {
     /// The certificates, then the table that names them, then what no table names is removed. False
     /// if it stopped half way because there is something newer.
     fn write(&mut self, jobs: &mpsc::Receiver<Job>) -> io::Result<bool> {
-        let Some((table, keep)) = &self.table else {
+        let Some((_, keep)) = &self.table else {
             return Ok(true);
         };
         let certificates = self.dir.join("certificates");
