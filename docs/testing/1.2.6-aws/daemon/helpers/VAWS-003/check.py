@@ -115,8 +115,17 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         shared_volume(cluster, w1, w2, folders_before)
     if "1" in v.parts:
         ebs_lifecycle(cluster, w1, w2)
-    elif "3" in v.parts:
-        abrupt_loss_only(cluster, w1, w2)
+    else:
+        if "4" in v.parts:
+            growth_only(cluster, w2)
+        if "9" in v.parts:
+            many_volumes(cluster, w2)
+        if "3" in v.parts:
+            abrupt_loss_only(cluster, w1, w2)
+        if "9" in v.parts:
+            # Keep the 13 attached disks quiet during abrupt recovery, then remove the app.
+            with v.step():
+                cluster.apps.remove("vaws-many")
     if "7" in v.parts:
         missing_efs(cluster)
     if "8" in v.parts:
@@ -266,23 +275,7 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
 
     # (4)
     with v.step("4"):
-        need("the 2 GiB app is ready", lambda: ready_on(cluster, "vaws-c", {m.id for m in workers(cluster)}), 120)
-        before = answer_of("vaws-c")["dirs"]["/data"]
-        if sha_c is None:
-            sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
-        disk = disk_of(cluster, "vaws-c")
-        began = time.monotonic()
-        cluster.deploy(test_app("vaws-c", {"/data": persistent("4Gi")}, requires={"vaws": "here"}))
-        # ext4 keeps a few percent for itself: 2 GiB show as 1.9, 4 GiB as 3.9.
-        grown = wait("the pod shows the new size",
-                     lambda: (d := ask("vaws-c")["dirs"]["/data"]) and d["bytes"] > 3.6 * GIB and d, 900)
-        v.part("4", "4 GiB inside the pod", 1.8 * GIB < before["bytes"] <= 2 * GIB and grown["bytes"] <= 4 * GIB,
-               f"{before['bytes'] / GIB:.2f} GiB before, {grown['bytes'] / GIB:.2f} GiB {took(began)} after the deploy")
-        after = grown["files"].get("blob")
-        v.part("4", "without losing the file", after == sha_c,
-               "same SHA-256" if after == sha_c else f"{after} instead of {sha_c}")
-        size = volume(disk)["Size"]
-        v.part("4", "4 GiB in EC2", size == 4 and disk_of(cluster, "vaws-c") == disk, f"{size} GiB, the same disk")
+        observe_growth(cluster, sha_c, requires={"vaws": "here"})
 
     # (5)
     if RETAINED in v.parts["5"]:
@@ -308,8 +301,20 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
         v.part("5", "a volume without retain is gone with its app", True, f"gone {took(began)} after the app was removed")
 
     # (9)
+    many_volumes(cluster)
+    with v.step():
+        cluster.apps.remove("vaws-many")
+
+
+def many_volumes(cluster: Cluster, target=None) -> None:
     with v.step("9"):
-        target = pin_worker(cluster, "vaws-many")
+        if target is None:
+            target = pin_worker(cluster, "vaws-many")
+        else:
+            target_id = target.id
+            target = need("the chosen t3.medium worker is active",
+                          lambda: next((m for m in workers(cluster) if m.id == target_id and m.instance_type == TYPE), None), 600)
+            cluster.machines.label(target.id, {"vaws-many": "here"})
         dirs = [f"/v{n:02}" for n in range(1, 14)]
         began = time.monotonic()
         cluster.deploy(test_app("vaws-many", {d: persistent(retain=False, name=d[1:]) for d in dirs},
@@ -325,13 +330,58 @@ def ebs_lifecycle(cluster: Cluster, w1, w2) -> None:
         v.part("9", "13 disks are attached to one machine", len(ids) == 13 and ids <= held,
                f"{len(ids & held)} of the app's 13 on one {machine.instance_type}, which has {len(held)} disks in all; ready {took(began)} after the deploy")
         wrote = {d: answer_of("vaws-many", "POST", f"/write?dir={d}&name=f&mib=4")["sha256"] for d in dirs}
-        seen = answer_of("vaws-many")["dirs"]
+        answer = answer_of("vaws-many")
+        seen = answer["dirs"]
         good = [d for d in dirs if seen[d]["files"].get("f") == wrote[d] and seen[d]["type"] == "ext4"]
-        devices = {seen[d]["device"] for d in dirs}
-        v.part("9", "all 13 write and read", len(good) == 13 and len(devices) == 13,
-               f"{len(good)} of 13 read back what was written, on {len(devices)} different devices")
-    with v.step():
-        cluster.apps.remove("vaws-many")
+        # Mount sources can be reused /proc/.../fd/N names. The kernel's device number
+        # identifies the mounted filesystem.
+        devices = {seen[d]["device_number"] for d in dirs}
+        matches = sum(seen[d]["device_number"] == seen[d]["mount_device_number"] for d in dirs)
+        root = answer["root_device_number"]
+        root_ok = root == answer["root_mount_device_number"] and root not in devices
+        v.part("9", "all 13 write and read", len(good) == 13 and len(devices) == 13 and matches == 13 and root_ok,
+               f"{len(good)} of 13 read back what was written, on {len(devices)} different devices; "
+               f"{matches} of 13 device numbers agree with mountinfo, root verified and separate: {root_ok}")
+
+
+def growth_only(cluster: Cluster, target) -> None:
+    # (4) independently of a loss or drain, on the worker that survives the focused loss.
+    with v.step("4"):
+        requires = {"vaws-grow": "here"}
+        cluster.machines.label(target.id, requires)
+        cluster.deploy(test_app("vaws-c", {"/data": persistent("2Gi")}, requires=requires))
+        need("the 2 GiB app is ready on its original worker", lambda: ready_on(cluster, "vaws-c", {target.id}), 600)
+        disk = need("the growth app has its persistent disk", lambda: disk_of(cluster, "vaws-c"), 120)
+        need("EC2 shows a 2 GiB disk on the original worker only",
+             lambda: (d := volume(disk)) and d["Size"] == 2 and attached_to(d) == [target.instance_id], 120)
+        try:
+            sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
+        except Missed as missed:
+            raise RuntimeError(f"the step could not start: {missed}") from None
+        need("the original 16 MiB file reads back with its SHA-256",
+             lambda: ask("vaws-c")["dirs"]["/data"]["files"].get("blob") == sha_c, 120)
+        observe_growth(cluster, sha_c, requires=requires, disk=disk)
+
+
+def observe_growth(cluster: Cluster, sha_c: str | None, *, requires: dict[str, str], disk: str | None = None) -> None:
+    need("the 2 GiB app is ready", lambda: ready_on(cluster, "vaws-c", {m.id for m in workers(cluster)}), 120)
+    before = answer_of("vaws-c")["dirs"]["/data"]
+    if sha_c is None:
+        sha_c = answer_of("vaws-c", "POST", "/write?dir=/data&name=blob&mib=16")["sha256"]
+    if disk is None:
+        disk = disk_of(cluster, "vaws-c")
+    began = time.monotonic()
+    cluster.deploy(test_app("vaws-c", {"/data": persistent("4Gi")}, requires=requires))
+    # ext4 keeps a few percent for itself: 2 GiB show as 1.9, 4 GiB as 3.9.
+    grown = wait("the pod shows the new size",
+                 lambda: (d := ask("vaws-c")["dirs"]["/data"]) and d["bytes"] > 3.6 * GIB and d, 900)
+    v.part("4", "4 GiB inside the pod", 1.8 * GIB < before["bytes"] <= 2 * GIB and grown["bytes"] <= 4 * GIB,
+           f"{before['bytes'] / GIB:.2f} GiB before, {grown['bytes'] / GIB:.2f} GiB {took(began)} after the deploy")
+    after = grown["files"].get("blob")
+    v.part("4", "without losing the file", after == sha_c,
+           "same SHA-256" if after == sha_c else f"{after} instead of {sha_c}")
+    size = volume(disk)["Size"]
+    v.part("4", "4 GiB in EC2", size == 4 and disk_of(cluster, "vaws-c") == disk, f"{size} GiB, the same disk")
 
 
 def abrupt_loss_only(cluster: Cluster, source, target) -> None:
@@ -510,8 +560,8 @@ def control(check: "fixture.Check", cluster: Cluster) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--only", nargs="+", choices=["ebs", "3", "7", "8", "control"],
-                        help="rerun the EBS lifecycle (1–4, 5b, 9), abrupt loss alone, missing EFS, provider refusals or negative control")
+    parser.add_argument("--only", nargs="+", choices=["ebs", "3", "4", "7", "8", "9", "control"],
+                        help="rerun the EBS lifecycle (1–4, 5b, 9), abrupt loss, growth, missing EFS, provider refusals, 13 disks or negative control")
     args = parser.parse_args()
     if args.only:
         selected = {number for group in args.only for number in (EBS if group == "ebs" else (group,))}

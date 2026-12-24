@@ -239,15 +239,21 @@ def read(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+def device_number(path):
+    dev = os.stat(path).st_dev
+    return f"{os.major(dev)}:{os.minor(dev)}"
 def info():
     mounts = {m.split()[1]: m.split()[:3] for m in open("/proc/self/mounts")}
+    mount_devices = {m.split()[4]: m.split()[2] for m in open("/proc/self/mountinfo")}
     dirs = {}
     for d in DIRS:
         s = os.statvfs(d)
         device, _, kind = mounts.get(d, [None, None, None])
         files = {n: read(os.path.join(d, n)) for n in sorted(os.listdir(d)) if os.path.isfile(os.path.join(d, n))}
-        dirs[d] = {"device": device, "type": kind, "bytes": s.f_blocks * s.f_frsize, "files": files}
-    return {"host": HOST, "dirs": dirs, "written": WRITTEN}
+        dirs[d] = {"device": device, "type": kind, "bytes": s.f_blocks * s.f_frsize, "files": files,
+                   "device_number": device_number(d), "mount_device_number": mount_devices.get(d)}
+    return {"host": HOST, "dirs": dirs, "written": WRITTEN,
+            "root_device_number": device_number("/"), "root_mount_device_number": mount_devices.get("/")}
 class H(http.server.BaseHTTPRequestHandler):
     def answer(self, data):
         body = json.dumps(data).encode()
