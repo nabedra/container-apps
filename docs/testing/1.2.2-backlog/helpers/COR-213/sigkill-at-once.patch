@@ -1,0 +1,11 @@
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1557,7 +1557,7 @@
+             let resp = self
+                 .send(
+                     "POST",
+-                    &format!("/containers/{id}/stop?t={secs}&signal=SIGTERM"),
++                    &format!("/containers/{id}/stop?t=0&signal=SIGKILL"),
+                     None,
+                     &[],
+                 )

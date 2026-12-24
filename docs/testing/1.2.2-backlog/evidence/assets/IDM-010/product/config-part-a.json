@@ -1,0 +1,106 @@
+{
+ "m4.propose_timeout": {
+  "key": "propose_timeout",
+  "before": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "read_back": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "other_keys_unchanged": true,
+  "resync_interval": {
+   "secs": 60,
+   "nanos": 0
+  },
+  "propose_timeout": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "status_retry": {
+   "secs": 1,
+   "nanos": 0
+  },
+  "main_pid_before": "12880",
+  "main_pid_after": "65541"
+ },
+ "m4.start_backoff_min": {
+  "key": "start_backoff_min",
+  "before": {
+   "secs": 20,
+   "nanos": 0
+  },
+  "read_back": {
+   "secs": 20,
+   "nanos": 0
+  },
+  "other_keys_unchanged": true,
+  "resync_interval": {
+   "secs": 60,
+   "nanos": 0
+  },
+  "propose_timeout": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "status_retry": {
+   "secs": 1,
+   "nanos": 0
+  },
+  "main_pid_before": "65541",
+  "main_pid_after": "65642"
+ },
+ "m5.propose_timeout": {
+  "key": "propose_timeout",
+  "before": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "read_back": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "other_keys_unchanged": true,
+  "resync_interval": {
+   "secs": 60,
+   "nanos": 0
+  },
+  "propose_timeout": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "status_retry": {
+   "secs": 1,
+   "nanos": 0
+  },
+  "main_pid_before": "10422",
+  "main_pid_after": "58331"
+ },
+ "m5.start_backoff_min": {
+  "key": "start_backoff_min",
+  "before": {
+   "secs": 20,
+   "nanos": 0
+  },
+  "read_back": {
+   "secs": 20,
+   "nanos": 0
+  },
+  "other_keys_unchanged": true,
+  "resync_interval": {
+   "secs": 60,
+   "nanos": 0
+  },
+  "propose_timeout": {
+   "secs": 2,
+   "nanos": 0
+  },
+  "status_retry": {
+   "secs": 1,
+   "nanos": 0
+  },
+  "main_pid_before": "58331",
+  "main_pid_after": "58415"
+ }
+}

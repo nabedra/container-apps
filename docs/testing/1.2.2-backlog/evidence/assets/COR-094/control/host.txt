@@ -1,0 +1,9 @@
+start  16:32:12 up 2 days, 17:15,  2 users,  load average: 35.44, 34.49, 31.36
+647dda14253dd01f0d66455a9996722482b28edcea972e3b71bf43ebd93485b0  /home/dev/nca123/rel/mut-COR-094
+nca 1.2.3
+m1 647dda14253dd01f0d66455a9996722482b28edcea972e3b71bf43ebd93485b0  /usr/local/bin/nca
+m2 647dda14253dd01f0d66455a9996722482b28edcea972e3b71bf43ebd93485b0  /usr/local/bin/nca
+m3 647dda14253dd01f0d66455a9996722482b28edcea972e3b71bf43ebd93485b0  /usr/local/bin/nca
+m4 647dda14253dd01f0d66455a9996722482b28edcea972e3b71bf43ebd93485b0  /usr/local/bin/nca
+end  17:21:26 up 2 days, 18:04,  2 users,  load average: 18.52, 21.68, 27.04
+check exit 1

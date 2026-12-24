@@ -1,0 +1,37 @@
+--- a/daemon/src/api/relay.rs
++++ b/daemon/src/api/relay.rs
+@@ -182,7 +182,6 @@
+         .uri(uri)
+         .header(header::HOST, addr.to_string());
+     for name in [
+-        header::AUTHORIZATION,
+         header::IF_MATCH,
+         header::CONTENT_TYPE,
+         header::ACCEPT,
+@@ -194,7 +193,7 @@
+     if let Some(v) = headers.get("idempotency-key") {
+         b = b.header("idempotency-key", v.clone());
+     }
+-    if local_operator {
++    if local_operator || true {
+         b = b.header(LOCAL_OPERATOR_HEADER, "1");
+     }
+     if let Some(id) = request_id {
+@@ -245,7 +244,7 @@
+     let _time = crate::probe::observe(&crate::probe::ADMIN_RELAY_CALL);
+     // `Host` and `Accept` are set by the pool.
+     let mut hs: Vec<(&str, &str)> = Vec::new();
+-    for name in ["authorization", "if-match", "content-type"] {
++    for name in ["if-match", "content-type"] {
+         if let Some(v) = headers.get(name).and_then(|v| v.to_str().ok()) {
+             hs.push((name, v));
+         }
+@@ -253,7 +252,7 @@
+     if let Some(v) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
+         hs.push(("idempotency-key", v));
+     }
+-    if local_operator {
++    if local_operator || true {
+         hs.push((LOCAL_OPERATOR_HEADER, "1"));
+     }
+     if let Some(id) = request_id {

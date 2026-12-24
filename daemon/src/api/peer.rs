@@ -1261,7 +1261,7 @@ async fn ingress_report(
 ) -> ApiResult {
     let machine = caller(me)?;
     let report: crate::proxy::Report = parse_body(&body)?;
-    if !matches!(report.state, IngressState::Ours | IngressState::Failed) {
+    if report.state == IngressState::Switching {
         return Err(Error::forbidden("the leader decides which ingress machine moves").into());
     }
     let (cluster, state) = voter(&ctx)?;

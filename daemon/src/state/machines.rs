@@ -363,6 +363,26 @@ pub(super) fn just_joined(command: &Command, response: &Response) -> Option<Mach
     }
 }
 
+/// `machines.label`: the change of [`set_state`], answered with `answer` (the machine as the
+/// serving controller saw it when it took the request) holding the labels as this entry
+/// commits them. The answer is `Replayed` from the first time on, so `apply::run` keeps it as
+/// the answer of the key and a repeat answers it again.
+pub(crate) fn label(
+    ctx: &Ctx<'_>,
+    id: MachineId,
+    labels: &Labels,
+    answer: &serde_json::Value,
+) -> Response {
+    let mut answer = answer.clone();
+    let fields = answer
+        .as_object_mut()
+        .ok_or_else(|| Error::invalid("the answer of a label write is a machine"))?;
+    set_state(ctx, id, None, None, None, Some(labels))?;
+    let m = db::get_machine(ctx.c, id)?.ok_or_else(|| Error::not_found(format!("machine {id}")))?;
+    fields.insert("labels".into(), serde_json::to_value(&m.info.labels)?);
+    Ok(Outcome::Replayed { response: answer })
+}
+
 pub(crate) fn set_overlay(ctx: &Ctx<'_>, id: MachineId, identity: &OverlayIdentity) -> Response {
     identity.validate()?;
     let machine = id.to_string();
@@ -684,6 +704,25 @@ pub fn resources(
     }
 }
 
+/// The slots whose local volume or external disk is on machine `m` of `snap`, if it has less
+/// than nothing available in some dimension, as the API reports it.
+pub(super) fn overcommitted(
+    c: &Connection,
+    snap: &super::ClusterSnapshot,
+    m: &MachineRecord,
+) -> Result<Option<BTreeSet<InstanceId>>> {
+    let controller = snap.controllers.contains(&m.id);
+    let pool = &snap.handler_reserve;
+    let (cpu, memory, disk) =
+        resources_with_pool(c, m, controller, pool, Volumes::Running)?.available();
+    if cpu.min(memory).min(disk) >= 0 {
+        return Ok(None);
+    }
+    let mut slots = db::volume_homes_on(c, m.id)?;
+    slots.extend(super::volumes_v2::slots_attached_to(c, m.id)?);
+    Ok(Some(slots))
+}
+
 /// Whether `id` joined as a controller (`machine_identity.control_plane`).
 pub(crate) fn is_controller(c: &Connection, id: MachineId) -> Result<bool> {
     Ok(c.query_row(
@@ -741,6 +780,17 @@ pub(crate) fn pod_volume_disk(c: &Connection, app: &str, pod: &Pod) -> Result<(u
     Ok((all, persistent))
 }
 
+/// THE need of a slot on one machine, for the scheduler's fit and the apply-side check: its
+/// `request` (its own requests and the declared size of every local volume it mounts) less
+/// `stored`, the size of those volumes whose data is on that machine already while the slot
+/// has no allocation there. [`homed_volume_disk`] counts them as used, at their size now.
+pub(crate) fn slot_need(request: Quantity, stored: u64) -> Quantity {
+    Quantity {
+        disk_bytes: request.disk_bytes.saturating_sub(stored),
+        ..request
+    }
+}
+
 /// The volume rows `pod` (of `app`) mounts, as (scope, name, row): each mount's volume is
 /// found by name in the pod's app, then at the top level.
 fn mounted_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, String, Volume)>> {
@@ -770,15 +820,30 @@ pub(crate) fn mounted_by(
         .collect())
 }
 
+/// Whose volumes a slot's allocation counts with while a rollout has yet to replace its pod.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Volumes {
+    /// Those of the pod that runs: what the machine holds, and what the API reports.
+    Running,
+    /// Those of the app's declaration, so the replacement's room is held for it before the old
+    /// pod is gone. What `apply` decides by: controllers of two versions apply the same log
+    /// while a cluster updates, so what this gives must not change.
+    Declared,
+}
+
 /// Disk held on `machine` by local persistent volumes beyond what its allocation rows
 /// recorded when they were placed: the volumes of instances that have no allocation there
 /// (stopped or moved slots keep their data where it is), and for slots with an allocation
-/// there what [`beyond_allocation`] finds (growth since placement, COR-315, and the volumes
-/// the pod no longer mounts). Each local persistent volume with data here is so charged
-/// once until its data is deleted (`volumes_v2::cleaned` drops its `volume_home` row). Read
-/// by [`allocated_on`] and by the apply-side fit (`alloc::Reservations::read`), so neither
-/// double-books nor forgets a volume's disk.
-pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u64> {
+/// there what [`beyond_running`] or [`beyond_allocation`] finds (growth since placement,
+/// COR-315, and the volumes the pod no longer mounts). Each local persistent volume with data
+/// here is so charged once until its data is deleted (`volumes_v2::cleaned` drops its
+/// `volume_home` row). Read by [`allocated_on`] and by the apply-side fit
+/// (`alloc::Reservations::read`), so neither double-books nor forgets a volume's disk.
+pub(crate) fn homed_volume_disk(
+    c: &Connection,
+    machine: MachineId,
+    volumes: Volumes,
+) -> Result<u64> {
     let mut st = c.prepare_cached(
         "SELECT h.instance, h.scope, h.volume,
                 EXISTS (SELECT 1 FROM allocation a WHERE a.instance = h.instance AND a.machine = ?1)
@@ -799,9 +864,64 @@ pub(crate) fn homed_volume_disk(c: &Connection, machine: MachineId) -> Result<u6
         }
     }
     for (instance, homed) in &placed {
-        total = total.saturating_add(beyond_allocation(c, machine, instance, homed)?);
+        let beyond = match volumes {
+            Volumes::Running => beyond_running(c, machine, instance, homed)?,
+            Volumes::Declared => None,
+        };
+        total = total.saturating_add(match beyond {
+            Some(bytes) => bytes,
+            None => beyond_allocation(c, machine, instance, homed)?,
+        });
     }
     Ok(total)
+}
+
+/// [`beyond_allocation`] for a slot whose pod on `machine` is of an older generation than the
+/// app's: the size of each homed volume now, less the size it was placed with. A volume that
+/// only the new declaration has is on no pod yet and counts nothing. `None`: the pod is of the
+/// current generation, so the declaration names its volumes, or the history no longer holds
+/// the declaration it was placed with.
+fn beyond_running(
+    c: &Connection,
+    machine: MachineId,
+    instance: &str,
+    homed: &[(String, String)],
+) -> Result<Option<u64>> {
+    let Ok(i) = instance.parse::<InstanceId>() else {
+        return Ok(None);
+    };
+    let current = db::get_resource(c, Kind::Pod, &i.app, &i.pod)?.map(|r| r.generation);
+    let mut st = c.prepare_cached(
+        "SELECT a.generation, d.created_at
+         FROM allocation a JOIN pod_detail d USING (instance, generation, allocated_at)
+         WHERE a.instance = ?1 AND a.machine = ?2",
+    )?;
+    let rows: Vec<(i64, Millis)> = st
+        .query_map(params![instance, machine.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    if rows.iter().all(|(g, _)| Some(db::u(*g)) == current) {
+        return Ok(None);
+    }
+    let mut placed: BTreeMap<String, u64> = BTreeMap::new();
+    for (_, at) in rows {
+        let Some(declared) = super::deploy::declared_at(c, &i.app, at)? else {
+            return Ok(None);
+        };
+        for (name, size) in super::deploy::local_volumes(&declared) {
+            let held = placed.entry(name).or_default();
+            *held = size.max(*held);
+        }
+    }
+    let mut beyond = 0u64;
+    for (scope, volume) in homed {
+        if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, scope, volume)? {
+            let held = placed.get(volume).copied().unwrap_or(0);
+            beyond = beyond.saturating_add(local_volume_size(&v).0.saturating_sub(held));
+        }
+    }
+    Ok(Some(beyond))
 }
 
 /// What the allocation rows of `instance` on `machine` hold less than the disk it keeps
@@ -868,27 +988,38 @@ fn beyond_allocation(
 /// What is reserved on `machine`: the requests of every allocation row there (stopping
 /// ones keep theirs until deleted) plus the local persistent volumes it stores, at their
 /// declared size now ([`homed_volume_disk`]).
-pub(crate) fn allocated_on(c: &Connection, machine: MachineId) -> Result<Quantity> {
-    let (cpu, memory, disk): (i64, i64, i64) = c.query_row(
-        "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),
+pub(crate) fn allocated_on(
+    c: &Connection,
+    machine: MachineId,
+    volumes: Volumes,
+) -> Result<Quantity> {
+    let (cpu, memory, disk): (i64, i64, i64) = c
+        .prepare_cached(
+            "SELECT COALESCE(SUM(a.cpu_milli), 0), COALESCE(SUM(a.memory_bytes), 0),
                 COALESCE(SUM(COALESCE(e.disk_bytes, 0)), 0)
          FROM allocation a LEFT JOIN allocation_extra e
            ON e.instance = a.instance AND e.generation = a.generation
          WHERE a.machine = ?1 AND a.instance NOT GLOB '*/*.hr-*/*'",
-        [machine.to_string()],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-    )?;
+        )?
+        .query_row([machine.to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })?;
     Ok(Quantity {
         cpu_milli: db::u(cpu),
         memory_bytes: db::u(memory),
-        disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine)?),
+        disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine, volumes)?),
         gpu: 0,
     })
 }
 
 /// The resources of `m` from committed state.
-pub(crate) fn machine_resources(c: &Connection, m: &MachineRecord) -> Result<MachineResources> {
-    resources_with_pool(c, m, is_controller(c, m.id)?, &handler_reserve(c)?)
+pub(crate) fn machine_resources(
+    c: &Connection,
+    m: &MachineRecord,
+    volumes: Volumes,
+) -> Result<MachineResources> {
+    let controller = is_controller(c, m.id)?;
+    resources_with_pool(c, m, controller, &handler_reserve(c)?, volumes)
 }
 
 /// A live or stopping responder consumes the controller pool, never ordinary
@@ -898,8 +1029,9 @@ pub(crate) fn resources_with_pool(
     m: &MachineRecord,
     controller: bool,
     pool: &Quantity,
+    volumes: Volumes,
 ) -> Result<MachineResources> {
-    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id)?);
+    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id, volumes)?);
     if controller {
         res.responder_allocated = c
             .prepare_cached(
@@ -1047,4 +1179,54 @@ fn joined_data(id: MachineId, info: &MachineInfo, controller: bool) -> serde_jso
         "instance_type": info.facts.instance_type,
         "labels": info.labels,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A label write answers the labels it committed (merged with a write on another key that
+    /// committed first), and a repeat of its key answers that again after a later write.
+    #[test]
+    fn a_label_write_and_its_repeat_answer_what_it_committed() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(super::super::schema::STATE_DB).unwrap();
+        let info = serde_json::json!({
+            "hostname": "m", "addresses": [], "advertise": "10.0.0.1:7400",
+            "architecture": "amd64", "operating_system": "linux", "daemon_version": "t",
+            "capacity": Quantity::default(), "allocatable": Quantity::default(),
+            "labels": {}, "cell": null, "ingress": false,
+        });
+        c.execute(
+            "INSERT INTO machine (id, install_id, info, state, reachable, joined, block, changed_at)
+             VALUES ('0000000000000002', ?1, ?2, 'active', 1, 1, '10.1.0.0/24', 0)",
+            params![uuid::Uuid::nil().to_string(), info.to_string()],
+        )
+        .unwrap();
+        let id = MachineId(2);
+        let write = |idx: LogIndex, key: &str, k: &str, v: &str, seen: i64| {
+            let entry = Entry {
+                at: 1_000,
+                idempotency: Some(IdempotencyKey {
+                    key: key.into(),
+                    token: TokenId("t".into()),
+                    request_hash: format!("{k}={v}").into_bytes(),
+                }),
+                command: Command::LabelMachine {
+                    id,
+                    labels: [(k.to_string(), v.to_string())].into(),
+                    answer: serde_json::json!({"labels": {}, "last_seen": seen}),
+                },
+            };
+            super::super::apply::run(&c, idx, 1, None, &entry).unwrap()
+        };
+        write(5, "b", "y", "one", 1);
+        let first = write(6, "a", "x", "one", 2);
+        let answer = serde_json::json!({"labels": {"x": "one", "y": "one"}, "last_seen": 2});
+        assert_eq!(first, Outcome::Replayed { response: answer });
+        write(7, "c", "x", "two", 3);
+        assert_eq!(write(8, "a", "x", "one", 4), first);
+        let m = db::get_machine(&c, id).unwrap().unwrap();
+        assert_eq!((m.info.labels["x"].as_str(), m.changed_at), ("two", 7));
+    }
 }

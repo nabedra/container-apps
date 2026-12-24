@@ -1,0 +1,68 @@
+meta {'prefix': 'nca-bl-cor047', 'nca_bin': '/home/dev/nca123/rel/nca-acee3f27', 'load_start': '15.16 6.09 2.90 14/2663 58466', 'load_end': '9.40 8.07 4.84 4/3437 202983'}
+summary {'failing_required': 7, 'required': 33}
+PASS | R1: the registry manifests say amd=[linux/amd64], arm=[linux/arm64], multi=[linux/amd64, linux/arm64] | {}
+PASS | R2: 4 machines, all architecture amd64 in the API and x86_64 by uname | {}
+PASS | phase 1 deploy: amd reaches 3 ready pods of its current generation within 180 s | {'seconds': 10.97}
+PASS | phase 1 deploy: every pod of amd is on an amd64 machine | {}
+PASS | phase 1 deploy: multi reaches 3 ready pods of its current generation within 180 s | {'seconds': 10.98}
+PASS | phase 1 deploy: every pod of multi is on an amd64 machine | {}
+PASS | phase 2 scale up: amd reaches 5 ready pods of its current generation within 180 s | {'seconds': 5.29}
+PASS | phase 2 scale up: every pod of amd is on an amd64 machine | {}
+PASS | phase 2 scale up: multi reaches 5 ready pods of its current generation within 180 s | {'seconds': 7.21}
+PASS | phase 2 scale up: every pod of multi is on an amd64 machine | {}
+PASS | phase 3 rollout: amd reaches 5 ready pods of a newer generation within 180 s | {'seconds': 71.98}
+PASS | phase 3 rollout: every pod of amd is on an amd64 machine | {}
+PASS | phase 3 rollout: multi reaches 5 ready pods of a newer generation within 180 s | {'seconds': 71.99}
+PASS | phase 3 rollout: every pod of multi is on an amd64 machine | {}
+PASS | phase 4 restart: amd reaches 5 ready pods of a newer generation within 180 s | {'seconds': 70.86}
+PASS | phase 4 restart: every pod of amd is on an amd64 machine | {}
+PASS | phase 4 restart: multi reaches 5 ready pods of a newer generation within 180 s | {'seconds': 70.87}
+PASS | phase 4 restart: every pod of multi is on an amd64 machine | {}
+PASS | phase 4 restart: apps.restart of the pending app | {}
+PASS | phase 5 stop: amd has no pod listed and reads stopped within 60 s | {'seconds': 3.61}
+PASS | phase 5 stop: multi has no pod listed and reads stopped within 60 s | {'seconds': 3.62}
+PASS | phase 5 start: amd reaches 5 ready pods within 180 s | {'seconds': 3.13}
+PASS | phase 5 start: every pod of amd is on an amd64 machine | {}
+PASS | phase 5 start: multi reaches 5 ready pods within 180 s | {'seconds': 3.14}
+PASS | phase 5 start: every pod of multi is on an amd64 machine | {}
+FAIL | R4 1 deploy: arm: 36 reads, none shows a placed pod | {}
+INFO R4 1 deploy: arm pods say why (names arm64) messages []
+FAIL | R4 2 scale up: arm: 35 reads, none shows a placed pod | {}
+INFO R4 2 scale up: arm pods say why (names arm64) messages ['waiting to be placed on a machine']
+FAIL | R4 3 rollout: arm: 95 reads, none shows a placed pod | {}
+INFO R4 3 rollout: arm pods say why (names arm64) messages []
+FAIL | R4 4 restart: arm: 101 reads, none shows a placed pod | {}
+INFO R4 4 restart: arm pods say why (names arm64) messages []
+FAIL | R4 5 stop/start: arm: 66 reads, none shows a placed pod | {}
+INFO R4 5 stop/start: arm pods say why (names arm64) messages []
+FAIL | R5: no sample of any machine lists a container of arm and no docker event of any machine names one | {}
+PASS | R5: the samplers do see containers and events of amd and multi (not vacuous) | {}
+FAIL | R5: the cluster event log holds no pod.scheduled, pod.started or pod.ready of arm, and some of amd and multi | {}
+PASS | R6: every machine that held a container of amd or multi has architecture amd64 | {}
+PASS | INFO: largest number of pods of amd/multi listed in one read during the rollout (scale 5) | {}
+info-false | INFO: no machine holds an image by the arm manifest digest | {}
+timeline (t, load, event):
+  5.5 15.87 samplers and pollers running
+  5.7 15.87 phase 1 deployed
+  46.6 13.95 phase 2 deployed (scale up)
+  83.8 11.97 phase 3 deployed (rollout)
+  186.0 6.65 phase 4 restart
+  286.8 7.60 phase 5 stopped all three
+  320.3 7.66 phase 5 started all three
+arm reads by phase:
+  1 deploy {'pod_count_histogram': {'2': 36}, 'pod_states': {'pending': 2, 'pulling': 4, 'ready': 61, 'starting': 5}, 'read_errors': 0, 'reads': 36, 'reads_with_pods': 36, 'violations': 36}
+  2 scale up {'pod_count_histogram': {'4': 35}, 'pod_states': {'pending': 4, 'pulling': 2, 'ready': 130, 'starting': 4}, 'read_errors': 0, 'reads': 35, 'reads_with_pods': 35, 'violations': 35}
+  3 rollout {'pod_count_histogram': {'4': 46, '5': 49}, 'pod_states': {'draining': 2, 'pending': 1, 'ready': 420, 'starting': 6}, 'read_errors': 0, 'reads': 95, 'reads_with_pods': 95, 'violations': 95}
+  4 restart {'pod_count_histogram': {'4': 46, '5': 55}, 'pod_states': {'draining': 5, 'pending': 1, 'ready': 446, 'starting': 7}, 'read_errors': 0, 'reads': 101, 'reads_with_pods': 101, 'violations': 101}
+  5 stop/start {'pod_count_histogram': {'0': 31, '3': 1, '4': 34}, 'pod_states': {'pending': 5, 'ready': 120, 'starting': 7, 'stopped': 7}, 'read_errors': 0, 'reads': 66, 'reads_with_pods': 35, 'violations': 35}
+  1 deploy: reads 36, reads with a pod that has a machine 36, first 1.0 s after the action; first read with a ready pod 10.0 s; machines used ['0000000000000001', '0000000000000002']; pod states seen ['pending', 'pulling', 'ready', 'starting']
+  2 scale up: reads 35, reads with a pod that has a machine 35, first 0.0 s after the action; first read with a ready pod 0.0 s; machines used ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']; pod states seen ['pending', 'pulling', 'ready', 'starting']
+  3 rollout: reads 95, reads with a pod that has a machine 95, first 0.4 s after the action; first read with a ready pod 0.4 s; machines used ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']; pod states seen ['draining', 'pending', 'ready', 'starting']
+  4 restart: reads 101, reads with a pod that has a machine 101, first 0.0 s after the action; first read with a ready pod 0.0 s; machines used ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']; pod states seen ['draining', 'pending', 'ready', 'starting']
+  5 stop/start: reads 66, reads with a pod that has a machine 35, first 1.0 s after the action; first read with a ready pod 37.0 s; machines used ['0000000000000001', '0000000000000002', '0000000000000003', '0000000000000004']; pod states seen ['pending', 'ready', 'starting', 'stopped']
+per machine:
+  m1 {'amd_listed': 375, 'amd_multi_events': 68, 'arm_containers_ever': ['0ee44e8abc52', '1fe36cc7ed61', '563ecff59a0e', 'b864bd2247a6', 'c5856e70d546', 'ccc166497ef0'], 'arm_events': 32, 'arm_listed': 381, 'multi_listed': 376, 'samples': 429}
+  m2 {'amd_listed': 383, 'amd_multi_events': 64, 'arm_containers_ever': ['00388ff76054', '1cad45bcbe85', 'a0be429958ae', 'dc2ee47f33cf'], 'arm_events': 20, 'arm_listed': 375, 'multi_listed': 377, 'samples': 429}
+  m3 {'amd_listed': 382, 'amd_multi_events': 40, 'arm_containers_ever': ['2ef45b8919b3', '67ac599ecd43', '972af455597d'], 'arm_events': 14, 'arm_listed': 276, 'multi_listed': 374, 'samples': 429}
+  m4 {'amd_listed': 293, 'amd_multi_events': 28, 'arm_containers_ever': ['3e2cf9ad74d0', 'a11ac96b9b4e', 'e7c60e480799'], 'arm_events': 14, 'arm_listed': 267, 'multi_listed': 291, 'samples': 429}
+events counts: {'amd|pod.draining': 15, 'amd|pod.ready': 20, 'amd|pod.scheduled': 20, 'amd|pod.started': 20, 'amd|pod.stopped': 15, 'arm|pod.draining': 12, 'arm|pod.ready': 16, 'arm|pod.scheduled': 16, 'arm|pod.started': 16, 'arm|pod.stopped': 12, 'multi|pod.draining': 15, 'multi|pod.ready': 20, 'multi|pod.scheduled': 20, 'multi|pod.started': 20, 'multi|pod.stopped': 15}

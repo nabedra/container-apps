@@ -1,0 +1,27 @@
+[    0.0s] start 18:10:20 up 1 day, 18:53,  1 user,  load average: 4.00, 3.35, 3.28
+[    0.1s] leader m1 (0000000000000001), voters ['0000000000000001', '0000000000000002', '0000000000000004']
+[    1.6s] recorders up (Docker events on 4 machines, run.* events through m4)
+[    1.7s] seed 1 controller m1 order ['f1', 'f0', 'okk', 'f3', 'ok3']
+[    2.3s] scheduled jobs deployed, waiting for the first firing
+[   14.0s] seed 1 done: f1=2, f0=1, okk=1, f3=4, ok3=3
+[   53.0s] scheduled runs done: sched-f1:schedule, sched-ok3:schedule
+[   53.0s] all seeds done in 51.4 s, quiet window before the last read
+CHECK {"check": "harness: no worker fault, every run read through 3 controllers", "expected_runs": 7, "faults": [], "ok": true, "required": true, "runs": 7}
+CHECK {"cancelled": [], "check": "harness: no run missed its deadline, none was cancelled by the check, no poll errors", "missed": [], "ok": true, "poll_errors": 0, "required": true}
+CHECK {"attempts_histogram": {"1": 1}, "check": "retries=0, always failing: exactly 1 attempt(s), run failed", "expected_attempts": 1, "ok": true, "required": true, "retries": 0, "runs": 1, "runs_ok": 1}
+CHECK {"attempts_histogram": {"2": 1}, "check": "retries=1, always failing: exactly 2 attempt(s), run failed", "expected_attempts": 2, "ok": true, "required": true, "retries": 1, "runs": 1, "runs_ok": 1}
+CHECK {"attempts_histogram": {"4": 1}, "check": "retries=3, always failing: exactly 4 attempt(s), run failed", "expected_attempts": 4, "ok": true, "required": true, "retries": 3, "runs": 1, "runs_ok": 1}
+CHECK {"check": "retries=3, succeeding on attempt 3: exactly 3 attempts, run succeeded", "ok": true, "required": true, "runs": 1, "runs_ok": 1}
+CHECK {"check": "retries=3, succeeding on attempt k (1 or 2): exactly k attempts, no attempt k+1", "k_histogram": {"1": 1, "2": 0}, "ok": true, "required": true, "runs": 1, "runs_ok": 1}
+CHECK {"check": "attempt numbers 1, 2, 3 ... in order, none used twice (final read, every poll)", "jumps_over_1_between_polls": 0, "numbering_ok": 7, "ok": true, "polls": 112, "polls_ok": 7, "required": true, "runs": 7, "steps_back": 0}
+CHECK {"check": "each attempt starts only after the previous one has ended (API intervals disjoint)", "min_gap_ms": 29, "ok": true, "required": true, "runs": 7, "runs_ok": 7}
+CHECK {"check": "Docker: one container per attempt, attempt k+1's created after attempt k's died", "min_die_to_next_create_ms": 143.7, "nca_event_error": null, "ok": true, "required": true, "runs": 7, "runs_ok": 7}
+CHECK {"check": "committed run.* events: attempts rising, one terminal event with the last attempt", "ok": true, "required": true, "runs": 7, "runs_ok": 7}
+CHECK {"check": "the three controllers hold the same run", "ok": true, "required": true, "runs": 7, "runs_ok": 7}
+CHECK {"check": "nothing changed after the runs ended (reads 5 s and more after the last end)", "ok": true, "required": true, "runs": 7, "runs_ok": 7}
+CHECK {"attempts": [2, 3], "check": "scheduled firing: both first runs judged (trigger schedule, attempts as expected)", "ok": true, "required": true, "triggers": ["schedule", "schedule"]}
+CHECK {"attempts_by_observed_kind": {"exit": 7, "start-failed": 4, "succeeded": 3, "timeout": 2}, "check": "failure kinds exercised: non-zero exits, timeouts, failed starts", "exit_codes_seen": [0, 1, 2, 3, 42, 127, 130], "ok": true, "required": true}
+CHECK {"check": "planned kind of every attempt equals the observed kind (information)", "mismatches": 0, "ok": true, "required": false}
+CHECK {"check": "concurrency: runs of different seeds overlapped in time (information)", "ok": true, "parallel": 6, "peak_runs_in_flight": 5, "required": false, "run_span_s": 51.4, "seeds": 1}
+[   59.1s] uptime 18:11:19 up 1 day, 18:54,  1 user,  load average: 8.73, 5.17, 3.93
+all 15 required checks passed

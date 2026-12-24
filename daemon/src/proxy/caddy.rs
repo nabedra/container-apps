@@ -291,14 +291,15 @@ impl Caddy {
     }
 
     /// (1.2.6) Stops Caddy, then its resolver. Docker doesn't start them again.
-    pub(super) async fn stop(&self) {
+    /// Caddy closes its ports at once and answers what it has for up to `grace`.
+    pub(super) async fn stop(&self, grace: Duration) {
         let mut containers = match self.containers().await {
             Ok(containers) => containers,
             Err(e) => return tracing::warn!(error = %e, "cannot stop Caddy"),
         };
         containers.sort_by_key(|c| c.labels.get(labels::OP).map(String::as_str) != Some(OP_PROXY));
         for c in containers {
-            if let Err(e) = self.runtime.stop(&c.id, Duration::from_secs(10)).await {
+            if let Err(e) = self.runtime.stop(&c.id, grace).await {
                 tracing::warn!(container = %c.name, error = %e, "cannot stop a container of Caddy");
             }
         }
@@ -306,7 +307,7 @@ impl Caddy {
 
     /// (1.2.6) Removes the containers, their images and everything Caddy kept.
     pub(super) async fn remove(&self) -> Result<()> {
-        self.stop().await;
+        self.stop(Duration::from_secs(10)).await;
         for c in self.containers().await? {
             self.runtime.remove(&c.id).await?;
         }

@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 /// An empty line after this much silence keeps idle connections and proxies open (§13).
-const KEEPALIVE: Duration = Duration::from_secs(15);
+const KEEPALIVE: Duration = http::STREAM_KEEPALIVE;
 
 fn not_found(id: &str) -> Error {
     Error::not_found(format!("run {id:?} not found"))
@@ -498,7 +498,7 @@ fn ndjson(
 }
 
 /// The `{"error"}` line that ends a stream.
-fn error_line(e: Error, request_id: &str) -> Bytes {
+pub(super) fn error_line(e: Error, request_id: &str) -> Bytes {
     let mut bytes = serde_json::to_vec(&e.body(request_id)).unwrap_or_default();
     bytes.push(b'\n');
     Bytes::from(bytes)

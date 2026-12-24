@@ -1,6 +1,6 @@
 # Nabedra Container Apps Python SDK
 
-Release 1.2.5 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
+Release 1.2.6 uses admin API v3. It requires Python 3.11 or newer and uses the standard library. Install from the repository root with `python -m pip install ./sdk/python`.
 
 ## Connect and deploy
 
@@ -209,4 +209,4 @@ A fetched declaration's `version` is read-only. Pass it as `if_version` for remo
 
 `DeploymentError` carries the deployment ID, target details and `state` of `failed`, `stopped`, `superseded` or `timeout`. A caller timeout leaves the workload running. Other waits raise `WaitTimeoutError`, which also inherits Python's `TimeoutError`. After `UnknownOutcomeError` reconcile run history or other state before issuing another non-repeatable command.
 
-See [admin API v3](../../docs/api/v3.md), the [1.2.5 plan](../../plans/1.2.5/README.md) and the [release review](../../docs/testing/1.2.5/daemon/STATUS.md).
+See [admin API v3](../../docs/api/v3.md), the [1.2.6 plan](../../plans/1.2.6/README.md) and the [release review](../../docs/testing/1.2.6/daemon/STATUS.md).

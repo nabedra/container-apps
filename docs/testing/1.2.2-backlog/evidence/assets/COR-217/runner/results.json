@@ -1,0 +1,317 @@
+{
+ "seed": 217001,
+ "timeline": [
+  {
+   "t": 1797881253.143,
+   "event": "start",
+   "load": "2.11 1.73 0.77",
+   "seed": 217001,
+   "parts": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "t": 1797881256.059,
+   "event": "a deploy C1",
+   "load": "2.11 1.73 0.77",
+   "revision": 1,
+   "action": "created"
+  },
+  {
+   "t": 1797881256.069,
+   "event": "a trigger",
+   "load": "2.11 1.73 0.77",
+   "run": "r-3e945787fb8c06ee",
+   "revision": 1,
+   "image": "172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a"
+  },
+  {
+   "t": 1797881257.998,
+   "event": "a redeploy C2 + refresh",
+   "load": "2.26 1.76 0.79",
+   "revision": 2,
+   "action": "updated"
+  },
+  {
+   "t": 1797881307.896,
+   "event": "a trigger after the redeploy",
+   "load": "1.07 1.51 0.75",
+   "run": "r-d8a72ca0e4cd4543",
+   "revision": 2,
+   "image": "172.31.243.29:5000/live/c217-man@sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a"
+  },
+  {
+   "t": 1797881319.515,
+   "event": "b full cluster",
+   "load": "0.90 1.46 0.74",
+   "available": {
+    "0000000000000001": 0.2,
+    "0000000000000002": 0.2,
+    "0000000000000003": 0.2,
+    "0000000000000004": 0.2
+   }
+  },
+  {
+   "t": 1797881319.525,
+   "event": "b deploy C1 scheduled",
+   "load": "0.90 1.46 0.74",
+   "revision": 4,
+   "action": "created"
+  },
+  {
+   "t": 1797881341.569,
+   "event": "b run created",
+   "load": "0.72 1.38 0.73",
+   "run": "r-82731852e8d217af",
+   "state": "pending",
+   "revision": 4,
+   "image": "172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537",
+   "scheduled_at": 1797881340.0
+  },
+  {
+   "t": 1797881347.828,
+   "event": "b redeploy C2 + refresh",
+   "load": "0.82 1.39 0.73",
+   "revision": 5,
+   "action": "updated"
+  },
+  {
+   "t": 1797881347.964,
+   "event": "b filler removed (room appears)",
+   "load": "0.82 1.39 0.73"
+  },
+  {
+   "t": 1797881401.707,
+   "event": "b second run created",
+   "load": "0.96 1.38 0.77",
+   "run": "r-882877d32fde849d",
+   "revision": 5,
+   "image": "172.31.243.29:5000/live/c217-sch@sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6",
+   "trigger": "schedule"
+  }
+ ],
+ "a_run": {
+  "id": "r-3e945787fb8c06ee",
+  "job_id": "c217-man",
+  "trigger": "manual",
+  "state": "failed",
+  "revision": 1,
+  "image": "172.31.243.29:5000/live/c217-man@sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a",
+  "attempt": 3,
+  "scheduled_at": null,
+  "created_at": 1797881256.065,
+  "reason": "container exited with code 7",
+  "exit_code": 7,
+  "attempts": [
+   {
+    "attempt": 1,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881256.065,
+    "started_at": 1797881256.565,
+    "finished_at": 1797881272.164,
+    "exit_code": 7,
+    "message": "container exited with code 7"
+   },
+   {
+    "attempt": 2,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881272.17,
+    "started_at": 1797881272.547,
+    "finished_at": 1797881288.579,
+    "exit_code": 7,
+    "message": "container exited with code 7"
+   },
+   {
+    "attempt": 3,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881288.584,
+    "started_at": 1797881288.89,
+    "finished_at": 1797881304.932,
+    "exit_code": 7,
+    "message": "container exited with code 7"
+   }
+  ]
+ },
+ "a_run2": {
+  "id": "r-d8a72ca0e4cd4543",
+  "job_id": "c217-man",
+  "trigger": "manual",
+  "state": "failed",
+  "revision": 2,
+  "image": "172.31.243.29:5000/live/c217-man@sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a",
+  "attempt": 1,
+  "scheduled_at": null,
+  "created_at": 1797881307.891,
+  "reason": "the run timed out after 4000 ms",
+  "exit_code": null,
+  "attempts": [
+   {
+    "attempt": 1,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881307.891,
+    "started_at": 1797881308.241,
+    "finished_at": 1797881312.996,
+    "exit_code": null,
+    "message": "the run timed out after 4000 ms"
+   }
+  ]
+ },
+ "a": {
+  "R1": 1,
+  "R2": 2,
+  "A": "sha256:c927bad97451904c05b79804b419981e286bad7321e6d54b4053882bd4cb421a",
+  "B": "sha256:5e995bd39682401632775a32270ff590955d0a06dda601f97e0ec15c326b160a",
+  "A_config": "sha256:182c62b68ec26c594f332629af70dfe6ade01a649ac1a8da89dba1697fdc3902",
+  "B_config": "sha256:88b67265ccd87088294bbfe1a1b980ed104d1bca40af7ea7f12e89b327f9dbc9"
+ },
+ "b_run": {
+  "id": "r-82731852e8d217af",
+  "job_id": "c217-sch",
+  "trigger": "schedule",
+  "state": "failed",
+  "revision": 4,
+  "image": "172.31.243.29:5000/live/c217-sch@sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537",
+  "attempt": 3,
+  "scheduled_at": 1797881340.0,
+  "created_at": 1797881340.993,
+  "reason": "container exited with code 7",
+  "exit_code": 7,
+  "attempts": [
+   {
+    "attempt": 1,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881348.356,
+    "started_at": 1797881348.637,
+    "finished_at": 1797881364.665,
+    "exit_code": 7,
+    "message": "container exited with code 7"
+   },
+   {
+    "attempt": 2,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881364.671,
+    "started_at": 1797881364.824,
+    "finished_at": 1797881380.853,
+    "exit_code": 7,
+    "message": "container exited with code 7"
+   },
+   {
+    "attempt": 3,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881380.858,
+    "started_at": 1797881381.009,
+    "finished_at": 1797881397.037,
+    "exit_code": 7,
+    "message": "container exited with code 7"
+   }
+  ]
+ },
+ "b_run2": {
+  "id": "r-882877d32fde849d",
+  "job_id": "c217-sch",
+  "trigger": "schedule",
+  "state": "failed",
+  "revision": 5,
+  "image": "172.31.243.29:5000/live/c217-sch@sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6",
+  "attempt": 1,
+  "scheduled_at": 1797881400.0,
+  "created_at": 1797881400.993,
+  "reason": "the run timed out after 4000 ms",
+  "exit_code": null,
+  "attempts": [
+   {
+    "attempt": 1,
+    "state": "failed",
+    "machine_id": "0000000000000001",
+    "created_at": 1797881401.047,
+    "started_at": 1797881401.226,
+    "finished_at": 1797881405.996,
+    "exit_code": null,
+    "message": "the run timed out after 4000 ms"
+   }
+  ]
+ },
+ "b": {
+  "R1": 4,
+  "R2": 5,
+  "A": "sha256:7a1bd1baacf50b6e73c8b0807a03630cf522e73964b0462c1cd72c2d25bb3537",
+  "B": "sha256:72088110e35bb255ebe573a0a8a31099b51d08a084d742a17d31f20a4c6f2bd6",
+  "A_config": "sha256:c45399f4fe7779f71f99455f3e18bbae24725ead6b409deb6a5425f340ef23ca",
+  "B_config": "sha256:c977ed04ee0d04c8e5664d7d3deb119b8fb57366202a08e2f9758a674c837877"
+ },
+ "tags": {
+  "S1": [
+   5,
+   0
+  ],
+  "A1": [
+   2,
+   0
+  ],
+  "A2": [
+   1,
+   0
+  ],
+  "A3": [
+   4,
+   0
+  ],
+  "A4": [
+   4,
+   0
+  ],
+  "A5": [
+   6,
+   0
+  ],
+  "A6": [
+   1,
+   0
+  ],
+  "A7": [
+   3,
+   0
+  ],
+  "A8": [
+   6,
+   0
+  ],
+  "B1": [
+   2,
+   0
+  ],
+  "B2": [
+   3,
+   0
+  ],
+  "B3": [
+   4,
+   0
+  ],
+  "B4": [
+   14,
+   0
+  ],
+  "B5": [
+   2,
+   0
+  ],
+  "B6": [
+   5,
+   0
+  ],
+  "B7": [
+   1,
+   0
+  ]
+ },
+ "fails": []
+}

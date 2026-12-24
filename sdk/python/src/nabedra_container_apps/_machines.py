@@ -28,8 +28,6 @@ from .status import Machine, MachineState, Metrics, Pod, Token
 
 __all__ = ["MachineCollection"]
 
-# admin API v3: the SDK polls the drain state every 2 s.
-_DRAIN_POLL_SECONDS = 2.0
 # How long past the requested timeout the SDK keeps polling for the daemon to report the
 # (reverted) timeout before giving up on its own (PYFT-007: no later than the timeout + 30 s).
 _DRAIN_GRACE_SECONDS = 30.0
@@ -158,7 +156,7 @@ class MachineCollection:
         Refused (``ConflictError``) for a machine holding local persistent volumes. A completed
         drain leaves the machine ``draining`` until it is removed.
 
-        The state is polled every 2 s. A poll that fails only because its retries ran out (no
+        The state is polled every half second. A poll that fails only because its retries ran out (no
         answer, ``503``, ``504``) is absorbed and polling goes on with back-off; any other error
         of a poll (``NotFoundError``, ``ForbiddenError``, a closed client...) ends the wait. If the
         daemon has not reported the end of the drain by the timeout plus 30 s, it raises
@@ -215,9 +213,7 @@ class MachineCollection:
             )
 
         deadline = None if seconds is None else started + seconds + _DRAIN_GRACE_SECONDS
-        wait_until(
-            self._transport, poll, interval=_DRAIN_POLL_SECONDS, deadline=deadline, expired=expired, poll_first=False
-        )
+        wait_until(self._transport, poll, deadline=deadline, expired=expired, poll_first=False)
 
     def remove(self, machine_id: str, *, force: bool = False) -> None:
         """Forgets the machine (idempotent for a missing one). It does not terminate a VM.

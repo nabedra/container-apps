@@ -11,7 +11,7 @@
 //! | 7 | Every new connection is given to ours | ours serves; starts again at 3, which costs nothing | Caddy, from its own files |
 //! | 8 | Units enabled, file: `ours` | goes on at 9 | ours, from its table on disk |
 //! | 9 | Caddy keeps the connections it has and follows changes of pods | the same | ours; only the daemon starts Caddy, and it doesn't any more |
-//! | 10 | No connection left, a route or a certificate changed, or `ingress_caddy_stay` (a day) over: Caddy is stopped | stopped again | ours |
+//! | 10 | No connection left, a route or a certificate changed, or `ingress_caddy_stay` (a day) over: Caddy is stopped. It still finishes the requests it has, until the day is over | stopped again | ours |
 //! | 11 | A day after step 8 nothing of Caddy is left | removed again | the same |
 //!
 //! Proven step by step in `docs/testing/1.2.6/daemon/helpers/VTAKE-001/`.
@@ -35,6 +35,11 @@ const AT_ONCE: usize = 32;
 const DOWN: u64 = 30;
 /// A look is a second: Caddy's connections are counted every so many.
 const COUNT: u64 = 5;
+/// What Caddy gets to finish when its time is over.
+const LAST: Duration = Duration::from_secs(10);
+/// How long a caller waits for Caddy to stop. It mostly takes a fraction of a second; with a long
+/// request it goes on in the background.
+const STOPS: Duration = Duration::from_secs(1);
 /// Domains named in a reason; there may be thousands.
 const NAMED: usize = 3;
 
@@ -108,6 +113,8 @@ impl Edge {
     /// Steps 1 to 8. A move that can't be made leaves the machine with Caddy and says why in the
     /// machine's file; an error means that not even that could be written.
     pub(super) async fn take(&self, ctx: &MachineContext, attempt: u64) -> Result<()> {
+        self.fresh
+            .store(false, std::sync::atomic::Ordering::Relaxed);
         tracing::info!(attempt, "moving from Caddy to the ingress of nca");
         let began = std::time::Instant::now();
         match self.try_take(ctx, attempt).await {
@@ -283,10 +290,13 @@ impl Edge {
     /// Step 9: a load while Caddy still has connections. Only the pods may change for it.
     pub(super) async fn follow(&self, wanted: &Wanted, place: &Place) {
         if place.config.as_ref() != Some(&wanted.config()) {
-            tracing::info!(
-                "a route or a certificate changed: Caddy, which has the old ones, is stopped"
-            );
-            self.retire_caddy().await;
+            // One that stops already is looked after once a second.
+            if lock(&self.stopping).is_none() {
+                tracing::info!(
+                    "a route or a certificate changed: Caddy, which has the old ones, is stopped"
+                );
+                self.retire_caddy().await;
+            }
             return;
         }
         let _turn = self.caddy_turn.lock().await;
@@ -295,18 +305,44 @@ impl Edge {
         }
     }
 
+    /// What is left of the time that Caddy may stay.
+    fn left(&self, place: &Place) -> Duration {
+        let gone = u64::try_from(now_ms() - place.since).unwrap_or(0);
+        self.cfg
+            .ingress_caddy_stay
+            .saturating_sub(Duration::from_millis(gone))
+    }
+
     /// Step 10. Ours gets the connections that wait in Caddy's socket, and stays the only one.
     pub(super) async fn retire_caddy(&self) {
         let _turn = self.caddy_turn.lock().await;
-        let Some(mut place) = self.place().filter(|p| p.caddy == CaddyIs::Running) else {
+        let Some(mut place) = self
+            .place()
+            .filter(|p| p.phase == Phase::Ours && p.caddy == CaddyIs::Running)
+        else {
             return;
         };
-        if place.phase == Phase::Caddy {
+        let left = self.left(&place);
+        let running = lock(&self.stopping).take();
+        let mut stopping = match running {
+            // Its time is over: the next stop says so.
+            Some(stopping) if !left.is_zero() || stopping.is_finished() => stopping,
+            _ => {
+                let caddy = self.caddy.clone();
+                tokio::spawn(async move {
+                    let migrate = ports::Migrate::on();
+                    let mut stop = std::pin::pin!(caddy.stop(left.max(LAST)));
+                    // Its ports are closed by then.
+                    if tokio::time::timeout(LAST, stop.as_mut()).await.is_err() {
+                        drop(migrate);
+                        stop.await;
+                    }
+                })
+            }
+        };
+        if tokio::time::timeout(STOPS, &mut stopping).await.is_err() {
+            *lock(&self.stopping) = Some(stopping);
             return;
-        }
-        {
-            let _migrate = ports::Migrate::on();
-            self.caddy.stop().await;
         }
         pause(&self.cfg, 10).await;
         // Ours is alone now and so the first. Without this, Caddy would be the one named when it
@@ -333,12 +369,13 @@ impl Edge {
         } else if self.down.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= DOWN {
             return self.go_back(&place, "the new ingress does not run").await;
         }
-        let stay = i64::try_from(self.cfg.ingress_caddy_stay.as_millis()).unwrap_or(i64::MAX);
-        let over = now_ms() - place.since >= stay;
+        let over = self.left(&place).is_zero();
         if place.caddy == CaddyIs::Running {
+            let stopping = lock(&self.stopping).as_ref().map(|s| s.is_finished());
             let idle = looks.is_multiple_of(COUNT)
+                && stopping.is_none()
                 && blocking(|| ports::connections(&units::PORTS, "caddy")).await? == 0;
-            if over || idle {
+            if over || idle || stopping == Some(true) {
                 self.retire_caddy().await;
             }
             return Ok(());
@@ -364,6 +401,10 @@ impl Edge {
         tracing::error!(why, "going back to Caddy");
         {
             let _turn = self.caddy_turn.lock().await;
+            // One that still stops would not take the routes.
+            if lock(&self.stopping).take().is_some() {
+                self.caddy.stop(LAST).await;
+            }
             self.load_caddy(&wanted).await?;
         }
         self.down.store(0, std::sync::atomic::Ordering::Relaxed);

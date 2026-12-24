@@ -1,0 +1,61 @@
+id	valid	kind	class	rule	defect	local	local_path	daemon	daemon_path	agree	path_equal	controllers_identical	events(from_dict c/g | deploy c/g)	requests
+V01	True	app	App	minimal app, scale 0	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V02	True	app	App	id of 63 characters	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V03	True	app	App	id of 1 character	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V04	True	app	Route	route, https false	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V05	True	app	Route	two routes, one domain, paths /a and /a/b, https internal	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V06	True	app	Volume	an ephemeral and a local volume with size 1 GiB	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V07	True	app	Secret	env names _A1 and a Secret reference, a file	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V08	True	app	App	label key of 63 characters, value of 255	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V09	True	app	App	command, health, metrics_port, stop_timeout	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V10	True	app	App	reserved_cpu 0.001, reserved_memory 6Mi, max above reserved	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V11	True	app	App	connects_to another app	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V12	True	app	Autoscale	Autoscale min 0 with a route	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V13	True	app	Metric	Autoscale min 0 with an external total metric, no route	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V14	True	app	App	worker without a port	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V15	True	job	Job	manual job	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V16	True	job	Job	cron schedule with a time zone	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V17	True	job	Job	event job	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V18	True	webhook	Webhook	webhook with a secret reference	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V19	True	app	App	max_runtime 1h	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+V20	True	app	Route	empty label value, label key with . _ -, route / internal	None	accepted	None	200/None	None	True		True	0/0 | 0/0	1
+I01	False	app	App	id with an upper-case letter	id	rejected	id	invalid	id	True	True	True	0/0 | 0/0	0
+I02	False	app	App	id of 64 characters	id	rejected	id	invalid	id	True	True	True	0/0 | 0/0	0
+I03	False	app	App	image with an upper-case repository	image	rejected	image	invalid	image	True	True	True	0/0 | 0/0	0
+I04	False	app	App	image with a space	image	rejected	image	invalid	image	True	True	True	0/0 | 0/0	0
+I05	False	app	App	command is an empty list	command	rejected	command	invalid	command	True	True	True	0/0 | 0/0	0
+I06	False	app	App	env name starts with a digit	env	rejected	env["1X"]	invalid	env["1X"]	True	True	True	0/0 | 0/0	0
+I07	False	app	App	files path is not absolute	files	rejected	files["etc/x"]	invalid	files["etc/x"]	True	True	True	0/0 | 0/0	0
+I08	False	app	App	reserved_cpu not a multiple of 0.001	reserved_cpu	rejected	reserved_cpu	invalid	reserved_cpu	True	True	True	0/0 | 0/0	0
+I09	False	app	App	max_cpu below reserved_cpu	max_cpu	rejected	max_cpu	invalid	max_cpu	True	True	True	0/0 | 0/0	0
+I10	False	app	App	reserved_memory below 6Mi	reserved_memory	rejected	reserved_memory	invalid	reserved_memory	True	True	True	0/0 | 0/0	0
+I11	False	app	App	max_memory below reserved_memory	max_memory	rejected	max_memory	invalid	max_memory	True	True	True	0/0 | 0/0	0
+I12	False	app	App	label key with an upper-case letter	labels	rejected	labels["Bad"]	invalid	labels["Bad"]	True	True	True	0/0 | 0/0	0
+I13	False	app	App	label value of 256 characters	labels	rejected	labels["k"]	invalid	labels["k"]	True	True	True	0/0 | 0/0	0
+I14	False	app	App	connects_to names the app itself	connects_to	rejected	connects_to[0]	invalid	connects_to[0]	True	True	True	0/0 | 0/0	0
+I15	False	app	App	port above 65535	port	rejected	port	invalid	port	True	True	True	0/0 | 0/0	0
+I16	False	app	App	health without a leading slash	health	rejected	health	invalid	health	True	True	True	0/0 | 0/0	0
+I17	False	app	Route	route domain with a scheme	routes[0].domain	rejected	routes[0].domain	invalid	routes[0].domain	True	True	True	0/0 | 0/0	0
+I18	False	app	Route	route domain with a wildcard	routes[0].domain	rejected	routes[0].domain	invalid	routes[0].domain	True	True	True	0/0 | 0/0	0
+I19	False	app	Route	route path with a trailing slash	routes[0].path	rejected	routes[0].path	invalid	routes[0].path	True	True	True	0/0 | 0/0	0
+I20	False	app	Route	route https is not a bool or internal	routes[0].https	rejected	routes[0].https	invalid	routes[0].https	True	True	True	0/0 | 0/0	0
+I21	False	app	Route	two routes with one (domain, path)	routes[1]	rejected	routes[1]	invalid	routes[1]	True	True	True	0/0 | 0/0	0
+I22	False	app	Volume	volume key with a .. segment	volumes	rejected	volumes["/a/../b"]	invalid	volumes["/a/../b"]	True	True	True	0/0 | 0/0	0
+I23	False	app	Volume	volume type not known	volumes["/data"].type	rejected	volumes["/data"].type	invalid	volumes["/data"].type	True	True	True	0/0 | 0/0	0
+I24	False	app	Volume	local volume without size	volumes["/cache"].size	rejected	volumes["/cache"].size	invalid	volumes["/cache"].size	True	True	True	0/0 | 0/0	0
+I25	False	app	Volume	two volumes with one name	volumes["/cache"].name	rejected	volumes["/data"].name	invalid	volumes["/data"].name	True	True	True	0/0 | 0/0	0
+I26	False	app	Autoscale	scale is negative	scale	rejected	scale	invalid	scale	True	True	True	0/0 | 0/0	0
+I27	False	app	Autoscale	scale is a bool	scale	rejected	scale	invalid	scale	True	True	True	0/0 | 0/0	0
+I28	False	app	Autoscale	Autoscale min above max	scale.min	rejected	scale.min	invalid	scale.min	True	True	True	0/0 | 0/0	0
+I29	False	app	Autoscale	Autoscale min 0 with no route and no external total rule	scale.min	rejected	scale.min	invalid	scale.min	True	True	True	0/0 | 0/0	0
+I30	False	app	Metric	cpu metric target 0	scale.rules[0].target	rejected	scale.rules[0].target	invalid	scale.rules[0].target	True	True	True	0/0 | 0/0	0
+I31	False	app	Metric	custom metric name with a hyphen	scale.rules[0].name	rejected	scale.rules[0].name	invalid	scale.rules[0].name	True	True	True	0/0 | 0/0	0
+I32	False	app	Secret	Secret name that is not a DNS label	env["TOKEN"]	rejected	env["TOKEN"].secret	invalid	env["TOKEN"].secret	True	True	True	0/0 | 0/0	0
+I33	False	app	Login	registry password given as a literal	image.credentials.password	rejected	image.credentials.password	invalid	image.credentials.password	True	True	True	0/0 | 0/0	0
+I34	False	job	Job	schedule interval below 1m	schedule	rejected	schedule	invalid	schedule	True	True	True	0/0 | 0/0	0
+I35	False	job	Job	timezone with an interval schedule	timezone	rejected	timezone	invalid	timezone	True	True	True	0/0 | 0/0	0
+I36	False	job	Job	timeout is 0	timeout	rejected	timeout	invalid	timeout	True	True	True	0/0 | 0/0	0
+I37	False	job	Job	event pattern with an unknown prefix	on[0]	rejected	on[0]	invalid	on[0]	True	True	True	0/0 | 0/0	0
+I38	False	webhook	Webhook	url is not https	url	rejected	url	invalid	url	True	True	True	0/0 | 0/0	0
+I39	False	webhook	Webhook	secret is a plain string	secret	rejected	secret	invalid	secret	True	True	True	0/0 | 0/0	0
+I40	False	webhook	Webhook	events list is empty	events	rejected	events	invalid	events	True	True	True	0/0 | 0/0	0
