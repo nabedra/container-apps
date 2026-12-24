@@ -53,7 +53,4 @@ The new ingress, name server and WireGuard code touch records of earlier release
 | VCERT-004 | PARTIAL_PASS | [Evidence](evidence/recheck/VCERT-004.md). Attempt 2 of 2, product of `71880554a`; attempt 1 failed because of the check. One sentence can't be observed: the cluster refuses to make the custom-role token it asks for. |
 | VNET-004 | PASS | [Evidence](evidence/recheck/VNET-004.md). Attempt 1 of 2, product of `71880554a`. |
 | VSET-001 | PASS | [Evidence](evidence/recheck/VSET-001.md). Attempt 1 of 2, product of `71880554a`. |
-
-## The repository's own tests
-
-Run on one AWS machine for each release. On `71880554a` (1.2.6) and on `5deee38c` (1.2.5) 80 tests pass, 12 are ignored and `v3_usage_delivery` fails, also when it is run again: `delivery_at_least_once_counted_once_over_ten_seeds` in every run, `failing_and_recovered_events_and_usage_test` in most. The SDK's 363 tests pass on both, 7 skipped. So 1.2.6 fails no test that 1.2.5 passes.
+| VUPD-001 | PASS | [Evidence](evidence/recheck/VUPD-001.md). Attempt 1 of 2, product of `71880554a`. |
