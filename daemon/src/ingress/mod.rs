@@ -137,6 +137,9 @@ impl Ingress {
                 for pod in me.tables.pods() {
                     pod.tidy(all);
                 }
+                if me.conns.fallen() {
+                    give_back_memory();
+                }
             };
             let _ = tokio::task::spawn_blocking(tidy).await;
         }
@@ -146,6 +149,16 @@ impl Ingress {
 /// Tells systemd that the process has started.
 pub fn ready() {
     sockets::notify("READY=1");
+}
+
+/// The allocator keeps what is freed, for each thread apart: after a crowd has left, the process
+/// would stay as large as the crowd made it.
+fn give_back_memory() {
+    // Safety: it takes no pointer, and may run beside everything else that allocates.
+    #[cfg(target_env = "gnu")]
+    unsafe {
+        libc::malloc_trim(0);
+    }
 }
 
 /// `nca ingress --number N`. Returns when it has finished what was open, or an error if it can't

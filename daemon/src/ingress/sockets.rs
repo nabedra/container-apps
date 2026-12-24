@@ -99,7 +99,7 @@ pub fn notify(state: &str) {
         UnixDatagram::unbound()?.send_to_addr(state.as_bytes(), &to)
     };
     if let Err(e) = tell() {
-        tracing::error!(error = %e, "cannot tell systemd that the ingress is ready");
+        tracing::error!(state, error = %e, "cannot tell systemd");
     }
 }
 

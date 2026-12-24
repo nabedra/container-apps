@@ -18,6 +18,7 @@ use hyper::upgrade::Upgraded;
 use hyper::{Method, Request, Response, StatusCode, Uri, Version};
 use hyper_util::rt::TokioIo;
 use std::io;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncWriteExt, ReadHalf, WriteHalf};
@@ -34,6 +35,10 @@ const WAKE: Duration = Duration::from_secs(30);
 const READY: Duration = Duration::from_millis(500);
 /// After one side of an upgraded connection has ended, for what the other still has to say.
 const LAST_WORDS: Duration = Duration::from_secs(60);
+
+/// What is read of a body that nobody wants, so that the connection can go on, and for how long.
+const UNWANTED: u64 = 256 << 10;
+const UNWANTED_TIME: Duration = Duration::from_secs(5);
 
 static FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 static FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
@@ -90,7 +95,17 @@ pub async fn answer(visitor: Arc<Visitor>, request: Request<Incoming>) -> Answer
             answer
         }
         None => {
-            let answer = routed(&visitor, request, head.upgrade, &mut open).await;
+            let expects = request.headers().contains_key(header::EXPECT);
+            let (parts, body) = request.into_parts();
+            let request = Request::from_parts(parts, ());
+            let mut body = Some(body);
+            let mut answer = routed(&visitor, request, &mut body, head.upgrade, &mut open).await;
+            if visitor.link.is_some()
+                && let Some(body) = body
+                && !unwanted(body, expects).await
+            {
+                close(answer.headers_mut());
+            }
             if head.upgrade
                 && answer.status() != StatusCode::SWITCHING_PROTOCOLS
                 && let Some(link) = &visitor.link
@@ -114,13 +129,41 @@ pub async fn answer(visitor: Arc<Visitor>, request: Request<Incoming>) -> Answer
     answer.map(|kind| Answered::new(kind, open, busy))
 }
 
+/// Reads a body that no pod gets. False if the connection has to end: with the rest of it on the
+/// way, the next request can't be found. The visitor has to hear that in the answer, or its next
+/// request is lost.
+async fn unwanted(mut body: Incoming, expects: bool) -> bool {
+    if body.is_end_stream() {
+        return true;
+    }
+    // Who waits for a `100` before the body would have to send all of it.
+    if expects || body.size_hint().lower() > UNWANTED {
+        return false;
+    }
+    let read = async {
+        let mut read = 0;
+        while let Some(frame) = std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await
+        {
+            read += frame.ok()?.data_ref().map_or(0, Bytes::len) as u64;
+            if read > UNWANTED {
+                return None;
+            }
+        }
+        Some(())
+    };
+    matches!(
+        tokio::time::timeout(UNWANTED_TIME, read).await,
+        Ok(Some(()))
+    )
+}
+
 fn close(headers: &mut HeaderMap) {
     headers.insert(header::CONNECTION, HeaderValue::from_static("close"));
 }
 
 /// What a `Host` or the target names, as the visitor wrote it. The strict reader has looked at the
 /// `Host` of HTTP/1 already.
-fn host(request: &Request<Incoming>) -> Result<HeaderValue, Plain> {
+fn host(request: &Request<()>) -> Result<HeaderValue, Box<Plain>> {
     let host = match request.uri().authority() {
         Some(authority) => HeaderValue::from_str(authority.as_str()).ok(),
         None => request.headers().get(header::HOST).cloned(),
@@ -128,14 +171,17 @@ fn host(request: &Request<Incoming>) -> Result<HeaderValue, Plain> {
     match host {
         Some(host) if head::is_host(host.as_bytes()) => Ok(host),
         // Only HTTP/1.0 may leave it out.
-        None if request.version() == Version::HTTP_10 => Err(status(StatusCode::NOT_FOUND)),
-        _ => Err(refused(head::BAD_HOST)),
+        None if request.version() == Version::HTTP_10 => {
+            Err(Box::new(status(StatusCode::NOT_FOUND)))
+        }
+        _ => Err(Box::new(refused(head::BAD_HOST))),
     }
 }
 
 async fn routed(
     visitor: &Arc<Visitor>,
-    request: Request<Incoming>,
+    request: Request<()>,
+    body: &mut Option<Incoming>,
     upgrade: bool,
     open: &mut Option<Open>,
 ) -> Plain {
@@ -150,7 +196,7 @@ async fn routed(
     }
     let sent_host = match host(&request) {
         Ok(host) => host,
-        Err(answer) => return answer,
+        Err(answer) => return *answer,
     };
     let Ok(name) = sent_host.to_str() else {
         return status(StatusCode::BAD_REQUEST);
@@ -185,12 +231,13 @@ async fn routed(
         path: request.uri().path().to_string(),
         domain,
     };
-    let request = prepare(visitor, request, &sent_host, upgrade);
-    trip.send(request, way, open).await
+    let whole = body.as_ref().is_none_or(Body::is_end_stream);
+    let request = prepare(visitor, request, whole, &sent_host, upgrade);
+    trip.send(request, body, way, open).await
 }
 
 /// The certificate authority's check on port 80 (RFC 8555, section 8.3).
-fn authority(request: &Request<Incoming>) -> Option<Plain> {
+fn authority(request: &Request<()>) -> Option<Plain> {
     let token = request
         .uri()
         .path()
@@ -237,12 +284,12 @@ fn strip(headers: &mut HeaderMap) {
 /// The request as a pod gets it.
 fn prepare(
     visitor: &Visitor,
-    mut request: Request<Incoming>,
+    mut request: Request<()>,
+    whole: bool,
     host: &HeaderValue,
     upgrade: bool,
-) -> Request<Incoming> {
+) -> Request<()> {
     let two = request.version() == Version::HTTP_2;
-    let whole = request.body().is_end_stream();
     // Methods that usually have a body.
     let full = matches!(
         *request.method(),
@@ -319,9 +366,11 @@ struct Trip<'a> {
 }
 
 impl Trip<'_> {
+    /// `body` stays where it is when no pod got it.
     async fn send(
         mut self,
-        mut request: Request<Incoming>,
+        mut request: Request<()>,
+        body: &mut Option<Incoming>,
         mut way: Way,
         open: &mut Option<Open>,
     ) -> Plain {
@@ -331,18 +380,9 @@ impl Trip<'_> {
             .contains_key(header::UPGRADE)
             .then(|| hyper::upgrade::on(&mut request));
         // Even if a pod has seen it, a `GET` can be sent again.
-        let again = request.method() == Method::GET && request.body().is_end_stream();
-        let (parts, body) = request.into_parts();
-        let (parts, mut request) = if again {
-            (Some(parts), None)
-        } else {
-            let request = Request::from_parts(parts, Sent::Visitors(body));
-            (None, Some(request))
-        };
-        let copy = || {
-            let parts = parts.as_ref()?.clone();
-            Some(Request::from_parts(parts, Sent::Nothing))
-        };
+        let again =
+            request.method() == Method::GET && body.as_ref().is_none_or(Body::is_end_stream);
+        let mut parts = Some(request.into_parts().0);
         let mut tried = 0;
         loop {
             let (pod, tries) = match way {
@@ -364,21 +404,32 @@ impl Trip<'_> {
             match connection {
                 Ok(mut connection) => {
                     let kept = connection.kept;
-                    let Some(this) = request.take().or_else(copy) else {
+                    let these = if again { parts.clone() } else { parts.take() };
+                    let Some(these) = these else {
                         return status(StatusCode::BAD_GATEWAY);
                     };
+                    let body_of_this = match body.take() {
+                        Some(body) if !again => Sent::Visitors(body),
+                        _ => Sent::Nothing,
+                    };
+                    let this = Request::from_parts(these, body_of_this);
                     let why = match connection.send.try_send_request(this).await {
                         Ok(answer) => {
                             return self.answered(answer, connection, pod, upgrades, open);
                         }
                         Err(mut e) => {
-                            let unseen = e.take_message();
+                            let unseen = e.take_message().map(Request::into_parts);
                             let e = e.into_error();
                             if e.is_user() && !again {
                                 return self.visitors_fault();
                             }
                             let seen = unseen.is_none();
-                            request = unseen;
+                            if let Some((these, this)) = unseen {
+                                parts = Some(these);
+                                if let Sent::Visitors(this) = this {
+                                    *body = Some(this);
+                                }
+                            }
                             // It had closed this one before the request came. That is no failure.
                             if kept && !seen {
                                 way = self.way();
