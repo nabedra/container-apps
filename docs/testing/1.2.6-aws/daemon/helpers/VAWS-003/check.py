@@ -183,6 +183,7 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
 
     # (2)
     sha = sha_c = None
+    drained = False
     with v.step("2"):
         sha = answer_of("vaws-a", "POST", "/write?dir=/data&name=blob&mib=64")["sha256"]
         disk = disk_of(cluster, "vaws-a")
@@ -192,6 +193,7 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
             cluster.machines.drain(w1.id, timeout="10m")
         except errors.ContainerAppsError as error:
             raise Missed(f"the drain failed: {error}") from None
+        drained = True
         wait("the app is ready on the other machine", lambda: ready_on(cluster, "vaws-a", {w2.id}), 600)
         v.part("2", "drained, the app runs on the other machine", True, f"ready there {took(began)} after the drain began")
         after = answer_of("vaws-a")["dirs"]["/data"]["files"].get("blob")
@@ -204,6 +206,10 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
     # (3) The drained machine goes, a new one comes, then the one with the apps is ended in EC2.
     w3 = None
     with v.step("3"):
+        if not drained:
+            raise RuntimeError("the previous step did not drain the original worker")
+        need("the source apps are ready on the surviving worker",
+             lambda: ready_on(cluster, "vaws-a", {w2.id}) and ready_on(cluster, "vaws-c", {w2.id}), 120)
         cluster.machines.remove(w1.id)
         terminate(w1.instance_id)
         w3 = new_worker(cluster, {w1.id, w2.id})
@@ -218,7 +224,7 @@ def checks(check: "fixture.Check", cluster: Cluster) -> None:
         v.part("3", "ended in EC2 without a drain, the app runs on another machine", True,
                f"ready {took(began)} after the instance was ended")
         files = answer_of("vaws-a")["dirs"]["/data"]["files"]
-        same = files.get("blob2") == sha2 and (sha is None or files.get("blob") == sha)
+        same = files.get("blob2") == sha2 and files.get("blob") == sha
         v.part("3", "with the same file", same, "both files have their SHA-256" if same else f"found {files}")
         now = wait("EC2 shows the disk on the new machine only",
                    lambda: (d := volume(disk)) and attached_to(d) == [w3.instance_id] and d, 120)
@@ -348,16 +354,41 @@ def old_handler_image(check: "fixture.Check") -> str:
 
 def control(check: "fixture.Check", cluster: Cluster) -> None:
     with v.step("control"):
-        cluster.jobs.remove("aws-volumes")
         ref = old_handler_image(check)
+        job = "aws-volumes"
+        for app in cluster.apps.list():
+            if app.id.startswith("vaws-"):
+                cluster.apps.remove(app.id)
+        requested = set()
+
+        def clean_worker():
+            volumes = cluster.volumes.list()
+            for item in volumes:
+                if item.state == "retained" and item.id not in requested:
+                    cluster.volumes.remove(item.id)
+                    requested.add(item.id)
+            active = any(cluster.jobs.runs.list(job, state=state, limit=1)
+                         for state in ("pending", "running"))
+            if volumes or active:
+                return None
+            return next((m for m in workers(cluster)
+                         if len(instance(m.instance_id)["BlockDeviceMappings"]) == 1), None)
+
+        try:
+            clean = need("no product volumes or volume jobs remain and a worker has only its system disk",
+                         clean_worker, 600)
+        except RuntimeError as error:
+            states = sorted(item.state for item in cluster.volumes.list())
+            raise RuntimeError(f"{error}; remaining volume states: {states}") from None
+
         # The old handler reads its keys from the metadata service itself, two hops away.
         fixture.root("iptables", "-t", "mangle", "-D", *METADATA)
-        cluster.deploy(Job("aws-old", image=ref, on=["volume.*"], infrastructure=True, timeout="15m",
+        cluster.deploy(Job(job, image=ref, on=["volume.*"], infrastructure=True, timeout="15m",
                            env={"AWS_DEFAULT_REGION": os.environ["AWS_DEFAULT_REGION"], "VAWS_TAGS": json.dumps(TAGS)},
                            reserved_cpu=0.1, max_cpu=1, reserved_memory="128Mi", max_memory="256Mi"))
-        clean = need("a worker without a disk",
-                     lambda: next((m for m in workers(cluster)
-                                   if len(instance(m.instance_id)["BlockDeviceMappings"]) == 1), None), 600)
+        if cluster.jobs.get(job).image != ref:
+            raise RuntimeError("the volume job did not switch to the 1.2.5 image")
+        before_apps = last_event(cluster)
         cluster.machines.label(clean.id, {"vaws-old": "yes"})
         names = ["vaws-old-a", "vaws-old-b", "vaws-old-c"]
         cluster.deploy(*(test_app(n, {"/data": persistent()}, requires={"vaws-old": "yes"}) for n in names))
@@ -370,15 +401,21 @@ def control(check: "fixture.Check", cluster: Cluster) -> None:
         held = len(instance(clean.instance_id)["BlockDeviceMappings"]) - 1
         v.part("control", "the handler of 1.2.5 fails (1)", ran < 3 and held < 3,
                f"after 5 minutes {ran} of 3 apps ready, {held} of 3 disks attached to the one machine")
-        for run in cluster.jobs.runs.list("aws-old", limit=20):
+        creation_events = {event["id"] for event in events(cluster, "volume.create")
+                           if event["id"] > before_apps and event["data"].get("app_id") in names}
+        runs = [run for run in cluster.jobs.runs.list(job) if run.event_id in creation_events]
+        control_logs = []
+        for run in runs:
             try:
                 with cluster.jobs.runs.logs(run.id) as stream:
-                    said.extend(line.message for line in stream)
+                    control_logs.extend(line.message for line in stream)
             except errors.ContainerAppsError as error:
                 log(f"  no log of an old-handler run: {error}")
-        reason = next((t for t in said if re.search(r"/dev/sdf|device.{0,80}already in use", t, re.I)), None)
+        reason = next((line for line in control_logs
+                       if re.search(r"create failed:.*(?:/dev/sdf|device.{0,80}already in use)", line, re.I)), None)
         v.part("control", "for the reason of the row: its second disk", held >= 1 and reason is not None,
-               f"{(reason or said)!s:.400}")
+               f"{len(creation_events)} control create events, {len(runs)} corresponding handler runs, "
+               f"{(reason or control_logs or said)!s:.400}")
 
 
 if __name__ == "__main__":
