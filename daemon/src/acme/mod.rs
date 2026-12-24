@@ -29,7 +29,7 @@ use crate::Result;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::DispatchWake;
 use crate::state::automatic::{
-    CertificateChange, CertificateState, DomainRow, LEDGER_WINDOW, MAX_CHECKS, Sealed,
+    Cause, CertificateChange, CertificateState, DomainRow, MAX_CHECKS, Sealed, counts,
 };
 use crate::types::*;
 use client::{AccountKey, Authority, Fault};
@@ -282,8 +282,9 @@ impl CertificateTask {
                 None => {
                     // Kept while it may be wanted again: its certificate until that ends, its
                     // ledger until it says nothing any more.
-                    let checked = row.checks.last().is_some_and(|at| now - at < LEDGER_WINDOW);
-                    if !row.valid(now) && !checked && !self.ordering.contains(&row.domain) {
+                    let checked = row.checks.iter().any(|at| counts(*at, now));
+                    let good = row.valid(now) || row.kept_until.is_some_and(|end| end > now);
+                    if !good && !checked && !self.ordering.contains(&row.domain) {
                         changes.push((row.domain, CertificateChange::Forget));
                     }
                 }
@@ -317,11 +318,10 @@ impl CertificateTask {
     fn due(&self, row: &DomainRow, now: Millis) -> Millis {
         let at = match row.state {
             // An order that is open was begun by a leader that is gone.
-            CertificateState::Ready if !row.ordered => row.renew_at.unwrap_or(now),
-            CertificateState::Ready | CertificateState::Issuing => now,
-            CertificateState::Waiting => row.next_try.unwrap_or(now),
+            CertificateState::Ready if !row.ordered => schedule::renewal(row, now),
+            CertificateState::Ready | CertificateState::Issuing | CertificateState::Waiting => now,
             CertificateState::Failing if self.early.contains_key(&row.domain) => now,
-            CertificateState::Failing => row.next_try.unwrap_or(now),
+            CertificateState::Failing => schedule::retry(row, now),
         };
         at.max(row.ledger_free(now))
     }
@@ -377,7 +377,7 @@ impl CertificateTask {
                 self.open(ctx);
                 break;
             };
-            let recent = row.checks.iter().filter(|at| now - **at < LEDGER_WINDOW);
+            let recent = row.checks.iter().filter(|at| counts(**at, now));
             let room = MAX_CHECKS.saturating_sub(recent.count()) >= 2;
             let early = self.early.remove(&domain);
             let port = match (early, row.port) {
@@ -445,13 +445,15 @@ impl CertificateTask {
                     row.tries.saturating_add(1),
                     now,
                     row.not_after.filter(|_| row.id.is_some()),
+                    explained.not_before,
+                    explained.cause == Cause::Limit,
                 );
                 (
                     row.domain.clone(),
                     CertificateChange::Failed {
                         cause: explained.cause,
                         reason: explained.reason,
-                        next_try: explained.not_before.map_or(next, |at| at.max(now + 1000)),
+                        next_try: next,
                         over: false,
                     },
                 )
@@ -534,17 +536,18 @@ impl CertificateTask {
         );
     }
 
-    /// Tells once more about the failing domains whose certificate is about to end.
+    /// Tells once more about the domains whose certificate is about to end: those that fail, and
+    /// those that were not renewed in time for whatever reason.
     async fn warn(&mut self, ctx: &LeaderContext) -> Result<()> {
         let now = now_ms();
         let changes: Vec<_> = self
             .rows
             .values()
-            .filter(|row| row.state == CertificateState::Failing && row.valid(now))
+            .filter(|row| row.state == CertificateState::Failing || row.overdue(now))
             .filter_map(|row| {
                 let days = crate::state::automatic::warn_day(row, now)?;
-                row.warned
-                    .is_none_or(|warned| days < warned)
+                row.told(now)
+                    .is_none_or(|told| days < told)
                     .then(|| (row.domain.clone(), CertificateChange::Warn { days }))
             })
             .collect();
@@ -686,10 +689,15 @@ fn shut(limits: &mut [Shut], row: &DomainRow, now: Millis) -> Option<Certificate
         None => true,
     })?;
     // Its turn has come: the authority decides.
-    if row.cause == Some(crate::state::automatic::Cause::Limit) {
+    if row.cause == Some(Cause::Limit) {
         return None;
     }
     shut.next = shut.next.max(now) + shut.every;
+    // With very many the last ones would wait for months. They ask after a week, but not all at once.
+    let last = now + schedule::LONGEST_LIMIT;
+    if shut.next > last {
+        shut.next = last - rand::rng().random_range(0..86_400_000);
+    }
     let next = explain::time(shut.next);
     let reason = match &shut.name {
         Some(name) => format!(
@@ -702,7 +710,7 @@ fn shut(limits: &mut [Shut], row: &DomainRow, now: Millis) -> Option<Certificate
         ),
     };
     Some(CertificateChange::Failed {
-        cause: crate::state::automatic::Cause::Limit,
+        cause: Cause::Limit,
         reason,
         next_try: shut.next,
         over: false,
@@ -791,7 +799,10 @@ async fn suggest(ctx: &LeaderContext, shared: &Shared, row: &DomainRow) -> Durat
     };
     if row.window != Some(suggested.window) {
         let renewal = certificate::in_window(suggested.window, not_before, not_after, row.renew_at);
-        let change = CertificateChange::Renew { renewal };
+        let change = CertificateChange::Renew {
+            id: id.clone(),
+            renewal,
+        };
         if let Err(e) = propose(ctx, vec![(row.domain.clone(), change)]).await {
             tracing::debug!(domain = %row.domain, error = %e, "the time to renew was not stored");
         }

@@ -7,6 +7,8 @@
 //!   so that its **ledger** does: the times of the last hour at which the authority was asked to
 //!   check the domain. It is what keeps a domain below the authority's limit of failed checks,
 //!   whichever machine leads.
+//! - The authority's certificate of a domain whose route became `"internal"` is **kept** beside the
+//!   cluster's own, for the day it becomes `true` again: the authority allows few of them.
 //! - The certificates are apart from the rows, and the issuer's part of a chain is stored once
 //!   for all: reading every domain must not read every chain.
 //! - Every private key is sealed with the cluster's data key by whoever proposes it.
@@ -183,9 +185,10 @@ pub enum CertificateChange {
         /// Whether the order is over. One that is still open is gone on with at the next try.
         over: bool,
     },
-    /// The authority suggested another time.
-    Renew { renewal: Renewal },
-    /// The certificate of a failing domain has at most `days` left.
+    /// The authority suggested another time for the certificate `id`.
+    Renew { id: String, renewal: Renewal },
+    /// The certificate of a domain that fails, or that was not renewed in time, has at most `days`
+    /// left.
     Warn { days: u32 },
     /// The row, its ledger and its certificate go.
     Forget,
@@ -232,6 +235,14 @@ pub struct DomainRow {
     pub warned: Option<u32>,
     /// An order is open.
     pub ordered: bool,
+    /// When the domain was first asked for, by its present issuer.
+    pub since: Millis,
+    /// When the authority last issued a certificate for it.
+    pub issued_at: Option<Millis>,
+    /// How many in a row it issued long before they were needed.
+    pub rushed: u32,
+    /// The end of the authority's certificate that is kept while the route is internal.
+    pub kept_until: Option<Millis>,
 }
 
 impl DomainRow {
@@ -240,21 +251,46 @@ impl DomainRow {
         self.id.is_some() && self.not_after.is_some_and(|end| end > now)
     }
 
+    /// Whether its certificate should have been renewed long ago. A little later than the last
+    /// moment for that (`schedule::last_moment`): a renewal that has just begun is no failure.
+    pub fn overdue(&self, now: Millis) -> bool {
+        self.id.is_some()
+            && self
+                .not_before
+                .zip(self.not_after)
+                .is_some_and(|(from, to)| to.saturating_sub(now) < to.saturating_sub(from) / 6)
+    }
+
+    /// The [`WARN_DAYS`] that were told of its certificate. Not one that hasn't come yet: a leader
+    /// whose clock was wrong told it, and it is told again when it is true.
+    pub fn told(&self, now: Millis) -> Option<u32> {
+        let left = self.not_after?.saturating_sub(now);
+        self.warned
+            .filter(|days| left <= Millis::from(*days) * DAY_MS)
+    }
+
     /// The first moment at which a check may be asked for again.
     pub fn ledger_free(&self, now: Millis) -> Millis {
         ledger_free(&self.checks, now)
     }
 }
 
+/// Whether a check of the ledger still counts. One that lies further ahead than the ledger reaches
+/// back was written by a leader whose clock was wrong.
+pub fn counts(check: Millis, now: Millis) -> bool {
+    (now.saturating_sub(check)).abs() < LEDGER_WINDOW
+}
+
 /// The first moment at or after `now` at which the ledger `checks` has room.
 pub fn ledger_free(checks: &[Millis], now: Millis) -> Millis {
-    let recent: Vec<Millis> = checks
+    let mut recent: Vec<Millis> = checks
         .iter()
         .copied()
-        .filter(|at| now - at < LEDGER_WINDOW)
+        .filter(|at| counts(*at, now))
         .collect();
+    recent.sort_unstable();
     match recent.len().checked_sub(MAX_CHECKS) {
-        // `recent` is in order: with this many gone there is room for one.
+        // With this many gone there is room for one.
         Some(over) => recent
             .get(over)
             .map_or(now, |oldest| oldest + LEDGER_WINDOW),
@@ -264,7 +300,7 @@ pub fn ledger_free(checks: &[Millis], now: Millis) -> Millis {
 
 const COLUMNS: &str = "domain, issuer, state, cause, reason, directory, id, not_before, not_after,
      renew_at, window_start, window_end, next_try, tries, port, checks, warned,
-     order_url IS NOT NULL";
+     order_url IS NOT NULL, since, issued_at, rushed, json_extract(kept, '$.not_after')";
 
 fn from_row(r: &Row<'_>) -> rusqlite::Result<DomainRow> {
     let bad = |column: usize, what: &str| {
@@ -297,6 +333,10 @@ fn from_row(r: &Row<'_>) -> rusqlite::Result<DomainRow> {
         checks: serde_json::from_str(&checks).map_err(|_| bad(15, "ledger"))?,
         warned: r.get(16)?,
         ordered: r.get(17)?,
+        since: r.get(18)?,
+        issued_at: r.get(19)?,
+        rushed: r.get(20)?,
+        kept_until: r.get(21)?,
     })
 }
 
@@ -373,23 +413,51 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
     if let CertificateChange::Track { issuer } = change {
         let Some(row) = row(c, domain)? else {
             return applied(c.execute(
-                "INSERT INTO automatic_certificate (domain, issuer, state, next_try, tries, checks)
-                 VALUES (?1, ?2, 'waiting', ?3, 0, '[]')",
+                "INSERT INTO automatic_certificate
+                     (domain, issuer, state, next_try, tries, checks, since)
+                 VALUES (?1, ?2, 'waiting', ?3, 0, '[]', ?3)",
                 params![domain, issuer.as_str(), ctx.at],
             )?);
         };
         if row.issuer == *issuer {
             return applied(0);
         }
+        let before = kept(c, domain)?;
+        let (keep, back) = match issuer {
+            Issuer::Internal => (Kept::of(&row).filter(|k| k.not_after > ctx.at), None),
+            Issuer::Acme => (None, before.clone().filter(|k| k.not_after > ctx.at)),
+        };
+        let state = match back {
+            Some(_) => CertificateState::Ready,
+            None => CertificateState::Waiting,
+        };
+        let window = back.as_ref().and_then(|b| b.renewal.window);
         c.execute(
-            "UPDATE automatic_certificate SET issuer = ?2, state = 'waiting', cause = NULL,
-                 reason = NULL, directory = NULL, id = NULL, not_before = NULL, not_after = NULL,
-                 renew_at = NULL, window_start = NULL, window_end = NULL, next_try = ?3, tries = 0,
-                 port = NULL, warned = NULL, order_url = NULL, order_key = NULL, order_token = NULL
+            "UPDATE automatic_certificate SET issuer = ?2, state = ?3, cause = NULL,
+                 reason = NULL, directory = ?4, id = ?5, not_before = ?6, not_after = ?7,
+                 renew_at = ?8, window_start = ?9, window_end = ?10, next_try = ?11, tries = 0,
+                 port = NULL, warned = NULL, order_url = NULL, order_key = NULL,
+                 order_token = NULL, since = ?12, kept_id = ?13, kept = ?14
              WHERE domain = ?1",
-            params![domain, issuer.as_str(), ctx.at],
+            params![
+                domain,
+                issuer.as_str(),
+                state.as_str(),
+                back.as_ref().and_then(|b| b.directory.as_deref()),
+                back.as_ref().map(|b| &b.id),
+                back.as_ref().map(|b| b.not_before),
+                back.as_ref().map(|b| b.not_after),
+                back.as_ref().map(|b| b.renewal.at),
+                window.map(|w| w.0),
+                window.map(|w| w.1),
+                back.is_none().then_some(ctx.at),
+                ctx.at,
+                keep.as_ref().map(|k| &k.id),
+                keep.as_ref().map(serde_json::to_string).transpose()?,
+            ],
         )?;
         drop_unused(c, row.id.as_deref())?;
+        drop_unused(c, before.as_ref().map(|b| b.id.as_str()))?;
         return applied(1);
     }
     let Some(row) = row(c, domain)? else {
@@ -411,7 +479,7 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
                 if row.ledger_free(ctx.at) > ctx.at {
                     return applied(0);
                 }
-                checks.retain(|at| ctx.at - at < LEDGER_WINDOW);
+                checks.retain(|at| counts(*at, ctx.at));
                 checks.push(ctx.at);
             }
             applied(c.execute(
@@ -459,6 +527,26 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
             )?;
             if order_url.is_none() {
                 c.execute("UPDATE internal_root SET used = 1", [])?;
+                if row.kept_until.is_some_and(|end| end <= ctx.at) {
+                    let ended = kept(c, domain)?;
+                    c.execute(
+                        "UPDATE automatic_certificate SET kept_id = NULL, kept = NULL
+                         WHERE domain = ?1",
+                        [domain],
+                    )?;
+                    drop_unused(c, ended.as_ref().map(|k| k.id.as_str()))?;
+                }
+            } else {
+                let life = certificate.not_after.saturating_sub(certificate.not_before);
+                c.execute(
+                    "UPDATE automatic_certificate SET issued_at = ?2, rushed = ?3
+                     WHERE domain = ?1",
+                    params![
+                        domain,
+                        ctx.at,
+                        crate::acme::schedule::rushed(&row, ctx.at, life)
+                    ],
+                )?;
             }
             drop_unused(c, row.id.as_deref())?;
             ctx.event(
@@ -480,8 +568,9 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
             // Those that have passed already are told with this event.
             let reached = warn_day(&row, ctx.at);
             let starts = row.state != CertificateState::Failing;
-            let again = reached.filter(|days| row.warned.is_none_or(|w| *days < w));
-            let warned = again.or(row.warned);
+            let told = row.told(ctx.at);
+            let again = reached.filter(|days| told.is_none_or(|w| *days < w));
+            let warned = again.or(told);
             c.execute(
                 "UPDATE automatic_certificate SET state = 'failing', cause = ?2, reason = ?3,
                      next_try = ?4, tries = tries + 1, warned = ?5,
@@ -496,20 +585,22 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
             }
             applied(1)
         }
-        CertificateChange::Renew { renewal } => applied(c.execute(
+        // The answer may be about the certificate that this one has replaced meanwhile.
+        CertificateChange::Renew { id, renewal } => applied(c.execute(
             "UPDATE automatic_certificate SET renew_at = ?2, window_start = ?3, window_end = ?4
-             WHERE domain = ?1 AND id IS NOT NULL",
+             WHERE domain = ?1 AND id = ?5",
             params![
                 domain,
                 renewal.at,
                 renewal.window.map(|w| w.0),
-                renewal.window.map(|w| w.1)
+                renewal.window.map(|w| w.1),
+                id
             ],
         )?),
         CertificateChange::Warn { days } => {
-            let due = row.state == CertificateState::Failing
+            let due = (row.state == CertificateState::Failing || row.overdue(ctx.at))
                 && WARN_DAYS.contains(days)
-                && row.warned.is_none_or(|w| *days < w)
+                && row.told(ctx.at).is_none_or(|w| *days < w)
                 && warn_day(&row, ctx.at).is_some_and(|reached| reached <= *days);
             if !due {
                 return applied(0);
@@ -518,20 +609,23 @@ pub(crate) fn change(ctx: &Ctx<'_>, domain: &str, change: &CertificateChange) ->
                 "UPDATE automatic_certificate SET warned = ?2 WHERE domain = ?1",
                 params![domain, days],
             )?;
+            let late = || format!("the certificate of {domain} was not renewed in time");
             failed_event(
                 ctx,
                 domain,
-                row.reason.as_deref().unwrap_or_default(),
+                &row.reason.clone().unwrap_or_else(late),
                 row.next_try.unwrap_or(ctx.at),
             )?;
             applied(1)
         }
         CertificateChange::Forget => {
+            let kept = kept(c, domain)?;
             let n = c.execute(
                 "DELETE FROM automatic_certificate WHERE domain = ?1",
                 [domain],
             )?;
             drop_unused(c, row.id.as_deref())?;
+            drop_unused(c, kept.as_ref().map(|k| k.id.as_str()))?;
             applied(n)
         }
     }
@@ -553,6 +647,40 @@ pub fn warn_day(row: &DomainRow, now: Millis) -> Option<u32> {
         .copied()
         .filter(|days| left <= Millis::from(*days) * DAY_MS)
         .min()
+}
+
+/// What the row says of the authority's certificate while the cluster signs the domain's.
+#[derive(Clone, Serialize, Deserialize)]
+struct Kept {
+    id: String,
+    directory: Option<String>,
+    not_before: Millis,
+    not_after: Millis,
+    renewal: Renewal,
+}
+
+impl Kept {
+    fn of(row: &DomainRow) -> Option<Kept> {
+        Some(Kept {
+            id: row.id.clone()?,
+            directory: row.directory.clone(),
+            not_before: row.not_before?,
+            not_after: row.not_after?,
+            renewal: Renewal {
+                at: row.renew_at?,
+                window: row.window,
+            },
+        })
+    }
+}
+
+fn kept(c: &Connection, domain: &str) -> Result<Option<Kept>> {
+    let text: Option<String> = c
+        .prepare_cached("SELECT kept FROM automatic_certificate WHERE domain = ?1")?
+        .query_row([domain], |r| r.get(0))
+        .optional()?
+        .flatten();
+    Ok(text.as_deref().map(serde_json::from_str).transpose()?)
 }
 
 /// Stores `new` as the certificate of the row that is there.
@@ -596,14 +724,15 @@ fn put_certificate(
     Ok(())
 }
 
-/// Deletes the certificate `id` when no domain has it any more, and its issuer's chain when no
-/// other certificate needs that.
+/// Deletes the certificate `id` when no domain has or keeps it any more, and its issuer's chain when
+/// no other certificate needs that.
 fn drop_unused(c: &Connection, id: Option<&str>) -> Result<()> {
     let Some(id) = id else { return Ok(()) };
     let issuer: Option<String> = c
         .prepare_cached(
             "DELETE FROM automatic_certificate_pem WHERE id = ?1
                  AND NOT EXISTS (SELECT 1 FROM automatic_certificate WHERE id = ?1)
+                 AND NOT EXISTS (SELECT 1 FROM automatic_certificate WHERE kept_id = ?1)
              RETURNING issuer_chain",
         )?
         .query_map([id], |r| r.get(0))?
@@ -703,9 +832,9 @@ pub(crate) fn adopt(
         }
         if row.is_none() {
             c.execute(
-                "INSERT INTO automatic_certificate (domain, issuer, state, tries, checks)
-                 VALUES (?1, ?2, 'ready', 0, '[]')",
-                params![adopted.domain, adopted.issuer.as_str()],
+                "INSERT INTO automatic_certificate (domain, issuer, state, tries, checks, since)
+                 VALUES (?1, ?2, 'ready', 0, '[]', ?3)",
+                params![adopted.domain, adopted.issuer.as_str(), ctx.at],
             )?;
         }
         // Without a directory: the authority takes `replaces` only from the account that ordered
@@ -981,6 +1110,10 @@ pub fn shown(c: &Connection) -> Result<Vec<DomainRow>> {
             checks: Vec::new(),
             warned: None,
             ordered: false,
+            since: now_ms(),
+            issued_at: None,
+            rushed: 0,
+            kept_until: None,
         })
         .collect();
     rows.retain(|r| wanted.get(&r.domain).is_some_and(|i| *i == r.issuer));

@@ -175,14 +175,21 @@ pub fn verifier(
 }
 
 /// A random moment in the authority's window, but not in the last fifth of the certificate's
-/// life: a window may reach to its very end. `drawn` is kept while it still fits.
+/// life: a window may reach to its very end. One that begins only there is no help, and the
+/// certificate's own life decides. `drawn` is kept while it still fits.
 pub fn in_window(
     window: (Millis, Millis),
     not_before: Millis,
     not_after: Millis,
     drawn: Option<Millis>,
 ) -> Renewal {
-    let last = not_after - (not_after - not_before) / 5;
+    let last = super::schedule::last_moment(not_before, not_after);
+    if window.0 >= last {
+        return Renewal {
+            window: Some(window),
+            ..by_lifetime(not_before, not_after)
+        };
+    }
     let end = window.1.min(last).max(window.0 + 1);
     let at = drawn
         .filter(|at| (window.0..end).contains(at))

@@ -7,7 +7,7 @@ use super::explain::{Findings, Taken, explain};
 use super::look::{Addresses, Visit};
 use super::{Shared, certificate, machines, schedule};
 use crate::leader::LeaderContext;
-use crate::state::automatic::{CertificateChange, DomainRow, Renewal, Sealed};
+use crate::state::automatic::{Cause, CertificateChange, DomainRow, Renewal, Sealed};
 use crate::types::*;
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -133,12 +133,13 @@ pub async fn run(ctx: LeaderContext, shared: Arc<Shared>, job: Job) -> Done {
     let now = now_ms();
     let explained = explain(&findings, now);
     let tries = job.row.tries.saturating_add(1);
-    let own = schedule::next_try(
+    let next_try = schedule::next_try(
         tries,
         now,
         job.row.not_after.filter(|_| job.row.id.is_some()),
+        explained.not_before,
+        explained.cause == Cause::Limit,
     );
-    let next_try = explained.not_before.map_or(own, |at| at.max(now + 1000));
     done.limit = explained.limit.map(|limit| (limit, next_try));
     done.seen = Some(Seen {
         ours: findings

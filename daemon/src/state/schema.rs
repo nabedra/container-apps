@@ -480,9 +480,13 @@ CREATE TABLE IF NOT EXISTS automatic_certificate (
     next_try INTEGER, tries INTEGER NOT NULL, port INTEGER,  -- since the last success; of the last check
     checks TEXT NOT NULL,                                    -- JSON: when checks were asked for in the last hour
     warned INTEGER,
-    order_url TEXT, order_key BLOB, order_token TEXT         -- the open order
+    order_url TEXT, order_key BLOB, order_token TEXT,        -- the open order
+    since INTEGER NOT NULL,                                  -- when it was first asked for
+    issued_at INTEGER, rushed INTEGER NOT NULL DEFAULT 0,    -- by the authority; early ones in a row
+    kept_id TEXT, kept TEXT                                  -- JSON: the authority's, while the route is internal
 );
 CREATE INDEX IF NOT EXISTS automatic_certificate_id ON automatic_certificate (id) WHERE id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS automatic_certificate_kept ON automatic_certificate (kept_id) WHERE kept_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS automatic_certificate_pem (id TEXT PRIMARY KEY, leaf TEXT NOT NULL,
                          issuer_chain TEXT NOT NULL, key BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS automatic_certificate_pem_issuer ON automatic_certificate_pem (issuer_chain);
