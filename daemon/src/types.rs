@@ -1018,8 +1018,9 @@ pub struct AppDecl {
 pub enum ImagePin {
     Resolved {
         reference: String,
-        /// `None`: the registry did not say (see [`StoredPin::platforms`]).
-        #[serde(default)]
+        /// `None`: the registry did not say (see [`StoredPin::platforms`]). It is left out then:
+        /// a daemon before 1.2.5 reads no `null` here.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         architectures: Option<Vec<String>>,
     },
     Reuse,
