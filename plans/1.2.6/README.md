@@ -248,6 +248,33 @@ A new cluster on 1.2.6 never downloads either image.
 | An answer without a `Content-Type` stays without one. Caddy guessed it | An app that never sets it: browsers guess by themselves |
 | `103 Early Hints` from a pod isn't passed on. Trailers of an answer reach an HTTP/1.1 client only if it asks for them (`TE: trailers`). Trailers of a request are now passed on | An app that uses them |
 
+### Found when the finished ingress was compared with Caddy
+
+These were written down on 24 December, after 1,108 requests had been sent to both. VING-001 is still judged by the table above, as it stood before the ingress was built, and counts these apart.
+
+| Change | Who notices |
+|---|---|
+| The head of a request may have 64 KiB and 1,000 headers. A larger one gets `431`, over HTTP/2 the connection may end instead. Caddy took 1 MiB, which let one visitor hold much memory. This replaces the `414` above | A client with very large cookies or tokens |
+| The head of a pod's answer may have about 256 KiB, else the visitor gets `502` | Nobody known. Chrome takes no more either |
+| `X_Forwarded_For`, `X_Forwarded_Proto` and `X_Forwarded_Host` from a client are dropped, as many servers read `_` like `-` | An app that reads them |
+| Trailers named like these three, `Host`, `Content-Length` or `Transfer-Encoding` never reach a pod | Nobody |
+| `Upgrade: h2c` and `HTTP2-Settings` aren't passed on: HTTP/2 inside would get past everything the ingress looks at | An app that switches to HTTP/2 without TLS |
+| `Upgrade` is ignored in HTTP/1.0 and on a request with a body | Nobody known |
+| Headers that belong to one connection are removed from a WebSocket's answer too | Nobody known |
+| `http://user@host/` and a target like `host:80` get `400`, and so does a user name in HTTP/2's `:authority` | Nobody known |
+| A first line that can't be read gets `400` at once on port 80, where Caddy said nothing. Over TLS an HTTP/0.9 line gets no answer | Nobody |
+| Chunk extensions with spaces or over 4 KiB are accepted. A chunk line over 16 KiB and bad or huge trailers get `400`, not `502` | Nobody known |
+| `100 Continue` comes once, from the ingress. None comes from the pod, over HTTP/2, to HTTP/1.0 or without a body | Nobody known |
+| A `GET` isn't sent again after an answer that can't be read, or when it has a body. Caddy tried up to 3 times | Nobody |
+| When a pod breaks off its answer, the visitor gets what came until then, and the connection ends. Caddy sent nothing | A client that reads the part |
+| A pod's `101` that nobody asked for gives `502`. Caddy made it an empty `200` | Nobody |
+| A client that closes its sending side before the answer gets none. Caddy sent an empty `200` | A rare script |
+| An answer given before the whole request has come says `Connection: close` | Nobody |
+| A stopped app says `app is stopped` | Its visitors |
+| A broken HTTP/2 request ends with a reset of its stream, without a text | Nobody |
+| A connection that sends nothing is closed after 60 s | Nobody known |
+| HTTP/2 without TLS announces other settings than Caddy | Nobody |
+
 ---
 
 ## Decisions
