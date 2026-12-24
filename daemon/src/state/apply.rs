@@ -559,6 +559,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::VolumeAnswer { .. } => {
             Err(Error::invalid("a volume callback requires a request ID"))
         }
+        Command::ClaimEbs {
+            machine,
+            request_id,
+            external_id,
+        } => super::volumes_v2::claim_ebs(ctx, *machine, request_id, external_id),
         Command::AnswerVolumeRequest {
             request_id, answer, ..
         } => super::volumes_v2::answer(ctx, request_id, answer),

@@ -590,6 +590,11 @@ pub enum Command {
         volume_id: String,
         answer: VolumeAnswer,
     },
+    ClaimEbs {
+        machine: MachineId,
+        request_id: String,
+        external_id: String,
+    },
     AnswerVolumeRequest {
         actor: TokenId,
         request_id: String,
@@ -1396,6 +1401,8 @@ pub enum VolumeOp {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum VolumeReply {
     Done {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        initialize_ebs: Option<String>,
         external_id: Option<String>,
         nfs: Option<String>,
         device: Option<String>,
@@ -1450,6 +1457,9 @@ pub struct ViewVolume {
     /// The handler's failure text.
     #[serde(default)]
     pub message: Option<String>,
+    /// Original create request for an attested EBS disk. Empty means permanently mount-only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ebs_create: Option<String>,
     /// (1.1.0, usage) A shared volume declared without a size is charged the bytes it holds
     /// (plan `cluster/usage.md`, Disk): this machine is the one that measures them at every
     /// usage settle (one machine per volume, so a volume mounted on several machines is

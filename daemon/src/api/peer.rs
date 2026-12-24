@@ -64,6 +64,7 @@ pub fn routes(ctx: ApiContext) -> Router {
             post(raft).layer(DefaultBodyLimit::max(http::RAFT_BODY_LIMIT)),
         )
         .route("/peer/v1/propose", post(propose))
+        .route(CLAIM_EBS_PATH, post(claim_ebs))
         .route(WAKE_PATH, post(wake))
         .route(AUTOMATIC_CERTIFICATES_PATH, post(automatic_certificates))
         .route(
@@ -133,6 +134,7 @@ async fn peer_auth(
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
                 | "/peer/v1/propose"
+                | CLAIM_EBS_PATH
                 | WAKE_PATH
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
@@ -414,6 +416,45 @@ async fn taken_ports(
         .as_ref()
         .ok_or_else(|| Error::unavailable("not initialised"))?;
     ok(&machine.proxy.taken_ports().await)
+}
+
+pub(crate) const CLAIM_EBS_PATH: &str = "/peer/v1/volumes/claim-ebs";
+
+async fn claim_ebs(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    let machine = caller(me)?;
+    let (request_id, external_id): (String, String) = parse_body(&body)?;
+    if request_id.len() > 64 || external_id.len() != 21 {
+        return Err(Error::invalid("invalid EBS claim").into());
+    }
+    let (cluster, _) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not a voter"))?;
+    // No idempotency key. A lost answer must never be recoverable as another success.
+    let leader = raft
+        .leader()
+        .filter(|l| l.is_self)
+        .ok_or_else(|| Error::unavailable("not leader"))?;
+    let outcome = raft
+        .propose_as_leader(
+            leader.term,
+            Entry {
+                command: Command::ClaimEbs {
+                    machine,
+                    request_id,
+                    external_id,
+                },
+                at: now_ms(),
+                idempotency: None,
+            },
+        )
+        .await??;
+    ok(&matches!(outcome, Outcome::Applied { applied: true }))
 }
 
 /// (1.2.2) `POST /peer/v1/wake`.

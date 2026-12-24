@@ -1103,7 +1103,7 @@ async fn create_and_start(
                 ));
             }
             // P7: mount (and format a blank) provisioned disk or export first, off the workers.
-            super::volumes::prepare(&ctx.cfg, &view, alloc).await?;
+            super::volumes::prepare(ctx, &view, alloc).await?;
             // (1.2.6) Last of all that takes time: AWS's keys are only as good as their age.
             let role = match &alloc.job {
                 Some(j) if handler_run && j.job.aws_role => {
