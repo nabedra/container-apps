@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # VTLS-003 on a test machine (scripts/aws/check). The record's bounds are times, so the reference machine.
-# Control first (about 15 min), then the product (about 90 min; one domain is left failing for 70 of
+# Control first (about 10 min), then the product (about 80 min; one domain is left failing for 70 of
 # them while the other causes run beside it).
-# minutes: 160
+# minutes: 130
 # timed: yes
 #
 # TO FILL IN when 1.2.6 is the product: the control is release/1.2.5. Add this line to the header above,
