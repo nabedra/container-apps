@@ -1,0 +1,45 @@
+# The client: a GitHub runner, system roots only
+RESULT 2026-12-24T09:15:47Z epoch=1798103747.795450 waiting for t4-1224091309.testing.nabedra.com at the zone's servers (30 min at most)
+RESULT 2026-12-24T09:17:55Z epoch=1798103875.403105 the zone gives an address
+RESULT 2026-12-24T09:17:55Z epoch=1798103875.493468 try 1: http=000 curl=7
+RESULT 2026-12-24T09:18:10Z epoch=1798103890.660914 try 15: http=000 curl=35
+RESULT 2026-12-24T09:18:18Z epoch=1798103898.418108 200 tries=22 at=1798103898.286386 verify=0 roots=production serial=05C812E96248B6017D1CCFCE1B29D2963BA5 issuer=C=US, O=Let's Encrypt, CN=YE2 notBefore=Dec 24 08:19:44 2026 GMT notAfter=Dec 31 00:19:43 2026 GMT 
+
+# The machine (aws.sh)
+2026-12-24T09:17:44.941Z waiting for the laptop (30 min at most)
+2026-12-24T09:18:07.937Z nca nca 1.2.6 (admin API v3) authority=production name=t4-1224091309.testing.nabedra.com negative=t4n-1224091309.testing.nabedra.com
+2026-12-24T09:18:09.607Z deploy begins epoch=1798103889.606888
+batch app/elsewhere,app/web: created (revision 1, deployment d-1)
+CHANGE  KIND   RESOURCE                             ROLLOUT
+create  app    elsewhere                            true
+create  route  t4n-1224091309.testing.nabedra.com/  false
+create  app    web                                  true
+create  route  t4-1224091309.testing.nabedra.com/   false
+2026-12-24T09:18:10.443Z deploy answered epoch=1798103890.442978
+2026-12-24T09:18:18.742Z certificate served epoch=1798103898.742466 serial=05C812E96248B6017D1CCFCE1B29D2963BA5 issuer=C=US, O=Let's Encrypt, CN=YE2 notBefore=Dec 24 08:19:44 2026 GMT notAfter=Dec 31 00:19:43 2026 GMT 
+2026-12-24T09:18:33.277Z PASS served-on-the-machine: https answers 200; serial=05C812E96248B6017D1CCFCE1B29D2963BA5 issuer=C=US, O=Let's Encrypt, CN=YE2 notBefore=Dec 24 08:19:44 2026 GMT notAfter=Dec 31 00:19:43 2026 GMT 
+2026-12-24T09:18:33.286Z PASS (2) short-lived profile: the certificate lasts 159 h (shortlived: 160 h)
+2026-12-24T09:18:33.288Z PASS issued-by-lets-encrypt: C=US, O=Let's Encrypt, CN=YE2 notBefore=Dec 24 08:19:44 2026 GMT notAfter=Dec 31 00:19:43 2026 GMT 
+2026-12-24T09:18:33.290Z PASS control: no certificate for the other name: no certificate for t4n-1224091309.testing.nabedra.com is served
+2026-12-24T09:18:33.292Z PASS control: the status says where it points: reason='t4n-1224091309.testing.nabedra.com points at 8.8.8.8, which is not answering as this cluster. If that is your cluster, open ports 80 and 443 in its firewall'
+app elsewhere removed (revision 2)
+2026-12-24T09:18:33.819Z machine part done, failed=0
+
+# The laptop: DNS records and the verdict lines
+created t4-1224091309.testing.nabedra.com A <machine> proxied=False ttl=60
+created t4n-1224091309.testing.nabedra.com A 8.8.8.8 proxied=False ttl=60
+the 2 name servers of nabedra.com tried give <machine> for t4-1224091309.testing.nabedra.com after 2 s
+the 2 name servers of nabedra.com tried give 8.8.8.8 for t4n-1224091309.testing.nabedra.com after 4 s
+deleted t4n-1224091309.testing.nabedra.com: its ID answers 404, the zone lists 0 records of ours by that name
+updated t4-1224091309.testing.nabedra.com A 192.0.2.1
+2026-12-24T09:19:06Z PASS (1) 200 over HTTPS 7.8 s after the deploy's answer
+2026-12-24T09:19:06Z ORDERED at production so far: 1 certificates issued, 2 checks that failed, 0 orders refused (journal)
+2026-12-24T09:19:06Z ORDERED t4-1224091309.testing.nabedra.com: certificate true, failed checks 0, tries 0, state ready
+2026-12-24T09:19:06Z ORDERED t4n-1224091309.testing.nabedra.com: certificate false, failed checks 2, tries 1, state failing
+2026-12-24T09:19:06Z NOT OBSERVED (2) the renewal: run.sh renew /home/dev/nca128/vtls-004-out
+2026-12-24T09:19:10Z machine kept (stopped) and t4-1224091309.testing.nabedra.com parked on 192.0.2.1
+2026-12-24T09:19:10Z the product renews at 2026-12-27T15:20:57Z, the certificate ends 2026-12-31T00:19:43Z, the machine is kept until 2026-12-30T09:16:11Z
+2026-12-24T09:19:10Z run renew between 2026-12-27T15:30:57Z and 2026-12-30T06:16:11Z
+
+# Journal of the cluster
+2026-12-24T09:18:17.279521+00:00 <host> nca[7622]: 2026-12-24T09:18:17.279496Z  INFO nabedra_container_apps::acme::order: a certificate was issued domain=t4-1224091309.testing.nabedra.com
