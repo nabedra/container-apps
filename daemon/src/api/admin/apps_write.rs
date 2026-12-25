@@ -4,7 +4,7 @@ use super::deploy::{propose, read_barrier};
 use super::events::cluster_pagination;
 use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
-use crate::contract::wire;
+use crate::contract::{validate, wire};
 use crate::error::Error;
 use crate::types::*;
 use axum::extract::Path;
@@ -18,8 +18,13 @@ fn label_filters(r: &Req) -> crate::Result<Vec<(String, String)>> {
         let Some((k, v)) = raw.split_once('=') else {
             return Err(Error::invalid_at("label", "expected key=value"));
         };
-        let bad = |s: &str| s.chars().any(|c| c.is_control() || c == '"' || c == '\\');
-        if k.is_empty() || k.len() > 253 || bad(k) || v.len() > 256 || bad(v) {
+        // Only the key enters a JSON path. SQLite binds the value as plain text.
+        let bad_key = k.is_empty()
+            || k.len() > 253
+            || k.chars().any(|c| c.is_control() || c == '"' || c == '\\');
+        // Keep accepting legacy filters up to 256 bytes as well as every declared value.
+        let too_long = v.len() > 256 && v.chars().count() > validate::MAX_LABEL_VALUE_CHARS;
+        if bad_key || too_long || v.chars().any(char::is_control) {
             return Err(Error::invalid_at("label", "invalid label key or value"));
         }
         out.push((k.to_string(), v.to_string()));
