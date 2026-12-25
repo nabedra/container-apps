@@ -51,6 +51,30 @@ with Cluster.from_env() as cluster:
 
 The limit measures total elapsed time since the first replica started in this activation. A live override survives redeploys. Clearing it removes the current deadline. An explicit start after a stop restores the declared default. The separate shutdown grace starts at SIGTERM. SDK duration arguments accept positive strings, numeric seconds or `datetime.timedelta`. Serialized durations are milliseconds.
 
+## Find apps by label and copy a declaration
+
+`apps.list(labels=...)` returns apps that match every supplied pair. Omit `labels` or pass `{}` to list all apps.
+
+```python
+from nabedra_container_apps import Cluster, Secret
+
+with Cluster.from_env() as cluster:
+    for app in cluster.apps.list(labels={"team": "search", "env": "prod"}):
+        print(app.id)
+
+    worker = cluster.apps.get("worker")
+    preview = worker.replace(
+        id="worker-preview", scale=1, max_runtime=None,
+        labels={"team": "search", "env": "preview"},
+        env={"API_TOKEN": Secret("preview-token")},
+    )
+    cluster.deploy(preview)
+```
+
+`replace()` validates a new app locally and leaves the original unchanged. It works on an app you built or fetched. The copy has no server version. Omit `id` to update the same app on deploy, or choose an unused ID to create another app.
+
+Omitted fields keep their values, including secret references. Supplied maps and lists replace the whole field. Here `API_TOKEN` is the only declared environment variable and the secret `preview-token` must exist before deploy. As in `App(...)`, `max_runtime=None` clears the runtime limit and `routes=[]` clears all routes.
+
 ## Files, grants and data
 
 ```python
