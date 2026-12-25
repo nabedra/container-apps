@@ -1,0 +1,48 @@
+3f1526a63a911c21817ca8ef84285ede0b89d8a4
+444016b8554dc95d9780ba8281ddbb030462a49b181dc961621d07218689376f
+SDK 1.2.8; Python 3.14.4; installed wheel True
+CASE minimal round trip / built-in image
+{"aws_role": true, "command": ["nca-aws", "nat"], "connects_to": [], "env": {"NCA_AWS_AUTOSCALE": "true", "NCA_AWS_INSTANCE": "t3a.micro", "NCA_AWS_MAX": "1", "NCA_AWS_MIN": "1", "NCA_AWS_PRIVATE_SUBNETS": "subnet-01abcde", "NCA_AWS_REMOVE": "false", "NCA_AWS_TARGET_MBPS": "100"}, "files": {}, "id": "aws-nat", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["nat.reconcile"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 120000}
+PASS minimal round trip / built-in image
+CASE customized round trip / explicit image
+{"aws_role": true, "command": ["nca-aws", "nat"], "connects_to": [], "env": {"NCA_AWS_AUTOSCALE": "false", "NCA_AWS_INSTANCE": "t3a.small", "NCA_AWS_MAX": "3", "NCA_AWS_MIN": "2", "NCA_AWS_PRIVATE_SUBNETS": "subnet-01abcde,subnet-02abcde,subnet-03abcde", "NCA_AWS_PUBLIC_SUBNET": "subnet-04abcde", "NCA_AWS_REMOVE": "false", "NCA_AWS_TAGS": "{\"team\":\"test\"}", "NCA_AWS_TARGET_MBPS": "240"}, "files": {}, "id": "private-egress", "image": "registry.example/nca/aws:nat-test", "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["nat.reconcile"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 120000}
+PASS customized round trip / explicit image
+CASE explicit teardown
+{"aws_role": true, "command": ["nca-aws", "nat"], "connects_to": [], "env": {"NCA_AWS_AUTOSCALE": "false", "NCA_AWS_INSTANCE": "t3a.small", "NCA_AWS_MAX": "3", "NCA_AWS_MIN": "2", "NCA_AWS_PRIVATE_SUBNETS": "subnet-01abcde,subnet-02abcde,subnet-03abcde", "NCA_AWS_PUBLIC_SUBNET": "subnet-04abcde", "NCA_AWS_REMOVE": "true", "NCA_AWS_TAGS": "{\"team\":\"test\"}", "NCA_AWS_TARGET_MBPS": "240"}, "files": {}, "id": "private-egress", "image": "registry.example/nca/aws:nat-test", "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["nat.reconcile"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 120000}
+PASS explicit teardown
+CASE private worker selection
+ordinary {"aws_role": true, "command": ["nca-aws", "machines"], "connects_to": [], "env": {"NCA_AWS_TYPES": "m7i.large"}, "files": {}, "id": "aws-machines", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["capacity.needed", "machine.idle", "machine.lost"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 900000}
+private {"aws_role": true, "command": ["nca-aws", "machines"], "connects_to": [], "env": {"NCA_AWS_NAT": "true", "NCA_AWS_TYPES": "m7i.large"}, "files": {}, "id": "aws-machines", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["capacity.needed", "machine.idle", "machine.lost"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 900000}
+PASS private worker selection
+CASE ordinary helper pair / predecessor
+predecessor [{"aws_role": true, "command": ["nca-aws", "machines"], "connects_to": [], "env": {"NCA_AWS_SPOT": "true", "NCA_AWS_SUBNETS": "subnet-01abcde", "NCA_AWS_TYPES": "m7i.large,m7i.2xlarge"}, "files": {}, "id": "aws-machines", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["capacity.needed", "machine.idle", "machine.lost"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 900000}, {"aws_role": true, "command": ["nca-aws", "volumes"], "connects_to": [], "env": {"NCA_AWS_IOPS": "6000", "NCA_AWS_THROUGHPUT": "250", "NCA_AWS_VOLUME_TYPE": "gp3"}, "files": {}, "id": "aws-volumes", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["volume.*"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 900000}]
+candidate [{"aws_role": true, "command": ["nca-aws", "machines"], "connects_to": [], "env": {"NCA_AWS_SPOT": "true", "NCA_AWS_SUBNETS": "subnet-01abcde", "NCA_AWS_TYPES": "m7i.large,m7i.2xlarge"}, "files": {}, "id": "aws-machines", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["capacity.needed", "machine.idle", "machine.lost"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 900000}, {"aws_role": true, "command": ["nca-aws", "volumes"], "connects_to": [], "env": {"NCA_AWS_IOPS": "6000", "NCA_AWS_THROUGHPUT": "250", "NCA_AWS_VOLUME_TYPE": "gp3"}, "files": {}, "id": "aws-volumes", "image": {"builtin": "aws"}, "infrastructure": true, "labels": {}, "max_cpu": 1.0, "max_memory": 268435456, "on": ["volume.*"], "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 134217728, "schedule": null, "stop_timeout": 30000, "timeout": 900000}]
+PASS ordinary helper pair / predecessor
+CASE invalid zero minimum
+ValidationError path='min': min: must be at least 1
+PASS invalid zero minimum
+CASE invalid reversed bounds
+ValidationError path='max': max: must be at least 2
+PASS invalid reversed bounds
+CASE invalid duplicate private subnet
+ValidationError path='private_subnets[1]': private_subnets[1]: listed twice
+PASS invalid duplicate private subnet
+CASE invalid subnet overlap
+ValidationError path='public_subnet': public_subnet: must be separate from the private subnets
+PASS invalid subnet overlap
+CASE invalid instance type
+ValidationError path='instance': instance: must be an EC2 instance type such as "t3a.micro"
+PASS invalid instance type
+CASE invalid non-boolean autoscale
+ValidationError path='autoscale': autoscale: must be true or false
+PASS invalid non-boolean autoscale
+CASE invalid maximum beyond subnet count
+ValidationError path='max': max: must be at most 3
+PASS invalid maximum beyond subnet count
+CASE invalid zero traffic target
+ValidationError path='target_mbps': target_mbps: must be at least 1
+PASS invalid zero traffic target
+CASE negative control / removed privilege
+ValidationError path='on': on: nat.reconcile must be the only event of an infrastructure job
+PASS negative control / removed privilege
+PYNAT-001: 14/14 scenarios passed
