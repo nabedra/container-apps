@@ -18,4 +18,11 @@ The two records get at most two attempts each. Each live check uses an isolated 
 - [COR-023 and COR-208](../daemon/rubrics/correctness.csv) concern the round trip of declarations and changes to labels without a rollout. [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) and [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) concern metering and quotas by labels. VLBL-001 concerns reading stored declarations with filters. These guarantees retain their earlier readings and verdicts.
 - On the pre-change product, app writes accept label keys of 1–63 characters and values of at most 255 characters without control characters (`daemon/src/contract/validate/mod.rs`). The list handler instead rejects keys above 253 bytes, values above 256 bytes and both double quotes and backslashes (`daemon/src/api/admin/apps_write.rs`). The SDK list uses the declaration label validator. The record follows the existing write rules for valid filter inputs so the caller can always search for what the cluster accepted; a long Unicode value is counted in characters, not bytes. Exact matching and all-pair intersection still apply. The label fixtures concentrate on the differing read behaviour and do not revisit usage delivery or quota admission.
 
-At freeze, two attempts remain for PYREP-001 and two for VLBL-001. Earlier records keep their historical verdicts. No product check has run for this version.
+## Results
+
+Both records passed on the first attempt against `07d784e20`. Each started with two attempts. Earlier records keep their historical verdicts.
+
+- [PYREP-001](sdk/python/evidence/correctness/PYREP-001.md) compared all 20 fields, then deployed a copy and read back both apps. The original stayed at version 1.
+- [VLBL-001](daemon/evidence/correctness/VLBL-001.md) compared all 12 filter cases across three interfaces. All 36 results matched, including the 255-character Unicode value.
+
+The existing Python 3.11 suite reported 363 tests, five skips and no failures. The skipped cases required Python 3.13 or later, the suite's live fixture or its slow mode. The PYFT-012 watch control logged a background `TransportError` on client shutdown and passed. Strict mypy checks for Python 3.11 and 3.14, Rust formatting and package version checks passed.
