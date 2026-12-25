@@ -189,7 +189,11 @@ pub(crate) fn is_responder(instance: &InstanceId) -> bool {
 /// Revoking a run key cannot fence EC2 calls. Give the isolated NAT handler
 /// its full timeout to exit, even if a new leader has already failed the run.
 /// A cancellation can have a stop intent before a terminal attempt report.
-pub(crate) fn awaiting_nat_exit(c: &Connection, instance: &InstanceId, now: Millis) -> Result<bool> {
+pub(crate) fn awaiting_nat_exit(
+    c: &Connection,
+    instance: &InstanceId,
+    now: Millis,
+) -> Result<bool> {
     let Some((_, run)) = instance.pod.split_once('.') else {
         return Ok(false);
     };

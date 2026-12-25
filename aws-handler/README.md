@@ -81,9 +81,29 @@ back to the right worker. This is network address translation (NAT). Apps keep c
 services as usual. Incoming traffic still uses your existing ingress. No AWS NAT Gateway is
 created. You pay for the EC2 machines, disks, public addresses and applicable data transfer.
 
-### Prepare the network
+### Start with a new network
 
-1. Use one virtual private cloud (VPC) with DNS enabled. Give the public subnet its own route
+The optional [CloudFormation template](nat-network.yaml) creates a virtual private cloud (VPC)
+at `10.80.0.0/16` with one public and two private subnets in a single availability zone. It leaves the EC2
+machines and their IAM roles to you and NCA. Pick a zone in your region and use a new stack name.
+
+```sh
+aws cloudformation deploy --stack-name nca-network --template-file aws-handler/nat-network.yaml \
+  --parameter-overrides AvailabilityZone=eu-west-1a
+aws cloudformation describe-stacks --stack-name nca-network --query 'Stacks[0].Outputs' --output table
+```
+
+Start the controller in `PublicSubnetId`. Use that ID for `public` above and the two
+private subnet IDs for `private`. Attach `MachinesSecurityGroupId` to the controller and
+use it for workers. This group permits cluster traffic among its members. Give the controller
+separate access for administration and incoming requests as needed, and keep those extra groups
+off workers by passing `security_groups=[machines_group_id]` to `aws.Machines`.
+Set `CreateMachinesSecurityGroup=false` to supply all the groups yourself.
+Advertise the controller's private address to workers. Give the controllers the policies below.
+
+### Use an existing network
+
+1. Use one VPC with DNS enabled. Give the public subnet its own route
    table with `0.0.0.0/0` pointing to an attached internet gateway. Keep the main table local only.
 2. Create dedicated worker subnets in that VPC with public IPv4 assignment off. Leave them
    implicitly associated with the main table. NCA refuses to take over explicit tables or
@@ -92,9 +112,13 @@ created. You pay for the EC2 machines, disks, public addresses and applicable da
 3. Put your controllers outside the worker subnets. They need independent access to EC2 and
    the image registry, and TCP access to port 9876 on the NAT machines' private addresses.
    Allow cluster traffic between workers and controllers on TCP and UDP 7400 and UDP 51820.
-4. Give each controller [nat.json](policies/nat.json) alongside the worker policy.
-   Narrow the cluster tag conditions to your cluster ID and the subnet permissions to the intended
-   subnets. Deploy once all machines have updated to 1.2.8 or later.
+
+### Connect NCA
+
+Give each controller [nat.json](policies/nat.json) alongside [machines.json](policies/machines.json).
+Narrow the cluster tag conditions to your cluster ID and the subnet permissions to the intended
+subnets. Include [volumes.json](policies/volumes.json) if you use `aws.Volumes`.
+Deploy once all machines have updated to 1.2.8 or later.
 
 NCA creates the security group, one route table per private subnet and the Ubuntu 24.04
 NAT machines. Each gets one public IPv4 address. They run Linux forwarding and a private
@@ -149,6 +173,8 @@ helper so new workers no longer request this pool. Then deploy
 `cluster.jobs.pause("aws-nat")` and `cluster.jobs.remove("aws-nat")` after the last run finishes.
 Removing or pausing the job on its own leaves the resources running and billable. Use the same
 teardown before changing the set of subnets.
+If you also want to remove the optional network stack, retire the pool and remove its other
+users, including controllers, before deleting the stack.
 
 ## Choose disks
 
