@@ -35,6 +35,10 @@ def _split(value: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
 
 
+def nat_tag(key: str) -> bool:
+    return key == "nca-nat" or key.startswith("nca-nat-")
+
+
 def _tags(value: str) -> dict[str, str]:
     if not value.strip():
         return {}
@@ -47,7 +51,7 @@ def _tags(value: str) -> dict[str, str]:
     if len(found) > MAX_TAGS:
         raise SettingError(f"tags: {len(found)} tags are too many; AWS leaves room for {MAX_TAGS} beside ours")
     for key, text in found.items():
-        if key in OWN_TAGS:
+        if key in OWN_TAGS or nat_tag(key):
             raise SettingError(f"tags: {key} is a tag NCA writes itself; choose another name")
         if key.lower().startswith("aws:"):
             raise SettingError(f"tags: {key} starts with aws:, which AWS keeps for itself; choose another name")
@@ -62,6 +66,14 @@ def _whole(name: str, value: str) -> int | None:
     if not value.isdecimal() or int(value) < 1:
         raise SettingError(f"{name}: {value!r} is not a whole number above 0")
     return int(value)
+
+
+def _boolean(name: str, value: str, default: bool = False) -> bool:
+    if not value:
+        return default
+    if value.lower() not in ("true", "false"):
+        raise SettingError(f"{name}: {value!r} is neither true nor false")
+    return value.lower() == "true"
 
 
 def _read(env: Mapping[str, str], known: tuple[str, ...]) -> dict[str, str]:
@@ -92,9 +104,10 @@ class MachineSettings:
     # Changes with every setting and with the helper itself. After a machine failed to join, a new
     # fingerprint is what makes the next try worthwhile at once.
     fingerprint: str
+    nat: bool = False
 
     NAMES = ("TYPES", "OS", "AMI", "DISK", "SUBNETS", "SECURITY_GROUPS", "ROLE", "SPOT", "START_SCRIPT",
-             "LAUNCH_TEMPLATE", "TAGS")
+             "LAUNCH_TEMPLATE", "TAGS", "NAT")
 
     @classmethod
     def read(cls, env: Mapping[str, str]) -> MachineSettings:
@@ -110,17 +123,63 @@ class MachineSettings:
                 disk = gib_up(bytes_of(given["DISK"]))
             except ValueError:
                 raise SettingError(f"disk: {given['DISK']!r} is not a size, such as 200Gi") from None
-        if given["SPOT"].lower() not in ("", "true", "false"):
-            raise SettingError(f"spot: {given['SPOT']!r} is neither true nor false")
+        spot = _boolean("spot", given["SPOT"])
+        nat = _boolean("nat", given["NAT"])
+        if nat and given["SUBNETS"]:
+            raise SettingError("subnets: nat=True takes its private subnets from aws.Nat")
+        if not nat:
+            del given["NAT"]  # Keep the fingerprint of ordinary workers.
         # Not stripped: a script is what its author wrote.
         script = env.get(PREFIX + "START_SCRIPT", "")
         fingerprint = hashlib.sha256(json.dumps([__version__, given], sort_keys=True).encode()).hexdigest()[:16]
         return cls(
             types=types, os=given["OS"] or None, ami=given["AMI"] or None, disk_gib=disk,
             subnets=_split(given["SUBNETS"]), security_groups=_split(given["SECURITY_GROUPS"]),
-            role=given["ROLE"] or None, spot=given["SPOT"].lower() == "true",
+            role=given["ROLE"] or None, spot=spot, nat=nat,
             start_script=script if script.strip() else "", launch_template=given["LAUNCH_TEMPLATE"] or None,
             tags=_tags(given["TAGS"]), fingerprint=fingerprint)
+
+
+@dataclass(frozen=True)
+class NatSettings:
+    private_subnets: tuple[str, ...]
+    public_subnet: str | None
+    instance: str
+    min: int
+    max: int
+    autoscale: bool
+    target_mbps: int
+    remove: bool
+    tags: dict[str, str]
+
+    NAMES = ("PRIVATE_SUBNETS", "PUBLIC_SUBNET", "INSTANCE", "MIN", "MAX", "AUTOSCALE", "TARGET_MBPS",
+             "REMOVE", "TAGS")
+
+    @classmethod
+    def read(cls, env: Mapping[str, str]) -> NatSettings:
+        given = _read(env, cls.NAMES)
+        private = tuple(part.strip() for part in given["PRIVATE_SUBNETS"].split(","))
+        public = given["PUBLIC_SUBNET"] or None
+        if any(not re.fullmatch(r"subnet-[0-9a-z]+", subnet) for subnet in private):
+            raise SettingError("private_subnets: name one or more subnet IDs separated by commas")
+        if len(set(private)) != len(private):
+            raise SettingError("private_subnets: a subnet was listed twice")
+        if public is not None and not re.fullmatch(r"subnet-[0-9a-z]+", public):
+            raise SettingError("public_subnet: name a subnet ID")
+        if public in private:
+            raise SettingError("public_subnet: must be separate from the private subnets")
+        instance = given["INSTANCE"] or "t3a.micro"
+        if not re.fullmatch(r"[a-z][a-z0-9-]*\.[a-z0-9][a-z0-9-]*", instance):
+            raise SettingError("instance: name one EC2 instance type, such as t3a.micro")
+        minimum = _whole("min", given["MIN"]) or 1
+        maximum = _whole("max", given["MAX"]) or len(private)
+        if not minimum <= maximum <= len(private):
+            raise SettingError("min and max: require 1 <= min <= max <= number of private subnets")
+        return cls(
+            private_subnets=private, public_subnet=public, instance=instance, min=minimum, max=maximum,
+            autoscale=_boolean("autoscale", given["AUTOSCALE"], default=True),
+            target_mbps=_whole("target_mbps", given["TARGET_MBPS"]) or 100,
+            remove=_boolean("remove", given["REMOVE"]), tags=_tags(given["TAGS"]))
 
 
 @dataclass(frozen=True)
@@ -145,4 +204,4 @@ class VolumeSettings:
             tags=_tags(given["TAGS"]))
 
 
-__all__ = ["DEFAULT_OS", "GIB", "MachineSettings", "OWN_TAGS", "SettingError", "VolumeSettings"]
+__all__ = ["DEFAULT_OS", "GIB", "MachineSettings", "NatSettings", "OWN_TAGS", "SettingError", "VolumeSettings", "nat_tag"]

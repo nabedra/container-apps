@@ -1,7 +1,8 @@
 """Running a cluster on AWS.
 
-:func:`Machines` starts and ends EC2 instances as the cluster needs them, :func:`Volumes` makes the
-disks of its apps, and :class:`IAM` pulls private images from Amazon ECR::
+:func:`Machines` starts and ends EC2 instances as the cluster needs them, :func:`Nat` shares
+internet access among private workers, :func:`Volumes` makes the disks of its apps, and
+:class:`IAM` pulls private images from Amazon ECR::
 
     from nabedra_container_apps import Cluster, MachineScale, aws
 
@@ -46,7 +47,7 @@ from .specs import (
     _string_keys,
 )
 
-__all__ = ["IAM", "Machines", "Volumes"]
+__all__ = ["IAM", "Machines", "Nat", "Volumes"]
 
 _REGION = re.compile(r"[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+")
 
@@ -125,9 +126,8 @@ class IAM(_Credentials):
 
 # ── the helpers ────────────────────────────────────────────────────────────────────────────
 #
-# Both return an ordinary Job whose settings are the environment variables of the helper's image
-# (aws-handler/README.md). Only what the caller gave is sent: the defaults belong to the image,
-# which is updated with the cluster while this package may stay old.
+# Each returns an ordinary Job whose settings are the environment variables of the helper's image
+# (aws-handler/README.md). Machines and Volumes take unspecified defaults from that image.
 
 _System = Literal[
     "ubuntu", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04",
@@ -164,18 +164,20 @@ def _aws_id(value: object, path: str, prefix: str, what: str) -> str:
     return value
 
 
-def _aws_ids(value: object, field: str, prefix: str, what: str) -> str:
-    """The comma-separated IDs of a list setting."""
+def _aws_ids(value: object, field: str, prefix: str, what: str) -> list[str]:
+    """Validate a list of IDs, preserving the caller's order."""
     if isinstance(value, str):
         raise invalid(field, f"must be a list: [{value!r}]")
     items = _sequence(value, field, f"{what} IDs")
     if not items:
-        raise invalid(field, f"must name at least one {what}, or be left out")
+        raise invalid(field, f"must name at least one {what}")
+    seen: set[str] = set()
     for i, item in enumerate(items):
         _aws_id(item, _index(field, i), prefix, f"a {what}")
-        if item in items[:i]:
+        if item in seen:
             raise invalid(_index(field, i), "listed twice")
-    return ",".join(items)
+        seen.add(item)
+    return items
 
 
 def _instance_types(value: object) -> str:
@@ -236,7 +238,7 @@ def _tags(value: object) -> str | None:
             raise invalid(at, "a tag name has 1 to 128 characters")
         if name.lower().startswith("aws:"):
             raise invalid(at, "names that start with aws: belong to AWS")
-        if name in _OWN_TAGS:
+        if name in _OWN_TAGS or name == "nca-nat" or name.startswith("nca-nat-"):
             raise invalid(at, "nca sets this tag itself, to find what it made")
         if not isinstance(item, str):
             raise invalid(at, "must be a string")
@@ -264,8 +266,8 @@ def _helper(
         max_cpu=1,
         reserved_memory="128Mi",
         max_memory="256Mi",
-        # Draining a machine alone may take 10 minutes.
-        timeout="15m",
+        # A machine drain can take 10 minutes. A stalled pool run should release its owner sooner.
+        timeout="2m" if command == "nat" else "15m",
     )
 
 
@@ -276,6 +278,7 @@ def Machines(
     ami: str | None = None,
     disk: Size | None = None,
     subnets: Sequence[str] | None = None,
+    nat: bool = False,
     security_groups: Sequence[str] | None = None,
     role: str | None = None,
     spot: bool = False,
@@ -315,6 +318,10 @@ def Machines(
     ``subnets``: where the machines start, by default in the subnet of the controller. They also
     decide the VPC, and several of them can give several zones:
     ``["subnet-0a1b2c3d4e5f60718", "subnet-0b1c2d3e4f5061728"]``.
+
+    ``nat=True``: wait for a private subnet routed by :func:`Nat` and start each worker without
+    a public IPv4 address. Leave out ``subnets`` and use a launch template only if it lets the
+    helper choose the subnet and create a single network interface.
 
     ``security_groups``: by default those of the controller. The machines must reach every machine
     of the cluster on port 7400 (TCP and UDP) and 51820 (UDP): ``["sg-0a1b2c3d4e5f60718"]``.
@@ -357,9 +364,13 @@ def Machines(
     if disk is not None:
         settings["DISK"] = _disk(disk, own_image=ami is not None or launch_template is not None)
     if subnets is not None:
-        settings["SUBNETS"] = _aws_ids(subnets, "subnets", "subnet", "subnet")
+        settings["SUBNETS"] = ",".join(_aws_ids(subnets, "subnets", "subnet", "subnet"))
+    if _check_bool(nat, "nat"):
+        if subnets is not None:
+            raise invalid("subnets", "nat=True takes its private subnets from aws.Nat")
+        settings["NAT"] = "true"
     if security_groups is not None:
-        settings["SECURITY_GROUPS"] = _aws_ids(security_groups, "security_groups", "sg", "security group")
+        settings["SECURITY_GROUPS"] = ",".join(_aws_ids(security_groups, "security_groups", "sg", "security group"))
     if role is not None:
         if not isinstance(role, str) or _PROFILE.fullmatch(role) is None:
             raise invalid("role", 'must be the name of an instance profile, not its ARN, such as "nca-workers"')
@@ -374,6 +385,56 @@ def Machines(
             raise invalid("launch_template", 'must be the name or ID of a launch template, such as "nca-worker"')
         settings["LAUNCH_TEMPLATE"] = launch_template
     return _helper("machines", ["capacity.needed", "machine.idle", "machine.lost"], id, image, settings)
+
+
+def Nat(
+    private_subnets: Sequence[str],
+    *,
+    public_subnet: str | None = None,
+    instance: str = "t3a.micro",
+    min: int = 1,
+    max: int | None = None,
+    autoscale: bool = True,
+    target_mbps: int = 100,
+    remove: bool = False,
+    tags: Mapping[str, str] | None = None,
+    image: str | PrivateImage | None = None,
+    id: str = "aws-nat",
+) -> Job:
+    """Share outbound IPv4 access through a pool of EC2 instances. Deploy one pool per cluster::
+
+        cluster.deploy(
+            MachineScale(min=1, max=20),
+            aws.Nat(private_subnets=["subnet-0123456789abcdef0"]),
+            aws.Machines("m7i.large", nat=True),
+        )
+
+    Give controllers the policy in ``aws-handler/policies/nat.json``. The pool runs in
+    ``public_subnet`` (the controller's subnet by default). Each private subnet can route to
+    one pool instance. The pool starts at ``min`` and can grow to ``max``, by default the number
+    of private subnets. ``target_mbps`` is the traffic target per instance in megabits per second.
+    Set ``autoscale=False`` for a fixed pool. To tear it down, deploy it with ``remove=True``.
+    """
+    private = _aws_ids(private_subnets, "private_subnets", "subnet", "subnet")
+    if public_subnet is not None:
+        _aws_id(public_subnet, "public_subnet", "subnet", "a subnet")
+        if public_subnet in private:
+            raise invalid("public_subnet", "must be separate from the private subnets")
+    if not isinstance(instance, str) or _INSTANCE_TYPE.fullmatch(instance) is None:
+        raise invalid("instance", 'must be an EC2 instance type such as "t3a.micro"')
+    minimum = _check_int(min, "min", minimum=1, maximum=len(private))
+    maximum = len(private) if max is None else _check_int(max, "max", minimum=minimum, maximum=len(private))
+    return _helper("nat", ["nat.reconcile"], id, image, {
+        "PRIVATE_SUBNETS": ",".join(private),
+        "PUBLIC_SUBNET": public_subnet,
+        "INSTANCE": instance,
+        "MIN": str(minimum),
+        "MAX": str(maximum),
+        "AUTOSCALE": str(_check_bool(autoscale, "autoscale")).lower(),
+        "TARGET_MBPS": str(_check_int(target_mbps, "target_mbps", minimum=1)),
+        "REMOVE": str(_check_bool(remove, "remove")).lower(),
+        "TAGS": _tags(tags),
+    })
 
 
 def Volumes(

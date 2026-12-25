@@ -1538,6 +1538,11 @@ impl RaftHandle {
                     ));
                 }
                 Command::AppendEvent { event_type, .. }
+                    if event_type == event_type::NAT_RECONCILE =>
+                {
+                    return Err(Error::forbidden("only the leader schedules NAT checks"));
+                }
+                Command::AppendEvent { event_type, .. }
                     if matches!(
                         event_type.as_str(),
                         event_type::POD_STARTED

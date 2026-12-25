@@ -17,11 +17,11 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 
 from . import images
-from .aws import Aws, log, tag_list
+from .aws import Aws, log, tag_list, tag_map
 from .capacity import MachineType
 from .images import Image
-from .refusals import Refused, code_of, explain, quoted, text_of
-from .settings import DEFAULT_OS, MachineSettings
+from .refusals import Later, Refused, code_of, explain, quoted, text_of
+from .settings import DEFAULT_OS, MachineSettings, nat_tag
 
 POLICY = "machines.json"
 # AWS has no machine of this kind there now: another type or another place can still work.
@@ -79,7 +79,19 @@ class Launcher:
             raise explain(error, POLICY) from None
         # The version that was read is the one that is started, whoever changes the template meanwhile.
         self.template_version = {key: name, "Version": str(version["VersionNumber"])}
-        return version.get("LaunchTemplateData") or {}
+        template = version.get("LaunchTemplateData") or {}
+        if any(nat_tag(tag["Key"]) for spec in template.get("TagSpecifications") or [] for tag in spec.get("Tags", [])):
+            raise Refused("launch_template: remove the tags reserved for aws.Nat (nca-nat and nca-nat-*)")
+        if self.settings.nat:
+            interfaces = template.get("NetworkInterfaces") or []
+            if len(interfaces) > 1 or any(i.get("NetworkInterfaceId") or i.get("SubnetId") or
+                                          i.get("DeviceIndex", 0) != 0 or i.get("AssociateCarrierIpAddress")
+                                          for i in interfaces):
+                raise Refused("launch_template: nat=True needs one new network interface in a subnet chosen by aws.Nat")
+            if template.get("SecurityGroupIds") or template.get("SecurityGroups"):
+                raise Refused("launch_template: nat=True needs the security groups on the interface or in "
+                              "aws.Machines(security_groups=...) instead of at the top of the template")
+        return template
 
     def _interfaces(self) -> list[dict[str, Any]]:
         return self.template.get("NetworkInterfaces") or []
@@ -145,7 +157,8 @@ class Launcher:
         """The controller's instance, whose network the machines get by default."""
         if self._controller is None:
             own = os.environ.get("NCA_INSTANCE_ID", "").strip()
-            need = "set subnets= and security_groups= in aws.Machines"
+            need = "set security_groups= in aws.Machines" if self.settings.nat else (
+                "set subnets= and security_groups= in aws.Machines")
             if not own:
                 raise Refused(f"the controllers don't run on EC2, so there is no network to take over; {need}")
             try:
@@ -161,14 +174,57 @@ class Launcher:
             self._controller = found[0]["Instances"][0]
         return self._controller
 
+    def _nat_route(self, table: dict[str, Any]) -> tuple[str, str] | None:
+        """Check the live association and default route as well as the pool's readiness tags."""
+        tags = tag_map(table)
+        if tags.get("nca-cluster") != self.cluster_id or tags.get("nca-nat") != "pool":
+            return None
+        subnet = tags.get("nca-nat-subnet", "")
+        target = tags.get("nca-nat-target", "")
+        state = tags.get("nca-nat-state", "")
+        if state not in ("preferred", "ready") or not subnet.startswith("subnet-") or not target.startswith("eni-"):
+            return None
+        if not any(a.get("SubnetId") == subnet and not a.get("Main")
+                   and a.get("AssociationState", {}).get("State", "associated") == "associated"
+                   for a in table.get("Associations", [])):
+            return None
+        if not any(r.get("DestinationCidrBlock") == "0.0.0.0/0" and r.get("State") == "active"
+                   and r.get("NetworkInterfaceId") == target for r in table.get("Routes", [])):
+            return None
+        return subnet, state
+
+    def _nat_subnets(self) -> list[str]:
+        filters = [{"Name": "tag:nca-cluster", "Values": [self.cluster_id]},
+                   {"Name": "tag:nca-nat", "Values": ["pool"]},
+                   {"Name": "tag:nca-nat-state", "Values": ["preferred", "ready"]}]
+        ready: dict[str, str] = {}
+        try:
+            pages = self.aws.ec2.get_paginator("describe_route_tables").paginate(Filters=filters)
+            for page in pages:
+                for table in page["RouteTables"]:
+                    route = self._nat_route(table)
+                    if route is not None:
+                        subnet, state = route
+                        ready[subnet] = state
+        except (ClientError, BotoCoreError) as error:
+            raise explain(error, "nat.json") from None
+        if not ready:
+            raise Later("waiting for aws.Nat to route a private subnet")
+        return sorted(ready, key=lambda subnet: (ready[subnet] != "preferred", subnet))
+
     def places(self, required: str | None, preferred: str | None) -> list[Place]:
         """The subnets in the order they are tried."""
-        in_template = [i["SubnetId"] for i in self._interfaces()[:1] if i.get("SubnetId")]
-        names = list(self.settings.subnets) or in_template or [self.controller()["SubnetId"]]
+        if self.settings.nat:
+            names = self._nat_subnets()
+        else:
+            in_template = [i["SubnetId"] for i in self._interfaces()[:1] if i.get("SubnetId")]
+            names = list(self.settings.subnets) or in_template or [self.controller()["SubnetId"]]
         try:
             raw = self.aws.ec2.describe_subnets(SubnetIds=names)["Subnets"]
         except ClientError as error:
             if code_of(error).startswith("InvalidSubnet"):
+                if self.settings.nat:
+                    raise Later("waiting for aws.Nat to refresh its private subnets") from None
                 gone = [n for n in names if n in text_of(error)] or names
                 raise Refused(f"AWS has no subnet {', '.join(gone)} in {self.aws.region}; correct subnets= of "
                               f"aws.Machines") from None
@@ -177,6 +233,9 @@ class Launcher:
             raise explain(error, POLICY) from None
         found = {s["SubnetId"]: Place(s) for s in raw}
         places = [found[n] for n in names if n in found]
+        if self.settings.nat and not any(not required or p.zone == required for p in places):
+            where = f" in {required}" if required else ""
+            raise Later(f"waiting for aws.Nat to route a private subnet{where}")
         if len({p.vpc for p in places}) > 1:
             raise Refused("subnets: they belong to more than one VPC; the machines of a cluster need one network")
         if required:
@@ -217,10 +276,12 @@ class Launcher:
         if self.template_version:
             request["LaunchTemplate"] = self.template_version
         groups = self._groups(place)
-        if self._interfaces():
+        if self._interfaces() or self.settings.nat:
             # With network interfaces in the template, AWS takes subnet and groups only inside them.
-            interfaces = copy.deepcopy(self._interfaces())
+            interfaces = copy.deepcopy(self._interfaces()) or [{}]
             interfaces[0]["SubnetId"] = place.subnet
+            if self.settings.nat:
+                interfaces[0].update(DeviceIndex=0, AssociatePublicIpAddress=False)
             if groups:
                 interfaces[0]["Groups"] = groups
             request["NetworkInterfaces"] = interfaces

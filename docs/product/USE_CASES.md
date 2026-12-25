@@ -35,7 +35,11 @@ I use NCA to host apps for many customers.
 - 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
 - 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
 - 🟢 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
+- My private workers can reach the internet through a shared pool of EC2 machines that grows with traffic, without an AWS NAT Gateway. [PYNAT-001], [VNAT-001], [VNAT-002]
 
+[PYNAT-001]: ../testing/1.2.8/sdk/python/STATUS.md
+[VNAT-001]: ../testing/1.2.8/daemon/STATUS.md
+[VNAT-002]: ../testing/1.2.8/daemon/STATUS.md
 [VLBL-001]: ../testing/1.2.7/daemon/evidence/correctness/VLBL-001.md
 [PYREP-001]: ../testing/1.2.7/sdk/python/evidence/correctness/PYREP-001.md
 [VSET-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSET-001.md
