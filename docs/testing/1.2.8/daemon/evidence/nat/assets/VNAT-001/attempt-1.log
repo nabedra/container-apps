@@ -1,0 +1,27 @@
+Candidate commit: f458e27aecf723126495e309c0b3001e25ef1687
+1f03ecc3827b2b83e4f0a5162190663fe0d096b18f8359f7d8b0e7dca1737b26  /home/dev/.cache/nca-testing/nca128-vnat1/nca-candidate
+{"event": "before-ready", "launched": 0, "route_reads": 1, "waiting": "waiting for aws.Nat to route a private subnet"}
+nca-aws: event private-ready: started 1 x m7i.large in us-east-1a: i-00000000000000001
+{"candidate_subnets": ["subnet-22222222222222222", "subnet-11111111111111111"], "event": "private-launch", "interface": [{"AssociatePublicIpAddress": false, "DeviceIndex": 0, "Groups": ["sg-11111111111111111"], "SubnetId": "subnet-22222222222222222"}], "launches": 1, "max_count": 1, "min_count": 1}
+nca-aws: event ordinary: started 1 x m7i.large in us-east-1a: i-00000000000000002
+{"candidate_subnets": ["subnet-33333333333333333"], "event": "ordinary-launch", "interfaces": null, "max_count": 1, "min_count": 1, "nat_route_reads": 0, "security_groups": ["sg-11111111111111111"], "subnet": "subnet-33333333333333333"}
+{"before_ready": 0, "event": "simulation-summary", "ordinary_launches": 1, "private_launches": 1, "verdict": "PASS"}
+Setting up one machine nca128-vnat1 at 172.31.227.11
+One machine active; registry 172.31.227.29:5000/live/busybox:stable
+nca 1.2.8
+1f03ecc3827b2b83e4f0a5162190663fe0d096b18f8359f7d8b0e7dca1737b26  /home/dev/.cache/nca-testing/nca128-vnat1/nca-candidate
+one-minute load 0.3759765625
+{"elapsed_seconds": 35.12, "event": "no-pool-control", "runs": 0}
+{"event": "pool-deployed", "id": "nat-primary", "interval": 30, "substitute_sleep": 40}
+{"code": "conflict", "event": "second-owner", "http_status": 409, "matching_conflict": true}
+{"elapsed_seconds": 0.07, "event": "run-state", "runs": []}
+{"elapsed_seconds": 25.15, "event": "run-state", "runs": [["hr-def5a05eb9c12e14", "running"]]}
+{"elapsed_seconds": 65.28, "event": "run-state", "runs": [["hr-def5a05eb9c12e14", "succeeded"]]}
+{"elapsed_seconds": 84.35, "event": "run-state", "runs": [["hr-075f5d1652b0fca7", "pending"], ["hr-def5a05eb9c12e14", "succeeded"]]}
+{"elapsed_seconds": 85.36, "event": "run-state", "runs": [["hr-075f5d1652b0fca7", "running"], ["hr-def5a05eb9c12e14", "succeeded"]]}
+{"elapsed_seconds": 125.51, "event": "run-state", "runs": [["hr-075f5d1652b0fca7", "succeeded"], ["hr-def5a05eb9c12e14", "succeeded"]]}
+{"attempt": 1, "created_at": "2026-12-25T12:59:58.107000+00:00", "duration_seconds": 40.062, "event": "controller-run", "event_id": 3, "exit_code": 0, "finished_at": "2026-12-25T13:00:38.693000+00:00", "id": "hr-def5a05eb9c12e14", "started_at": "2026-12-25T12:59:58.631000+00:00", "state": "succeeded", "trigger": "event"}
+{"attempt": 1, "created_at": "2026-12-25T13:00:58.107000+00:00", "duration_seconds": 40.054, "event": "controller-run", "event_id": 6, "exit_code": 0, "finished_at": "2026-12-25T13:01:38.464000+00:00", "id": "hr-075f5d1652b0fca7", "started_at": "2026-12-25T13:00:58.410000+00:00", "state": "succeeded", "trigger": "event"}
+{"completed": 2, "elapsed_seconds": 125.51, "event": "timed-controller-summary", "maximum_active": 1, "worker_events": []}
+{"after": 2, "before": 2, "elapsed_seconds": 35.14, "event": "paused-control", "paused": true}
+{"event": "live-summary", "verdict": "PASS"}
