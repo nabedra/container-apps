@@ -106,6 +106,8 @@ pub(crate) fn is_label_key(s: &str) -> bool {
             .all(|c| alnum(c) || matches!(*c, b'.' | b'_' | b'-'))
 }
 
+pub(crate) const MAX_LABEL_VALUE_CHARS: usize = 255;
+
 /// A label map (Labels) at `path`, normalized (sorted by key).
 pub(crate) fn labels(path: &str, labels: &wire::Labels) -> Result<Value> {
     let mut out = Map::new();
@@ -119,7 +121,7 @@ pub(crate) fn labels(path: &str, labels: &wire::Labels) -> Result<Value> {
                 ),
             ));
         }
-        if v.chars().count() > 255 {
+        if v.chars().count() > MAX_LABEL_VALUE_CHARS {
             return Err(bad(at, "label value is longer than 255 characters"));
         }
         if v.chars().any(char::is_control) {
