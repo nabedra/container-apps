@@ -1772,12 +1772,19 @@ class App(_Workload):
         ))
 
 
-def _subscriptions(value: object, field: str, infrastructure: bool, overlap: bool = True) -> tuple[str, ...]:
+def _subscriptions(
+    value: object, field: str, infrastructure: bool, *, job: bool = False, overlap: bool = True
+) -> tuple[str, ...]:
     """Event types and ``prefix.*`` patterns. ``overlap``: two patterns that match a common event
     are refused (a job, an infrastructure webhook); otherwise only an exact repeat is."""
     items = _sequence(_now(value), field, "event types")
     if not items:
         raise invalid(field, "must name at least one event type or pattern")
+    # A controller tick is private to the pool owner. It never appears in the public event stream.
+    if "nat.reconcile" in items:
+        if not (job and infrastructure and len(items) == 1):
+            raise invalid(field, "nat.reconcile must be the only event of an infrastructure job")
+        return ("nat.reconcile",)
     covered: set[str] = set()
     listed: set[str] = set()
     for i, item in enumerate(items):
@@ -1800,7 +1807,8 @@ class Job(_Workload):
 
     ``infrastructure=True`` makes it a responder: it runs on a controller and answers what the
     cluster asks for (``capacity.needed``, ``machine.idle``, ``machine.lost``, ``volume.*``) with a
-    key for that one request. ``aws_role=True`` (only with ``infrastructure=True``)
+    key for that one request. The NAT pool uses ``nat.reconcile`` as its sole trigger.
+    ``aws_role=True`` (only with ``infrastructure=True``)
     also gives each run the AWS rights of its controller, as the environment variables
     ``AWS_REGION``, ``AWS_DEFAULT_REGION``, ``AWS_ACCESS_KEY_ID``, ``AWS_SECRET_ACCESS_KEY``,
     ``AWS_SESSION_TOKEN`` and ``NCA_INSTANCE_ID``. The keys are short-lived and appear in no
@@ -1871,7 +1879,7 @@ class Job(_Workload):
                 raise invalid("schedule", never)
         elif timezone is not None:
             raise invalid("timezone", "requires a calendar expression")
-        events = () if on is None else _subscriptions(on, "on", infrastructure is True)
+        events = () if on is None else _subscriptions(on, "on", infrastructure is True, job=True)
         if _check_bool(infrastructure, "infrastructure") and not events:
             raise invalid("infrastructure", "requires event mode")
         if _is_builtin(self.image) and not infrastructure:

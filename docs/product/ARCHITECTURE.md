@@ -19,6 +19,9 @@ One program, `nca`, runs on every machine. There is no separate control plane to
 
 One machine can play all three roles. That is how a cluster starts.
 
+On AWS, private workers can [share public IPv4 addresses](../../aws-handler/README.md#private-workers).
+Separate EC2 machines translate outgoing connections and their replies (NAT). They run no apps.
+
 ## What happens when I deploy
 
 1. Any controller takes the request and passes it to the leader.
@@ -45,6 +48,7 @@ One machine can play all three roles. That is how a cluster starts.
 | The leader, out of three controllers | Every app | New changes, for about 3 to 4 s |
 | Most controllers | Every app that is running | All changes, new pods on other machines and scaling |
 | An ingress machine | Domains that also point at another one | Domains that only point at it |
+| An EC2 NAT machine | Other routes and incoming traffic | Its connections break. Workers can reconnect once the controller restores their route |
 | My usage receiver | Everything | Nothing. Reports wait and are sent again |
 
 ## Rules that never bend

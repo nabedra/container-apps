@@ -1,6 +1,7 @@
 //! Public declarations, storage conversion and deployment authorization.
 use crate::contract::{validate, wire};
 use crate::error::{Error, Result};
+use crate::types::event_type;
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -286,7 +287,19 @@ pub fn internal(kind: &str, spec: Value) -> Result<Value> {
                     "not applicable to event jobs",
                 ));
             }
-            validate_patterns(pats, m.get("infrastructure") == Some(&Value::Bool(true)))?;
+            let infra = m.get("infrastructure") == Some(&Value::Bool(true));
+            // This timer belongs only to a controller job. It is not a public event
+            // pattern that a webhook or another workload can subscribe to.
+            if pats.iter().any(|p| p == event_type::NAT_RECONCILE) {
+                if !infra || pats.len() != 1 {
+                    return Err(Error::invalid_at(
+                        "on",
+                        "nat.reconcile must be the sole trigger of a job with infrastructure=true",
+                    ));
+                }
+            } else {
+                validate_patterns(pats, infra)?;
+            }
         }
         if !schedule && m.contains_key("overlap") {
             return Err(Error::invalid_at("overlap", "only for scheduled jobs"));

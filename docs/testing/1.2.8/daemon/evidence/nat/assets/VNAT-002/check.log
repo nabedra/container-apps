@@ -1,0 +1,125 @@
+0e176ff7f345118443e7e93bcb4a0c30eb03e124
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+iptables v1.8.11 (nf_tables)
+6224ef4e449076147efed61039e428087ebaa34767a64633e8593f9408c27f7e  aws-handler/nca_aws/nat.py
+79d91b64e8fd4c42ab061cb290b5c0de804ff636a7ab778857c922460315f260  aws-handler/nca_aws/nat_network.py
+55cd6d60693682bbb6293072e2db60c2384162bc5084d8380a27ef44d543e3e2  aws-handler/nca_aws/nat_rules.sh
+ce292bff9b6f3690fe1ba8ffeb0bcdbeae1b5c2b3d4532088243fc15359b5422  aws-handler/nca_aws/nat_counters.py
+Python 3.14.4
+botocore 1.45.8
+VNAT-002 EC2 simulation and isolated Linux networking
+nca-aws: requested a NAT instance
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+t+150s five reconciliations, initial public launch, no routes while pending: live=1 launches=1 routes=[(None, None, 'pending'), (None, None, 'pending')]
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 0 occupied subnets
+t+240s source/destination checking disabled, still no routes without health: live=1 launches=1 routes=[(None, None, 'pending'), (None, None, 'pending')]
+nca-aws: NAT pool: 1 healthy, 1 requested, 0 occupied subnets
+t+270s both private subnets ready after health: live=1 launches=1 routes=[('eni-0000000000000006b', 'active', 'preferred'), ('eni-0000000000000006b', 'active', 'preferred')]
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+t+930s 660s low traffic, stable at one: live=1 launches=1 routes=[('eni-0000000000000006b', 'active', 'ready'), ('eni-0000000000000006b', 'active', 'ready')]
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+t+1050s 120s missing readings, existing routes retained and placement withdrawn: live=1 launches=1 routes=[('eni-0000000000000006b', 'active', 'pending'), ('eni-0000000000000006b', 'active', 'pending')]
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+nca-aws: requested a NAT instance
+nca-aws: NAT pool: 1 healthy, 2 requested, 1 occupied subnets
+t+1170s three consecutive 160 Mbps readings, second NAT launched: live=2 launches=2 routes=[('eni-0000000000000006b', 'active', 'ready'), ('eni-0000000000000006b', 'active', 'ready')]
+nca-aws: NAT pool: 1 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 2 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 2 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 2 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 2 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 2 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 2 occupied subnets
+t+1470s both busy for 180s at 160 Mbps, capped at two, occupied first route pinned: live=2 launches=2 routes=[('eni-0000000000000006b', 'active', 'ready'), ('eni-00000000000000070', 'active', 'ready')]
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+t+2100s unused second machine starts draining after 600s of quiet: live=2 launches=2 routes=[('eni-0000000000000006b', 'active', 'ready'), ('eni-00000000000000070', 'active', 'pending')]
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 2 requested, 1 occupied subnets
+nca-aws: NAT pool: 2 healthy, 1 requested, 1 occupied subnets
+t+2190s 90s drain grace completed, first route pinned, unused second removed: live=1 launches=2 routes=[('eni-0000000000000006b', 'active', 'ready'), ('eni-0000000000000006b', 'active', 'ready')]
+nca-aws: requested a NAT instance
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 0 healthy, 1 requested, 1 occupied subnets
+nca-aws: NAT pool: 1 healthy, 1 requested, 1 occupied subnets
+t+2340s stopped instance replaced and both usable routes restored: live=1 launches=3 routes=[('eni-00000000000000075', 'active', 'preferred'), ('eni-00000000000000075', 'active', 'preferred')]
+negative control unrelated default: subnet-00000000000000003: refusing to change an unrelated default route; unchanged table and zero EC2 writes
+nca-aws: NAT pool removed
+explicit cleanup 1: zero owned live instances, tables, groups, ENIs and volumes
+nca-aws: NAT pool removed
+explicit cleanup 2: zero owned resources; original routes unchanged; 647 shape-validated EC2 requests; zero managed gateway calls
+Linux TCP outbound and reply OK; peer saw 198.18.0.2; actual metrics (0, 1, 262144) -> (556, 3, 262144)
+Linux negative control: inbound TCP to a listening private worker timed out on the router.
+# Generated by iptables-save v1.8.11 (nf_tables) on Fri Dec 25 12:59:45 2026
+*filter
+:INPUT ACCEPT [2:120]
+:FORWARD DROP [2:120]
+:OUTPUT ACCEPT [8:456]
+[6:312] -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+[0:0] -A INPUT -s 10.77.1.0/24 -j DROP
+[0:0] -A INPUT -s 10.77.2.0/24 -j DROP
+[0:0] -A FORWARD -d 169.254.0.0/16 -j DROP
+[0:0] -A FORWARD -m conntrack --ctstate INVALID -j DROP
+[6:327] -A FORWARD -s 10.77.1.0/24 -o eth0 -m conntrack --ctstate NEW,RELATED,ESTABLISHED -j ACCEPT
+[4:229] -A FORWARD -d 10.77.1.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+[0:0] -A FORWARD -s 10.77.2.0/24 -o eth0 -m conntrack --ctstate NEW,RELATED,ESTABLISHED -j ACCEPT
+[0:0] -A FORWARD -d 10.77.2.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+COMMIT
+# Completed on Fri Dec 25 12:59:45 2026
+VNAT-002 PASS

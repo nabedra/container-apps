@@ -1,4 +1,4 @@
-# The AWS helpers: `nca-aws machines` and `nca-aws volumes`. Build it from the root of the repository:
+# The AWS helpers: `nca-aws machines`, `nca-aws volumes` and `nca-aws nat`. Build from the repository root:
 #   docker build -f aws-handler/Dockerfile -t nca-aws .
 #
 # The first stage runs on the processor of the builder and makes only files that are the same for every
@@ -18,7 +18,7 @@ RUN python slim.py
 
 FROM $PYTHON
 LABEL org.opencontainers.image.source=https://github.com/nabedra/container-apps \
-      org.opencontainers.image.description="Machines and disks on AWS for Nabedra Container Apps"
+      org.opencontainers.image.description="Machines, NAT and disks on AWS for Nabedra Container Apps"
 COPY --from=files /out/ /
 USER 65534:65534
 WORKDIR /

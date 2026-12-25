@@ -141,7 +141,22 @@ aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-volu
   --policy-document file://aws-handler/policies/volumes.json
 ```
 
-The type of machine is the only thing you must choose, because it decides what a machine costs.
+For [private workers](../../aws-handler/README.md#private-workers), add the
+[NAT policy](../../aws-handler/policies/nat.json) and supply dedicated subnet IDs.
+The controller manages the pool independently of `MachineScale`.
+
+```python
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=1, max=20),
+        aws.Machines("m7i.large", nat=True),
+        aws.Nat(
+            private_subnets=["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"],
+            public_subnet="subnet-0123456789abcdef2",
+            instance="t3a.micro", min=1, max=2, autoscale=True, target_mbps=100,
+        ),
+    )
+```
 
 | `aws.Machines(types, ...)` | Default | What it does |
 |---|---|---|
@@ -150,6 +165,7 @@ The type of machine is the only thing you must choose, because it decides what a
 | `ami` | None | Your own system image, instead of `os` |
 | `disk` | 50 GiB, or more when a waiting pod needs it | The machine's own disk, such as `"200Gi"`. Always encrypted |
 | `subnets` | The controller's | A list of subnet IDs. They also decide the VPC. Several can give several zones |
+| `nat` | `False` | Choose a private subnet with a ready route from `aws.Nat`. Omit `subnets` when enabled. |
 | `security_groups` | The controller's | A list of security group IDs |
 | `role` | None | The instance profile (an IAM role for a machine) that each machine gets, for private images with `aws.IAM()`. The policy allows roles whose name starts with `nca-`; another name needs one more line in it |
 | `spot` | `False` | Cheaper machines that AWS can take back at any time. Their pods start again elsewhere |

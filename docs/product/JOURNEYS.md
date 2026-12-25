@@ -45,6 +45,7 @@ Missing today
 | Set each customer's limit | Pods over the limit wait | Which limit, and how much is used |
 | Say which apps may talk | Everything else is blocked | |
 | Set how many machines the cluster may use | Machines come and go within that range | That the cluster is at its maximum, or why AWS refused |
+| [Give private workers internet access](../../aws-handler/README.md#private-workers) | They share one public machine at first. New workers can use more as traffic grows | The NAT job log shows which network setting or permission needs attention |
 
 Missing today
 - Starting and stopping machines has only run against a simulated AWS.

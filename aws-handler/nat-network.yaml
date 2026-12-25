@@ -1,0 +1,123 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Single-zone IPv4 network for NCA controllers, NAT machines and private workers.
+
+Parameters:
+  AvailabilityZone:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Description: Choose a zone that offers your controller, NAT and worker instance types.
+  CreateMachinesSecurityGroup:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Create a group for the controllers and workers to share.
+
+Conditions:
+  CreateGroup: !Equals [!Ref CreateMachinesSecurityGroup, 'true']
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.80.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AvailabilityZone
+      CidrBlock: 10.80.0.0/20
+      MapPublicIpOnLaunch: true
+  PublicTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PublicAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicTable
+
+  # Workers inherit the local-only main table until aws.Nat associates its own tables.
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AvailabilityZone
+      CidrBlock: 10.80.64.0/18
+      MapPublicIpOnLaunch: false
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AvailabilityZone
+      CidrBlock: 10.80.128.0/18
+      MapPublicIpOnLaunch: false
+
+  MachinesGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: CreateGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: NCA controllers and workers
+  ClusterTcp:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: CreateGroup
+    Properties:
+      GroupId: !GetAtt MachinesGroup.GroupId
+      SourceSecurityGroupId: !GetAtt MachinesGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 7400
+      ToPort: 7400
+  ClusterUdp:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: CreateGroup
+    Properties:
+      GroupId: !GetAtt MachinesGroup.GroupId
+      SourceSecurityGroupId: !GetAtt MachinesGroup.GroupId
+      IpProtocol: udp
+      FromPort: 7400
+      ToPort: 7400
+  WireGuard:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: CreateGroup
+    Properties:
+      GroupId: !GetAtt MachinesGroup.GroupId
+      SourceSecurityGroupId: !GetAtt MachinesGroup.GroupId
+      IpProtocol: udp
+      FromPort: 51820
+      ToPort: 51820
+
+Outputs:
+  VpcId:
+    Value: !Ref Vpc
+  PublicSubnetId:
+    Description: Subnet for controllers and aws.Nat public_subnet.
+    Value: !Ref PublicSubnet
+  PrivateSubnetId1:
+    Value: !Ref PrivateSubnet1
+  PrivateSubnetId2:
+    Value: !Ref PrivateSubnet2
+  PrivateSubnetIds:
+    Description: Value for NCA_AWS_PRIVATE_SUBNETS.
+    Value: !Join [',', [!Ref PrivateSubnet1, !Ref PrivateSubnet2]]
+  MachinesSecurityGroupId:
+    Condition: CreateGroup
+    Description: Attach to controllers and workers for private cluster traffic.
+    Value: !GetAtt MachinesGroup.GroupId

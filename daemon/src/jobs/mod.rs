@@ -1060,6 +1060,29 @@ async fn silent_controllers(ctx: &LeaderContext, snap: &ClusterSnapshot) -> Vec<
     silent.into_iter().flatten().collect()
 }
 
+/// The pool needs a health and traffic check even when no worker event fires.
+/// The same readiness check runs inside the transaction that appends the event.
+pub struct NatTask;
+
+#[async_trait]
+impl LeaderTask for NatTask {
+    fn name(&self) -> &'static str {
+        "nat"
+    }
+
+    fn interval(&self, _cfg: &crate::NodeConfig) -> Duration {
+        Duration::from_secs(30)
+    }
+
+    async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        if let Some(data) = ctx.state.read(crate::state::event_jobs::nat_due)? {
+            ctx.propose(crate::events::event(event_type::NAT_RECONCILE, data))
+                .await??;
+        }
+        Ok(())
+    }
+}
+
 /// Leader task running [`job_pass`] on committed work and every `cron_interval`.
 #[derive(Default)]
 pub struct JobTask;
@@ -1191,7 +1214,7 @@ impl LeaderTask for JobTask {
         // concurrently instead of one grace period after another.
         let mut releases = stop_pass(&snap, &stopping);
         releases.extend(release_pass(&snap));
-        releases.extend(orphan_pass(&snap));
+        releases.extend(orphan_pass(&snap, &ctx.state, now)?);
         releases.extend(drain_pass(&snap, now, &vacating, &stopping));
         let (releases, other): (Vec<_>, Vec<_>) = releases
             .into_iter()
@@ -1235,22 +1258,30 @@ pub fn release_pass(snap: &ClusterSnapshot) -> Vec<Command> {
 /// while its allocation exists no attempt of its job is placed (`event_jobs::decision`): one
 /// lost controller would hold every later run until it is removed. A controller that comes
 /// back finds the attempt gone from its view and removes the container.
-fn orphan_pass(snap: &ClusterSnapshot) -> Vec<Command> {
+fn orphan_pass(
+    snap: &ClusterSnapshot,
+    state: &crate::state::StateReader,
+    now: Millis,
+) -> Result<Vec<Command>> {
+    use crate::state::event_jobs;
     let lost = |id| snap.machines.iter().any(|m| m.id == id && !m.reachable);
-    snap.allocations
-        .iter()
-        .filter(|a| {
-            a.state == AllocationState::Stopping
-                && crate::state::event_jobs::is_responder(&a.instance)
-                && lost(a.machine)
-        })
-        .map(|a| Command::Release {
+    let mut releases = Vec::new();
+    for a in snap.allocations.iter().filter(|a| {
+        a.state == AllocationState::Stopping
+            && event_jobs::is_responder(&a.instance)
+            && lost(a.machine)
+    }) {
+        if state.read(|c| event_jobs::awaiting_nat_exit(c, &a.instance, now))? {
+            continue;
+        }
+        releases.push(Command::Release {
             instance: a.instance.clone(),
             generation: a.generation,
             confirmed: true,
             allocated_at: Some(a.allocated_at),
-        })
-        .collect()
+        });
+    }
+    Ok(releases)
 }
 
 /// Stop cancelled jobs and retired app handlers. An allocated attempt keeps
