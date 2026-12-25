@@ -1,0 +1,40 @@
+Processing $WORKSPACE/dist/nabedra_container_apps-1.2.7-py3-none-any.whl
+Installing collected packages: nabedra-container-apps
+Successfully installed nabedra-container-apps-1.2.7
+90cddf7df51619fcfd0f40254d28a6289f8163117864f59de4270ddbad43dcbe  $WORKSPACE/dist/nabedra_container_apps-1.2.7-py3-none-any.whl
+Python 3.14.4, SDK 1.2.7, module=$WORKSPACE/pyrep-run/venv/lib/python3.14/site-packages/nabedra_container_apps/__init__.py
+local source: 20 non-default constructor fields
+no arguments: network requests/socket operations=0
+PASS local no arguments: 20 fields/types and to_dict, 20 omitted; source unchanged
+id alone: network requests/socket operations=0
+PASS local id alone: 20 fields/types and to_dict, 19 omitted; source unchanged
+image and scale: network requests/socket operations=0
+PASS local image and scale: 20 fields/types and to_dict, 18 omitted; source unchanged
+nonempty replacement: network requests/socket operations=0
+PASS local nonempty replacement: 20 fields/types and to_dict, 12 omitted; source unchanged
+explicit None: network requests/socket operations=0
+PASS local explicit None: 20 fields/types and to_dict, 6 omitted; source unchanged
+empty collections and scale=0: network requests/socket operations=0
+PASS local empty collections and scale=0: 20 fields/types and to_dict, 12 omitted; source unchanged
+unknown keyword: network requests/socket operations=0
+PASS refusal unknown keyword: TypeError, path=None
+version metadata: network requests/socket operations=0
+PASS refusal version metadata: TypeError, path=None
+id=None: network requests/socket operations=0
+PASS refusal id=None: ValidationError, path='id'
+command=[]: network requests/socket operations=0
+PASS refusal command=[]: ValidationError, path='command'
+scale=True: network requests/socket operations=0
+PASS refusal scale=True: ValidationError, path='scale'
+port=None with retained health: network requests/socket operations=0
+PASS refusal port=None with retained health: ValidationError, path='health'
+reserved_cpu above retained max_cpu: network requests/socket operations=0
+PASS refusal reserved_cpu above retained max_cpu: ValidationError, path='max_cpu'
+immutability copy: network requests/socket operations=0
+PASS immutable source field: AttributeError
+PASS immutable source labels: TypeError
+PASS immutable copy field: AttributeError
+PASS immutable copy labels: TypeError
+PASS caller labels map modified after replacement; source and copy unchanged
+PASS negative control: rejected merged labels (labels: replacement keys differ)
+PASS all local observations and negative control
