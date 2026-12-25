@@ -15,7 +15,7 @@ from contextvars import ContextVar
 from decimal import Decimal
 from functools import partial
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict, TypeVar, Unpack, cast
 from urllib.parse import urlsplit
 
 from ._units import JSON, Duration, Size, format_duration, format_size, invalid, parse_duration_ms, parse_size
@@ -1595,6 +1595,31 @@ def _read_route(value: object, path: str) -> Route:
     return Route._read(value, path)
 
 
+class _AppChanges(TypedDict, total=False):
+    """The constructor inputs that can be supplied to App.replace."""
+
+    id: str
+    image: str | PrivateImage
+    command: Sequence[str] | None
+    env: Mapping[str, str | Secret] | None
+    reserved_cpu: float
+    max_cpu: float | None
+    reserved_memory: Size
+    max_memory: Size | None
+    files: Mapping[str, str | Secret] | None
+    stop_timeout: Duration
+    labels: Mapping[str, str] | None
+    requires: Mapping[str, str] | None
+    connects_to: Sequence[str] | None
+    port: int | None
+    health: str | None
+    metrics_port: int | None
+    routes: Sequence[str | Route] | None
+    volumes: Mapping[str, Volume] | None
+    scale: int | Autoscale
+    max_runtime: Duration | None
+
+
 class App(_Workload):
     """A service or portless worker with an optional runtime limit per activation."""
 
@@ -1704,6 +1729,16 @@ class App(_Workload):
             max_runtime = format_duration(_check_duration(_now(max_runtime), "max_runtime"))
         self._set(port=port, health=health, metrics_port=metrics_port, routes=tuple(ingress),
                   volumes=MappingProxyType(mounts), scale=scale, max_runtime=max_runtime)
+
+    def replace(self, **changes: Unpack[_AppChanges]) -> App:
+        """Return a new, validated declaration without contacting the cluster.
+
+        Omitted fields keep their values, including ``id``. Each supplied field
+        replaces its entire value. The new declaration has no server version.
+        """
+        fields = {name: getattr(self, name) for name in _AppChanges.__annotations__}
+        fields.update(changes)
+        return App(**fields)
 
     def to_dict(self) -> JSON:
         return {

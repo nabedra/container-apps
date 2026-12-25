@@ -1,0 +1,16 @@
+Setting up one machine nca127-pyrep at 172.31.217.11
+One machine active; registry 172.31.217.29:5000/live/busybox:stable
+nca 1.2.7
+7c2837e970da758822b37f78d11a0bf1bd6fbe8fb07da297eaac0adb82fab65d  $WORKSPACE/dist/nca
+Python 3.14.4, SDK 1.2.7, module=$WORKSPACE/pyrep-run/venv/lib/python3.14/site-packages/nabedra_container_apps/__init__.py
+PASS original deployment: ready
+PASS original fetched/listed: 20 fields/types and to_dict, version=1
+get.replace(): network requests/socket operations=0
+PASS get.replace(): 20 fields/types and to_dict; distinct, version=None; source versions=1,1
+list.replace(): network requests/socket operations=0
+PASS list.replace(): 20 fields/types and to_dict; distinct, version=None; source versions=1,1
+get.replace(id, labels, env): network requests/socket operations=0
+PASS get.replace(id, labels, env): 20 fields/types and to_dict; distinct, version=None; source versions=1,1
+PASS changed copy deployment: ready
+PASS readback both IDs: 20 fields/types and to_dict each, original version before=1 after=1; copy version=2
+PASS all live observations
