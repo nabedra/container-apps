@@ -9,12 +9,12 @@ prompt can change one for that task. Nothing else does.
 
 ## Who does what
 
-| Work | Model, always the newest version |
+The lead agent decides and coordinates the work. It writes no product code.
+
+| Work | Model |
 | --- | --- |
-| Decides and orchestrates. Writes no product code | Fable |
-| Product code and bug fixes | Opus at high effort |
-| Writes and runs the checks | Sonnet at high effort |
-| Waits on CI or a command, reads, researches | Haiku |
+| Product code and bug fixes | GPT-6.3 Astra at high effort |
+| Testing, including writing and running checks | GPT-6.2 Sol at high effort |
 
 - Explain things to the owner in plain words, snippets first, and define any new term.
 - A fresh agent for each work package or record. Agents get this file by themselves, so a brief holds
