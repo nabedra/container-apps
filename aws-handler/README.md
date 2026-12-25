@@ -1,4 +1,4 @@
-# Machines and disks on AWS
+# Machines, private internet access and disks on AWS
 
 ```python
 from nabedra_container_apps import Cluster, MachineScale, aws
@@ -7,8 +7,8 @@ with Cluster.from_env() as cluster:
 ```
 
 This example keeps between one and twenty workers and gives apps encrypted
-Amazon EBS disks on demand. Pick the instance type you want to pay for. You can use either
-helper on its own. Each runs as a job on a controller when the cluster needs it.
+Amazon EBS disks on demand. Pick the instance type you want to pay for. Each helper runs as
+a controller job. For workers without public IPv4 addresses, see [Private workers](#private-workers).
 
 ## Give the controllers permission
 
@@ -43,6 +43,7 @@ below with `NCA_AWS_`. For example, `NCA_AWS_TYPES=m7i.large,m7i.2xlarge`. Lists
 | `ami` | `AMI` | Your machine image ID instead of `os`. Include cloud-init and systemd. |
 | `disk` | `DISK` | Encrypted machine disk for images, logs and local data. Defaults to 50 GiB or more when needed. Example `"200Gi"`. |
 | `subnets`, `security_groups` | `SUBNETS`, `SECURITY_GROUPS` | Lists of IDs. Default to the controller's network settings. Use subnets in one network and include the zones of existing disks. |
+| `nat` | `NAT` | Set to `True` for private workers in subnets managed by `aws.Nat`. Off by default. |
 | `role` | `ROLE` | Optional instance profile name for workers, for example to pull private images. |
 | `spot` | `SPOT` | Set to `True` (`true` in the environment) for cheaper machines AWS can take back. Off by default. |
 | `start_script` | `START_SCRIPT` | Optional shell script run as root before Docker starts and the worker joins. Exit with zero to continue. |
@@ -56,6 +57,98 @@ installs Docker and the network tools if missing. Debian 12 also needs access to
 the required 23.0. Custom images need kernel support for WireGuard and bridge filtering.
 A failed script or an eight-minute timeout shuts down the worker
 and asks EC2 to terminate it. Keep combined user data within EC2's 16 KiB limit.
+
+## Private workers
+
+```python
+from nabedra_container_apps import Cluster, MachineScale, aws
+
+private = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"]
+public = "subnet-0123456789abcdef2"
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=1, max=20),
+        aws.Nat(private_subnets=private, public_subnet=public),
+        aws.Machines("m7i.large", nat=True),
+        aws.Volumes(),
+    )
+```
+
+Replace the example IDs with your subnets. This starts one EC2 machine to share its
+public IPv4 address. It translates outgoing connections from private workers and sends replies
+back to the right worker. This is network address translation (NAT). Apps keep calling external
+services as usual. Incoming traffic still uses your existing ingress. No AWS NAT Gateway is
+created. You pay for the EC2 machines, disks, public addresses and applicable data transfer.
+
+### Prepare the network
+
+1. Use one virtual private cloud (VPC) with DNS enabled. Give the public subnet its own route
+   table with `0.0.0.0/0` pointing to an attached internet gateway. Keep the main table local only.
+2. Create dedicated worker subnets in that VPC with public IPv4 assignment off. Leave them
+   implicitly associated with the main table. NCA refuses to take over explicit tables or
+   inherited nonlocal routes. Include the zones of any disks you need. Use one subnet for a
+   single NAT machine, or leave spare subnets for growth.
+3. Put your controllers outside the worker subnets. They need independent access to EC2 and
+   the image registry, and TCP access to port 9876 on the NAT machines' private addresses.
+   Allow cluster traffic between workers and controllers on TCP and UDP 7400 and UDP 51820.
+4. Give each controller [nat.json](policies/nat.json) alongside the worker policy.
+   Narrow the cluster tag conditions to your cluster ID and the subnet permissions to the intended
+   subnets. Deploy once all machines have updated to 1.2.8 or later.
+
+NCA creates the security group, one route table per private subnet and the Ubuntu 24.04
+NAT machines. Each gets one public IPv4 address. They run Linux forwarding and a private
+health service. They have no worker invite or controller role and do not count towards
+`MachineScale`. A worker with `nat=True` waits for a ready route and starts without a public
+IPv4 address. Omit `subnets` on that worker helper. If you use a launch template, leave the
+subnet and network interface ID unset and specify groups on the single primary interface
+or with `security_groups` in the helper. Existing workers stay where they are.
+
+### Size and operate the pool
+
+`aws.Nat` runs `nca-aws nat` on a controller. The job checks the pool about every 30 seconds.
+The next check waits for an active run to finish. For manual job declarations prefix the
+variable names below with `NCA_AWS_`.
+
+| Python setting | Variable | Default and meaning |
+| --- | --- | --- |
+| `private_subnets` | `PRIVATE_SUBNETS` | Required list of distinct worker subnets. Use commas in the environment. |
+| `public_subnet` | `PUBLIC_SUBNET` | The controller's subnet. Set this explicitly when controllers use different subnets. |
+| `instance` | `INSTANCE` | `t3a.micro`. Choose a type available in the public subnet's zone. |
+| `min`, `max` | `MIN`, `MAX` | Start at one, grow up to the number of private subnets. Set a lower maximum to limit spend. |
+| `autoscale` | `AUTOSCALE` | `True`. Set to `False` for a fixed target of `min`. |
+| `target_mbps` | `TARGET_MBPS` | 100 megabits per second per machine, both directions combined. Tune to measured capacity. |
+| `remove` | `REMOVE` | `False`. Use `True` only for deliberate teardown. |
+
+Changes to `instance` and custom tags apply to new machines. They leave live connections alone.
+
+Three high readings trigger growth if each machine serves workers and a spare subnet can
+use another machine. A high reading means traffic reached the target or Linux used at least
+80% of its connection tracking table. New workers prefer the new capacity. A machine with no
+worker network interface using its routes can retire after ten quiet minutes across the pool
+and a further 90 seconds to let pending placements finish. A lower maximum does not evict busy workers.
+
+**One subnet has one default route.** Scaling leaves occupied subnets on their current machine.
+A single busy subnet cannot split its traffic across two machines. Plan the subnet set up front.
+All NAT machines run in the chosen public subnet, so a zone outage can interrupt the whole pool.
+After a machine fails, connections through it may need to reconnect and its replacement can
+have a different public address. This pool does not provide fixed addresses for allowlists.
+
+Read the latest runs with `cluster.jobs.runs.list("aws-nat", limit=5)` and their logs with
+`cluster.jobs.runs.logs(run.id)`. A missing health reading suspends new placements on that route.
+Check the public subnet route, network access rules, controller permissions and the instance
+console if the pool never becomes ready.
+
+### Retire the pool
+
+First stop depending on these routes. Move or drain private workers and change the worker
+helper so new workers no longer request this pool. Then deploy
+`aws.Nat(private_subnets=private, public_subnet=public, remove=True)` with the original subnet IDs.
+**This cuts off remaining connections.** Leave the job running until it reports
+`NAT pool removed`. EC2 can take several checks to release network interfaces. Then call
+`cluster.jobs.pause("aws-nat")` and `cluster.jobs.remove("aws-nat")` after the last run finishes.
+Removing or pausing the job on its own leaves the resources running and billable. Use the same
+teardown before changing the set of subnets.
 
 ## Choose disks
 
@@ -77,10 +170,10 @@ returning `initialize_ebs`. A disk recovered by tag lookup never receives that p
 Deleting a persistent volume deletes its EBS disk. Deleting a shared volume removes the access
 point and leaves the files under `/nca/<cluster-id>/<volume-id>` on EFS.
 
-## Settings for both jobs
+## Settings for all jobs
 
 * `tags={"team": "platform"}` (`NCA_AWS_TAGS`, a JSON object) adds your tags to new resources.
-* `id` names the job. The defaults are `aws-machines` and `aws-volumes`.
+* `id` names the job. The defaults are `aws-machines`, `aws-nat` and `aws-volumes`.
 * `image` selects your own copy of `ghcr.io/nabedra/nca-aws`. The built-in image updates with
   the cluster. If you set `image`, you manage its updates. Both `id` and `image` are job settings.
 
@@ -105,7 +198,7 @@ an open shortage every ten minutes. For an unfamiliar AWS refusal, use its code 
 
 ## Replace one helper
 
-Keep the other helper in the deploy. Replace the one you want to change with an infrastructure
+Keep the other helpers in the deploy. Replace the one you want to change with an infrastructure
 `Job` and give it `aws_role=True` if it needs the controllers' credentials. Only one handler can
 own an event. The machine events are `capacity.needed`, `machine.idle` and `machine.lost`.
 The disk events are `volume.create`, `volume.attach`, `volume.detach`, `volume.resize` and

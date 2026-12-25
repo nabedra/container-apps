@@ -189,6 +189,10 @@ aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-volu
   --policy-document file://aws-handler/policies/volumes.json
 ```
 
+For private workers, deploy `aws.Machines("m7i.large", nat=True)` with
+`aws.Nat(private_subnets=private, public_subnet=public)`. One EC2 machine starts the pool.
+New workers can use more as traffic grows. See [network setup and permissions](aws-handler/README.md#private-workers).
+
 ### Networking and storage
 
 Apps expose their primary port to explicitly granted sources. For example, `connects_to=["api", "statsd/udp"]` permits the source to connect to `api.internal` over TCP and `statsd.internal` over UDP. A serving replica also has a zero-based slot address such as `0.api.internal` and receives `NCA_SLOT`. See [networking and storage](plans/1.2.0/networking-and-storage.md) for grant removal, storage classes and retention.
@@ -414,14 +418,14 @@ nca link list
 - [Admin API](docs/api/v3.md) for routes and permissions.
 - [Documentation](https://github.com/nabedra/docs/tree/main/container-apps): guides,
   troubleshooting and references (the Container Apps pages of the Nabedra docs site).
-- [AWS helpers](aws-handler/README.md): how machines, disks and shared volumes are made on AWS, and the rights they need.
+- [AWS helpers](aws-handler/README.md) for workers, shared internet access, disks and permissions.
 
 ## Repository layout
 
 ```text
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
-aws-handler/   The image behind aws.Machines and aws.Volumes, and their IAM policies
+aws-handler/   The image behind aws.Machines, aws.Nat and aws.Volumes, and their IAM policies
 docs/api/      Admin API contract
 docs/product/  Use cases, journeys and architecture
 ```
