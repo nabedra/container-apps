@@ -2,15 +2,16 @@
 //! declarations. Validation runs after every member of the batch has been staged.
 
 use super::{db, machines};
-use crate::types::{MachineId, Quantity, cpu_milli};
+use crate::types::{MachineId, Quantity, cpu_milli, event_type};
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-const ACTIONS: [&str; 7] = [
+const ACTIONS: [&str; 8] = [
     "capacity.needed",
     "machine.idle",
+    event_type::NAT_RECONCILE,
     "volume.create",
     "volume.attach",
     "volume.detach",
@@ -27,9 +28,12 @@ fn family(action: &str) -> &'static str {
     match action {
         "capacity.needed" => "provision",
         "machine.idle" => "drain",
+        event_type::NAT_RECONCILE => NAT,
         _ => "volume",
     }
 }
+
+pub(super) const NAT: &str = "nat";
 
 fn patterns(spec: &Value) -> impl Iterator<Item = &str> {
     spec["on"]

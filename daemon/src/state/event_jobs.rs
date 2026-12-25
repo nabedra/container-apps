@@ -1,6 +1,6 @@
 //! Event admission is part of the transaction that appends the event. The trigger
 //! survives event-log compaction. Only placement needs a leader and a fresh key.
-use super::{apply::Ctx, db, decl_cron, handlers, jobs};
+use super::{apply::Ctx, db, decl_cron, handlers, jobs, responders};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -9,6 +9,41 @@ use std::collections::BTreeSet;
 
 const MAX_PENDING: i64 = 256;
 const MAX_WAIT_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// Tie each tick to the active declaration. A pause, a replacement or a switch
+/// to teardown must also invalidate any tick that has not been dispatched yet.
+fn nat_owner(c: &Connection) -> Result<Option<Value>> {
+    let mut statement = c.prepare_cached(
+        "SELECT id, revision FROM decl
+         WHERE kind='cron' AND json_extract(declared,'$.infrastructure')=1
+           AND json_extract(declared,'$.on[0]')=?1
+           AND NOT EXISTS(SELECT 1 FROM cron_state WHERE cron='_crons/'||id AND paused=1)",
+    )?;
+    Ok(statement
+        .query_row([event_type::NAT_RECONCILE], |row| {
+            let job: String = row.get(0)?;
+            let revision: i64 = row.get(1)?;
+            Ok(serde_json::json!({"job_id": job, "revision": revision}))
+        })
+        .optional()?)
+}
+
+/// Coalesce ticks across the whole pool, including when its owner changes
+/// names. A timed-out attempt still owns the pool until its allocation ends.
+pub(crate) fn nat_due(c: &Connection) -> Result<Option<Value>> {
+    let Some(owner) = nat_owner(c)? else {
+        return Ok(None);
+    };
+    let busy: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM run_trigger t JOIN run r USING(id)
+         WHERE t.family=?1 AND (r.done=0 OR EXISTS(
+            SELECT 1 FROM allocation a
+            WHERE a.instance=r.app||'/'||r.job||'.'||r.id||'/'||t.dispatched)))",
+        [responders::NAT],
+        |r| r.get(0),
+    )?;
+    Ok((!busy).then_some(owner))
+}
 
 pub(super) fn skip(ctx: &Ctx<'_>, run: &JobRunId, job: &str, reason: &str) -> Result<()> {
     ctx.c
@@ -19,7 +54,7 @@ pub(super) fn skip(ctx: &Ctx<'_>, run: &JobRunId, job: &str, reason: &str) -> Re
 }
 
 pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
-    if !event_type::is_public(&event.event_type) {
+    if event.event_type != event_type::NAT_RECONCILE && !event_type::is_public(&event.event_type) {
         return Ok(());
     }
     let c = ctx.c;
@@ -73,6 +108,7 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
         }
         let (family, subject) = if spec.infrastructure {
             match event.event_type.as_str() {
+                event_type::NAT_RECONCILE => (responders::NAT, None),
                 event_type::CAPACITY_NEEDED => ("provision", event.data["shortage_id"].as_str()),
                 event_type::MACHINE_IDLE => ("drain", event.data["machine_id"].as_str()),
                 event_type::MACHINE_LOST if super::responders::names_lost(&decl.declared) => {
@@ -126,6 +162,10 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
         let mut pinned =
             jobs::run_spec(c, &run.0)?.ok_or_else(|| Error::internal("missing event job spec"))?;
         pinned.family = Some(family.to_owned());
+        if family == responders::NAT {
+            // The next tick retries with current settings even after an error.
+            pinned.job.retries = 0;
+        }
         pinned.job.env.insert("NCA_EVENT".into(), envelope.clone());
         if let Some(timeout) = spec.timeout {
             pinned
@@ -144,6 +184,24 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
 /// Whether `instance` is an attempt of an infrastructure job.
 pub(crate) fn is_responder(instance: &InstanceId) -> bool {
     instance.app == decl_cron::NO_APP_SCOPE && handlers::is_handler_run(instance)
+}
+
+/// Revoking a run key cannot fence EC2 calls. Give the isolated NAT handler
+/// its full timeout to exit, even if a new leader has already failed the run.
+/// A cancellation can have a stop intent before a terminal attempt report.
+pub(crate) fn awaiting_nat_exit(c: &Connection, instance: &InstanceId, now: Millis) -> Result<bool> {
+    let Some((_, run)) = instance.pod.split_once('.') else {
+        return Ok(false);
+    };
+    Ok(c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM run_trigger t JOIN run r USING(id)
+         JOIN attempt_history h USING(id) JOIN job_attempt a USING(id,attempt)
+         WHERE t.id=?1 AND h.attempt=?2 AND t.family=?3
+           AND ?4 - COALESCE(h.finished_at, a.started_at, h.created_at)
+               < CAST(json_extract(r.spec,'$.job.env.NCA_ATTEMPT_TIMEOUT_MS') AS INTEGER))",
+        params![run, instance.ordinal, responders::NAT, now],
+        |r| r.get(0),
+    )?)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -195,6 +253,7 @@ pub(crate) fn decision(c: &Connection, run: &JobRunId, now: Millis) -> Result<De
 fn applies(c: &Connection, event: &Event) -> Result<bool> {
     let d = &event.data;
     match event.event_type.as_str() {
+        event_type::NAT_RECONCILE => Ok(nat_owner(c)?.as_ref() == Some(d)),
         event_type::CAPACITY_NEEDED => Ok(c.query_row(
             "SELECT EXISTS(SELECT 1 FROM shortage WHERE 'sh-'||id=?1 AND closed_at IS NULL)",
             [d["shortage_id"].as_str()],

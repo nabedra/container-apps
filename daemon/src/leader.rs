@@ -189,6 +189,7 @@ pub fn leader_tasks() -> Vec<Box<dyn LeaderTask>> {
     // C (c2): jobs and scaling
     tasks.push(Box::new(crate::jobs::CronTask));
     tasks.push(Box::new(crate::jobs::JobTask));
+    tasks.push(Box::new(crate::jobs::NatTask));
     tasks.push(Box::new(crate::scaling::AutoscaleTask::default()));
     // F: extend here (webhooks::DeliveryTask, events::HousekeepingTask)
     tasks.push(Box::new(crate::webhooks::DeliveryTask::new()));

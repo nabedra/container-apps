@@ -2357,6 +2357,7 @@ pub mod event_type {
             UPDATE_FINISHED = "update.finished", UPDATE_STOPPED = "update.stopped",
         }
         internal {
+            NAT_RECONCILE = "nat.reconcile",
             MACHINE_CORDONED = "machine.cordoned",
             CELL_DEGRADED = "cell.degraded",
             CELL_RECOVERED = "cell.recovered", CELL_DRAINED = "cell.drained",

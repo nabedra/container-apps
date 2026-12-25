@@ -317,6 +317,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         } => workloads::put_secret(ctx, name, ciphertext, digest),
         Command::DeleteSecret { name } => workloads::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
+            if event_type == event_type::NAT_RECONCILE
+                && super::event_jobs::nat_due(ctx.c)?.as_ref() != Some(data)
+            {
+                return Ok(Outcome::Ignored);
+            }
             if event_type == event_type::MACHINE_DRAINED {
                 return Err(Error::forbidden(
                     "machine drain requires a committed drain episode",

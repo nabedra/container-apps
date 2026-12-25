@@ -349,6 +349,17 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
     let mut resources = Vec::new();
     for (i, resource) in req.resources.into_iter().enumerate() {
         let (kind, decl) = normalize_resource(&r, resource).map_err(|e| batch::at(i, e))?;
+        // Earlier replicas would omit this responder's reservation and run.
+        // Gate only the new declaration, before it can enter the replicated log.
+        if kind == DeclKind::Cron
+            && decl.declared["on"][0] == event_type::NAT_RECONCILE
+            && !state.settled()?
+        {
+            return Err(Error::conflict(
+                "wait for the cluster update to finish before deploying nat.reconcile",
+            )
+            .into());
+        }
         if !seen.insert((kind, decl.id.clone())) {
             return Err(Error::invalid_at(format!("resources[{i}]"), "duplicate resource").into());
         }

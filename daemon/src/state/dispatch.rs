@@ -3,7 +3,7 @@
 
 use super::automatic::CertificateChange;
 use crate::types::{
-    Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response,
+    Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response, event_type,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -315,6 +315,11 @@ impl DispatchChanges {
             (Command::AnswerVolumeRequest { .. }, _) => &[Placement],
             // 1.2.3: a raised or removed quota may let pending pods and runs be placed.
             (Command::SetQuota { .. } | Command::RemoveQuota { .. }, _) => &[Placement, Jobs],
+            (Command::AppendEvent { event_type, .. }, _)
+                if event_type == event_type::NAT_RECONCILE =>
+            {
+                &[Jobs]
+            }
             (
                 Command::RecordJobAttempt {
                     machine: None,
