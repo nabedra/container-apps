@@ -11,6 +11,7 @@
       HealthCheckPath: /ready
       Matcher: {HttpCode: '200'}
       HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 3
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 2
       TargetGroupAttributes:

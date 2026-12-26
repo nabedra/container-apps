@@ -243,6 +243,7 @@ Resources:
       Port: 7400
       HealthCheckProtocol: TCP
       HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 3
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 2
       TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: '60'}]
@@ -266,6 +267,7 @@ Resources:
       HealthCheckPath: /ready
       Matcher: {HttpCode: '200'}
       HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 3
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 2
       TargetGroupAttributes:
@@ -293,6 +295,7 @@ Resources:
       HealthCheckPath: /ready
       Matcher: {HttpCode: '200'}
       HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 3
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 2
       TargetGroupAttributes:
