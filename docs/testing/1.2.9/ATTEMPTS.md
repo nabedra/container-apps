@@ -81,3 +81,9 @@ At the identity change, no live runs had been dispatched for these five records.
 | VRLT-008 | 1 | PASS. Both live NLB paths sustained the held connection, waited for drain and preserved customer settings and unrelated targets. Nine admin probes timed out. The runner verified deletion of every fixture resource. |
 
 After the live checks on 2026-12-26, the NCA test runner reported zero machines and a December estimate of $55.18 against its $100 limit. Network jobs reserve their maximum up front. The final inventory showed zero test NAT gateways, reserved addresses, volumes, load balancers, target groups or active rollout stacks. Five VPCs remained in the region, unchanged from the quota failure.
+
+## Additional private launch attempt
+
+| Record | Left at start | Authorized work |
+| --- | --- | --- |
+| VRLT-004 | 1 | The owner approved one additional attempt with the verified Nabedra environment credentials. Use the actual AWS handler on the local runner, private subnets in three zones and the approved cost and cleanup limits. Inspect joins, pod execution, absence of public IPv4 and NAT pool instances, both refusals and legacy compatibility. Keep all earlier evidence and frozen criteria. No additional attempts for other records. |
