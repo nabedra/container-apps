@@ -334,6 +334,38 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response 
     if full || m.info.daemon_version == version || moving.iter().any(|o| o.machine == machine) {
         return Ok(Outcome::Ignored);
     }
+    if !controller && !super::zones::configured(ctx.c)?.is_empty() {
+        // Do not hand out an upgrade grant until the worker has been evacuated.
+        // During preparation it still serves and appears in no new placements.
+        // Disks and singleton containers stay running across the daemon handoff.
+        let preparing:Option<String>=ctx.c.query_row(
+            "SELECT machine FROM update_machine WHERE state='preparing' ORDER BY machine LIMIT 1",[],|row|row.get(0)).optional()?;
+        if !moving.is_empty()
+            || preparing
+                .as_ref()
+                .is_some_and(|id| *id != machine.to_string())
+            || !m.reachable
+        {
+            return Ok(Outcome::Ignored);
+        }
+        for a in db::allocs_of_machine(ctx.c, machine)? {
+            let i = &a.instance;
+            if !super::rollout::is_run(i)
+                && let Some((pod, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, &i.app, &i.pod)?
+                && pod.replicas > 1
+                && !super::alloc::is_stateful(ctx.c, &i.app, &pod)?
+            {
+                if preparing.is_some() {
+                    return Ok(Outcome::Ignored);
+                }
+                ctx.c.execute(
+                    "INSERT OR REPLACE INTO update_machine(machine,state,attempt,since,reason)
+                     VALUES(?1,'preparing',?2,?3,'waiting for ready replacements in the same zone')",
+                    params![machine.to_string(),db::i(ctx.idx),ctx.at])?;
+                return Ok(Outcome::Done);
+            }
+        }
+    }
     ctx.c.execute(
         "INSERT OR REPLACE INTO update_machine (machine, state, attempt, since, reason)
          VALUES (?1, 'updating', ?2, ?3, NULL)",
@@ -377,6 +409,8 @@ fn failed(ctx: &Ctx<'_>, machine: MachineId, attempt: u64, reason: &str) -> Resu
     data["reason"] = json!(reason);
     ctx.event(event_type::UPDATE_MACHINE_FAILED, data)?;
     if !t.stopped {
+        ctx.c
+            .execute("DELETE FROM update_machine WHERE state='preparing'", [])?;
         let why = format!("machine {machine} could not be updated: {reason}");
         ctx.c.execute(
             "UPDATE update_target SET state = 'stopped', reason = ?1 WHERE id = 1",
@@ -634,6 +668,7 @@ impl StateReader {
                         .is_none_or(|t| t.version == m.info.daemon_version);
                     let (state, reason) = match rows.remove(&id) {
                         _ if on_target => ("updated".to_string(), None),
+                        Some((s, reason)) if s == "preparing" => ("waiting".to_string(), reason),
                         Some((state, reason)) => (state, reason),
                         None if !m.reachable => (
                             "waiting".to_string(),

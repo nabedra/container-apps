@@ -601,6 +601,8 @@ pub struct MachineScale {
     #[serde(default)]
     pub min: u64,
     pub max: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<String>,
 }
 
 fn default_usage_every() -> u64 {

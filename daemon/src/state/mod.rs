@@ -62,6 +62,7 @@ pub mod trial; // 1.2.6 the trial of a new version
 pub(crate) mod update; // 1.2.4
 pub(crate) mod usage; // P10
 pub mod volumes; // P7
+pub(crate) mod zones;
 
 pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
 pub(crate) use copy::Quiet;
@@ -186,6 +187,7 @@ impl StateStore {
                 "preserve the original directory and use the matching daemon",
             )));
         }
+        tx.execute_batch(schema::ZONE_PROBE)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -431,6 +433,19 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
+                // A 1.2.8 leader can still send a snapshot during the update.
+                // It could never have enabled zones, so it has no path evidence.
+                if name == "zone_probe"
+                    && !tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM snap.decl WHERE kind='machine_scale'
+                     AND json_array_length(declared,'$.zones')>0)",
+                        [],
+                        |r| r.get::<_, bool>(0),
+                    )?
+                {
+                    zones::clear_probes(&tx)?;
+                    continue;
+                }
                 return Err(Error::unavailable(format!("snapshot lacks table {name}")));
             }
             tables.push(name);
@@ -579,6 +594,8 @@ pub struct ClusterSnapshot {
     // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
     /// Machines that joined as controllers (they hold the handler reservation).
     pub controllers: std::collections::BTreeSet<MachineId>,
+    /// Empty until a subnet-verified policy is activated.
+    pub zones: zones::Policy,
     /// What every controller holds back for handler runs (`machines::handler_reserve`).
     pub handler_reserve: Quantity,
     /// app -> image (as declared and as pinned) -> architectures the image supports

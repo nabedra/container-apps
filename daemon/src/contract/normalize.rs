@@ -285,9 +285,23 @@ pub fn machine_scale(spec: &wire::MachineScale) -> Result<Normalized, Error> {
     if spec.min > spec.max {
         return Err(Error::invalid_at("min", "must not exceed max"));
     }
-    Ok(Normalized::new(
-        serde_json::json!({"min": spec.min, "max": spec.max}),
-    ))
+    let mut spec = spec.clone();
+    if !spec.zones.is_empty() {
+        spec.zones.sort_unstable();
+        if spec.zones.len() < 3
+            || spec.zones.windows(2).any(|p| p[0] == p[1])
+            || spec
+                .zones
+                .iter()
+                .any(|z| z.is_empty() || z.chars().any(|ch| ch.is_whitespace() || ch.is_control()))
+        {
+            return Err(Error::invalid_at(
+                "zones",
+                "supply three or more distinct AWS availability zones",
+            ));
+        }
+    }
+    Ok(Normalized::new(serde_json::to_value(spec)?))
 }
 
 /// (1.2.3) Validates and normalizes a `UsageWebhook`: `url` under the `Webhook` URL rules,

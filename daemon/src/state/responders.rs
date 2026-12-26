@@ -44,7 +44,7 @@ fn patterns(spec: &Value) -> impl Iterator<Item = &str> {
         .filter_map(Value::as_str)
 }
 
-fn actions(spec: &Value) -> impl Iterator<Item = &'static str> + '_ {
+pub(super) fn actions(spec: &Value) -> impl Iterator<Item = &'static str> + '_ {
     ACTIONS.into_iter().filter(move |action| {
         patterns(spec).any(|p| crate::contract::declarations::matches_event(p, action))
     })

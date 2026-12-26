@@ -190,6 +190,9 @@ pub(crate) fn put_token(
     if get_record(ctx.c, id)?.is_some() {
         return Err(Error::conflict(format!("token {id} exists")));
     }
+    if scope == Scope::JoinAsWorker && grant.state == TokenState::Active {
+        super::zones::check_room(ctx, u64::from(uses_left.unwrap_or_default()))?;
+    }
     insert(
         ctx.c,
         id,
@@ -275,6 +278,9 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
     }
     let applied = record.state == TokenState::Inactive;
     if applied {
+        if record.scope == Scope::JoinAsWorker {
+            super::zones::check_room(ctx, u64::from(record.uses_left.unwrap_or_default()))?;
+        }
         ctx.c
             .execute("UPDATE token SET state = 'active' WHERE id = ?1", [&id.0])?;
     }
