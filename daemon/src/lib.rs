@@ -569,6 +569,9 @@ impl Default for NodeConfig {
             capacity_repeat: Duration::from_secs(10 * 60),
             idle_after: Duration::from_secs(5 * 60),
             reserve: Reserve::default(),
+            #[cfg(feature = "integration-faults")]
+            metadata_url: std::env::var("NCA_TEST_METADATA_URL").ok(),
+            #[cfg(not(feature = "integration-faults"))]
             metadata_url: None,
             ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),

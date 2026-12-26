@@ -355,11 +355,15 @@ pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> 
     Ok(false)
 }
 
-pub(super) fn status(c: &Connection, status: &mut Value, counts: shortage::Counts) -> Result<()> {
-    if configured(c)?.is_empty() {
+pub(super) fn status(
+    c: &Connection,
+    snap: &super::ClusterSnapshot,
+    status: &mut Value,
+    counts: shortage::Counts,
+) -> Result<()> {
+    if !snap.zones.enabled() {
         return Ok(());
     }
-    let snap = super::read::snapshot_from(c, Default::default())?;
     let policy = &snap.zones;
     let voters = shortage::voters(c)?;
     let voting: Vec<_> = snap
@@ -383,7 +387,7 @@ pub(super) fn status(c: &Connection, status: &mut Value, counts: shortage::Count
         && voting.len() == voters.len()
         && ingress_zones.len() == policy.configured.len();
     let mut apps = json!({});
-    let model = crate::scheduler::model::Model::build(&snap);
+    let model = crate::scheduler::model::Model::build(snap);
     for p in model.all_pods() {
         let mut ready: BTreeMap<&str, u32> =
             policy.configured.iter().map(|z| (z.as_str(), 0)).collect();
@@ -433,7 +437,7 @@ pub(super) fn status(c: &Connection, status: &mut Value, counts: shortage::Count
     status["spread"] = json!(if covered { "covered" } else { "degraded" });
     status["apps"] = apps;
     if counts.workers.saturating_add(counts.joining) >= status["max"].as_u64().unwrap_or(u64::MAX)
-        && !crate::scheduler::pending_for_room(&snap).is_empty()
+        && !crate::scheduler::pending_for_room(snap).is_empty()
     {
         status["problem"] = json!(format!(
             "the cluster is at its maximum of {} workers",

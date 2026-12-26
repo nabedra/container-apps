@@ -378,6 +378,12 @@ pub(crate) async fn verify_subnets(
     metadata: Option<&str>,
     check: &crate::types::ZoneCheck,
 ) -> Result<()> {
+    #[cfg(feature = "integration-faults")]
+    if std::env::var_os("NCA_TEST_EC2_ENDPOINT").is_some() && metadata.is_none() {
+        return Err(Error::invalid(
+            "the test EC2 endpoint requires a metadata fixture",
+        ));
+    }
     let instance = crate::machine::facts::aws_instance(metadata)
         .await
         .ok_or_else(|| Error::unavailable("cannot read AWS controller metadata to verify zones"))?;

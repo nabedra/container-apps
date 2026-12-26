@@ -1,5 +1,5 @@
 //! The cluster's bounds on its workers as a declaration (`MachineScale`): one `decl` row (kind
-//! and id `machine_scale`, `{"min", "max"}`) with its history in `declaration_revision`, and the
+//! and id `machine_scale`, bounds and optional zones) with its history in `declaration_revision`, and the
 //! `machine_scale` row the leader's shortage and idle passes read (`state::shortage`).
 //! Deploying the same bounds again is `unchanged`.
 //!
@@ -184,7 +184,7 @@ impl StateReader {
     /// `GET /v3/machine-scale`: `min`, `max`, `workers` and `joining` at `now`, why no machine
     /// was added (`problem`, 1.2.6), and the declaration's `version`; `None` without a `MachineScale`.
     pub fn machine_scale_status(&self, now: Millis) -> Result<Option<Value>> {
-        self.read(|c| {
+        self.copied_with(|copy, c| {
             let version: Option<i64> = c
                 .query_row(
                     "SELECT revision FROM decl WHERE kind = ?1 AND id = ?2",
@@ -204,7 +204,7 @@ impl StateReader {
                 "problem": super::shortage::problem(c)?,
                 "version": db::u(version),
             });
-            super::zones::status(c, &mut status, counts)?;
+            super::zones::status(c, &copy.snap, &mut status, counts)?;
             Ok(Some(status))
         })
     }
