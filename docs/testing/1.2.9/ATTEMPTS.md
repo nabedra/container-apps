@@ -142,3 +142,9 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | Record | Left at start | Authorized scope |
 | --- | --- | --- |
 | VRLT-006 | 1 | The owner attached a denial restricted to the test tag and authorized one additional attempt. Require AWS to allow an ordinary dry run and refuse its tagged equivalent. Run only the unobserved rollback control under the existing budget and lifecycle checks. Preserve the successful three-zone launch and egress evidence. |
+
+## Targeted rollback result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-006 | 0 | PASS at `bb93d6b3a`. AWS allowed the ordinary dry run and refused the tagged one. The live stack allocated three addresses before AWS denied GatewayB. Rollback and deletion each left zero owned resources. The earlier successful three-zone launch and egress evidence stands. |
