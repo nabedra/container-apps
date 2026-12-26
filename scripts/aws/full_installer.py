@@ -22,13 +22,19 @@ from network import installer
 
 # Two hourly units per layout include automatic rollback, provider teardown and
 # rounding. m7i.large, 32 GiB encrypted gp3, public IPv4 when needed. One t3.small
-# client incl full burst credits and disk for up to one hour. Reuse manual rates
-# for two NLBs and three NATs, 10 GB per layout. Include Lambda, Dynamo, secrets,
+# client incl full burst credits and disk for up to one hour. Three NATs and
+# 10 GB per layout. Include Lambda, Dynamo, secrets,
 # S3 requests and the expiry stack. No credit for a previous booking.
 HOST = 2 * (0.1008 + 32 * 0.08 / 730 + 0.005)
 COMMON = 0.14 + 10 * 0.16 + 0.20
 SMALL = round(COMMON + HOST + 0.01, 2)
-RESILIENT = round(COMMON + 6 * HOST + 2 * (3 * 0.050 + 2 * 0.50 + 3 * 0.005) + 0.01, 2)
+# Both NLBs use TCP listeners. In us-east-1, budget 35 capacity units per
+# NLB-hour (35 GB vs 10 GB across the whole layout, or 28,000 new connections
+# per second), plus three public IPv4 addresses even for an internal NLB.
+# https://aws.amazon.com/elasticloadbalancing/pricing/
+# https://aws.amazon.com/vpc/pricing/
+NLB_HOUR = round(0.0225 + 35 * 0.006 + 3 * 0.005, 2)
+RESILIENT = round(COMMON + 6 * HOST + 2 * (3 * 0.050 + 2 * NLB_HOUR + 3 * 0.005) + 0.01, 2)
 GUARD = 0.15
 LAYOUTS = {"small": "s", "resilient": "r", "customer": "c"}
 
@@ -229,7 +235,7 @@ class FullInstaller(ManualNetwork):
         for event in self.cf.describe_stack_events(StackName=stack)["StackEvents"]:
             if event["ResourceStatus"].endswith("_FAILED"):
                 reason = event.get("ResourceStatusReason", "")
-                action = re.search(r"\b(iam|ec2|lambda|secretsmanager|dynamodb|elasticloadbalancing|s3|cloudformation):([A-Za-z]+)\b", reason)
+                action = re.search(r"(?<!:)\b(iam|ec2|lambda|secretsmanager|dynamodb|elasticloadbalancing|s3|cloudformation):([A-Za-z]+)\b", reason)
                 code = re.search(r"\b(AccessDenied(?:Exception)?|UnauthorizedOperation|NotStabilized|InvalidRequest|ServiceLimitExceeded|GeneralServiceException|InternalFailure|NotFound|ResourceConflictException|AddressLimitExceeded)\b", reason)
                 item = dict(resource=event["ResourceType"], state=event["ResourceStatus"])
                 if action:
@@ -242,7 +248,9 @@ class FullInstaller(ManualNetwork):
                 if event["ResourceType"] == "Custom::NcaCluster":
                     phase = re.search(r"\b(?:reading installation record|validating the selected network|"
                                       r"launching|SSM egress|preparing|confirming all three voters|NLB health|"
-                                      r"registering|(?:setup|invite|join|status|scale|ready) on)\b", reason)
+                                      r"registering|waiting for NLB drain|terminating baseline machines|"
+                                      r"terminating autoscaled workers|confirming worker termination|"
+                                      r"(?:setup|invite|join|status|scale|ready) on)\b", reason)
                     if phase:
                         item["installer_phase"] = phase[0]
                 if "Resource creation cancelled" not in reason:
