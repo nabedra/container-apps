@@ -49,3 +49,80 @@ bash docs/testing/1.2.9/daemon/helpers/VRLT-004/run.sh \
 [Check](../../helpers/VRLT-004/check.py) · [Runner](../../helpers/VRLT-004/run.sh) ·
 [Attempt 1 fixture diagnostic](assets/VRLT-004/attempt-1.log) ·
 [Attempt 2 output](assets/VRLT-004/attempt-2.log).
+
+## Round 2, attempt 1 (2026-12-26) — live preflight blocked
+
+The approved AWS runner checked out `1c334b33b` and provisioned one spot helper
+controller (4 CPUs, 15 GB RAM) with a 20-minute limit and an allowance for one
+`t3.small` worker. The preflight script does not launch a worker or change
+routes or other AWS resources. It uses the production `PrivateRoutes`
+validator and makes subnet, route-table, NAT gateway, endpoint and tagged pool
+inventory reads scoped to the delegated test VPC.
+
+The command exited 1 during imports. The harness installed or found botocore
+but did not put the SDK source tree on Python's import path, so the production
+handler import failed with `ModuleNotFoundError: No module named
+'nabedra_container_apps'`. The observation file was empty. No AWS action
+permission, subnet default route, validator outcome, or pool inventory was
+observed. The runner finished and collected the failed check (3 minutes total,
+$0.01). No NCA worker launch was requested. No NLB query was made because the
+ELB inventory operation cannot be scoped to the test VPC without known
+load-balancer identifiers.
+
+The prior PARTIAL_PASS stands. The real helper role's effective permissions and
+the current private fixture are still unverified. A future authorized check
+needs the SDK import path alongside the handler source path before the live
+preflight can make its observations. The live three-zone launches, joins, pods,
+the real negative controls and legacy comparison remain outstanding.
+
+Reproduction command for this attempt from the isolated Linux checkout:
+
+```bash
+scripts/aws/check run VRLT-004 --ref work/129-r2-004
+```
+
+[Preflight runner](../../helpers/VRLT-004/aws.sh) ·
+[Preflight check](../../helpers/VRLT-004/preflight.py) ·
+[Sanitized runner diagnostic](assets/VRLT-004/round2-attempt-1.txt).
+
+## Round 2, attempt 2 (2026-12-26) — live helper permissions observed
+
+The final authorized attempt used commit `5169dd435`. The repaired harness
+first passed an offline import walk in the isolated Linux checkout with
+networking forbidden. The live runner then used one spot controller (4 CPUs,
+15 GB RAM, 20-minute limit, one reserved worker allowance). The check confirmed
+that its credentials came from the EC2 instance role. It made AWS Describe
+calls before importing the production validator.
+
+| Read on the helper controller | Effective permission and result |
+| --- | --- |
+| `ec2:DescribeSubnets` | Allowed. Three delegated subnets in distinct zones, all in one VPC. A VPC-filtered subnet inventory also returned exactly three subnets. |
+| `ec2:DescribeRouteTables` | Denied, `UnauthorizedOperation`. |
+| `ec2:DescribeNatGateways` | Denied, `UnauthorizedOperation`. |
+| `ec2:DescribeVpcEndpoints` | Denied, `UnauthorizedOperation`. |
+| `ec2:DescribeInstances` | Allowed. Zero nonterminated instances tagged as NCA NAT pool in the test VPC, both before and after the preflight. |
+
+| Delegated availability zone | Default target type | Production validator result |
+| --- | --- | --- |
+| us-east-1a | Unavailable | Unavailable, `UnauthorizedOperation` |
+| us-east-1b | Unavailable | Unavailable, `UnauthorizedOperation` |
+| us-east-1c | Unavailable | Unavailable, `UnauthorizedOperation` |
+
+The unchanged production `PrivateRoutes` constructor attempted its
+VPC-filtered route-table read and was refused by AWS, before it could validate
+any subnet. The available subnet inventory reported no additional subnets in
+the test VPC. No route target or private-route refusal could be verified.
+No workers were launched and no AWS network resources were changed by the
+check. No VPC-scoped NLB inventory was available.
+
+The coordinator exited 0 with state `recorded`, 3 minutes total and $0.01 cost.
+The [source hash](assets/VRLT-004/round2-attempt-2-source.sha256) identifies the
+interpreted production validator. The [sanitized observations](assets/VRLT-004/round2-attempt-2.jsonl)
+and [runner summary](assets/VRLT-004/round2-attempt-2-runner.json) document
+this run.
+
+**PARTIAL_PASS stands.** The real helper controller still cannot read the three
+network APIs required to evaluate private routes. The fixture requires a
+permitted three-zone private network and these Describe permissions before the
+actual private launches, joins, pods, real negative controls and legacy
+comparison can be checked. Both round 2 attempts have been used.
