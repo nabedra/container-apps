@@ -128,3 +128,105 @@ scripts/aws/check run VRLT-010 \
 
 This command is a historical reproduction, and the remaining attempt must first correct the
 fixture authority and incomplete-input procedure.
+
+## Remaining rollout checks, attempt 2 of 2 (final)
+
+**PARTIAL_PASS.** Live AWS, us-east-1, candidate and check revision
+`15794a801ee0885328cb2e38da32ee4cf6df17d5` (unchanged product tree from `3aff34fd6`).
+Binary SHA-256 `00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7`.
+
+The local runner verified its caller, test account and region, confirmed unused fixture subnets,
+and reserved at most $5.18 before creating a bounded customer network inside the existing test VPC.
+It again allocated seven on-demand Ubuntu 24.04 m7i.xlarge EC2 hosts for at most 45 minutes.
+The check ran once. The combined manual deployment check exited 1 after the observations below.
+
+### Incomplete-input rejection
+
+This time the check called CloudFormation CreateStack with the exact Parameters, Rules and
+Conditions from the checked-in Resilient installer. It selected a real existing VPC, the three
+actual private subnets and the actual existing target group, leaving the required WorkerGroups
+parameter omitted. To make unexpected rule acceptance harmless, the submitted template's
+resource section consisted solely of a nonbillable, never-signaled 30-second wait condition and
+its handle. Creation allowed only those two resource types, with a two-minute stack timeout
+and rollback. It could not create installer IAM resources, EC2 hosts or a network.
+
+CloudFormation recorded the production CompleteNetwork assertion rejection before any guard
+resource began creation, and the negative stack reached ROLLBACK_COMPLETE. The check deleted
+that stack and verified exactly unchanged VPC, subnet, route table and security group
+inventories. Thus the actual production parameter rule rejected the incomplete selection in a
+real CreateStack operation, before any resource could be created. The negative control
+exercised the validation rule with the guarded resource section, while a full installer stack
+and its provisioning provider remained unexercised.
+
+### Manual customer installation and SDK deployment
+
+- All six candidate cluster hosts had only private addresses, in the chosen three private
+  subnets, in the selected VPC and isolated security group. The separately provisioned SDK
+  client occupied the existing public test subnet. All EC2 identities, subnets, groups and
+  zones matched the runner allocation. No new VPC was created.
+- The six installed binaries matched the candidate hash and all six hosts pulled the same
+  pinned workload image by its real digest
+  `sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662`.
+  Documented CLI setup and joins produced three agreeing voters and three baseline ingress
+  workers in three actual zones. MachineScale reported workers=3 and max=3, with controllers
+  excluded from the count. All three proxies returned private readiness before registration.
+- The local runner registered only the six known hosts in the customer's two existing target
+  groups. The actual AWS health responses showed exactly three healthy controllers in the
+  API group and three healthy workers in the application group. The SDK connected through the
+  selected private controller NLB DNS endpoint, read the matching cluster ID and saw
+  three voters and six machines.
+- The SDK client machine used its own EC2 role. Its STS session matched that actual instance
+  and a CloudFormation DescribeStacks call received explicit authorization denial. From the
+  same client with its NCA administrator key, the SDK submitted the pinned application
+  declaration at scale 1. The deployment returned `ready` and the app status reported
+  desired=1, ready=1, running=1. The separately attempted combined assertion about
+  the subsequently listed pods' count, worker-only placement and image digest failed.
+  The fixture did not persist its individual pod fields, so which predicate failed remains
+  unobserved. It did not reach the HTTPS application probe, scale to 3 or the second
+  CloudFormation denial probe.
+- The source confirms that the image pinning path preserves a supplied SHA-256 digest
+  (`daemon/src/scheduler/digest.rs`) and that the pod readback reconstructs its
+  repository and digest (`daemon/src/state/rollout.rs`). The app status and pod DTO use
+  active, ready and reachable allocation state, but were separate live reads. The manual
+  fixture used MachineScale without a zone policy, under which controllers remain
+  eligible for placement (`daemon/src/state/zones.rs`). Worker-only placement is
+  therefore an unsupported fixture assumption for that manual cluster, and a plausible
+  explanation for the compound assertion. No individual failed predicate was established
+  from the retained data and no product failure is inferred.
+
+### Cleanup and verdict
+
+The test exited 1 and the local runner terminated all seven instances. Both the customer
+fixture and the negative control reached DELETE_COMPLETE. The runner verified zero test
+NAT gateways, addresses, disks, load balancers, target groups, private subnets, route tables,
+security groups and interfaces. Independent read-only inventory confirmed both stacks deleted
+and zero active hosts or remaining tagged billable resources.
+
+The latest evidence covers manual CLI provisioning, a customer-owned network with real private
+hosts and both healthy NLB target groups, controller endpoint/cluster identity readback,
+an actual SDK app deployment reaching one ready replica from a CloudFormation-denied EC2
+client, and the live incomplete-input assertion rejection. It does not establish the manual
+scale operation or application traffic through the selected NLB. The complete Small and
+Resilient installer launches, identical-input installer repetitions and optional installer
+installation on a pre-existing customer network remain unobserved. The available account had
+no matching clean prepared AMI or signed release, and the available runner did not establish
+independent expiry and cleanup for a newly registered AMI, its snapshots and completed
+installer stacks. No such AMI, snapshot or installer stacks were created. Both authorized
+attempts are exhausted. The rubric remains PARTIAL_PASS.
+
+[Screened final live observations and independent cleanup](assets/VRLT-010/remaining-attempt2.json).
+
+Historical reproduction from the clean pushed check revision, with the verified local runner
+account and region:
+
+```sh
+scripts/aws/check run VRLT-010 \
+  --ref 15794a801ee0885328cb2e38da32ee4cf6df17d5 \
+  --network 15794a801ee0885328cb2e38da32ee4cf6df17d5
+```
+
+This command records the final authorized attempt. A later authorized verification must
+observe the individual pod predicates, deploy and scale the manual app with its actual
+placement policy, exercise application traffic, and complete both actual installer layouts
+and the existing-network installer using a matching, independently time-bounded image and
+stack fixture.
