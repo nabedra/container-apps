@@ -180,9 +180,11 @@ def prepare(session, account, run, bundle, report, deadline, say):
                 if error.response["Error"]["Code"] == "InvalidInstanceID.NotFound":
                     continue
                 raise
-            failed = re.search(r"NCA-IMAGE-FAILED-([0-9]+)", console)
+            failed = re.search(r"NCA-IMAGE-FAILED-([0-9]+)(-PULL-[A-Z]{1,10})?", console)
             if failed:
-                raise RuntimeError(f"image {role} stopped at line {failed[1]}")
+                stage = f"image {role} stopped at line {failed[1]}" + (failed[2] or "")
+                say("VRLT-010 " + stage)
+                raise RuntimeError(stage)
             if marker in console:
                 break
         current, = ec2.describe_instances(InstanceIds=[instance])["Reservations"][0]["Instances"]
@@ -263,14 +265,19 @@ def prepared_image(session, account, run, sha, deadline, say):
         report["elapsed_seconds"] = round(time.monotonic() - started)
         yield ami, report
     finally:
-        end = time.monotonic() + 300
+        end = time.monotonic() + 14 * 60
         empty = 0
+        previous = None
         while empty < 2:
             try:
                 if cleanup_image(session, run, account.bucket):
                     empty += 1
-            except RuntimeError:
+            except RuntimeError as error:
                 empty = 0
+                if str(error) != previous:
+                    previous = str(error)
+                    if re.fullmatch(r"waiting for [a-zA-Z ]{1,60}", previous):
+                        say("VRLT-010 " + previous)
                 if time.monotonic() >= end:
                     raise
             if empty < 2:

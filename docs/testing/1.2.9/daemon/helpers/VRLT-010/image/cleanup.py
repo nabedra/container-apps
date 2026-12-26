@@ -58,7 +58,10 @@ def _reconcile_image(session, run, bucket):
         unique([disk], "VolumeId", role)
         if disk["State"] == "available" and not disk["Attachments"]:
             ec2.delete_volume(VolumeId=disk["VolumeId"])
-    if disks or ec2.describe_network_interfaces(Filters=filters)["NetworkInterfaces"]:
+    # Detached DeleteOnTermination disks can remain visible for many minutes.
+    # Only overlap that terminal state with AMI, snapshot and bundle removal.
+    if (any(d["Attachments"] or d["State"] != "deleting" for d in disks)
+            or ec2.describe_network_interfaces(Filters=filters)["NetworkInterfaces"]):
         raise RuntimeError("waiting for image disks and interfaces")
     images = ec2.describe_images(Owners=["self"], Filters=filters)["Images"]
     snapshots = ec2.describe_snapshots(OwnerIds=["self"], Filters=filters)["Snapshots"]
@@ -89,4 +92,6 @@ def _reconcile_image(session, run, bucket):
         s3.delete_object(Bucket=bucket, Key=obj["Key"])
     if objects:
         raise RuntimeError("waiting for image bundle removal")
+    if disks:
+        raise RuntimeError("waiting for image disk deletion")
     return True

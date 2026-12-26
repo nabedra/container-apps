@@ -18,6 +18,19 @@ for part in [image["config"], *image["layers"]]:
 
 
 class Registry(BaseHTTPRequestHandler):
+    def handle(self):
+        # Docker probes HTTPS first, even on loopback. BaseHTTPRequestHandler
+        # can wait for a newline in a binary ClientHello or return bare HTML.
+        # Consume that record and reply with a real HTTP error so Docker can
+        # recognize this HTTP-only listener and use its loopback fallback.
+        self.connection.settimeout(15)
+        if self.rfile.peek(1)[:1] == b"\x16":
+            header = self.rfile.read(5)
+            self.rfile.read(int.from_bytes(header[3:5], "big"))
+            self.wfile.write(b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+            return
+        super().handle()
+
     def do_HEAD(self):
         self.do_GET()
 
