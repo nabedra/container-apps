@@ -1,0 +1,124 @@
+[
+  {
+    "stage": "after zone policy deploy",
+    "status": {
+      "http_status": 200,
+      "min": 3,
+      "max": 3,
+      "workers": 3,
+      "joining": 0,
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired_zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "spread": "degraded",
+      "capacity": "unverified",
+      "votes": {
+        "available": 0,
+        "total": 0
+      },
+      "apps": {},
+      "problem_present": false
+    }
+  },
+  {
+    "stage": "waiting for initial zone probes",
+    "status": {
+      "http_status": 200,
+      "min": 3,
+      "max": 3,
+      "workers": 3,
+      "joining": 0,
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired_zones": [],
+      "spread": "degraded",
+      "capacity": "unverified",
+      "votes": {
+        "available": 0,
+        "total": 0
+      },
+      "apps": {},
+      "problem_present": false
+    }
+  },
+  {
+    "stage": "waiting for app pods",
+    "status": {
+      "http_status": 200,
+      "min": 3,
+      "max": 3,
+      "workers": 3,
+      "joining": 0,
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired_zones": [],
+      "spread": "degraded",
+      "capacity": "unverified",
+      "votes": {
+        "available": 0,
+        "total": 0
+      },
+      "apps": {
+        "placement": {
+          "main": {
+            "ready": {
+              "us-east-1a": 0,
+              "us-east-1b": 0,
+              "us-east-1c": 0
+            },
+            "spread": "degraded"
+          }
+        }
+      },
+      "problem_present": false
+    }
+  },
+  {
+    "stage": "app placement observed",
+    "status": {
+      "http_status": 200,
+      "min": 3,
+      "max": 3,
+      "workers": 3,
+      "joining": 0,
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired_zones": [],
+      "spread": "degraded",
+      "capacity": "unverified",
+      "votes": {
+        "available": 0,
+        "total": 0
+      },
+      "apps": {
+        "placement": {
+          "main": {
+            "ready": {
+              "us-east-1a": 1,
+              "us-east-1b": 1,
+              "us-east-1c": 1
+            },
+            "spread": "covered"
+          }
+        }
+      },
+      "problem_present": false
+    }
+  }
+]
