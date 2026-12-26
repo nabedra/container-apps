@@ -14,6 +14,7 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # minutes: 90              how long the machine may live (default 60)
   # timed: yes               an 8-CPU machine nobody can take back, the reference for bounds in time
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
+  # zones: 3                 with at least three machines, place m1, m2, m3, m4, ... in A, B, C, A, ...
   # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
   # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
   # judged: no               the check only records: its good end is `recorded`, never `passed`
@@ -251,6 +252,7 @@ class Job:
     def __init__(self, record: str, commit: str, command: str, minutes: int | None) -> None:
         self.record, self.commit, self.command = record, commit, command
         self.minutes, self.timed, self.count, self.judged = 60, False, 1, True
+        self.zones = 1
         self.public, self.keep = False, 0
         self.ubuntu, self.helpers, self.workers, self.hops = "26.04", False, [], 1
         self.builds: dict[str, tuple[str, str]] = {"product": (commit, "")}
@@ -258,13 +260,17 @@ class Job:
         mine = sorted((p for p in paths if p.endswith(f"/helpers/{record}/aws.sh")), key=version)
         self.script = "" if command or not mine else mine[-1]
         if self.script:
-            for name, value in re.findall(r"^# (minutes|timed|machines|judged|public|keep|ubuntu|role|workers|hops|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
+            for name, value in re.findall(r"^# (minutes|timed|machines|zones|judged|public|keep|ubuntu|role|workers|hops|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
                 if name == "minutes":
                     self.minutes = int(value)
                 elif name == "timed":
                     self.timed = value == "yes"
                 elif name == "machines":
                     self.count = int(value)
+                elif name == "zones":
+                    if value != "3":
+                        raise Stop(f"{self.script}: use `zones: 3` or leave it out for one zone")
+                    self.zones = 3
                 elif name == "judged":
                     self.judged = value != "no"
                 elif name == "public":
@@ -298,6 +304,8 @@ class Job:
                             raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
                     self.builds[build] = (commit, " ".join(what))
         self.minutes = minutes or self.minutes
+        if self.count < self.zones or self.minutes < 1:
+            raise Stop(f"{self.script}: need at least {self.zones} machine(s) and one minute")
         if self.keep and (self.count > 1 or not 0 < self.keep <= 7):
             raise Stop(f"{self.script}: `keep` is 1 to 7 days, for one machine")
         if self.helpers != bool(self.workers):
@@ -440,6 +448,8 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
             ssh = (Path(folder, "key").read_text(), Path(folder, "key.pub").read_text().strip())
 
     def start(count: int, role: str, machines: str, choice, subnet: str) -> list[dict]:
+        if job.zones > 1 and now() >= began + 60 * job.minutes:
+            raise Stop(f"{job.record}: time ran out while starting the cluster")
         kind, _, cheap = choice
         given = {"nca-test": "1", "Name": f"nca-test {job.record}", "run": run,
                  "record": job.record, "minutes": str(job.minutes), "role": role}
@@ -461,30 +471,56 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
         }
         if cheap:
             request["InstanceMarketOptions"] = {"MarketType": "spot", "SpotOptions": {"SpotInstanceType": "one-time"}}
+        if job.zones > 1:
+            request["ClientToken"] = os.urandom(16).hex()  # a CLI retry must not duplicate a batch
         with tempfile.NamedTemporaryFile("w", suffix=".json") as file:  # holds the run's SSH key: mode 0600, deleted here
             json.dump(request, file)
             file.flush()
-            return aws("ec2", "run-instances", "--cli-input-json", f"file://{file.name}")["Instances"]
+            try:
+                batch = aws("ec2", "run-instances", "--cli-input-json", f"file://{file.name}")["Instances"]
+            except BaseException:
+                # The request may have succeeded but its reply never reached us.
+                if job.zones > 1:
+                    found = account.machines(f"Name=client-token,Values={request['ClientToken']}",
+                                             "Name=instance-state-name,Values=pending,running")
+                    started.extend(m["id"] for m in found)
+                raise
+            started.extend(m["InstanceId"] for m in batch)
+            return batch
 
     problem = ""
     for choice in kinds:
-        for subnet in account.subnets:
+        for subnet in (account.subnets[:1] if job.zones > 1 else account.subnets):
             started: list[str] = []
+            began = now()
+            rate = (choice[1] + EXTRAS) * job.count + job.worker_rate
+            entry = f"{run}.{job.record}.{'spot' if choice[2] else 'demand'}"
             try:
-                peers = start(job.count - 1, "peer", "", choice, subnet) if job.count > 1 else []
-                started = [p["InstanceId"] for p in peers]
-                # box.sh puts m1's own address in place of 127.0.0.1; the others are known now.
-                others = " ".join(["127.0.0.1"] + [p["PrivateIpAddress"] for p in peers]) if peers else ""
-                started += [m["InstanceId"] for m in start(1, "main", others, choice, subnet)]
-            except Stop as error:
+                # Batch peers by subnet, then put their addresses back in machine order.
+                # m1 starts last and box.sh replaces 127.0.0.1 with its own address.
+                addresses = ["127.0.0.1"] * job.count
+                for first in range(1, min(job.zones + 1, job.count)):
+                    target = account.subnets[first % job.zones] if job.zones > 1 else subnet
+                    count = len(range(first, job.count, job.zones))
+                    peers = start(count, "peer", "", choice, target)
+                    if job.zones > 1 and first == 1:
+                        job.entry = account.note_start(entry, rate, job.minutes)
+                    addresses[first::job.zones] = [p["PrivateIpAddress"] for p in peers]
+                others = " ".join(addresses) if job.count > 1 else ""
+                start(1, "main", others, choice, subnet)
+                if job.zones == 1:
+                    job.entry = account.note_start(entry, rate, job.minutes)
+            except BaseException as error:
                 account.end(started)
+                # A partial three-zone launch has already used part of the record's budget.
+                if not isinstance(error, Stop) or (job.zones > 1 and started):
+                    raise
                 problem = str(error)
                 if re.search("Insufficient|Unsupported|SpotMaxPrice|MaxSpotInstanceCount|VcpuLimit", problem):
                     continue
                 raise
-            job.ids, job.began, job.spot = started, now(), choice[2]
-            job.rate = (choice[1] + EXTRAS) * job.count + job.worker_rate
-            job.entry = account.note_start(f"{run}.{job.record}.{'spot' if job.spot else 'demand'}", job.rate, job.minutes)
+            job.ids, job.began, job.spot = started, began if job.zones > 1 else now(), choice[2]
+            job.rate = rate
             if job.keep:  # the disk of the stopped machine, counted whole from the start
                 account.note_start(f"{run}.{job.record}.disk", DISK_GB * 0.08 / 730, job.keep * 24 * 60)
             say(f"{job.record}: {job.count} x {choice[0]}{' spot' if job.spot else ''}{f' and up to {job.most} workers' if job.most else ''}, ${job.rate:.2f} an hour, {job.minutes} minutes at most")
@@ -518,6 +554,8 @@ def run(args) -> int:
     jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
 
     account = Account()
+    if any(job.zones > 1 for job in jobs) and len(set(filter(None, account.subnets[:3]))) != 3:
+        raise Stop("`zones: 3` needs the three distinct subnets from scripts/aws/setup.yaml: nothing started")
     if not account.web and any(job.public for job in jobs):
         raise Stop("`public: yes` needs the stack updated with scripts/aws/setup.yaml: nothing started")
     missing = [name for name in HELPERS_NEED if name not in account.out]
@@ -527,6 +565,8 @@ def run(args) -> int:
     spot = spot_prices() if any(job.spot for job in jobs) else {}
     for job in jobs:  # the worst case: every spot machine is lost and runs again on demand
         job.rate = (max(TIMED.values()) if job.timed else max(USUAL.values()) + max(spot.values(), default=0)) * job.count + EXTRAS * job.count
+        if job.zones > 1 and job.spot:
+            job.rate += EXTRAS * job.count  # disks and addresses on the replacement machines too
         job.rate += job.worker_rate * (2 if job.spot else 1)
     disks = sum(DISK_GB * 0.08 / 730 * job.keep * 24 for job in jobs)
     spent, worst = account.spent(), sum(job.cost() for job in jobs) + disks
