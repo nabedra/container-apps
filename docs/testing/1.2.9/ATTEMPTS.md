@@ -121,3 +121,9 @@ The last approved VRLT-009 attempt at `397508297` found nonzero bytes on a new e
 | VRLT-013 | 0 | At `f91cb5fd8` both clusters reached Ready. The fixture sampled the replacement before the injected impairment was observable. All 523 HTTPS writes and 11 deploys on Small succeeded. |
 | VRLT-013 | 1 | The owner approved one additional attempt. Observe the failed dependency and impaired zone together, confirm no traffic shift and an unchanged data owner, then restore and verify the replacement before cutover. Retain all original traffic and drain criteria. |
 | VRLT-013 | 0 | At `65bed52b4` the negative control passed. All 2,736 HTTPS writes and 55 deploys succeeded on Small. The first pair served 100/100, but the second pair excluded the original healthy zone of a replica. The check stopped before shifting traffic. Each run removed its machines and disks. |
+
+| Record | Left at start | Result |
+| --- | --- | --- |
+| VRLT-006 | 0 | At `1e7bc48d3` the Resilient network and three joined workers passed all positive checks. The user had no AWS console access. Both dry runs allowed the gateway, so the control restricted CloudFormation resource types. AWS returned a validation error before creating a stack. No rollback occurred. |
+
+An empty customer simulation stack was removed to free one VPC slot. The final independent inventory confirmed the four other VPCs were unchanged. No test machines, disks, reserved addresses, NAT gateways, network interfaces, load balancers, target groups or active rollout stacks remained. The December runner estimate was $74.25 of $100, including network reservations.
