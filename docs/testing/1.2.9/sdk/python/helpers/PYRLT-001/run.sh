@@ -18,6 +18,11 @@ cleanup() {
     rm -rf "$work"
 }
 trap cleanup EXIT
+mode=${2:-all}
+if [[ $mode == unknown ]]; then
+    python3 -m venv "$work/new-venv"
+    "$work/new-venv/bin/python" -m pip --quiet install --no-deps "$root/sdk/python"
+else
 baseline=b06e6d84a65c0142bea8dced1c2fa93c5f411f69
 if ! git -C "$root" cat-file -e "$baseline^{commit}" 2>/dev/null; then
     git -C "$root" fetch --quiet --depth=1 origin "$baseline"
@@ -37,6 +42,7 @@ for version in old new; do
     "$py" -I "$here/check.py" capture "$source/aws-handler" "$out/$version.json"
 done
 "$work/new-venv/bin/python" -I "$here/check.py" compare "$out/old.json" "$out/new.json"
+fi
 # Compile the same daemon with only the existing integration-fixture endpoints enabled.
 if [[ -z ${PYRLT_FAULT_BINARY:-} ]]; then
     (cd "$root/daemon" && cargo build --release --locked --features integration-faults)
@@ -51,6 +57,19 @@ for _ in {1..30}; do
     sleep 1
 done
 url="http://$LIVE_SUBNET_PREFIX.1:18091"
+# Setup persists all config fields (including null metadata_url). Set the fixture
+# in the persisted config, not just the environment default it replaces.
+docker exec "$LIVE_PREFIX-m1" cat /etc/nca/config.json > "$work/config.json"
+python3 - "$work/config.json" "$url" <<'PY'
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+config = json.loads(path.read_text())
+config["metadata_url"] = sys.argv[2]
+path.write_text(json.dumps(config))
+PY
+docker exec -i "$LIVE_PREFIX-m1" sh -ec 'cat > /etc/nca/config.json' < "$work/config.json"
+docker exec "$LIVE_PREFIX-m1" curl --silent --fail --noproxy '*' -X PUT "$url/latest/api/token" >/dev/null
 printf '[Service]\nEnvironment=NCA_TEST_METADATA_URL=%s\nEnvironment=NCA_TEST_EC2_ENDPOINT=%s\n' "$url" "$url" | \
   docker exec -i "$LIVE_PREFIX-m1" sh -ec 'mkdir -p /etc/systemd/system/nca.service.d; cat > /etc/systemd/system/nca.service.d/pyrlt.conf; systemctl daemon-reload; systemctl restart nca'
 for _ in {1..60}; do
