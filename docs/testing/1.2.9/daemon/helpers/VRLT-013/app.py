@@ -1,0 +1,37 @@
+"""The disposable app used in both AWS deployments. All durable writes go to one owner."""
+import http.server
+import json
+import os
+import time
+import urllib.request
+
+ORIGIN = os.environ["MIGRATION_PATH"]
+OWNER = os.environ["DATA_ENDPOINT"]
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        try:
+            path = "/health" if self.path == "/hold" else self.path
+            req = urllib.request.Request(OWNER + path, headers={"X-Migration-Path": ORIGIN})
+            with urllib.request.urlopen(req, timeout=4) as reply:
+                value = json.load(reply)
+            value["path"] = ORIGIN
+            data = json.dumps(value).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Migration-Path", ORIGIN)
+            self.end_headers()
+            if self.path == "/hold":
+                self.wfile.flush()
+                time.sleep(8)
+            self.wfile.write(data)
+        except Exception:
+            self.send_error(503)
+
+
+http.server.ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
