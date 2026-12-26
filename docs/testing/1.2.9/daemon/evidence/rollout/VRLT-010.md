@@ -50,3 +50,20 @@ env -i PATH=/usr/bin:/bin HOME="$PWD" AWS_CONFIG_FILE=/dev/null \
     AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true \
     /path/to/venv/bin/python docs/testing/1.2.9/daemon/helpers/VRLT-010/check.py --provider-only
 ```
+
+
+## Second round, attempt 2 (final)
+
+**BLOCKED.** Source revision `1106f75382eabdca05ad5030b2f27c532ca1a4a4`. Separate clean clone on the WSL Ubuntu Linux filesystem, Python 3.11.18, botocore/boto3 1.44.15 and PyYAML 6.0.4. No daemon binary was installed or run.
+
+- Regenerated both checked-in templates with `python aws-handler/stacks/render.py`. Small (28,445 bytes) and Resilient (47,185 bytes) both matched their checked-in bytes exactly. The changed Resilient template SHA-256 is `e61ec8d4253bf5466aef3e86fe101f317b5c3fda9f9f6f5ad63e75ccbe1c3d4c`.
+- Parsed the generated Resilient resource graph and found exactly three target groups. ApiTargets uses TCP health checks, and HttpsTargets and HttpTargets use HTTP checks at port 7401, path /ready, expecting status 200. All three explicitly set a timeout of 3 seconds, interval of 5 seconds and healthy and unhealthy thresholds of 2. This confirms the timeout is smaller than the interval in all three resources. Actual health check timing on NLBs remains unobserved.
+- The AWS credential fields from the two owner settings files agreed. STS verified the intended IAM user and CloudFormation DescribeStacks verified that the test stack belongs to the same account in us-east-1. With this caller, CloudFormation ValidateTemplate accepted the exact changed Resilient template, which contains 59 resources and 10 parameters. This validates the template body through the service. It does not create resources, exercise their service-level constraints or establish provisioning permissions.
+- The earlier runner-policy conclusion was based on a different identity and is superseded. No inference about the intended user's provisioning permissions was made. No IAM request, change set, stack mutation or provisioning request was sent during this attempt.
+- The latest recorded live VPC creation in VRLT-006 (evidence commit `11b6ae771619dc574bb4678f757eb768c4bed4e2`) was refused because the account had reached its maximum number of VPCs. The stack rolled back, was deleted, and the cleanup inventory found zero gateways, addresses and disks. No new VPC-capacity check or creation was performed for this attempt. There is also no approved prepared AMI or released signed image for the full installer run.
+
+The full frozen record remains unobserved on real AWS, including both layouts, repeat installation, SDK deployment, topology, cleanup, customer-network installation, customer-managed installation, CloudFormation-denied app deployment and scaling, and the live negative control. The prior offline negative controls remain recorded above. The next live check requires available VPC capacity and an approved prepared AMI or released signed image, together with the authorized budget and cleanup gates. The final permitted attempt has been used.
+
+[Screened final attempt output](assets/VRLT-010/round2-attempt2.txt)
+
+To reproduce the completed checks, use a separate Linux-filesystem clone at the revision above. Record both template hashes, run the renderer once and compare the resulting hashes to the originals. With PyYAML, parse the Resilient template and check the target group properties against the values above. In a separate process, load only the credential and region fields from the two documented settings files, require their agreement and verify STS caller and the nca-test stack account and region. With boto3/botocore, call CloudFormation ValidateTemplate with TemplateBody equal to the exact regenerated Resilient file and retain only the resource/parameter count. No stack or IAM operations are needed for this limited check.
