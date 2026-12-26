@@ -36,7 +36,7 @@ The ten plan capability rows require the listed records. Single machine also lin
 
 ## Results
 
-**12 PASS, 1 PARTIAL_PASS, 1 BLOCKED.** Two records remain open. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
+**13 PASS, 1 PARTIAL_PASS.** Only VRLT-010 remains open. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
 
 | What the checks established | Limits |
 | --- | --- |
@@ -44,7 +44,7 @@ The ten plan capability rows require the listed records. Single machine also lin
 | Five machines updated automatically, with 2,499 successful requests and 50 successful deploys. The zone policy stayed inactive until the last old participant updated. | [VRLT-012](daemon/evidence/rollout/VRLT-012.md) satisfied the frozen behavior. Its command exited 1 on an additional message-text assertion. |
 | The placement fixture scaled from 1/1/1 to 2/2/2 and back. A signed update completed after replacement readiness, retirement and stop in that order. | The placement fixture used emulated zone metadata. The voting check separately verified pod placement on real EC2 machines. |
 | In three real AWS zones, two voters committed a write after losing the leader. A replacement caught up before retirement. One voter alone could not commit. | The [voting check](daemon/evidence/rollout/VRLT-002.md) exited 1 on an extra check of the machine-scale report. The later [recovery run](daemon/evidence/rollout/VRLT-009.md) verified the corrected healthy count. |
-| On real EC2, the zone report showed 3/3 voters and 3/3/3 ready copies. All three private readiness checks and outbound paths worked. The runner removed the test disks and machines. | The [disk fixture](daemon/evidence/rollout/VRLT-009.md) rejected nonzero bytes on a new encrypted disk with no writes. EBS permits this on an empty volume. No outage or recovery under load was observed. |
+| In three independent EC2 zone isolations, all 9,000 outage requests and all 9,000 preceding capacity requests succeeded without retries. Each deployment finished within 12 seconds. All three zones regained three replicas each within 42 seconds of restored connectivity. | [VRLT-009](daemon/evidence/rollout/VRLT-009.md) disconnected each zone’s voter and ingress worker. The original disk writer continued locally while the scheduler waited. No second writer appeared. |
 | The NCA launcher started one worker per zone without public IPv4. All three joined and ran a pod. No NCA NAT instances appeared. Both conflicting configurations were refused before launch. | The handler ran locally with the owner-selected credentials. The runner provided the boot script and used SSH to join the workers. |
 | Ordinary and `nat=True` launches matched 1.2.8 on EC2. Each private worker used its zone's existing gateway in the separate route test. Breaking the route in B affected only B. The handler named the affected zone and the restored snapshot matched. | Both `nat=True` launches used the same preselected private subnet. The earlier offline comparison covered discovery of EC2 NAT pool routes. |
 | All 15,198 HTTPS requests succeeded during three ingress replacements, an installer restart and certificate renewal. The unready replacement never displaced the healthy target. | The runner supplied the EC2 instances and delegated internal load balancer. This exercise used the real installer lifecycle with test transport and storage. |
