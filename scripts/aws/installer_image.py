@@ -123,6 +123,7 @@ def tags(run, role, *kinds):
 
 
 def prepare(session, account, run, bundle, report, deadline, say):
+    from botocore.config import Config
     from botocore.exceptions import ClientError
     ec2, s3 = session.client("ec2"), session.client("s3")
     key = f"runs/{run}/image/bundle.tgz"
@@ -207,7 +208,10 @@ def prepare(session, account, run, bundle, report, deadline, say):
     request = dict(VolumeId=disk["VolumeId"], Description=name,
                    TagSpecifications=tags(run, "prepared", "snapshot"))
     dry(ec2.create_snapshot, **request)
-    snap = ec2.create_snapshot(**request)["SnapshotId"]
+    # CreateSnapshot has no client token. Let both cleanup paths discover a
+    # lost response by the run tags instead of automatically creating another.
+    once = session.client("ec2", config=Config(retries={"total_max_attempts": 1}))
+    snap = once.create_snapshot(**request)["SnapshotId"]
     stop(builder)
     say("VRLT-010: waiting for the offline image snapshot")
     while True:
@@ -260,15 +264,18 @@ def prepared_image(session, account, run, sha, deadline, say):
         yield ami, report
     finally:
         end = time.monotonic() + 300
-        while True:
+        empty = 0
+        while empty < 2:
             try:
                 if cleanup_image(session, run, account.bucket):
-                    report["cleanup_verified"] = True
-                    break
+                    empty += 1
             except RuntimeError:
+                empty = 0
                 if time.monotonic() >= end:
                     raise
-            time.sleep(8)
+            if empty < 2:
+                time.sleep(8)
+        report["cleanup_verified"] = True
 
 
 if __name__ == "__main__":
