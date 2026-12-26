@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import secrets
 import shlex
 import ssl
@@ -360,6 +361,10 @@ config.write_text(json.dumps(data))
     note('dormant helper digest verified', digest, True)
 
 
+class ProviderGuard(RuntimeError):
+    """The message must be a fixed diagnostic label, never command or response data."""
+
+
 class Provider:
     def __init__(self, work):
         self.signing = secrets.token_hex(32)
@@ -407,7 +412,12 @@ class Provider:
                 self.answer(event)
                 self.completed.add(event.data['request_id'])
             except Exception as error:
-                note('provider operation could not complete', {'event': event.type, 'error': type(error).__name__})
+                at = traceback.extract_tb(error.__traceback__)[-1]
+                observed = {'event': event.type, 'error': type(error).__name__,
+                            'function': at.name, 'line': at.lineno}
+                if isinstance(error, ProviderGuard):
+                    observed['guard'] = str(error)
+                note('provider operation could not complete', observed)
 
     def answer(self, event):
         d = event.data
@@ -430,24 +440,26 @@ class Provider:
             # The external volume contract accepts a device and identity. The
             # special initialize_ebs grant belongs to an infrastructure job.
             client().volumes.done(d['request_id'], external_id=disk, device=device)
+            note('external create callback accepted', {'disk': letter, 'node': f'm{node}'}, True)
         elif verb == 'attach':
             if node is None or AZ[node] != ZONES[letter] or d['external_id'] != DISKS[letter]:
                 note('invalid cross-zone attach requested', {'disk': letter, 'target': f'm{node}'}, False)
                 raise RuntimeError('invalid attachment request')
             self.attach(DISKS[letter], node)
-            client().volumes.done(d['request_id'], external_id=DISKS[letter], device=self.by_id(DISKS[letter]))
+            device = self.verified_device(DISKS[letter], node)
+            client().volumes.done(d['request_id'], external_id=DISKS[letter], device=device)
         elif verb == 'detach':
             # Never fence an unfenced live host just because its network is down.
-            if node is not None:
-                query = remote(node, 'sudo', 'findmnt', '--mountpoint', f'/var/lib/nca/volumes/_mounts/{d["volume_id"]}', check=False, timeout=10)
-                if query.returncode != 1:
-                    raise RuntimeError('mount ownership not proved released')
-            self.detach(DISKS[letter])
+            if node is None or d.get('external_id') != DISKS[letter]:
+                raise ProviderGuard('detach target identity unconfirmed')
+            query = remote(node, 'sudo', 'findmnt', '--mountpoint', f'/var/lib/nca/volumes/_mounts/{d["volume_id"]}', check=False, timeout=10)
+            if query.returncode != 1:
+                raise ProviderGuard('mount ownership not proved released')
+            self.detach(DISKS[letter], node)
             client().volumes.done(d['request_id'])
         elif verb == 'delete':
-            self.detach(DISKS[letter])
-            cloud('delete-volume', '--volume-id', DISKS[letter])
-            client().volumes.done(d['request_id'])
+            note('unexpected deletion of persistent drill volume requested', {'disk': letter}, False)
+            raise ProviderGuard('refusing deletion of retained drill data')
         else:
             raise RuntimeError('unexpected volume operation')
 
@@ -455,6 +467,13 @@ class Provider:
         def current():
             return cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]
         existing = wait_for(lambda: (v := current())['State'] in ('available', 'in-use') and v, 90)
+        tags = {t['Key']: t['Value'] for t in existing.get('Tags', [])}
+        if (existing.get('VolumeId') != disk or disk not in DISKS.values() or tags.get('nca-test') != '1' or
+                tags.get('vrlt009') != TAG or existing.get('AvailabilityZone') != AZ[node] or
+                existing.get('MultiAttachEnabled', False)):
+            raise ProviderGuard('unexpected attach identity or zone')
+        if any(a.get('InstanceId') != HOST[node] for a in existing['Attachments']):
+            raise ProviderGuard('volume already attached elsewhere')
         if not existing['Attachments']:
             cloud('attach-volume', '--volume-id', disk, '--instance-id', HOST[node], '--device', '/dev/sdf')
             note('real EC2 attach API', {'host': f'm{node}', 'az': AZ[node]})
@@ -465,55 +484,80 @@ class Provider:
 
     @staticmethod
     def by_id(disk):
+        if not re.fullmatch(r'vol-[0-9a-f]{17}', disk):
+            raise ProviderGuard('invalid EBS volume identity')
         return '/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_' + disk.replace('-', '')
 
-    def format_fresh(self, disk, node):
+    def verified_device(self, disk, node, *, fresh=False):
         volume = cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]
         tags = {t['Key']: t['Value'] for t in volume.get('Tags', [])}
         attachments = volume.get('Attachments', [])
-        if not (disk in DISKS.values() and tags.get('nca-test') == '1' and tags.get('vrlt009') == TAG
-                and volume['State'] == 'in-use' and volume['VolumeType'] == 'gp3' and volume['Size'] == 1
-                and volume['Encrypted'] and not volume.get('SnapshotId') and not volume.get('MultiAttachEnabled')
-                and volume['AvailabilityZone'] == AZ[node] and len(attachments) == 1
-                and attachments[0]['InstanceId'] == HOST[node] and attachments[0]['State'] == 'attached'):
-            raise RuntimeError('new owned blank volume identity not confirmed')
-        device = self.by_id(disk)
-        wait_for(lambda: remote(node, 'test', '-b', device, check=False).returncode == 0, 60)
-        check = r'''
-set -euo pipefail
-device=$1
-expected=$2
-test "$device" = "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$expected"
-real=$(readlink -f -- "$device")
-test -b "$real"
-test "$(lsblk -dn -o TYPE "$real" | xargs)" = disk
-test "$(lsblk -dn -o SERIAL "$real" | xargs)" = "$expected"
-test "$(blockdev --getsize64 "$real")" = 1073741824
-test -z "$(lsblk -n -o MOUNTPOINT "$real" | xargs)"
-test "$(lsblk -nr -o TYPE "$real" | wc -l)" = 1
-if [ "$3" = done ]; then
-  test "$(blkid -p -s TYPE -o value "$real")" = ext4
-  test "$(blkid -p -s LABEL -o value "$real")" = vrlt009
-else
-  test -z "$(wipefs -n --noheadings "$real")"
-  cmp -s -n 1073741824 "$real" /dev/zero
-  test "$(readlink -f -- "$device")" = "$real"
-  mkfs.ext4 -q -L vrlt009 "$real"
-  test "$(blkid -p -s TYPE -o value "$real")" = ext4
-fi
-'''
-        if disk not in self.formatted:
-            remote(node, 'sudo', 'bash', '-s', '--', device, disk.replace('-', ''), 'new', data=check, timeout=120)
+        guards = {
+            'owned AWS identity': volume.get('VolumeId') == disk and disk in DISKS.values() and
+                                  tags.get('nca-test') == '1' and tags.get('vrlt009') == TAG,
+            'AWS state': volume.get('State') == 'in-use',
+            'AWS type and size': volume.get('VolumeType') == 'gp3' and volume.get('Size') == 1,
+            'AWS encryption and blank origin': volume.get('Encrypted') is True and not volume.get('SnapshotId'),
+            'AWS single attachment': not volume.get('MultiAttachEnabled') and len(attachments) == 1,
+            'AWS attached target and zone': volume.get('AvailabilityZone') == AZ[node] and len(attachments) == 1 and
+                                           attachments[0].get('InstanceId') == HOST[node] and
+                                           attachments[0].get('State') == 'attached',
+        }
+        if not all(guards.values()):
+            note('EBS metadata guards', guards, False)
+            raise ProviderGuard('AWS metadata guard failed')
+        note('EBS metadata guards', guards, True)
+        base = self.by_id(disk)
+
+        def locate():
+            # Recent udev also exposes the namespace-qualified _1 alias. Both must
+            # identify the same whole disk; a partition alias is never accepted.
+            result = remote(node, 'sudo', 'bash', '-c',
+                            'for path in "$1" "$1"_1; do if test -b "$path"; then printf "%s\\n" "$path"; fi; done',
+                            'locate', base, check=False, timeout=10)
+            paths = result.stdout.splitlines()
+            if result.returncode or not paths:
+                return None
+            if any(path not in (base, base + '_1') for path in paths):
+                raise ProviderGuard('invalid NVMe by-id path')
+            return paths[0]
+
+        try:
+            device = wait_for(locate, 60)
+        except TimeoutError:
+            raise ProviderGuard('exact NVMe by-id path did not appear') from None
+        mode = 'new' if fresh else 'done'
+        check = HERE / 'device.sh'
+        result = remote(node, 'sudo', 'bash', '-s', '--', device, disk.replace('-', ''), mode,
+                        data=check.read_text(), timeout=120 if fresh else 30, check=False)
+        # The remote script emits only a fixed guard identifier and a terminal success
+        # token. Ignore all command stderr and any other stdout.
+        guard = next((line.removeprefix('guard:') for line in result.stdout.splitlines()
+                      if re.fullmatch(r'guard:[a-z0-9_-]+', line)), None)
+        if result.returncode or result.stdout.splitlines()[-1:] != ['verified']:
+            note('EBS device guard failed', {'node': f'm{node}', 'guard': guard or 'unknown',
+                 'exit': result.returncode}, False)
+            raise ProviderGuard('remote EBS device verification failed')
+        return device
+
+    def format_fresh(self, disk, node):
+        fresh = disk not in self.formatted
+        device = self.verified_device(disk, node, fresh=fresh)
+        if fresh:
             self.formatted.add(disk)
             note('new tagged gp3 exact device blank and initialized once', {'node': f'm{node}', 'zone': AZ[node],
                  'size_bytes': 1073741824, 'entire_device_zero_before_format': True, 'format': 'ext4'}, True)
-        else:
-            remote(node, 'sudo', 'bash', '-s', '--', device, disk.replace('-', ''), 'done', data=check, timeout=30)
         return device
 
-    def detach(self, disk):
+    def detach(self, disk, node):
         row = cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]
+        tags = {t['Key']: t['Value'] for t in row.get('Tags', [])}
+        if (row.get('VolumeId') != disk or tags.get('nca-test') != '1' or tags.get('vrlt009') != TAG or
+                row.get('AvailabilityZone') != AZ[node] or row.get('MultiAttachEnabled', False) or
+                any(a.get('InstanceId') != HOST[node] for a in row['Attachments'])):
+            raise ProviderGuard('unexpected detach identity or target')
         if row['Attachments']:
+            self.verified_device(disk, node)
             cloud('detach-volume', '--volume-id', disk)
             note('real EC2 detach API', {'success': True})
         wait_for(lambda: cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]['State'] == 'available', 120)
@@ -550,6 +594,8 @@ def disk_data(letter):
     lines = result.stdout.splitlines()
     sha = lines[0].split()[0]
     records = [(int(line.split()[0]), line.split()[1]) for line in lines[1:] if len(line.split()) == 2]
+    if not records:
+        return None
     return {'sha256': sha, 'writers': records, 'node': f'm{node}', 'same_identity': volume.external_id == DISKS[letter]}
 
 
@@ -557,7 +603,13 @@ def prepare_disks():
     c = client()
     for letter in 'ABC':
         c.deploy(disk_app(letter))
-        wait_for(lambda: letter in DISKS and disk_data(letter), 240)
+        try:
+            wait_for(lambda: letter in DISKS and disk_data(letter), 240)
+        except TimeoutError:
+            if letter in DISKS:
+                note(f'{letter} disk readiness deadline', {'workload': sample_disk(c, letter),
+                     'attachments': attach_snapshot()})
+            raise
         c.deploy(disk_app(letter, pinned=False)).wait_ready(timeout='220s')
         data = wait_for(lambda: disk_data(letter), 240)
         note(f'{letter} real disk prepared without placement pin', {'sha256': data['sha256'], 'host': data['node'],
@@ -580,7 +632,7 @@ def start_cut(letter, start, end):
 def cut_evidence(letter, peers, start, scheduled):
     good = True
     for node in peers:
-        data = remote(node, 'sudo', 'cat', f'/run/vrlt009-isolation-{start}.log').stdout.splitlines()
+        data = wait_for(lambda: remote(node, 'sudo', 'cat', f'/run/vrlt009-isolation-{start}.log', timeout=10).stdout.splitlines(), 40)
         first, last = float(data[0]), float(data[-1])
         rules = json.loads(next(line for line in data if line.startswith('{')))
         dropped = sum((expression['counter']['packets'] for obj in rules['nftables'] if 'rule' in obj
@@ -710,7 +762,7 @@ def test_drill(letter, baseline):
             return None
     recovered_paths = wait_for(restored, 120)
     health_time = time.time()
-    note(f'{letter} restored ingress and egress', recovered_paths, True)
+    note(f'{letter} restored ingress and egress', {**recovered_paths, 'observed_utc': health_time}, True)
     c = client()
     deadline = health_time + 600
     covered = False
@@ -735,7 +787,8 @@ def test_drill(letter, baseline):
          'peak_workers_and_joining': max((r['workers'] + r['joining'] for r in timeline), default=0),
          'ec2_host_counts': sorted({r['ec2_count'] for r in timeline})}, bool(timeline) and
          all(r['workers'] + r['joining'] <= 3 and r['same_fleet'] for r in timeline))
-    data = wait_for(lambda: disk_data(letter), 120)
+    data = wait_for(lambda: (result := disk_data(letter)) and
+                    any(sec > finish for sec, _ in result['writers']) and result, 120)
     with gzip.open(OUT / f'{letter}-writer-history.json.gz', 'wt') as stream:
         json.dump({'cut_utc': cut, 'restore_utc': finish, 'history': data['writers'], 'content_sha256': data['sha256']},
                   stream, separators=(',', ':'))
@@ -752,9 +805,12 @@ def test_drill(letter, baseline):
     writers_after = sum(container_count(node, 'disk-' + letter.lower()) for node in INGRESS)
     note(f'{letter} no double or cross-zone attachment and original bytes restored', {'sample_count': len(lost),
          'writer_hashes_during_cut': sorted(during), 'heartbeat_count': sum(len(v) for v in by_second.values()),
+         'heartbeats_before': sum(sec < cut for sec, _ in data['writers']),
+         'heartbeats_after': sum(sec > finish for sec, _ in data['writers']),
          'other_zone_writer_count_peak': other_writers, 'writers_after': writers_after,
          'same_identity': data['same_identity'], 'sha256': data['sha256'], 'expected_sha256': baseline[letter]},
-         bool(lost) and attachment_ok and other_writers == 0 and writers_after == 1 and len(during) <= 1 and data['same_identity'] and data['sha256'] == baseline[letter])
+         bool(lost) and attachment_ok and other_writers == 0 and writers_after == 1 and len(during) <= 1 and
+         any(sec < cut for sec, _ in data['writers']) and data['same_identity'] and data['sha256'] == baseline[letter])
     c.apps.remove('deploy-' + letter.lower())
     return covered
 
