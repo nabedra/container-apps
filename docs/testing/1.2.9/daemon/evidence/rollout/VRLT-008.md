@@ -1,4 +1,8 @@
-# VRLT-008 · BLOCKED
+# VRLT-008 · PASS
+
+The [live AWS check](VRLT-008-live.md) passed for the installer and customer NLB paths. Both held the same HTTPS connection through more than 30 seconds of drain. The unrelated target stayed healthy after NCA detached. The full live observations and cleanup report are linked there.
+
+## Earlier offline check · BLOCKED
 
 Product commit `c4f731583`. The standalone `resilient.yaml` provider was extracted from its actual compressed Lambda payload, SHA-256 `62e982123dbe1275c21459137600616128cb723e397523537b59508bbc61816b`. Executed with Python 3.14 and boto3 1.45.8 in an isolated Ubuntu clone on the laptop. The simulator validates request shapes with botocore's real EC2, ELBv2, SSM, DynamoDB and Secrets Manager service models. AWS transport, Linux machines, NCA CLI responses and elapsed time are simulated. No live daemon binary was involved.
 
