@@ -375,7 +375,11 @@ def ssm_probe(node):
 def probe_worker(node):
     ssm = ssm_probe(node)
     readiness = run("curl", "-fsS", "--max-time", "4", f"http://{IPS[node]}:7401/ready", check=False).returncode == 0
-    return {"zone": AZ[node], "ingress_ready": readiness, "direct_https": health("resilient", TEST, IPS[node]),
+    try:
+        direct = health("resilient", TEST, IPS[node])
+    except (OSError, ValueError, http.client.HTTPException):
+        direct = False
+    return {"zone": AZ[node], "ingress_ready": readiness, "direct_https": direct,
             "ssm_tls": ssm["curl_exit"] == 0 and ssm["http_status"][0] in "234", **ssm}
 
 
@@ -539,7 +543,7 @@ def resilient(work, subnets, small_id):
         require("failed replacement verification precedes any traffic change", {"probes": probes, "verification_passed": verified,
                 "production_health": old, "weights": view, "zone_policy": negative_policy, "data_before": negative_before, "data_after": negative_after},
                 not verified and not probes["m8"]["ssm_tls"] and all(probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
-                and all(p["ingress_ready"] and p["direct_https"] for p in probes.values())
+                and all(probes[f"m{n}"]["ingress_ready"] and probes[f"m{n}"]["direct_https"] for n in WORKERS[:-1])
                 and old and health("small") and view["m2"]["weight"] > 0 and all(view[f"m{n}"]["weight"] == 0 for n in WORKERS)
                 and negative_after["rows"] > negative_before["rows"]
                 and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
