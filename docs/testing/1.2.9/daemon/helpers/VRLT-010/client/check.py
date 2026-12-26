@@ -3,6 +3,7 @@ import hashlib
 import http.client
 import json
 from pathlib import Path
+import re
 import socket
 import ssl
 import subprocess
@@ -49,7 +50,13 @@ def denied(conf, phase):
 
 def topology(cluster, conf):
     status = cluster.status()
-    check("SDK endpoint and ID", cluster.endpoint == conf["endpoint"] and status.id == conf["cluster"],
+    # The SDK lowercases AWS DNS names. Both full URLs must still have
+    # exactly the installer form, without userinfo, path, query or fragment.
+    endpoint = re.compile(r"https://([A-Za-z0-9.-]+):7400")
+    expected = endpoint.fullmatch(conf["endpoint"])
+    actual = endpoint.fullmatch(cluster.endpoint)
+    check("SDK endpoint and ID", expected and actual and expected[1].lower() == actual[1].lower()
+          and status.id == conf["cluster"],
           cluster_sha256=digest(status.id), endpoint_sha256=digest(cluster.endpoint))
     hosts = conf["hosts"]
     machines = cluster.machines.list()
