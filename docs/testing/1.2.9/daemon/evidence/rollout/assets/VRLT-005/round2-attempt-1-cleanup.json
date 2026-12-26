@@ -1,0 +1,24 @@
+{
+  "record": "VRLT-005",
+  "commit": "30431f024a74cc7b77fa6e8fdc0a1bd9ebcf13c8",
+  "phases": [
+    "ready",
+    "before_break",
+    "broken",
+    "finished",
+    "restored",
+    "deleted"
+  ],
+  "machines_remaining": 0,
+  "stack": "DELETE_COMPLETE",
+  "remaining": {
+    "gateways": 0,
+    "addresses": 0,
+    "disks": 0
+  },
+  "ec2_result": "passed",
+  "ec2_host_seconds": 125,
+  "official_runner_result": "recorded",
+  "official_runner_exit": 0,
+  "maximum_reserved_usd": 2.39
+}
