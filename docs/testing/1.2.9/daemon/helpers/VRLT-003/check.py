@@ -189,7 +189,7 @@ def baseline_cursor(rows):
 
 def main():
     global CLIENT
-    key = cli("m1", "init", "--name", "vrlt003", "--advertise", f"{live.ip_of('m1')}:7400")["api_key"]
+    key = cli("m1", "setup", "--name", "vrlt003", "--advertise", f"{live.ip_of('m1')}:7400")["api_key"]
     CLIENT = Cluster(f"https://{live.ip_of('m1')}:7400", api_key=key, timeout="20s")
     del key
     CLIENT.deploy(Updates(automatic=False, source=f"https://{live.SUBNET}.40:8443"))

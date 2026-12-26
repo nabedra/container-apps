@@ -53,7 +53,16 @@ python3 -I "$root/scripts/release/sign_release.py" "$LIVE_WORK/release-next" --v
 # worker after the real daemon reports its request. Applications use this same image.
 docker pull -q "busybox@$digest" >/dev/null
 docker tag "busybox@$digest" busybox:stable
-bash "$fleet" up "$out/fleet.txt"
+# Keep the existing machine/registry/client preparation while using the public 1.2.9
+# enrolment entry points. setup and join now install and start their own daemon.
+(
+    source "$root/docs/testing/1.2.0/daemon/helpers/shared/live.sh"
+    MACHINES=(m1 m2 m3 m4 m5 m6 m7)
+    prepare
+    for machine in "${MACHINES[@]}"; do
+        docker cp "$NCA_BIN" "$(ctr "$machine"):/usr/local/bin/nca"
+    done
+) >"$out/fleet.txt" 2>&1
 registry=$(docker port "$LIVE_PREFIX-registry" 5000/tcp | head -1)
 curl -fsSI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \
     "http://$registry/v2/live/busybox/manifests/$digest" >/dev/null
@@ -76,8 +85,6 @@ EOF
     docker exec -i "$container" sh -ec 'mkdir -p /etc/nca; chmod 700 /etc/nca; cat >/etc/nca/config.json; chmod 600 /etc/nca/config.json' <<EOF
 {"metadata_url":"$endpoint"}
 EOF
-    docker exec "$container" systemctl daemon-reload
-    docker exec "$container" systemctl restart nca
 done
 
 python3 -B "$here/check.py" | tee "$out/observations.jsonl"

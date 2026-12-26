@@ -1,0 +1,6 @@
+Attempt 1 commit: dbeb159b2c069700e25c8784c721bc742de9eefc
+1.2.9 fixture SHA-256: 48cc4c0b21a658b26d39619620d9cdb1f2e5dfa8420aa03f8224eecd0013dad2
+1.2.10 fixture SHA-256: 6523c19e1fa09f12be2ce2eba340f8aaa1c224095da83fd2c6ab5dcb1859fe76
+Runner result: failed; elapsed=150s
+CLI rejected the legacy install subcommand before the cluster was enrolled.
+No placement assertion ran.
