@@ -71,3 +71,4 @@ At the identity change, no live runs had been dispatched for these five records.
 | VRLT-006 | 2 | Use the installer network resources with the runner's time and cost limits. Verify local gateway addresses and cleanup. Attempt the denial control only with a safely restricted test session. |
 | VRLT-007 | 2 | Use a delegated target group scoped to a disposable runner job. Require certificate renewal and live replacement evidence. |
 | VRLT-008 | 2 | Verify existing and installer NLB paths only with real load balancing, health checks and cleanup. |
+| VRLT-005 | 1 | PASS. All three workers used the expected local gateway. Removing the B route affected B alone. Snapshots matched after restoration and deletion left zero billable resources. |
