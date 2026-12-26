@@ -1,0 +1,610 @@
+[
+  {
+    "at": 1798305054.6915956,
+    "operation": "customer settings and healthy foreign targets before attachment",
+    "settings": {
+      "group": {
+        "Protocol": "TCP",
+        "Port": 443,
+        "TargetType": "instance",
+        "HealthCheckProtocol": "HTTP",
+        "HealthCheckPort": "7401",
+        "HealthCheckPath": "/ready",
+        "HealthCheckTimeoutSeconds": 3,
+        "HealthCheckIntervalSeconds": 5,
+        "HealthyThresholdCount": 2,
+        "UnhealthyThresholdCount": 2,
+        "Matcher": {
+          "HttpCode": "200"
+        }
+      },
+      "attributes": {
+        "proxy_protocol_v2.enabled": "false",
+        "deregistration_delay.timeout_seconds": "40",
+        "load_balancing.cross_zone.enabled": "use_load_balancer_configuration",
+        "preserve_client_ip.enabled": "true",
+        "deregistration_delay.connection_termination.enabled": "true"
+      },
+      "listener": {
+        "Protocol": "TCP",
+        "Port": 443
+      },
+      "scheme": "internal",
+      "foreign_targets": [
+        {
+          "host": 8,
+          "port": 443,
+          "state": "healthy"
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798305057.695335,
+    "operation": "external supervisor administration instance port probe",
+    "addresses": 1,
+    "connections": 0,
+    "outcomes": [
+      "timeout"
+    ]
+  },
+  {
+    "at": 1798305067.3635027,
+    "operation": "external supervisor administration port probe",
+    "path": "installer",
+    "addresses": 3,
+    "connections": 0,
+    "outcomes": [
+      "timeout",
+      "timeout",
+      "timeout"
+    ]
+  },
+  {
+    "at": 1798305070.3670805,
+    "operation": "external supervisor ingress instance administration port probe",
+    "path": "installer",
+    "addresses": 1,
+    "connections": 0,
+    "outcomes": [
+      "timeout"
+    ]
+  },
+  {
+    "at": 1798305073.4768553,
+    "operation": "ready succeeded",
+    "path": "installer",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305073.7765005,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": null,
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305074.126579,
+    "operation": "AWS target registration requested",
+    "path": "installer",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305074.546107,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": "initial",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305105.506309,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": "healthy",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305105.6634047,
+    "operation": "AWS private readiness health confirmed",
+    "path": "installer",
+    "state": "healthy",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305105.8183284,
+    "operation": "load balancer serves only owned worker targets and unrelated customer targets",
+    "path": "installer",
+    "targets": [
+      {
+        "host": 5,
+        "port": 443,
+        "state": "healthy"
+      }
+    ]
+  },
+  {
+    "at": 1798305113.495746,
+    "operation": "ready succeeded",
+    "path": "installer",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305113.8419948,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": null,
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305114.1856506,
+    "operation": "AWS target registration requested",
+    "path": "installer",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305114.597795,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": "initial",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305145.5576396,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": "healthy",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305145.7138336,
+    "operation": "AWS private readiness health confirmed",
+    "path": "installer",
+    "state": "healthy",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305146.5755825,
+    "operation": "AWS target deregistration requested",
+    "path": "installer",
+    "instance": "running",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305146.9010603,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": "draining",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305146.9010627,
+    "operation": "AWS target deregistration returned",
+    "path": "installer",
+    "state": "draining",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305180.4625483,
+    "operation": "real TLS connection continued during AWS drain",
+    "path": "installer",
+    "host": 5,
+    "one_tls_socket": true,
+    "total_responses": 107,
+    "post_detach_responses": 49,
+    "seconds_after_deregister": 31.537,
+    "errors": [],
+    "completed": true
+  },
+  {
+    "at": 1798305237.3655565,
+    "operation": "AWS target state observed",
+    "path": "installer",
+    "state": null,
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305238.0362756,
+    "operation": "AWS drain completed",
+    "path": "installer",
+    "state": null,
+    "instance": "running",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305241.160488,
+    "operation": "status succeeded",
+    "path": "installer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305245.8457856,
+    "operation": "drain succeeded",
+    "path": "installer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305250.6987877,
+    "operation": "status succeeded",
+    "path": "installer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305253.258698,
+    "operation": "remove succeeded",
+    "path": "installer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305253.6382775,
+    "operation": "AWS old worker termination requested",
+    "path": "installer",
+    "target_state": null,
+    "instance": "running",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305280.7747235,
+    "operation": "AWS old worker terminated",
+    "path": "installer",
+    "instance": "terminated",
+    "host": 5,
+    "slot": "wA"
+  },
+  {
+    "at": 1798305280.7747798,
+    "operation": "path observed ordering confirmed",
+    "path": "installer",
+    "seconds_to_drain": 91.461,
+    "seconds_to_termination_request": 107.063
+  },
+  {
+    "at": 1798305292.813884,
+    "operation": "external supervisor administration port probe",
+    "path": "customer",
+    "addresses": 3,
+    "connections": 0,
+    "outcomes": [
+      "timeout",
+      "timeout",
+      "timeout"
+    ]
+  },
+  {
+    "at": 1798305295.817306,
+    "operation": "external supervisor ingress instance administration port probe",
+    "path": "customer",
+    "addresses": 1,
+    "connections": 0,
+    "outcomes": [
+      "timeout"
+    ]
+  },
+  {
+    "at": 1798305298.9673212,
+    "operation": "ready succeeded",
+    "path": "customer",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305299.8859406,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": null,
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305300.255425,
+    "operation": "AWS target registration requested",
+    "path": "customer",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305301.0024786,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": "initial",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305334.0482597,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": "healthy",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305334.5431623,
+    "operation": "AWS private readiness health confirmed",
+    "path": "customer",
+    "state": "healthy",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305334.6976323,
+    "operation": "load balancer serves only owned worker targets and unrelated customer targets",
+    "path": "customer",
+    "targets": [
+      {
+        "host": 6,
+        "port": 443,
+        "state": "healthy"
+      },
+      {
+        "host": 8,
+        "port": 443,
+        "state": "healthy"
+      }
+    ]
+  },
+  {
+    "at": 1798305341.5824873,
+    "operation": "ready succeeded",
+    "path": "customer",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305342.2269554,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": null,
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305342.5599551,
+    "operation": "AWS target registration requested",
+    "path": "customer",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305343.3312163,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": "initial",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305376.3764365,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": "healthy",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305376.8682122,
+    "operation": "AWS private readiness health confirmed",
+    "path": "customer",
+    "state": "healthy",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305378.3734891,
+    "operation": "AWS target deregistration requested",
+    "path": "customer",
+    "instance": "running",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305379.02689,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": "draining",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305379.0269015,
+    "operation": "AWS target deregistration returned",
+    "path": "customer",
+    "state": "draining",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305414.382305,
+    "operation": "real TLS connection continued during AWS drain",
+    "path": "customer",
+    "host": 6,
+    "one_tls_socket": true,
+    "total_responses": 117,
+    "post_detach_responses": 49,
+    "seconds_after_deregister": 31.81,
+    "errors": [],
+    "completed": true
+  },
+  {
+    "at": 1798305470.0898976,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": null,
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305471.2966187,
+    "operation": "AWS drain completed",
+    "path": "customer",
+    "state": null,
+    "instance": "running",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305474.3788629,
+    "operation": "status succeeded",
+    "path": "customer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305489.732751,
+    "operation": "drain succeeded",
+    "path": "customer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305494.6125314,
+    "operation": "status succeeded",
+    "path": "customer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305497.1498818,
+    "operation": "remove succeeded",
+    "path": "customer",
+    "host": 2,
+    "slot": "cA"
+  },
+  {
+    "at": 1798305497.8465598,
+    "operation": "AWS old worker termination requested",
+    "path": "customer",
+    "target_state": null,
+    "instance": "running",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305530.8570673,
+    "operation": "AWS old worker terminated",
+    "path": "customer",
+    "instance": "terminated",
+    "host": 6,
+    "slot": "wB"
+  },
+  {
+    "at": 1798305530.8571267,
+    "operation": "path observed ordering confirmed",
+    "path": "customer",
+    "seconds_to_drain": 92.923,
+    "seconds_to_termination_request": 119.473
+  },
+  {
+    "at": 1798305534.4060872,
+    "operation": "AWS target deregistration requested",
+    "path": "customer",
+    "instance": "running",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305535.0592072,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": "draining",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305535.0592096,
+    "operation": "AWS target deregistration returned",
+    "path": "customer",
+    "state": "draining",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305625.7129743,
+    "operation": "AWS target state observed",
+    "path": "customer",
+    "state": null,
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305626.4365244,
+    "operation": "AWS drain completed",
+    "path": "customer",
+    "state": null,
+    "instance": "running",
+    "host": 7,
+    "slot": "wC"
+  },
+  {
+    "at": 1798305628.0280817,
+    "operation": "customer settings and healthy foreign targets after NCA detachment",
+    "settings": {
+      "group": {
+        "Protocol": "TCP",
+        "Port": 443,
+        "TargetType": "instance",
+        "HealthCheckProtocol": "HTTP",
+        "HealthCheckPort": "7401",
+        "HealthCheckPath": "/ready",
+        "HealthCheckTimeoutSeconds": 3,
+        "HealthCheckIntervalSeconds": 5,
+        "HealthyThresholdCount": 2,
+        "UnhealthyThresholdCount": 2,
+        "Matcher": {
+          "HttpCode": "200"
+        }
+      },
+      "attributes": {
+        "proxy_protocol_v2.enabled": "false",
+        "deregistration_delay.timeout_seconds": "40",
+        "load_balancing.cross_zone.enabled": "use_load_balancer_configuration",
+        "preserve_client_ip.enabled": "true",
+        "deregistration_delay.connection_termination.enabled": "true"
+      },
+      "listener": {
+        "Protocol": "TCP",
+        "Port": 443
+      },
+      "scheme": "internal",
+      "foreign_targets": [
+        {
+          "host": 8,
+          "port": 443,
+          "state": "healthy"
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798305633.3325522,
+    "operation": "foreign target unchanged and healthy with all NCA targets detached",
+    "targets": [
+      {
+        "host": 8,
+        "port": 443,
+        "state": "healthy"
+      }
+    ]
+  }
+]
