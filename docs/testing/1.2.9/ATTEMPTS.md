@@ -90,3 +90,27 @@ After the live checks on 2026-12-26, the NCA test runner reported zero machines 
 | VRLT-004 | 0 | PASS. Three private EC2 workers joined and ran their own pinned pods. All four legacy comparison launches matched by mode. Both refusals preceded any worker launch. The stack and all eight machines were removed. |
 
 The final independent inventory showed no test machines, NAT gateways, reserved addresses, volumes, network interfaces, launch templates or active rollout stacks. The December runner estimate was $58.06 of $100, including the network reservation.
+
+## Remaining rollout checks
+
+| Record | Left at start | Scope before any fix or live attempt |
+| --- | --- | --- |
+| VRLT-006 | 1 | Verify capacity for one new network, then exercise the installer with three zonal gateways, three matching source addresses, full deletion and a genuine provisioning denial. Keep the existing budget, rollback timer and cleanup controls. A quota error does not count as a denial. |
+| VRLT-009 | 2 | The owner authorized two fresh attempts. Preserve disk identity and blank-device safeguards, diagnose preparation, and run all three real outages with the unchanged capacity, timing, recovery and writer checks. |
+| VRLT-010 | 2 | The owner authorized two fresh attempts. Establish a matching installer image and bounded runner, then check both layouts, repeat installation, both customer workflows, input refusal and cleanup. |
+| VRLT-013 | 2 | The owner authorized two fresh attempts. Diagnose Small readiness, then check the live switch, concurrent requests and deploys, original writer and deliberate rejection before cutover. |
+
+Keep all prior evidence and the frozen criteria. The monthly runner limit remains $100. Use the verified local caller. Serialize the timed drills and reuse the free VPC slot for one stack at a time.
+
+| Record | Left at start | Decision before proceeding |
+| --- | --- | --- |
+| VRLT-009 | 1 | At `043f41711` the real disk passed the AWS identity, attachment, size, serial, mount, partition and signature checks. The full-device zero check stopped preparation before formatting or any outage. For the last attempt distinguish an unreadable or short device from nonzero contents. Retain the full byte check and all identity checks before any format. |
+
+The first new recovery attempt ended with no remaining test instances or tagged volumes. The runner reported seven billed minutes and $0.33. The December estimate reached $58.39 of $100.
+
+The last approved VRLT-009 attempt at `397508297` found nonzero bytes on a new encrypted EBS disk before any write or discard. [AWS documents that an empty EBS disk can read as pseudorandom data](https://docs.aws.amazon.com/ebs/latest/userguide/data-protection.html). The all-zero requirement in the test stopped it before formatting or isolating a zone. Both attempts are spent. The runner removed all seven machines and the disk and reported $0.34.
+
+| Record | Left at start | Decision and result |
+| --- | --- | --- |
+| VRLT-010 | 1 | At `099dfa456` the test requested an app-specific key before the app existed. The change set preview accepted incomplete inputs. Use the same host denied CloudFormation and authorize the app through NCA. Exercise the exact installer rules with a real stack creation and a harmless resource section. |
+| VRLT-010 | 0 | At `15794a801` AWS rejected missing worker groups. The SDK read the cluster ID through the private load balancer and a deployment reached one ready replica. An extra pod assertion stopped the check before scaling. The complete installer remains unverified. Both runs removed all owned resources. |

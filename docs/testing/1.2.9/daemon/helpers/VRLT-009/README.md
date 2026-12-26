@@ -23,8 +23,13 @@ scripts/aws/check run VRLT-009 --ref <pushed-test-commit>
 The external responder uses signed real events and request-scoped volume callbacks. The original new disk
 has to match the run's own EBS tag, encrypted gp3 metadata, EC2 attachment, exact NVMe by-id path and serial,
 one GiB device size and the complete blank device contents before the responder creates an ext4 filesystem.
-It then returns the external ID and device path through the supported volume API and records the attachment
-and on-disk writer history. The runner's private cluster has no EC2 worker provisioning rights. The built-in
+The exact namespace-qualified NVMe by-id alias is also accepted when present, with the same whole-device
+serial and size checks. The responder confirms the create operation remains pending without a committed external ID or writer.
+It reads exactly 1 GiB through an exclusive read-only whole-block descriptor in 1 MiB chunks; short or extra
+reads, an I/O error, a nonzero byte, changed kernel disk sequence or prior writes/discards all refuse formatting.
+The responder records the failing metadata or device guard using fixed diagnostic labels and never emits
+remote command data. It then returns the external ID and device path through the
+supported volume API and records the attachment and on-disk writer history. The runner's private cluster has no EC2 worker provisioning rights. The built-in
 image points to the fixture digest; the provisioner must never run.
 
 For each loss, coordinate the client clock and the effective outage start, then run this sampler once:

@@ -16,7 +16,7 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
   # zones: 3                 with at least three machines, place m1, m2, m3, m4, ... in A, B, C, A, ...
   # private-peers: 3         in three zones, give the last three peers no public IP. m1 installs their packages
-  # network: customer        VRLT-005 only. VRLT-004 uses launcher, VRLT-006 installer, VRLT-007/008 ingress.
+  # network: customer        VRLT-005 only. VRLT-004 uses launcher, VRLT-006 installer, VRLT-007/008 ingress, VRLT-010 installer-manual.
                             Require --network FULL_COMMIT. The launcher job also counts four comparison machines
                             outside m1's SSH cluster, all started by the handler like the three private peers.
                             Network jobs put m1 in A and cycle peers through A, B and C starting with m2.
@@ -286,9 +286,9 @@ class Job:
                         raise Stop(f"{self.script}: use `zones: 3` or leave it out for one zone")
                     self.zones = 3
                 elif name == "private-peers":
-                    if value != "3":
+                    if value not in ("3", "6"):
                         raise Stop(f"{self.script}: use `private-peers: 3` or leave it out")
-                    self.private_peers = 3
+                    self.private_peers = int(value)
                 elif name == "network":
                     self.network = value
                 elif name == "judged":
@@ -324,6 +324,8 @@ class Job:
                             raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
                     self.builds[build] = (commit, " ".join(what))
         self.minutes = minutes or self.minutes
+        if self.private_peers == 6 and (self.record, self.network) != ("VRLT-010", "installer-manual"):
+            raise Stop("six private peers are reserved for the bounded manual installer check")
         if self.private_peers and (self.zones != 3 or self.count <= self.private_peers or self.helpers or self.public):
             raise Stop(f"{self.script}: `private-peers: 3` needs m1 and at least three peers in three zones, without helpers or public ports")
         if self.count < self.zones or self.minutes < 1:
@@ -550,7 +552,7 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
                     for first in range(begin, min(begin + job.zones, end)):
                         target = account.subnets[first % job.zones] if job.zones > 1 else subnet
                         if job.fixture:
-                            target = job.fixture.zones[first - 1]["private" if job.private_peers else "public"]
+                            target = job.fixture.zones[(first - 1) % job.zones]["private" if job.private_peers else "public"]
                         count = len(range(first, end, job.zones))
                         peers = start(count, role, "", choice, target, first)
                         if job.zones > 1 and first == 1 and not job.fixture:
@@ -604,7 +606,7 @@ def run(args) -> int:
     jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
 
     reserve = 0
-    if args.network or any(job.network or job.record in ("VRLT-004", "VRLT-007", "VRLT-008") for job in jobs):
+    if args.network or any(job.network or job.record in ("VRLT-004", "VRLT-007", "VRLT-008", "VRLT-010") for job in jobs):
         if (len(jobs) != 1 or args.network != commit or git("rev-parse", "HEAD") != commit
                 or git("status", "--porcelain") or args.minutes is not None):
             raise Stop("a network job needs its own clean checkout and --network FULL_COMMIT matching HEAD, without overrides")
@@ -616,6 +618,9 @@ def run(args) -> int:
         elif jobs[0].record == "VRLT-006":
             from installer_network import InstallerNetwork
             fixture = InstallerNetwork
+        elif jobs[0].record == "VRLT-010":
+            from installer_test import ManualNetwork
+            fixture = ManualNetwork
         elif jobs[0].record in ("VRLT-007", "VRLT-008"):
             from ingress import Ingress, SharedIngress
             fixture = Ingress if jobs[0].record == "VRLT-007" else SharedIngress
@@ -826,7 +831,7 @@ def main() -> int:
     one.add_argument("--command", default="", help="what to run instead of the record's own command")
     one.add_argument("--minutes", type=int, help="how long each machine may live")
     one.add_argument("--out", help="folder for the results")
-    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-004/005/006/007/008 fixture and its local script")
+    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-004/005/006/007/008/010 fixture and its local script")
     one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
     one.set_defaults(run=run)
     commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
