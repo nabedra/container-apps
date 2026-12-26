@@ -1,0 +1,19 @@
+{
+  "record": "VRLT-008",
+  "commit": "51e706578af46efea15177c1e118fe3f377e8d3d",
+  "phases": [
+    "installer and customer NLBs ready",
+    "installer HTTPS restricted to m1",
+    "controller started",
+    "installer and customer NLBs deleted"
+  ],
+  "controller_exit": 0,
+  "machines_remaining": 0,
+  "stack": "DELETE_COMPLETE",
+  "remaining": {
+    "load_balancers": 0,
+    "target_groups": 0,
+    "disks": 0,
+    "security_groups": 0
+  }
+}
