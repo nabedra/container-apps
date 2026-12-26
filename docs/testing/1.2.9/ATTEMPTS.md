@@ -154,3 +154,9 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | Record | Left at start | Authorized scope |
 | --- | --- | --- |
 | VRLT-010 | 1 | The owner authorized one new attempt. Check manual HTTPS and scaling from the client denied CloudFormation, and prepare full installer verification. Keep the $100 monthly cap. Installer launches require a matching clean 1.2.9 machine image and automatic cleanup. Identify any missing IAM permissions separately. Preserve prior evidence and the frozen criteria. |
+
+## Migration result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-013 | 0 | PASS at `e2825e5da`. Each pair served 100 of 100 HTTPS requests with the primary intact. The failed verification preserved Small. All 1,981 writes and 40 deploys succeeded. Three open Small connections drained and the single writer and backup retained 1,991 rows. No machines or disks remained. |

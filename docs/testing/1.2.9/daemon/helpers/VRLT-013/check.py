@@ -28,6 +28,7 @@ IPS = dict(zip(range(1, 9), os.environ["NCA_MACHINES"].split(), strict=True))
 SMALL, VOTERS, WORKERS = 2, (3, 4, 5), (6, 7, 8)
 NODES = (SMALL,) + VOTERS + WORKERS
 PROD, TEST = "serving.vrlt013.test", "replacement.vrlt013.test"
+PAIR_HOST = {n: f"without-m{n}.vrlt013.test" for n in WORKERS}
 REGISTRY = "vrlt002-registry:5000"
 HELPER = "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e"
 SSM = "ssm.us-east-1.amazonaws.com"
@@ -226,7 +227,8 @@ def certificates(work):
     key, cert, csr, ext = (work / f"app.{kind}" for kind in ("key", "crt", "csr", "ext"))
     run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=VRLT013 Test CA",
         "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign", "-out", ca, "-keyout", ca_key)
-    ext.write_text(f"basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:{PROD},DNS:{TEST}\n")
+    names = ",".join("DNS:" + host for host in (PROD, TEST, *PAIR_HOST.values()))
+    ext.write_text(f"basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName={names}\n")
     run("openssl", "req", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={PROD}", "-keyout", key, "-out", csr)
     run("openssl", "x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-CAcreateserial", "-days", "2", "-extfile", ext, "-out", cert)
     SSL = ssl.create_default_context(cafile=str(ca))
@@ -451,6 +453,8 @@ def clear_ssm_fault(node):
 
 
 def https(host=PROD, path="/health", address=None, *, hold=False):
+    # Fixed local DNS overrides for the two TCP listeners. TLS SNI,
+    # hostname verification and the HTTP Host field use the real test name.
     addr = address or ("127.0.0.1" if host == PROD else "127.0.0.2")
     conn = socket.create_connection((addr, 443), timeout=5)
     tls, reply = None, None
@@ -474,9 +478,10 @@ def https(host=PROD, path="/health", address=None, *, hold=False):
             (tls if tls is not None else conn).close()
 
 
-def health(path, host=PROD, address=None):
+def health(path, host=PROD, address=None, *, stamp="fixed"):
     response = https(host, address=address)
-    return response.get("path") == path and response.get("owner") == OWNER and response.get("seed") == "original-0"
+    return (response.get("path") == path and response.get("stamp") == stamp
+            and response.get("owner") == OWNER and response.get("seed") == "original-0")
 
 
 def ssm_probe(node):
@@ -515,7 +520,8 @@ def request_load():
         try:
             response = https(path=f"/record/{n}")
             result["path"] = response.get("path")
-            result["ok"] = (response.get("owner") == OWNER and response.get("key") == str(n)
+            result["ok"] = (response.get("owner") == OWNER and response.get("stamp") == "fixed"
+                            and response.get("key") == str(n)
                             and response.get("value") == f"record-{n}" and result["path"] in ("small", "resilient"))
         except Exception as exc:
             result.update(ok=False, error=type(exc).__name__)
@@ -530,6 +536,7 @@ def request_load():
     with gzip.open(OUT / "requests.jsonl.gz", "wt") as output:
         for row in rows:
             output.write(json.dumps(row, separators=(",", ":")) + "\n")
+    require("every scheduled HTTPS write accounted for", {"scheduled": n, "results": len(rows)}, len(rows) == n)
     return rows
 
 
@@ -563,11 +570,12 @@ def deploy_load():
             n += 1
     rows.sort(key=lambda r: r["number"])
     (OUT / "deployments.json").write_text(json.dumps(rows, indent=2) + "\n")
+    require("every scheduled deploy accounted for", {"scheduled": n, "results": len(rows)}, len(rows) == n)
     return rows
 
 
-def placement(c):
-    pods = [p for p in c.apps.pods("web") if p.ready]
+def placement(c, name="web"):
+    pods = [p for p in c.apps.pods(name) if p.ready]
     locations = {MID[n]: n for n in WORKERS}
     return {"ready_zones": sorted(AZ[locations[p.machine_id]] for p in pods if p.machine_id in locations),
             "all_pinned": bool(pods) and all(p.image == IMAGE for p in pods), "ready": len(pods)}
@@ -594,35 +602,66 @@ def verify_peers(c, small_id):
     require("distinct resilient cluster and three real voting controllers and ingress workers", observed, valid)
 
 
+def placed_on(c, name, nodes):
+    view = placement(c, name)
+    if view["ready_zones"] == sorted(AZ[n] for n in nodes) and view["ready"] == len(nodes) and view["all_pinned"]:
+        return view
+
+
 def capacity(c):
-    """Verify the peak on every pair of actual worker zones, with the third out of this workload and test ingress."""
-    for excluded in WORKERS:
+    """Each pair gets a fresh deployment. A rollout of web must preserve its existing healthy zones."""
+    for excluded, host in PAIR_HOST.items():
         pair = [n for n in WORKERS if n != excluded]
-        label = f"without-m{excluded}"
-        require("pair workload deployed", {"excluded": f"m{excluded}"},
-                ready(c, app("web", "resilient", scale=2, routes=(PROD, TEST), requires={label: "yes"})))
-        expected = sorted(AZ[n] for n in pair)
-        placed = wait_for(lambda: v if (v := placement(c))["ready_zones"] == expected and v["ready"] == 2 and v["all_pinned"] else None, 150)
+        name = f"without-m{excluded}"
+        spec = app(name, "resilient", scale=2, routes=(host,), stamp=name, requires={name: "yes"})
+        require("pair workload deployed", {"app": name, "host": host, "digest": IMAGE.split("@")[-1]}, ready(c, spec))
+        placed = wait_for(lambda: placed_on(c, name, pair), 150, description=f"{name} pinned pair placement")
+        # Give route publication time to reach both ingress machines before
+        # opening the measured interval. These direct probes bypass HAProxy.
+        wait_for(lambda: all(health("resilient", host, IPS[n], stamp=name) for n in pair),
+                 90, description=f"{name} direct HTTPS on both ingress workers")
         set_weight("replacement", excluded, 0)
-        wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in pair), 30)
-        def one():
-            try:
-                return health("resilient", TEST)
-            except Exception:
-                return False
-        start = time.monotonic()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=30) as pool:
-            futures = []
-            for i in range(100):
-                time.sleep(max(0, start + i / 10 - time.monotonic()))
-                futures.append(pool.submit(one))
-            good = sum(f.result() for f in futures)
-        view = stats("replacement")
-        set_weight("replacement", excluded, 1)
-        require("two actual zones carry the 10 GET/s peak", {"excluded": f"m{excluded}", "placement": placed,
-                "successful": good, "scheduled": 100, "excluded_ingress_weight": view[f"m{excluded}"]["weight"]},
-                good == 100 and view[f"m{excluded}"]["weight"] == 0)
-    require("restore full resilient placement", {}, ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
+        try:
+            def active_pair():
+                view = stats("replacement")
+                if view[f"m{excluded}"]["weight"] == 0 and all(
+                    view[f"m{n}"]["state"].startswith("UP") and view[f"m{n}"]["weight"] == 1 for n in pair
+                ):
+                    return view
+
+            before = wait_for(active_pair, 30, description=f"{name} test ingress weights")
+
+            def one():
+                began = time.monotonic()
+                try:
+                    return began, health("resilient", host, stamp=name)
+                except Exception:
+                    return began, False
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=30) as pool:
+                futures = []
+                start = time.monotonic()
+                for i in range(100):
+                    time.sleep(max(0, start + i / 10 - time.monotonic()))
+                    futures.append(pool.submit(one))
+                times, outcomes = zip(*(f.result() for f in futures))
+            after = stats("replacement")
+        finally:
+            set_weight("replacement", excluded, 1)
+        sessions = {m: after[m]["total"] - row["total"] for m, row in before.items()}
+        primary = placed_on(c, "web", WORKERS)
+        still_placed = placed_on(c, name, pair) == placed
+        primary_https = health("resilient", TEST)
+        require("two actual zones carry the 10 GET/s peak", {
+            "app": name, "host": host, "excluded": f"m{excluded}", "placement": placed,
+            "successful_matching_stamp_and_owner": sum(outcomes), "scheduled": len(times),
+            "dispatch_span_s": round(max(times) - min(times), 4),
+            "max_dispatch_lag_s": round(max(t - start - i / 10 for i, t in enumerate(times)), 4),
+            "ingress_sessions": sessions, "excluded_ingress_weight": after[f"m{excluded}"]["weight"],
+            "primary": primary, "primary_https": primary_https, "pair_still_placed": still_placed},
+            all(outcomes) and sum(sessions.values()) == 100 and sessions[f"m{excluded}"] == 0
+            and all(sessions[f"m{n}"] > 0 for n in pair) and after[f"m{excluded}"]["weight"] == 0
+            and primary is not None and still_placed and primary_https)
 
 
 def resilient(work, subnets, small_id):
@@ -639,6 +678,7 @@ def resilient(work, subnets, small_id):
         c.deploy(MachineScale(min=3, max=3, zones=sorted({AZ[n] for n in WORKERS})), Job.from_dict(helper)).wait_ready(timeout="120s")
         for node in WORKERS:
             c.machines.label(MID[node], {f"without-m{excluded}": "yes" for excluded in WORKERS if node != excluded})
+        wait_for(lambda: not scale_view(c)["impaired"], 120, description="initial healthy zones before web placement")
         require("candidate deploy with same image", {"digest": IMAGE.split("@")[-1]},
                 ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
         try:
@@ -646,6 +686,8 @@ def resilient(work, subnets, small_id):
             wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30,
                      description="all replacement HAProxy backends ready")
             wait_for(lambda: not scale_view(c)["impaired"], 100, description="all three AWS egress zones healthy")
+            initial_web = wait_for(lambda: placed_on(c, "web", WORKERS), 150, description="initial three-zone web")
+            note("primary before failed verification", initial_web)
         except Exception:
             rollout_diagnostics(c, app("web", "resilient", scale=3, routes=(PROD, TEST)), None)
             note("replacement ingress diagnostics", {f"m{n}": probe_worker(n) for n in WORKERS})
@@ -712,14 +754,22 @@ def resilient(work, subnets, small_id):
         require("approved real SSM TLS and HTTPS on every private ingress",
                 {"probes": probes, "zone_policy": policy},
                 not policy["impaired"] and all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
+        restored = wait_for(lambda: placed_on(c, "web", WORKERS), 150, description="primary rebalance after fault")
+        note("primary restored before independent pair tests", restored)
         capacity(c)
         zones = sorted({AZ[n] for n in WORKERS})
-        expected = wait_for(lambda: p if (p := placement(c))["ready_zones"] == zones and p["ready"] == 3 and p["all_pinned"] else None, 150)
+        expected = wait_for(lambda: placed_on(c, "web", WORKERS), 150, description="web still on three zones")
         zone_status = wait_for(lambda: s if (s := scale_view(c))["spread"] == "covered" and s["votes"] == {"available": 3, "total": 3} else None, 90)
+        weights = stats()
+        data = owner_snapshot()
+        serving = {"small": health("small"), "replacement": health("resilient", TEST)}
+        direct = {f"m{n}": health("resilient", PROD, IPS[n]) for n in WORKERS}
         require("verified both paths before traffic shift", {"placement": expected, "zone_policy": zone_status,
-                "data": owner_snapshot(), "weights": stats()},
-                health("small") and health("resilient", TEST) and zone_status["zones"] == zones and zone_status["workers"] == 3
-                and not zone_status["impaired"] and owner_snapshot()["owner_same"])
+                "data": data, "weights": weights, "https": serving, "production_host_on_workers": direct},
+                all(serving.values()) and all(direct.values()) and zone_status["zones"] == zones and zone_status["workers"] == 3
+                and not zone_status["impaired"] and data["owner_same"] and data["original_records_present"]
+                and weights["m2"]["weight"] > 0 and all(weights[f"m{n}"]["weight"] == weights[f"m{n}"]["total"] == 0
+                                                        for n in WORKERS))
 
 
 def shift():
@@ -733,6 +783,9 @@ def shift():
         require("traffic manager " + label, view, view["m2"]["weight"] == small_weight
                 and all(view[f"m{n}"]["weight"] == 1 and view[f"m{n}"]["state"].startswith("UP") for n in WORKERS))
         time.sleep(20)
+        after = stats()
+        sessions = {m: after[m]["total"] - row["total"] for m, row in view.items()}
+        require("served production traffic " + label, {"sessions": sessions}, all(n > 0 for n in sessions.values()))
     # Open a real long HTTPS response routed to Small. Leave it in flight while the traffic
     # manager drains that backend. All extra probes must complete successfully as well.
     held = []
@@ -741,7 +794,8 @@ def shift():
         for tls, reply, origin in responses:
             try:
                 value = json.loads(reply.read())
-                if value.get("owner") != OWNER or value.get("path") != origin or value.get("seed") != "original-0":
+                if (value.get("owner") != OWNER or value.get("path") != origin or value.get("stamp") != "fixed"
+                        or value.get("seed") != "original-0"):
                     raise CriterionError("long HTTPS response changed owner or route")
             finally:
                 reply.close()
@@ -774,34 +828,44 @@ def shift():
     set_weight("production", SMALL, 0)
     PHASE = "drain"
     during = stats()
+    draining = time.monotonic()
     consume(held)
+    completion_s = time.monotonic() - draining
     after = wait_for(lambda: s if (s := stats())["m2"]["active"] == 0 else None, 30)
     require("drain lets existing old HTTPS response finish", {"long_probes": dict(sampled), "before": before, "during": during, "after": after,
-            "all_held_responses_completed_with_original_owner": True},
+            "all_held_responses_completed_with_original_owner": True, "completion_after_drain_s": round(completion_s, 3)},
             before["m2"]["active"] > 0 and during["m2"]["active"] > 0 and during["m2"]["weight"] == 0
             and after["m2"]["active"] == 0 and sampled["small"] > 0)
     PHASE = "replacement-only"
     time.sleep(30)
     final = stats()
-    require("rollback window retains old cluster, routes new only", {"before": after, "after": final, "new_healthy": health("resilient")},
-            final["m2"]["total"] == after["m2"]["total"] and final["m2"]["active"] == 0 and health("resilient"))
+    new_healthy = health("resilient")
+    old_healthy = health("small", address=IPS[SMALL])
+    require("rollback window retains old cluster, routes new only", {"before": after, "after": final,
+            "new_healthy": new_healthy, "old_still_healthy_direct": old_healthy},
+            final["m2"]["total"] == after["m2"]["total"] and final["m2"]["active"] == 0 and new_healthy and old_healthy)
 
 
 def final_data(requests):
     snapshot = owner_snapshot()
     with sqlite3.connect(f"file:{DATA / 'records.sqlite'}?mode=ro", uri=True) as db:
+        authority = db.execute("SELECT owner, started FROM authority").fetchall()
         rows = db.execute("SELECT key, value, path, owner FROM writes ORDER BY key").fetchall()
         with sqlite3.connect(DATA / "backup.sqlite") as backup:
             db.backup(backup)
     with sqlite3.connect(f"file:{DATA / 'backup.sqlite'}?mode=ro", uri=True) as backup:
+        authority_matches = authority == backup.execute("SELECT owner, started FROM authority").fetchall()
+        integrity = backup.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         restored = backup.execute("SELECT key, value, path, owner FROM writes ORDER BY key").fetchall()
     actual = {key: (value, path) for key, value, path, _ in rows}
     expected = {str(r["number"]): (f"record-{r['number']}", r["path"]) for r in requests if r["ok"]}
     expected.update({f"seed-{i}": (f"original-{i}", "seed") for i in range(10)})
     digest = hashlib.sha256(json.dumps(sorted(actual.items()), separators=(",", ":")).encode()).hexdigest()
     require("durable data and backup contain every observed write with one original authority", {**snapshot, "expected_rows": len(expected),
-            "contents_sha256": digest, "backup_matches": rows == restored, "writes_by_path": dict(collections.Counter(v[1] for v in actual.values()))},
-            snapshot["owner_same"] and snapshot["original_records_present"] and actual == expected and rows == restored and all(owner == OWNER for _, _, _, owner in rows))
+            "contents_sha256": digest, "backup_matches": rows == restored, "authority_matches": authority_matches,
+            "backup_integrity": integrity, "writes_by_path": dict(collections.Counter(v[1] for v in actual.values()))},
+            snapshot["owner_same"] and snapshot["original_records_present"] and actual == expected
+            and rows == restored and authority_matches and integrity and all(owner == OWNER for _, _, _, owner in rows))
 
 
 def summaries(requests, deploys):
@@ -835,7 +899,9 @@ def summaries(requests, deploys):
             "max_ready_s": max((r["elapsed_s"] for r in deploys), default=0)},
             complete_deploys and bool(deploys) and all(r["ok"] and r.get("committed") for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
             and deployments.get("negative", {}).get("small", 0) > 0 and deployments.get("replacement-only", {}).get("resilient", 0) > 0
-            and any(d.get("small", 0) > 0 and d.get("resilient", 0) > 0 for p, d in deployments.items() if p.startswith("shift")))
+            and deployments.get("drain", {}).get("resilient", 0) > 0
+            and all(deployments.get(p, {}).get("small", 0) > 0 and deployments.get(p, {}).get("resilient", 0) > 0
+                    for p in ("shift-25", "shift-50", "shift-75")))
 
 
 def main():
@@ -883,10 +949,11 @@ def main():
                     shift()
                 finally:
                     STOP.set()
-                request_rows, deploy_rows = requests.result(), deploys.result()
+                    request_rows, deploy_rows = requests.result(), deploys.result()
+                    # Preserve the data audit even when a verification gate stops the switch.
+                    final_data(request_rows)
+                    require("writer process survived the observation window", {"same_process_alive": owner.poll() is None}, owner.poll() is None)
             summaries(request_rows, deploy_rows)
-            final_data(request_rows)
-            require("writer process survived the entire migration", {"same_process_alive": owner.poll() is None}, owner.poll() is None)
         finally:
             owner.terminate()
             owner.wait(timeout=10)
