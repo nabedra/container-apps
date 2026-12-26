@@ -45,3 +45,29 @@ The owner authorized two fresh attempts on each of the ten open records. Keep th
 | VRLT-003 | 0 | PASS. An occupied worker updated after its replacement was ready, retirement and stop. All three zones retained coverage. |
 | VRLT-004 | 0 | The EC2 helper could see all three delegated subnets. AWS refused all three required network reads. No worker launch was attempted. |
 | VRLT-009 | 0 | Three real voters, 3/3/3 ready replicas and all health checks were observed. The external responder stopped during disk preparation. No isolation ran. The final inventory had no remaining test volumes or machines. |
+| VRLT-013 | 2 | The migration criterion calls for a real AWS traffic switch. The operator journey allows “the installer or my own tools.” Exercise the latter using private EC2 ingress workers, a shared operator load balancer and a separate durable writer. This gives no credit toward AWS NAT, NLB lifecycle, worker provisioning or CloudFormation tests. |
+| VRLT-013 | 1 | The first runner stopped after package installation. Root could not write the user-owned temporary Docker configuration in /tmp. Correct the file ownership in the runner, preserve host protections and run the unreached cutover once. |
+| VRLT-013 | 0 | All three EC2 ingress machines had private addresses only. The first Small app did not reach Ready within 180 seconds. The traffic shift, writer history and rejection control remain unobserved. |
+
+### AWS identity correction
+
+The first local inventory used the `nca-test` stack's Tester identity in us-east-1. It was denied QA stack, load balancer and network reads. The [live helper](daemon/evidence/rollout/VRLT-004.md) separately read all three subnets but was denied the other three network reads.
+
+The owner specified the Nabedra environment credentials. STS confirmed a different IAM user in the same AWS account and region. Under that identity, the runner inventory succeeded. The test VPC contained three public subnets sharing an internet gateway route, no private subnets, gateways for NAT, VPC endpoints, load balancers or target groups. Both installer templates passed AWS validation. EC2 returned `DryRunOperation` for creating a route table, subnet, NAT gateway and address. This demonstrates authorization for those requests only. It does not establish that the resources were created or that a controller has the same access.
+
+| Record | Left | Required before a live run |
+| --- | --- | --- |
+| VRLT-005 | 2 | An approved three-zone customer egress fixture with route inspection, an isolated fault and restoration. |
+| VRLT-006 | 2 | An authorized installer stack with gateway and address inventory, cost accounting and rollback under a denied provisioning operation. |
+| VRLT-007 | 2 | A live delegated target group with replacement, health and drain access. |
+| VRLT-008 | 2 | Both installer and customer NLB paths, with registration, inspection, connection testing and cleanup. |
+| VRLT-010 | 1 | Installer authority, a prepared candidate image, reachable private APIs, customer resources and bounded teardown. |
+
+At the identity change, no live runs had been dispatched for these five records. The offline provider preflight for VRLT-010 counts above. The runner reported zero machines and the account had zero available test-tagged volumes. The runner's December estimate moved from $35.27 to $36.47 of $100.
+
+| Record | Left at start | Work authorized with the corrected local caller |
+| --- | --- | --- |
+| VRLT-005 | 2 | Test scoped customer routes in an isolated network with a bounded lifetime. Snapshot before and after, interrupt only an owned route and restore it. |
+| VRLT-006 | 2 | Use the installer network resources with the runner's time and cost limits. Verify local gateway addresses and cleanup. Attempt the denial control only with a safely restricted test session. |
+| VRLT-007 | 2 | Use a delegated target group scoped to a disposable runner job. Require certificate renewal and live replacement evidence. |
+| VRLT-008 | 2 | Verify existing and installer NLB paths only with real load balancing, health checks and cleanup. |
