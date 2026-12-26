@@ -337,6 +337,11 @@ def map_ssm(node):
     remote(node, "sudo", "tee", "-a", "/etc/hosts", data=f"{IPS[1]} {SSM}\n")
 
 
+def unmap_ssm(node):
+    code = "import sys; from pathlib import Path; p=Path('/etc/hosts'); p.write_text('' .join(line for line in p.read_text().splitlines(keepends=True) if line.strip() != sys.argv[1]))"
+    remote(node, "sudo", "python3", "-c", code, f"{IPS[1]} {SSM}")
+
+
 def https(host=PROD, path="/health", address=None, *, hold=False):
     addr = address or ("127.0.0.1" if host == PROD else "127.0.0.2")
     conn = socket.create_connection((addr, 443), timeout=5)
@@ -518,18 +523,21 @@ def resilient(work, subnets, small_id):
                 ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
         wait_for(lambda: health("resilient", TEST), 120)
         wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30)
-        # Real negative control: m8 is deliberately left without approved SSM egress. The other two
-        # private workers have the same fixed-endpoint, TLS-pass-through route intended for m8.
+        wait_for(lambda: not scale_view(c)["impaired"], 100)
+        # Real negative control: remove the approved fixed-endpoint SSM route from m8 only.
+        # The candidate is built, but the operator cannot verify every replacement dependency.
         PHASE = "negative"
+        unmap_ssm(WORKERS[-1])
         negative_before = owner_snapshot()
         probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+        negative_policy = wait_for(lambda: s if AZ[WORKERS[-1]] in (s := scale_view(c))["impaired"] else None, 100)
         verified = all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values())
         old = health("small")
         time.sleep(10)
         negative_after = owner_snapshot()
         view = stats()
         require("failed replacement verification precedes any traffic change", {"probes": probes, "verification_passed": verified,
-                "production_health": old, "weights": view, "data_before": negative_before, "data_after": negative_after},
+                "production_health": old, "weights": view, "zone_policy": negative_policy, "data_before": negative_before, "data_after": negative_after},
                 not verified and not probes["m8"]["ssm_tls"] and all(probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
                 and all(p["ingress_ready"] and p["direct_https"] for p in probes.values())
                 and old and health("small") and view["m2"]["weight"] > 0 and all(view[f"m{n}"]["weight"] == 0 for n in WORKERS)
@@ -540,6 +548,7 @@ def resilient(work, subnets, small_id):
         probes = {f"m{node}": probe_worker(node) for node in WORKERS}
         require("approved real SSM TLS and HTTPS on every private ingress", probes,
                 all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
+        wait_for(lambda: not scale_view(c)["impaired"], 100)
         capacity(c)
         zones = sorted({AZ[n] for n in WORKERS})
         expected = wait_for(lambda: p if (p := placement(c))["ready_zones"] == zones and p["ready"] == 3 and p["all_pinned"] else None, 150)
@@ -656,7 +665,7 @@ def main():
         owner = start_owner(work)
         try:
             start_lb(work)
-            for node in WORKERS[:-1]:
+            for node in WORKERS:
                 map_ssm(node)
             setup(SMALL, "small", work)
             with cluster("small") as c:
