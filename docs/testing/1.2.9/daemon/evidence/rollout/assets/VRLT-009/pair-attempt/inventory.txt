@@ -1,0 +1,4 @@
+Verified local IAM caller and region matched test stack.
+VRLT-009 nonterminated machines: 0
+VRLT-009 owned-tag EBS volumes: 0
+0 machines; December is at $83.64 of $100, day 26 of 31

@@ -166,3 +166,11 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | Record | Left | Observation |
 | --- | --- | --- |
 | VRLT-010 | 0 | PARTIAL_PASS at `e156afaaf`. All 23 manual observations passed, including verified HTTPS before and after scaling from one to three with CloudFormation denied. All hosts and fixture resources were removed. Full installer verification awaits a matching clean image and independent cleanup. No installer stacks or images were created. |
+
+## Zone isolation result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-009 | 0 | PASS at `31b1e17b7`. All three pairs and all three isolations served 3,000 of 3,000 requests per window without retries. Each deploy took under 12 seconds. Placement returned to 3/3/3 within 42 seconds of healthy paths. No disk changed zone, lost data or gained another writer. |
+
+Independent inventory after the four targeted runs confirmed the same four VPCs, the three baseline interfaces in the test VPC and no active rollout stacks or test machines, volumes, interfaces, NAT gateways, addresses, load balancers or target groups. The December runner estimate was $83.64 of $100, including network reservations.

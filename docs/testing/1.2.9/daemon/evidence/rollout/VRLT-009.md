@@ -1,5 +1,45 @@
 # VRLT-009 — Each single zone can fail and return
 
+**PASS** on 2026-12-26. The one authorized attempt with dedicated app copies completed all three losses and recoveries. All 9,000 outage GETs returned HTTP 200 on the first attempt. All three original disks recovered with their original data.
+
+## Dedicated two-zone copies and three independent losses
+
+Source `31b1e17b7fbe48037a90a73f47e8d13bbdca4001`, [binary SHA-256](assets/VRLT-009/pair-attempt/binary.sha256) `ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e`. All six cluster hosts matched that build. The fixture changed only the dormant AWS provisioner image digest at build time. There were zero capacity helper runs.
+
+The bounded runner used seven on-demand `m7i.2xlarge` machines in us-east-1. For each loss, local firewall rules disconnected the zone's voting controller and ingress worker from all non-loopback traffic. Both machines kept running. Independent client m1 in A stayed outside the cluster and passed TLS through a health-checked TCP load balancer. Every cut covered the full sample, with packet drops and 37 blocked outbound probes on **each** cut host. Each zone recovered before the next exercise.
+
+Before every cut, the primary app had nine ready replicas at 3/3/3 and the cluster had 3/3 votes. Three fresh copies of the same pinned stateless app each placed one replica in each surviving zone. The API and Docker agreed on all slots. Each of three certificate-verified routes served 1,000 GETs, exactly 500 per replica. All six temporary replicas were removed before the cut and the nine primary slots stayed ready. During each loss only the primary route received the measured traffic.
+
+Each capacity and outage window scheduled 10 HTTPS GETs/s for 300 s. The limit was 2,997 of 3,000 within 5 s, including scheduling delay and at most one retry. All six windows had zero first failures, retries or final failures. Times below are maxima from scheduled start to completed response.
+
+| Lost zone and hosts | Pair | Pair success | Pair max | Both disconnected | Outage success | Outage max | Deploy to ready |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · us-east-1a · m4, m7 | B+C | 3,000/3,000 | 31.590 ms | 333.353 s | 3,000/3,000 | 36.672 ms | 11.106 s in C |
+| B · us-east-1b · m2, m5 | A+C | 3,000/3,000 | 33.411 ms | 333.406 s | 3,000/3,000 | 34.969 ms | 11.049 s in C |
+| C · us-east-1c · m3, m6 | A+B | 3,000/3,000 | 34.772 ms | 333.414 s | 3,000/3,000 | 36.153 ms | 11.103 s in B |
+
+All three deploys completed on survivors within 120 s. Both survivors in each case served HTTPS and made successful signed regional STS calls from their own instance roles. The cluster initially retained its last healthy view. The table gives the first sample after both hosts disconnected that showed the lost zone excluded, 2/3 votes and degraded spread together. Recovery time starts when the returning worker again served verified HTTPS and completed its signed outbound call. It ends when the API and running containers confirmed nine ready replicas at 3/3/3, excess drained, 3/3 votes, no impaired zone, three workers and zero joining. The limit was 600 s. Across 106 samples the same seven EC2 machines remained and workers plus joining never exceeded three.
+
+| Loss | First joint observation | Ready A/B/C during loss | Matching samples / loss samples | Recovery and drain | Writer heartbeats during isolation |
+| --- | ---: | --- | ---: | ---: | ---: |
+| A | 78.663 s | 0/4/5 | 22/29 | 40.931 s | 166 |
+| B | 68.101 s | 4/0/5 | 24/30 | 41.661 s | 167 |
+| C | 78.135 s | 4/5/0 | 22/29 | 40.991 s | 166 |
+
+**Disk negative control.** The signed responder created one run-owned, encrypted, snapshot-free 1 GiB gp3 disk per zone. Each passed first and sole attachment, pending create, absent writer, exact whole-device identity, exclusive read through EOF, no prior writes or discards and no signatures, mounts, partitions or holders. The responder initialized each once and the workload's placement pin was removed. [AWS documents that unused EBS blocks can read as pseudorandom bytes](https://docs.aws.amazon.com/ebs/latest/userguide/data-protection.html).
+
+In every matching loss sample the scheduler waited for the original zone. The app was degraded with zero ready replicas and no replacement running on another worker. The original process continued writing locally while disconnected. Its writer ID immediately before the cut was the only one during the cut and remained the same immediately after. Every attachment sample showed one attachment to the original worker, multi-attach off. No second writer or cross-zone attachment was observed. After recovery each workload again had one writer on its original disk, with unchanged random marker SHA-256 and the earlier writer history intact.
+
+The [runner](assets/VRLT-009/pair-attempt/runner.json) passed in 2,415 s and reported 41 minutes at $1.99. The [independent inventory](assets/VRLT-009/pair-attempt/inventory.txt) confirmed zero remaining machines and zero test volumes. The shared December estimate was $83.64 of $100, including a separate VRLT-010 reservation. This run started at $76.47 with a $3.63 maximum and local load 0.72.
+
+[Observations](assets/VRLT-009/pair-attempt/observations.json) · [State and attachments](assets/VRLT-009/pair-attempt/state-and-attachments.json.gz) · [All timing and writer files](assets/VRLT-009/pair-attempt/). Each compressed CSV preserves the 3,000 requests in sequence. Schedule time is sequence divided by 10 in seconds. Start and finish delays are microseconds relative to that schedule. Each row represents the only attempt, with HTTP status and serving slot. The three writer histories include actual worker cut and restoration times.
+
+```sh
+scripts/aws/check run VRLT-009 --ref 31b1e17b7fbe48037a90a73f47e8d13bbdca4001
+```
+
+## Earlier attempts with the all-zero check
+
 **BLOCKED** — both additional owner-authorized live attempts completed on 2026-12-26. The final attempt verified the owned EBS disk identity, attachment, size and unmounted/unsigned whole-device state, then detected a nonzero byte during an exclusive whole-disk read. The fixture refused to format it and never acknowledged the external create operation. No zone was isolated. The authorized attempts are exhausted.
 
 ## Additional attempt 2 (final)

@@ -11,7 +11,7 @@ The IDs link to the proof. You don't need to open them.
 I run my own apps on Linux machines I control.
 
 - 🟡 I start with one machine and add more. The control plane runs on my machines. The newest check saw it work; its counter-test had not finished. [VSET-001], [COR-007], [COR-010]
-- 🟡 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *One host served two versions over HTTPS. On AWS, two voters committed a change after the leader stopped. Replacing ingress workers across three zones caused no HTTPS failures. A full zone outage still needs proof.* [VRLT-001–013], [PYRLT-001]
+- 🟡 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *One host served two versions over HTTPS. On AWS, two voters committed a change after the leader stopped. Replacing ingress workers across three zones caused no HTTPS failures. All 9,000 requests succeeded as we isolated each zone in turn. The optional installer still needs full verification.* [VRLT-001–013], [PYRLT-001]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
