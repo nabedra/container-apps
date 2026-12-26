@@ -103,7 +103,8 @@ class Network:
         self.ec2 = session.create_client("ec2", config=config)
         self.sts = session.create_client("sts", config=config)
         self.client_config = config
-        self.customer = job.network == "customer"
+        self.customer = job.network in ("customer", "launcher")
+        self.route_fault = job.network == "customer"
         self.stack, self.broken, self.ready = "", False, False
         self.ids, self.zones, self.machines, self.volumes = {}, [], [], []
         self.report = {"record": job.record, "commit": job.commit, "phases": []}
@@ -202,12 +203,13 @@ class Network:
             raise self.stop("expected three distinct zones")
         self.hook("ready")
 
-    def hook(self, phase):
+    def hook(self, phase, *, program=None, extra=None, timeout=120):
         data = dict(stack=self.stack, vpc=self.vpc, group=self.group, zones=self.zones, machines=self.machines,
                     volumes=self.volumes, root=str(self.source), scratch=str(self.scratch), out=str(self.out / "local"))
+        data.update(extra or {})
         try:
-            result = subprocess.run([sys.executable, "-I", "-B", str(self.helper / "local.py"), phase], cwd=self.source,
-                env=self.env, input=json.dumps(data).encode(), timeout=120, capture_output=True)
+            result = subprocess.run([sys.executable, "-I", "-B", str(program or self.helper / "local.py"), phase],
+                cwd=self.source, env=self.env, input=json.dumps(data).encode(), timeout=timeout, capture_output=True)
         except subprocess.TimeoutExpired:
             self.report["hook_error"] = dict(phase=phase, error="TimeoutExpired")
             raise self.stop(f"local {phase} observation timed out") from None
@@ -259,7 +261,7 @@ class Network:
             raise self.stop("unexpected fixture route state")
 
     def poll(self, keys):
-        if self.customer and not self.broken and self.signal + "/break" in keys:
+        if self.route_fault and not self.broken and self.signal + "/break" in keys:
             self.hook("before_break")
             self.route(False)
             self.broken = True
@@ -267,7 +269,7 @@ class Network:
             self.account.put(self.signal + "/broken", b"broken")
 
     def complete(self):
-        if self.customer and not self.broken:
+        if self.route_fault and not self.broken:
             raise self.stop("no zone B control requested by the check")
 
     def end_hosts(self):
@@ -351,13 +353,19 @@ class Network:
 
     def close(self):
         self.end_hosts()
-        if not self.customer or self.broken:
+        if not self.route_fault or self.broken:
             try:
                 self.hook("finished")
             finally:
                 if self.broken:
                     self.route(True)
                     self.hook("restored")
+
+    def extract(self, commit, destination, *paths):
+        archive = subprocess.check_output(["git", "archive", "--format=zip", commit, "aws-handler", "sdk/python",
+            *paths], cwd=self.root, env={"PATH": os.environ["PATH"]})
+        with zipfile.ZipFile(io.BytesIO(archive)) as files:
+            files.extractall(destination)
 
     @contextmanager
     def provision(self, account, run, out, worst):
@@ -370,10 +378,7 @@ class Network:
         (out / "local").mkdir(mode=0o700)
         with tempfile.TemporaryDirectory() as folder:
             self.scratch, self.source = Path(folder), Path(folder) / "source"
-            archive = subprocess.check_output(["git", "archive", "--format=zip", self.job.commit,
-                "aws-handler", "sdk/python", str(self.helper)], cwd=self.root, env={"PATH": os.environ["PATH"]})
-            with zipfile.ZipFile(io.BytesIO(archive)) as files:
-                files.extractall(self.source)
+            self.extract(self.job.commit, self.source, str(self.helper))
             if not (self.source / self.helper / self.observer).is_file():
                 raise self.stop("missing the approved local observation script")
             body = self.template()
@@ -403,3 +408,63 @@ class Network:
                 raise self.stop(f"fixture interrupted: {type(error).__name__}") from None
             finally:
                 (out / "network.json").write_text(json.dumps(self.report, indent=2) + "\n")
+
+
+class LauncherNetwork(Network):
+    """VRLT-004 uses the customer network without a route fault. Only m1 is runner-launched."""
+    layouts = {"VRLT-004": ("launcher", 8, 3, 30, False)}
+    resource_types = Network.resource_types + ["AWS::EC2::LaunchTemplate"]
+    baseline = "b06e6d84a65c0142bea8dced1c2fa93c5f411f69"
+
+    def __init__(self, job, root, region, stop, say):
+        super().__init__(job, root, region, stop, say)
+        if job.hops != 1 or job.ubuntu != "26.04":
+            raise stop("expected the approved launcher machine image and metadata policy")
+
+    def template(self):
+        self.old = self.scratch / "old"
+        self.extract(self.baseline, self.old)
+        self.report["baseline"] = self.baseline
+        rows = self.public_subnets()
+        # Only read by the refusal control. The launch guard accepts no template.
+        return bounded(customer(self.vpc, rows) + f"""  Conflict:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: {self.name}
+      LaunchTemplateData:
+        NetworkInterfaces:
+          - {{DeviceIndex: 0, AssociatePublicIpAddress: true}}
+""")
+
+    def launch_peers(self, kind, disk, script):
+        if self.status() != "CREATE_IN_PROGRESS" or not self.resources() or time.time() >= self.launch_until:
+            raise self.stop("launcher fixture is no longer ready")
+        tags = {"nca-test": "1", "run": self.run, "record": self.job.record, "minutes": str(self.job.minutes),
+                "Name": f"nca-test {self.job.record}", "role": "peer"}
+        self.hook("launch", program=self.root / "scripts/aws/launch_peers.py", timeout=min(600, self.launch_until - time.time()),
+                  extra=dict(kind=kind, disk=disk, image=self.job.image, tags=tags, old=str(self.old),
+                             template=self.ids["Conflict"], script=script, until=self.launch_until))
+        # Never pass unchecked IDs from a hook into terminate-instances. A lost
+        # reply or partial launch is swept independently by end_hosts using tags.
+        ids = json.loads((self.scratch / "peers.json").read_text())
+        for _ in range(10):
+            rows = self.ec2.describe_instances(Filters=self.filters)["Reservations"]
+            ours = {m["InstanceId"]: m for row in rows for m in row["Instances"]}
+            if len(ids) == len(ours) == self.job.count - 1 and set(ids) == set(ours):
+                break
+            time.sleep(3)
+        else:
+            raise self.stop("could not identify all handler machines")
+        a = self.zones[0]
+        subnets = [z["private"] for z in self.zones] + [a["public"]] * 2 + [a["private"]] * 2
+        for number, (key, subnet) in enumerate(zip(ids, subnets, strict=True), 2):
+            self.placed(ours[key], subnet, number)
+        return [ours[key]["PrivateIpAddress"] for key in ids[:self.job.private_peers]]
+
+    def leftovers(self):
+        left = super().leftovers()
+        templates = self.ec2.describe_launch_templates(
+            Filters=[{"Name": "launch-template-name", "Values": [self.name]}])["LaunchTemplates"]
+        interfaces = self.ec2.describe_network_interfaces(Filters=self.filters)["NetworkInterfaces"]
+        self.report["remaining"].update(templates=len(templates), interfaces=len(interfaces))
+        return left + len(templates) + len(interfaces)
