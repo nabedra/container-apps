@@ -10,10 +10,20 @@ OWNER = os.environ["DATA_ENDPOINT"]
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *_):
         pass
 
     def do_GET(self):
+        # Daemon readiness has a two-second probe budget. The local process can
+        # report listening independently of the remote database; every other
+        # verification and user request still requires the actual durable owner.
+        if self.path == "/ready":
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         try:
             path = "/health" if self.path == "/hold" else self.path
             req = urllib.request.Request(OWNER + path, headers={"X-Migration-Path": ORIGIN})
@@ -30,7 +40,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.flush()
                 time.sleep(8)
             self.wfile.write(data)
-        except Exception:
+        except Exception as error:
+            print("writer request failed:", type(error).__name__, flush=True)
             self.send_error(503)
 
 

@@ -20,7 +20,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from nabedra_container_apps import App, Cluster, Job, MachineScale, Route, aws
+from nabedra_container_apps import App, Cluster, Job, MachineScale, Route, Updates, aws
 
 HERE = Path(__file__).parent.resolve()
 OUT = Path(os.environ["RECORD_OUT"])
@@ -91,15 +91,18 @@ def cloud(*args):
     return json.loads(run("aws", "--region", "us-east-1", "--output", "json", "ec2", *args).stdout)
 
 
-def wait_for(test, seconds=120, every=1):
+def wait_for(test, seconds=120, every=1, description=None):
     end = time.monotonic() + seconds
+    last_error = None
     while time.monotonic() < end:
         try:
             if answer := test():
                 return answer
-        except Exception:
-            pass
+            last_error = None
+        except Exception as error:
+            last_error = type(error).__name__
         time.sleep(every)
+    note("observation deadline", {"description": description, "seconds": seconds, "last_exception": last_error})
     raise TimeoutError("observation deadline")
 
 
@@ -230,9 +233,11 @@ def certificates(work):
 
 
 def app(name, path, *, scale=1, routes=(), stamp="fixed", requires=None):
-    return App(name, image=IMAGE, env={"MIGRATION_PATH": path, "DATA_ENDPOINT": f"http://{IPS[1]}:18080", "STAMP": stamp},
-               port=8080, health="/health", routes=[Route(host) for host in routes], scale=scale, requires=requires or {},
-               reserved_cpu=.1, reserved_memory="64Mi", stop_timeout="1s")
+    return App(name, image=IMAGE, command=["python3", "/app.py"],
+               env={"MIGRATION_PATH": path, "DATA_ENDPOINT": f"http://{IPS[1]}:18080", "STAMP": stamp},
+               port=8080, health="/ready", routes=[Route(host, https=True) for host in routes],
+               scale=scale, requires=requires or {}, reserved_cpu=.1, max_cpu=.5,
+               reserved_memory="64Mi", max_memory="128Mi", stop_timeout="1s")
 
 
 def cluster(path):
@@ -246,6 +251,7 @@ def setup(node, path, work):
     API[path] = (f"https://{IPS[node]}:7400", c["api_key"])
     MID[node] = cli(node, "status")["local"]["machine"]
     with cluster(path) as client:
+        client.deploy(Updates(automatic=False))
         client.certificates.add(work / "app.crt", work / "app.key", work / "ca.pem")
 
 
@@ -258,9 +264,87 @@ def join(node):
     MID[node] = cli(node, "status")["local"]["machine"]
 
 
+# Status text can include addresses, machine IDs and image names. Record only
+# categories drawn from our static vocabulary, along with counts and wire states.
+def reason_flags(message):
+    value = (message or "").lower()
+    return [word for word in ("architecture", "capacity", "certificate", "container", "cpu",
+                             "deadline", "docker", "exit", "failed", "health", "image",
+                             "memory", "network", "pending", "placement", "pull",
+                             "quota", "ready", "restart", "running", "scheduled",
+                             "start", "timeout", "unavailable") if word in value]
+
+
+def app_status(status):
+    return {"state": status.state, "desired": status.desired_pods, "ready": status.ready_pods,
+            "running": status.running_pods, "pending": status.pending_pods,
+            "reason": reason_flags(status.reason), "message": reason_flags(status.message)}
+
+
+def http_status(node, url):
+    answer = remote(node, "curl", "--noproxy", "*", "-sS", "--max-time", "5",
+                    "--output", "/dev/null", "--write-out", "%{http_code}", url, check=False)
+    return {"exit": answer.returncode, "http": answer.stdout if answer.stdout.isdigit() else "000"}
+
+
+def owner_path_checks():
+    # The same immutable image, on each host's normal Docker bridge, must be able
+    # to read the independently running owner. Real NCA pods and HTTPS are checked
+    # separately because their network and routing differ from this preflight.
+    code = ("import json,sys,urllib.request; "
+            "response=json.load(urllib.request.urlopen(sys.argv[1],timeout=5)); "
+            "assert response['seed']=='original-0' and bool(response['owner'])")
+    def probe(n):
+        url = f"http://{IPS[1]}:18080/health"
+        host = http_status(n, url)
+        result = remote(n, "sudo", "docker", "run", "--rm", "--entrypoint", "python3",
+                        IMAGE, "-c", code, url, timeout=30, check=False)
+        return f"m{n}", {"host": host, "pinned_image_owner_read_exit": result.returncode}
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        probes = dict(pool.map(probe, NODES))
+    note("host and pinned-image writer preflight", probes)
+    require("writer reachable from the fixture hosts and pinned image", probes,
+            all(p["host"]["http"] == "200" and p["pinned_image_owner_read_exit"] == 0 for p in probes.values()))
+
+
+def rollout_diagnostics(c, spec, deployment):
+    observed = {}
+    if deployment is not None:
+        try:
+            s = deployment.status()
+            observed["deployment"] = {"state": s.state, "reason": reason_flags(s.message),
+                                      "targets": [app_status(a) for a in s.apps]}
+        except Exception as error:
+            observed["deployment_query_error"] = type(error).__name__
+    try:
+        observed["app"] = app_status(c.apps.status(spec.id))
+    except Exception as error:
+        observed["app_query_error"] = type(error).__name__
+    try:
+        observed["pods"] = []
+        for pod in c.apps.pods(spec.id):
+            node = next((n for n, mid in MID.items() if mid == pod.machine_id), None)
+            item = {"host": f"m{node}" if node else None, "state": pod.state, "ready": pod.ready,
+                    "image_matches_pin": pod.image == IMAGE, "reason": reason_flags(pod.message)}
+            if node and pod.addresses:
+                item["local_readiness"] = http_status(node, f"http://{pod.addresses[0]}:8080/ready")
+                item["local_writer_health"] = http_status(node, f"http://{pod.addresses[0]}:8080/health")
+                item["host_writer_health"] = http_status(node, f"http://{IPS[1]}:18080/health")
+            observed["pods"].append(item)
+    except Exception as error:
+        observed["pod_query_error"] = type(error).__name__
+    note("rollout diagnostics", observed)
+
+
 def ready(c, spec):
-    result = c.deploy(spec).wait_ready(timeout="180s")
-    return result.state.lower() == "ready"
+    deployment = None
+    try:
+        deployment = c.deploy(spec)
+        result = deployment.wait_ready(timeout="180s")
+        return result.state.lower() == "ready"
+    except Exception:
+        rollout_diagnostics(c, spec, deployment)
+        raise
 
 
 def start_owner(work):
@@ -345,20 +429,25 @@ def unmap_ssm(node):
 def https(host=PROD, path="/health", address=None, *, hold=False):
     addr = address or ("127.0.0.1" if host == PROD else "127.0.0.2")
     conn = socket.create_connection((addr, 443), timeout=5)
-    tls = SSL.wrap_socket(conn, server_hostname=host)
-    tls.settimeout(15 if hold else 8)
-    tls.sendall(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
-    reply = http.client.HTTPResponse(tls)
-    reply.begin()
-    if hold:
-        return tls, reply
+    tls, reply = None, None
+    keep_open = False
     try:
+        tls = SSL.wrap_socket(conn, server_hostname=host)
+        tls.settimeout(15 if hold else 8)
+        tls.sendall(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+        reply = http.client.HTTPResponse(tls)
+        reply.begin()
+        if hold:
+            keep_open = True
+            return tls, reply
         if reply.status != 200:
             return {}
         return json.loads(reply.read())
     finally:
-        reply.close()
-        tls.close()
+        if not keep_open:
+            if reply is not None:
+                reply.close()
+            (tls if tls is not None else conn).close()
 
 
 def health(path, host=PROD, address=None):
@@ -428,12 +517,15 @@ def deploy_load():
         row = {"number": n, "phase": phase, "path": path, "at_s": round(began - start, 3), "lag_s": round(began - due, 3)}
         try:
             with cluster(path) as c:
-                deployment = c.deploy(app(f"copy-{n % 12}", path, stamp=str(n)))
+                deployment = c.deploy(app(f"copy-{n % 24}", path, stamp=str(n)))
                 row["committed"] = True
                 row["state"] = deployment.wait_ready(timeout="100s").state
                 row["ok"] = row["state"].lower() == "ready"
         except Exception as exc:
             row.update(ok=False, error=type(exc).__name__)
+            if hasattr(exc, "targets"):
+                row["targets"] = [app_status(status) for status in exc.targets]
+                row["state"] = exc.state
         row["elapsed_s"] = round(time.monotonic() - began, 3)
         rows.append(row)
     n = 0
@@ -525,9 +617,16 @@ def resilient(work, subnets, small_id):
             c.machines.label(MID[node], {f"without-m{excluded}": "yes" for excluded in WORKERS if node != excluded})
         require("candidate deploy with same image", {"digest": IMAGE.split("@")[-1]},
                 ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
-        wait_for(lambda: health("resilient", TEST), 120)
-        wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30)
-        wait_for(lambda: not scale_view(c)["impaired"], 100)
+        try:
+            wait_for(lambda: health("resilient", TEST), 120, description="replacement HTTPS on original writer")
+            wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30,
+                     description="all replacement HAProxy backends ready")
+            wait_for(lambda: not scale_view(c)["impaired"], 100, description="all three AWS egress zones healthy")
+        except Exception:
+            rollout_diagnostics(c, app("web", "resilient", scale=3, routes=(PROD, TEST)), None)
+            note("replacement ingress diagnostics", {f"m{n}": probe_worker(n) for n in WORKERS})
+            note("replacement ingress and zone state", {"weights": stats("replacement"), "zone_policy": scale_view(c)})
+            raise
         # Real negative control: remove the approved fixed-endpoint SSM route from m8 only.
         # The candidate is built, but the operator cannot verify every replacement dependency.
         PHASE = "negative"
@@ -549,7 +648,11 @@ def resilient(work, subnets, small_id):
                 and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
         PHASE = "verifying"
         map_ssm(WORKERS[-1])
-        probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+        def restored_probes():
+            probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+            note("replacement dependency restoration probe", probes)
+            return probes if all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()) else None
+        probes = wait_for(restored_probes, 100, every=5, description="replacement TLS, ingress and writer after restoring SSM")
         require("approved real SSM TLS and HTTPS on every private ingress", probes,
                 all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
         wait_for(lambda: not scale_view(c)["impaired"], 100)
@@ -684,6 +787,7 @@ def main():
         certificates(work)
         owner = start_owner(work)
         try:
+            owner_path_checks()
             start_lb(work)
             for node in WORKERS:
                 map_ssm(node)
@@ -695,8 +799,20 @@ def main():
                         "actual_instance_match": len(machines) == 1 and machines[0].instance_id == INSTANCE[SMALL]},
                         len(machines) == 1 and initial.voter_ids == [MID[SMALL]] and machines[0].ingress and machines[0].instance_id == INSTANCE[SMALL])
                 require("Small pinned app deployed and serving", {"digest": IMAGE.split("@")[-1]}, ready(c, app("web", "small", routes=(PROD,))))
-            wait_for(lambda: health("small"), 120)
-            wait_for(lambda: stats()["m2"]["state"].startswith("UP"), 60)
+            try:
+                wait_for(lambda: health("small", address=IPS[SMALL]), 120,
+                         description="Small direct HTTPS with actual original writer")
+                wait_for(lambda: stats()["m2"]["state"].startswith("UP"), 60,
+                         description="production HAProxy health")
+                wait_for(lambda: health("small"), 120, description="Small HTTPS via traffic manager")
+            except Exception:
+                with cluster("small") as c:
+                    rollout_diagnostics(c, app("web", "small", routes=(PROD,)), None)
+                note("production ingress health", stats())
+                raise
+            require("Small direct and traffic-manager HTTPS read the original writer",
+                    {"writes": owner_snapshot(), "production_weights": stats()},
+                    health("small", address=IPS[SMALL]) and health("small") and owner_snapshot()["owner_same"])
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 requests = pool.submit(request_load)
                 deploys = pool.submit(deploy_load)
