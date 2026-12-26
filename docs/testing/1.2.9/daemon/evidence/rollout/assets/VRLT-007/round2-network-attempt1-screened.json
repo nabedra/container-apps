@@ -1,0 +1,29 @@
+{
+  "record": "VRLT-007",
+  "commit": "ea04111f44188408c3df4988f56f9ab339a10314",
+  "identity_preflight": "verified prescribed test IAM user and account in us-east-1",
+  "template_validation": "PASS",
+  "runner_exit": 1,
+  "fixture_started": "16:39:12",
+  "cleanup_started": "16:39:24",
+  "cleanup_completed": "16:41:43",
+  "budget_worst_case_usd": 4.43,
+  "failed_resources": {
+    "HttpsTargets": "CREATE_FAILED"
+  },
+  "screened_cloudformation_reason": "Health check interval must be greater than the timeout",
+  "stack": "DELETE_COMPLETE",
+  "rollback": "ROLLBACK_COMPLETE",
+  "remaining": {
+    "load_balancers": 0,
+    "target_groups": 0,
+    "disks": 0
+  },
+  "after_rollback": {
+    "load_balancers": 0,
+    "target_groups": 0,
+    "disks": 0
+  },
+  "ec2_allocated": 0,
+  "product_started": false
+}

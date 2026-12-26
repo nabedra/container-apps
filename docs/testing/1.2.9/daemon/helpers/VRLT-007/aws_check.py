@@ -289,7 +289,11 @@ class Hosts:
         note("all three actual controllers have same quorum and membership", {f"m{n}": len(r["voters"]) for n, r in votes.items()}, len(votes) == 3)
         for n in OLD:
             join(n, self.cluster_id, "worker")
-        self.client.deploy(MachineScale(min=3, max=6, zones=list(self.facts["zones"].values())))
+        # The runner has already placed the fixed fleet in real zones and no
+        # autoscaling helper may create more EC2 instances. The provider's room
+        # gate uses these worker bounds; actual zone coverage is checked below
+        # and against ELB target health throughout the replacement sequence.
+        self.client.deploy(MachineScale(min=3, max=6))
         inventory = []
         for n in OLD:
             wait_for("private proxy readiness before app", lambda: ready(n) == (200, 0))

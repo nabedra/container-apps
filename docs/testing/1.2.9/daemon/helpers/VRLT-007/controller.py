@@ -86,9 +86,23 @@ class Fleet:
         for resource, kind in ((self.target, "targetgroup/"), (self.lb, "loadbalancer/net/")):
             require(resource.startswith(f"arn:aws:elasticloadbalancing:{REGION}:") and
                     resource.split(":")[-1].startswith(kind), "unexpected fixture ARN")
-        observed = self.ec2.describe_instances(InstanceIds=self.ids)["Reservations"]
-        self.raw = {i["InstanceId"]: i for r in observed for i in r["Instances"]}
-        require(set(self.raw) == set(self.ids), "allocated instances missing")
+        deadline = min(time.time() + 180, config["deadline"] - 30)
+        while True:
+            try:
+                observed = self.ec2.describe_instances(InstanceIds=self.ids)["Reservations"]
+            except ClientError as error:
+                if error.response["Error"]["Code"] != "InvalidInstanceID.NotFound" or time.time() >= deadline:
+                    raise
+                time.sleep(2)
+                continue
+            self.raw = {i["InstanceId"]: i for r in observed for i in r["Instances"]}
+            require(set(self.raw) == set(self.ids), "allocated instances missing")
+            states = {i["State"]["Name"] for i in self.raw.values()}
+            if states == {"running"}:
+                break
+            require(states <= {"pending", "running"} and time.time() < deadline,
+                    "allocated hosts did not reach running state")
+            time.sleep(2)
         self.hosts = {n: self.raw[ident] for n, ident in enumerate(self.ids, 1)}
         self.by_id = {ident: n for n, ident in enumerate(self.ids, 1)}
         for n, item in self.hosts.items():
@@ -124,7 +138,7 @@ class Fleet:
         actual = [i for r in rows for i in r["Instances"]]
         require(len(actual) == 1, "allocated instance identity ambiguous")
         item = actual[0]
-        if item["State"]["Name"] == "terminated":
+        if item["State"]["Name"] in ("shutting-down", "terminated"):
             self.check_tags(item)
             require(item["InstanceId"] == ident, "terminated instance identity mismatch")
             return item
@@ -228,6 +242,8 @@ def make_installer(module, fleet, mailbox, state_path, events_path):
             raw = fleet.read(node["host"])
             if raw["State"]["Name"] not in module.ACTIVE:
                 return None
+            if raw["State"]["Name"] == "shutting-down":
+                return raw
             require(raw["InstanceId"] == node["id"] and raw["SubnetId"] == node["subnet"] and
                     raw["PrivateIpAddress"] == node["ip"], "provider node identity mismatch")
             return raw
