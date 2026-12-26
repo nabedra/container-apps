@@ -49,6 +49,18 @@ pub struct ApiContext {
 pub trait Enrol: Send + Sync + 'static {
     async fn init(&self, opts: crate::cluster::InitOptions) -> Result<crate::cluster::InitResult>;
     async fn join(&self, opts: crate::cluster::JoinOptions) -> Result<MachineId>;
+    async fn join_local(
+        &self,
+        opts: crate::cluster::JoinOptions,
+        ingress_ready: Option<std::net::SocketAddr>,
+    ) -> Result<MachineId> {
+        if ingress_ready.is_some() {
+            return Err(crate::Error::invalid(
+                "this daemon does not support --ingress-ready",
+            ));
+        }
+        self.join(opts).await
+    }
 }
 
 /// Body of `POST /peer/v1/propose` (a follower forwarding a proposal to the leader). The

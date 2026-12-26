@@ -173,8 +173,16 @@ pub async fn join(r: Req) -> ApiResult {
         .enrol
         .as_ref()
         .ok_or_else(|| Error::unavailable("enrolment is not available on this daemon"))?;
-    let opts: crate::cluster::JoinOptions = crate::api::http::parse_body(&r.body)?;
-    let id = enrol.join(opts).await?;
+    #[derive(serde::Deserialize)]
+    struct LocalJoin {
+        #[serde(flatten)]
+        opts: crate::cluster::JoinOptions,
+        ingress_ready: Option<std::net::SocketAddr>,
+    }
+    let request: LocalJoin = crate::api::http::parse_body(&r.body)?;
+    let id = enrol
+        .join_local(request.opts, request.ingress_ready)
+        .await?;
     ok(&json!({"machine": id}))
 }
 

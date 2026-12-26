@@ -41,6 +41,8 @@ pub mod keys {
     pub const VOTERS: &str = "voters";
     /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs.
     pub const ADMIN_SANS: &str = "admin_sans";
+    /// Optional local health listener, removed with the identity on leave.
+    pub const INGRESS_READY: &str = "ingress_ready";
     /// (1.1.0, P6) JSON [`crate::types::Reserve`]: the `--reserve-*` overrides given at
     /// `nca setup` / `nca join`, kept for every later start.
     pub const RESERVE: &str = "reserve";
@@ -384,6 +386,7 @@ fn store_identity(
     block: Ipv4Net,
     advertise: SocketAddr,
     voters: &[SocketAddr],
+    ingress_ready: Option<SocketAddr>,
 ) -> Result<()> {
     local.put(keys::CLUSTER_ID, id.cluster.to_string().as_bytes())?;
     local.put(keys::CA_CERT, id.keys.ca.cert_pem.as_bytes())?;
@@ -398,6 +401,7 @@ fn store_identity(
     local.put(keys::BLOCK, block.to_string().as_bytes())?;
     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
     local.put(keys::ADMIN_SANS, &serde_json::to_vec(&id.admin_sans)?)?;
+    local.put(keys::INGRESS_READY, &serde_json::to_vec(&ingress_ready)?)?;
     store_voters(local, voters)?;
     local.put(
         keys::DATA_FORMAT,
@@ -752,7 +756,14 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
     }
     identity.admin_sans = machine_admin_sans(&cfg, &cluster_sans, &[])?;
     write_ca_pem(&cfg, &identity.keys.ca.cert_pem)?;
-    store_identity(local, &identity, block, opts.advertise, &[opts.advertise])?;
+    store_identity(
+        local,
+        &identity,
+        block,
+        opts.advertise,
+        &[opts.advertise],
+        None,
+    )?;
     tracing::info!(machine = %predicted, cluster = %cluster_id, "cluster initialised");
     Ok(InitResult {
         cluster_id,
@@ -901,9 +912,43 @@ impl std::fmt::Debug for JoinResponse {
 /// the token, retries until it has an identity, then stores it in `local.db`. The first
 /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
 pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+    join_local(node, opts, None).await
+}
+
+pub(crate) fn validate_ready_address(addr: SocketAddr) -> Result<()> {
+    let private = match addr.ip() {
+        std::net::IpAddr::V4(ip) => ip.is_private(),
+        std::net::IpAddr::V6(ip) => ip.is_unique_local(),
+    };
+    if !private || matches!(addr.port(), 0 | 80 | 443 | 7400) {
+        return Err(Error::invalid(
+            "--ingress-ready requires a private IP and a dedicated port (for example 10.0.1.5:7401)",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) async fn join_local(
+    node: &crate::Node,
+    opts: JoinOptions,
+    ingress_ready: Option<SocketAddr>,
+) -> Result<MachineId> {
     let local = &node.local;
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
         return id.parse();
+    }
+    // Fail before presenting the one-use invitation if the listener cannot start.
+    if let Some(addr) = ingress_ready {
+        if !opts.ingress {
+            return Err(Error::invalid("--ingress-ready requires --ingress"));
+        }
+        validate_ready_address(addr)?;
+        if addr.port() == node.cfg.listen.port() {
+            return Err(Error::invalid("--ingress-ready cannot use the API port"));
+        }
+        tokio::net::TcpListener::bind(addr).await.map_err(|e| {
+            Error::invalid_at("--ingress-ready", format!("cannot listen on {addr}: {e}"))
+        })?;
     }
     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
     let install = install_id(local)?;
@@ -1045,7 +1090,14 @@ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
     };
     auth::PeerTls::new(&identity)?;
     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
-    store_identity(local, &identity, r.block, advertise, &r.voters)?;
+    store_identity(
+        local,
+        &identity,
+        r.block,
+        advertise,
+        &r.voters,
+        ingress_ready,
+    )?;
     tracing::info!(machine = %r.machine, "joined the cluster");
     Ok(r.machine)
 }
