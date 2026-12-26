@@ -94,9 +94,7 @@ class Fleet:
             for value in resources.values():
                 require(value.startswith(f"arn:aws:elasticloadbalancing:{REGION}:") and
                         value.split(":")[-1].startswith(prefix), "unexpected fixture ARN")
-        rows = self.ec2.describe_instances(InstanceIds=self.ids)["Reservations"]
-        raw = {item["InstanceId"]: item for row in rows for item in row["Instances"]}
-        require(set(raw) == set(self.ids), "allocated instances missing")
+        raw = self.instances(self.ids, initial=True)
         self.hosts = {n: raw[ident] for n, ident in enumerate(self.ids, 1)}
         self.by_id = {ident: n for n, ident in enumerate(self.ids, 1)}
         self.vpc = self.hosts[1]["VpcId"]
@@ -116,23 +114,48 @@ class Fleet:
         tags = {t["Key"]: t["Value"] for t in resource["Tags"]}
         require(all(tags.get(k) == v for k, v in self.expected_tags.items()), "fixture tag ownership mismatch")
 
+    def instances(self, ids, initial=False):
+        deadline = min(self.cfg["deadline"] - 30, time.time() + (180 if initial else 60))
+        while time.time() < deadline:
+            try:
+                rows = self.ec2.describe_instances(InstanceIds=ids)["Reservations"]
+            except ClientError as error:
+                if error.response["Error"]["Code"] != "InvalidInstanceID.NotFound":
+                    raise
+            else:
+                found = {item["InstanceId"]: item for row in rows for item in row["Instances"]}
+                require(set(found) <= set(ids), "EC2 returned unrelated instances")
+                if set(found) == set(ids) and (not initial or all(
+                        item["State"]["Name"] == "running" and item.get("PublicIpAddress")
+                        for item in found.values())):
+                    return found
+            time.sleep(2)
+        raise RuntimeError("allocated instances not visible before deadline")
+
     def check_instance(self, n, item):
         self.check_tags(item)
         require(item["InstanceId"] == self.ids[n - 1], "instance ownership mismatch")
-        if item["State"]["Name"] != "terminated":
+        if item["State"]["Name"] not in ("shutting-down", "terminated"):
             require(item["VpcId"] == self.vpc and {g["GroupId"] for g in item["SecurityGroups"]} == {self.group},
                     "unexpected instance VPC or SG")
+        else:
+            if item.get("VpcId"):
+                require(item["VpcId"] == self.vpc, "retiring instance VPC changed")
+            if item.get("SecurityGroups"):
+                require({g["GroupId"] for g in item["SecurityGroups"]} == {self.group}, "retiring instance SG changed")
 
     def read(self, n):
-        rows = self.ec2.describe_instances(InstanceIds=[self.ids[n - 1]])["Reservations"]
-        actual = [i for r in rows for i in r["Instances"]]
-        require(len(actual) == 1, "allocated instance ambiguous")
-        item = actual[0]
+        ident = self.ids[n - 1]
+        item = self.instances([ident])[ident]
         self.check_instance(n, item)
-        if item["State"]["Name"] != "terminated":
-            original = self.hosts[n]
-            require(all(item[k] == original[k] for k in ("VpcId", "SubnetId", "PrivateIpAddress", "ClientToken")),
+        original = self.hosts[n]
+        identity_fields = ("VpcId", "SubnetId", "PrivateIpAddress", "ClientToken")
+        if item["State"]["Name"] not in ("shutting-down", "terminated"):
+            require(all(item[k] == original[k] for k in identity_fields),
                     "allocated instance properties changed")
+        else:
+            require(all(not item.get(k) or item[k] == original[k] for k in identity_fields),
+                    "retiring instance properties changed")
         return item
 
     def check_lb_tags(self):
@@ -212,10 +235,13 @@ class Fleet:
                 "expected front limited to trusted client's public HTTPS")
 
     def targets(self, path):
-        rows = self.elb.describe_target_health(TargetGroupArn=self.groups[path])["TargetHealthDescriptions"]
+        rows = self.target_health(path)
         require(all(row["Target"]["Id"] in self.by_id for row in rows), "unexpected foreign target identity")
         return [{"host": self.by_id[r["Target"]["Id"]], "port": r["Target"]["Port"],
                  "state": r["TargetHealth"]["State"]} for r in rows]
+
+    def target_health(self, path):
+        return self.elb.describe_target_health(TargetGroupArn=self.groups[path])["TargetHealthDescriptions"]
 
     def normalized_targets(self, path):
         return sorted(self.targets(path), key=lambda row: (row["host"], row["port"]))
@@ -335,8 +361,10 @@ def make_installer(module, control, path, cluster, machines, state_path):
             raw = fleet.read(node["host"])
             if raw["State"]["Name"] not in module.ACTIVE:
                 return None
-            require(raw["InstanceId"] == node["id"] and raw["SubnetId"] == node["subnet"] and
-                    raw["PrivateIpAddress"] == node["ip"], "provider node identity mismatch")
+            require(raw["InstanceId"] == node["id"], "provider node identity mismatch")
+            if raw["State"]["Name"] != "shutting-down":
+                require(raw["SubnetId"] == node["subnet"] and raw["PrivateIpAddress"] == node["ip"],
+                        "provider node network identity mismatch")
             return raw
 
         def send(self, node, op, **args):
@@ -453,7 +481,7 @@ def confirm_sequence(control, path):
                  row["operation"] == operation) for operation in operations]
     joined = next(row for row in control.events if row.get("path") == path and row.get("host") == host and
                   row["operation"] == "ready succeeded")
-    require(joined["at"] < rows[0]["at"] and [r["at"] for r in rows] == sorted(r["at"] for r in rows) and
+    require(joined["at"] < rows[0]["at"] and all(a["at"] < b["at"] for a, b in zip(rows, rows[1:])) and
             rows[3]["at"] - rows[2]["at"] >= 31 and rows[3]["instance"] == "running" and
             rows[4]["instance"] == "running" and rows[5]["instance"] == "terminated",
             "provider drain/stop ordering did not hold")
@@ -478,7 +506,12 @@ def exercise(control, fleet, module, config_path):
     wait_foreign(control, fleet)
     original = fleet.static_customer()
     foreign = fleet.normalized_targets("customer")
+    foreign_identity = fleet.target_health("customer")[0]["Target"]
     control.event("customer settings and healthy foreign targets before attachment", settings=fleet.visible_customer(original))
+    controller_probe = admin_probe(fleet.hosts[2]["PublicIpAddress"])
+    control.event("external supervisor administration instance port probe", **controller_probe)
+    require(controller_probe["connections"] == 0 and controller_probe["addresses"] > 0,
+            "controller administration port accessible from the external supervisor")
     for path in PATHS:
         runner = make_installer(module, control, path, boot["cluster"], boot["machines"],
                                 config_path.with_suffix(f".{path}.json"))
@@ -508,7 +541,9 @@ def exercise(control, fleet, module, config_path):
         control.remote("held-start", path=path)
         runner.attach(spare)
         runner.healthy(spare)
-        require({r["host"] for r in fleet.targets(path)} == allowed | {7}, "unexpected path coverage")
+        coverage = fleet.targets(path)
+        require({r["host"] for r in coverage} == allowed | {7} and all(r["state"] == "healthy" for r in coverage),
+                "unexpected path coverage")
         runner.detach(old)
         held = control.remote("held-draining", path=path)
         require(held["seconds_after_deregister"] >= 30 and held["one_tls_socket"] and not held["errors"] and
@@ -530,7 +565,8 @@ def exercise(control, fleet, module, config_path):
             current = fleet.static_customer()
             control.event("customer settings and healthy foreign targets after NCA detachment",
                           settings=fleet.visible_customer(current))
-            require(current == original and fleet.normalized_targets("customer") == foreign,
+            require(current == original and fleet.normalized_targets("customer") == foreign and
+                    fleet.target_health("customer")[0]["Target"] == foreign_identity,
                     "customer group configuration or unrelated targets changed")
             require(fleet.normalized_targets("installer") == [{"host": 7, "port": GROUP_PORT, "state": "healthy"}],
                     "detaching customer membership changed installer path")
