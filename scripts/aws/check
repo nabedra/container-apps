@@ -15,6 +15,7 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # timed: yes               an 8-CPU machine nobody can take back, the reference for bounds in time
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
   # zones: 3                 with at least three machines, place m1, m2, m3, m4, ... in A, B, C, A, ...
+  # private-peers: 3         in three zones, give the last three peers no public IP. m1 installs their packages
   # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
   # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
   # judged: no               the check only records: its good end is `recorded`, never `passed`
@@ -253,6 +254,7 @@ class Job:
         self.record, self.commit, self.command = record, commit, command
         self.minutes, self.timed, self.count, self.judged = 60, False, 1, True
         self.zones = 1
+        self.private_peers = 0
         self.public, self.keep = False, 0
         self.ubuntu, self.helpers, self.workers, self.hops = "26.04", False, [], 1
         self.builds: dict[str, tuple[str, str]] = {"product": (commit, "")}
@@ -260,7 +262,7 @@ class Job:
         mine = sorted((p for p in paths if p.endswith(f"/helpers/{record}/aws.sh")), key=version)
         self.script = "" if command or not mine else mine[-1]
         if self.script:
-            for name, value in re.findall(r"^# (minutes|timed|machines|zones|judged|public|keep|ubuntu|role|workers|hops|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
+            for name, value in re.findall(r"^# (minutes|timed|machines|zones|private-peers|judged|public|keep|ubuntu|role|workers|hops|build): *(.+?) *$", git("show", f"{commit}:{self.script}"), re.M):
                 if name == "minutes":
                     self.minutes = int(value)
                 elif name == "timed":
@@ -271,6 +273,10 @@ class Job:
                     if value != "3":
                         raise Stop(f"{self.script}: use `zones: 3` or leave it out for one zone")
                     self.zones = 3
+                elif name == "private-peers":
+                    if value != "3":
+                        raise Stop(f"{self.script}: use `private-peers: 3` or leave it out")
+                    self.private_peers = 3
                 elif name == "judged":
                     self.judged = value != "no"
                 elif name == "public":
@@ -304,6 +310,8 @@ class Job:
                             raise Stop(f"{self.script}: {patch} is not in {commit[:8]}")
                     self.builds[build] = (commit, " ".join(what))
         self.minutes = minutes or self.minutes
+        if self.private_peers and (self.zones != 3 or self.count <= self.private_peers or self.helpers or self.public):
+            raise Stop(f"{self.script}: `private-peers: 3` needs m1 and at least three peers in three zones, without helpers or public ports")
         if self.count < self.zones or self.minutes < 1:
             raise Stop(f"{self.script}: need at least {self.zones} machine(s) and one minute")
         if self.keep and (self.count > 1 or not 0 < self.keep <= 7):
@@ -399,6 +407,8 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
     given = {"AT": at, "RECORD": job.record, "REF": job.commit, "CHECK": job.script, "RECORD_COMMAND": job.command,
              "BINARIES": " ".join(f"{name}=s3://{account.bucket}/{place}" for name, place in job.binaries.items()),
              "MACHINES": machines, "ROLE": role}
+    if job.private_peers and role == "main":
+        given["PRIVATE_PEERS"] = str(job.private_peers)
     if job.helpers:
         # `minutes` lets every copy of this program, also an older one, end a worker that was forgotten.
         tags = {"nca-test": "1", "nca-run": job.mark, "minutes": str(job.minutes)}
@@ -426,6 +436,9 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
     # A new Ubuntu machine updates itself: that would hold the package lock now and disturb a timed check later.
     lines += ["systemctl disable -q --now unattended-upgrades apt-daily.timer apt-daily-upgrade.timer",
               "echo 'DPkg::Lock::Timeout \"300\";' >/etc/apt/apt.conf.d/99wait"]
+    if role == "private":  # no package mirrors or S3 here. m1 prepares this peer over SSH.
+        lines += ["systemctl mask --runtime --now apt-daily.service apt-daily-upgrade.service && touch /run/nca-private-ready"]
+        return "\n".join(lines) + "\n"
     lines += ["retry() { for _ in 1 2 3 4 5; do \"$@\" && return; sleep 5; done; return 1; }",
               "retry apt-get update -q", "retry apt-get install -y -q unzip jq",
               "retry curl -fsSLo /tmp/cli.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip",
@@ -469,6 +482,9 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
             "TagSpecifications": [{"ResourceType": r, "Tags": tags} for r in ("instance", "volume")],
             "UserData": boot(account, run, job, ssh, machines, role),
         }
+        if role == "private":
+            request["NetworkInterfaces"] = [{"DeviceIndex": 0, "AssociatePublicIpAddress": False,
+                                             "SubnetId": request.pop("SubnetId"), "Groups": request.pop("SecurityGroupIds")}]
         if cheap:
             request["InstanceMarketOptions"] = {"MarketType": "spot", "SpotOptions": {"SpotInstanceType": "one-time"}}
         if job.zones > 1:
@@ -499,13 +515,15 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
                 # Batch peers by subnet, then put their addresses back in machine order.
                 # m1 starts last and box.sh replaces 127.0.0.1 with its own address.
                 addresses = ["127.0.0.1"] * job.count
-                for first in range(1, min(job.zones + 1, job.count)):
-                    target = account.subnets[first % job.zones] if job.zones > 1 else subnet
-                    count = len(range(first, job.count, job.zones))
-                    peers = start(count, "peer", "", choice, target)
-                    if job.zones > 1 and first == 1:
-                        job.entry = account.note_start(entry, rate, job.minutes)
-                    addresses[first::job.zones] = [p["PrivateIpAddress"] for p in peers]
+                split = job.count - job.private_peers
+                for role, begin, end in (("peer", 1, split), ("private", split, job.count)):
+                    for first in range(begin, min(begin + job.zones, end)):
+                        target = account.subnets[first % job.zones] if job.zones > 1 else subnet
+                        count = len(range(first, end, job.zones))
+                        peers = start(count, role, "", choice, target)
+                        if job.zones > 1 and first == 1:
+                            job.entry = account.note_start(entry, rate, job.minutes)
+                        addresses[first:end:job.zones] = [p["PrivateIpAddress"] for p in peers]
                 others = " ".join(addresses) if job.count > 1 else ""
                 start(1, "main", others, choice, subnet)
                 if job.zones == 1:
