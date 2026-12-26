@@ -49,3 +49,38 @@ bash docs/testing/1.2.9/daemon/helpers/VRLT-004/run.sh \
 [Check](../../helpers/VRLT-004/check.py) · [Runner](../../helpers/VRLT-004/run.sh) ·
 [Attempt 1 fixture diagnostic](assets/VRLT-004/attempt-1.log) ·
 [Attempt 2 output](assets/VRLT-004/attempt-2.log).
+
+## Round 2, attempt 1 (2026-12-26) — live preflight blocked
+
+The approved AWS runner checked out `1c334b33b` and provisioned one spot helper
+controller (4 CPUs, 15 GB RAM) with a 20-minute limit and an allowance for one
+`t3.small` worker. The preflight script does not launch a worker or change
+routes or other AWS resources. It uses the production `PrivateRoutes`
+validator and makes subnet, route-table, NAT gateway, endpoint and tagged pool
+inventory reads scoped to the delegated test VPC.
+
+The command exited 1 during imports. The harness installed or found botocore
+but did not put the SDK source tree on Python's import path, so the production
+handler import failed with `ModuleNotFoundError: No module named
+'nabedra_container_apps'`. The observation file was empty. No AWS action
+permission, subnet default route, validator outcome, or pool inventory was
+observed. The runner finished and collected the failed check (3 minutes total,
+$0.01). No NCA worker launch was requested. No NLB query was made because the
+ELB inventory operation cannot be scoped to the test VPC without known
+load-balancer identifiers.
+
+The prior PARTIAL_PASS stands. The real helper role's effective permissions and
+the current private fixture are still unverified. A future authorized check
+needs the SDK import path alongside the handler source path before the live
+preflight can make its observations. The live three-zone launches, joins, pods,
+the real negative controls and legacy comparison remain outstanding.
+
+Reproduction command for this attempt from the isolated Linux checkout:
+
+```bash
+scripts/aws/check run VRLT-004 --ref work/129-r2-004
+```
+
+[Preflight runner](../../helpers/VRLT-004/aws.sh) ·
+[Preflight check](../../helpers/VRLT-004/preflight.py) ·
+[Sanitized runner diagnostic](assets/VRLT-004/round2-attempt-1.txt).
