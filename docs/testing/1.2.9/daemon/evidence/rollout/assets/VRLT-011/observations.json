@@ -1,0 +1,192 @@
+[
+  {
+    "check": "help advertises new option only",
+    "observed": {
+      "api_name": true,
+      "admin_san": false
+    },
+    "pass": true
+  },
+  {
+    "check": "setup identity",
+    "observed": {
+      "same_cluster": true
+    },
+    "pass": true
+  },
+  {
+    "check": "three voters",
+    "observed": {
+      "count": 3
+    },
+    "pass": true
+  },
+  {
+    "check": "controller 1 API certificate",
+    "observed": {
+      "dns_sans": [
+        "api-one.test",
+        "api-two.test"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "controller 2 API certificate",
+    "observed": {
+      "dns_sans": [
+        "api-local.test",
+        "api-one.test",
+        "api-two.test"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "controller 3 API certificate",
+    "observed": {
+      "dns_sans": [
+        "api-one.test",
+        "api-two.test"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "mismatched TLS name refused",
+    "observed": {
+      "verification_code": 62
+    },
+    "pass": true
+  },
+  {
+    "check": "reused invitation refused",
+    "observed": {
+      "returncode": 1,
+      "uninitialised": true
+    },
+    "pass": true
+  },
+  {
+    "check": "plain setup resumes cluster",
+    "observed": {
+      "returncode": 0,
+      "same_cluster": true
+    },
+    "pass": true
+  },
+  {
+    "check": "installer repeats recorded setup",
+    "observed": {
+      "same_cluster": true,
+      "setup_calls": 0,
+      "secret_writes": 1
+    },
+    "pass": true
+  },
+  {
+    "check": "different recorded ID rejected",
+    "observed": {
+      "refused": true,
+      "same_cluster": true,
+      "setup_calls": 0
+    },
+    "pass": true
+  },
+  {
+    "check": "admin_sans preserved",
+    "observed": [
+      "api-one.test",
+      "api-two.test"
+    ],
+    "pass": true
+  },
+  {
+    "check": "configured DNS files unchanged",
+    "observed": {
+      "same_by_controller": [
+        true,
+        true,
+        true
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "listener addresses and ports unchanged on first controller",
+    "observed": {
+      "before": [
+        "*:443",
+        "*:80",
+        "0.0.0.0:7400"
+      ],
+      "after": [
+        "*:443",
+        "*:80",
+        "0.0.0.0:7400"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "app TLS unchanged by controller names",
+    "observed": {
+      "same_certificate": true
+    },
+    "pass": true
+  },
+  {
+    "check": "legacy setup equivalent",
+    "observed": {
+      "dns_sans": [
+        "api-one.test",
+        "api-two.test"
+      ],
+      "admin_sans": [
+        "api-one.test",
+        "api-two.test"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "original cluster intact",
+    "observed": {
+      "same_id": true,
+      "voters": 3
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 1",
+    "observed": {
+      "lines": 84,
+      "credential_found": false
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 2",
+    "observed": {
+      "lines": 20,
+      "credential_found": false
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 3",
+    "observed": {
+      "lines": 20,
+      "credential_found": false
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 4",
+    "observed": {
+      "lines": 73,
+      "credential_found": false
+    },
+    "pass": true
+  }
+]
