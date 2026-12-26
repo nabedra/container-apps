@@ -36,7 +36,7 @@ The ten plan capability rows require the listed records. Single machine also lin
 
 ## Results
 
-**7 PASS, 2 PARTIAL_PASS, 5 BLOCKED.** The Resilient layout still needs live AWS verification. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
+**8 PASS, 1 PARTIAL_PASS, 5 BLOCKED.** The Resilient layout still needs live AWS verification. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
 
 | What the checks established | Limits |
 | --- | --- |
@@ -46,5 +46,6 @@ The ten plan capability rows require the listed records. Single machine also lin
 | In three real AWS zones, two voters committed a write after losing the leader. A replacement caught up before retirement. One voter alone could not commit. | The [voting check](daemon/evidence/rollout/VRLT-002.md) exited 1 on an extra check of the machine-scale report. The later [recovery run](daemon/evidence/rollout/VRLT-009.md) verified the corrected healthy count. |
 | On real EC2, the zone report showed 3/3 voters and 3/3/3 ready copies. All three private readiness checks and outbound paths worked. The runner removed the test disks and machines. | The disk fixture stopped during preparation before any zone was isolated. Neither the 2/3 report during an outage nor recovery under load was observed. |
 | Each private worker used its zone's existing gateway. Breaking the route in B affected only B. The handler named the affected zone, made no network writes and the restored snapshot matched. | The local runner used the owner-selected AWS credentials. Its EC2 helper has separate permissions. The runner launched the workers, so NCA's own private launch still needs verification. |
-| Both generated templates reproduced byte-for-byte. All 36 input combinations and the bundled provider preflight passed offline. | Target draining and the complete installer still need live AWS evidence. |
+| All 15,198 HTTPS requests succeeded during three ingress replacements, an installer restart and certificate renewal. The unready replacement never displaced the healthy target. | The runner supplied the EC2 instances and delegated internal load balancer. This exercise used the real installer lifecycle with test transport and storage. |
+| Both generated templates reproduced byte-for-byte. All 36 input combinations and the bundled provider preflight passed offline. AWS accepted the corrected template and created the internal test target group. | A new VPC exceeded the regional quota. Rollback and deletion left zero billable resources. The complete installer also requires a prepared image or signed release. |
 | The migration runner started one EC2 machine without public IPv4 in each zone. Its separate data service refused a second writer. | The starting Small app did not reach Ready in 180 seconds. No traffic shift or failed-verification control ran. The runner launched the private hosts directly, so this does not verify the NCA worker launcher. |

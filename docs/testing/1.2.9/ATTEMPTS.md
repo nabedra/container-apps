@@ -77,3 +77,4 @@ At the identity change, no live runs had been dispatched for these five records.
 | VRLT-008 | 2 | First live attempt includes the corrected installer and test target group timeout, both load balancer paths and drain controls. |
 | VRLT-010 | 1 | Correct the same health check timeout in the installer source and generated template. Verify regeneration and the changed groups. Full installation requires new VPC capacity and an approved prepared AMI or signed release. |
 | VRLT-010 | 0 | Both templates regenerated identically and AWS accepted the new target group settings in ValidateTemplate. No full installation was attempted without the required VPC capacity and installation image. |
+| VRLT-007 | 0 | PASS. All three live replacements preserved HTTPS through a controller restart and certificate renewal. No failures in 15,198 GETs. The unready replacement never displaced a healthy target. All hosts and the NLB stack were deleted. |

@@ -1,0 +1,270 @@
+{
+  "regional": {
+    "attempts": 3810,
+    "failures": 0,
+    "first_at": 1798304084.811184,
+    "last_at": 1798304880.0082738,
+    "max_gap_s": 0.22226452827453613,
+    "phases": {
+      "before replacement": {
+        "attempts": 82,
+        "failures": 0,
+        "serials": {
+          "1": 82
+        }
+      },
+      "rotation-us-east-1a": {
+        "attempts": 25,
+        "failures": 0,
+        "serials": {
+          "1": 25
+        }
+      },
+      "negative unready": {
+        "attempts": 925,
+        "failures": 0,
+        "serials": {
+          "1": 925
+        }
+      },
+      "rotation-A resumed": {
+        "attempts": 226,
+        "failures": 0,
+        "serials": {
+          "1": 226
+        }
+      },
+      "certificate renewal during interrupted rotation-A": {
+        "attempts": 20,
+        "failures": 0,
+        "serials": {
+          "1": 11,
+          "2": 9
+        }
+      },
+      "certificate renewed": {
+        "attempts": 717,
+        "failures": 0,
+        "serials": {
+          "2": 717
+        }
+      },
+      "rotation-us-east-1b": {
+        "attempts": 927,
+        "failures": 0,
+        "serials": {
+          "2": 927
+        }
+      },
+      "rotation-us-east-1c": {
+        "attempts": 888,
+        "failures": 0,
+        "serials": {
+          "2": 888
+        }
+      }
+    },
+    "errors": []
+  },
+  "A": {
+    "attempts": 3810,
+    "failures": 0,
+    "first_at": 1798304084.8112655,
+    "last_at": 1798304880.0082302,
+    "max_gap_s": 0.22621417045593262,
+    "phases": {
+      "before replacement": {
+        "attempts": 82,
+        "failures": 0,
+        "serials": {
+          "1": 82
+        }
+      },
+      "rotation-us-east-1a": {
+        "attempts": 25,
+        "failures": 0,
+        "serials": {
+          "1": 25
+        }
+      },
+      "negative unready": {
+        "attempts": 925,
+        "failures": 0,
+        "serials": {
+          "1": 925
+        }
+      },
+      "rotation-A resumed": {
+        "attempts": 227,
+        "failures": 0,
+        "serials": {
+          "1": 227
+        }
+      },
+      "certificate renewal during interrupted rotation-A": {
+        "attempts": 20,
+        "failures": 0,
+        "serials": {
+          "1": 10,
+          "2": 10
+        }
+      },
+      "certificate renewed": {
+        "attempts": 716,
+        "failures": 0,
+        "serials": {
+          "2": 716
+        }
+      },
+      "rotation-us-east-1b": {
+        "attempts": 927,
+        "failures": 0,
+        "serials": {
+          "2": 927
+        }
+      },
+      "rotation-us-east-1c": {
+        "attempts": 888,
+        "failures": 0,
+        "serials": {
+          "2": 888
+        }
+      }
+    },
+    "errors": []
+  },
+  "B": {
+    "attempts": 3791,
+    "failures": 0,
+    "first_at": 1798304084.8113475,
+    "last_at": 1798304879.9658914,
+    "max_gap_s": 0.2273876667022705,
+    "phases": {
+      "before replacement": {
+        "attempts": 82,
+        "failures": 0,
+        "serials": {
+          "1": 82
+        }
+      },
+      "rotation-us-east-1a": {
+        "attempts": 25,
+        "failures": 0,
+        "serials": {
+          "1": 25
+        }
+      },
+      "negative unready": {
+        "attempts": 921,
+        "failures": 0,
+        "serials": {
+          "1": 921
+        }
+      },
+      "rotation-A resumed": {
+        "attempts": 225,
+        "failures": 0,
+        "serials": {
+          "1": 225
+        }
+      },
+      "certificate renewal during interrupted rotation-A": {
+        "attempts": 20,
+        "failures": 0,
+        "serials": {
+          "1": 11,
+          "2": 9
+        }
+      },
+      "certificate renewed": {
+        "attempts": 713,
+        "failures": 0,
+        "serials": {
+          "2": 713
+        }
+      },
+      "rotation-us-east-1b": {
+        "attempts": 921,
+        "failures": 0,
+        "serials": {
+          "2": 921
+        }
+      },
+      "rotation-us-east-1c": {
+        "attempts": 884,
+        "failures": 0,
+        "serials": {
+          "2": 884
+        }
+      }
+    },
+    "errors": []
+  },
+  "C": {
+    "attempts": 3787,
+    "failures": 0,
+    "first_at": 1798304084.8114152,
+    "last_at": 1798304879.9657733,
+    "max_gap_s": 0.22699260711669922,
+    "phases": {
+      "before replacement": {
+        "attempts": 82,
+        "failures": 0,
+        "serials": {
+          "1": 82
+        }
+      },
+      "rotation-us-east-1a": {
+        "attempts": 25,
+        "failures": 0,
+        "serials": {
+          "1": 25
+        }
+      },
+      "negative unready": {
+        "attempts": 919,
+        "failures": 0,
+        "serials": {
+          "1": 919
+        }
+      },
+      "rotation-A resumed": {
+        "attempts": 225,
+        "failures": 0,
+        "serials": {
+          "1": 225
+        }
+      },
+      "certificate renewal during interrupted rotation-A": {
+        "attempts": 20,
+        "failures": 0,
+        "serials": {
+          "1": 10,
+          "2": 10
+        }
+      },
+      "certificate renewed": {
+        "attempts": 712,
+        "failures": 0,
+        "serials": {
+          "2": 712
+        }
+      },
+      "rotation-us-east-1b": {
+        "attempts": 920,
+        "failures": 0,
+        "serials": {
+          "2": 920
+        }
+      },
+      "rotation-us-east-1c": {
+        "attempts": 884,
+        "failures": 0,
+        "serials": {
+          "2": 884
+        }
+      }
+    },
+    "errors": []
+  }
+}
