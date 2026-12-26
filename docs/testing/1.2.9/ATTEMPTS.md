@@ -84,6 +84,9 @@ After the live checks on 2026-12-26, the NCA test runner reported zero machines 
 
 ## Additional private launch attempt
 
-| Record | Left at start | Authorized work |
+| Record | Attempts left | Authorization and result |
 | --- | --- | --- |
 | VRLT-004 | 1 | The owner approved one additional attempt with the verified Nabedra environment credentials. Use the actual AWS handler on the local runner, private subnets in three zones and the approved cost and cleanup limits. Inspect joins, pod execution, absence of public IPv4 and NAT pool instances, both refusals and legacy compatibility. Keep all earlier evidence and frozen criteria. No additional attempts for other records. |
+| VRLT-004 | 0 | PASS. Three private EC2 workers joined and ran their own pinned pods. All four legacy comparison launches matched by mode. Both refusals preceded any worker launch. The stack and all eight machines were removed. |
+
+The final independent inventory showed no test machines, NAT gateways, reserved addresses, volumes, network interfaces, launch templates or active rollout stacks. The December runner estimate was $58.06 of $100, including the network reservation.

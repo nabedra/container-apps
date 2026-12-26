@@ -1,5 +1,67 @@
 # VRLT-004 — Private launch uses customer egress
 
+## Additional authorized live AWS attempt (2026-12-26)
+
+**PASS.** Candidate `ac55f3b84e7b4278029809cc5f7251b8994e1e9b`, 1.2.8 baseline
+`b06e6d84a65c0142bea8dced1c2fa93c5f411f69`. Product binary on all four cluster
+machines had SHA-256 `00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7`.
+The seven worker launches used the shipped SDK settings and the unmodified
+production `Launcher.start`, called locally with the verified test-account
+identity. The runner supplied the standard test boot callback; m1 joined the
+three private cluster workers over SSH with one-use invitations. The other four
+EC2 workers exercised compatibility launches. All eight real machines were
+`m7i.xlarge`, with a 30-minute machine lifetime and a $2.87 upper cost reservation.
+The bounded customer network supplied three private subnets, one per zone,
+with a customer NAT gateway in each zone. No NCA EC2 NAT pool was created.
+
+| Frozen criterion | Live observation |
+| --- | --- |
+| Launch one private worker in each of three real subnets/zones, no public IPv4 | Three singleton `RunInstances` requests from the candidate launcher, each following real private route validation. EC2 reported the intended subnet and zone (us-east-1a, us-east-1b and us-east-1c), a private IPv4, no public IPv4, the selected image, instance type, security group, an encrypted boot disk and required IMDSv2. Each request explicitly disabled public IPv4. Inside the workers, all three IMDS public IPv4 queries returned 404. |
+| Successful join and pod execution | m2/m3/m4 joined as distinct active AWS workers with matching EC2 identities and zones. Three applications each requested a label unique to its worker, deployed one pod using the same pinned BusyBox image, and reported that pod ready on its intended machine. SSH to each machine found a unique running Docker container by the pod allocation, log index and generation labels. `docker exec` read the marker that the declared pod command had written on that worker. All three marker checks passed. |
+| Zero NCA EC2 NAT pool machines | Actual nonterminated EC2 pool-tag inventory in the test VPC was zero at readiness, before any launch, after three private launches, after seven worker launches, when all seven were running and after termination. |
+| Ordinary compatibility against 1.2.8 | One real launch per revision in the same public A subnet. SDK environment, parsed launch settings, fingerprint (`b31bc4c3112cedae`), launch request and observed EC2 settings were equal. Each had a public IPv4, used ordinary subnet selection and made zero NAT route discovery calls. |
+| `nat=True` compatibility against 1.2.8 | One real launch per revision in the same routed private A subnet. SDK environment, parsed launch settings, fingerprint (`22845b8d34c095b5`), launch request and observed EC2 settings were equal. Both explicitly disabled public IPv4 and EC2 reported none. Both received the same real preselected routed subnet. The earlier offline evidence below covers the matching NAT route discovery behavior. |
+| Negative control: conflicting public-IP launch template | The candidate handler made one real template read and refused the public-IP preference. Zero `RunInstances` calls and zero boot callbacks, before any worker launch. |
+| Negative control: private and EC2 NAT pool | The SDK refused the combined settings. The handler also refused the combined environment with "choose existing routes". Zero `RunInstances` calls and zero boot callbacks, before any worker launch. |
+
+Compatibility used the complete real `RunInstances` request excluding its unique
+idempotency token. The EC2 comparison included normalized instance properties,
+network interfaces, security groups, metadata options, resource tags and boot
+volume size, type, encryption, key and deletion settings. The newly added dormant
+private field was omitted from comparison of legacy parsed settings. AWS resource
+identifiers were compared privately and IP addresses were reduced to presence
+checks. The saved evidence uses subnet aliases and equality results.
+
+The guest check passed in 110 seconds. All four NCA machines were purged. The
+bounded AWS runner exited 0 with state `recorded` and reported 3 minutes and
+$0.09 for the machine run. The disposable CloudFormation stack reached
+`DELETE_COMPLETE`. The cleanup inventory found zero remaining EC2 instances,
+NAT gateways, EIPs, boot disks, network interfaces or launch templates.
+
+### Reproduction of the live check
+
+From an isolated clean Ubuntu WSL Linux checkout at the exact candidate SHA,
+with the approved test credentials and region in the local runner process,
+verify STS identity, the test-stack account and `us-east-1` first. Use the bounded
+AWS runner with a fresh results directory and the exact approved network SHA.
+
+```bash
+python scripts/aws/check run VRLT-004 \
+  --ref ac55f3b84e7b4278029809cc5f7251b8994e1e9b \
+  --network ac55f3b84e7b4278029809cc5f7251b8994e1e9b \
+  --out /tmp/vrlt004-additional-attempt
+```
+
+[Launcher check](../../helpers/VRLT-004/local.py) ·
+[Worker check](../../helpers/VRLT-004/aws_check.py) ·
+[Runner entry](../../helpers/VRLT-004/aws.sh) ·
+[Launcher observations](assets/VRLT-004/additional-attempt-launcher.jsonl) ·
+[Worker observations](assets/VRLT-004/additional-attempt-workers.jsonl) ·
+[Guest result](assets/VRLT-004/additional-attempt-done.json) ·
+[Runner cleanup](assets/VRLT-004/additional-attempt-cleanup.json).
+
+## Earlier evidence (preserved)
+
 **PARTIAL_PASS — attempt 2 (2026-12-26).** Candidate
 `c4f73158385ee12067bfe86e0937749c72eb4a55`, 1.2.8 baseline
 `b06e6d84a65c0142bea8dced1c2fa93c5f411f69`. Tested the actual Python handler and SDK

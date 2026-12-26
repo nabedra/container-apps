@@ -1,0 +1,20 @@
+{
+  "record": "VRLT-004",
+  "commit": "ac55f3b84e7b4278029809cc5f7251b8994e1e9b",
+  "phases": [
+    "ready",
+    "launch",
+    "finished",
+    "deleted"
+  ],
+  "baseline": "b06e6d84a65c0142bea8dced1c2fa93c5f411f69",
+  "machines_remaining": 0,
+  "stack": "DELETE_COMPLETE",
+  "remaining": {
+    "gateways": 0,
+    "addresses": 0,
+    "disks": 0,
+    "templates": 0,
+    "interfaces": 0
+  }
+}

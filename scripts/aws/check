@@ -16,7 +16,9 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
   # zones: 3                 with at least three machines, place m1, m2, m3, m4, ... in A, B, C, A, ...
   # private-peers: 3         in three zones, give the last three peers no public IP. m1 installs their packages
-  # network: customer        VRLT-005 only. VRLT-006 uses installer, VRLT-007/008 ingress. Require --network FULL_COMMIT
+  # network: customer        VRLT-005 only. VRLT-004 uses launcher, VRLT-006 installer, VRLT-007/008 ingress.
+                            Require --network FULL_COMMIT. The launcher job also counts four comparison machines
+                            outside m1's SSH cluster, all started by the handler like the three private peers.
                             Network jobs put m1 in A and cycle peers through A, B and C starting with m2.
   # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
   # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
@@ -538,7 +540,13 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
                 # m1 starts last and box.sh replaces 127.0.0.1 with its own address.
                 addresses = ["127.0.0.1"] * job.count
                 split = job.count - job.private_peers
-                for role, begin, end in (("peer", 1, split), ("private", split, job.count)):
+                batches = (("peer", 1, split), ("private", split, job.count))
+                if job.network == "launcher":
+                    script = boot(account, run, job, ssh, "", "private")
+                    addresses = ["127.0.0.1", *job.fixture.launch_peers(choice[0], DISK_GB, script)]
+                    started.extend(job.fixture.machines)
+                    batches = ()
+                for role, begin, end in batches:
                     for first in range(begin, min(begin + job.zones, end)):
                         target = account.subnets[first % job.zones] if job.zones > 1 else subnet
                         if job.fixture:
@@ -555,7 +563,7 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
             except BaseException as error:
                 account.end(started)
                 # A partial three-zone launch has already used part of the record's budget.
-                if not isinstance(error, Stop) or (job.zones > 1 and started):
+                if job.network == "launcher" or not isinstance(error, Stop) or (job.zones > 1 and started):
                     raise
                 problem = str(error)
                 if re.search("Insufficient|Unsupported|SpotMaxPrice|MaxSpotInstanceCount|VcpuLimit", problem):
@@ -596,13 +604,16 @@ def run(args) -> int:
     jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
 
     reserve = 0
-    if args.network or any(job.network or job.record in ("VRLT-007", "VRLT-008") for job in jobs):
+    if args.network or any(job.network or job.record in ("VRLT-004", "VRLT-007", "VRLT-008") for job in jobs):
         if (len(jobs) != 1 or args.network != commit or git("rev-parse", "HEAD") != commit
                 or git("status", "--porcelain") or args.minutes is not None):
             raise Stop("a network job needs its own clean checkout and --network FULL_COMMIT matching HEAD, without overrides")
         from network import Network
         fixture = Network
-        if jobs[0].record in ("VRLT-007", "VRLT-008"):
+        if jobs[0].record == "VRLT-004":
+            from network import LauncherNetwork
+            fixture = LauncherNetwork
+        elif jobs[0].record in ("VRLT-007", "VRLT-008"):
             from ingress import Ingress, SharedIngress
             fixture = Ingress if jobs[0].record == "VRLT-007" else SharedIngress
         jobs[0].fixture = fixture(jobs[0], ROOT, REGION, Stop, say)
@@ -812,7 +823,7 @@ def main() -> int:
     one.add_argument("--command", default="", help="what to run instead of the record's own command")
     one.add_argument("--minutes", type=int, help="how long each machine may live")
     one.add_argument("--out", help="folder for the results")
-    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-005/006/007/008 fixture and its local script")
+    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-004/005/006/007/008 fixture and its local script")
     one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
     one.set_defaults(run=run)
     commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
