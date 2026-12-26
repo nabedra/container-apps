@@ -1,0 +1,7 @@
+Attempt 2 commit: 7019891983a6aa0fbc55e8dd68e300de77a28e88
+1.2.9 fixture SHA-256: 325b9ea3982ee4518b42fd422cd004aecbf33b2e35365b8a3f449cbc005fdb87
+1.2.10 fixture SHA-256: 49c4d13c50ee92e4280904e73455aafd2dae04029f75ed03fdc62b1ef4461d70
+Host: m7i.xlarge spot, 4 CPUs, 15700 MiB, Docker 29.1.3
+Runner result: failed; elapsed=94s
+Docker fixture preparation completed. Local registry manifest preflight returned HTTP 404.
+No placement assertion ran.
