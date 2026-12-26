@@ -3,8 +3,9 @@
 //!
 //! - `update_target`: the release the cluster moves to, at most one. It stays until every joined
 //!   machine runs it.
-//! - `update_machine`: the machines that move now (`updating`) or failed (`failed`). Any other
-//!   machine is `waiting` or `updated`, by its version (`MachineInfo.daemon_version`).
+//! - `update_machine`: the worker waiting for replacements (`preparing`), machines that move
+//!   now (`updating`) or failed (`failed`). Any other machine is `waiting` or `updated`, by
+//!   its version (`MachineInfo.daemon_version`).
 //! - `update_check`: the last check and the start of the check schedule.
 //!
 //! The leader decides (`update::cluster`), `apply` re-checks: a grant or a report that raced a
@@ -59,6 +60,10 @@ pub struct Plan {
     /// `updates` declaration, or the cluster's first leader.
     pub base: Option<Millis>,
     pub target: Option<Target>,
+    /// With a zone policy, only one worker can prepare or move at a time.
+    pub serial_workers: bool,
+    /// The zone policy reserves this worker before granting its restart.
+    pub preparing: Option<MachineId>,
     pub moving: Vec<Moving>,
 }
 
@@ -94,6 +99,16 @@ fn target(c: &Connection) -> Result<Option<Target>> {
         })
     })
     .transpose()
+}
+
+fn preparing(c: &Connection) -> Result<Option<MachineId>> {
+    let machine: Option<String> = c
+        .prepare_cached(
+            "SELECT machine FROM update_machine WHERE state = 'preparing' ORDER BY machine LIMIT 1",
+        )?
+        .query_row([], |r| r.get(0))
+        .optional()?;
+    machine.map(|id| id.parse()).transpose()
 }
 
 fn moving(c: &Connection) -> Result<Vec<Moving>> {
@@ -338,14 +353,8 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response 
         // Do not hand out an upgrade grant until the worker has been evacuated.
         // During preparation it still serves and appears in no new placements.
         // Disks and singleton containers stay running across the daemon handoff.
-        let preparing:Option<String>=ctx.c.query_row(
-            "SELECT machine FROM update_machine WHERE state='preparing' ORDER BY machine LIMIT 1",[],|row|row.get(0)).optional()?;
-        if !moving.is_empty()
-            || preparing
-                .as_ref()
-                .is_some_and(|id| *id != machine.to_string())
-            || !m.reachable
-        {
+        let preparing = preparing(ctx.c)?;
+        if !moving.is_empty() || preparing.is_some_and(|id| id != machine) || !m.reachable {
             return Ok(Outcome::Ignored);
         }
         for a in db::allocs_of_machine(ctx.c, machine)? {
@@ -564,13 +573,17 @@ impl Target {
 impl StateReader {
     pub fn update_plan(&self) -> Result<Plan> {
         self.read(|c| {
+            let target = target(c)?;
+            let serial_workers = target.is_some() && !super::zones::configured(c)?.is_empty();
             Ok(Plan {
                 automatic: config(c)?.0,
                 base: c
                     .prepare_cached("SELECT base FROM update_check WHERE id = 1")?
                     .query_row([], |r| r.get(0))
                     .optional()?,
-                target: target(c)?,
+                target,
+                serial_workers,
+                preparing: if serial_workers { preparing(c)? } else { None },
                 moving: moving(c)?,
             })
         })
