@@ -375,6 +375,17 @@ class Network:
 
     @contextmanager
     def provision(self, account, run, out, worst):
+        with self.reserved(account, run, out, worst) as body:
+            try:
+                self.start(body)
+                yield
+                self.complete()
+            finally:
+                self.finish()
+
+    @contextmanager
+    def reserved(self, account, run, out, worst):
+        """Pin the approved source and book the full cost before any stack can start."""
         self.run, self.out = run, out
         self.name = f"nca-test-{self.job.record.lower()}-{run}"
         self.signal = f"runs/{run}/{self.job.record}/signal"
@@ -397,12 +408,7 @@ class Network:
             if account.spent() > account.limit:
                 raise self.stop("concurrent reservation exceeded the monthly limit")
             try:
-                try:
-                    self.start(body)
-                    yield
-                    self.complete()
-                finally:
-                    self.finish()
+                yield body
             except ClientError as error:
                 code = error.response["Error"]["Code"]
                 self.report["error"] = dict(operation=error.operation_name, code=code)
