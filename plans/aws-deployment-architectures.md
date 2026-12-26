@@ -2,6 +2,8 @@
 
 Proposal based on [NCA 1.2.8](https://github.com/nabedra/container-apps/pull/879). No release assigned.
 
+[Review the proposed commands, code changes and ten acceptance criteria](aws-cluster-rollout.md).
+
 ```sh
 nca --context dev  deploy -f orders.dev.json  --dry-run
 nca --context prod deploy -f orders.prod.json --dry-run
@@ -286,22 +288,7 @@ while still adding processing and transit costs. Price the target region against
 traffic. For the EC2 pool include disks, addresses, spare capacity and operating time.
 Keep pricing outside NCA.
 
-## Delivery order
-
-| Order | Work | Evidence needed before claiming support |
-| --- | --- | --- |
-| 1 | Document ordinary subnet reuse. Add an explicit private launch option to `aws.Machines`, independent of `nat=True`. Check the VPC, zones, address ranges, template, security groups and dependency paths. | Existing routes, including S3 and inspection routes, survive creation, scaling and removal unchanged. Workers get no public IP. Conflicting templates and unreachable dependencies give actionable errors without public fallback. |
-| 2 | Introduce one opt-in zone policy in [machine scale](../docs/api/v3.md#machine-scale), populated by setup from the chosen subnets. Apply it in scheduling, worker launches, drains, upgrades and status. Keep AWS identifiers in the helper and ordinary zone identities in the core. | Start from empty subnets, grow and shrink, lose each zone in turn, including the leader's, then restore it. Observe votes, placement, successful deploys, surviving load and the reported limits for single-zone storage. |
-| 3 | Connect existing NLB target groups and ship the new-network stack using the same private worker and target paths. Automate initial enrollment, controller replacement and ingress draining. | Through live AWS, verify role restrictions, real traffic, certificate issuance and renewal, failed targets, long connections, outbound addresses and safe stack removal. Repeat a zone loss under peak traffic and during a rollout. |
-| 4 | Offer the optional hosted endpoint using existing links. This can proceed independently of the AWS work. | First app, update, rollback, revoked access, duplicate requests, platform outage and a denied attempt to deploy across environments. |
-| 5 | Add existing ALB integration for customer-managed HTTPS. | Verify real private and public routes, trusted headers, certificate rotation and isolation from other listener rules. |
-
-Before implementation, agree on the peak traffic mix, acceptable failed requests,
-latency and recovery time for serving and deploying. Record them separately. Include
-permission denials, quota exhaustion and a network path that fails while machines
-still appear healthy. Keep live AWS validation distinct from local simulations.
-
-### Upgrade and exit
+## Upgrade and exit
 
 Existing clusters keep their topology, SDK defaults and `aws.Nat` behavior through
 automatic upgrades. New policy takes effect only on explicit selection after all
