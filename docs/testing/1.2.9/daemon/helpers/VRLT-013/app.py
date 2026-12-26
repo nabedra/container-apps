@@ -3,6 +3,7 @@ import http.server
 import json
 import os
 import time
+import urllib.parse
 import urllib.request
 
 ORIGIN = os.environ["MIGRATION_PATH"]
@@ -19,14 +20,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         # Daemon readiness has a two-second probe budget. The local process can
         # report listening independently of the remote database; every other
         # verification and user request still requires the actual durable owner.
-        if self.path == "/ready":
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/ready":
             self.send_response(200)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
         try:
-            path = "/health" if self.path == "/hold" else self.path
-            req = urllib.request.Request(OWNER + path, headers={"X-Migration-Path": ORIGIN})
+            owner_path = "/health" if path == "/hold" else path
+            req = urllib.request.Request(OWNER + owner_path, headers={"X-Migration-Path": ORIGIN})
             with urllib.request.urlopen(req, timeout=4) as reply:
                 value = json.load(reply)
             value["path"] = ORIGIN
@@ -36,7 +38,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.send_header("X-Migration-Path", ORIGIN)
             self.end_headers()
-            if self.path == "/hold":
+            if path == "/hold":
                 self.wfile.flush()
                 time.sleep(8)
             self.wfile.write(data)

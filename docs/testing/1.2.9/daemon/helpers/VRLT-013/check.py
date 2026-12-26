@@ -271,7 +271,7 @@ def reason_flags(message):
     return [word for word in ("architecture", "capacity", "certificate", "container", "cpu",
                              "deadline", "docker", "exit", "failed", "health", "image",
                              "memory", "network", "pending", "placement", "pull",
-                             "quota", "ready", "restart", "running", "scheduled",
+                             "quota", "readiness", "ready", "liveness", "restart", "running", "scheduled",
                              "start", "timeout", "unavailable") if word in value]
 
 
@@ -327,7 +327,8 @@ def rollout_diagnostics(c, spec, deployment):
             item = {"host": f"m{node}" if node else None, "state": pod.state, "ready": pod.ready,
                     "image_matches_pin": pod.image == IMAGE, "reason": reason_flags(pod.message)}
             if node and pod.addresses:
-                item["local_readiness"] = http_status(node, f"http://{pod.addresses[0]}:8080/ready")
+                item["local_readiness"] = http_status(node, f"http://{pod.addresses[0]}:8080/ready?probe=ready")
+                item["local_liveness"] = http_status(node, f"http://{pod.addresses[0]}:8080/ready?probe=live")
                 item["local_writer_health"] = http_status(node, f"http://{pod.addresses[0]}:8080/health")
                 item["host_writer_health"] = http_status(node, f"http://{IPS[1]}:18080/health")
             observed["pods"].append(item)
@@ -810,6 +811,8 @@ def main():
                     rollout_diagnostics(c, app("web", "small", routes=(PROD,)), None)
                 note("production ingress health", stats())
                 raise
+            with cluster("small") as c:
+                rollout_diagnostics(c, app("web", "small", routes=(PROD,)), None)
             require("Small direct and traffic-manager HTTPS read the original writer",
                     {"writes": owner_snapshot(), "production_weights": stats()},
                     health("small", address=IPS[SMALL]) and health("small") and owner_snapshot()["owner_same"])
