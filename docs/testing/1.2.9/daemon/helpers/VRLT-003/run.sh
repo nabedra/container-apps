@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run a single record against fixture builds of 1.2.9 and 1.2.10 (fixture.patch, next.patch).
-set -euo pipefail
+set -eEuo pipefail
+trap 'echo "Fixture command failed at line $LINENO" >&2' ERR
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
 out=$(realpath -m "${3:?output directory}")
@@ -12,7 +13,7 @@ export LIVE_CPUS=2 LIVE_MEMORY=2g PYTHONDONTWRITEBYTECODE=1
 export FIX_PREFIX=$LIVE_PREFIX FIX_SUBNET=$LIVE_SUBNET_PREFIX FIX_WORK=$LIVE_WORK
 fleet="$root/docs/testing/1.2.2-backlog/helpers/shared/fleet.sh"
 source="$root/docs/testing/1.2.4/daemon/helpers/shared/final/source.sh"
-digest=sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+digest=sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e
 mkdir -p "$out" "$LIVE_WORK"
 umask 077
 
@@ -49,10 +50,6 @@ python3 -I "$root/scripts/release/sign_release.py" "$LIVE_WORK/release-next" --v
     printf '1.2.10 signed-fixture sha256 %s\n' "$(sha256sum "$LIVE_WORK/release-next/nca-linux-amd64" | cut -d' ' -f1)"
 } >"$out/environment.txt"
 
-# The built-in job's immutable image is only an inert responder. The driver joins a
-# worker after the real daemon reports its request. Applications use this same image.
-docker pull -q "busybox@$digest" >/dev/null
-docker tag "busybox@$digest" busybox:stable
 # Keep the existing machine/registry/client preparation while using the public 1.2.9
 # enrolment entry points. setup and join now install and start their own daemon.
 (
@@ -64,12 +61,18 @@ docker tag "busybox@$digest" busybox:stable
     done
 ) >"$out/fleet.txt" 2>&1
 registry=$(docker port "$LIVE_PREFIX-registry" 5000/tcp | head -1)
-curl -fsSI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \
-    "http://$registry/v2/live/busybox/manifests/$digest" >/dev/null
+# VRLT-012 used this exact deterministic helper image successfully. It reports
+# the shortage to the daemon without calling EC2; the driver joins the new worker.
+python3 "$root/docs/testing/1.2.6-aws/daemon/helpers/VAWS-004/image/images.py" push "$registry" >"$out/images.txt"
+actual=sha256:$(curl -fsS -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+    "http://$registry/v2/nca-aws/manifests/$digest" | sha256sum | cut -d' ' -f1)
+[ "$actual" = "$digest" ]
+printf 'registry manifest verified %s\n' "$actual" >>"$out/environment.txt"
 
 cp "$here/fixture.py" "$LIVE_WORK/signals/fixture.py"
 docker exec -d "$LIVE_PREFIX-client" python3 /signals/fixture.py
 endpoint="http://$LIVE_SUBNET_PREFIX.30:8081"
+export FIX_METADATA_URL="$endpoint"
 for _ in $(seq 30); do curl -fsS "$endpoint/" >/dev/null && break; sleep 1; done
 curl -fsS "$endpoint/" >/dev/null
 bash "$source" start
@@ -87,4 +90,4 @@ EOF
 EOF
 done
 
-python3 -B "$here/check.py" | tee "$out/observations.jsonl"
+python3 -u -B "$here/check.py" | tee "$out/observations.jsonl"

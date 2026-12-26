@@ -36,11 +36,13 @@ The ten plan capability rows require the listed records. Single machine also lin
 
 ## Results
 
-**4 PASS, 4 PARTIAL_PASS, 6 BLOCKED.** The Resilient layout still needs live AWS verification. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
+**5 PASS, 4 PARTIAL_PASS, 5 BLOCKED.** The Resilient layout still needs live AWS verification. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
 
 | What the checks established | Limits |
 | --- | --- |
 | One Linux host served two HTTPS versions. Three controllers shared API names. The SDK preserved old declarations. | A single host goes offline when stopped. |
 | Five machines updated automatically, with 2,499 successful requests and 50 successful deploys. The zone policy stayed inactive until the last old participant updated. | [VRLT-012](daemon/evidence/rollout/VRLT-012.md) satisfied the frozen behavior. Its command exited 1 on an additional message-text assertion. |
-| Linux clusters exercised voter loss, recovery, private readiness and certificate replacement. Simulated AWS requests exercised private launch, route ownership and target draining. | Neither placement attempt reached its assertions. The test registry lacked the pinned manifest on the last attempt. |
-| The generated templates reproduced byte-for-byte, and all 36 network input combinations behaved as expected. | The runner cannot provision and isolate the required networks, track the extra spend or clean up those resources. No zonal outage, live network teardown or architecture cutover is certified. |
+| The placement fixture scaled from 1/1/1 to 2/2/2 and back. The capacity request named the empty zone. Ready replacements preserved coverage during drain and update. | The first new update run did not observe a worker completing its update within 420 seconds. The fixture emulated zone metadata. |
+| In three real AWS zones, two voters committed a write after losing the leader. A replacement caught up before retirement. One voter alone could not commit. | The [voting check](daemon/evidence/rollout/VRLT-002.md) exited 1 on an extra check of the machine-scale report. That report showed zero votes while all three controllers agreed on membership. |
+| The recovery fixture created, attached and cleaned up a zonal EBS volume. | The first recovery run stopped at the disk initialization callback before a zone was isolated. |
+| Both generated templates reproduced byte-for-byte. All 36 input combinations and the bundled provider preflight passed offline. | Private launch, route ownership, target draining and the installer still need live network evidence. |

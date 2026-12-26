@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """VRLT-003, using public SDK/API operations on the seven Docker machines.
 
-EC2 inventory and ingress egress are simulated. The built-in job is deliberately
-inert; the check joins the worker requested by the daemon's capacity event.
+EC2 inventory and ingress egress are simulated. The helper records a response
+without contacting EC2; the check joins the worker requested by the daemon's capacity event.
 Only public observations and synthetic machine aliases enter the evidence.
 """
 import collections
@@ -11,7 +11,6 @@ import math
 import os
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -21,12 +20,13 @@ sys.path.insert(0, str(ROOT / "sdk/python/src"))
 sys.path.insert(0, str(ROOT / "docs/testing/1.2.2-backlog/helpers/shared"))
 import live
 from nabedra_container_apps import App, Cluster, MachineScale, Updates, aws
-from nabedra_container_apps.errors import ConflictError, ValidationError, NotFoundError
+from nabedra_container_apps.errors import ConflictError, ValidationError, NotFoundError, TransportError, UnavailableError
 
 ZONES = ("A", "B", "C")
 IMAGE = f"{live.SUBNET}.29:5000/live/busybox:stable"
 SUBNETS = ["subnet-a", "subnet-b", "subnet-c"]
-EVENTS = []
+METADATA_URL = os.environ["FIX_METADATA_URL"]
+EXPECTED_ZONES = {"m1": "A", "m2": "A", "m3": "C", "m4": "B", "m5": "B", "m6": "A", "m7": "C"}
 MACHINES = {}
 FAILURES = []
 CLIENT = None
@@ -47,14 +47,18 @@ def check(step, ok, **values):
 def wait(step, predicate, seconds=100):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        if predicate():
-            return True
+        try:
+            if predicate():
+                return True
+        except (TransportError, UnavailableError, NotFoundError):
+            pass
         time.sleep(0.5)
     return False
 
 
 def cli(machine, *args, token=None):
-    result = subprocess.run(["docker", "exec", "-i", live.container(machine), "nca", "--json", *args],
+    result = subprocess.run(["docker", "exec", "-i", "-e", f"NCA_TEST_METADATA_URL={METADATA_URL}",
+                             live.container(machine), "nca", "--json", *args],
                             text=True, input=token, capture_output=True, timeout=180)
     if result.returncode:
         raise RuntimeError(f"{machine} {args[0]} returned {result.returncode}")
@@ -62,19 +66,40 @@ def cli(machine, *args, token=None):
 
 
 def refresh():
-    for machine in CLIENT.machines.list():
+    machines = CLIENT.machines.list()
+    for machine in machines:
         alias = f"m{int(machine.address.split(':')[0].rsplit('.', 1)[1]) - 10}"
         MACHINES[machine.id] = (alias, machine.zone)
-    return CLIENT.machines.list()
+    return machines
+
+
+def enrolled(alias):
+    # Setup and join may rewrite config.json. Check the persisted URL as well
+    # as the advertised machine facts, including after a required restart.
+    container = live.container(alias)
+    config = json.loads(subprocess.check_output(["docker", "exec", container,
+                                               "cat", "/etc/nca/config.json"], timeout=30))
+    preserved = config.get("metadata_url") == METADATA_URL
+    if not preserved:
+        config["metadata_url"] = METADATA_URL
+        subprocess.run(["docker", "exec", "-i", container, "sh", "-ec",
+                        "umask 077; cat >/etc/nca/config.json; systemctl restart nca"],
+                       input=json.dumps(config), text=True, check=True, capture_output=True, timeout=120)
+    subprocess.run(["docker", "exec", container, "systemctl", "is-active", "--quiet", "nca"],
+                   check=True, capture_output=True, timeout=30)
+    if not wait(f"{alias} active with AWS zone facts", lambda: any(
+        MACHINES[m.id][0] == alias and m.state == "active"
+        and m.cloud == "aws" and m.zone == EXPECTED_ZONES[alias] for m in refresh()), 120):
+        raise RuntimeError(f"{alias} did not become active with its fixture AWS zone")
+    record("enrolled", machine=alias, cloud="aws", zone=EXPECTED_ZONES[alias],
+           metadata_preserved=preserved)
 
 
 def join(alias, role="worker"):
     token = cli("m1", "machine", "invite", "--role", role)["value"]
     cli(alias, "join", "--peer", f"{live.ip_of('m1')}:7400", "--token-stdin",
         "--advertise", f"{live.ip_of(alias)}:7400", "--ingress", token=token + "\n")
-    if not wait(f"{alias} active", lambda: any(MACHINES[m.id][0] == alias and m.state == "active"
-                                                for m in refresh())):
-        raise RuntimeError(f"{alias} failed to become active")
+    enrolled(alias)
 
 
 def snapshot(app="spread"):
@@ -103,24 +128,27 @@ def settled(target, app="spread", seconds=120):
     return ok
 
 
-def read_events():
-    try:
-        with CLIENT.watch(events=["pod.*", "capacity.needed", "update.machine_updated"], cursor=0) as watch:
-            for event in watch:
-                if event.type.startswith("pod.") and event.data.get("app_id") != "spread":
-                    continue
-                if event.type == "capacity.needed":
-                    data = {field: event.data.get(field) for field in
-                            ("required_zone", "preferred_zone", "reason", "pending_pods", "machines", "joining", "room")}
-                else:
-                    data = {field: event.data.get(field) for field in ("pod_id", "machine_id", "version")}
-                EVENTS.append((event.id, event.type, data))
-    except Exception as error:
-        record("watch ended", error=type(error).__name__)
+def events(after=None):
+    # Page the committed event log. This also works across the controller's
+    # restart and observes every retirement in order, even between polls.
+    query = {"types": "pod.*,capacity.needed,update.machine_updated,machine.joined"}
+    if after is not None:
+        query["cursor"] = after
+    rows = CLIENT._transport.paginate("/v3/events", query=query)
+    result = []
+    for event in rows:
+        kind, data = event["type"], event["data"]
+        if kind.startswith("pod.") and data.get("app_id") != "spread":
+            continue
+        fields = ("required_zone", "preferred_zone", "reason", "pending_pods", "machines", "joining", "room") \
+            if kind == "capacity.needed" else ("pod_id", "machine_id", "version")
+        result.append((event["id"], kind, {field: data.get(field) for field in fields}))
+    return result
 
 
 def cursor():
-    return EVENTS[-1][0] if EVENTS else 0
+    rows = events()
+    return rows[-1][0] if rows else 0
 
 
 def zone_report(name):
@@ -137,15 +165,18 @@ def controls(helper):
             {"kind": "job", "spec": helper.to_dict()},
         ]}
         rejected = False
+        path = None
         try:
             CLIENT._transport.request("POST", "/v3/deploy", body, write="repeatable")
-        except ValidationError:
-            rejected = True
+        except ValidationError as error:
+            path = error.path
+            rejected = path is not None and "zones" in path
         try:
             activated = bool(CLIENT.machine_scale.get().zones)
         except NotFoundError:
             activated = False
-        check(name, rejected and not activated, requested=zones, rejected=rejected, activated=activated)
+        check(name, rejected and not activated, requested=zones, rejected=rejected,
+              path=path, activated=activated)
 
 
 def app(name, scale, cpu):
@@ -154,35 +185,55 @@ def app(name, scale, cpu):
                max_memory="64Mi", scale=scale, stop_timeout="1s")
 
 
-def old_copy_retirements(start_cursor, baseline, step):
+def old_copy_retirements(start_cursor, baseline, step, required_workers):
     """Reconstruct readiness from the committed pod events, not sampling alone."""
-    ready = {p["id"]: p["zone"] for p in baseline if p["ready"]}
+    ready = {p["id"]: {"zone": p["zone"], "machine": p["machine"], "ready_at": None}
+             for p in baseline if p["ready"]}
     initial = set(ready)
     retired = []
-    for event_id, kind, data in list(EVENTS):
-        if event_id <= start_cursor or not data.get("pod_id"):
+    for event_id, kind, data in events(start_cursor):
+        if not data.get("pod_id"):
             continue
         pod_id = data["pod_id"]
-        zone = MACHINES.get(data.get("machine_id"), (None, None))[1]
+        machine, zone = MACHINES.get(data.get("machine_id"), (None, None))
         if kind == "pod.ready":
-            ready[pod_id] = zone
+            ready[pod_id] = {"zone": zone, "machine": machine, "ready_at": event_id}
         elif kind in ("pod.draining", "pod.stopped"):
-            if pod_id in initial and pod_id in ready:
+            if pod_id in ready:
                 slot = pod_id.rsplit(":", 1)[0]
-                substitutes = [p for p in ready if p != pod_id and p.rsplit(":", 1)[0] == slot]
-                surviving_zones = sorted({z for p, z in ready.items() if p != pod_id and z is not None})
-                retired.append({"event": event_id, "old": pod_id, "zone": ready[pod_id],
+                substitutes = [{"id": p, **detail} for p, detail in ready.items()
+                               if p != pod_id and p.rsplit(":", 1)[0] == slot]
+                surviving_zones = sorted({detail["zone"] for p, detail in ready.items()
+                                          if p != pod_id and detail["zone"] is not None})
+                retired.append({"old": pod_id, **ready[pod_id],
+                                "retired_at": event_id,
                                 "replacement": substitutes, "surviving_zones": surviving_zones})
             ready.pop(pod_id, None)
         elif kind == "pod.failed":
-            ready.pop(pod_id, None)
-    check(step, bool(retired) and all(r["replacement"] and r["surviving_zones"] == list(ZONES) for r in retired),
-          retired=retired)
+            if pod_id in ready:
+                retired.append({"old": pod_id, **ready[pod_id], "retired_at": event_id,
+                                "replacement": [], "surviving_zones": []})
+                ready.pop(pod_id)
+    check(step, any(r["old"] in initial and r["machine"] in required_workers for r in retired)
+          and all(r["replacement"] and r["surviving_zones"] == list(ZONES) for r in retired),
+          required_workers=sorted(required_workers), retired=retired)
+
+
+def minimum_coverage(rows, timeline):
+    ready = {p["id"]: p["zone"] for p in rows if p["ready"]}
+    minimum = {z: list(ready.values()).count(z) for z in ZONES}
+    for _, kind, data in timeline:
+        if kind == "pod.ready":
+            ready[data["pod_id"]] = MACHINES.get(data["machine_id"], (None, None))[1]
+        elif kind in ("pod.draining", "pod.stopped", "pod.failed"):
+            ready.pop(data["pod_id"], None)
+        minimum = {z: min(minimum[z], list(ready.values()).count(z)) for z in ZONES}
+    return minimum
 
 
 def baseline_cursor(rows):
     wanted = {p["id"] for p in rows if p["ready"]}
-    if not wait("ready events", lambda: wanted <= {e[2].get("pod_id") for e in EVENTS if e[1] == "pod.ready"}, 30):
+    if not wait("ready events", lambda: wanted <= {e[2].get("pod_id") for e in events() if e[1] == "pod.ready"}, 30):
         raise RuntimeError("could not establish committed event baseline")
     return cursor()
 
@@ -192,6 +243,7 @@ def main():
     key = cli("m1", "setup", "--name", "vrlt003", "--advertise", f"{live.ip_of('m1')}:7400")["api_key"]
     CLIENT = Cluster(f"https://{live.ip_of('m1')}:7400", api_key=key, timeout="20s")
     del key
+    enrolled("m1")
     CLIENT.deploy(Updates(automatic=False, source=f"https://{live.SUBNET}.40:8443"))
     join("m2")  # A, one worker with free room
     join("m3")  # C, B is still empty
@@ -203,14 +255,13 @@ def main():
         raise RuntimeError("verified zone policy never became healthy")
     record("verified inventory", zones=list(CLIENT.machine_scale.get().zones),
            workers=CLIENT.machine_scale.get().workers, capacity=CLIENT.machine_scale.get().capacity)
-    threading.Thread(target=read_events, daemon=True).start()
     workers = [m for m in refresh() if m.role == "worker"]
     cpu = math.floor(min(m.resources.allocatable.cpu for m in workers) * 450) / 1000
     workload = app("spread", 3, cpu)
     CLIENT.deploy(workload)
 
     def shortage():
-        return next((e[2] for e in EVENTS if e[1] == "capacity.needed" and e[2].get("required_zone") == "B"), None)
+        return next((e[2] for e in events() if e[1] == "capacity.needed" and e[2].get("required_zone") == "B"), None)
 
     found = wait("empty B capacity request", shortage, 100)
     rows = snapshot()
@@ -227,23 +278,29 @@ def main():
     CLIENT.deploy(workload)
     settled(dict.fromkeys(ZONES, 1))
 
+    limit_baseline = snapshot()
+    limit_start = baseline_cursor(limit_baseline)
     CLIENT.deploy(workload.replace(scale=7))
-    limit_start = cursor()
     at_limit = wait("maximum", lambda: CLIENT.machine_scale.get().problem is not None and
                     "maximum" in CLIENT.machine_scale.get().problem and CLIENT.apps.status("spread").pending_pods > 0, 100)
     time.sleep(35)  # capacity_grace is 30 s; give the limit a complete shortage observation
     status = CLIENT.machine_scale.get()
     rows = snapshot()
-    limit_events = [e[2] for e in EVENTS if e[0] > limit_start and e[1] == "capacity.needed"]
+    limit_timeline = events(limit_start)
+    limit_events = [e[2] for e in limit_timeline if e[1] == "capacity.needed"]
+    joined = [e[2] for e in limit_timeline if e[1] == "machine.joined"]
+    minimum = minimum_coverage(limit_baseline, limit_timeline)
+    pending = CLIENT.apps.status("spread").pending_pods
     refused = False
     try:
         CLIENT.machines.invite(role="worker")
     except ConflictError:
         refused = True
     check("worker ceiling", at_limit and status.workers == status.max == 3 and status.joining == 0 and
-          not limit_events and refused and distribution(rows) == dict.fromkeys(ZONES, 2),
+          pending > 0 and not limit_events and not joined and refused and distribution(rows) == dict.fromkeys(ZONES, 2)
+          and minimum == dict.fromkeys(ZONES, 1),
           workers=status.workers, joining=status.joining, problem=status.problem,
-          pending=CLIENT.apps.status("spread").pending_pods, ready=distribution(rows), requests=limit_events,
+          pending=pending, ready=distribution(rows), minimum_ready=minimum, requests=limit_events, joined=joined,
           extra_invitation_refused=refused)
     CLIENT.deploy(workload)
     settled(dict.fromkeys(ZONES, 1))
@@ -276,11 +333,13 @@ def main():
 
     wait("signed update sequence", updates_finished, 420)
     refresh()
-    worker_updates = [MACHINES[e[2]["machine_id"]][0] for e in EVENTS if e[0] > update_cursor and
+    worker_updates = [MACHINES[e[2]["machine_id"]][0] for e in events(update_cursor) if
                       e[1] == "update.machine_updated" and e[2].get("machine_id") in MACHINES and
-                      MACHINES[e[2]["machine_id"]][0] != "m1"]
-    check("worker updated", bool(worker_updates), updated=worker_updates, target=started.target)
-    old_copy_retirements(update_cursor, preupdate, "update replacement and coverage")
+                      MACHINES[e[2]["machine_id"]][0] != "m1" and e[2].get("version") == "1.2.10"]
+    status = CLIENT.updates.status()
+    check("worker updated", bool(worker_updates) and started.target == "1.2.10",
+          updated=worker_updates, target=started.target, state=status.state, reason=status.reason)
+    old_copy_retirements(update_cursor, preupdate, "update replacement and coverage", set(worker_updates))
 
     if not settled(dict.fromkeys(ZONES, 1)):
         raise RuntimeError("no healthy baseline for drain")
@@ -289,11 +348,11 @@ def main():
     victim = next(p for p in before if p["ready"])
     machine_id = next(i for i, (alias, _) in MACHINES.items() if alias == victim["machine"])
     CLIENT.machines.drain(machine_id, timeout="180s")
-    wait("retirement event", lambda: any(e[0] > drain_cursor and e[1] == "pod.draining" and
-         e[2].get("pod_id") == victim["id"] for e in EVENTS), 30)
+    wait("retirement event", lambda: any(e[1] == "pod.draining" and
+         e[2].get("pod_id") == victim["id"] for e in events(drain_cursor)), 30)
     check("drain completed", CLIENT.machines.drain_status(machine_id)["state"] == "completed",
           worker=victim["machine"], pods=snapshot())
-    old_copy_retirements(drain_cursor, before, "drain replacement and coverage")
+    old_copy_retirements(drain_cursor, before, "drain replacement and coverage", {victim["machine"]})
     settled(dict.fromkeys(ZONES, 1))
 
 
