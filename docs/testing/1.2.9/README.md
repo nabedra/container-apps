@@ -1,0 +1,39 @@
+# 1.2.9 AWS cluster rollout
+
+I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails.
+
+Frozen before implementation against the approved [rollout plan](../../../plans/aws-cluster-rollout.md).
+Each record starts with two attempts left. Run `python3 docs/testing/1.2.9/check.py` to validate the freeze and verdicts.
+
+| Plan capability | Record | Where its evidence can be complete |
+| --- | --- | --- |
+| Single machine | [VRLT-001](daemon/rubrics/rollout.csv) | Linux host |
+| Controllers and voting | [VRLT-002](daemon/rubrics/rollout.csv) | Live AWS |
+| Multiple zones | [VRLT-003](daemon/rubrics/rollout.csv) | Docker cluster with verified-zone fixture |
+| Private workers | [VRLT-004](daemon/rubrics/rollout.csv) | Live AWS |
+| Existing NAT gateways | [VRLT-005](daemon/rubrics/rollout.csv) | Live AWS |
+| Automatic NAT gateways | [VRLT-006](daemon/rubrics/rollout.csv) | Live AWS |
+| Ingress machines | [VRLT-007](daemon/rubrics/rollout.csv) | Live AWS |
+| AWS load balancer | [VRLT-008](daemon/rubrics/rollout.csv) | Live AWS |
+| Zone recovery | [VRLT-009](daemon/rubrics/rollout.csv) | Live AWS, timed |
+| Cluster provisioning | [VRLT-010](daemon/rubrics/rollout.csv) | Live AWS |
+| A · Setup, join and API names | [VRLT-011](daemon/rubrics/rollout.csv) | Docker cluster |
+| E · Mixed-version automatic update | [VRLT-012](daemon/rubrics/rollout.csv) | Docker cluster, timed |
+| E · Architecture switch | [VRLT-013](daemon/rubrics/rollout.csv) | Live AWS |
+| SDK contract, A–C and E | [PYRLT-001](sdk/python/rubrics/rollout.csv) | Packaged SDK |
+
+The ten plan capability rows require the listed records. Single machine also links VRLT-011 and PYRLT-001 for the common entry points. Multiple zones also links VRLT-004 and VRLT-009 for actual zone and failure observations. Private workers also links PYRLT-001 for the opt-in. Cluster provisioning also links VRLT-011 and PYRLT-001 for both installation paths, and VRLT-013 for the separate architecture switch. All ten capabilities and the common entry points and upgrade must pass before the approved use case can turn green.
+
+## Scope and readings
+
+- Earlier records retain their freeze and historical verdicts. The related guarantees are [VSET-001 and COR-007](../1.2.5/daemon/STATUS.md) (setup and voting), [VMS-001 and VMS-002](../1.2.2/daemon/STATUS.md) (machine bounds), [VAWS-001 through VAWS-005](../1.2.6-aws/daemon/STATUS.md) (ordinary AWS launch, disk, handler and updates), [PYNAT-001, VNAT-001 and VNAT-002](../1.2.8/README.md) (EC2 NAT pool), [VCERT-001 through VCERT-003](../1.2.1/daemon/STATUS.md) (certificates) and [VUPD-001 through VUPD-005](../1.2.4/daemon/STATUS.md) (self-update). Recheck the affected behavior in the named new records. In particular the 1.2.8 NAT pool remains an explicit alternative to customer egress.
+- The plan says both "At max ... never exceed max" and "ready replacement first". Coverage-preserving replacements at the ceiling wait for room or a raised limit. Controllers and separately owned NAT infrastructure are outside the worker count. An impaired zone does not count as healthy coverage.
+- The plan says "setup covers every controller" and "join adds a name only to that controller". Setup certificate names are common to controllers. Join-specific names are local. The old flag and wire field continue to work.
+- The plan says "enable new policy ... only after all participants support it"; the previous version omits zones altogether. Verify compatibility while mixed, then enable and verify retention on a subsequent old-client bounds write. Existing clusters do not acquire a zone policy merely because they update.
+- The plan requires a drill in every zone. Its 300-second threshold applies separately to each loss, following restoration between losses; the retry shares each request's original five-second deadline. A zonal volume is an explicit exception to stateless service recovery.
+- Docker clusters and substitutes can expose logic failures early. Pure simulation is insufficient for the live-only records. Use the current [runner policy](../../../.agents/skills/testing/aws.md) and its cost/permission/cleanup gates. A test account or runner lacking required permissions or capacity leaves the live evidence open; no out-of-band machine or billable network is authorized. Checks without timing limits that meet the four-machine, 45-minute threshold can use GitHub; timed and larger checks use the AWS runner.
+- No product files or earlier rubrics change in this freeze. The SDK and daemon ledgers start at PENDING.
+
+## Results
+
+No checks have run. See [daemon status](daemon/STATUS.md) and [SDK status](sdk/python/STATUS.md).
