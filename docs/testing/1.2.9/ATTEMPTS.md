@@ -127,3 +127,12 @@ The last approved VRLT-009 attempt at `397508297` found nonzero bytes on a new e
 | VRLT-006 | 0 | At `1e7bc48d3` the Resilient network and three joined workers passed all positive checks. The user had no AWS console access. Both dry runs allowed the gateway, so the control restricted CloudFormation resource types. AWS returned a validation error before creating a stack. No rollback occurred. |
 
 An empty customer simulation stack was removed to free one VPC slot. The final independent inventory confirmed the four other VPCs were unchanged. No test machines, disks, reserved addresses, NAT gateways, network interfaces, load balancers, target groups or active rollout stacks remained. The December runner estimate was $74.25 of $100, including network reservations.
+
+## Dedicated copies for two-zone checks
+
+The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen criteria and earlier evidence remain unchanged. Use separate copies of the pinned app for each pair, verify actual placement and traffic, and leave the primary app ready. Run the two timed drills one at a time under the existing monthly limit.
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-009 | 1 | Verify six replicas on each surviving pair under the original load and isolate each zone in turn. Use only a newly created, encrypted, snapshot-free, single-attachment test disk with verified ownership, device identity, no writes or discards and no signatures, mounts, partitions or other claims. Remove the invalid assumption that all unused EBS blocks must read as zeros. |
+| VRLT-013 | 1 | Verify all three pairs on separate test routes with the same image and data owner. Retain the real failed-verification control, HTTPS stream, repeated deployments, gradual shift, connection drain and data audit. |
