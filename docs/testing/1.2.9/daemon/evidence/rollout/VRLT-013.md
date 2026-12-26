@@ -1,4 +1,7 @@
 # VRLT-013 — Verified cutover preserves serving and data ownership
+**BLOCKED after the authorized additional round.** The private-peer runner was repaired, and the final real AWS fixture was established. Small's initial pinned app did not reach Ready within its 180 s wait. The cutover, failure control and traffic/deployment streams were never started. Both authorized attempts are recorded below, and both fleets were cleaned up.
+
+## Historical preflight
 
 **BLOCKED.** The required real-AWS positive cutover and the failed-verification control need a live fixture outside the current runner's provisioned topology and permissions. This is a read-only preflight of the fixture, with no AWS API invocation, installer execution or resource creation. No product attempt was made.
 
