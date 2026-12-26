@@ -1,0 +1,22 @@
+Product/test/runner commit: f2c02a68ad2e0c70cc47e7cf6ff112f3e1de13f3
+Python and shell syntax valid.
+Python 3.11.18, botocore 1.44.15, boto3 1.44.15, PyYAML 6.0.4.
+EC2 filter models and exact 29-resource source graph verified.
+STS intended IAM user and test account/region verified; ValidateTemplate accepted 33 resources, 1 parameter.
+
+16:36:21 1 records on f2c02a68; the month is at $38.86 of $100, this run adds $2.39 at most
+16:36:29 VRLT-006: creating network with automatic rollback
+16:36:40 VRLT-006: checking stack deletion and billable resources
+16:39:09 VRLT-006: stack deleted, no gateways, addresses or disks left
+check: network creation ended in ROLLBACK_IN_PROGRESS
+Runner exit status: 1
+Network summary: {"after_rollback":{"addresses":0,"disks":0,"gateways":0},"commit":"f2c02a68ad2e0c70cc47e7cf6ff112f3e1de13f3","failed_resources":{"Internet":"CREATE_FAILED","Network":"CREATE_FAILED"},"phases":[],"remaining":{"addresses":0,"disks":0,"gateways":0},"rollback":"ROLLBACK_COMPLETE","stack":"DELETE_COMPLETE"}
+
+Screened CloudFormation event chronology:
+Stack CREATE_IN_PROGRESS
+Resource AWS::EC2::VPC Network CREATE_FAILED; GeneralServiceException, maximum number of VPCs reached. No permission denial indicated.
+Resource AWS::EC2::InternetGateway Internet CREATE_FAILED; creation cancelled.
+Stack ROLLBACK_IN_PROGRESS
+Stack ROLLBACK_COMPLETE
+Stack DELETE_IN_PROGRESS
+Stack DELETE_COMPLETE
