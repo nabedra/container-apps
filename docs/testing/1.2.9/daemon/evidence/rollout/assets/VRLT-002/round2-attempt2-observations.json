@@ -1,0 +1,511 @@
+[
+  {
+    "check": "runner eight distinct EC2 instances with real IMDS zone identity",
+    "observed": {
+      "m1": {
+        "zone": "us-east-1a",
+        "zone_id": "use1-az1",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m2": {
+        "zone": "us-east-1b",
+        "zone_id": "use1-az2",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m3": {
+        "zone": "us-east-1c",
+        "zone_id": "use1-az4",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m4": {
+        "zone": "us-east-1a",
+        "zone_id": "use1-az1",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m5": {
+        "zone": "us-east-1b",
+        "zone_id": "use1-az2",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m6": {
+        "zone": "us-east-1c",
+        "zone_id": "use1-az4",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m7": {
+        "zone": "us-east-1a",
+        "zone_id": "use1-az1",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m8": {
+        "zone": "us-east-1b",
+        "zone_id": "use1-az2",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      }
+    },
+    "pass": true
+  },
+  {
+    "check": "same product binary installed on all seven participants",
+    "observed": {
+      "matches": 7
+    },
+    "pass": true
+  },
+  {
+    "check": "dormant helper image pinned in private fixture registry",
+    "observed": {
+      "digest": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e",
+      "matches_build": true
+    },
+    "pass": true
+  },
+  {
+    "check": "all three controller APIs report the same voters and available quorum",
+    "observed": {
+      "m2": {
+        "quorum": true,
+        "voter_count": 3,
+        "all_three_votes": true,
+        "leader": "m2"
+      },
+      "m3": {
+        "quorum": true,
+        "voter_count": 3,
+        "all_three_votes": true,
+        "leader": "m2"
+      },
+      "m4": {
+        "quorum": true,
+        "voter_count": 3,
+        "all_three_votes": true,
+        "leader": "m2"
+      }
+    },
+    "pass": true
+  },
+  {
+    "check": "initial ingress and outbound TLS diagnostics",
+    "observed": {
+      "m5": {
+        "ready_http_status": 200,
+        "unsigned_ssm_https_status": 400,
+        "flags": {
+          "journal_available": true,
+          "proxy_load_failed": 0,
+          "ingress_needs_retry": 0,
+          "ingress_readiness_listener_failed": 0,
+          "overlay_update_failed": 0,
+          "policy_update_failed": 0
+        }
+      },
+      "m6": {
+        "ready_http_status": 200,
+        "unsigned_ssm_https_status": 400,
+        "flags": {
+          "journal_available": true,
+          "proxy_load_failed": 0,
+          "ingress_needs_retry": 0,
+          "ingress_readiness_listener_failed": 0,
+          "overlay_update_failed": 0,
+          "policy_update_failed": 0
+        }
+      },
+      "m7": {
+        "ready_http_status": 200,
+        "unsigned_ssm_https_status": 400,
+        "flags": {
+          "journal_available": true,
+          "proxy_load_failed": 0,
+          "ingress_needs_retry": 0,
+          "ingress_readiness_listener_failed": 0,
+          "overlay_update_failed": 0,
+          "policy_update_failed": 0
+        }
+      }
+    },
+    "pass": true
+  },
+  {
+    "check": "real three-zone controllers and ingress workers",
+    "observed": {
+      "inventory": {
+        "m2": {
+          "role": "controller",
+          "cloud": "aws",
+          "zone": "us-east-1b",
+          "ingress": true,
+          "state": "active",
+          "raft_role": "leader",
+          "ingress_note_present": false,
+          "metadata_match": true,
+          "allocatable_cpu": 3.65,
+          "allocatable_memory": 14969908839
+        },
+        "m3": {
+          "role": "controller",
+          "cloud": "aws",
+          "zone": "us-east-1c",
+          "ingress": false,
+          "state": "active",
+          "raft_role": "follower",
+          "ingress_note_present": false,
+          "metadata_match": true,
+          "allocatable_cpu": 3.65,
+          "allocatable_memory": 14969908839
+        },
+        "m4": {
+          "role": "controller",
+          "cloud": "aws",
+          "zone": "us-east-1a",
+          "ingress": false,
+          "state": "active",
+          "raft_role": "follower",
+          "ingress_note_present": false,
+          "metadata_match": true,
+          "allocatable_cpu": 3.65,
+          "allocatable_memory": 14969908839
+        },
+        "m5": {
+          "role": "worker",
+          "cloud": "aws",
+          "zone": "us-east-1b",
+          "ingress": true,
+          "state": "active",
+          "raft_role": null,
+          "ingress_note_present": false,
+          "metadata_match": true,
+          "allocatable_cpu": 3.75,
+          "allocatable_memory": 15104122676
+        },
+        "m6": {
+          "role": "worker",
+          "cloud": "aws",
+          "zone": "us-east-1c",
+          "ingress": true,
+          "state": "active",
+          "raft_role": null,
+          "ingress_note_present": false,
+          "metadata_match": true,
+          "allocatable_cpu": 3.75,
+          "allocatable_memory": 15104122676
+        },
+        "m7": {
+          "role": "worker",
+          "cloud": "aws",
+          "zone": "us-east-1a",
+          "ingress": true,
+          "state": "active",
+          "raft_role": null,
+          "ingress_note_present": false,
+          "metadata_match": true,
+          "allocatable_cpu": 3.75,
+          "allocatable_memory": 15104118784
+        }
+      },
+      "ingress_ready": {
+        "m5": 200,
+        "m6": 200,
+        "m7": 200
+      },
+      "paths": {
+        "m5": {
+          "ready_http_status": 200,
+          "unsigned_ssm_https_status": 400,
+          "flags": {
+            "journal_available": true,
+            "proxy_load_failed": 0,
+            "ingress_needs_retry": 0,
+            "ingress_readiness_listener_failed": 0,
+            "overlay_update_failed": 0,
+            "policy_update_failed": 0
+          }
+        },
+        "m6": {
+          "ready_http_status": 200,
+          "unsigned_ssm_https_status": 400,
+          "flags": {
+            "journal_available": true,
+            "proxy_load_failed": 0,
+            "ingress_needs_retry": 0,
+            "ingress_readiness_listener_failed": 0,
+            "overlay_update_failed": 0,
+            "policy_update_failed": 0
+          }
+        },
+        "m7": {
+          "ready_http_status": 200,
+          "unsigned_ssm_https_status": 400,
+          "flags": {
+            "journal_available": true,
+            "proxy_load_failed": 0,
+            "ingress_needs_retry": 0,
+            "ingress_readiness_listener_failed": 0,
+            "overlay_update_failed": 0,
+            "policy_update_failed": 0
+          }
+        }
+      },
+      "direct_scale_views": {
+        "m2": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired_zones": [],
+          "spread": "degraded",
+          "capacity": "unverified",
+          "votes": {
+            "available": 0,
+            "total": 0
+          },
+          "workers": 3,
+          "joining": 0
+        },
+        "m3": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired_zones": [],
+          "spread": "degraded",
+          "capacity": "unverified",
+          "votes": {
+            "available": 0,
+            "total": 0
+          },
+          "workers": 3,
+          "joining": 0
+        },
+        "m4": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired_zones": [],
+          "spread": "degraded",
+          "capacity": "unverified",
+          "votes": {
+            "available": 0,
+            "total": 0
+          },
+          "workers": 3,
+          "joining": 0
+        }
+      },
+      "voter_count": 3,
+      "quorum": true,
+      "verified_zone_policy": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired_zones": [],
+      "votes": {
+        "available": 0,
+        "total": 0
+      }
+    },
+    "pass": false
+  },
+  {
+    "check": "controllers excluded from worker count",
+    "observed": {
+      "cluster_machine_count": 6,
+      "workers": 3,
+      "joining": 0,
+      "worker_min": 3,
+      "worker_max": 3,
+      "drain_status": 200,
+      "drain_worker_count": 3
+    },
+    "pass": true
+  },
+  {
+    "check": "app pods avoid controllers while controllers have room",
+    "observed": {
+      "pods": [
+        {
+          "machine": "m7",
+          "ready": true,
+          "state": "ready",
+          "zone": "us-east-1a"
+        },
+        {
+          "machine": "m5",
+          "ready": true,
+          "state": "ready",
+          "zone": "us-east-1b"
+        },
+        {
+          "machine": "m6",
+          "ready": true,
+          "state": "ready",
+          "zone": "us-east-1c"
+        }
+      ],
+      "app_error": null,
+      "controller_room_for_pod": true,
+      "spread": "degraded",
+      "capacity": "unverified",
+      "apps": {
+        "placement": {
+          "main": {
+            "ready": {
+              "us-east-1a": 1,
+              "us-east-1b": 1,
+              "us-east-1c": 1
+            },
+            "spread": "covered"
+          }
+        }
+      },
+      "worker_count": 3,
+      "worker_allocatable": {
+        "m5": {
+          "cpu": 3.75,
+          "memory": 15104122676
+        },
+        "m6": {
+          "cpu": 3.75,
+          "memory": 15104122676
+        },
+        "m7": {
+          "cpu": 3.75,
+          "memory": 15104118784
+        }
+      }
+    },
+    "pass": true
+  },
+  {
+    "check": "first stable private TLS endpoint write",
+    "observed": {
+      "http_status": 200,
+      "route": "m2",
+      "private_ip_binding": true,
+      "committed": true
+    },
+    "pass": true
+  },
+  {
+    "check": "leader isolated and same endpoint commits with two voters",
+    "observed": {
+      "isolated": "m2",
+      "leader_listener_reachable": false,
+      "remaining_listeners": {
+        "m3": true,
+        "m4": true
+      },
+      "leader_changed": true,
+      "same_endpoint": true,
+      "route": "m3",
+      "http_status": 200,
+      "committed_on_both": true,
+      "quorum": true
+    },
+    "pass": true
+  },
+  {
+    "check": "restored voter catches up",
+    "observed": {
+      "restored": "m2",
+      "historical_and_second_label": true
+    },
+    "pass": true
+  },
+  {
+    "check": "majority and write before replacement joins",
+    "observed": {
+      "voter_count": 3,
+      "quorum": true,
+      "http_status": 200,
+      "committed": true
+    },
+    "pass": true
+  },
+  {
+    "check": "quorum sampled during replacement join",
+    "observed": {
+      "samples": 2,
+      "counts": [
+        3
+      ],
+      "unavailable": 0
+    },
+    "pass": true
+  },
+  {
+    "check": "replacement catches up before old voter retirement",
+    "observed": {
+      "catch_up": true,
+      "replacement_write": true,
+      "http_status": 200,
+      "voters": [
+        "m2",
+        "m3",
+        "m4"
+      ],
+      "old_voter_present": true,
+      "replacement_role": "learner",
+      "same_zone": true,
+      "quorum": true
+    },
+    "pass": true
+  },
+  {
+    "check": "quorum sampled during old voter retirement",
+    "observed": {
+      "samples": 5,
+      "counts": [
+        3,
+        4
+      ],
+      "unavailable": 0
+    },
+    "pass": true
+  },
+  {
+    "check": "replacement votes after retirement and writes remain",
+    "observed": {
+      "quorum": true,
+      "voter_count": 3,
+      "replacement_votes": true,
+      "old_vote_absent": true,
+      "http_status": 200,
+      "all_labels_on_all_remaining": true,
+      "same_endpoint": true
+    },
+    "pass": true
+  },
+  {
+    "check": "sole remaining vote cannot commit",
+    "observed": {
+      "quorum_lost": true,
+      "write_status": 503,
+      "live_listeners": [
+        "m3"
+      ],
+      "absent_after_restore": true
+    },
+    "pass": true
+  },
+  {
+    "check": "fixed fleet created no capacity-helper runs",
+    "observed": {
+      "helper_runs": 0
+    },
+    "pass": true
+  }
+]
