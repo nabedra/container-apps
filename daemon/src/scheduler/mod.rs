@@ -382,11 +382,8 @@ impl<'a> Index<'a> {
         }
     }
 
-    /// The best machine for `i` (plan `cluster/app.md`, rules in order): among the machines
-    /// that fit (rules 1-3), the one with the fewest replicas of this pod (rule 4, spread
-    /// across machines), then the fewest in its failure domain (rule 4, across zones; a
-    /// machine without a zone is its own domain), then the fullest (rule 5, pack across
-    /// apps). Ties go to the lower id.
+    /// One least-populated eligible zone and its count. A relocation or a rollout
+    /// that must preserve a specific zone uses the maximum count to exclude ties.
     fn least(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<(&'a str, u64)> {
         if !self.zones.enabled()
             || p.stateful
@@ -411,6 +408,8 @@ impl<'a> Index<'a> {
             .min_by_key(|(_, n)| *n)
     }
 
+    /// On a protected placement, only the least-populated zones can compete.
+    /// Ordinary placement keeps the legacy machine-first order.
     fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
         let key = (i.app.as_str(), i.pod.as_str());
         let least = self.least(i, p);
