@@ -186,3 +186,10 @@ Independent inventory after the four targeted runs confirmed the same four VPCs,
 | Record | Left at start of next round | Observation and scope |
 | --- | --- | --- |
 | VRLT-010 | 1 | At `bcf10af00` AWS denied creation of the temporary administrator secret. CloudFormation generated a name beginning with `Admin-` and omitted the stack name. Rollback and deletion left no resources. Only $0.15 was reserved. Bind the SDK client to the exact secret on the verified child stack, retain the tag and identity checks, and run the complete installers once the required grant is in place. |
+
+## First boot and installer follow-up
+
+| Record | Left | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 0 | At `1c164891f` the updated permission check passed. A first boot of the newly prepared private image reached the pinned helper pull and stopped on line 31. The error text was unavailable. No installer ran. |
+| VRLT-010 | 2 | The owner authorized two more attempts within $100. Reproduce the failed pull locally in the first round, correct the fixture, and retain the independent expiry, private first boot, exact installer and repeat checks. Verify the preceding cleanup before any new cloud allocation. |
