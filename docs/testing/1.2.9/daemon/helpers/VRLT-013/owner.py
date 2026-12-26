@@ -58,4 +58,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 # One synchronous process and one connection serialize all durable mutations.
-http.server.HTTPServer((address, 18080), Handler).serve_forever()
+class OwnerServer(http.server.HTTPServer):
+    request_queue_size = 128
+
+
+OwnerServer((address, 18080), Handler).serve_forever()

@@ -162,8 +162,28 @@ def manifest(repository, reference):
         return digest
 
 
+def ensure_nft(work):
+    missing = [n for n in NODES if remote(n, "sudo", "nft", "--version", check=False).returncode]
+    for node in [n for n in missing if n not in WORKERS]:
+        remote(node, "sudo", "apt-get", "install", "-y", "-qq", "nftables", timeout=180)
+    for node in [n for n in missing if n in WORKERS]:
+        cache = work / f"nft-m{node}"
+        cache.mkdir()
+        (cache / "status").write_text(remote(node, "cat", "/var/lib/dpkg/status").stdout)
+        run("sudo", "apt-get", "-o", f"Dir::State::status={cache / 'status'}",
+            "-o", f"Dir::Cache::archives={cache}", "-o", "Dir::Cache::pkgcache=",
+            "-o", "Acquire::Retries=3", "--download-only", "--no-install-recommends", "install", "-y", "-q", "nftables", timeout=180)
+        for package in cache.glob("*.deb"):
+            run("scp", "-q", package, f"m{node}:/tmp/{package.name}")
+        packages = [f"/tmp/{package.name}" for package in cache.glob("*.deb")]
+        remote(node, "sudo", "dpkg", "-i", *packages, timeout=180)
+    require("nftables ready on all NCA hosts", {"offline_installs": sum(n in WORKERS for n in missing)},
+            all(remote(n, "sudo", "nft", "--version", check=False).returncode == 0 for n in NODES))
+
+
 def prepare(work):
     global IMAGE
+    ensure_nft(work)
     docker_registry_config()
     run("sudo", "docker", "run", "-d", "--name", "vrlt013-registry", "-p", f"{IPS[1]}:5000:5000", "registry:2.8.3", timeout=180)
     wait_for(lambda: urllib.request.urlopen(f"http://{IPS[1]}:5000/v2/", timeout=3).status == 200)
@@ -513,6 +533,7 @@ def resilient(work, subnets, small_id):
                 not verified and not probes["m8"]["ssm_tls"] and all(probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
                 and all(p["ingress_ready"] and p["direct_https"] for p in probes.values())
                 and old and health("small") and view["m2"]["weight"] > 0 and all(view[f"m{n}"]["weight"] == 0 for n in WORKERS)
+                and negative_after["rows"] > negative_before["rows"]
                 and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
         PHASE = "verifying"
         map_ssm(WORKERS[-1])
@@ -672,8 +693,9 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         # Product response text, API keys, host IDs and temporary certificates are excluded.
-        at = traceback.extract_tb(error.__traceback__)[-1]
-        details = {"error": type(error).__name__, "phase": PHASE, "function": at.name, "line": at.lineno}
+        frames = traceback.extract_tb(error.__traceback__)
+        trace = [{"file": Path(at.filename).name, "function": at.name, "line": at.lineno} for at in frames[-5:]]
+        details = {"error": type(error).__name__, "phase": PHASE, "trace": trace}
         if isinstance(error, CommandFailure):
             details.update(tool=error.tool, exit=error.code)
         if isinstance(error, CriterionError):

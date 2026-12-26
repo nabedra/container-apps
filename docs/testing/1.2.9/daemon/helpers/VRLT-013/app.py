@@ -34,4 +34,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(503)
 
 
-http.server.ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+class AppServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 128
+
+
+AppServer(("0.0.0.0", 8080), Handler).serve_forever()
