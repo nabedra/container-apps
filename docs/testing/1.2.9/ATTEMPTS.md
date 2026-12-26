@@ -12,3 +12,20 @@ The [frozen records](README.md) start with two attempts each. Log exceptions her
 | VRLT-011 | Run 51955714536 stopped reading Docker registry configuration before NCA setup. | One attempt left. Handle the empty fixture configuration and run the failed scenario once. | 0 |
 | VRLT-003 | The original build coordinator stopped before any machine launched. After successful build dispatch the first AWS attempt stopped in a legacy fixture at the removed install command. | One attempt left. Adapt the fixture to setup and join on 1.2.9, then run only this failed scenario once. | 0 |
 | VRLT-012 | AWS attempt 1 stopped because the metadata container occupied the cluster fixture’s reserved name prefix. No cluster formed. | One attempt left. Isolate that container and use explicit metadata settings, current setup and join commands. Run the interrupted scenario once. | 0 |
+
+## Second round
+
+The owner authorized two fresh attempts on each of the ten open records. Keep the existing rubric, earlier evidence and all four passes. Only a new observation can change a verdict.
+
+| Record | Left at start | Work authorized before the first attempt |
+| --- | --- | --- |
+| VRLT-002 | 2 | Spread a bounded runner job over the three existing subnets. Check the real voters, ingress workers, pod placement, replacement and partition control. |
+| VRLT-003 | 2 | Repair the unavailable registry manifest in the isolated placement fixture. Run the previously unreached distribution, shortage, safety and rejection checks. |
+| VRLT-004 | 2 | Check private EC2 launches once a real private route and safe cleanup are available. |
+| VRLT-005 | 2 | Exercise the dedicated customer network and isolated route fault only after verifying ownership and rollback. |
+| VRLT-006 | 2 | Exercise gateway creation and rollback when the runner can provision and account for the network. |
+| VRLT-007 | 2 | Exercise the live ingress replacement sequence with a real delegated group. |
+| VRLT-008 | 2 | Exercise real NLB health and draining on both paths when the test fixtures are available. |
+| VRLT-009 | 2 | Run the three isolation drills when the approved runner can restore the isolated zones and track network costs. |
+| VRLT-010 | 2 | Complete the previously blocked provider preflight and exercise installation and teardown when authorized infrastructure is available. |
+| VRLT-013 | 2 | Verify actual migration when both test clusters, traffic control and single-writer storage are available. |
