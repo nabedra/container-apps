@@ -91,71 +91,94 @@ class ManualNetwork(Network):
         }
 
     def negative_control(self):
-        """Submit exact installer with all real existing inputs except WorkerGroups.
+        """Real CreateStack with the exact installer parameters, rules and conditions.
 
-        No change set is executed, including one unexpectedly accepted. CloudFormation
-        must reject the frozen template's own CompleteNetwork rule.
+        Replace the resource section with a never-signaled, 30-second CloudFormation
+        wait condition. The production assertion is evaluated on actual selected
+        customer inputs. If a deficient rule is accepted, the fixture cannot launch
+        a host, grant permissions or create a substitute network.
         """
         name = self.name + "-negative"
-        change = self.name + "-incomplete"
         assertion = "Supply every required network parameter or leave all network inputs empty"
         params = dict(VpcId=self.vpc, PrivateSubnets=",".join(z["private"] for z in self.zones),
                       IngressTargetGroup=self.ids["HttpsTargets"], WorkerMax="3")
         body = (self.source / "aws-handler/stacks/resilient.yaml").read_text()
+        header, marker, _ = body.partition("\nResources:\n")
+        if not marker or "\nRules:\n" not in header or assertion not in header:
+            raise self.stop("the exact installer validation rules were not found")
+        safe_body = header + marker + """  GuardHandle:
+    Type: AWS::CloudFormation::WaitConditionHandle
+  Guard:
+    Type: AWS::CloudFormation::WaitCondition
+    Properties: {Handle: !Ref GuardHandle, Timeout: '30'}
+"""
+        allowed_types = ["AWS::CloudFormation::WaitConditionHandle", "AWS::CloudFormation::WaitCondition"]
         before = self.network_inventory()
         report = {"missing": "WorkerGroups", "all_other_required_inputs_selected": True,
-                  "rule_rejected": False, "change_set_executed": False, "placeholder_deleted": False}
-        stack, change_id = None, None
+                  "parameters_rules_conditions_exact": True, "nonbillable_guard_resources": 2,
+                  "rule_rejected": False, "stack_deleted_or_not_created": False}
+        stack = None
         try:
             try:
-                reply = self.cf.create_change_set(
-                    StackName=name, ChangeSetName=change, ChangeSetType="CREATE",
-                    TemplateBody=body, Parameters=[{"ParameterKey": k, "ParameterValue": v} for k, v in params.items()],
-                    Capabilities=["CAPABILITY_IAM"], Tags=self.tags(), ClientToken=change)
-                stack, change_id = reply["StackId"], reply["Id"]
+                reply = self.cf.create_stack(StackName=name, ClientRequestToken=name, TemplateBody=safe_body,
+                    Parameters=[{"ParameterKey": k, "ParameterValue": v} for k, v in params.items()],
+                    TimeoutInMinutes=2, OnFailure="ROLLBACK", Tags=self.tags(), ResourceTypes=allowed_types)
+                stack = reply["StackId"]
+            except ClientError as error:
+                info = error.response["Error"]
+                report["create_error"] = info["Code"]
+                report["rule_rejected"] = info["Code"] == "ValidationError" and assertion in info.get("Message", "")
+            else:
                 deadline = time.monotonic() + 120
                 while time.monotonic() < deadline:
-                    details = self.cf.describe_change_set(ChangeSetName=change_id)
-                    state = details["Status"]
-                    if state in ("CREATE_COMPLETE", "FAILED"):
-                        report["rule_rejected"] = state == "FAILED" and assertion in details.get("StatusReason", "")
-                        report["change_set_status"] = state
+                    details, = self.cf.describe_stacks(StackName=stack)["Stacks"]
+                    state = details["StackStatus"]
+                    events = self.cf.describe_stack_events(StackName=stack)["StackEvents"]
+                    guard_started = any(e["ResourceType"] in allowed_types and e["ResourceStatus"].startswith("CREATE")
+                                        for e in events)
+                    report["rule_rejected"] = (not guard_started and any(assertion in e.get("ResourceStatusReason", "")
+                                              for e in events if e["ResourceType"] == "AWS::CloudFormation::Stack"))
+                    report["guard_creation_started"] = guard_started
+                    report["create_status"] = state
+                    if state not in ("CREATE_IN_PROGRESS", "ROLLBACK_IN_PROGRESS"):
                         break
                     time.sleep(3)
-            except ClientError as error:
-                info = error.response["Error"]
-                report["error"] = info["Code"]
-                report["rule_rejected"] = info["Code"] == "ValidationError" and assertion in info.get("Message", "")
         finally:
-            if change_id:
+            # Even a timeout in CreateStack can leave a server-side stack. Recover
+            # only this exact, tagged name; its restricted template cannot allocate
+            # billable resources and automatically rolls back without a signal.
+            deadline = time.monotonic() + 180
+            requested = False
+            while time.monotonic() < deadline:
                 try:
-                    self.cf.delete_change_set(ChangeSetName=change_id)
+                    current, = self.cf.describe_stacks(StackName=stack or name)["Stacks"]
                 except ClientError as error:
-                    if error.response["Error"]["Code"] != "ChangeSetNotFound":
+                    info = error.response["Error"]
+                    if info["Code"] != "ValidationError" or "does not exist" not in info.get("Message", ""):
                         raise
-            try:
-                placeholder, = self.cf.describe_stacks(StackName=stack or name)["Stacks"]
-            except ClientError as error:
-                info = error.response["Error"]
-                if info["Code"] != "ValidationError" or "does not exist" not in info.get("Message", ""):
-                    raise
-                report["placeholder_deleted"] = True
-            else:
-                if placeholder["StackName"] != name or placeholder["StackStatus"] != "REVIEW_IN_PROGRESS" or (
-                    stack and placeholder["StackId"] != stack
-                ) or (not stack and {"Key": "nca-fixture", "Value": self.run} not in placeholder.get("Tags", [])):
+                    report["stack_deleted_or_not_created"] = True
+                    break
+                if current["StackName"] != name or (stack and current["StackId"] != stack) or (
+                    {"Key": "nca-fixture", "Value": self.run} not in current.get("Tags", [])
+                ):
                     raise self.stop("unexpected stack for incomplete-input control")
-                if self.cf.list_stack_resources(StackName=placeholder["StackId"])["StackResourceSummaries"]:
-                    raise self.stop("incomplete-input review stack unexpectedly owns resources")
-                self.cf.delete_stack(StackName=placeholder["StackId"])
-                self.cf.get_waiter("stack_delete_complete").wait(StackName=placeholder["StackId"],
-                    WaiterConfig={"Delay": 3, "MaxAttempts": 40})
-                report["placeholder_deleted"] = True
+                stack = current["StackId"]
+                state = current["StackStatus"]
+                if state == "DELETE_COMPLETE":
+                    report["stack_deleted_or_not_created"] = True
+                    break
+                resources = self.cf.list_stack_resources(StackName=stack)["StackResourceSummaries"]
+                if any(r["ResourceType"] not in allowed_types for r in resources):
+                    raise self.stop("unexpected ownership in incomplete-input control stack")
+                if state not in ("ROLLBACK_IN_PROGRESS", "DELETE_IN_PROGRESS") and not requested:
+                    self.cf.delete_stack(StackName=stack)
+                    requested = True
+                time.sleep(3)
             after = self.network_inventory()
             report["network_unchanged"] = before == after
             self.report["incomplete_input"] = report
-        if not report["network_unchanged"]:
-            raise self.stop("network inventory changed during incomplete-input control")
+        if not report["stack_deleted_or_not_created"] or not report["network_unchanged"]:
+            raise self.stop("incomplete-input control cleanup or network inventory failed")
         self.say(f"{self.job.record}: incomplete-input rule rejection observed: {report['rule_rejected']}")
 
     def configure(self):

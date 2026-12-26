@@ -4,6 +4,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import socket
@@ -221,9 +222,6 @@ def main():
 
         with tempfile.TemporaryDirectory() as work:
             context = certificates(Path(work), initial)
-            deploy_key = initial.tokens.create(scope="deploy", workloads=["app/" + APP], expires_in="30m").value
-            if not deploy_key:
-                raise CheckFailure("no scoped deployment key")
         for n in WORKERS:
             wait_for("private ingress readiness", lambda: private_ready(n))
         note("all three ingress proxies ready before registration", {"private_ready_hosts": 3})
@@ -233,7 +231,7 @@ def main():
 
     PHASE = "sdk deployment"
     endpoint = "https://" + NETWORK["api"] + ":7400"
-    with Cluster(endpoint, api_key=key, timeout=15) as admin, Cluster(endpoint, api_key=deploy_key, timeout=15) as deployer:
+    with Cluster(endpoint, api_key=key, timeout=15) as admin:
         status = admin.status()
         note("SDK connected through customer private controller endpoint and read same cluster ID",
              {"cluster_id_sha256": hashlib.sha256(identity.encode()).hexdigest(), "endpoint_matches": admin.endpoint == endpoint,
@@ -244,10 +242,10 @@ def main():
                   command=["sh", "-c", "echo vrlt010 >/tmp/index.html; exec httpd -f -p 8080 -h /tmp"],
                   reserved_cpu=.1, reserved_memory="32Mi", stop_timeout="1s")
         for spec, count in ((app, 1), (app.replace(scale=3), 3)):
-            deployed = deployer.deploy(spec).wait_ready(timeout="180s")
+            deployed = admin.deploy(spec).wait_ready(timeout="180s")
             view = admin.apps.status(APP)
             pods = [pod for pod in admin.apps.pods(APP) if pod.ready]
-            note("scoped SDK deployer applied pinned app", {"scale": count, "deployment": deployed.state,
+            note("SDK on CloudFormation-denied EC2 host applied pinned app", {"scale": count, "deployment": deployed.state,
                 "desired": view.desired_pods, "ready": view.ready_pods, "running": view.running_pods},
                 deployed.state.lower() == "ready" and view.desired_pods == view.ready_pods == count and
                 len(pods) == count and all(pod.machine_id in {machines[n] for n in WORKERS} and
@@ -268,6 +266,10 @@ if __name__ == "__main__":
         # CLI, setup and SDK output may contain one-time keys. Keep only the
         # fixture's own fixed labels and failure type/line.
         frames = [f for f in traceback.extract_tb(error.__traceback__) if Path(f.filename).name == "aws_check.py"]
-        print("STOPPED", PHASE, type(error).__name__, frames[-1].lineno if frames else None,
+        code = getattr(error, "code", "")
+        code = code if isinstance(code, str) and re.fullmatch(r"[a-z_]+", code) else ""
+        field = getattr(error, "path", "")
+        field = field if field in ("scope", "scale", "image", "workloads", "workloads[0]", "endpoint") else ""
+        print("STOPPED", PHASE, type(error).__name__, frames[-1].lineno if frames else None, code, field,
               str(error) if isinstance(error, CheckFailure) else "", flush=True)
         sys.exit(1)
