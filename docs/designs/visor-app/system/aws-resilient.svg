@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1360" height="844" viewBox="0 0 1360 844" role="img" aria-labelledby="title description">
+  <title id="title">Resilient • Three availability zones</title>
+  <desc id="description">Proposed. One load balancer sends user requests to NCA ingress on private workers in three zones. Each zone has a voting controller, an app replica and a NAT gateway for calls the app starts. Two controller votes remain if one zone fails.</desc>
+  <style>
+    text { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #f3f5f8 }
+    .heading { font-size: 39px; font-weight: 650; letter-spacing: -1px }
+    .eyebrow { font-size: 16px; font-weight: 600; fill: #b6becb; letter-spacing: 1.65px }
+    .name { font-size: 20px; font-weight: 600 }
+    .zone { font-size: 24px; font-weight: 650 }
+    .note { font-size: 17px; fill: #b8c2d1 }
+    .key { font-size: 19px; fill: #d3dae4 }
+    .panel { fill: #11161e; stroke: #414958; stroke-width: 1.5 }
+    .worker { fill: #171f29; stroke: #566071; stroke-width: 1.5 }
+    .inBox { fill: #0c2b32; stroke: #367781; stroke-width: 1.5 }
+    .appBox { fill: #222e3d; stroke: #728397; stroke-width: 1.5 }
+    .outBox { fill: #302619; stroke: #846438; stroke-width: 1.5 }
+    .ctrlBox { fill: #251f39; stroke: #685492; stroke-width: 1.5 }
+    .path, .icon { fill: none; stroke-linejoin: round; stroke-linecap: round }
+    .icon { stroke: currentColor; stroke-width: 2 }
+    .in { color: #5fe0e0 } .out { color: #ffbf64 } .ctrl { color: #c6adff } .app { color: #f1f5fa }
+    .path { stroke-width: 2.8 }
+    .inLine { stroke: #5fe0e0; marker-start: url(#both); marker-end: url(#both) }
+    .outLine { stroke: #ffbf64; marker-end: url(#one) }
+    .ctrlLine { stroke: #c6adff; stroke-dasharray: 6 6; marker-end: url(#ctrlEnd) }
+  </style>
+  <defs>
+    <marker id="both" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1 10 6 1 11" fill="none" stroke="#5fe0e0" stroke-width="2.6" stroke-linejoin="round"/></marker>
+    <marker id="one" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1 10 6 1 11" fill="none" stroke="#ffbf64" stroke-width="2.6" stroke-linejoin="round"/></marker>
+    <marker id="ctrlEnd" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1 10 6 1 11" fill="none" stroke="#c6adff" stroke-width="2.6" stroke-linejoin="round"/></marker>
+    <g id="user" class="icon"><circle cx="16" cy="10" r="6"/><path d="M5 28v-3a7 7 0 0 1 7-7h8a7 7 0 0 1 7 7v3"/></g>
+    <g id="load" class="icon"><rect x="11" y="1" width="10" height="8" rx="1"/><path d="M16 9v14M5 23v-7h22v7"/><path d="M1 23h8v7H1zm11 0h8v7h-8zm11 0h8v7h-8z"/></g>
+    <g id="proxy" class="icon"><path d="M3 9h24l-5-5m5 5-5 5M29 23H5l5 5m-5-5 5-5"/></g>
+    <g id="pod" class="icon"><path d="m16 2 12 7v14l-12 7-12-7V9Zm0 28V16L4 9m12 7 12-7M10 5.5l12 7"/></g>
+    <g id="server" class="icon"><rect x="3" y="3" width="26" height="11" rx="2"/><rect x="3" y="18" width="26" height="11" rx="2"/><path d="M8 8.5h2M8 23.5h2M17 8.5h6M17 23.5h6"/></g>
+    <g id="egress" class="icon"><path d="M2 5h6l6 11-6 11H2m0-11h27l-6-6m6 6-6 6"/></g>
+    <g id="api" class="icon"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></g>
+    <g id="deploy" class="icon"><rect x="2" y="4" width="28" height="24" rx="3"/><path d="m8 11 5 5-5 5m9 0h7"/></g>
+  </defs>
+  <rect width="1360" height="844" fill="#090d13"/>
+  <text class="heading" x="38" y="60" text-anchor="start">Resilient   /   Three zones</text>
+  <text class="eyebrow" x="1322" y="52" text-anchor="end">PROPOSED   /   FAILOVER UNVERIFIED</text>
+  <path d="M40 107H92" class="path inLine"/>
+  <text class="key" x="106" y="113" text-anchor="start">Visitor request and reply</text>
+  <path d="M405 107H459" class="path outLine"/>
+  <text class="key" x="474" y="113" text-anchor="start">Call started by the app</text>
+  <path d="M754 107H808" class="path ctrlLine"/>
+  <text class="key" x="824" y="113" text-anchor="start">Cluster control</text>
+  <path d="M38 138H1322" stroke="#303944"/>
+  <defs>
+    <g id="lane">
+      <rect class="panel" x="286" y="0" width="792" height="194" rx="12"/>
+      <rect class="worker" x="307" y="65" width="521" height="114" rx="12"/>
+      <text class="note" x="330" y="93" text-anchor="start">Private worker</text>
+      <g transform="translate(593 10)">
+      <rect class="ctrlBox" x="0" y="0" width="207" height="48" rx="12"/>
+      <use xlink:href="#server" x="17" y="8" class="ctrl"/>
+      <text class="name" x="62" y="31" text-anchor="start">Controller</text>
+    </g>
+      <path d="M696 62V102" class="path ctrlLine"/>
+      <g transform="translate(330 107)">
+      <rect class="inBox" x="0" y="0" width="196" height="58" rx="12"/>
+      <use xlink:href="#proxy" x="17" y="13" class="in"/>
+      <text class="name" x="62" y="36" text-anchor="start">NCA ingress</text>
+    </g>
+      <path d="M533 136H587" class="path inLine"/>
+      <g transform="translate(593 107)">
+      <rect class="appBox" x="0" y="0" width="207" height="58" rx="12"/>
+      <use xlink:href="#pod" x="17" y="13" class="app"/>
+      <text class="name" x="62" y="36" text-anchor="start">App replica</text>
+    </g>
+      <path d="M806 136H851" class="path outLine"/>
+      <text class="note" x="957" y="93" text-anchor="middle">Public subnet</text>
+      <g transform="translate(857 107)">
+      <rect class="outBox" x="0" y="0" width="200" height="58" rx="12"/>
+      <use xlink:href="#egress" x="17" y="13" class="out"/>
+      <text class="name" x="62" y="36" text-anchor="start">NAT gateway</text>
+    </g>
+    </g>
+  </defs>
+  <use xlink:href="#lane" x="0" y="156" class=""/>
+  <use xlink:href="#lane" x="0" y="366" class=""/>
+  <use xlink:href="#lane" x="0" y="576" class=""/>
+  <text class="zone" x="315" y="197" text-anchor="start">Zone A</text>
+  <text class="zone" x="315" y="407" text-anchor="start">Zone B</text>
+  <text class="zone" x="315" y="617" text-anchor="start">Zone C</text>
+  <g transform="translate(28 289)">
+      <rect class="inBox" x="0" y="0" width="203" height="68" rx="12"/>
+      <use xlink:href="#user" x="17" y="18" class="in"/>
+      <text class="name" x="62" y="41" text-anchor="start">Visitors</text>
+    </g>
+  <path d="M129 365V450" class="path inLine"/>
+  <g transform="translate(28 458)">
+      <rect class="inBox" x="0" y="0" width="203" height="88" rx="12"/>
+      <use xlink:href="#load" x="17" y="28" class="in"/>
+      <text class="name" x="62" y="41" text-anchor="start">Shared NLB</text>
+      <text class="note" x="62" y="65" text-anchor="start">All domains</text>
+    </g>
+  <path d="M237 475H258V292H324" class="path inLine"/>
+  <path d="M237 502H324" class="path inLine"/>
+  <path d="M237 529H258V712H324" class="path inLine"/>
+  <g transform="translate(1130 458)">
+      <rect class="outBox" x="0" y="0" width="206" height="88" rx="12"/>
+      <use xlink:href="#api" x="17" y="28" class="out"/>
+      <text class="name" x="62" y="41" text-anchor="start">External API</text>
+      <text class="note" x="62" y="65" text-anchor="start">Internet</text>
+    </g>
+  <path d="M1063 292H1104V475H1124" class="path outLine"/>
+  <path d="M1063 502H1124" class="path outLine"/>
+  <path d="M1063 712H1104V529H1124" class="path outLine"/>
+  <text class="key" x="38" y="814" text-anchor="start">Six machines to start  ·  Two votes required</text>
+  <text class="note" x="1322" y="814" text-anchor="end">Goal · Keep serving and deploying after one zone fails</text>
+</svg>
