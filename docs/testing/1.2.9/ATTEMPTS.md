@@ -199,3 +199,10 @@ Independent inventory after the four targeted runs confirmed the same four VPCs,
 | Record | Left at start | Observation and scope |
 | --- | --- | --- |
 | VRLT-010 | 1 | At `a5fc167d6` a clean first boot and the pinned pull passed. Small preserved its identity on repeat and passed all 13 SDK checks. The installer returned `terminating baseline machines - KeyError` during deletion. Correct the termination check for the installed machines without changing launch, replacement, routing or target drain. Exercise the corrected Small teardown and both outstanding Resilient installs. Preserve the $100 limit and previous reservations. |
+
+## Resilient installer follow-up
+
+| Record | Left at start | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 0 | At `f281ff32d` Small passed including automatic removal. The new Resilient stack and its unchanged repeat passed. The SDK returned the correct cluster ID and lowercased the load balancer hostname. The check compared literal strings and stopped before deployment. |
+| VRLT-010 | 1 | The owner authorized one fresh attempt for the two remaining Resilient installations within $100. Compare DNS hosts case-insensitively and keep all other endpoint and ID checks strict. Preserve the completed Small, manual and negative-control evidence. Verify the cost of the smaller test configuration before starting. Keep every earlier reservation, lifetime and cleanup check. |
