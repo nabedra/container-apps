@@ -2,6 +2,19 @@
 
 **PARTIAL_PASS.** All nine observations passed in the Docker quorum drill. The three verified AWS zones, actual stable AWS endpoint, and ingress-worker app placement remain unobserved.
 
+## Second round, attempt 1 (2026-12-26)
+
+Eight real `m7i.xlarge` EC2 machines were launched across three zones by the bounded runner. The three controller slots and three ingress worker slots occupied `us-east-1a`, `us-east-1b`, and `us-east-1c` (`use1-az1`, `use1-az2`, and `use1-az4` respectively). All eight IMDS instance identities were distinct and their private addresses matched the runner. All seven NCA participant binaries matched. The private fixture registry served the exact digest embedded in the binary's build-only Cargo configuration; the capacity-only job has fixed bounds of three workers and the normal machine profile cannot launch EC2 workers.
+
+The check enrolled the controllers and workers and submitted the zone policy. Its next predicate required a `covered` spread and zero impaired zones. The predicate stayed false for 180 seconds without recording the returned state. This ended the check before it observed NCA's reported AWS identity, worker count, app placement, or the private endpoint writes and voter transition scenarios. The cause was not established. The next check should capture the actual zone and ingress status before judging placement and then exercise the independent quorum scenarios.
+
+- Check commit `00785c0051285567eb4470f5fc5cbc4d4c892810`, [build 51962845431](https://github.com/nabedra/container-apps/actions/runs/51962845431), [binary hash](assets/VRLT-002/round2-attempt1-binary.sha256) and [plain build hash](assets/VRLT-002/round2-attempt1-plain.sha256).
+- AWS runner `1226-145520-1699` ended after approximately five minutes at $0.07. [Runner result](assets/VRLT-002/round2-attempt1-done.json), [observations](assets/VRLT-002/round2-attempt1-observations.json), [console](assets/VRLT-002/round2-attempt1-console.txt).
+
+```sh
+scripts/aws/check run VRLT-002 --ref 00785c0051285567eb4470f5fc5cbc4d4c892810
+```
+
 ## Run
 
 - Product commit `c4f73158385ee12067bfe86e0937749c72eb4a55`; check commit `9d18c7b01620998dc9e38095e8ca9b04e153f6f2`.
