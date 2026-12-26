@@ -19,3 +19,11 @@ Reproduce the local part on a Linux host prepared for the `scripts/live/` machin
 ```sh
 bash docs/testing/1.2.9/daemon/helpers/VRLT-007/run.sh daemon/target/release/nca "$RECORD_OUT"
 ```
+
+## Round 2, real AWS fixture attempt 1
+
+Check and runner commit `ea04111f44188408c3df4988f56f9ab339a10314`. The prescribed local IAM user, account and region were verified from matching AWS fields of the owner's two settings files. The existing test VPC, three zones and inside-only security group passed preflight. CloudFormation `ValidateTemplate` accepted the bounded internal NLB fixture. The gated runner admitted the check with a worst-case budget of $4.43.
+
+At real creation, CloudFormation refused `HttpsTargets` because the health check interval must be greater than the timeout. The fixture rolled back before any EC2 host started. The runner exited 1 and observed `ROLLBACK_COMPLETE`, `DELETE_COMPLETE`, and zero remaining load balancers, target groups or disks. This failure occurred before the product scenario, so there is no new product binary hash or HTTPS, readiness, certificate, replacement or negative-control observation. The earlier local observations still support PARTIAL_PASS. The [screened fixture outcome](assets/VRLT-007/round2-network-attempt1-screened.json) includes the observed cleanup and validation reason.
+
+The next check is the same real three-zone HTTPS replacement sequence with a target health interval and timeout accepted by ELBv2, through the gated runner. The frozen product criteria are unchanged.
