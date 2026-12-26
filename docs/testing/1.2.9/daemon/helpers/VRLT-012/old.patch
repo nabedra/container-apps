@@ -1,0 +1,2468 @@
+diff --git a/daemon/Cargo.lock b/daemon/Cargo.lock
+index 1818d0641..985c013a7 100644
+--- a/daemon/Cargo.lock
++++ b/daemon/Cargo.lock
+@@ -1196,7 +1196,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "nabedra-container-apps"
+-version = "1.2.9"
++version = "1.2.8"
+ dependencies = [
+  "async-trait",
+  "aws-lc-rs",
+@@ -1222,7 +1222,6 @@ dependencies = [
+  "pkcs8",
+  "rand 0.10.4",
+  "rcgen",
+- "roxmltree",
+  "rusqlite",
+  "rustls",
+  "rustls-native-certs",
+@@ -1677,15 +1676,6 @@ dependencies = [
+  "windows-sys 0.52.0",
+ ]
+ 
+-[[package]]
+-name = "roxmltree"
+-version = "0.21.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f1964b10c76125c36f8afe190065a4bf9a87bf324842c05701330bba9f1cacbb"
+-dependencies = [
+- "memchr",
+-]
+-
+ [[package]]
+ name = "rsqlite-vfs"
+ version = "0.2.0"
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+index 58aafb3bb..33abff2c7 100644
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "nabedra-container-apps"
+-version = "1.2.9"
++version = "1.2.8"
+ edition = "2024"
+ rust-version = "1.94.1"
+ license = "FSL-1.1-ALv2"
+@@ -69,7 +69,6 @@ clap = { version = "=4.6.7", features = ["derive"] }
+ serde = { version = "=1.0.229", features = ["derive"] }
+ serde_json = { version = "=1.0.157", features = ["raw_value"] }
+ serde_path_to_error = "=0.1.20"
+-roxmltree = "=0.21.1"
+ uuid = { version = "=1.29.2", features = ["serde", "v4"] }
+ base64 = "=0.23.1"
+ hex = "=0.4.3"
+diff --git a/daemon/src/api/admin/batch.rs b/daemon/src/api/admin/batch.rs
+index 6d4e2a906..20d275ddd 100644
+--- a/daemon/src/api/admin/batch.rs
++++ b/daemon/src/api/admin/batch.rs
+@@ -145,16 +145,11 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
+             crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
+             (DeclKind::Webhook, spec.name, normalized)
+         }
+-        "machine_scale" => (DeclKind::MachineScale, "machine_scale".into(), {
+-            let spec: wire::MachineScale = wire::from_value(&internal)?;
+-            if internal.get("zones").is_some() && spec.zones.is_empty() {
+-                return Err(Error::invalid_at(
+-                    "zones",
+-                    "supply three or more distinct AWS availability zones",
+-                ));
+-            }
+-            normalize::machine_scale(&spec)?
+-        }),
++        "machine_scale" => (
++            DeclKind::MachineScale,
++            "machine_scale".into(),
++            normalize::machine_scale(&wire::from_value(&internal)?)?,
++        ),
+         "usage_webhook" => {
+             let spec: wire::UsageWebhook = wire::from_value(&internal)?;
+             let normalized = normalize::usage_webhook(&spec)?;
+@@ -379,7 +374,6 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
+         adopt: req.adopt,
+         expected: None,
+         measured: Vec::new(),
+-        zone_check: None,
+     };
+     batch.adopt.sort();
+     if direct {
+@@ -405,16 +399,6 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
+         return http::ok(&deploy::outcome_value(outcome?)?);
+     }
+     // Before the preview of a dry run too, so that it answers as the commit would.
+-    if let Some(check) = state.zone_check(&batch)? {
+-        if !state.settled()? {
+-            return Err(Error::conflict(
+-                "wait for every participant to finish updating before enabling zones",
+-            )
+-            .into());
+-        }
+-        crate::ecr::verify_subnets(r.ctx.cfg.metadata_url.as_deref(), &check).await?;
+-        batch.zone_check = Some(check);
+-    }
+     measure_growth(&r, &mut batch).await?;
+     let request = || {
+         let hashes: Vec<_> = batch
+diff --git a/daemon/src/api/admin/local.rs b/daemon/src/api/admin/local.rs
+index fa9744f0a..90fa9cbf6 100644
+--- a/daemon/src/api/admin/local.rs
++++ b/daemon/src/api/admin/local.rs
+@@ -173,16 +173,8 @@ pub async fn join(r: Req) -> ApiResult {
+         .enrol
+         .as_ref()
+         .ok_or_else(|| Error::unavailable("enrolment is not available on this daemon"))?;
+-    #[derive(serde::Deserialize)]
+-    struct LocalJoin {
+-        #[serde(flatten)]
+-        opts: crate::cluster::JoinOptions,
+-        ingress_ready: Option<std::net::SocketAddr>,
+-    }
+-    let request: LocalJoin = crate::api::http::parse_body(&r.body)?;
+-    let id = enrol
+-        .join_local(request.opts, request.ingress_ready)
+-        .await?;
++    let opts: crate::cluster::JoinOptions = crate::api::http::parse_body(&r.body)?;
++    let id = enrol.join(opts).await?;
+     ok(&json!({"machine": id}))
+ }
+ 
+diff --git a/daemon/src/api/admin/machines.rs b/daemon/src/api/admin/machines.rs
+index 895a9d9a3..ed66acbac 100644
+--- a/daemon/src/api/admin/machines.rs
++++ b/daemon/src/api/admin/machines.rs
+@@ -589,11 +589,6 @@ async fn drain(r: Req) -> ApiResult {
+     };
+     infrastructure_worker_only(&r, id, *controller)?;
+     if r.scope == wire::Scope::Infrastructure {
+-        if snap.zones.enabled() && crate::proxy::is_ingress(m) {
+-            return Err(
+-                Error::forbidden("only an admin may drain a baseline ingress worker").into(),
+-            );
+-        }
+         // MachineScale floor: an admin drain is still allowed.
+         let reader = state.clone();
+         blocking(move || reader.read(|c| crate::state::shortage::check_floor_drain(c, id))).await?;
+@@ -685,12 +680,6 @@ pub async fn remove(r: Req) -> ApiResult {
+         return http::ok(&serde_json::json!({"removed": removed}));
+     };
+     infrastructure_worker_only(&r, id, *controller)?;
+-    if r.scope == wire::Scope::Infrastructure
+-        && state.snapshot()?.zones.enabled()
+-        && (crate::proxy::is_ingress(m) || force && !allocations.is_empty())
+-    {
+-        return Err(Error::forbidden("only an admin may remove baseline ingress or force removal of a worker holding allocations").into());
+-    }
+     let group = cluster.raft.as_ref().is_some_and(|raft| {
+         let members = raft.membership();
+         members.voters.contains(&id) || members.learners.contains(&id)
+diff --git a/daemon/src/api/mod.rs b/daemon/src/api/mod.rs
+index e3c9ec75b..845600741 100644
+--- a/daemon/src/api/mod.rs
++++ b/daemon/src/api/mod.rs
+@@ -49,18 +49,6 @@ pub struct ApiContext {
+ pub trait Enrol: Send + Sync + 'static {
+     async fn init(&self, opts: crate::cluster::InitOptions) -> Result<crate::cluster::InitResult>;
+     async fn join(&self, opts: crate::cluster::JoinOptions) -> Result<MachineId>;
+-    async fn join_local(
+-        &self,
+-        opts: crate::cluster::JoinOptions,
+-        ingress_ready: Option<std::net::SocketAddr>,
+-    ) -> Result<MachineId> {
+-        if ingress_ready.is_some() {
+-            return Err(crate::Error::invalid(
+-                "this daemon does not support --ingress-ready",
+-            ));
+-        }
+-        self.join(opts).await
+-    }
+ }
+ 
+ /// Body of `POST /peer/v1/propose` (a follower forwarding a proposal to the leader). The
+diff --git a/daemon/src/api/peer.rs b/daemon/src/api/peer.rs
+index c896d0f2f..cf72090f0 100644
+--- a/daemon/src/api/peer.rs
++++ b/daemon/src/api/peer.rs
+@@ -996,14 +996,8 @@ async fn ingress_report(
+     let reason = report
+         .reason
+         .map(|reason| reason.chars().take(1_000).collect::<String>());
+-    if state.ingress_problem(machine)? != reason
+-        || report.probe.is_some() && state.zone_probe(machine)? != report.probe
+-    {
+-        let command = Command::ReportIngress {
+-            machine,
+-            reason,
+-            probe: report.probe,
+-        };
++    if state.ingress_problem(machine)? != reason {
++        let command = Command::ReportIngress { machine, reason };
+         raft.propose_no_read(command, None).await??;
+     }
+     ok(&serde_json::json!({}))
+diff --git a/daemon/src/cli/args.rs b/daemon/src/cli/args.rs
+index 9e4e406a7..8ed4399ef 100644
+--- a/daemon/src/cli/args.rs
++++ b/daemon/src/cli/args.rs
+@@ -184,9 +184,9 @@ pub struct SetupArgs {
+     /// the address of this machine's default route, port 7400).
+     #[arg(long)]
+     pub advertise: Option<SocketAddr>,
+-    /// Include this name or IP on every controller's NCA API certificate (repeatable).
+-    #[arg(long, alias = "admin-san", value_name = "NAME_OR_IP")]
+-    pub api_name: Vec<String>,
++    /// Extra DNS name or IP for the admin certificate of every controller (repeatable).
++    #[arg(long = "admin-san", value_name = "NAME_OR_IP")]
++    pub admin_san: Vec<String>,
+     /// Addresses of the pods (default: 100.64.0.0/10).
+     #[arg(long)]
+     pub pod_cidr: Option<String>,
+@@ -220,15 +220,12 @@ pub struct JoinArgs {
+     /// Serve ingress routes on this machine.
+     #[arg(long)]
+     pub ingress: bool,
+-    /// Serve HTTP GET /ready for the local ingress proxy on a private address.
+-    #[arg(long, requires = "ingress", value_name = "PRIVATE_IP:PORT")]
+-    pub ingress_ready: Option<SocketAddr>,
+     /// Address other machines dial (default: the source address toward --peer, port 7400).
+     #[arg(long)]
+     pub advertise: Option<SocketAddr>,
+-    /// Include this name or IP on this controller's NCA API certificate (repeatable).
+-    #[arg(long, alias = "admin-san", value_name = "NAME_OR_IP")]
+-    pub api_name: Vec<String>,
++    /// Extra DNS name or IP for this controller's admin certificate (repeatable).
++    #[arg(long = "admin-san", value_name = "NAME_OR_IP")]
++    pub admin_san: Vec<String>,
+     #[command(flatten)]
+     pub reserve: ReserveArgs,
+ }
+diff --git a/daemon/src/cli/mod.rs b/daemon/src/cli/mod.rs
+index b2393b53e..450f492cf 100644
+--- a/daemon/src/cli/mod.rs
++++ b/daemon/src/cli/mod.rs
+@@ -21,7 +21,6 @@ pub mod args;
+ mod cert;
+ pub mod main;
+ mod quota; // 1.2.3
+-mod readiness;
+ mod setup; // 1.2.5
+ 
+ pub use cert::cert;
+@@ -761,12 +760,11 @@ fn reserve_json(r: &ReserveArgs) -> Result<Option<Value>> {
+ }
+ 
+ fn admin_sans(sans: &[String]) -> Result<Vec<String>> {
+-    // Validate before installation, keeping the local request identical for older daemons.
+     sans.iter()
+         .map(|s| {
+-            crate::auth::admin_cert::normalize_san(s)
+-                .map_err(|e| Error::invalid_at("--api-name", e.message))?;
+-            Ok(s.trim().to_ascii_lowercase())
++            let s = s.trim().to_ascii_lowercase();
++            nonempty(&s, "--admin-san")?;
++            Ok(s)
+         })
+         .collect()
+ }
+@@ -993,7 +991,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
+         tokio::spawn(async move { docker.provide_pod_runtime(&cfg).await });
+     }
+     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
+-    let proxy = Arc::new(crate::proxy::Edge::new(shared));
++    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Edge::new(shared));
+     use tokio::signal::unix::{SignalKind, signal};
+     let mut term = signal(SignalKind::terminate())?;
+     let mut int = signal(SignalKind::interrupt())?;
+@@ -1002,9 +1000,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
+     let mut node = crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
+     tracing::info!("nca daemon started");
+     loop {
+-        let address = readiness::address(&node)?;
+         let next = tokio::select! {
+-            _ = readiness::serve(address, proxy.clone()) => unreachable!(),
+             _ = term.recv() => None,
+             _ = int.recv() => None,
+             l = node.wait_lifecycle() => Some(l),
+diff --git a/daemon/src/cli/readiness.rs b/daemon/src/cli/readiness.rs
+deleted file mode 100644
+index c50077b4c..000000000
+--- a/daemon/src/cli/readiness.rs
++++ /dev/null
+@@ -1,70 +0,0 @@
+-//! A private load balancer probe, separate from both app and administration routes.
+-
+-use crate::{Node, Result, cluster, proxy::Edge};
+-use hyper::{Method, Request, Response, StatusCode, body::Incoming};
+-use std::{convert::Infallible, net::SocketAddr, sync::Arc, time::Duration};
+-use tokio::{net::TcpListener, task::JoinSet, time};
+-
+-pub(super) fn address(node: &Node) -> Result<Option<SocketAddr>> {
+-    if node.cluster.is_none() {
+-        return Ok(None);
+-    }
+-    let Some(raw) = node.local.get(cluster::keys::INGRESS_READY)? else {
+-        return Ok(None);
+-    };
+-    let addr = serde_json::from_slice(&raw)?;
+-    if let Some(addr) = addr {
+-        cluster::validate_ready_address(addr)?;
+-    }
+-    Ok(addr)
+-}
+-
+-async fn probe(req: Request<Incoming>, proxy: Arc<Edge>) -> Result<Response<String>, Infallible> {
+-    let status = if req.method() != Method::GET || req.uri().path() != "/ready" {
+-        StatusCode::NOT_FOUND
+-    } else if proxy.proxy_ready().await {
+-        StatusCode::OK
+-    } else {
+-        StatusCode::SERVICE_UNAVAILABLE
+-    };
+-    let mut reply = Response::new(String::new());
+-    *reply.status_mut() = status;
+-    Ok(reply)
+-}
+-
+-/// Dropping this future on leave closes the listener and every outstanding probe.
+-pub(super) async fn serve(address: Option<SocketAddr>, proxy: Arc<Edge>) -> ! {
+-    let Some(addr) = address else {
+-        std::future::pending().await
+-    };
+-    let mut probes = JoinSet::new();
+-    loop {
+-        let listener = match TcpListener::bind(addr).await {
+-            Ok(listener) => listener,
+-            Err(error) => {
+-                tracing::warn!(%addr, %error, "cannot listen for ingress readiness");
+-                time::sleep(Duration::from_secs(5)).await;
+-                continue;
+-            }
+-        };
+-        loop {
+-            let (stream, _) = match listener.accept().await {
+-                Ok(pair) => pair,
+-                Err(error) => {
+-                    tracing::warn!(%error, "cannot accept ingress readiness probe");
+-                    time::sleep(Duration::from_secs(1)).await;
+-                    break;
+-                }
+-            };
+-            while probes.try_join_next().is_some() {}
+-            let proxy = proxy.clone();
+-            probes.spawn(async move {
+-                let service = hyper::service::service_fn(move |req| probe(req, proxy.clone()));
+-                let request = hyper::server::conn::http1::Builder::new()
+-                    .keep_alive(false)
+-                    .serve_connection(hyper_util::rt::TokioIo::new(stream), service);
+-                let _ = time::timeout(Duration::from_secs(5), request).await;
+-            });
+-        }
+-    }
+-}
+diff --git a/daemon/src/cli/setup.rs b/daemon/src/cli/setup.rs
+index 117395f3e..dc9749f07 100644
+--- a/daemon/src/cli/setup.rs
++++ b/daemon/src/cli/setup.rs
+@@ -543,7 +543,6 @@ async fn create(
+     if let Some(name) = &a.name {
+         nonempty(name, "--name")?;
+     }
+-    let names = admin_sans(&a.api_name)?;
+     let advertise = match a.advertise {
+         Some(address) => address,
+         None => own_address(&install::node_config()?)?,
+@@ -602,7 +601,7 @@ async fn create(
+         "machine_prefix": machine_prefix,
+         "restore": restore,
+         "restore_authority": restore_authority,
+-        "admin_sans": names,
++        "admin_sans": admin_sans(&a.admin_san)?,
+     });
+     if let Some(r) = reserve_json(&a.reserve)? {
+         body["reserve"] = r;
+@@ -743,24 +742,17 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
+             "pass --token-stdin and the join token on stdin (tokens never go on the command line)",
+         ));
+     }
+-    let names = admin_sans(&a.api_name)?;
+-    if let Some(addr) = a.ingress_ready {
+-        crate::cluster::validate_ready_address(addr)?;
+-    }
+     let token = read_stdin("join token")?.trim().to_string();
+     let reserve = reserve_json(&a.reserve)?
+         .unwrap_or_else(|| json!({ "cpu": null, "memory": null, "disk": null }));
+-    let mut body = json!({
++    let body = json!({
+         "peer": a.peer,
+         "token": token,
+         "ingress": a.ingress,
+         "advertise": a.advertise,
+         "reserve": reserve,
+-        "admin_sans": names,
++        "admin_sans": admin_sans(&a.admin_san)?,
+     });
+-    if let Some(addr) = a.ingress_ready {
+-        body["ingress_ready"] = json!(addr);
+-    }
+     let found = Found::look().await?;
+     found.refuse(join_refused)?;
+     // Text that is no join token is refused before anything is installed for it.
+diff --git a/daemon/src/cluster/mod.rs b/daemon/src/cluster/mod.rs
+index bb4a961a9..e71c9cd74 100644
+--- a/daemon/src/cluster/mod.rs
++++ b/daemon/src/cluster/mod.rs
+@@ -41,8 +41,6 @@ pub mod keys {
+     pub const VOTERS: &str = "voters";
+     /// (1.1.0, P1) JSON array of this controller's extra admin certificate SANs.
+     pub const ADMIN_SANS: &str = "admin_sans";
+-    /// Optional local health listener, removed with the identity on leave.
+-    pub const INGRESS_READY: &str = "ingress_ready";
+     /// (1.1.0, P6) JSON [`crate::types::Reserve`]: the `--reserve-*` overrides given at
+     /// `nca setup` / `nca join`, kept for every later start.
+     pub const RESERVE: &str = "reserve";
+@@ -386,7 +384,6 @@ fn store_identity(
+     block: Ipv4Net,
+     advertise: SocketAddr,
+     voters: &[SocketAddr],
+-    ingress_ready: Option<SocketAddr>,
+ ) -> Result<()> {
+     local.put(keys::CLUSTER_ID, id.cluster.to_string().as_bytes())?;
+     local.put(keys::CA_CERT, id.keys.ca.cert_pem.as_bytes())?;
+@@ -401,7 +398,6 @@ fn store_identity(
+     local.put(keys::BLOCK, block.to_string().as_bytes())?;
+     local.put(keys::ADVERTISE, advertise.to_string().as_bytes())?;
+     local.put(keys::ADMIN_SANS, &serde_json::to_vec(&id.admin_sans)?)?;
+-    local.put(keys::INGRESS_READY, &serde_json::to_vec(&ingress_ready)?)?;
+     store_voters(local, voters)?;
+     local.put(
+         keys::DATA_FORMAT,
+@@ -756,14 +752,7 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
+     }
+     identity.admin_sans = machine_admin_sans(&cfg, &cluster_sans, &[])?;
+     write_ca_pem(&cfg, &identity.keys.ca.cert_pem)?;
+-    store_identity(
+-        local,
+-        &identity,
+-        block,
+-        opts.advertise,
+-        &[opts.advertise],
+-        None,
+-    )?;
++    store_identity(local, &identity, block, opts.advertise, &[opts.advertise])?;
+     tracing::info!(machine = %predicted, cluster = %cluster_id, "cluster initialised");
+     Ok(InitResult {
+         cluster_id,
+@@ -912,44 +901,10 @@ impl std::fmt::Debug for JoinResponse {
+ /// the token, retries until it has an identity, then stores it in `local.db`. The first
+ /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
+ pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
+-    join_local(node, opts, None).await
+-}
+-
+-pub(crate) fn validate_ready_address(addr: SocketAddr) -> Result<()> {
+-    let private = match addr.ip() {
+-        std::net::IpAddr::V4(ip) => ip.is_private(),
+-        std::net::IpAddr::V6(ip) => ip.is_unique_local(),
+-    };
+-    if !private || matches!(addr.port(), 0 | 80 | 443 | 7400) {
+-        return Err(Error::invalid(
+-            "--ingress-ready requires a private IP and a dedicated port (for example 10.0.1.5:7401)",
+-        ));
+-    }
+-    Ok(())
+-}
+-
+-pub(crate) async fn join_local(
+-    node: &crate::Node,
+-    opts: JoinOptions,
+-    ingress_ready: Option<SocketAddr>,
+-) -> Result<MachineId> {
+     let local = &node.local;
+     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
+         return id.parse();
+     }
+-    // Fail before presenting the one-use invitation if the listener cannot start.
+-    if let Some(addr) = ingress_ready {
+-        if !opts.ingress {
+-            return Err(Error::invalid("--ingress-ready requires --ingress"));
+-        }
+-        validate_ready_address(addr)?;
+-        if addr.port() == node.cfg.listen.port() {
+-            return Err(Error::invalid("--ingress-ready cannot use the API port"));
+-        }
+-        tokio::net::TcpListener::bind(addr).await.map_err(|e| {
+-            Error::invalid_at("--ingress-ready", format!("cannot listen on {addr}: {e}"))
+-        })?;
+-    }
+     let own_admin_sans = auth::admin_cert::normalize_sans(&opts.admin_sans)?;
+     let install = install_id(local)?;
+     let private_key = match get_str(local, keys::KEY)? {
+@@ -1090,14 +1045,7 @@ pub(crate) async fn join_local(
+     };
+     auth::PeerTls::new(&identity)?;
+     write_ca_pem(&node.cfg, &identity.keys.ca.cert_pem)?;
+-    store_identity(
+-        local,
+-        &identity,
+-        r.block,
+-        advertise,
+-        &r.voters,
+-        ingress_ready,
+-    )?;
++    store_identity(local, &identity, r.block, advertise, &r.voters)?;
+     tracing::info!(machine = %r.machine, "joined the cluster");
+     Ok(r.machine)
+ }
+diff --git a/daemon/src/contract/normalize.rs b/daemon/src/contract/normalize.rs
+index 2bf2fb38a..a30880a10 100644
+--- a/daemon/src/contract/normalize.rs
++++ b/daemon/src/contract/normalize.rs
+@@ -285,23 +285,9 @@ pub fn machine_scale(spec: &wire::MachineScale) -> Result<Normalized, Error> {
+     if spec.min > spec.max {
+         return Err(Error::invalid_at("min", "must not exceed max"));
+     }
+-    let mut spec = spec.clone();
+-    if !spec.zones.is_empty() {
+-        spec.zones.sort_unstable();
+-        if spec.zones.len() < 3
+-            || spec.zones.windows(2).any(|p| p[0] == p[1])
+-            || spec
+-                .zones
+-                .iter()
+-                .any(|z| z.is_empty() || z.chars().any(|ch| ch.is_whitespace() || ch.is_control()))
+-        {
+-            return Err(Error::invalid_at(
+-                "zones",
+-                "supply three or more distinct AWS availability zones",
+-            ));
+-        }
+-    }
+-    Ok(Normalized::new(serde_json::to_value(spec)?))
++    Ok(Normalized::new(
++        serde_json::json!({"min": spec.min, "max": spec.max}),
++    ))
+ }
+ 
+ /// (1.2.3) Validates and normalizes a `UsageWebhook`: `url` under the `Webhook` URL rules,
+diff --git a/daemon/src/contract/wire.rs b/daemon/src/contract/wire.rs
+index 430bc2240..f80879648 100644
+--- a/daemon/src/contract/wire.rs
++++ b/daemon/src/contract/wire.rs
+@@ -601,8 +601,6 @@ pub struct MachineScale {
+     #[serde(default)]
+     pub min: u64,
+     pub max: u64,
+-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+-    pub zones: Vec<String>,
+ }
+ 
+ fn default_usage_every() -> u64 {
+diff --git a/daemon/src/ecr.rs b/daemon/src/ecr.rs
+index db713899c..4e22f936b 100644
+--- a/daemon/src/ecr.rs
++++ b/daemon/src/ecr.rs
+@@ -316,28 +316,13 @@ fn hmac_sha256(key: &[u8], msg: &[u8]) -> hmac::Tag {
+ 
+ /// The SigV4 `Authorization` header of a `POST /` with the headers this module sends.
+ fn authorization(keys: &AwsKeys, region: &str, host: &str, amz_date: &str, body: &[u8]) -> String {
+-    sign(
+-        keys,
+-        region,
+-        host,
+-        amz_date,
+-        body,
+-        SERVICE,
+-        vec![("content-type", CONTENT_TYPE), ("x-amz-target", TARGET)],
+-    )
+-}
+-
+-fn sign<'a>(
+-    keys: &'a AwsKeys,
+-    region: &str,
+-    host: &'a str,
+-    amz_date: &'a str,
+-    body: &[u8],
+-    service: &str,
+-    mut headers: Vec<(&'a str, &'a str)>,
+-) -> String {
+     let date = &amz_date[..8];
+-    headers.extend([("host", host), ("x-amz-date", amz_date)]);
++    let mut headers: Vec<(&str, &str)> = vec![
++        ("content-type", CONTENT_TYPE),
++        ("host", host),
++        ("x-amz-date", amz_date),
++        ("x-amz-target", TARGET),
++    ];
+     if let Some(t) = &keys.token {
+         headers.push(("x-amz-security-token", t.as_str()));
+     }
+@@ -355,14 +340,14 @@ fn sign<'a>(
+         "POST\n/\n\n{canonical_headers}\n{signed_headers}\n{}",
+         sha256_hex(body)
+     );
+-    let scope = format!("{date}/{region}/{service}/aws4_request");
++    let scope = format!("{date}/{region}/{SERVICE}/aws4_request");
+     let string_to_sign = format!(
+         "AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{}",
+         sha256_hex(canonical_request.as_bytes())
+     );
+     let k_date = hmac_sha256(format!("AWS4{}", keys.secret).as_bytes(), date.as_bytes());
+     let k_region = hmac_sha256(k_date.as_ref(), region.as_bytes());
+-    let k_service = hmac_sha256(k_region.as_ref(), service.as_bytes());
++    let k_service = hmac_sha256(k_region.as_ref(), SERVICE.as_bytes());
+     let k_signing = hmac_sha256(k_service.as_ref(), b"aws4_request");
+     let signature =
+         hex::encode(hmac_sha256(k_signing.as_ref(), string_to_sign.as_bytes()).as_ref());
+@@ -372,147 +357,6 @@ fn sign<'a>(
+     )
+ }
+ 
+-/// Keep the signing credentials on the controller. Only the exact set of zones and
+-/// subnet ids that passed this lookup enters the log. EC2 Query returns XML.
+-pub(crate) async fn verify_subnets(
+-    metadata: Option<&str>,
+-    check: &crate::types::ZoneCheck,
+-) -> Result<()> {
+-    #[cfg(feature = "integration-faults")]
+-    if std::env::var_os("NCA_TEST_EC2_ENDPOINT").is_some() && metadata.is_none() {
+-        return Err(Error::invalid(
+-            "the test EC2 endpoint requires a metadata fixture",
+-        ));
+-    }
+-    let instance = crate::machine::facts::aws_instance(metadata)
+-        .await
+-        .ok_or_else(|| Error::unavailable("cannot read AWS controller metadata to verify zones"))?;
+-    let region = instance
+-        .region
+-        .ok_or_else(|| Error::unavailable("AWS region is missing"))?;
+-    let keys = instance.role?.keys;
+-    let endpoint = regional("ec2", &region)?;
+-    let mut found = std::collections::BTreeMap::new();
+-    let mut network = None;
+-    let bad = || {
+-        Error::invalid_at(
+-            "zones",
+-            "AWS subnets must be available in one VPC and match the requested zones",
+-        )
+-    };
+-    for subnets in check.subnets.chunks(100) {
+-        let mut query = String::from("Action=DescribeSubnets&Version=2016-11-15");
+-        for (i, id) in subnets.iter().enumerate() {
+-            query.push_str(&format!("&SubnetId.{}={id}", i + 1));
+-        }
+-        let date = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+-        let mime = "application/x-www-form-urlencoded; charset=utf-8";
+-        let auth = sign(
+-            &keys,
+-            &region,
+-            &endpoint.authority,
+-            &date,
+-            query.as_bytes(),
+-            "ec2",
+-            vec![("content-type", mime)],
+-        );
+-        let mut req = hyper::Request::post("/")
+-            .header(hyper::header::HOST, &endpoint.authority)
+-            .header(hyper::header::CONTENT_TYPE, mime)
+-            .header("x-amz-date", date)
+-            .header(hyper::header::AUTHORIZATION, auth);
+-        if let Some(token) = &keys.token {
+-            req = req.header("x-amz-security-token", token);
+-        }
+-        let req = req
+-            .body(Full::new(Bytes::from(query)))
+-            .map_err(|_| Error::internal("cannot build DescribeSubnets request"))?;
+-        let (status, bytes) = tokio::time::timeout(CALL_TIMEOUT, async {
+-            let (addr, tls) = endpoint.resolve().await?;
+-            let resp = crate::api::http::send(addr, tls, req, CALL_TIMEOUT).await?;
+-            crate::api::http::collect(resp, CALL_TIMEOUT).await
+-        })
+-        .await
+-        .map_err(|_| Error::unavailable("DescribeSubnets timed out"))??;
+-        if !status.is_success() {
+-            return Err(Error::unavailable(format!(
+-                "EC2 DescribeSubnets in {region} answered {}",
+-                status.as_u16()
+-            )));
+-        }
+-        let xml = std::str::from_utf8(&bytes).map_err(|_| bad())?;
+-        let doc = roxmltree::Document::parse(xml).map_err(|_| bad())?;
+-        let set = doc
+-            .root_element()
+-            .children()
+-            .find(|n| n.has_tag_name("subnetSet"))
+-            .ok_or_else(bad)?;
+-        for item in set.children().filter(|n| n.has_tag_name("item")) {
+-            let field = |key: &str| {
+-                item.children()
+-                    .find(|n| n.has_tag_name(key))
+-                    .and_then(|n| n.text())
+-                    .filter(|s| !s.is_empty())
+-                    .ok_or_else(bad)
+-            };
+-            let id = field("subnetId")?;
+-            let vpc = field("vpcId")?;
+-            if field("state")? != "available"
+-                || network.get_or_insert_with(|| vpc.to_owned()) != vpc
+-                || !subnets.iter().any(|s| s == id)
+-                || found
+-                    .insert(id.to_owned(), field("availabilityZone")?.to_owned())
+-                    .is_some()
+-            {
+-                return Err(bad());
+-            }
+-        }
+-    }
+-    if found.len() != check.subnets.len()
+-        || !found
+-            .values()
+-            .collect::<std::collections::BTreeSet<_>>()
+-            .into_iter()
+-            .eq(check.zones.iter())
+-    {
+-        return Err(bad());
+-    }
+-    Ok(())
+-}
+-
+-fn regional(service: &str, region: &str) -> Result<Endpoint> {
+-    if region.is_empty()
+-        || !region
+-            .bytes()
+-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+-    {
+-        return Err(Error::invalid("invalid AWS region"));
+-    }
+-    #[cfg(feature = "integration-faults")]
+-    if let Ok(url) = std::env::var("NCA_TEST_EC2_ENDPOINT") {
+-        return Endpoint::parse(&url);
+-    }
+-    let domain = if region.starts_with("cn-") {
+-        "amazonaws.com.cn"
+-    } else {
+-        "amazonaws.com"
+-    };
+-    Endpoint::parse(&format!("https://{service}.{region}.{domain}/"))
+-}
+-
+-/// A TLS-authenticated response (including a refusal of an unsigned request)
+-/// demonstrates outbound connectivity without a credential or a billable action.
+-pub(crate) async fn egress(region: &str) -> Result<bool> {
+-    let endpoint = regional("ssm", region)?;
+-    let req = hyper::Request::get("/")
+-        .header(hyper::header::HOST, &endpoint.authority)
+-        .body(Full::new(Bytes::new()))
+-        .map_err(Error::internal)?;
+-    let (addr, tls) = endpoint.resolve().await?;
+-    let resp = crate::api::http::send(addr, tls, req, Duration::from_secs(2)).await?;
+-    Ok(!resp.status().is_server_error())
+-}
+-
+ /// `authorizationData[0]` -> (password, expiry in ms). `expiresAt` is epoch seconds on the
+ /// wire; an RFC 3339 string is accepted too.
+ fn parse_answer(bytes: &[u8]) -> Result<(String, i64)> {
+diff --git a/daemon/src/jobs/mod.rs b/daemon/src/jobs/mod.rs
+index 7b76ad8fe..63b57c666 100644
+--- a/daemon/src/jobs/mod.rs
++++ b/daemon/src/jobs/mod.rs
+@@ -715,9 +715,6 @@ pub(crate) fn best_machine_with(
+     let empty = Usage::default();
+     let mut best: Option<(u64, MachineId)> = None;
+     for m in snap.machines.iter().filter(|m| {
+-        if !snap.zones.allows(m, snap.controllers.contains(&m.id)) {
+-            return false;
+-        }
+         if alive_only {
+             snap.placeable(m)
+         } else {
+diff --git a/daemon/src/lib.rs b/daemon/src/lib.rs
+index 36f1af6b8..e5e1336a7 100644
+--- a/daemon/src/lib.rs
++++ b/daemon/src/lib.rs
+@@ -569,9 +569,6 @@ impl Default for NodeConfig {
+             capacity_repeat: Duration::from_secs(10 * 60),
+             idle_after: Duration::from_secs(5 * 60),
+             reserve: Reserve::default(),
+-            #[cfg(feature = "integration-faults")]
+-            metadata_url: std::env::var("NCA_TEST_METADATA_URL").ok(),
+-            #[cfg(not(feature = "integration-faults"))]
+             metadata_url: None,
+             ecr_endpoint: None,
+             usage_settle: Duration::from_secs(5 * 60),
+@@ -736,16 +733,9 @@ impl api::Enrol for NodeEnrol {
+         Ok(r)
+     }
+     async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
+-        self.join_local(opts, None).await
+-    }
+-    async fn join_local(
+-        &self,
+-        opts: cluster::JoinOptions,
+-        ingress_ready: Option<std::net::SocketAddr>,
+-    ) -> Result<MachineId> {
+         let _g = self.busy.lock().await;
+         check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
+-        let id = cluster::join_local(&self.view(), opts, ingress_ready).await?;
++        let id = cluster::join(&self.view(), opts).await?;
+         self.enrolled();
+         Ok(id)
+     }
+diff --git a/daemon/src/machine/facts.rs b/daemon/src/machine/facts.rs
+index 23dde0683..51b73ee27 100644
+--- a/daemon/src/machine/facts.rs
++++ b/daemon/src/machine/facts.rs
+@@ -679,7 +679,8 @@ pub(crate) struct AwsInstance {
+     pub role: crate::Result<RoleKeys>,
+ }
+ 
+-async fn aws_session(url: Option<&str>) -> Option<(Base, String)> {
++/// `None` when nothing answers like the metadata service of AWS at `url`.
++pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
+     let base = Base::parse(url.unwrap_or(DEFAULT_METADATA_URL))?;
+     let token = match request(
+         &base,
+@@ -692,23 +693,6 @@ async fn aws_session(url: Option<&str>) -> Option<(Base, String)> {
+         Ok(a) if a.status == 200 => clean(&a.body)?,
+         _ => return None,
+     };
+-    Some((base, token))
+-}
+-
+-/// Read the region without requesting any role credentials on a worker.
+-pub(crate) async fn aws_region(url: Option<&str>) -> Option<String> {
+-    let (base, token) = aws_session(url).await?;
+-    get_text(
+-        &base,
+-        "/latest/meta-data/placement/region",
+-        &[("X-aws-ec2-metadata-token", token.as_str())],
+-    )
+-    .await
+-}
+-
+-/// `None` when nothing answers like the metadata service of AWS at `url`.
+-pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
+-    let (base, token) = aws_session(url).await?;
+     let h = [("X-aws-ec2-metadata-token", token.as_str())];
+     Some(AwsInstance {
+         region: get_text(&base, "/latest/meta-data/placement/region", &h).await,
+diff --git a/daemon/src/proxy/mod.rs b/daemon/src/proxy/mod.rs
+index cdcfcebea..542ed6c16 100755
+--- a/daemon/src/proxy/mod.rs
++++ b/daemon/src/proxy/mod.rs
+@@ -60,8 +60,6 @@ pub(crate) const REPORT_PATH: &str = "/peer/v1/ingress";
+ #[serde(deny_unknown_fields)]
+ pub(crate) struct Report {
+     pub reason: Option<String>,
+-    #[serde(default, skip_serializing_if = "Option::is_none")]
+-    pub probe: Option<(LogIndex, bool)>,
+ }
+ 
+ /// What the ingress answers a certificate authority with.
+@@ -107,9 +105,6 @@ pub struct Edge {
+ struct Health {
+     unanswered: u64,
+     cpu_time: Option<u64>,
+-    region: Option<String>,
+-    probe: Option<(LogIndex, bool)>,
+-    failed_checks: u32,
+ }
+ 
+ impl Health {
+@@ -229,24 +224,6 @@ impl Edge {
+         (!closed.is_empty()).then(|| closed.values().cloned().collect::<Vec<_>>().join("; "))
+     }
+ 
+-    pub(crate) async fn proxy_ready(&self) -> bool {
+-        self.loaded.load(Ordering::Acquire) && self.trouble().is_none() && self.ours.answers().await
+-    }
+-
+-    async fn paths_ready(&self, health: &mut Health) -> bool {
+-        if !self.proxy_ready().await {
+-            return false;
+-        }
+-        if health.region.is_none() {
+-            health.region =
+-                crate::machine::facts::aws_region(self.cfg.metadata_url.as_deref()).await;
+-        }
+-        let Some(region) = &health.region else {
+-            return false;
+-        };
+-        crate::ecr::egress(region).await.unwrap_or(false)
+-    }
+-
+     async fn look(
+         &self,
+         ctx: &MachineContext,
+@@ -287,37 +264,8 @@ impl Edge {
+         if reason.is_none() && !self.loaded.load(Ordering::Acquire) {
+             return Ok(());
+         }
+-        let known = view
+-            .extra
+-            .get("zone_probe")
+-            .and_then(|v| serde_json::from_value::<(LogIndex, bool)>(v.clone()).ok());
+-        if let Some((epoch, _)) = known {
+-            let fresh = health.probe.is_none_or(|(e, _)| e != epoch);
+-            if fresh || looks.is_multiple_of(10) || health.failed_checks == 1 {
+-                let good = tokio::time::timeout(Duration::from_secs(3), self.paths_ready(health))
+-                    .await
+-                    .unwrap_or(false);
+-                health.failed_checks = if good {
+-                    0
+-                } else {
+-                    health.failed_checks.saturating_add(1)
+-                };
+-                // A reconnect has no grace period. In service, recheck a single timeout
+-                // before making the whole zone unavailable for new placements.
+-                if fresh || good || health.failed_checks >= 2 {
+-                    health.probe = Some((epoch, good));
+-                }
+-            }
+-        } else {
+-            health.probe = None;
+-        }
+-        if view.extra.get(VIEW_KEY).and_then(|value| value.as_str()) != reason.as_deref()
+-            || health.probe != known
+-        {
+-            let body = serde_json::to_value(Report {
+-                reason,
+-                probe: health.probe,
+-            })?;
++        if view.extra.get(VIEW_KEY).and_then(|value| value.as_str()) != reason.as_deref() {
++            let body = serde_json::to_value(Report { reason })?;
+             ask_voters::<serde_json::Value>(ctx, REPORT_PATH, &body).await?;
+         }
+         Ok(())
+diff --git a/daemon/src/reconciler/mod.rs b/daemon/src/reconciler/mod.rs
+index 818a3df1f..73424cc64 100644
+--- a/daemon/src/reconciler/mod.rs
++++ b/daemon/src/reconciler/mod.rs
+@@ -123,29 +123,6 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
+                 // Drain (decision 24): surge, then retire. The copy goes once a replacement
+                 // on a machine that keeps it is ready and held healthy (the rollout rule).
+                 rollout::retire_moved(&model, rows, r, ready, inputs, now)
+-            } else if model.zones.enabled()
+-                && !stateful
+-                && !outdated
+-                && rows.iter().any(|q| {
+-                    q.generation == r.generation
+-                        && q.allocated_at != r.allocated_at
+-                        && q.state == AllocationState::Active
+-                })
+-            {
+-                // A relocation is a same-generation surge. Keep the original until the
+-                // new copy serves, and abandon a move whose destination went away.
+-                let accepts = |q: &AllocationRecord| {
+-                    model.machines.get(&q.machine).is_some_and(|m| {
+-                        m.eligible() && model.zones.allows(m, snap.controllers.contains(&m.id))
+-                    })
+-                };
+-                let preferred = rows.iter().any(|q| {
+-                    q.generation == r.generation
+-                        && q.state == AllocationState::Active
+-                        && accepts(q)
+-                        && (q.allocated_at > r.allocated_at || !accepts(r))
+-                });
+-                preferred && rollout::retire_moved(&model, rows, r, ready, inputs, now)
+             } else if let (true, Some(g), false) = (outdated, current, stateful) {
+                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
+                 // ready and held healthy first, or this
+diff --git a/daemon/src/reconciler/rollout.rs b/daemon/src/reconciler/rollout.rs
+index 3fb328366..91a7cc8f0 100644
+--- a/daemon/src/reconciler/rollout.rs
++++ b/daemon/src/reconciler/rollout.rs
+@@ -559,9 +559,7 @@ impl TrialTask {
+         let now = now_ms();
+         let mut wait: Option<Millis> = None;
+         let snap = ctx.state.snapshot()?;
+-        let ingress = crate::state::trial::participants(
+-            snap.machines.iter().filter(|m| snap.zones.trial_member(m)),
+-        );
++        let ingress = crate::state::trial::participants(snap.machines.iter());
+         let trials = crate::state::trial::on_trial(&snap, &inputs.trials);
+         let model = Model::build(&snap);
+         for ((app, pod), trial) in &trials {
+diff --git a/daemon/src/scheduler/mod.rs b/daemon/src/scheduler/mod.rs
+index 87d4dbc60..9507af563 100644
+--- a/daemon/src/scheduler/mod.rs
++++ b/daemon/src/scheduler/mod.rs
+@@ -255,9 +255,6 @@ impl<'a> Slot<'a> {
+ /// The candidate machines of one pass, in machine id order, with each app's pods per
+ /// failure domain.
+ struct Index<'a> {
+-    zones: &'a crate::state::zones::Policy,
+-    /// Keep a rollout or drain in its zone unless recovery selected a move.
+-    destinations: BTreeMap<InstanceId, &'a str>,
+     slots: Vec<Slot<'a>>,
+     /// The largest allocatable CPU and memory of any candidate ([`Slot::room`]).
+     largest: Quantity,
+@@ -276,7 +273,7 @@ impl<'a> Index<'a> {
+         let mut slots: Vec<Slot<'a>> = snap
+             .machines
+             .iter()
+-            .filter(|m| take(m) && snap.zones.allows(m, snap.controllers.contains(&m.id)))
++            .filter(|m| take(m))
+             .map(|m| Slot::new(m, snap))
+             .collect();
+         slots.sort_by_key(|s| s.m.id);
+@@ -291,24 +288,12 @@ impl<'a> Index<'a> {
+         let machines: BTreeMap<MachineId, &'a MachineRecord> =
+             snap.machines.iter().map(|m| (m.id, m)).collect();
+         let mut domains: BTreeMap<(Domain<'a>, &'a str, &'a str), u64> = BTreeMap::new();
+-        let mut destinations = BTreeMap::new();
+         for r in &snap.allocations {
+-            if snap.zones.enabled()
+-                && r.state == AllocationState::Active
+-                && let Some(m) = machines.get(&r.machine)
+-                && !snap.controllers.contains(&m.id)
+-                && let Some(z) =
+-                    crate::state::zones::aws_zone(m).filter(|z| snap.zones.healthy.contains(*z))
+-            {
+-                destinations.insert(r.instance.clone(), z);
+-            }
+             // Spread counts every active copy, on any machine (a draining machine's copies
+             // are leaving and do not count).
+             if r.state == AllocationState::Active
+                 && let Some(m) = machines.get(&r.machine)
+                 && m.state == OperationalState::Active
+-                && (!snap.zones.enabled()
+-                    || m.reachable && snap.zones.allows(m, snap.controllers.contains(&m.id)))
+             {
+                 *domains
+                     .entry((domain(m), r.instance.app.as_str(), r.instance.pod.as_str()))
+@@ -371,76 +356,27 @@ impl<'a> Index<'a> {
+             slot.disk = slot.disk.saturating_add(bytes);
+         }
+         Index {
+-            zones: &snap.zones,
+-            destinations: {
+-                destinations.extend(model.moves.clone());
+-                destinations
+-            },
+             slots,
+             largest,
+             domains,
+         }
+     }
+ 
+-    /// One least-populated eligible zone and its count. A relocation or a rollout
+-    /// that must preserve a specific zone uses the maximum count to exclude ties.
+-    fn least(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<(&'a str, u64)> {
+-        if !self.zones.enabled()
+-            || p.stateful
+-            || (p.replicas < 2 && !self.destinations.contains_key(i))
+-        {
+-            return None;
+-        }
+-        if let Some(&z) = self.destinations.get(i) {
+-            return Some((z, u64::MAX));
+-        }
+-        self.zones
+-            .healthy
+-            .iter()
+-            .map(|z| {
+-                let n = self
+-                    .domains
+-                    .get(&(Domain::Zone(z), p.app, &p.pod.name))
+-                    .copied()
+-                    .unwrap_or_default();
+-                (z.as_str(), n)
+-            })
+-            .min_by_key(|(_, n)| *n)
+-    }
+-
+-    /// On a protected placement, only the least-populated zones can compete.
+-    /// Ordinary placement keeps the legacy machine-first order.
++    /// The best machine for `i` (plan `cluster/app.md`, rules in order): among the machines
++    /// that fit (rules 1-3), the one with the fewest replicas of this pod (rule 4, spread
++    /// across machines), then the fewest in its failure domain (rule 4, across zones; a
++    /// machine without a zone is its own domain), then the fullest (rule 5, pack across
++    /// apps). Ties go to the lower id.
+     fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
+         let key = (i.app.as_str(), i.pod.as_str());
+-        let least = self.least(i, p);
+         self.slots
+             .iter()
+             .enumerate()
+-            .filter(|(_, s)| {
+-                if let Some((z, n)) = least {
+-                    let zone = s.m.info.facts.zone.as_deref();
+-                    if zone != Some(z)
+-                        && (n == u64::MAX
+-                            || self
+-                                .domains
+-                                .get(&(domain(s.m), key.0, key.1))
+-                                .copied()
+-                                .unwrap_or_default()
+-                                != n)
+-                    {
+-                        return false;
+-                    }
+-                }
+-                s.fits(i, p)
+-            })
++            .filter(|(_, s)| s.fits(i, p))
+             .min_by_key(|(_, s)| {
+                 let here = s.pods.get(&key).map_or(0, BTreeSet::len);
+                 let zone = self.domains.get(&(domain(s.m), key.0, key.1)).copied();
+-                if least.is_some() {
+-                    (zone.unwrap_or(0), here as u64, s.room(&self.largest))
+-                } else {
+-                    (here as u64, zone.unwrap_or(0), s.room(&self.largest))
+-                }
++                (here, zone.unwrap_or(0), s.room(&self.largest))
+             })
+             .map(|(n, _)| n)
+     }
+@@ -483,7 +419,6 @@ struct Placed {
+ /// One pass over the pending instances: the placements it makes and the instances that fit
+ /// on no machine.
+ struct Pass<'s> {
+-    missing: BTreeMap<InstanceId, String>,
+     placed: Vec<Placed>,
+     unplaced: Vec<(InstanceId, &'s PodModel<'s>)>,
+     /// (1.2.3) Instances a label quota holds back, with the reason (`state::quota`). Not a
+@@ -530,24 +465,6 @@ impl<'s> Placer<'s, '_> {
+             None => self.index.best(i, p),
+         };
+         let Some(n) = chosen else {
+-            if let Some((zone, n)) = self.index.least(i, p) {
+-                self.out.missing.insert(i.clone(), zone.to_owned());
+-                // Reserve the shortage's place in the distribution as well. A
+-                // completely empty inventory must produce one request per zone.
+-                if n != u64::MAX {
+-                    *self
+-                        .index
+-                        .domains
+-                        .entry((Domain::Zone(zone), p.app, &p.pod.name))
+-                        .or_default() += 1;
+-                }
+-            }
+-            if let Some(zone) = volume_rule::required_zone(i, p)
+-                && self.index.zones.enabled()
+-                && !self.index.zones.healthy.contains(zone)
+-            {
+-                return Try::Held;
+-            }
+             return Try::NoRoom;
+         };
+         self.out.placed.push(Placed {
+@@ -625,7 +542,6 @@ fn pass<'s>(
+         index,
+         book: snap.quotas.clone(),
+         out: Pass {
+-            missing: BTreeMap::new(),
+             placed: Vec::new(),
+             unplaced: Vec::new(),
+             over_quota: BTreeMap::new(),
+@@ -796,9 +712,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
+                     .unwrap_or_default(),
+                 reason: lacks_room_reason(&p.request, &architectures),
+                 architectures,
+-                required_zone: volume_rule::required_zone(&i, p)
+-                    .map(str::to_string)
+-                    .or_else(|| result.missing.get(&i).cloned()),
++                required_zone: volume_rule::required_zone(&i, p).map(str::to_string),
+                 instance: i,
+             }
+         })
+@@ -885,8 +799,7 @@ pub fn unplaced(
+                     reason.push_str(why);
+                 } else if short.contains(&i)
+                     && let Some(why) = no_new_machine.failures.get(&zone_key(
+-                        volume_rule::required_zone(&i, p)
+-                            .or_else(|| dry.missing.get(&i).map(String::as_str)),
++                        volume_rule::required_zone(&i, p),
+                         p.placement
+                             .selector
+                             .as_ref()
+diff --git a/daemon/src/scheduler/model.rs b/daemon/src/scheduler/model.rs
+index 37de4c91d..e2c17585f 100644
+--- a/daemon/src/scheduler/model.rs
++++ b/daemon/src/scheduler/model.rs
+@@ -67,10 +67,6 @@ pub(crate) fn local_volume_disk<'v>(pod: &Pod, volume: impl Fn(&str) -> Option<&
+ }
+ 
+ pub(crate) struct Model<'a> {
+-    /// One voluntary relocation per pod. Only its source and target need to
+-    /// change, and no existing copy is removed while the new one starts.
+-    pub moves: BTreeMap<InstanceId, &'a str>,
+-    pub zones: &'a crate::state::zones::Policy,
+     /// app -> pod -> model.
+     pods: BTreeMap<&'a str, BTreeMap<&'a str, PodModel<'a>>>,
+     /// Committed rows per instance, by generation.
+@@ -184,76 +180,14 @@ impl<'a> Model<'a> {
+         }
+         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
+         let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
+-        let mut model = Model {
+-            zones: &snap.zones,
+-            moves: BTreeMap::new(),
++        Model {
+             pods,
+             rows: rows.into_iter().collect(),
+             machines,
+             homes,
+             failed: BTreeSet::new(),
+             trials: BTreeMap::new(),
+-        };
+-        if snap.zones.enabled() && !snap.zones.healthy.is_empty() {
+-            model.moves = model
+-                .all_pods()
+-                .filter(|p| !p.stateful && p.replicas > 0)
+-                .filter_map(|p| model.relocation(snap, p))
+-                .collect();
+         }
+-        model
+-    }
+-
+-    /// Rebalance only a settled generation, never a partial rollout. Prefer
+-    /// evacuating a controller, an impaired location or an updating worker.
+-    /// An ordinary rebalance strictly decreases the difference between zones.
+-    fn relocation(
+-        &self,
+-        snap: &'a ClusterSnapshot,
+-        p: &PodModel<'a>,
+-    ) -> Option<(InstanceId, &'a str)> {
+-        let mut counts: BTreeMap<&str, u32> =
+-            snap.zones.healthy.iter().map(|z| (z.as_str(), 0)).collect();
+-        let mut candidates = Vec::new();
+-        let mut vacate = None;
+-        for n in 0..p.replicas {
+-            let i = InstanceId::new(p.app, &p.pod.name, n);
+-            let [a] = self.rows_of(&i) else {
+-                return None;
+-            };
+-            let m = *self.machines.get(&a.machine)?;
+-            if a.generation != p.generation
+-                || a.status != CommittedStatus::Ready
+-                || a.state != AllocationState::Active
+-                || !m.reachable
+-                || !self.keeps(m.id)
+-            {
+-                return None;
+-            }
+-            let zone = crate::state::zones::aws_zone(m).filter(|z| counts.contains_key(*z));
+-            let controller = snap.controllers.contains(&m.id);
+-            if !snap.zones.allows(m, controller) {
+-                if controller || p.replicas > 1 {
+-                    vacate = Some((i, if controller { None } else { zone }));
+-                }
+-            } else if let Some(z) = zone {
+-                *counts.get_mut(z)? += 1;
+-                candidates.push((i, z));
+-            }
+-        }
+-        let (&least, &low) = counts.iter().min_by_key(|(_, n)| *n)?;
+-        if let Some((i, zone)) = vacate {
+-            return Some((i, zone.unwrap_or(least)));
+-        }
+-        let (&most, &high) = counts.iter().max_by_key(|(_, n)| *n)?;
+-        if high.saturating_sub(low) < 2 {
+-            return None;
+-        }
+-        candidates
+-            .into_iter()
+-            .rev()
+-            .find(|(_, z)| *z == most)
+-            .map(|(i, _)| (i, least))
+     }
+ 
+     /// The model with the halted rollouts (`rollout_state` `failed`), for the scheduler's own
+@@ -431,10 +365,9 @@ impl<'a> Model<'a> {
+             }
+             return older().map(|r| r.generation).max();
+         }
+-        (self.moves.contains_key(i)
+-            || !rows
+-                .iter()
+-                .any(|r| r.generation == p.generation && self.keeps(r.machine)))
++        (!rows
++            .iter()
++            .any(|r| r.generation == p.generation && self.keeps(r.machine)))
+         .then_some(p.generation)
+     }
+ }
+diff --git a/daemon/src/state/alloc.rs b/daemon/src/state/alloc.rs
+index c1480fe8d..8f45f2a5f 100644
+--- a/daemon/src/state/alloc.rs
++++ b/daemon/src/state/alloc.rs
+@@ -90,7 +90,6 @@ type IsolationCache = BTreeMap<String, BTreeMap<String, Isolation>>;
+ /// Placement inputs reused within one state-machine entry (see `Ctx::allocations`).
+ #[derive(Default)]
+ pub(crate) struct EntryCache {
+-    zones: Option<super::zones::Policy>,
+     iso: IsolationCache,
+     apps: BTreeMap<String, Option<(std::rc::Rc<App>, u64)>>,
+     pods: BTreeMap<(String, String), Option<(std::rc::Rc<Pod>, u64)>>,
+@@ -170,13 +169,6 @@ pub(crate) fn check_fit(
+     placement: &Placement,
+     qty: Quantity,
+ ) -> Result<Ipv4Addr> {
+-    if !super::zones::Policy::current(c)?
+-        .allows(machine, super::machines::is_controller(c, machine.id)?)
+-    {
+-        return Err(Error::conflict(
+-            "machine is reserved for cluster work or its zone is not available",
+-        ));
+-    }
+     check_fit_with(
+         c,
+         &mut IsolationCache::new(),
+@@ -565,20 +557,6 @@ pub(crate) fn allocate(
+     beside_others: bool,
+ ) -> Response {
+     let m = ctx.allocations.borrow_mut().machine(ctx.c, machine)?;
+-    {
+-        let mut cache = ctx.allocations.borrow_mut();
+-        if cache.zones.is_none() {
+-            cache.zones = Some(super::zones::Policy::current(ctx.c)?);
+-        }
+-        if let Some(policy) = &cache.zones
+-            && policy.enabled()
+-            && !policy.allows(&m, super::machines::is_controller(ctx.c, machine)?)
+-        {
+-            return Err(Error::conflict(
+-                "machine is reserved for cluster work or its zone is not available",
+-            ));
+-        }
+-    }
+     if is_job_instance(instance) {
+         return Err(Error::invalid(
+             "job attempts are placed by RecordJobAttempt",
+@@ -650,9 +628,7 @@ pub(crate) fn allocate(
+     // generation is being retired ([`retiring`]: stopping, or on a draining or leaving
+     // machine): the move of a drain, surge then retire. Never two copies on one machine.
+     for a in rows.iter().filter(|a| a.generation == generation) {
+-        if a.machine == machine
+-            || (!retiring(ctx.c, a)? && !super::zones::can_move(ctx.c, a, &m, &prefix)?)
+-        {
++        if a.machine == machine || !retiring(ctx.c, a)? {
+             return Err(violates(
+                 "G04_SingleOwner",
+                 format!(
+@@ -1107,12 +1083,6 @@ pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
+     if a.state == AllocationState::Stopping {
+         return Ok(Outcome::Ignored);
+     }
+-    if !is_job_instance(&a.instance)
+-        && a.status == CommittedStatus::Ready
+-        && !super::zones::can_retire(ctx, a)?
+-    {
+-        return Ok(Outcome::Ignored);
+-    }
+     ctx.c.execute(
+         "UPDATE allocation SET state = 'stopping', changed_at = ?2 WHERE instance = ?1
+          AND generation = ?3 AND allocated_at = ?4",
+diff --git a/daemon/src/state/apply.rs b/daemon/src/state/apply.rs
+index 1d6077d55..dd522f662 100644
+--- a/daemon/src/state/apply.rs
++++ b/daemon/src/state/apply.rs
+@@ -542,11 +542,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
+         ),
+         Command::RemoveLink { id } => super::links::remove(ctx, id),
+         // 1.2.6
+-        Command::ReportIngress {
+-            machine,
+-            reason,
+-            probe,
+-        } => super::ingress::report(ctx, *machine, reason.as_deref(), *probe),
++        Command::ReportIngress { machine, reason } => {
++            super::ingress::report(ctx, *machine, reason.as_deref())
++        }
+         // 1.2.6 automatic certificates
+         Command::PutAcmeAccount {
+             directory,
+diff --git a/daemon/src/state/batch.rs b/daemon/src/state/batch.rs
+index e72f0bd21..477952181 100644
+--- a/daemon/src/state/batch.rs
++++ b/daemon/src/state/batch.rs
+@@ -414,7 +414,6 @@ pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
+ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
+     let c = outer.c;
+     authorize(c, batch, outer.at)?;
+-    super::zones::check_batch(c, batch)?;
+     if let Some(expected) = &batch.expected {
+         let now = dependencies(c, batch)?;
+         if let Some(key) = expected
+diff --git a/daemon/src/state/copy.rs b/daemon/src/state/copy.rs
+index 4448197ed..3108405ab 100644
+--- a/daemon/src/state/copy.rs
++++ b/daemon/src/state/copy.rs
+@@ -57,9 +57,6 @@ enum Table {
+     RolloutState,
+     ImagePlatform,
+     Trial,
+-    ZoneProbe,
+-    Updating,
+-    IngressProblem,
+ }
+ 
+ struct Source {
+@@ -101,7 +98,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
+ const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
+ 
+ /// Every table the copy is made of, in the order of [`Table`].
+-const SOURCES: [Source; 24] = [
++const SOURCES: [Source; 21] = [
+     source(
+         Table::Resource,
+         "resource",
+@@ -146,9 +143,6 @@ const SOURCES: [Source; 24] = [
+     whole(Table::RolloutState, "rollout_state"),
+     whole(Table::ImagePlatform, "image_platform"),
+     source(Table::Trial, "rollout_trial", "app || char(1) || pod"),
+-    whole(Table::ZoneProbe, "zone_probe"),
+-    whole(Table::Updating, "update_machine"),
+-    whole(Table::IngressProblem, "ingress_problem"),
+ ];
+ 
+ const _: () = {
+@@ -574,21 +568,6 @@ impl Copy {
+             all_rooms |= controllers != snap.controllers;
+             snap.controllers = controllers;
+         }
+-        if [
+-            Table::Machine,
+-            Table::Identity,
+-            Table::Decl,
+-            Table::ZoneProbe,
+-            Table::Updating,
+-            Table::IngressProblem,
+-        ]
+-        .into_iter()
+-        .any(|table| t.any(table))
+-        {
+-            let zones = super::zones::Policy::read(c, &snap.machines, &snap.controllers)?;
+-            changed |= zones != snap.zones;
+-            snap.zones = zones;
+-        }
+ 
+         let homes: BTreeSet<&str> = t.keys(Table::VolumeHome).map(app_of).collect();
+         for &app in &homes {
+diff --git a/daemon/src/state/decl_machine_scale.rs b/daemon/src/state/decl_machine_scale.rs
+index add1e2e29..66c1f6ba5 100644
+--- a/daemon/src/state/decl_machine_scale.rs
++++ b/daemon/src/state/decl_machine_scale.rs
+@@ -1,5 +1,5 @@
+ //! The cluster's bounds on its workers as a declaration (`MachineScale`): one `decl` row (kind
+-//! and id `machine_scale`, bounds and optional zones) with its history in `declaration_revision`, and the
++//! and id `machine_scale`, `{"min", "max"}`) with its history in `declaration_revision`, and the
+ //! `machine_scale` row the leader's shortage and idle passes read (`state::shortage`).
+ //! Deploying the same bounds again is `unchanged`.
+ //!
+@@ -44,32 +44,14 @@ pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
+         ));
+     }
+     let current = cluster_revision(ctx.c)?;
+-    let stored = decl_row(ctx.c, KIND, ID)?;
+-    let mut spec: wire::MachineScale = wire::from_value(declared)?;
+-    let previous = super::zones::configured(ctx.c)?;
+-    // Omission means "change the bounds only", including writes by a 1.2.8 client.
+-    if spec.zones.is_empty() {
+-        spec.zones.clone_from(&previous);
+-    }
+-    if !spec.zones.is_empty() {
+-        let counts = super::shortage::committed_counts(ctx.c, ctx.at)?;
+-        if counts.workers.saturating_add(counts.joining) > spec.max {
+-            return Err(Error::conflict(
+-                "max is below the number of existing and invited workers",
+-            ));
+-        }
+-    }
++    let spec: wire::MachineScale = wire::from_value(declared)?;
+     let n = normalize::machine_scale(&spec)?;
++    let stored = decl_row(ctx.c, KIND, ID)?;
+     if stored.as_ref().is_some_and(|s| s.hash == n.hash) {
+         return deployment(ctx, current, wire::DeploymentAction::Unchanged, Vec::new());
+     }
+     let revision = bump_cluster_revision(ctx)?;
+     write_decl_row(ctx.c, KIND, ID, &n.declared, &n.hash, revision)?;
+-    if spec.zones != previous {
+-        for m in db::all_machines(ctx.c)? {
+-            super::zones::require_probe(ctx, &m)?;
+-        }
+-    }
+     append_revision(ctx, KIND, ID, revision, &n.declared, &StoredPins::new())?;
+     ctx.c.execute(
+         "INSERT INTO machine_scale (id, min, max) VALUES (1, ?1, ?2)
+@@ -112,7 +94,6 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
+         )));
+     }
+     delete_decl_row(ctx.c, KIND, ID)?;
+-    super::zones::clear_probes(ctx.c)?;
+     ctx.c
+         .execute("DELETE FROM machine_scale WHERE id = 1", [])?;
+     let revision = bump_cluster_revision(ctx)?;
+@@ -184,7 +165,7 @@ impl StateReader {
+     /// `GET /v3/machine-scale`: `min`, `max`, `workers` and `joining` at `now`, why no machine
+     /// was added (`problem`, 1.2.6), and the declaration's `version`; `None` without a `MachineScale`.
+     pub fn machine_scale_status(&self, now: Millis) -> Result<Option<Value>> {
+-        self.copied_with(|copy, c| {
++        self.read(|c| {
+             let version: Option<i64> = c
+                 .query_row(
+                     "SELECT revision FROM decl WHERE kind = ?1 AND id = ?2",
+@@ -196,16 +177,14 @@ impl StateReader {
+                 return Ok(None);
+             };
+             let counts = super::shortage::committed_counts(c, now)?;
+-            let mut status = json!({
++            Ok(Some(json!({
+                 "min": b.min,
+                 "max": b.max,
+                 "workers": counts.workers,
+                 "joining": counts.joining,
+                 "problem": super::shortage::problem(c)?,
+                 "version": db::u(version),
+-            });
+-            super::zones::status(c, &copy.snap, &mut status, counts)?;
+-            Ok(Some(status))
++            })))
+         })
+     }
+ }
+diff --git a/daemon/src/state/dispatch.rs b/daemon/src/state/dispatch.rs
+index 421f07429..4a451e5e6 100644
+--- a/daemon/src/state/dispatch.rs
++++ b/daemon/src/state/dispatch.rs
+@@ -265,8 +265,6 @@ impl DispatchChanges {
+             }
+             (
+                 Command::DeployResources { .. }
+-                | Command::ReportIngress { .. }
+-                | Command::Update { .. }
+                 | Command::RollbackApp { .. }
+                 | Command::RemoveDecl { .. }
+                 | Command::DisconnectApp { .. }
+diff --git a/daemon/src/state/ingress.rs b/daemon/src/state/ingress.rs
+index cff39cc4d..963bad7c9 100644
+--- a/daemon/src/state/ingress.rs
++++ b/daemon/src/state/ingress.rs
+@@ -6,22 +6,7 @@ use crate::error::Result;
+ use crate::types::*;
+ use rusqlite::{Connection, OptionalExtension, params};
+ 
+-pub(crate) fn report(
+-    ctx: &Ctx<'_>,
+-    machine: MachineId,
+-    reason: Option<&str>,
+-    probe: Option<(LogIndex, bool)>,
+-) -> Response {
+-    let updated =
+-        if let Some((epoch, healthy)) = probe {
+-            ctx.c.execute(
+-            "UPDATE zone_probe SET healthy = ?3 WHERE machine = ?1 AND epoch = ?2 AND healthy != ?3
+-             AND EXISTS (SELECT 1 FROM machine WHERE id = ?1 AND reachable = 1 AND joined = 1)",
+-            params![machine.to_string(), super::db::i(epoch), healthy && reason.is_none()],
+-        )?
+-        } else {
+-            0
+-        };
++pub(crate) fn report(ctx: &Ctx<'_>, machine: MachineId, reason: Option<&str>) -> Response {
+     let applied = match reason {
+         Some(reason) => ctx.c.execute(
+             "INSERT INTO ingress_problem (machine, reason)
+@@ -36,15 +21,11 @@ pub(crate) fn report(
+         )?,
+     };
+     Ok(Outcome::Applied {
+-        applied: applied + updated != 0,
++        applied: applied != 0,
+     })
+ }
+ 
+ pub(super) fn remove_machine(c: &Connection, machine: MachineId) -> Result<()> {
+-    c.execute(
+-        "DELETE FROM zone_probe WHERE machine = ?1",
+-        [machine.to_string()],
+-    )?;
+     c.execute(
+         "DELETE FROM ingress_problem WHERE machine = ?1",
+         [machine.to_string()],
+@@ -53,7 +34,6 @@ pub(super) fn remove_machine(c: &Connection, machine: MachineId) -> Result<()> {
+ }
+ 
+ pub(crate) fn reset_for_restore(c: &Connection) -> Result<()> {
+-    super::zones::clear_probes(c)?;
+     c.execute_batch("DELETE FROM ingress_problem;")?;
+     Ok(())
+ }
+@@ -67,25 +47,10 @@ pub(crate) fn view_section(
+     if let Some(reason) = state.ingress_problem(machine)? {
+         extra.insert(crate::proxy::VIEW_KEY.into(), reason.into());
+     }
+-    if let Some(probe) = state.zone_probe(machine)? {
+-        extra.insert("zone_probe".into(), serde_json::json!(probe));
+-    }
+     Ok(())
+ }
+ 
+ impl StateReader {
+-    pub(crate) fn zone_probe(&self, machine: MachineId) -> Result<Option<(LogIndex, bool)>> {
+-        self.read(|c| {
+-            Ok(
+-                c.prepare_cached("SELECT epoch, healthy FROM zone_probe WHERE machine = ?1")?
+-                    .query_row([machine.to_string()], |r| {
+-                        Ok((super::db::u(r.get(0)?), r.get(1)?))
+-                    })
+-                    .optional()?,
+-            )
+-        })
+-    }
+-
+     pub fn ingress_problem(&self, machine: MachineId) -> Result<Option<String>> {
+         self.read(|c| {
+             Ok(
+diff --git a/daemon/src/state/machines.rs b/daemon/src/state/machines.rs
+index a55e9af59..275fddda3 100644
+--- a/daemon/src/state/machines.rs
++++ b/daemon/src/state/machines.rs
+@@ -108,12 +108,6 @@ pub(crate) fn register(
+     if invitation.expires_at.is_none_or(|at| at <= ctx.at) {
+         return Err(Error::unauthenticated("the join token expired"));
+     }
+-    if !super::zones::configured(ctx.c)?.is_empty() {
+-        super::zones::require_version(info)?;
+-        if !control_plane {
+-            super::zones::check_room(ctx, 0)?;
+-        }
+-    }
+     // Charge once per install_id, inside the registration transaction.
+     let remaining = invitation
+         .uses_left
+@@ -309,12 +303,6 @@ pub(crate) fn set_state(
+         )?;
+     }
+     db::update_machine(ctx.c, &m, ctx.idx)?;
+-    if before.joined != m.joined
+-        || before.reachable != m.reachable
+-        || crate::proxy::is_ingress(&before) != crate::proxy::is_ingress(&m)
+-    {
+-        super::zones::require_probe(ctx, &m)?;
+-    }
+     if metered {
+         super::usage::meter_machines(ctx)?;
+     }
+diff --git a/daemon/src/state/mod.rs b/daemon/src/state/mod.rs
+index 38fa2ae98..a86d3553c 100644
+--- a/daemon/src/state/mod.rs
++++ b/daemon/src/state/mod.rs
+@@ -62,7 +62,6 @@ pub mod trial; // 1.2.6 the trial of a new version
+ pub(crate) mod update; // 1.2.4
+ pub(crate) mod usage; // P10
+ pub mod volumes; // P7
+-pub(crate) mod zones;
+ 
+ pub(crate) use alloc::{STOP_GATE_MS, StopGateTask};
+ pub(crate) use copy::Quiet;
+@@ -187,7 +186,6 @@ impl StateStore {
+                 "preserve the original directory and use the matching daemon",
+             )));
+         }
+-        tx.execute_batch(schema::ZONE_PROBE)?;
+         tx.commit()?;
+         // An applied batch does not wait for the disk ([`StateStore::sync`]).
+         conn.pragma_update(None, "synchronous", "NORMAL")?;
+@@ -433,19 +431,6 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
+         while let Some(row) = rows.next()? {
+             let name: String = row.get(0)?;
+             if !row.get::<_, bool>(1)? {
+-                // A 1.2.8 leader can still send a snapshot during the update.
+-                // It could never have enabled zones, so it has no path evidence.
+-                if name == "zone_probe"
+-                    && !tx.query_row(
+-                        "SELECT EXISTS(SELECT 1 FROM snap.decl WHERE kind='machine_scale'
+-                     AND json_array_length(declared,'$.zones')>0)",
+-                        [],
+-                        |r| r.get::<_, bool>(0),
+-                    )?
+-                {
+-                    zones::clear_probes(&tx)?;
+-                    continue;
+-                }
+                 return Err(Error::unavailable(format!("snapshot lacks table {name}")));
+             }
+             tables.push(name);
+@@ -594,8 +579,6 @@ pub struct ClusterSnapshot {
+     // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
+     /// Machines that joined as controllers (they hold the handler reservation).
+     pub controllers: std::collections::BTreeSet<MachineId>,
+-    /// Empty until a subnet-verified policy is activated.
+-    pub zones: zones::Policy,
+     /// What every controller holds back for handler runs (`machines::handler_reserve`).
+     pub handler_reserve: Quantity,
+     /// app -> image (as declared and as pinned) -> architectures the image supports
+diff --git a/daemon/src/state/read.rs b/daemon/src/state/read.rs
+index f84c8f878..ccedc33f9 100644
+--- a/daemon/src/state/read.rs
++++ b/daemon/src/state/read.rs
+@@ -933,7 +933,6 @@ pub(super) fn snapshot_from(
+         ..Default::default()
+     };
+     let mut overcommitted = Vec::new();
+-    snap.zones = super::zones::Policy::read(c, &snap.machines, &snap.controllers)?;
+     for m in &snap.machines {
+         let slots = super::machines::overcommitted(c, &snap, m)?;
+         overcommitted.extend(slots.map(|slots| (m.id, slots)));
+diff --git a/daemon/src/state/responders.rs b/daemon/src/state/responders.rs
+index e796bdf61..f2ffae922 100644
+--- a/daemon/src/state/responders.rs
++++ b/daemon/src/state/responders.rs
+@@ -44,7 +44,7 @@ fn patterns(spec: &Value) -> impl Iterator<Item = &str> {
+         .filter_map(Value::as_str)
+ }
+ 
+-pub(super) fn actions(spec: &Value) -> impl Iterator<Item = &'static str> + '_ {
++fn actions(spec: &Value) -> impl Iterator<Item = &'static str> + '_ {
+     ACTIONS.into_iter().filter(move |action| {
+         patterns(spec).any(|p| crate::contract::declarations::matches_event(p, action))
+     })
+diff --git a/daemon/src/state/schema.rs b/daemon/src/state/schema.rs
+index 34c5a6d9c..f0d63b615 100644
+--- a/daemon/src/state/schema.rs
++++ b/daemon/src/state/schema.rs
+@@ -25,11 +25,6 @@ pub(crate) fn unsynced<T>(
+     result
+ }
+ 
+-/// A pre-1.2.9 database gains only this table when it is opened. An empty
+-/// table is inert until every participant can enable a zone policy.
+-pub(crate) const ZONE_PROBE: &str = "CREATE TABLE IF NOT EXISTS zone_probe
+-    (machine TEXT PRIMARY KEY, epoch INTEGER NOT NULL, healthy INTEGER NOT NULL);";
+-
+ /// Voters and standbys only.
+ pub const RAFT_DB: &str = "
+ CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);
+diff --git a/daemon/src/state/shortage.rs b/daemon/src/state/shortage.rs
+index 730c715a3..a75d9e344 100644
+--- a/daemon/src/state/shortage.rs
++++ b/daemon/src/state/shortage.rs
+@@ -472,16 +472,8 @@ impl Counts {
+ pub(crate) fn committed_counts(c: &Connection, now: Millis) -> Result<Counts> {
+     let controllers = super::machines::controllers(c)?;
+     let machines = db::all_machines(c)?;
+-    let active = !super::zones::configured(c)?.is_empty();
+     Ok(Counts {
+-        workers: if active {
+-            machines
+-                .iter()
+-                .filter(|m| !controllers.contains(&m.id))
+-                .count() as u64
+-        } else {
+-            worker_count(machines.iter(), &controllers)
+-        },
++        workers: worker_count(machines.iter(), &controllers),
+         staying: staying_of(&machines, &controllers),
+         joining: joining_invites(c, now)?,
+     })
+@@ -756,23 +748,6 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
+                 return Ok(Outcome::Ignored);
+             }
+             let mut data = new.data;
+-            let policy = super::zones::Policy::current(ctx.c)?;
+-            if policy.enabled() {
+-                if policy.healthy.is_empty()
+-                    || data["required_zone"]
+-                        .as_str()
+-                        .is_some_and(|z| !policy.healthy.contains(z))
+-                {
+-                    return Ok(Outcome::Ignored);
+-                }
+-                data["eligible_zones"] = json!(policy.healthy);
+-                if data["preferred_zone"]
+-                    .as_str()
+-                    .is_none_or(|z| !policy.healthy.contains(z))
+-                {
+-                    data["preferred_zone"] = json!(policy.healthy.first());
+-                }
+-            }
+             // The bounds, from committed state: no emission at the ceiling, a floor emission
+             // only while the floor is not met, with the counts as of this entry.
+             let floor = row.zone_key == FLOOR_KEY;
+@@ -847,14 +822,13 @@ pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Res
+ /// local persistent volume.
+ fn may_idle(c: &Connection, m: &MachineRecord) -> Result<bool> {
+     Ok(m.eligible()
+-        && (!crate::proxy::is_ingress(m) || super::zones::configured(c)?.is_empty())
+         && !super::machines::is_controller(c, m.id)?
+         && !voters(c)?.contains(&m.id)
+         && !super::machines::holds_local_persistent(c, m.id)?)
+ }
+ 
+ /// The committed Raft voter set (`raft_meta.voters`).
+-pub(super) fn voters(c: &Connection) -> Result<Vec<MachineId>> {
++fn voters(c: &Connection) -> Result<Vec<MachineId>> {
+     let blob: Option<Vec<u8>> = c
+         .query_row(
+             "SELECT value FROM raft_meta WHERE key = 'voters'",
+@@ -1058,12 +1032,8 @@ pub fn pending_pods(
+ /// the zones machines report; `None` when none reports one.
+ fn preferred_zone(snap: &ClusterSnapshot, apps: &BTreeSet<&str>) -> Option<String> {
+     let mut zone_of: BTreeMap<MachineId, &str> = BTreeMap::new();
+-    let mut counts: BTreeMap<&str, u64> =
+-        snap.zones.healthy.iter().map(|z| (z.as_str(), 0)).collect();
++    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+     for m in &snap.machines {
+-        if !snap.zones.allows(m, snap.controllers.contains(&m.id)) {
+-            continue;
+-        }
+         if !m.joined || m.state == OperationalState::Leaving {
+             continue;
+         }
+@@ -1150,12 +1120,8 @@ fn emission(
+ /// `preferred_zone` of a floor event: the zone with the fewest workers (ties: the lowest
+ /// name), among the zones machines report; `None` when none reports one.
+ fn emptiest_zone(snap: &ClusterSnapshot) -> Option<String> {
+-    let mut counts: BTreeMap<&str, u64> =
+-        snap.zones.healthy.iter().map(|z| (z.as_str(), 0)).collect();
++    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+     for m in &snap.machines {
+-        if !snap.zones.allows(m, snap.controllers.contains(&m.id)) {
+-            continue;
+-        }
+         if !m.joined || m.state == OperationalState::Leaving {
+             continue;
+         }
+@@ -1515,8 +1481,6 @@ impl LeaderTask for IdleTask {
+             let mut candidates = BTreeSet::new();
+             for m in &snap.machines {
+                 if m.eligible()
+-                    && (!snap.zones.enabled()
+-                        || !crate::proxy::is_ingress(m) && snap.zones.allows(m, false))
+                     && !snap.controllers.contains(&m.id)
+                     && !membership.voters.contains(&m.id)
+                     && !state.holds_local_persistent(m.id)?
+diff --git a/daemon/src/state/tokens.rs b/daemon/src/state/tokens.rs
+index d69d68d59..577e575d5 100644
+--- a/daemon/src/state/tokens.rs
++++ b/daemon/src/state/tokens.rs
+@@ -190,9 +190,6 @@ pub(crate) fn put_token(
+     if get_record(ctx.c, id)?.is_some() {
+         return Err(Error::conflict(format!("token {id} exists")));
+     }
+-    if scope == Scope::JoinAsWorker && grant.state == TokenState::Active {
+-        super::zones::check_room(ctx, u64::from(uses_left.unwrap_or_default()))?;
+-    }
+     insert(
+         ctx.c,
+         id,
+@@ -278,9 +275,6 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
+     }
+     let applied = record.state == TokenState::Inactive;
+     if applied {
+-        if record.scope == Scope::JoinAsWorker {
+-            super::zones::check_room(ctx, u64::from(record.uses_left.unwrap_or_default()))?;
+-        }
+         ctx.c
+             .execute("UPDATE token SET state = 'active' WHERE id = ?1", [&id.0])?;
+     }
+diff --git a/daemon/src/state/trial.rs b/daemon/src/state/trial.rs
+index 1cac6ce74..a4b7ca4b9 100644
+--- a/daemon/src/state/trial.rs
++++ b/daemon/src/state/trial.rs
+@@ -248,10 +248,7 @@ pub(super) fn judge(
+         TrialVerdict::Passed { wave, ingress } => (wave, ingress),
+     };
+     let machines = db::all_machines(ctx.c)?;
+-    let policy = super::zones::Policy::current(ctx.c)?;
+-    if t.exited.is_some()
+-        || participants(machines.iter().filter(|m| policy.trial_member(m))) != *ingress
+-    {
++    if t.exited.is_some() || participants(machines.iter()) != *ingress {
+         return Ok(Outcome::Ignored);
+     }
+     let up: BTreeSet<_> = machines
+diff --git a/daemon/src/state/update.rs b/daemon/src/state/update.rs
+index a8aef430d..9bd73a2fc 100644
+--- a/daemon/src/state/update.rs
++++ b/daemon/src/state/update.rs
+@@ -334,38 +334,6 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response
+     if full || m.info.daemon_version == version || moving.iter().any(|o| o.machine == machine) {
+         return Ok(Outcome::Ignored);
+     }
+-    if !controller && !super::zones::configured(ctx.c)?.is_empty() {
+-        // Do not hand out an upgrade grant until the worker has been evacuated.
+-        // During preparation it still serves and appears in no new placements.
+-        // Disks and singleton containers stay running across the daemon handoff.
+-        let preparing:Option<String>=ctx.c.query_row(
+-            "SELECT machine FROM update_machine WHERE state='preparing' ORDER BY machine LIMIT 1",[],|row|row.get(0)).optional()?;
+-        if !moving.is_empty()
+-            || preparing
+-                .as_ref()
+-                .is_some_and(|id| *id != machine.to_string())
+-            || !m.reachable
+-        {
+-            return Ok(Outcome::Ignored);
+-        }
+-        for a in db::allocs_of_machine(ctx.c, machine)? {
+-            let i = &a.instance;
+-            if !super::rollout::is_run(i)
+-                && let Some((pod, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, &i.app, &i.pod)?
+-                && pod.replicas > 1
+-                && !super::alloc::is_stateful(ctx.c, &i.app, &pod)?
+-            {
+-                if preparing.is_some() {
+-                    return Ok(Outcome::Ignored);
+-                }
+-                ctx.c.execute(
+-                    "INSERT OR REPLACE INTO update_machine(machine,state,attempt,since,reason)
+-                     VALUES(?1,'preparing',?2,?3,'waiting for ready replacements in the same zone')",
+-                    params![machine.to_string(),db::i(ctx.idx),ctx.at])?;
+-                return Ok(Outcome::Done);
+-            }
+-        }
+-    }
+     ctx.c.execute(
+         "INSERT OR REPLACE INTO update_machine (machine, state, attempt, since, reason)
+          VALUES (?1, 'updating', ?2, ?3, NULL)",
+@@ -409,8 +377,6 @@ fn failed(ctx: &Ctx<'_>, machine: MachineId, attempt: u64, reason: &str) -> Resu
+     data["reason"] = json!(reason);
+     ctx.event(event_type::UPDATE_MACHINE_FAILED, data)?;
+     if !t.stopped {
+-        ctx.c
+-            .execute("DELETE FROM update_machine WHERE state='preparing'", [])?;
+         let why = format!("machine {machine} could not be updated: {reason}");
+         ctx.c.execute(
+             "UPDATE update_target SET state = 'stopped', reason = ?1 WHERE id = 1",
+@@ -668,7 +634,6 @@ impl StateReader {
+                         .is_none_or(|t| t.version == m.info.daemon_version);
+                     let (state, reason) = match rows.remove(&id) {
+                         _ if on_target => ("updated".to_string(), None),
+-                        Some((s, reason)) if s == "preparing" => ("waiting".to_string(), reason),
+                         Some((state, reason)) => (state, reason),
+                         None if !m.reachable => (
+                             "waiting".to_string(),
+diff --git a/daemon/src/state/volumes.rs b/daemon/src/state/volumes.rs
+index 682f26d74..df531a45c 100644
+--- a/daemon/src/state/volumes.rs
++++ b/daemon/src/state/volumes.rs
+@@ -451,14 +451,6 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
+     let p: RequestPayload = serde_json::from_value(payload.clone())
+         .map_err(|e| Error::invalid(format!("bad volume request payload: {e}")))?;
+     let row = load(ctx.c, volume_id)?;
+-    if op == VolumeOp::Detach
+-        && (p.force || row.as_ref().is_some_and(|r| r.force && p.repeat))
+-        && let Some(machine) = row.as_ref().and_then(|r| r.machine)
+-        && !super::zones::configured(ctx.c)?.is_empty()
+-        && db::get_machine(ctx.c, machine)?.is_some()
+-    {
+-        return ignored();
+-    }
+     if p.repeat {
+         let Some(mut row) = row else {
+             return ignored();
+@@ -486,13 +478,6 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
+             let Some(target) = db::get_machine(ctx.c, m)? else {
+                 return ignored();
+             };
+-            let policy = super::zones::Policy::current(ctx.c)?;
+-            if policy.enabled()
+-                && (!target.reachable
+-                    || !policy.allows(&target, super::machines::is_controller(ctx.c, m)?))
+-            {
+-                return ignored();
+-            }
+             let Some(instance) = row.instance() else {
+                 return ignored();
+             };
+diff --git a/daemon/src/state/zones.rs b/daemon/src/state/zones.rs
+deleted file mode 100644
+index e1dd100ab..000000000
+--- a/daemon/src/state/zones.rs
++++ /dev/null
+@@ -1,448 +0,0 @@
+-//! A zone policy is opt-in. The API resolves the AWS job's subnets before proposal.
+-//! Apply checks the exact inputs again and derives health only from committed state.
+-
+-use super::{StateReader, apply::Ctx, db, decl::decl_row, decl_machine_scale, shortage};
+-use crate::contract::wire;
+-use crate::types::*;
+-use crate::{Error, Result};
+-use rusqlite::{Connection, params};
+-use serde_json::{Value, json};
+-use std::collections::{BTreeMap, BTreeSet};
+-
+-pub(super) fn configured(c: &Connection) -> Result<Vec<String>> {
+-    let Some(row) = decl_row(c, "machine_scale", decl_machine_scale::ID)? else {
+-        return Ok(Vec::new());
+-    };
+-    Ok(wire::from_value::<wire::MachineScale>(&row.declared)?.zones)
+-}
+-
+-pub(super) fn require_version(info: &MachineInfo) -> Result<()> {
+-    if !crate::update::release::compare(&info.daemon_version, "1.2.9").is_some_and(|o| o.is_ge()) {
+-        return Err(Error::conflict(
+-            "zone placement requires 1.2.9 or later on every controller and worker",
+-        ));
+-    }
+-    Ok(())
+-}
+-
+-fn inputs(c: &Connection, batch: &DeploymentBatch) -> Result<Option<ZoneCheck>> {
+-    let mut selected = None;
+-    let mut job = None;
+-    for (kind, d) in &batch.resources {
+-        match kind {
+-            DeclKind::MachineScale if d.declared.get("zones").is_some() => {
+-                selected = Some(wire::from_value::<wire::MachineScale>(&d.declared)?.zones);
+-            }
+-            DeclKind::Cron | DeclKind::Webhook
+-                if d.declared["infrastructure"] == true
+-                    && super::responders::actions(&d.declared)
+-                        .any(|a| a == event_type::CAPACITY_NEEDED) =>
+-            {
+-                job = Some(d.declared.clone());
+-            }
+-            _ => {}
+-        }
+-    }
+-    if selected.is_none() && job.is_none() {
+-        return Ok(None);
+-    }
+-    let zones = match selected {
+-        Some(zones) => zones,
+-        None => configured(c)?,
+-    };
+-    if zones.is_empty() {
+-        return Ok(None);
+-    }
+-    let missing = || {
+-        Error::invalid_at(
+-            "zones",
+-            "deploy aws.Machines with explicit subnets for every zone",
+-        )
+-    };
+-    let provider = match job {
+-        Some(job) => job,
+-        None => {
+-            let owner = super::responders::provisioner(c)?.ok_or_else(missing)?;
+-            let id = owner.strip_prefix("job/").ok_or_else(missing)?;
+-            decl_row(c, "cron", id)?.ok_or_else(missing)?.declared
+-        }
+-    };
+-    let pod = &provider["pod_spec"];
+-    if pod["command"] != json!(["nca-aws", "machines"])
+-        || pod["image"].as_str().and_then(crate::builtin::word) != Some("aws")
+-        || pod["env"]["NCA_AWS_NAT"] == "true"
+-    {
+-        return Err(missing());
+-    }
+-    let mut subnets = Vec::new();
+-    for subnet in pod["env"]["NCA_AWS_SUBNETS"]
+-        .as_str()
+-        .ok_or_else(missing)?
+-        .split(',')
+-    {
+-        if !subnet
+-            .strip_prefix("subnet-")
+-            .is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric()))
+-        {
+-            return Err(missing());
+-        }
+-        subnets.push(subnet.to_owned());
+-    }
+-    subnets.sort_unstable();
+-    subnets.dedup();
+-    if subnets.len() < zones.len() {
+-        return Err(missing());
+-    }
+-    Ok(Some(ZoneCheck { zones, subnets }))
+-}
+-
+-impl StateReader {
+-    pub(crate) fn zone_check(&self, batch: &DeploymentBatch) -> Result<Option<ZoneCheck>> {
+-        self.read(|c| inputs(c, batch))
+-    }
+-}
+-
+-/// A concurrent change of worker subnets invalidates the lookup. No AWS request
+-/// runs in apply, on a replay, or for an ordinary app or bounds-only write.
+-pub(super) fn check_batch(c: &Connection, batch: &DeploymentBatch) -> Result<()> {
+-    if batch.zone_check != inputs(c, batch)? {
+-        return Err(Error::conflict(
+-            "zone or subnet settings changed during verification, deploy again",
+-        ));
+-    }
+-    if batch.zone_check.is_some() {
+-        for m in db::all_machines(c)? {
+-            require_version(&m.info)?;
+-        }
+-    }
+-    Ok(())
+-}
+-
+-/// Serialize reservations at invitation activation, including concurrent shortage
+-/// responders. Registering a worker exchanges one existing reservation for a worker.
+-pub(super) fn check_room(ctx: &Ctx<'_>, additional: u64) -> Result<()> {
+-    if configured(ctx.c)?.is_empty() {
+-        return Ok(());
+-    }
+-    if let Some(b) = decl_machine_scale::bounds(ctx.c)? {
+-        let n = shortage::committed_counts(ctx.c, ctx.at)?;
+-        if n.workers
+-            .saturating_add(n.joining)
+-            .saturating_add(additional)
+-            > b.max
+-        {
+-            return Err(Error::conflict(format!(
+-                "the cluster is at its maximum of {} workers",
+-                b.max
+-            )));
+-        }
+-    }
+-    Ok(())
+-}
+-
+-pub(super) fn clear_probes(c: &Connection) -> Result<()> {
+-    c.execute("DELETE FROM zone_probe WHERE 1", [])?;
+-    Ok(())
+-}
+-
+-pub(super) fn require_probe(ctx: &Ctx<'_>, m: &MachineRecord) -> Result<()> {
+-    if m.joined
+-        && crate::proxy::is_ingress(m)
+-        && !super::machines::is_controller(ctx.c, m.id)?
+-        && !configured(ctx.c)?.is_empty()
+-    {
+-        ctx.c.execute(
+-            "INSERT OR REPLACE INTO zone_probe (machine,epoch,healthy) VALUES (?1,?2,0)",
+-            params![m.id.to_string(), db::i(ctx.idx)],
+-        )?;
+-    } else {
+-        ctx.c.execute(
+-            "DELETE FROM zone_probe WHERE machine=?1",
+-            [m.id.to_string()],
+-        )?;
+-    }
+-    Ok(())
+-}
+-
+-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+-pub struct Policy {
+-    pub configured: BTreeSet<String>,
+-    pub healthy: BTreeSet<String>,
+-    pub ingress: BTreeSet<MachineId>,
+-    pub updating: BTreeSet<MachineId>,
+-}
+-
+-impl Policy {
+-    pub fn enabled(&self) -> bool {
+-        !self.configured.is_empty()
+-    }
+-
+-    pub(super) fn read<'a>(
+-        c: &Connection,
+-        machines: impl IntoIterator<Item = &'a MachineRecord>,
+-        controllers: &BTreeSet<MachineId>,
+-    ) -> Result<Self> {
+-        let configured: BTreeSet<_> = configured(c)?.into_iter().collect();
+-        if configured.is_empty() {
+-            return Ok(Self::default());
+-        }
+-        let mut policy = Self {
+-            healthy: configured.clone(),
+-            configured,
+-            ..Self::default()
+-        };
+-        let mut st = c.prepare_cached(
+-            "SELECT machine FROM zone_probe AS z WHERE healthy=1
+-            AND NOT EXISTS (SELECT 1 FROM ingress_problem AS p WHERE p.machine=z.machine)",
+-        )?;
+-        let verified = st
+-            .query_map([], |r| r.get::<_, String>(0))?
+-            .collect::<rusqlite::Result<BTreeSet<_>>>()?;
+-        let mut provided = BTreeSet::new();
+-        let mut ready = BTreeSet::new();
+-        for m in machines {
+-            if !m.joined || controllers.contains(&m.id) || !crate::proxy::is_ingress(m) {
+-                continue;
+-            }
+-            let Some(z) = aws_zone(m) else {
+-                continue;
+-            };
+-            if !policy.configured.contains(z) {
+-                continue;
+-            }
+-            provided.insert(z);
+-            if m.reachable && verified.contains(&m.id.to_string()) {
+-                ready.insert(z);
+-                policy.ingress.insert(m.id);
+-            }
+-        }
+-        // A zone with no machines still belongs to the provider's inventory.
+-        // Once it has ingress, a fresh positive report is required after every loss.
+-        for zone in provided.difference(&ready) {
+-            policy.healthy.remove(*zone);
+-        }
+-        let mut st = c.prepare_cached(
+-            "SELECT machine FROM update_machine WHERE state IN ('preparing','updating')",
+-        )?;
+-        for id in st.query_map([], |r| r.get::<_, String>(0))? {
+-            policy.updating.insert(id?.parse()?);
+-        }
+-        Ok(policy)
+-    }
+-
+-    pub(super) fn current(c: &Connection) -> Result<Self> {
+-        if configured(c)?.is_empty() {
+-            return Ok(Self::default());
+-        }
+-        Self::read(c, &db::all_machines(c)?, &super::machines::controllers(c)?)
+-    }
+-
+-    /// The empty policy deliberately leaves every pre-1.2.9 placement decision alone.
+-    pub fn allows(&self, m: &MachineRecord, controller: bool) -> bool {
+-        !self.enabled()
+-            || (!controller
+-                && !self.updating.contains(&m.id)
+-                && aws_zone(m).is_some_and(|z| self.healthy.contains(z))
+-                && (!crate::proxy::is_ingress(m) || self.ingress.contains(&m.id)))
+-    }
+-
+-    pub fn trial_member(&self, m: &MachineRecord) -> bool {
+-        !self.enabled() || self.ingress.contains(&m.id)
+-    }
+-}
+-
+-pub(crate) fn aws_zone(m: &MachineRecord) -> Option<&str> {
+-    (m.info.facts.cloud.as_deref() == Some("aws"))
+-        .then_some(m.info.facts.zone.as_deref())
+-        .flatten()
+-}
+-
+-/// Recheck a same-generation move in the log. Stateful copies are separately
+-/// and unconditionally barred by alloc::allocate's one-writer rule.
+-pub(super) fn can_move(
+-    c: &Connection,
+-    old: &AllocationRecord,
+-    target: &MachineRecord,
+-    prefix: &str,
+-) -> Result<bool> {
+-    let policy = Policy::current(c)?;
+-    if !policy.enabled() || old.status != CommittedStatus::Ready {
+-        return Ok(false);
+-    }
+-    let Some(source) = db::get_machine(c, old.machine)? else {
+-        return Ok(false);
+-    };
+-    let controller = super::machines::is_controller(c, source.id)?;
+-    if !policy.allows(&source, controller) {
+-        return Ok(controller
+-            || aws_zone(&source) == aws_zone(target)
+-            || !aws_zone(&source).is_some_and(|z| policy.healthy.contains(z)));
+-    }
+-    let mut excess = 0i64;
+-    for a in db::allocs_with_prefix(c, prefix)? {
+-        if a.generation != old.generation
+-            || a.state != AllocationState::Active
+-            || a.status != CommittedStatus::Ready
+-        {
+-            return Ok(false);
+-        }
+-        if let Some(m) = db::get_machine(c, a.machine)? {
+-            excess += i64::from(aws_zone(&m) == aws_zone(&source))
+-                - i64::from(aws_zone(&m) == aws_zone(target));
+-        }
+-    }
+-    Ok(excess >= 2)
+-}
+-
+-/// Every voluntary withdrawal, including an entire trial wave, rechecks
+-/// replacement readiness and zone coverage in the committing transaction.
+-pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> {
+-    let c = ctx.c;
+-    if configured(c)?.is_empty() {
+-        return Ok(true);
+-    }
+-    let i = &old.instance;
+-    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)? else {
+-        return Ok(true);
+-    };
+-    if i.ordinal >= pod.replicas
+-        || super::alloc::is_stateful(c, &i.app, &pod)?
+-        || db::get_typed::<App>(c, Kind::App, "", &i.app)?.is_none_or(|(a, _)| a.stopped)
+-    {
+-        return Ok(true);
+-    }
+-    let Some(source) = db::get_machine(c, old.machine)? else {
+-        return Ok(true);
+-    };
+-    let policy = Policy::current(c)?;
+-    let source_zone = aws_zone(&source).filter(|z| policy.healthy.contains(*z));
+-    for a in db::allocs_of_instance(c, i)? {
+-        if a.allocated_at == old.allocated_at
+-            || a.state != AllocationState::Active
+-            || a.status != CommittedStatus::Ready
+-        {
+-            continue;
+-        }
+-        let Some(m) = db::get_machine(c, a.machine)? else {
+-            continue;
+-        };
+-        if !m.eligible() || !policy.allows(&m, super::machines::is_controller(c, m.id)?) {
+-            continue;
+-        }
+-        let detail = super::rollout::detail_at(c, i, a.generation, a.allocated_at)?;
+-        if !super::rollout::PodDetail::held(detail.as_ref(), ctx.at) {
+-            continue;
+-        }
+-        if source_zone.is_none()
+-            || source_zone == aws_zone(&m)
+-            || super::machines::is_controller(c, source.id)?
+-        {
+-            return Ok(true);
+-        }
+-        for other in db::allocs_with_prefix(c, &format!("{}/{}/", i.app, i.pod))? {
+-            if other.instance != *i
+-                && other.instance.ordinal < pod.replicas
+-                && other.state == AllocationState::Active
+-                && other.status == CommittedStatus::Ready
+-                && db::get_machine(c, other.machine)?.is_some_and(|m| {
+-                    m.eligible() && aws_zone(&m) == source_zone && policy.allows(&m, false)
+-                })
+-            {
+-                return Ok(true);
+-            }
+-        }
+-    }
+-    Ok(false)
+-}
+-
+-pub(super) fn status(
+-    c: &Connection,
+-    snap: &super::ClusterSnapshot,
+-    status: &mut Value,
+-    counts: shortage::Counts,
+-) -> Result<()> {
+-    if !snap.zones.enabled() {
+-        return Ok(());
+-    }
+-    let policy = &snap.zones;
+-    let voters = shortage::voters(c)?;
+-    let voting: Vec<_> = snap
+-        .machines
+-        .iter()
+-        .filter(|m| voters.contains(&m.id) && m.joined && m.reachable)
+-        .collect();
+-    let domains: BTreeSet<_> = voting
+-        .iter()
+-        .filter_map(|m| aws_zone(m))
+-        .filter(|z| policy.configured.contains(*z))
+-        .collect();
+-    let ingress_zones: BTreeSet<_> = snap
+-        .machines
+-        .iter()
+-        .filter(|m| policy.ingress.contains(&m.id))
+-        .filter_map(aws_zone)
+-        .collect();
+-    let mut covered = policy.healthy == policy.configured
+-        && domains.len() >= 3
+-        && voting.len() == voters.len()
+-        && ingress_zones.len() == policy.configured.len();
+-    let mut apps = json!({});
+-    let model = crate::scheduler::model::Model::build(snap);
+-    for p in model.all_pods() {
+-        let mut ready: BTreeMap<&str, u32> =
+-            policy.configured.iter().map(|z| (z.as_str(), 0)).collect();
+-        for ordinal in 0..p.replicas {
+-            let i = InstanceId::new(p.app, &p.pod.name, ordinal);
+-            let one = model
+-                .rows_of(&i)
+-                .iter()
+-                .rev()
+-                .filter(|a| {
+-                    a.state == AllocationState::Active && a.status == CommittedStatus::Ready
+-                })
+-                .filter_map(|a| model.machines.get(&a.machine))
+-                .filter(|m| m.joined && m.reachable && !snap.controllers.contains(&m.id))
+-                .find_map(|m| aws_zone(m).filter(|z| policy.healthy.contains(*z)));
+-            if let Some(z) = one.and_then(|z| ready.get_mut(z)) {
+-                *z += 1;
+-            }
+-        }
+-        let spread = if p.stateful {
+-            "disk"
+-        } else if p.replicas == 0 {
+-            "sleeping"
+-        } else if p.replicas == 1 {
+-            "singleton"
+-        } else if policy.healthy != policy.configured
+-            || ready.values().sum::<u32>() != p.replicas
+-            || ready.values().max().copied().unwrap_or_default()
+-                > ready.values().min().copied().unwrap_or_default() + 1
+-        {
+-            covered = false;
+-            "degraded"
+-        } else {
+-            "covered"
+-        };
+-        apps[p.app][&p.pod.name] = json!({"ready":ready,"spread":spread});
+-    }
+-    status["zones"] = json!(policy.configured);
+-    status["impaired_zones"] = json!(
+-        policy
+-            .configured
+-            .difference(&policy.healthy)
+-            .collect::<Vec<_>>()
+-    );
+-    status["votes"] = json!({"available":voting.len(),"total":voters.len()});
+-    status["capacity"] = json!("unverified");
+-    status["spread"] = json!(if covered { "covered" } else { "degraded" });
+-    status["apps"] = apps;
+-    if counts.workers.saturating_add(counts.joining) >= status["max"].as_u64().unwrap_or(u64::MAX)
+-        && !crate::scheduler::pending_for_room(snap).is_empty()
+-    {
+-        status["problem"] = json!(format!(
+-            "the cluster is at its maximum of {} workers",
+-            status["max"]
+-        ));
+-    }
+-    Ok(())
+-}
+diff --git a/daemon/src/types.rs b/daemon/src/types.rs
+index 20a7c5da8..99a8972f1 100644
+--- a/daemon/src/types.rs
++++ b/daemon/src/types.rs
+@@ -661,8 +661,6 @@ pub enum Command {
+     ReportIngress {
+         machine: MachineId,
+         reason: Option<String>,
+-        #[serde(default, skip_serializing_if = "Option::is_none")]
+-        probe: Option<(LogIndex, bool)>,
+     },
+     /// The key of the cluster's account at the authority `directory`, and its address once the
+     /// authority told it. Answers [`Outcome::Applied`]: `false` when another key was first.
+@@ -880,15 +878,6 @@ pub struct DeploymentBatch {
+     /// beyond them; a machine missing here is held to its accounted disk only.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub measured: Vec<MeasuredVolume>,
+-    /// The exact provider inputs checked against EC2 before proposing a zone policy.
+-    #[serde(default, skip_serializing_if = "Option::is_none")]
+-    pub zone_check: Option<ZoneCheck>,
+-}
+-
+-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+-pub struct ZoneCheck {
+-    pub zones: Vec<String>,
+-    pub subnets: Vec<String>,
+ }
+ 
+ /// EDGE-024: what one machine reported (`GET /peer/v1/volumes/usage`) of a `local` persistent
+diff --git a/daemon/src/volumes/mod.rs b/daemon/src/volumes/mod.rs
+index 953721c27..8350e2b50 100644
+--- a/daemon/src/volumes/mod.rs
++++ b/daemon/src/volumes/mod.rs
+@@ -85,9 +85,7 @@ pub(crate) fn plan(
+     }
+     let lost_long = |m: MachineId| match machines.get(&m) {
+         None => true,
+-        // A zone partition is not evidence that the disk's writer has stopped.
+-        // Keep ownership until contact is restored or the machine is fenced.
+-        Some(r) if r.reachable || snap.zones.enabled() => false,
++        Some(r) if r.reachable => false,
+         Some(_) => task
+             .unreachable_since
+             .get(&m)

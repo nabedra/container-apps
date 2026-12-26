@@ -1,0 +1,11 @@
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -25,6 +25,7 @@ path = "src/main.rs"
+ # sets (plan, "Decisions"); new crates are pinned to the latest release at scaffold time.
+ # Implementers never edit this file: ask the integrator.
+ [features]
++default = ["integration-faults"]
+ integration-faults = []
+ 
+ [dependencies]

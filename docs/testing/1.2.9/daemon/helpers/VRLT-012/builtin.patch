@@ -1,0 +1,7 @@
+diff --git a/daemon/.cargo/config.toml b/daemon/.cargo/config.toml
+new file mode 100644
+--- /dev/null
++++ b/daemon/.cargo/config.toml
+@@ -0,0 +1,2 @@
++[env]
++NCA_AWS_IMAGE = { value = "172.31.229.29:5000/nca-aws@sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e", force = true }
