@@ -587,6 +587,8 @@ def run(args) -> int:
     for record in args.records:
         if not RECORD.match(record):
             raise Stop(f"a record looks like COR-072, not {record!r}")
+    if args.denial_only and (args.records != ["VRLT-006"] or not args.network or args.command):
+        raise Stop("--denial-only requires just VRLT-006 and --network FULL_COMMIT without a command")
     if args.command and len(args.records) > 1:
         raise Stop("--command is for one record")
     for left in (3, 2, 1, 0):  # another `check` or session may be fetching into the same clone
@@ -616,8 +618,8 @@ def run(args) -> int:
             from network import LauncherNetwork
             fixture = LauncherNetwork
         elif jobs[0].record == "VRLT-006":
-            from installer_network import InstallerNetwork
-            fixture = InstallerNetwork
+            from installer_network import InstallerControlOnly, InstallerNetwork
+            fixture = InstallerControlOnly if args.denial_only else InstallerNetwork
         elif jobs[0].record == "VRLT-010":
             from installer_test import ManualNetwork
             fixture = ManualNetwork
@@ -636,7 +638,8 @@ def run(args) -> int:
     missing = [name for name in HELPERS_NEED if name not in account.out]
     if missing and any(job.helpers for job in jobs):
         raise Stop(f"`role: helpers` needs the stack updated with scripts/aws/setup.yaml, it has no {', '.join(missing)}: nothing started")
-    account.sweep()
+    if not args.denial_only:
+        account.sweep()
     spot = spot_prices() if any(job.spot for job in jobs) else {}
     for job in jobs:  # the worst case: every spot machine is lost and runs again on demand
         job.rate = (max(TIMED.values()) if job.timed else max(USUAL.values()) + max(spot.values(), default=0)) * job.count + EXTRAS * job.count
@@ -644,21 +647,29 @@ def run(args) -> int:
             job.rate += EXTRAS * job.count  # disks and addresses on the replacement machines too
         job.rate += job.worker_rate * (2 if job.spot else 1)
     disks = sum(DISK_GB * 0.08 / 730 * job.keep * 24 for job in jobs)
-    spent, worst = account.spent(), sum(job.cost() for job in jobs) + disks + reserve
+    spent = account.spent()
+    worst = reserve if args.denial_only else sum(job.cost() for job in jobs) + disks + reserve
     if spent + worst > account.limit:
         raise Stop(f"this run could cost ${worst:.2f} and the month is at ${spent:.2f} of ${account.limit:.0f}: nothing started")
     say(f"{len(jobs)} records on {commit[:8]}; the month is at ${spent:.2f} of ${account.limit:.0f}, this run adds ${worst:.2f} at most")
 
-    wanted = sorted({build for job in jobs for build in job.builds.values()})
-    with ThreadPoolExecutor(8) as pool:
-        places = dict(zip(wanted, pool.map(lambda w: build(account, *w, args.workflow_ref), wanted)))
-    for job in jobs:
-        job.binaries = {name: places[build] for name, build in job.builds.items()}
+    if not args.denial_only:
+        wanted = sorted({build for job in jobs for build in job.builds.values()})
+        with ThreadPoolExecutor(8) as pool:
+            places = dict(zip(wanted, pool.map(lambda w: build(account, *w, args.workflow_ref), wanted)))
+        for job in jobs:
+            job.binaries = {name: places[build] for name, build in job.builds.items()}
 
     name = f"{dt.datetime.now(dt.timezone.utc):%m%d-%H%M%S}-{os.getpid()}"
     if reserve:
         name += "-" + os.urandom(8).hex()
     out = Path(args.out or Path(tempfile.gettempdir()) / "nca-checks" / name).resolve()
+    if args.denial_only:
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+        jobs[0].fixture.run_only(account, name, out / jobs[0].record, worst)
+        print(f"VRLT-006 denial control passed; results: {out}")
+        return 0
+
     account.put(f"runs/{name}/harness.tgz", harness())
     for ubuntu in {job.ubuntu for job in jobs}:
         images = aws("ssm", "get-parameters", "--names", IMAGE.format(ubuntu))["Parameters"]
@@ -832,6 +843,7 @@ def main() -> int:
     one.add_argument("--minutes", type=int, help="how long each machine may live")
     one.add_argument("--out", help="folder for the results")
     one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-004/005/006/007/008/010 fixture and its local script")
+    one.add_argument("--denial-only", action="store_true", help="run just the tagged VRLT-006 rollback control without machines")
     one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
     one.set_defaults(run=run)
     commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
