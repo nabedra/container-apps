@@ -356,7 +356,7 @@ pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> 
 }
 
 pub(super) fn status(
-    c: &Connection,
+    voters: &[MachineId],
     snap: &super::ClusterSnapshot,
     status: &mut Value,
     counts: shortage::Counts,
@@ -365,7 +365,6 @@ pub(super) fn status(
         return Ok(());
     }
     let policy = &snap.zones;
-    let voters = shortage::voters(c)?;
     let voting: Vec<_> = snap
         .machines
         .iter()
