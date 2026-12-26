@@ -1,0 +1,6 @@
+{
+  "result": "failed",
+  "why": "FAIL (the command exited 1)",
+  "seconds": 620,
+  "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+}
