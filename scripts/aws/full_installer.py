@@ -123,7 +123,8 @@ def handler(event, context):
                               Policies=[dict(PolicyName="Expire", PolicyDocument=dict(
                                   Version="2012-10-17", Statement=policy))]),
         "Profile": resource("IAM::InstanceProfile", Roles=[{"Ref": "GuardRole"}]),
-        "Guard": resource("Lambda::Function", Runtime="python3.13", Handler="index.handler",
+        "Guard": resource("Lambda::Function", FunctionName=run + "-e-Guard-Expiry",
+                          Runtime="python3.13", Handler="index.handler",
                           Timeout=900, MemorySize=256, Code=dict(ZipFile=source),
                           Role={"Fn::GetAtt": ["GuardRole", "Arn"]},
                           Environment={"Variables": {"STACK": {"Ref": "AWS::StackId"}}}),
@@ -265,6 +266,10 @@ class FullInstaller(ManualNetwork):
             time.sleep(8)
         raise Refusal("stack deletion timeout")
 
+    def stack_tags(self, name):
+        return [{"Key": k, "Value": v} for k, v in (
+            ("nca-test", "1"), ("nca-fixture", self.run), ("run", name), ("record", self.job.record))]
+
     @contextmanager
     def wrapper(self, suffix, body, minutes, ready_minutes):
         name = self.run + "-" + suffix
@@ -272,8 +277,7 @@ class FullInstaller(ManualNetwork):
         note["expected_resources"] = (len(json.loads(body)["Resources"]) if body.startswith("{")
                                       else len(re.findall(r"^  \w+:", body.split("Resources:\n")[1], re.M)))
         require(self.describe(name) is None, "stack name already used")
-        tags = [{"Key": k, "Value": v} for k, v in (
-            ("nca-test", "1"), ("nca-fixture", self.run), ("run", name), ("record", self.job.record))]
+        tags = self.stack_tags(name)
         stack = child = None
         self.say(f"VRLT-010 creating {name} with independent rollback")
         try:
@@ -338,16 +342,24 @@ class FullInstaller(ManualNetwork):
                     attributes=sorted((r["Key"], r["Value"]) for r in
                                       self.elb.describe_target_group_attributes(TargetGroupArn=group)["Attributes"]))
 
-    def hosts(self, owner, tag="nca-stack"):
+    def installed_hosts(self, owner, tag="nca-stack"):
         filters = [dict(Name="tag:" + tag, Values=[owner]),
                    dict(Name="instance-state-name", Values=["pending", "running", "stopping", "stopped", "shutting-down"])]
         return [r for p in self.ec2.describe_instances(Filters=filters)["Reservations"] for r in p["Instances"]]
 
-    def snapshot(self, parent, child, customer, ami, note):
+    def snapshot(self, parent, child, name, params, customer, ami, note):
         stack = self.describe(child)
-        require(stack["ParentId"] == parent and stack["StackStatus"] == "CREATE_COMPLETE",
-                "installer did not reach a successful independent state")
-        ids = material(self.rows(child))
+        prefix = f"arn:aws:cloudformation:us-east-1:{self.account.account_id}:stack/"
+        require(parent.startswith(prefix + name + "/") and child.startswith(prefix)
+                and stack["StackId"] == child and stack["ParentId"] == stack["RootId"] == parent
+                and stack["StackStatus"] == "CREATE_COMPLETE"
+                and all(t in stack["Tags"] for t in self.stack_tags(name)), "unverified nested installer")
+        inputs = {p["ParameterKey"]: p["ParameterValue"] for p in stack["Parameters"]}
+        require(params.items() <= inputs.items(), "installer inputs changed")
+        rows = self.rows(child)
+        require(any(r["LogicalResourceId"] == "Admin" and r["ResourceType"] == "AWS::SecretsManager::Secret"
+                    and r["ResourceStatus"] == "CREATE_COMPLETE" for r in rows), "missing installer secret")
+        ids = material(rows)
         owner = child.rsplit("/", 1)[1]
         outputs = {o["OutputKey"]: o["OutputValue"] for o in stack["Outputs"]}
         require(outputs["AdminSecretArn"] == ids["Admin"] and outputs["AdminClientGroup"] == ids["AdminClients"]
@@ -355,11 +367,11 @@ class FullInstaller(ManualNetwork):
         selected = customer or ids
         small = "Api" not in ids
         subnets = [selected["PublicA"]] if small else [selected["Private" + z] for z in "ABC"]
-        hosts = self.hosts(owner)
+        hosts = self.installed_hosts(owner)
         slots = {next(t["Value"] for t in h["Tags"] if t["Key"] == "nca-slot"): h for h in hosts}
         expected = {"cA"} if small else {"cA", "cB", "cC", "wA", "wB", "wC"}
         require(set(slots) == expected and len(hosts) == len(expected)
-                and not self.hosts(owner, "nca-installation"), "unexpected baseline or autoscaled machines")
+                and not self.installed_hosts(owner, "nca-installation"), "unexpected baseline or autoscaled machines")
         for slot, host in slots.items():
             require(host["State"]["Name"] == "running" and host["ImageId"] == ami
                     and host["InstanceType"] == "m7i.large" and host["VpcId"] == selected["Network"]
@@ -398,7 +410,7 @@ class FullInstaller(ManualNetwork):
         note.update(installer="CREATE_COMPLETE", zones=len(zones), slots=sorted(slots), encrypted_roots=len(disks),
                     selected_network=True, endpoint_matches=True, resources=len(ids),
                     healthy={str(port): len(rows) for port, rows in targets.items()})
-        identity = (ids, outputs, network, targets, volumes, {k: v["InstanceId"] for k, v in slots.items()})
+        identity = (ids, outputs, network, targets, volumes, {k: v["InstanceId"] for k, v in slots.items()}, inputs)
         return identity, hosts, subnets[0]
 
     def absent(self, ids):
@@ -429,7 +441,7 @@ class FullInstaller(ManualNetwork):
         owner = child.rsplit("/", 1)[1]
         for tag in ("nca-stack", "nca-installation"):
             filters = [dict(Name="tag:" + tag, Values=[owner])]
-            require(not self.hosts(owner, tag) and not self.ec2.describe_volumes(Filters=filters)["Volumes"]
+            require(not self.installed_hosts(owner, tag) and not self.ec2.describe_volumes(Filters=filters)["Volumes"]
                     and not self.ec2.describe_network_interfaces(Filters=filters)["NetworkInterfaces"],
                     "installer hosts, interfaces or volumes remain")
         note["deleted"] = dict(confirmed_by_stack=sorted(ids), active_hosts=0, interfaces=0, volumes=0,
@@ -452,7 +464,7 @@ class FullInstaller(ManualNetwork):
         bucket = self.account.bucket
         url = f"https://{bucket}.s3.us-east-1.amazonaws.com/{key}"
         body = bounded({"I": resource("CloudFormation::Stack", TemplateURL=url, Parameters=params,
-                                      TimeoutInMinutes=24)}, 43)
+                                      Tags=self.stack_tags(name), TimeoutInMinutes=24)}, 43)
         child = None
         try:
             self.s3.put_object(Bucket=bucket, Key=key, Body=template, IfNoneMatch="*")
@@ -460,8 +472,9 @@ class FullInstaller(ManualNetwork):
             cutoff = time.monotonic() + 40 * 60
             with self.wrapper(suffix, body, 45, 25) as (parent, wrapper_ids):
                 child = wrapper_ids["I"]
-                before, _, _ = self.snapshot(parent, child, customer, ami, note)
+                before, _, _ = self.snapshot(parent, child, name, params, customer, ami, note)
                 # Same child, byte-identical template and explicit parameter values.
+                require(self.s3.get_object(Bucket=bucket, Key=key)["Body"].read() == template, "repeat template drift")
                 try:
                     self.cf.update_stack(StackName=child, TemplateURL=url, Capabilities=["CAPABILITY_IAM"],
                                          Parameters=[dict(ParameterKey=k, ParameterValue=v) for k, v in params.items()])
@@ -471,12 +484,13 @@ class FullInstaller(ManualNetwork):
                         raise
                 else:
                     raise Refusal("identical installation unexpectedly requested changes")
-                after, hosts, subnet = self.snapshot(parent, child, customer, ami, note)
+                after, hosts, subnet = self.snapshot(parent, child, name, params, customer, ami, note)
                 require(before == after, "duplicate or changed installation resources")
-                note["repeat"] = "no changes; outputs, physical IDs, EC2 and registrations unchanged"
+                note["repeat"] = "no changes to inputs, outputs, physical IDs, EC2 or registrations"
                 require(time.monotonic() + 15 * 60 < cutoff, "insufficient client lifetime")
                 note["sdk"] = run_client(self.session, layout, name, ami, bucket, f"runs/{name}", subnet,
-                                         after[1], hosts, cutoff, self.say)
+                                         after[1], hosts, cutoff, self.say,
+                                         account_id=self.account.account_id, admin_id=after[0]["Admin"])
         finally:
             self.s3.delete_object(Bucket=bucket, Key=key)
             if child:
@@ -522,7 +536,10 @@ class FullInstaller(ManualNetwork):
             self.report["error"] = str(error)
             raise self.stop(str(error)) from None
         except Exception as error:
-            info = dict(kind=type(error).__name__, line=traceback.extract_tb(error.__traceback__)[-1].lineno)
+            frame = traceback.extract_tb(error.__traceback__)[-1]
+            info = dict(kind=type(error).__name__, source=frame.filename.rsplit("/", 1)[-1], line=frame.lineno)
+            if re.fullmatch(r"image (builder|probe) stopped at line [0-9]+", str(error)):
+                info["image_stage"] = str(error)
             self.report["error"] = info
             raise self.stop(json.dumps(info)) from None
         finally:

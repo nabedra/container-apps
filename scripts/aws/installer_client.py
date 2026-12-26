@@ -207,14 +207,19 @@ def cleanup(session, cf, ec2, stack, name, tags, ids):
     raise TimeoutError("VRLT-010 client cleanup incomplete")
 
 
-def run_client(session, layout, run, ami, bucket, prefix, subnet, outputs, hosts, deadline, say):
+def run_client(session, layout, run, ami, bucket, prefix, subnet, outputs, hosts, deadline, say, *,
+               account_id, admin_id):
     require(session.region_name == "us-east-1" and layout in ("small", "resilient", "customer")
             and re.fullmatch(r"nca-test-vrlt-010-[0-9a-f]{8}-" + layout[0], run)
             and prefix == "runs/" + run, "wrong region or unbound run")
     name = run + "-client"
-    secret = outputs["AdminSecretArn"]
-    require(re.fullmatch(r"arn:aws:secretsmanager:us-east-1:[0-9]{12}:secret:" + run +
-                         r"-I-[a-zA-Z0-9]+-Admin-[a-zA-Z0-9-]+", secret)
+    # The generated name carries no stack prefix. Only the verified child's
+    # physical Admin ID may enter the single-resource client role and bootstrap.
+    secret = admin_id
+    require(re.fullmatch(r"[0-9]{12}", account_id)
+            and re.fullmatch(f"arn:aws:secretsmanager:us-east-1:{account_id}:secret:"
+                             r"Admin-[A-Za-z0-9]{12}-[A-Za-z0-9]{6}", secret)
+            and secret == outputs["AdminSecretArn"]
             and str(uuid.UUID(outputs["ClusterId"])) == outputs["ClusterId"]
             and outputs["Ingress"] == outputs["AppDns"], "unverified installer output")
     expected = {}
@@ -229,7 +234,7 @@ def run_client(session, layout, run, ami, bucket, prefix, subnet, outputs, hosts
     config = dict(layout=layout, client_stack=name, cluster=outputs["ClusterId"], endpoint=outputs["Endpoint"],
                   ingress=outputs["Ingress"], secret=secret, hosts=expected, bucket=bucket, report=report_key)
     tags = [{"Key": k, "Value": v} for k, v in {"nca-test": "1", "record": "VRLT-010", "run": run,
-            "nca-fixture": run, "nca-sdk-client": name}.items()]
+            "nca-fixture": run.rsplit("-", 1)[0], "nca-sdk-client": name}.items()]
     data = package()
     group = outputs["AdminClientGroup"]
     root = ec2.describe_images(ImageIds=[ami], Owners=["self"])["Images"][0]["RootDeviceName"]
