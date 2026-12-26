@@ -1,0 +1,17 @@
+{
+  "record": "VRLT-007",
+  "commit": "2c566044fc9a264368d40bbda4096837b213d011",
+  "phases": [
+    "internal NLB ready",
+    "controller started",
+    "internal NLB deleted"
+  ],
+  "controller_exit": 0,
+  "machines_remaining": 0,
+  "stack": "DELETE_COMPLETE",
+  "remaining": {
+    "load_balancers": 0,
+    "target_groups": 0,
+    "disks": 0
+  }
+}
