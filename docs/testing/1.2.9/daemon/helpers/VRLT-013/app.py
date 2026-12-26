@@ -32,6 +32,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with urllib.request.urlopen(req, timeout=4) as reply:
                 value = json.load(reply)
             value["path"] = ORIGIN
+            value["stamp"] = os.environ["STAMP"]
             data = json.dumps(value).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

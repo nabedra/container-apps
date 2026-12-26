@@ -1,5 +1,36 @@
 # VRLT-013 — Verified cutover preserves serving and data ownership
 
+**PASS on 2026-12-26.** Small served while Resilient was built and verified on AWS. A deliberate verification failure kept all production traffic on Small. After recovery the traffic shift and drain completed with 1,981 successful HTTPS writes, 40 successful deploys and one unchanged writer.
+
+## Dedicated two-zone routes, one authorized attempt
+
+The [checker](../../helpers/VRLT-013/check.py) ran at `e2825e5da53b4bad894b672b76f610a019813098` on eight Ubuntu 24.04 `m7i.2xlarge` machines in us-east-1. One hosted the operator's HAProxy and independent SQLite writer, one ran Small, and a distinct Resilient cluster had one voting controller and one private ingress worker per zone across 1a, 1b and 1c. All seven NCA machines had binary SHA-256 `ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e` with the [local registry override for the inactive AWS responder](../../helpers/VRLT-013/builtin.patch). Both deployments used the same pinned app `sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df`. Local listener addresses supplied the test names' destinations. HTTPS checked the certificate against each hostname.
+
+**Rejection and recovery.** Blocking only m8's approved SSM relay produced six rejected packets and a TLS connection failure. The other two workers retained TLS access. NCA reported exactly us-east-1b impaired. Verification failed before any shift. Small's session count rose from 331 to 518 while all three replacement weights and production totals stayed zero. The same writer retained all ten seeds and rows rose from 339 to 524. Removing the fault restored SSM TLS, direct HTTPS and readiness on all three workers, with all three votes available.
+
+**Capacity and order.** Each test hostname had its own app with two ready pinned replicas in the selected zones. All 100 HTTPS reads per pair at 10/s returned the expected app stamp, original writer and seed. Each pair (1a/1b, 1b/1c and 1a/1c) received 50 sessions per selected ingress and zero through the third. The primary web app remained HTTPS-healthy with one ready replica per zone in all three observations. Both paths and the serving hostname on every ingress passed verification before the first production shift.
+
+| Phase | Small writes | Resilient writes | Small / Resilient deploys |
+| --- | ---: | ---: | ---: |
+| Initial, build, rejection and verification | 1,000 | 0 | 20 / 0 |
+| 25% to Resilient, 20 s | 151 | 49 | 2 / 2 |
+| 50%, 20 s | 100 | 100 | 2 / 2 |
+| 75%, 20 s | 50 | 150 | 2 / 2 |
+| Drain | 0 | 80 | 0 / 2 |
+| Resilient only, 30 s | 0 | 301 | 0 / 6 |
+
+HAProxy held three active Small sessions when its weight went to zero. All 12 additional held HTTPS responses, including those three, finished with their original route and writer. The batch completed 7.999 s after drain began. Small fell to zero active sessions and its total stayed at 1,309 through the rollback window. Direct Small HTTPS still worked.
+
+The [complete GET stream](assets/VRLT-013/round5-attempt1-requests-screened.jsonl.gz) dispatched 1,981 consecutive writes over 197.999 s (10.00005/s, largest interval 0.101 s). The [deploy stream](assets/VRLT-013/round5-attempt1-deployments-screened.jsonl.gz) submitted the pinned image with a changing stamp to separate app copies every 5 s over 194.999 s (largest interval 5.001 s). All 40 committed and reached Ready. Neither stream had a failure.
+
+A second writer process exited 73 at the exclusive lock. The original process survived and the database had exactly one authority and one distinct write owner. The database and integrity-checked backup matched on all 1,991 rows, including 1,301 Small writes, 680 Resilient writes and ten originals. Reconstructing the expected keys, values and paths from the GET stream gave the same contents SHA-256 `327bd5464e75c03b7b72c76e4ae7a930f9eb325aa8d83761c7887fc49bec7116`.
+
+The [screened observations](assets/VRLT-013/round5-attempt1-observations-screened.json) cover the operator-managed switch. Installer and managed load-balancer lifecycle checks are separate. The runner reported 285 s, six billed fleet minutes and $0.32. Read-only cleanup inventory found zero remaining record-tagged machines or volumes. This consumed the one authorized attempt. The reproduction command for this revision is
+
+    scripts/aws/check run VRLT-013 --ref e2825e5da53b4bad894b672b76f610a019813098
+
+## Historical results before the independent routes
+
 **PARTIAL_PASS after the final owner-authorized live check.** Real AWS Small and Resilient ran the same pinned app. The failed-verification control passed, and restoring the failed dependency recovered all three ingress workers' approved connectivity. The Small request/deploy streams continued with zero failures. The second of three pre-shift capacity-pair rollouts did not reach Ready in 180 s. Weighted traffic shift, old-connection drain, and the final database/backup audit remain unobserved.
 
 ## Earlier authorized round summary
