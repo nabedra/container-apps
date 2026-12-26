@@ -136,3 +136,9 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | --- | --- | --- |
 | VRLT-009 | 1 | Verify six replicas on each surviving pair under the original load and isolate each zone in turn. Use only a newly created, encrypted, snapshot-free, single-attachment test disk with verified ownership, device identity, no writes or discards and no signatures, mounts, partitions or other claims. Remove the invalid assumption that all unused EBS blocks must read as zeros. |
 | VRLT-013 | 1 | Verify all three pairs on separate test routes with the same image and data owner. Retain the real failed-verification control, HTTPS stream, repeated deployments, gradual shift, connection drain and data audit. |
+
+## Targeted gateway rollback
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-006 | 1 | The owner attached a denial restricted to the test tag and authorized one additional attempt. Require AWS to allow an ordinary dry run and refuse its tagged equivalent. Run only the unobserved rollback control under the existing budget and lifecycle checks. Preserve the successful three-zone launch and egress evidence. |
