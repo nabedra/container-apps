@@ -44,3 +44,4 @@ The owner authorized two fresh attempts on each of the ten open records. Keep th
 | VRLT-004 | 1 | The helper preflight stopped before network reads because the fixture omitted the local SDK import path. Validate all imports in an isolated Linux checkout, then complete the delegated role and route check. |
 | VRLT-003 | 0 | PASS. An occupied worker updated after its replacement was ready, retirement and stop. All three zones retained coverage. |
 | VRLT-004 | 0 | The EC2 helper could see all three delegated subnets. AWS refused all three required network reads. No worker launch was attempted. |
+| VRLT-009 | 0 | Three real voters, 3/3/3 ready replicas and all health checks were observed. The external responder stopped during disk preparation. No isolation ran. The final inventory had no remaining test volumes or machines. |
