@@ -316,13 +316,28 @@ fn hmac_sha256(key: &[u8], msg: &[u8]) -> hmac::Tag {
 
 /// The SigV4 `Authorization` header of a `POST /` with the headers this module sends.
 fn authorization(keys: &AwsKeys, region: &str, host: &str, amz_date: &str, body: &[u8]) -> String {
+    sign(
+        keys,
+        region,
+        host,
+        amz_date,
+        body,
+        SERVICE,
+        vec![("content-type", CONTENT_TYPE), ("x-amz-target", TARGET)],
+    )
+}
+
+fn sign<'a>(
+    keys: &'a AwsKeys,
+    region: &str,
+    host: &'a str,
+    amz_date: &'a str,
+    body: &[u8],
+    service: &str,
+    mut headers: Vec<(&'a str, &'a str)>,
+) -> String {
     let date = &amz_date[..8];
-    let mut headers: Vec<(&str, &str)> = vec![
-        ("content-type", CONTENT_TYPE),
-        ("host", host),
-        ("x-amz-date", amz_date),
-        ("x-amz-target", TARGET),
-    ];
+    headers.extend([("host", host), ("x-amz-date", amz_date)]);
     if let Some(t) = &keys.token {
         headers.push(("x-amz-security-token", t.as_str()));
     }
@@ -340,14 +355,14 @@ fn authorization(keys: &AwsKeys, region: &str, host: &str, amz_date: &str, body:
         "POST\n/\n\n{canonical_headers}\n{signed_headers}\n{}",
         sha256_hex(body)
     );
-    let scope = format!("{date}/{region}/{SERVICE}/aws4_request");
+    let scope = format!("{date}/{region}/{service}/aws4_request");
     let string_to_sign = format!(
         "AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{}",
         sha256_hex(canonical_request.as_bytes())
     );
     let k_date = hmac_sha256(format!("AWS4{}", keys.secret).as_bytes(), date.as_bytes());
     let k_region = hmac_sha256(k_date.as_ref(), region.as_bytes());
-    let k_service = hmac_sha256(k_region.as_ref(), SERVICE.as_bytes());
+    let k_service = hmac_sha256(k_region.as_ref(), service.as_bytes());
     let k_signing = hmac_sha256(k_service.as_ref(), b"aws4_request");
     let signature =
         hex::encode(hmac_sha256(k_signing.as_ref(), string_to_sign.as_bytes()).as_ref());
@@ -355,6 +370,141 @@ fn authorization(keys: &AwsKeys, region: &str, host: &str, amz_date: &str, body:
         "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed_headers}, Signature={signature}",
         keys.id
     )
+}
+
+/// Keep the signing credentials on the controller. Only the exact set of zones and
+/// subnet ids that passed this lookup enters the log. EC2 Query returns XML.
+pub(crate) async fn verify_subnets(
+    metadata: Option<&str>,
+    check: &crate::types::ZoneCheck,
+) -> Result<()> {
+    let instance = crate::machine::facts::aws_instance(metadata)
+        .await
+        .ok_or_else(|| Error::unavailable("cannot read AWS controller metadata to verify zones"))?;
+    let region = instance
+        .region
+        .ok_or_else(|| Error::unavailable("AWS region is missing"))?;
+    let keys = instance.role?.keys;
+    let endpoint = regional("ec2", &region)?;
+    let mut found = std::collections::BTreeMap::new();
+    let mut network = None;
+    let bad = || {
+        Error::invalid_at(
+            "zones",
+            "AWS subnets must be available in one VPC and match the requested zones",
+        )
+    };
+    for subnets in check.subnets.chunks(100) {
+        let mut query = String::from("Action=DescribeSubnets&Version=2016-11-15");
+        for (i, id) in subnets.iter().enumerate() {
+            query.push_str(&format!("&SubnetId.{}={id}", i + 1));
+        }
+        let date = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+        let mime = "application/x-www-form-urlencoded; charset=utf-8";
+        let auth = sign(
+            &keys,
+            &region,
+            &endpoint.authority,
+            &date,
+            query.as_bytes(),
+            "ec2",
+            vec![("content-type", mime)],
+        );
+        let mut req = hyper::Request::post("/")
+            .header(hyper::header::HOST, &endpoint.authority)
+            .header(hyper::header::CONTENT_TYPE, mime)
+            .header("x-amz-date", date)
+            .header(hyper::header::AUTHORIZATION, auth);
+        if let Some(token) = &keys.token {
+            req = req.header("x-amz-security-token", token);
+        }
+        let req = req
+            .body(Full::new(Bytes::from(query)))
+            .map_err(|_| Error::internal("cannot build DescribeSubnets request"))?;
+        let (status, bytes) = tokio::time::timeout(CALL_TIMEOUT, async {
+            let (addr, tls) = endpoint.resolve().await?;
+            let resp = crate::api::http::send(addr, tls, req, CALL_TIMEOUT).await?;
+            crate::api::http::collect(resp, CALL_TIMEOUT).await
+        })
+        .await
+        .map_err(|_| Error::unavailable("DescribeSubnets timed out"))??;
+        if !status.is_success() {
+            return Err(Error::unavailable(format!(
+                "EC2 DescribeSubnets in {region} answered {}",
+                status.as_u16()
+            )));
+        }
+        let xml = std::str::from_utf8(&bytes).map_err(|_| bad())?;
+        let doc = roxmltree::Document::parse(xml).map_err(|_| bad())?;
+        let set = doc
+            .root_element()
+            .children()
+            .find(|n| n.has_tag_name("subnetSet"))
+            .ok_or_else(bad)?;
+        for item in set.children().filter(|n| n.has_tag_name("item")) {
+            let field = |key: &str| {
+                item.children()
+                    .find(|n| n.has_tag_name(key))
+                    .and_then(|n| n.text())
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(bad)
+            };
+            let id = field("subnetId")?;
+            let vpc = field("vpcId")?;
+            if field("state")? != "available"
+                || network.get_or_insert_with(|| vpc.to_owned()) != vpc
+                || !subnets.iter().any(|s| s == id)
+                || found
+                    .insert(id.to_owned(), field("availabilityZone")?.to_owned())
+                    .is_some()
+            {
+                return Err(bad());
+            }
+        }
+    }
+    if found.len() != check.subnets.len()
+        || !found
+            .values()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .eq(check.zones.iter())
+    {
+        return Err(bad());
+    }
+    Ok(())
+}
+
+fn regional(service: &str, region: &str) -> Result<Endpoint> {
+    if region.is_empty()
+        || !region
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Err(Error::invalid("invalid AWS region"));
+    }
+    #[cfg(feature = "integration-faults")]
+    if let Ok(url) = std::env::var("NCA_TEST_EC2_ENDPOINT") {
+        return Endpoint::parse(&url);
+    }
+    let domain = if region.starts_with("cn-") {
+        "amazonaws.com.cn"
+    } else {
+        "amazonaws.com"
+    };
+    Endpoint::parse(&format!("https://{service}.{region}.{domain}/"))
+}
+
+/// A TLS-authenticated response (including a refusal of an unsigned request)
+/// demonstrates outbound connectivity without a credential or a billable action.
+pub(crate) async fn egress(region: &str) -> Result<bool> {
+    let endpoint = regional("ssm", region)?;
+    let req = hyper::Request::get("/")
+        .header(hyper::header::HOST, &endpoint.authority)
+        .body(Full::new(Bytes::new()))
+        .map_err(Error::internal)?;
+    let (addr, tls) = endpoint.resolve().await?;
+    let resp = crate::api::http::send(addr, tls, req, Duration::from_secs(2)).await?;
+    Ok(!resp.status().is_server_error())
 }
 
 /// `authorizationData[0]` -> (password, expiry in ms). `expiresAt` is epoch seconds on the

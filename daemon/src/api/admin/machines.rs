@@ -589,6 +589,11 @@ async fn drain(r: Req) -> ApiResult {
     };
     infrastructure_worker_only(&r, id, *controller)?;
     if r.scope == wire::Scope::Infrastructure {
+        if snap.zones.enabled() && crate::proxy::is_ingress(m) {
+            return Err(
+                Error::forbidden("only an admin may drain a baseline ingress worker").into(),
+            );
+        }
         // MachineScale floor: an admin drain is still allowed.
         let reader = state.clone();
         blocking(move || reader.read(|c| crate::state::shortage::check_floor_drain(c, id))).await?;
@@ -680,6 +685,12 @@ pub async fn remove(r: Req) -> ApiResult {
         return http::ok(&serde_json::json!({"removed": removed}));
     };
     infrastructure_worker_only(&r, id, *controller)?;
+    if r.scope == wire::Scope::Infrastructure
+        && state.snapshot()?.zones.enabled()
+        && (crate::proxy::is_ingress(m) || force && !allocations.is_empty())
+    {
+        return Err(Error::forbidden("only an admin may remove baseline ingress or force removal of a worker holding allocations").into());
+    }
     let group = cluster.raft.as_ref().is_some_and(|raft| {
         let members = raft.membership();
         members.voters.contains(&id) || members.learners.contains(&id)

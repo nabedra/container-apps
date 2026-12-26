@@ -933,6 +933,7 @@ pub(super) fn snapshot_from(
         ..Default::default()
     };
     let mut overcommitted = Vec::new();
+    snap.zones = super::zones::Policy::read(c, &snap.machines, &snap.controllers)?;
     for m in &snap.machines {
         let slots = super::machines::overcommitted(c, &snap, m)?;
         overcommitted.extend(slots.map(|slots| (m.id, slots)));

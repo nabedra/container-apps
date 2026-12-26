@@ -248,7 +248,10 @@ pub(super) fn judge(
         TrialVerdict::Passed { wave, ingress } => (wave, ingress),
     };
     let machines = db::all_machines(ctx.c)?;
-    if t.exited.is_some() || participants(machines.iter()) != *ingress {
+    let policy = super::zones::Policy::current(ctx.c)?;
+    if t.exited.is_some()
+        || participants(machines.iter().filter(|m| policy.trial_member(m))) != *ingress
+    {
         return Ok(Outcome::Ignored);
     }
     let up: BTreeSet<_> = machines

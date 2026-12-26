@@ -85,7 +85,9 @@ pub(crate) fn plan(
     }
     let lost_long = |m: MachineId| match machines.get(&m) {
         None => true,
-        Some(r) if r.reachable => false,
+        // A zone partition is not evidence that the disk's writer has stopped.
+        // Keep ownership until contact is restored or the machine is fenced.
+        Some(r) if r.reachable || snap.zones.enabled() => false,
         Some(_) => task
             .unreachable_since
             .get(&m)

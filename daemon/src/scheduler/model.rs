@@ -67,6 +67,10 @@ pub(crate) fn local_volume_disk<'v>(pod: &Pod, volume: impl Fn(&str) -> Option<&
 }
 
 pub(crate) struct Model<'a> {
+    /// One voluntary relocation per pod. Only its source and target need to
+    /// change, and no existing copy is removed while the new one starts.
+    pub moves: BTreeMap<InstanceId, &'a str>,
+    pub zones: &'a crate::state::zones::Policy,
     /// app -> pod -> model.
     pods: BTreeMap<&'a str, BTreeMap<&'a str, PodModel<'a>>>,
     /// Committed rows per instance, by generation.
@@ -180,14 +184,76 @@ impl<'a> Model<'a> {
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
         let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
-        Model {
+        let mut model = Model {
+            zones: &snap.zones,
+            moves: BTreeMap::new(),
             pods,
             rows: rows.into_iter().collect(),
             machines,
             homes,
             failed: BTreeSet::new(),
             trials: BTreeMap::new(),
+        };
+        if snap.zones.enabled() && !snap.zones.healthy.is_empty() {
+            model.moves = model
+                .all_pods()
+                .filter(|p| !p.stateful && p.replicas > 0)
+                .filter_map(|p| model.relocation(snap, p))
+                .collect();
         }
+        model
+    }
+
+    /// Rebalance only a settled generation, never a partial rollout. Prefer
+    /// evacuating a controller, an impaired location or an updating worker.
+    /// An ordinary rebalance strictly decreases the difference between zones.
+    fn relocation(
+        &self,
+        snap: &'a ClusterSnapshot,
+        p: &PodModel<'a>,
+    ) -> Option<(InstanceId, &'a str)> {
+        let mut counts: BTreeMap<&str, u32> =
+            snap.zones.healthy.iter().map(|z| (z.as_str(), 0)).collect();
+        let mut candidates = Vec::new();
+        let mut vacate = None;
+        for n in 0..p.replicas {
+            let i = InstanceId::new(p.app, &p.pod.name, n);
+            let [a] = self.rows_of(&i) else {
+                return None;
+            };
+            let m = *self.machines.get(&a.machine)?;
+            if a.generation != p.generation
+                || a.status != CommittedStatus::Ready
+                || a.state != AllocationState::Active
+                || !m.reachable
+                || !self.keeps(m.id)
+            {
+                return None;
+            }
+            let zone = crate::state::zones::aws_zone(m).filter(|z| counts.contains_key(*z));
+            let controller = snap.controllers.contains(&m.id);
+            if !snap.zones.allows(m, controller) {
+                if controller || p.replicas > 1 {
+                    vacate = Some((i, if controller { None } else { zone }));
+                }
+            } else if let Some(z) = zone {
+                *counts.get_mut(z)? += 1;
+                candidates.push((i, z));
+            }
+        }
+        let (&least, &low) = counts.iter().min_by_key(|(_, n)| *n)?;
+        if let Some((i, zone)) = vacate {
+            return Some((i, zone.unwrap_or(least)));
+        }
+        let (&most, &high) = counts.iter().max_by_key(|(_, n)| *n)?;
+        if high.saturating_sub(low) < 2 {
+            return None;
+        }
+        candidates
+            .into_iter()
+            .rev()
+            .find(|(_, z)| *z == most)
+            .map(|(i, _)| (i, least))
     }
 
     /// The model with the halted rollouts (`rollout_state` `failed`), for the scheduler's own
@@ -365,9 +431,10 @@ impl<'a> Model<'a> {
             }
             return older().map(|r| r.generation).max();
         }
-        (!rows
-            .iter()
-            .any(|r| r.generation == p.generation && self.keeps(r.machine)))
+        (self.moves.contains_key(i)
+            || !rows
+                .iter()
+                .any(|r| r.generation == p.generation && self.keeps(r.machine)))
         .then_some(p.generation)
     }
 }

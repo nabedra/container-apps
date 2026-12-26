@@ -715,6 +715,9 @@ pub(crate) fn best_machine_with(
     let empty = Usage::default();
     let mut best: Option<(u64, MachineId)> = None;
     for m in snap.machines.iter().filter(|m| {
+        if !snap.zones.allows(m, snap.controllers.contains(&m.id)) {
+            return false;
+        }
         if alive_only {
             snap.placeable(m)
         } else {

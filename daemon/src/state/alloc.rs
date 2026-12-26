@@ -90,6 +90,7 @@ type IsolationCache = BTreeMap<String, BTreeMap<String, Isolation>>;
 /// Placement inputs reused within one state-machine entry (see `Ctx::allocations`).
 #[derive(Default)]
 pub(crate) struct EntryCache {
+    zones: Option<super::zones::Policy>,
     iso: IsolationCache,
     apps: BTreeMap<String, Option<(std::rc::Rc<App>, u64)>>,
     pods: BTreeMap<(String, String), Option<(std::rc::Rc<Pod>, u64)>>,
@@ -169,6 +170,13 @@ pub(crate) fn check_fit(
     placement: &Placement,
     qty: Quantity,
 ) -> Result<Ipv4Addr> {
+    if !super::zones::Policy::current(c)?
+        .allows(machine, super::machines::is_controller(c, machine.id)?)
+    {
+        return Err(Error::conflict(
+            "machine is reserved for cluster work or its zone is not available",
+        ));
+    }
     check_fit_with(
         c,
         &mut IsolationCache::new(),
@@ -557,6 +565,20 @@ pub(crate) fn allocate(
     beside_others: bool,
 ) -> Response {
     let m = ctx.allocations.borrow_mut().machine(ctx.c, machine)?;
+    {
+        let mut cache = ctx.allocations.borrow_mut();
+        if cache.zones.is_none() {
+            cache.zones = Some(super::zones::Policy::current(ctx.c)?);
+        }
+        if let Some(policy) = &cache.zones
+            && policy.enabled()
+            && !policy.allows(&m, super::machines::is_controller(ctx.c, machine)?)
+        {
+            return Err(Error::conflict(
+                "machine is reserved for cluster work or its zone is not available",
+            ));
+        }
+    }
     if is_job_instance(instance) {
         return Err(Error::invalid(
             "job attempts are placed by RecordJobAttempt",
@@ -628,7 +650,9 @@ pub(crate) fn allocate(
     // generation is being retired ([`retiring`]: stopping, or on a draining or leaving
     // machine): the move of a drain, surge then retire. Never two copies on one machine.
     for a in rows.iter().filter(|a| a.generation == generation) {
-        if a.machine == machine || !retiring(ctx.c, a)? {
+        if a.machine == machine
+            || (!retiring(ctx.c, a)? && !super::zones::can_move(ctx.c, a, &m, &prefix)?)
+        {
             return Err(violates(
                 "G04_SingleOwner",
                 format!(
@@ -1081,6 +1105,12 @@ fn can_retire_ready_generation(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<
 /// Keeps the row until the worker confirms removal, including for a deleted pod.
 pub(super) fn stop_intent(ctx: &Ctx<'_>, a: &AllocationRecord) -> Response {
     if a.state == AllocationState::Stopping {
+        return Ok(Outcome::Ignored);
+    }
+    if !is_job_instance(&a.instance)
+        && a.status == CommittedStatus::Ready
+        && !super::zones::can_retire(ctx, a)?
+    {
         return Ok(Outcome::Ignored);
     }
     ctx.c.execute(

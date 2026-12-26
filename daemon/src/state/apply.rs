@@ -542,9 +542,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         ),
         Command::RemoveLink { id } => super::links::remove(ctx, id),
         // 1.2.6
-        Command::ReportIngress { machine, reason } => {
-            super::ingress::report(ctx, *machine, reason.as_deref())
-        }
+        Command::ReportIngress {
+            machine,
+            reason,
+            probe,
+        } => super::ingress::report(ctx, *machine, reason.as_deref(), *probe),
         // 1.2.6 automatic certificates
         Command::PutAcmeAccount {
             directory,

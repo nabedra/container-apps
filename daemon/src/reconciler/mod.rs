@@ -123,6 +123,29 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 // Drain (decision 24): surge, then retire. The copy goes once a replacement
                 // on a machine that keeps it is ready and held healthy (the rollout rule).
                 rollout::retire_moved(&model, rows, r, ready, inputs, now)
+            } else if model.zones.enabled()
+                && !stateful
+                && !outdated
+                && rows.iter().any(|q| {
+                    q.generation == r.generation
+                        && q.allocated_at != r.allocated_at
+                        && q.state == AllocationState::Active
+                })
+            {
+                // A relocation is a same-generation surge. Keep the original until the
+                // new copy serves, and abandon a move whose destination went away.
+                let accepts = |q: &AllocationRecord| {
+                    model.machines.get(&q.machine).is_some_and(|m| {
+                        m.eligible() && model.zones.allows(m, snap.controllers.contains(&m.id))
+                    })
+                };
+                let preferred = rows.iter().any(|q| {
+                    q.generation == r.generation
+                        && q.state == AllocationState::Active
+                        && accepts(q)
+                        && (q.allocated_at > r.allocated_at || !accepts(r))
+                });
+                preferred && rollout::retire_moved(&model, rows, r, ready, inputs, now)
             } else if let (true, Some(g), false) = (outdated, current, stateful) {
                 // Surge (WorkloadRollout `RequestStop`), 1.1.0 rules (P3): a newer copy is
                 // ready and held healthy first, or this

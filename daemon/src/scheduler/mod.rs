@@ -255,6 +255,9 @@ impl<'a> Slot<'a> {
 /// The candidate machines of one pass, in machine id order, with each app's pods per
 /// failure domain.
 struct Index<'a> {
+    zones: &'a crate::state::zones::Policy,
+    /// Keep a rollout or drain in its zone unless recovery selected a move.
+    destinations: BTreeMap<InstanceId, &'a str>,
     slots: Vec<Slot<'a>>,
     /// The largest allocatable CPU and memory of any candidate ([`Slot::room`]).
     largest: Quantity,
@@ -273,7 +276,7 @@ impl<'a> Index<'a> {
         let mut slots: Vec<Slot<'a>> = snap
             .machines
             .iter()
-            .filter(|m| take(m))
+            .filter(|m| take(m) && snap.zones.allows(m, snap.controllers.contains(&m.id)))
             .map(|m| Slot::new(m, snap))
             .collect();
         slots.sort_by_key(|s| s.m.id);
@@ -288,12 +291,24 @@ impl<'a> Index<'a> {
         let machines: BTreeMap<MachineId, &'a MachineRecord> =
             snap.machines.iter().map(|m| (m.id, m)).collect();
         let mut domains: BTreeMap<(Domain<'a>, &'a str, &'a str), u64> = BTreeMap::new();
+        let mut destinations = BTreeMap::new();
         for r in &snap.allocations {
+            if snap.zones.enabled()
+                && r.state == AllocationState::Active
+                && let Some(m) = machines.get(&r.machine)
+                && !snap.controllers.contains(&m.id)
+                && let Some(z) =
+                    crate::state::zones::aws_zone(m).filter(|z| snap.zones.healthy.contains(*z))
+            {
+                destinations.insert(r.instance.clone(), z);
+            }
             // Spread counts every active copy, on any machine (a draining machine's copies
             // are leaving and do not count).
             if r.state == AllocationState::Active
                 && let Some(m) = machines.get(&r.machine)
                 && m.state == OperationalState::Active
+                && (!snap.zones.enabled()
+                    || m.reachable && snap.zones.allows(m, snap.controllers.contains(&m.id)))
             {
                 *domains
                     .entry((domain(m), r.instance.app.as_str(), r.instance.pod.as_str()))
@@ -356,6 +371,11 @@ impl<'a> Index<'a> {
             slot.disk = slot.disk.saturating_add(bytes);
         }
         Index {
+            zones: &snap.zones,
+            destinations: {
+                destinations.extend(model.moves.clone());
+                destinations
+            },
             slots,
             largest,
             domains,
@@ -367,16 +387,61 @@ impl<'a> Index<'a> {
     /// across machines), then the fewest in its failure domain (rule 4, across zones; a
     /// machine without a zone is its own domain), then the fullest (rule 5, pack across
     /// apps). Ties go to the lower id.
+    fn least(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<(&'a str, u64)> {
+        if !self.zones.enabled()
+            || p.stateful
+            || (p.replicas < 2 && !self.destinations.contains_key(i))
+        {
+            return None;
+        }
+        if let Some(&z) = self.destinations.get(i) {
+            return Some((z, u64::MAX));
+        }
+        self.zones
+            .healthy
+            .iter()
+            .map(|z| {
+                let n = self
+                    .domains
+                    .get(&(Domain::Zone(z), p.app, &p.pod.name))
+                    .copied()
+                    .unwrap_or_default();
+                (z.as_str(), n)
+            })
+            .min_by_key(|(_, n)| *n)
+    }
+
     fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
         let key = (i.app.as_str(), i.pod.as_str());
+        let least = self.least(i, p);
         self.slots
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.fits(i, p))
+            .filter(|(_, s)| {
+                if let Some((z, n)) = least {
+                    let zone = s.m.info.facts.zone.as_deref();
+                    if zone != Some(z)
+                        && (n == u64::MAX
+                            || self
+                                .domains
+                                .get(&(domain(s.m), key.0, key.1))
+                                .copied()
+                                .unwrap_or_default()
+                                != n)
+                    {
+                        return false;
+                    }
+                }
+                s.fits(i, p)
+            })
             .min_by_key(|(_, s)| {
                 let here = s.pods.get(&key).map_or(0, BTreeSet::len);
                 let zone = self.domains.get(&(domain(s.m), key.0, key.1)).copied();
-                (here, zone.unwrap_or(0), s.room(&self.largest))
+                if least.is_some() {
+                    (zone.unwrap_or(0), here as u64, s.room(&self.largest))
+                } else {
+                    (here as u64, zone.unwrap_or(0), s.room(&self.largest))
+                }
             })
             .map(|(n, _)| n)
     }
@@ -419,6 +484,7 @@ struct Placed {
 /// One pass over the pending instances: the placements it makes and the instances that fit
 /// on no machine.
 struct Pass<'s> {
+    missing: BTreeMap<InstanceId, String>,
     placed: Vec<Placed>,
     unplaced: Vec<(InstanceId, &'s PodModel<'s>)>,
     /// (1.2.3) Instances a label quota holds back, with the reason (`state::quota`). Not a
@@ -465,6 +531,24 @@ impl<'s> Placer<'s, '_> {
             None => self.index.best(i, p),
         };
         let Some(n) = chosen else {
+            if let Some((zone, n)) = self.index.least(i, p) {
+                self.out.missing.insert(i.clone(), zone.to_owned());
+                // Reserve the shortage's place in the distribution as well. A
+                // completely empty inventory must produce one request per zone.
+                if n != u64::MAX {
+                    *self
+                        .index
+                        .domains
+                        .entry((Domain::Zone(zone), p.app, &p.pod.name))
+                        .or_default() += 1;
+                }
+            }
+            if let Some(zone) = volume_rule::required_zone(i, p)
+                && self.index.zones.enabled()
+                && !self.index.zones.healthy.contains(zone)
+            {
+                return Try::Held;
+            }
             return Try::NoRoom;
         };
         self.out.placed.push(Placed {
@@ -542,6 +626,7 @@ fn pass<'s>(
         index,
         book: snap.quotas.clone(),
         out: Pass {
+            missing: BTreeMap::new(),
             placed: Vec::new(),
             unplaced: Vec::new(),
             over_quota: BTreeMap::new(),
@@ -712,7 +797,9 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
                     .unwrap_or_default(),
                 reason: lacks_room_reason(&p.request, &architectures),
                 architectures,
-                required_zone: volume_rule::required_zone(&i, p).map(str::to_string),
+                required_zone: volume_rule::required_zone(&i, p)
+                    .map(str::to_string)
+                    .or_else(|| result.missing.get(&i).cloned()),
                 instance: i,
             }
         })
@@ -799,7 +886,8 @@ pub fn unplaced(
                     reason.push_str(why);
                 } else if short.contains(&i)
                     && let Some(why) = no_new_machine.failures.get(&zone_key(
-                        volume_rule::required_zone(&i, p),
+                        volume_rule::required_zone(&i, p)
+                            .or_else(|| dry.missing.get(&i).map(String::as_str)),
                         p.placement
                             .selector
                             .as_ref()
