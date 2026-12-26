@@ -1,0 +1,4 @@
+Fixture has five active 1.2.8 members reporting AWS zone facts
+Mixed-version zone request FAIL {"result": {"accepted": false, "after_zones": [], "before_zones": [], "error_type": "ConflictError", "metadata_fixture_error": false, "version_guard": false, "versions_after": {"0000000000000001": "1.2.9", "0000000000000002": "1.2.9", "0000000000000003": "1.2.9", "0000000000000004": "1.2.9", "0000000000000005": "1.2.8"}, "versions_before": {"0000000000000001": "1.2.9", "0000000000000002": "1.2.9", "0000000000000003": "1.2.9", "0000000000000004": "1.2.9", "0000000000000005": "1.2.8"}}}
+Automatic signed update PASS {"all_updated": true, "automatic": true, "current": "1.2.9", "last_check": "update", "mixed": true, "state": "idle"}
+FAIL (the command exited 1)
