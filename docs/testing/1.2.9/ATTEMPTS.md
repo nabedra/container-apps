@@ -174,3 +174,9 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | VRLT-009 | 0 | PASS at `31b1e17b7`. All three pairs and all three isolations served 3,000 of 3,000 requests per window without retries. Each deploy took under 12 seconds. Placement returned to 3/3/3 within 42 seconds of healthy paths. No disk changed zone, lost data or gained another writer. |
 
 Independent inventory after the four targeted runs confirmed the same four VPCs, the three baseline interfaces in the test VPC and no active rollout stacks or test machines, volumes, interfaces, NAT gateways, addresses, load balancers or target groups. The December runner estimate was $83.64 of $100, including network reservations.
+
+## Full installer verification
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-010 | 2 | The owner authorized fresh attempts. Start with one coordinated round for the clean 1.2.9 image, independent expiry and cleanup, live Small and Resilient installs, identical-input repeats, and the installer on an existing customer network. Retain the successful manual and missing-input evidence. Keep the frozen criteria and $100 monthly runner limit. |
