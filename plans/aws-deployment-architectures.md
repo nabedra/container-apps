@@ -10,30 +10,34 @@ nca --context prod deploy -f orders.prod.json --dry-run
 These are existing preview commands with example files. Each environment uses the
 same image and its own resources. Only the operator chooses how the cluster is built.
 
-**Offer two setup choices and let the operator bring an existing network.** That gives three
-useful deployments with one way to ship an app. Keep the existing EC2 routers available for
-people who want to run them. Spend the next engineering effort on reusing networks and
-surviving the loss of a zone.
+**Support two architectures.** Choose **Small** when a host outage can interrupt the app.
+Choose **Resilient** when users must keep getting responses and the team must still be able
+to deploy after losing a zone. Both use the same app deployment workflow.
+
+| What the operator chooses | Small | Resilient |
+| --- | --- | --- |
+| Where to run | One zone, starting with one machine | Three zones in a region, starting with six machines |
+| Incoming requests | Direct to NCA ingress | One Network Load Balancer (NLB) shared across the cluster |
+| Calls to the internet | Machine's public address | Private workers use one AWS NAT gateway per zone or existing approved routes |
+| What a failure costs | Losing the host takes the app offline | Goal of surviving one zone loss for replicated apps with spare capacity and resilient dependencies |
+| Status | Single-host baseline available in 1.2.8 | Proposed. End-to-end failover is unverified |
 
 An environment selects a cluster, credentials and app settings. Keep that mapping in the
 deployment tool or hosting service. NCA already has a cluster and an app. Neither needs
 a new environment object. Bring your own cloud (BYOC) means the customer runs the cluster
-in their account. They can choose either size.
+in their account. They can choose either architecture. Reusing an existing network and
+deploying through a hosted endpoint are independent choices.
 
-## What goes where
+**Read the arrows separately.** Teal shows the visitor's request and the reply, both
+through ingress. Gold shows a separate connection the app starts, called egress.
+For example, loading a page and returning HTML follows the teal path. If the app calls
+a payment provider while building that page, only the payment call and its reply use
+the gold path. [Network address translation (NAT)](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html)
+lets private workers share a public address for such calls.
 
-| Traffic | Small | Resilient on a new network | Resilient on an existing network |
-| --- | --- | --- | --- |
-| Incoming app requests, called ingress | Domain points to NCA on the machine | One AWS Network Load Balancer (NLB) sends connections to private NCA ingress machines | Company public or internal load balancer sends traffic to those machines |
-| Connections machines start, called egress | Machine's own public address | Each zone has its own AWS NAT Gateway and reserved public address | Follow that subnet's approved routes to existing gateways, inspection services or private endpoints |
-| People deploying | Private access or optional hosted HTTPS endpoint | Same, with resilient access to controllers | Company deployment system on the private network, optional outbound link |
+## 1. Small · One zone
 
-Network address translation (NAT) lets private machines share an address for outgoing
-connections. [AWS NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html)
-accept replies to those connections. A visitor opening the app goes through ingress.
-Scale ingress and app copies for incoming traffic. Size NAT for outbound traffic.
-
-### 1. Small
+![One host runs the controller, ingress and app. The app uses the host address for outbound calls.](../docs/designs/visor-app/system/aws-small.svg)
 
 Start with one Linux machine as controller, ingress and worker. Expose only application
 ports 80 and 443 to visitors. Restrict management and machine traffic to trusted paths.
@@ -47,7 +51,14 @@ into the current EC2 NAT pool. Neither step alone provides protection from a zon
 For untrusted customers, use separate isolation boundaries. A shared administrator,
 app host and public entry point on one machine suits a single trusted team.
 
-### 2. Resilient with a new network
+## 2. Resilient · Three zones
+
+![A shared load balancer serves three zones. Each has a controller, private ingress worker, app copy and outbound gateway.](../docs/designs/visor-app/system/aws-resilient.svg)
+
+The diagram shows the proposed default on a new network. The three controllers vote
+together. Any two can accept a deployment. Each row shows one example request path.
+Ingress can reach ready replicas across zones. The diagram omits management connections
+and data stores. The NLB spans the zones and serves multiple domains for the cluster.
 
 Use one region and three Availability Zones (AZs), isolated locations within the region.
 Supply a new AWS CloudFormation template, a file operators use to create a set of AWS
@@ -76,7 +87,12 @@ also spreads three controllers across three zones. [CommBank's trading platform]
 illustrates why spare capacity and rehearsing a zone evacuation matter. These are precedents
 for the design. NCA still has to demonstrate its own behavior.
 
-### 3. Resilient with an existing network
+### Using an existing network
+
+In the diagram, replace the shared NLB with the company's compatible public or internal
+load balancer. Replace the three gold gateways with the routes the company already
+operates. A private application that can reach every dependency privately needs no
+internet NAT gateway. Show any shared dependency that could take down all three zones.
 
 The network team supplies private subnet IDs, security groups (traffic rules), approved
 machine settings and, if needed, existing load balancer target groups. A target group
@@ -101,6 +117,31 @@ illustrates centralized inspection in front of private applications. AWS documen
 [centralized outbound routing](https://aws.amazon.com/blogs/networking-and-content-delivery/using-nat-gateways-with-multiple-amazon-vpcs-at-scale/)
 and [attaching to existing target groups](https://aws.amazon.com/blogs/containers/patterns-for-targetgroupbinding-with-aws-load-balancer-controller/).
 The customer remains responsible for the resilience of shared dependencies.
+
+## What belongs outside the architecture choice
+
+| Capability | Recommendation |
+| --- | --- |
+| Existing NCA EC2 NAT pool | Preserve it for private workers where a single-zone outage is acceptable. Keep it opt-in. The pool uses EC2 machines for outbound traffic and its live AWS behavior remains unverified. |
+| Hosted deploy endpoint | Offer the same optional deployment service for either layout. Keep the cluster administration interface private. |
+| Global content delivery network (CDN) | Let operators put an existing CDN in front of ingress. Defer building a global network, cache or traffic pricing system in NCA. |
+| Existing Application Load Balancer | Support it after the TCP path, once the forwarded client identity and HTTPS behavior are verified. |
+
+### What Vercel illustrates
+
+[Vercel routes visitors](https://vercel.com/docs/fundamentals/infrastructure) through
+a global load balancer and its CDN. A nearby access point receives the connection.
+Cached content can be served without invoking the application. Its
+[CDN usage](https://vercel.com/docs/manage-cdn-usage) counts requests and transfer in both
+directions. [Pricing](https://vercel.com/docs/pricing) can bundle usage or charge on demand.
+The customer's invoice cannot tell us which gateways handled the traffic.
+
+For outbound connections, Vercel explicitly documents managed NAT for
+[shared static IPs](https://vercel.com/docs/networking/static-ips) and a NAT gateway for
+[dedicated Secure Compute networks](https://vercel.com/docs/networking/secure-compute).
+This establishes those specific paths. The default outbound implementation for every
+workload is unspecified here. For NCA, share the entry point across applications and
+choose outbound connectivity once per environment.
 
 ## What 1.2.8 already does
 
@@ -164,8 +205,8 @@ app. Show which zone or dependency is missing when protection is degraded.
 
 1. **Keep a majority.** Three voting controllers in three different zones leave two
    votes after any one loss. A two-plus-one layout across two zones loses its majority
-   when the larger side fails. Allow two-zone networks for partial resilience, with
-   that limitation visible. Keep the surviving voters and the deployment path reachable.
+   when the larger side fails. Existing two-zone clusters keep working but cannot
+   qualify as Resilient. Keep the surviving voters and the deployment path reachable.
 2. **Count real capacity.** Discover eligible zones from configured subnets, including
    empty ones. Require verified zone identities. In a healthy three-zone setup place the
    first three copies of a protected stateless service in distinct zones, then balance
