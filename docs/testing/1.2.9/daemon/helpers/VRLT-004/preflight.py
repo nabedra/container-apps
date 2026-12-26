@@ -11,9 +11,8 @@ import botocore.session
 from botocore.exceptions import ClientError
 
 sys.path.insert(0, str(Path.cwd() / "aws-handler"))
-from nca_aws.nat_network import DEFAULT, pages
-from nca_aws.private_network import PrivateRoutes
-from nca_aws.refusals import Refused
+sys.path.insert(0, str(Path.cwd() / "sdk/python/src"))
+DEFAULT = "0.0.0.0/0"
 
 
 def emit(event, **details):
@@ -29,7 +28,13 @@ def error_code(error):
 
 def read(client, operation, key, **kwargs):
     try:
-        result = list(pages(getattr(client, operation), key, **kwargs))
+        result = []
+        while True:
+            response = getattr(client, operation)(**kwargs)
+            result.extend(response[key])
+            if not response.get("NextToken"):
+                break
+            kwargs["NextToken"] = response["NextToken"]
     except Exception as error:
         emit("read", operation=operation, error=error_code(error))
         return None
@@ -87,6 +92,8 @@ def main():
     read(ec2, "describe_vpc_endpoints", "VpcEndpoints", Filters=filters)
     all_subnets = read(ec2, "describe_subnets", "Subnets", Filters=filters)
     try:
+        from nca_aws.private_network import PrivateRoutes
+        from nca_aws.refusals import Refused
         validator = PrivateRoutes(ec2, vpc)
     except Exception as error:
         emit("validator_initialization", error=error_code(error))
