@@ -148,3 +148,9 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | Record | Left | Observation |
 | --- | --- | --- |
 | VRLT-006 | 0 | PASS at `bb93d6b3a`. AWS allowed the ordinary dry run and refused the tagged one. The live stack allocated three addresses before AWS denied GatewayB. Rollback and deletion each left zero owned resources. The earlier successful three-zone launch and egress evidence stands. |
+
+## Installer follow-up
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | The owner authorized one new attempt. Check manual HTTPS and scaling from the client denied CloudFormation, and prepare full installer verification. Keep the $100 monthly cap. Installer launches require a matching clean 1.2.9 machine image and automatic cleanup. Identify any missing IAM permissions separately. Preserve prior evidence and the frozen criteria. |
