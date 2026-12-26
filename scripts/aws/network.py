@@ -1,4 +1,4 @@
-"""Single-use, three-zone fixtures for scripts/aws/check. No credentials enter either stack."""
+"""Single-use, three-zone fixtures for scripts/aws/check. No credentials enter the stacks."""
 import io
 import json
 import os
@@ -21,7 +21,6 @@ from botocore.session import get_session
 # SSH package copies and results at $0.16/GB (processing, internet and cross-zone).
 RESERVE = 3 * 2 * (0.045 + 0.005) + 10 * 0.16
 CREATE_MINUTES, STACK_MINUTES, END_MINUTES, DELETE_MINUTES = 15, 75, 5, 15
-FIXTURES = {"VRLT-005": "customer", "VRLT-006": "installer"}
 
 
 def customer(vpc, public):
@@ -82,13 +81,20 @@ def bounded(body):
 
 
 class Network:
+    reserve = RESERVE
+    layouts = {"VRLT-005": ("customer", 4, 3, 30, False), "VRLT-006": ("installer", 4, 3, 30, False)}
+    observer = "local.py"
+    resource_types = ["AWS::EC2::" + kind for kind in ("VPC", "InternetGateway", "VPCGatewayAttachment",
+                      "RouteTable", "Route", "Subnet", "SubnetRouteTableAssociation", "EIP", "NatGateway",
+                      "SecurityGroup", "SecurityGroupIngress")]
+
     def __init__(self, job, root, region, stop, say):
         self.job, self.root, self.stop, self.say = job, root, stop, say
         self.helper = Path(f"docs/testing/1.2.9/daemon/helpers/{job.record}")
-        if (FIXTURES.get(job.record) != job.network or job.script != str(self.helper / "aws.sh")
-                or (job.count, job.zones, job.private_peers, job.minutes) != (4, 3, 3, 30)
-                or job.timed or job.judged or len(job.builds) != 1):
-            raise stop("only the approved four-machine VRLT-005/006 jobs may request a network")
+        if (self.layouts.get(job.record) != (job.network, job.count, job.private_peers, job.minutes, job.judged)
+                or job.script != str(self.helper / "aws.sh") or job.zones != 3 or job.public or job.helpers
+                or job.keep or job.timed or len(job.builds) != 1):
+            raise stop("only the approved three-zone job layout may request this network")
         self.env = {k: os.environ[k] for k in ("PATH", "HOME", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
                     "AWS_SESSION_TOKEN", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PAGER") if k in os.environ}
         session = get_session()
@@ -96,6 +102,7 @@ class Network:
         self.cf = session.create_client("cloudformation", config=config)
         self.ec2 = session.create_client("ec2", config=config)
         self.sts = session.create_client("sts", config=config)
+        self.client_config = config
         self.customer = job.network == "customer"
         self.stack, self.broken, self.ready = "", False, False
         self.ids, self.zones, self.machines, self.volumes = {}, [], [], []
@@ -111,6 +118,10 @@ class Network:
     def template(self):
         if not self.customer:
             return bounded(installer(self.source))
+        rows = self.public_subnets()
+        return bounded(customer(self.vpc, rows))
+
+    def public_subnets(self):
         public = self.account.subnets[:3]
         rows = self.ec2.describe_subnets(SubnetIds=public)["Subnets"]
         rows = sorted(rows, key=lambda row: public.index(row["SubnetId"]))
@@ -119,7 +130,7 @@ class Network:
                 any(row["VpcId"] != self.vpc or row["CidrBlock"] != f"10.77.{16*i}.0/20"
                     or not row["MapPublicIpOnLaunch"] for i, row in enumerate(rows))):
             raise self.stop("expected the three public nca-test subnets")
-        return bounded(customer(self.vpc, rows))
+        return rows
 
     def status(self):
         stack = self.cf.describe_stacks(StackName=self.stack or self.name)["Stacks"][0]
@@ -133,11 +144,11 @@ class Network:
         rows = self.cf.describe_stack_resources(StackName=self.stack)["StackResources"]
         for row in rows:
             key = row["LogicalResourceId"]
-            if row["ResourceType"].startswith("AWS::EC2::") and row.get("PhysicalResourceId"):
+            if row["ResourceType"] in self.resource_types and row.get("PhysicalResourceId"):
                 self.ids[key] = row["PhysicalResourceId"]
             if row["ResourceStatus"] == "CREATE_FAILED":
                 reason = row.get("ResourceStatusReason", "")
-                action = re.search(r"\b(ec2:[A-Za-z]+)\b", reason)
+                action = re.search(r"\b((?:ec2|elasticloadbalancing):[A-Za-z]+)\b", reason)
                 if action and re.search("not authorized|denied|unauthorized", reason, re.I):
                     self.report["denied_action"] = action[1]
                 self.report.setdefault("failed_resources", {})[key] = next(
@@ -145,15 +156,16 @@ class Network:
                      "NatGatewayLimitExceeded", "InsufficientFreeAddressesInSubnet") if code in reason), "CREATE_FAILED")
         return any(r["LogicalResourceId"] == "Timer" and r["ResourceStatus"] == "CREATE_IN_PROGRESS" for r in rows)
 
+    def tags(self):
+        return [{"Key": "nca-fixture", "Value": self.run}]
+
     def start(self, body):
         self.say(f"{self.job.record}: creating network with automatic rollback")
         self.launch_until = time.time() + 60 * (CREATE_MINUTES + 5)
         deadline = time.monotonic() + 60 * CREATE_MINUTES
         self.stack = self.cf.create_stack(StackName=self.name, ClientRequestToken=self.name, TemplateBody=body,
-            TimeoutInMinutes=STACK_MINUTES, OnFailure="ROLLBACK", Tags=[{"Key": "nca-fixture", "Value": self.run}],
-            ResourceTypes=["AWS::EC2::" + kind for kind in ("VPC", "InternetGateway", "VPCGatewayAttachment",
-                "RouteTable", "Route", "Subnet", "SubnetRouteTableAssociation", "EIP", "NatGateway",
-                "SecurityGroup", "SecurityGroupIngress")] + ["AWS::CloudFormation::WaitConditionHandle",
+            TimeoutInMinutes=STACK_MINUTES, OnFailure="ROLLBACK", Tags=self.tags(),
+            ResourceTypes=self.resource_types + ["AWS::CloudFormation::WaitConditionHandle",
                 "AWS::CloudFormation::WaitCondition"])["StackId"]
         while time.monotonic() < deadline:
             status = self.status()
@@ -165,6 +177,10 @@ class Network:
             time.sleep(10)
         else:
             raise self.stop("network creation deadline exceeded")
+        self.configure()
+        self.ready = True
+
+    def configure(self):
         if not self.customer:
             self.vpc, self.group = self.ids["Network"], self.ids["Inside"]
         public = self.account.subnets[:3] if self.customer else [self.ids["Public" + z] for z in "ABC"]
@@ -185,7 +201,6 @@ class Network:
         if len(set(zones.values())) != 3:
             raise self.stop("expected three distinct zones")
         self.hook("ready")
-        self.ready = True
 
     def hook(self, phase):
         data = dict(stack=self.stack, vpc=self.vpc, group=self.group, zones=self.zones, machines=self.machines,
@@ -209,7 +224,7 @@ class Network:
         return (f"export NCA_NETWORK={shlex.quote(json.dumps(public))}\n"
                 f"export NCA_SIGNAL=s3://{self.account.bucket}/{self.signal}")
 
-    def placed(self, instance, subnet):
+    def placed(self, instance, subnet, number):
         self.machines.append(instance["InstanceId"])
         expected = next(z["zone"] for z in self.zones if subnet in (z["private"], z["public"]))
         if instance["SubnetId"] != subnet or instance["Placement"]["AvailabilityZone"] != expected:
@@ -219,10 +234,10 @@ class Network:
         for _ in range(10):
             volumes = self.ec2.describe_volumes(Filters=self.filters)["Volumes"]
             self.volumes = [row["VolumeId"] for row in volumes]
-            if len(self.volumes) == 4:
+            if len(self.volumes) == self.job.count:
                 return
             time.sleep(3)
-        raise self.stop("could not identify all four boot disks")
+        raise self.stop("could not identify all boot disks")
 
     def route(self, restore):
         # The S3 message never supplies a resource identifier. Recheck the stack, owning
@@ -250,6 +265,10 @@ class Network:
             self.broken = True
             self.hook("broken")
             self.account.put(self.signal + "/broken", b"broken")
+
+    def complete(self):
+        if self.customer and not self.broken:
+            raise self.stop("no zone B control requested by the check")
 
     def end_hosts(self):
         deadline = time.monotonic() + 60 * END_MINUTES
@@ -290,7 +309,7 @@ class Network:
             self.report["stack"] = state
             if state == "DELETE_COMPLETE":
                 if not self.leftovers():
-                    self.say(f"{self.job.record}: stack deleted, no gateways, addresses or disks left")
+                    self.say(f"{self.job.record}: stack deleted, no billable fixture resources left")
                     return
             elif state == "DELETE_FAILED":
                 raise self.stop("fixture stack deletion failed")
@@ -315,23 +334,30 @@ class Network:
             except ClientError as error:
                 if error.response["Error"]["Code"] == "ValidationError" and "does not exist" in str(error):
                     self.report["stack"] = "not found"
-                    self.leftovers()
+                    if self.leftovers():
+                        raise self.stop("fixture resources remain without a stack")
                     return
                 raise
-        if self.ready:
-            self.end_hosts()
         try:
-            if self.ready and (not self.customer or self.broken):
-                try:
-                    self.hook("finished")
-                finally:
-                    if self.broken:
-                        self.route(True)
-                        self.hook("restored")
+            if self.ready:
+                self.close()
         finally:
             self.delete()
         if self.ready:
-            self.hook("deleted")
+            self.after_delete()
+
+    def after_delete(self):
+        self.hook("deleted")
+
+    def close(self):
+        self.end_hosts()
+        if not self.customer or self.broken:
+            try:
+                self.hook("finished")
+            finally:
+                if self.broken:
+                    self.route(True)
+                    self.hook("restored")
 
     @contextmanager
     def provision(self, account, run, out, worst):
@@ -348,7 +374,7 @@ class Network:
                 "aws-handler", "sdk/python", str(self.helper)], cwd=self.root, env={"PATH": os.environ["PATH"]})
             with zipfile.ZipFile(io.BytesIO(archive)) as files:
                 files.extractall(self.source)
-            if not (self.source / self.helper / "local.py").is_file():
+            if not (self.source / self.helper / self.observer).is_file():
                 raise self.stop("missing the approved local observation script")
             body = self.template()
             # Charge the full reserve once, before creation, even if the laptop disappears.
@@ -362,8 +388,7 @@ class Network:
                 try:
                     self.start(body)
                     yield
-                    if self.customer and not self.broken:
-                        raise self.stop("no zone B control requested by the check")
+                    self.complete()
                 finally:
                     self.finish()
             except ClientError as error:
