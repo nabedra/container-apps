@@ -43,6 +43,7 @@ below with `NCA_AWS_`. For example, `NCA_AWS_TYPES=m7i.large,m7i.2xlarge`. Lists
 | `ami` | `AMI` | Your machine image ID instead of `os`. Include cloud-init and systemd. |
 | `disk` | `DISK` | Encrypted machine disk for images, logs and local data. Defaults to 50 GiB or more when needed. Example `"200Gi"`. |
 | `subnets`, `security_groups` | `SUBNETS`, `SECURITY_GROUPS` | Lists of IDs. Default to the controller's network settings. Use subnets in one network and include the zones of existing disks. |
+| `private` | `PRIVATE` | Set to `True` for workers without public IPv4 on your existing routes. Supply `subnets` and leave `nat` off. |
 | `nat` | `NAT` | Set to `True` for private workers in subnets managed by `aws.Nat`. Off by default. |
 | `role` | `ROLE` | Optional instance profile name for workers, for example to pull private images. |
 | `spot` | `SPOT` | Set to `True` (`true` in the environment) for cheaper machines AWS can take back. Off by default. |
@@ -59,6 +60,58 @@ A failed script or an eight-minute timeout shuts down the worker
 and asks EC2 to terminate it. Keep combined user data within EC2's 16 KiB limit.
 
 ## Private workers
+
+### Use existing routes
+
+```python
+from nabedra_container_apps import Cluster, MachineScale, aws
+
+zones = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
+private = ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1", "subnet-0123456789abcdef2"]
+groups = ["sg-0123456789abcdef0"]
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=3, max=20, zones=zones),
+        aws.Machines("m7i.large", subnets=private, security_groups=groups, private=True),
+    )
+```
+
+Replace the example IDs and zones with yours. Enable zone placement after all machines
+support it and your baseline workers have joined. Each baseline worker counts toward
+the limit. To use one zone or keep your current placement policy, omit `zones`.
+
+Give each controller [machines.json](policies/machines.json). The additional reads are
+`DescribeRouteTables`, `DescribeNatGateways` and `DescribeVpcEndpoints`. Keep your
+gateways, endpoints, firewall rules and routes under your own management. This mode
+creates no NAT pool and requires no route write permissions. A separate `aws.Nat`
+job stays active until you [retire it](#retire-the-pool).
+You can remove those three read permissions from the worker policy if you never
+use `private=True`. The EC2 NAT pool still needs its separate policy.
+
+Before each launch, the helper looks up the subnet's zone and checks its
+[route table](https://docs.aws.amazon.com/boto3/latest/reference/services/ec2/client/describe_route_tables.html),
+using the VPC main table for an implicit association. It skips a subnet with a broken
+default route, an EC2 pool route table or a direct internet gateway. It accepts an
+active path through an available NAT gateway, a firewall or a private network.
+A private-only subnet can use endpoint routes or interface endpoints within the VPC.
+If the required zone has no usable subnet, check `cluster.machine_scale.get().problem`.
+The helper never substitutes another zone for a required one.
+
+The worker gets a one-use invitation and a new primary network interface with public
+IPv4 disabled. A launch template must leave the subnet and zone to the helper, keep
+instance metadata enabled and allow termination. Put groups in `security_groups` or
+on the primary interface. Remove any public or carrier IP request, fixed address,
+existing interface or additional interface from the template.
+
+Check actual access from every zone. A route alone cannot verify a firewall rule,
+the source address seen by a partner or access to a private registry. For a required
+destination, use a prepared image and a `start_script` that exits with a nonzero
+status if a request to your approved HTTPS endpoint fails. Check the observed
+source address against your allowlist at that endpoint. Include private access to
+dependencies and updates for networks without internet access.
+
+### Use an NCA EC2 NAT pool
 
 ```python
 from nabedra_container_apps import Cluster, MachineScale, aws
