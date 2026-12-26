@@ -217,7 +217,7 @@ class SharedIngress(Ingress):
             marker = f"    Type: AWS::ElasticLoadBalancingV2::{kind}\n    Properties:\n"
             if body.count(marker) != 1:
                 raise self.stop("unexpected installer NLB resources")
-            body = body.replace(marker, marker + f"      Name: {self.front_name}\n")
+            body = body.replace(marker, marker + f"      Name: {self.front_name}\n      Tags: {json.dumps(self.tags())}\n")
         a, b, c = self.account.subnets[:3]
         # Neither the runner's shared security group nor an existing customer
         # group is edited. PublicClients starts closed until m1 has an address.
