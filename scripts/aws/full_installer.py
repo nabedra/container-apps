@@ -7,6 +7,7 @@ CloudFormation cleanup resource, armed before preparation and disarmed last.
 from contextlib import contextmanager
 import hashlib
 import json
+import math
 import re
 import secrets
 import time
@@ -35,6 +36,19 @@ SMALL = round(COMMON + HOST + 0.01, 2)
 # https://aws.amazon.com/vpc/pricing/
 NLB_HOUR = round(0.0225 + 35 * 0.006 + 3 * 0.005, 2)
 RESILIENT = round(COMMON + 6 * HOST + 2 * (3 * 0.050 + 2 * NLB_HOUR + 3 * 0.005) + 0.01, 2)
+# Only for the two remaining Resilient installs. The prepared AMI includes
+# Docker, packages, NCA and its loopback registry. Only the pinned BusyBox
+# app (one to three pods), SDK archive, control traffic and smoke probes use
+# the network. Budget 2 GB per layout at the original composite rate. Each
+# TCP NLB gets 5 NLCUs per hour, covering 5 GB/h, 4,000 new connections/s
+# or 500,000 active connections, plus IPv4 charges even for internal NLBs.
+# us-east-1 Linux shared On-Demand and gp3, six private hosts for two hours.
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv
+PRIVATE_HOST = 2 * (0.0765 + 32 * 0.08 / 730)
+SMOKE_NLB_HOUR = 0.0225 + 5 * 0.006 + 3 * 0.005
+SMOKE_RESILIENT = math.ceil(100 * (
+    0.14 + 2 * 0.16 + 0.20 + 6 * PRIVATE_HOST + 2 * (3 * 0.050 + 2 * SMOKE_NLB_HOUR + 3 * 0.005) + 0.01
+)) / 100
 GUARD = 0.15
 LAYOUTS = {"small": "s", "resilient": "r", "customer": "c"}
 
@@ -177,12 +191,18 @@ def material(rows):
 class FullInstaller(ManualNetwork):
     reserve = round(GUARD + IMAGE_USD + SMALL + 2 * RESILIENT, 2)
 
-    def __init__(self, job, root, region, stop, say):
+    def __init__(self, job, root, region, stop, say, *, resilient_only=False):
         super().__init__(job, root, region, stop, say)
+        self.instance_type = "c6a.large" if resilient_only else "m7i.large"
+        self.costs = {"small": SMALL, "resilient": RESILIENT, "customer": RESILIENT}
+        if resilient_only:
+            self.costs = {"resilient": SMOKE_RESILIENT, "customer": SMOKE_RESILIENT}
+            self.reserve = round(GUARD + IMAGE_USD + sum(self.costs.values()), 2)
         self.session = boto3.Session(region_name=region)
         self.s3 = self.session.client("s3", config=self.client_config)
         self.run = "nca-test-vrlt-010-" + secrets.token_hex(4)
-        self.report.update(mode="full", run=self.run, reserved_usd=self.reserve, stacks={}, layouts={})
+        self.report.update(mode="resilient-only" if resilient_only else "full", run=self.run,
+                           instance_type=self.instance_type, reserved_usd=self.reserve, stacks={}, layouts={})
         self.started = time.monotonic()
 
     def book(self, phase, amount):
@@ -357,13 +377,23 @@ class FullInstaller(ManualNetwork):
     def customer_state(self, ids):
         group = ids["HttpsTargets"]
         listener, = self.elb.describe_listeners(ListenerArns=[ids["HttpsListener"]])["Listeners"]
+        action, = listener["DefaultActions"]
+        destinations = {t["TargetGroupArn"] for t in action.get("ForwardConfig", {}).get("TargetGroups", [])}
+        if "TargetGroupArn" in action:
+            destinations.add(action["TargetGroupArn"])
         require(listener["LoadBalancerArn"] == ids["Front"] and listener["Port"] == 443
-                and listener["DefaultActions"][0]["TargetGroupArn"] == group, "customer listener mismatch")
+                and listener["Protocol"] == "TCP" and action["Type"] == "forward"
+                and destinations == {group}, "customer listener mismatch")
         rules = self.ec2.describe_security_groups(GroupIds=[ids["AppGroup"], ids["PublicClients"]])
         routes = self.ec2.describe_route_tables(RouteTableIds=[ids["PrivateTable" + z] for z in "ABC"])
+
+        # EC2 does not promise response order. Compare every route and rule.
+        def ordered(rows):
+            return sorted(json.dumps(row, sort_keys=True) for row in rows)
+
         return dict(network=self.network_state(ids["Network"]), targets=self.targets(group), listener=listener,
-                    routes=sorted((r["RouteTableId"], r["Routes"]) for r in routes["RouteTables"]),
-                    policies=sorted((r["GroupId"], r["IpPermissions"], r["IpPermissionsEgress"])
+                    routes=sorted((r["RouteTableId"], ordered(r["Routes"])) for r in routes["RouteTables"]),
+                    policies=sorted((r["GroupId"], ordered(r["IpPermissions"]), ordered(r["IpPermissionsEgress"]))
                                     for r in rules["SecurityGroups"]),
                     attributes=sorted((r["Key"], r["Value"]) for r in
                                       self.elb.describe_target_group_attributes(TargetGroupArn=group)["Attributes"]))
@@ -400,7 +430,7 @@ class FullInstaller(ManualNetwork):
                 and not self.installed_hosts(owner, "nca-installation"), "unexpected baseline or autoscaled machines")
         for slot, host in slots.items():
             require(host["State"]["Name"] == "running" and host["ImageId"] == ami
-                    and host["InstanceType"] == "m7i.large" and host["VpcId"] == selected["Network"]
+                    and host["InstanceType"] == self.instance_type and host["VpcId"] == selected["Network"]
                     and host["SubnetId"] == subnets["ABC".index(slot[1])]
                     and bool(host.get("PublicIpAddress")) == small, "host placement mismatch")
             groups = {ids["ClusterGroup"]}
@@ -493,7 +523,7 @@ class FullInstaller(ManualNetwork):
         source = "small" if layout == "small" else "resilient"
         template = (self.root / f"aws-handler/stacks/{source}.yaml").read_bytes()
         note = self.report["layouts"][layout] = dict(template_sha256=hashlib.sha256(template).hexdigest())
-        params = dict(PreparedAmi=ami, InstanceType="m7i.large")
+        params = dict(PreparedAmi=ami, InstanceType=self.instance_type)
         if layout != "small":
             params["WorkerMax"] = "3"
         if customer:
@@ -538,9 +568,9 @@ class FullInstaller(ManualNetwork):
                 self.verify_child_deleted(child, note, deleting)
 
     def exercise(self, ami):
-        for layout in LAYOUTS:
+        for layout, amount in self.costs.items():
             require(time.monotonic() < self.started + 130 * 60, "insufficient image lifetime")
-            self.book(layout, SMALL if layout == "small" else RESILIENT)
+            self.book(layout, amount)
             if layout == "customer":
                 with self.wrapper("n", customer_network(self.root), 61, 10) as (_, ids):
                     before = self.customer_state(ids)
