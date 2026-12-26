@@ -16,7 +16,7 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
   # zones: 3                 with at least three machines, place m1, m2, m3, m4, ... in A, B, C, A, ...
   # private-peers: 3         in three zones, give the last three peers no public IP. m1 installs their packages
-  # network: customer        VRLT-005 only. VRLT-006 uses installer, VRLT-007 ingress. Require --network FULL_COMMIT
+  # network: customer        VRLT-005 only. VRLT-006 uses installer, VRLT-007/008 ingress. Require --network FULL_COMMIT
                             Network jobs put m1 in A and cycle peers through A, B and C starting with m2.
   # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
   # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
@@ -34,7 +34,7 @@ without an aws.sh runs the command of its evidence note, as record.yml does. A c
 GitHub. Every machine ends itself, whatever happens to this program. The month's limit is in the stack
 (setup.yaml), and nothing starts that could pass it.
 
-Needs `aws`, `gh`, and git. --network also needs botocore, boto3 for VRLT-007 and the verified local runner credentials.
+Needs `aws`, `gh`, and git. --network also needs botocore, boto3 for VRLT-007/008 and the verified local runner credentials.
 """
 
 from __future__ import annotations
@@ -596,15 +596,15 @@ def run(args) -> int:
     jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
 
     reserve = 0
-    if args.network or any(job.network or job.record == "VRLT-007" for job in jobs):
+    if args.network or any(job.network or job.record in ("VRLT-007", "VRLT-008") for job in jobs):
         if (len(jobs) != 1 or args.network != commit or git("rev-parse", "HEAD") != commit
                 or git("status", "--porcelain") or args.minutes is not None):
             raise Stop("a network job needs its own clean checkout and --network FULL_COMMIT matching HEAD, without overrides")
         from network import Network
         fixture = Network
-        if jobs[0].record == "VRLT-007":
-            from ingress import Ingress
-            fixture = Ingress
+        if jobs[0].record in ("VRLT-007", "VRLT-008"):
+            from ingress import Ingress, SharedIngress
+            fixture = Ingress if jobs[0].record == "VRLT-007" else SharedIngress
         jobs[0].fixture = fixture(jobs[0], ROOT, REGION, Stop, say)
         reserve = fixture.reserve
     account = Account()
@@ -812,7 +812,7 @@ def main() -> int:
     one.add_argument("--command", default="", help="what to run instead of the record's own command")
     one.add_argument("--minutes", type=int, help="how long each machine may live")
     one.add_argument("--out", help="folder for the results")
-    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-005/006/007 fixture and its local script")
+    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-005/006/007/008 fixture and its local script")
     one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
     one.set_defaults(run=run)
     commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
