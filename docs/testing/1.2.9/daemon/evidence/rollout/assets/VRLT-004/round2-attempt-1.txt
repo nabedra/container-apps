@@ -1,0 +1,9 @@
+Runner result: failed
+Host: 7.0.0-1021-aws, 4 CPUs, 15 GB
+Command/fixture duration: 78 seconds
+Coordinator result: FAIL (the command exited 1)
+Coordinator duration: 3 minutes
+Cost: $0.01
+Diagnostic: ModuleNotFoundError: No module named 'nabedra_container_apps'
+Preflight observation JSONL: 0 bytes
+Production validator source hash: unavailable (script exited before hashing)
