@@ -21,11 +21,12 @@ from GitHub. Until that release is published, supply a trusted, clean `PreparedA
 built from the matching revision. Include cloud-init, a running SSM Agent, Python
 3.11+ with boto3, curl, Docker, the [host prerequisites](../../README.md#requirements-and-limits)
 and `/usr/local/bin/nca`. Use a single root EBS volume and no prior cluster identity.
-Build `nca` with the matching `NCA_AWS_IMAGE` digest or supply
-`HandlerImage=repository@sha256:...` on Resilient. The latter pins the helper until
-you update its job declaration. Use this same AMI for extra workers. The installer
-does not download an SDK or require an unpublished package. Prepare private mirrors
-and update sources for restricted networks.
+On Resilient, build `nca` with the matching AWS helper digest in
+`NCA_AWS_IMAGE=repository@sha256:...`. The zone policy requires the built-in helper.
+The installer passes your prepared AMI to the same worker job that scales out the
+cluster. For stock images, extra workers use their controller's release version.
+The installer runs the CLI directly without downloading an SDK. Prepare private
+mirrors and update sources for restricted networks.
 
 ## Choose a network
 
@@ -45,10 +46,12 @@ aws cloudformation deploy --stack-name prod --capabilities CAPABILITY_IAM \
 * For existing Small infrastructure, supply both `VpcId` and `PublicSubnet`.
   Allow a public address and outbound internet access there. Small exposes 80 and
   443 directly. Its administration endpoint uses the host's private address.
-* For Resilient, supply three comma-separated subnet IDs in **A, B, C order** in
-  distinct zones in one VPC. Supply at least one approved worker security group.
-  The installer adds a private cluster security group for TCP and UDP 7400 and UDP
-  51820 between machines. It leaves existing groups and routes untouched.
+* For Resilient, supply three comma-separated private subnet IDs in **A, B, C
+  order** in distinct zones in one VPC. Readiness requires RFC 1918 addresses
+  (10/8, 172.16/12 or 192.168/16). Supply at least one approved worker security group.
+  Permit approved outbound access in those groups. The installer adds a private
+  cluster security group for TCP and UDP 7400 and UDP 51820 between machines.
+  Controllers have their own outbound group. Existing groups and routes stay intact.
 * Delegate only target registration in the named groups. Use one same-account NLB
   spanning those zones with a security group. Forward TCP 443 to an instance target
   group on 443. Optionally add `HttpTargetGroup` for TCP 80 on that same NLB.

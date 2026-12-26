@@ -6,7 +6,7 @@
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}::image/*'
                   - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:*:security-group/*'
-                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:*:subnet/*'
+@SUBNET_ARNS@
               - Effect: Allow
                 Action: 'ec2:RunInstances'
                 Resource:
@@ -16,6 +16,7 @@
                 Condition:
                   StringEquals:
                     'aws:RequestTag/nca-installation': @OWNER@
+@PRIVATE_ONLY@
                   StringLike: {'aws:RequestTag/nca-cluster': '?*', 'aws:RequestTag/nca-shortage': '?*'}
               - Effect: Allow
                 Action: 'ec2:CreateTags'

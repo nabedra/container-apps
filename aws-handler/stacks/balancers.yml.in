@@ -1,3 +1,13 @@
+      SecurityGroupEgress:
+        - !If
+          - New
+          - {IpProtocol: '-1', CidrIp: 0.0.0.0/0}
+          - {IpProtocol: tcp, FromPort: 7400, ToPort: 7400, DestinationSecurityGroupId: !Ref ControllerOutbound}
+  ControllerOutbound:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !If [New, !Ref Network, !Ref VpcId]
+      GroupDescription: Controller package and service access through approved VPC routes
   PublicClients:
     Condition: New
     Type: AWS::EC2::SecurityGroup

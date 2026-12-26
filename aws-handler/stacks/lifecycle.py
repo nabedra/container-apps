@@ -4,6 +4,7 @@ The progress record contains EC2 and NCA identities, never invitation contents,
 setup output, SSM scripts or the presigned CloudFormation response URL. Every
 external effect has either an idempotency key or a read-back before resuming.
 """
+import ipaddress
 import json
 import os
 import shlex
@@ -158,6 +159,12 @@ class Installer:
         require(len(set(self.zones)) == len(self.subnets)
                 and all(r["VpcId"] == p["Vpc"] and r["State"] == "available" for r in found),
                 "subnets must be available in distinct zones of the selected VPC")
+        if self.resilient:
+            private = [ipaddress.ip_network(cidr) for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+            for row in found:
+                subnet = ipaddress.ip_network(row["CidrBlock"])
+                require(any(subnet.subnet_of(net) for net in private),
+                        "proxy readiness requires an RFC 1918 subnet in " + row["AvailabilityZone"])
         self.groups = [p["ClusterGroup"]]
         self.ingress = []
         if not self.resilient:
@@ -236,6 +243,8 @@ class Installer:
             return node
         ami, root, size = node["image"]
         groups = [self.p["ClusterGroup"]] if controller else self.groups
+        if controller and self.resilient:
+            groups.append(self.p["ControllerOutbound"])
         if not controller and self.p.get("AppGroup"):
             groups = groups + [self.p["AppGroup"]]
         role = self.p["Controller"] if controller else self.p["Worker"]
@@ -305,8 +314,13 @@ class Installer:
             self.save()
         for node in nodes:
             if "prepared" not in node:
-                self.wait("preparing " + node["slot"] + " in " + node["zone"], 740,
-                          lambda: self.result(node, node["preparing"], "prepare"))
+                try:
+                    self.wait("preparing " + node["slot"] + " in " + node["zone"], 740,
+                              lambda: self.result(node, node["preparing"], "prepare"))
+                except Refused:
+                    del node["preparing"]
+                    self.save()
+                    raise
                 node["prepared"] = True
                 self.save()
 
@@ -360,20 +374,27 @@ class Installer:
         except ClientError as error:
             if code(error) != "ResourceNotFoundException":
                 raise
-            node["secret"] = name
+            node["issuing"] = True
             self.save()
             secret = secrets.create_secret(Name=name, Tags=[{"Key": "For", "Value": expected}])
         node["secret"] = secret["ARN"]
+        node.pop("issuing", None)
         self.save()
 
     def forget(self, node):
-        if "secret" in node:
+        if "secret" in node or "issuing" in node:
             try:
-                secrets.delete_secret(SecretId=node["secret"], ForceDeleteWithoutRecovery=True)
+                secret = secrets.describe_secret(SecretId=PREFIX + node["token"])
+                require(tags(secret).get("For") == ARN + node["id"]
+                        and secret["ARN"] == node.get("secret", secret["ARN"]),
+                        "invitation ownership changed")
+                if not secret.get("DeletedDate"):
+                    secrets.delete_secret(SecretId=secret["ARN"], ForceDeleteWithoutRecovery=True)
             except ClientError as error:
                 if code(error) != "ResourceNotFoundException":
                     raise
-            del node["secret"]
+            node.pop("secret", None)
+            node.pop("issuing", None)
             self.save()
 
     def enroll(self, node):
@@ -432,6 +453,8 @@ class Installer:
             self.command(node, "ready", ip=node["ip"])
         for group in self.groups_for(node):
             arn, port = group
+            if self.p.get("WorkerGroups") and port != 7400:
+                self.group(arn, port)
             if arn not in node["registered"]:
                 # An existing registration, including a non-default port, is never ours.
                 targets = elb.describe_target_health(TargetGroupArn=arn)["TargetHealthDescriptions"]
@@ -440,9 +463,11 @@ class Installer:
                 node["registered"].append(arn)
                 node.setdefault("registered_ports", {})[arn] = port
                 self.save()
-            if self.health(group, node) is None:
-                elb.register_targets(TargetGroupArn=arn, Targets=[{"Id": node["id"], "Port": port}])
-        self.save()
+            if arn not in node.setdefault("submitted", []):
+                if self.health(group, node) is None:
+                    elb.register_targets(TargetGroupArn=arn, Targets=[{"Id": node["id"], "Port": port}])
+                node["submitted"].append(arn)
+                self.save()
 
     def healthy(self, node):
         self.wait("NLB health for " + node["slot"] + " in " + node["zone"], 420,
@@ -472,6 +497,8 @@ class Installer:
             if status and status != "draining":
                 if replacement:
                     self.read(node)
+                    if self.p.get("WorkerGroups") and port != 7400:
+                        self.group(arn, port)
                     self.coverage(replacement)
                 elb.deregister_targets(TargetGroupArn=arn, Targets=[{"Id": node["id"], "Port": port}])
             node["detaching"][arn] = time.time() + (31 if status else 0)
@@ -558,12 +585,17 @@ class Installer:
     def install(self):
         p = self.p
         require(not self.state.get("deleted"), "installation was deleted")
+        if self.resilient:
+            require(str(p["Max"]).isdigit() and int(p["Max"]) >= 3, "WorkerMax must be an integer of at least three")
         static = {k: v for k, v in p.items() if k not in ("Replace", "Max", "ServiceToken")}
         require(static == self.state.setdefault("static", static),
                 "network and baseline settings are immutable, build a second stack")
         self.network()
         if not self.state.get("installed"):
             require(self.event["RequestType"] == "Create", "missing recorded cluster identity")
+            if not self.nodes:
+                require(not any(describe({"tag:nca-stack": OWNER, "instance-state-name": ACTIVE})),
+                        "baseline machines exist without an installation record")
             slots = SLOTS if self.resilient else SLOTS[:1]
             self.prepare([self.launch(key, key) for key in slots])
             for slot in slots[:3]:
@@ -583,7 +615,7 @@ class Installer:
             if self.state.get("max") != maximum:
                 peer, _ = self.peer()
                 self.command(peer, "scale", subnets=self.subnets, groups=self.groups, zones=self.zones,
-                             instance=p["Instance"], max=maximum, ami=p["Ami"], image=p["Image"], owner=OWNER)
+                             instance=p["Instance"], max=maximum, ami=p["Ami"], image="", owner=OWNER)
                 self.state["max"] = maximum
                 self.save()
             rotation = p["Replace"]
@@ -621,6 +653,9 @@ class Installer:
             self.forget(node)
             self.stop(node)
         self.wait("terminating baseline machines", 480, lambda: not any(self.read(n) for n in self.nodes.values()))
+        if self.nodes:
+            require(not any(describe({"tag:nca-stack": OWNER, "instance-state-name": ACTIVE})),
+                    "unknown machines with this installation tag remain")
         if self.resilient and "cluster" in self.state:
             self.wait("terminating autoscaled workers", 480, self.extras_gone)
             time.sleep(10)
@@ -636,6 +671,12 @@ class Installer:
         done = state.setdefault("results", {})
         if request in done:
             return done[request]
+        if self.event["RequestType"] == "Delete" and not self.version:
+            # A denied first PutItem means the installer has not even attempted
+            # RunInstances. Never acknowledge loss of a live record as cleanup.
+            if not any(describe({"tag:nca-stack": OWNER, "instance-state-name": ACTIVE})):
+                return {"Status": "SUCCESS", "Data": {}}
+            return {"Status": "FAILED", "Reason": "missing installation record"}
         if state.get("lease", 0) > time.time():
             raise Busy()
         if state.get("request") != request:

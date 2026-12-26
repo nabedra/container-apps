@@ -69,6 +69,17 @@ def network(resilient):
     return "\n".join(zones)
 
 
+def subnet_arns(resilient):
+    rows = []
+    for i, zone in enumerate("ABC" if resilient else "A"):
+        subnet = (f"!If [New, !Ref Private{zone}, !Select [{i}, !Split [',', !Ref PrivateSubnets]]]"
+                  if resilient else "!If [New, !Ref PublicA, !Ref PublicSubnet]")
+        rows.append("""                  - !Sub
+                    - 'arn:${AWS::Partition}:ec2:${AWS::Region}:*:subnet/${Subnet}'
+                    - Subnet: """ + subnet)
+    return "\n".join(rows)
+
+
 def firewall(resilient):
     if not resilient:
         return """      SecurityGroupIngress:
@@ -86,6 +97,10 @@ def firewall(resilient):
         rules.append(f"""  {name}:
     Type: AWS::EC2::SecurityGroupIngress
     Properties: {{GroupId: !Ref ClusterGroup, IpProtocol: {proto}, FromPort: {port}, ToPort: {port}, SourceSecurityGroupId: !Ref {src}}}""")
+        if src == "ClusterGroup":
+            rules.append(f"""  {name}Out:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties: {{GroupId: !Ref ClusterGroup, IpProtocol: {proto}, FromPort: {port}, ToPort: {port}, DestinationSecurityGroupId: !Ref ClusterGroup}}""")
     return "\n".join(rules)
 
 
@@ -94,11 +109,6 @@ PARAMETERS = """  PrivateSubnets: {Type: String, Default: '', AllowedPattern: '(
   IngressTargetGroup: {Type: String, Default: '', AllowedPattern: '(|arn:aws[a-z-]*:elasticloadbalancing:[a-z0-9-]+:[0-9]{12}:targetgroup/[a-zA-Z0-9-]+/[0-9a-f]+)'}
   HttpTargetGroup: {Type: String, Default: '', AllowedPattern: '(|arn:aws[a-z-]*:elasticloadbalancing:[a-z0-9-]+:[0-9]{12}:targetgroup/[a-zA-Z0-9-]+/[0-9a-f]+)'}
   WorkerMax: {Type: Number, MinValue: 3, Default: 30}
-  HandlerImage:
-    Type: String
-    Default: ''
-    AllowedPattern: '(|[A-Za-z0-9._:/-]+@sha256:[0-9a-f]{64})'
-    Description: Optional AWS helper image digest in place of the release built-in
   Replace:
     Type: String
     Default: ''
@@ -107,6 +117,7 @@ PARAMETERS = """  PrivateSubnets: {Type: String, Default: '', AllowedPattern: '(
 
 CLUSTER = """      Subnets: !If [New, !Join [',', [!Ref PrivateA, !Ref PrivateB, !Ref PrivateC]], !Ref PrivateSubnets]
       WorkerGroups: !Ref WorkerGroups
+      ControllerOutbound: !Ref ControllerOutbound
       AppGroup: !If [New, !Ref AppGroup, '']
       Api: !GetAtt Api.DNSName
       ApiGroup: !Ref ApiTargets
@@ -116,7 +127,6 @@ CLUSTER = """      Subnets: !If [New, !Join [',', [!Ref PrivateA, !Ref PrivateB,
       NetworkReady: !If [New, !Join [',', [!Ref PrivateLinkA, !Ref PrivateLinkB, !Ref PrivateLinkC]], '']
       Worker: !Ref WorkerProfile
       Max: !Ref WorkerMax
-      Image: !Ref HandlerImage
       Replace: !Ref Replace"""
 
 OUTPUTS = """  PrivateSubnets: {Value: !If [New, !Join [',', [!Ref PrivateA, !Ref PrivateB, !Ref PrivateC]], !Ref PrivateSubnets]}
@@ -144,7 +154,10 @@ def render(resilient):
         SUBNETS=network(resilient), SECURITY=firewall(resilient), ROLES="\n".join(roles),
         PASS="[!GetAtt ControllerRole.Arn, !GetAtt WorkerRole.Arn]" if resilient else "!GetAtt ControllerRole.Arn",
         PERMISSIONS=fragment("delegate") if resilient else "",
-        CODE=bundle(), DEPENDS="    DependsOn: [ApiListener, AllowApi, ClusterTcp, ClusterUdp, WireGuard]" if resilient else "",
+        SUBNET_ARNS=subnet_arns(resilient),
+        PRIVATE_ONLY="                  BoolIfExists: {'ec2:AssociatePublicIpAddress': 'false'}" if resilient else "",
+        CODE=bundle(), DEPENDS=("    DependsOn: [ApiListener, AllowApi, ClusterTcp, ClusterUdp, WireGuard, "
+                                "ClusterTcpOut, ClusterUdpOut, WireGuardOut]") if resilient else "",
         CLUSTER=CLUSTER if resilient else """      Subnets: !If [New, !Ref PublicA, !Ref PublicSubnet]
       NetworkReady: !If [New, !Join [',', [!Ref PublicRoute, !Ref PublicLinkA]], '']""",
         OUTPUTS=OUTPUTS if resilient else "", JOIN_SECRET=JOIN_SECRET, OWNER=OWNER,

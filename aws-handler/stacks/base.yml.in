@@ -110,7 +110,7 @@ Resources:
                 Action: 'ec2:RunInstances'
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}::image/*'
-                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:*:subnet/*'
+@SUBNET_ARNS@
                   - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:*:security-group/*'
               - Effect: Allow
                 Action: 'ec2:RunInstances'
@@ -121,6 +121,7 @@ Resources:
                 Condition:
                   StringEquals:
                     'aws:RequestTag/nca-stack': @OWNER@
+@PRIVATE_ONLY@
               - Effect: Allow
                 Action: 'ec2:CreateTags'
                 Resource: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:*'
