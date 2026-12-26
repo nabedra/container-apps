@@ -16,22 +16,23 @@ sudo sysctl -q -w fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches
 
 config=/etc/docker/daemon.json
 next=$(mktemp)
-sudo python3 - "$config" "$next" https://mirror.gcr.io <<'PY'
+trap 'rm -f "$next"' EXIT
+# The owner opens the temporary file in sticky /tmp. Only reading Docker's config needs sudo.
+sudo python3 - "$config" https://mirror.gcr.io >"$next" <<'PY'
 import json
 import pathlib
 import sys
 
-source, destination, mirror = sys.argv[1:]
+source, mirror = sys.argv[1:]
 original = pathlib.Path(source)
 config = json.loads(original.read_text()) if original.is_file() else {}
 config["registry-mirrors"] = [mirror] + [a for a in config.get("registry-mirrors", []) if a != mirror]
-pathlib.Path(destination).write_text(json.dumps(config) + "\n")
+print(json.dumps(config))
 PY
 if sudo dockerd --validate --config-file "$next" >/dev/null; then
   sudo install -m 0644 "$next" "$config"
   sudo systemctl restart docker
 fi
-rm -f "$next"
 timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
 
 printf 'kernel %s, %s CPUs, %s MiB memory, %s free on /\n' "$(uname -r)" "$(nproc)" \
