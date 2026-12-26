@@ -1,8 +1,9 @@
 # VRLT-010 · Installer is optional and repeatable
 
-**FAIL.** In the [latest installer attempt](#additional-installer-round-attempt-1-of-2),
-Small installed, repeated without changes and served the pinned app. Normal stack deletion
-failed in the installer. A separate cleanup removed the remaining infrastructure. The
+**PARTIAL_PASS.** The [latest installer attempt](#additional-installer-round-attempt-2-of-2)
+verified Small through normal deletion. Resilient installed and repeated, then a DNS
+case comparison stopped the SDK check before deployment. The existing-network
+installer remains unverified. The
 [manual deployment](#manual-deployment-and-scaling-follow-up) and
 [missing-input rejection](#incomplete-input-rejection) still stand.
 
@@ -423,6 +424,16 @@ sha=1c164891f8639b912a0698e23fb21c70daeba5a8
 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
 ```
 
+### Cleanup confirmed on 2026-12-26 at 22:45:30 UTC
+
+For `1c164891f`, the detached builder disk cleared and the scoped cleanup helper
+reported no remaining image resources. One ordinary cleanup-only deletion of
+the original parent finished. All seven entries, including `Expiry`, `Guard` and
+`GuardRole`, reached `DELETE_COMPLETE`. The parent was absent by name. The
+[screened follow-up inventory](assets/VRLT-010/full-pull-attempt2.json) found
+zero resources with that fixture's tag and no objects under its S3 prefix.
+The failed first-boot observation above stands.
+
 ## Additional installer round, attempt 1 of 2
 
 **FAIL.** On 2026-12-26 the Small installer's `Custom::NcaCluster` resource returned
@@ -503,5 +514,98 @@ The single live invocation used the matching private bundle in
 
 ```sh
 sha=a5fc167d661ebc092553147d7678bd881ff4fbe9
+scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
+```
+
+## Additional installer round, attempt 2 of 2
+
+**PARTIAL_PASS.** On 2026-12-26 the corrected Small installation completed its
+normal deletion. Resilient installed and repeated. The SDK read its endpoint
+and cluster ID, then the fixture stopped on the spelling of the DNS name.
+No attempt remains in this round.
+
+### Build and budget
+
+The clean WSL Ubuntu checkout at `f281ff32d7a19979dbc2e7b10f00411bb1f86ee7`
+used the corrected lifecycle code and generated templates. The binary and helper
+build inputs matched `a5fc167d6`. The repacked bundle passed the source, digest,
+contents and platform checks. Its SHA-256 was
+`1a89128d5ce0dea0a94ea8546f339f4ffb7ba6caf588e9d4b1d7ce2b98591d59`.
+Two `t3.medium` machines prepared and booted a private Ubuntu 24.04 image.
+The first boot verified NCA 1.2.9 with SHA-256
+`a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65`,
+clean state and the pinned helper pull. Preparation took 803 seconds.
+
+The local AWS settings matched. STS and the test stack confirmed the intended
+caller, account, us-east-1 and $100 limit. The earlier reservations remained in
+the ledger. For each of the two load balancers over two hours per three-zone
+layout, the [TCP rate](https://aws.amazon.com/elasticloadbalancing/pricing/)
+and [IPv4 rate](https://aws.amazon.com/vpc/pricing/) gave
+`$0.0225 + 35 × $0.006 + 3 × $0.005 = $0.2475`, rounded up to $0.25 per hour.
+That allows 35 GB per hour on each balancer for a check budgeting 10 GB across
+the layout. All other estimates and independent expiry timers stayed in place.
+The full $12.00 estimate fit at $87.2646. The runner booked $0.15 for expiry,
+$0.50 for the image, $2.17 for Small and $4.59 for Resilient. The ledger reached
+$94.6746. It never booked the customer layout.
+
+### Small and Resilient
+
+- Both exact installer children reached `CREATE_COMPLETE`. Repeating each with
+  the same template and inputs returned no updates. The cluster ID, endpoint,
+  physical resources, network, host and disk identities and registrations
+  stayed the same. Each host was an `m7i.large` with a 32 GiB encrypted root.
+- Small had one active combined controller and ingress machine in us-east-1a.
+  All 13 SDK checks passed on the separate `t3.small` client. The SDK read
+  the same endpoint and ID. The pinned BusyBox app reached one ready pod, zero
+  pending, and returned HTTP 200 with the expected body over TLS 1.3. The client
+  role lacked CloudFormation access before and after deployment.
+- Resilient had three private controller slots and three private worker slots,
+  one of each in each of three zones. All three API targets on 7400 and three
+  worker targets on each of 80 and 443 were healthy. The private `t3.small`
+  client's EC2 sessions matched its role and instance. AWS denied both
+  `DescribeStacks` calls.
+
+### Why the SDK check stopped
+
+At 23:18:12 UTC [the check](../../helpers/VRLT-010/client/check.py#L52)
+reported `SDK endpoint and ID` false. It compared the exported endpoint literally
+with `Cluster.endpoint`. The [SDK](../../../../../../sdk/python/src/nabedra_container_apps/_transport.py#L222)
+lowercases the host. A read of the same child stack during teardown confirmed
+that the exported cluster ID hash matched the SDK's exactly. The mixed-case
+endpoint hash differed, and lowercasing the exported DNS name gave the exact SDK
+endpoint hash. The scheme was already `https` and the port was 7400. The
+[screened results](assets/VRLT-010/full-pull-attempt2.json) preserve both
+hashes, the failed assertion and the deletion inventory.
+
+### Automatic cleanup
+
+The runner exited 1 after 2,651 seconds for the failed SDK assertion. Both
+client stacks removed their instances, roles and profiles. Small and Resilient
+deleted through their original parents without a second deletion request. The
+runner verified removal of owned load balancers, target groups, networks,
+disks and interfaces. It removed the private image, snapshot and bundle and
+confirmed deletion of the expiry parent at 23:25:20 UTC.
+
+At 23:25:32 UTC an independent inventory found all seven stacks and 98 entries
+at `DELETE_COMPLETE`, all 11 EC2 instances terminated, and no remaining disks,
+interfaces, images, snapshots, addresses, VPCs, subnets, security groups, NAT
+gateways or run objects.
+
+### Remaining observations
+
+The SDK stopped before reading Resilient membership, voter and worker counts
+or the scale policy with `WorkerMax=3`. Its deployment and HTTPS checks did
+not run. The existing-network installer, repeat, deployment, scaling, target
+group and network preservation and deletion remain unobserved. The earlier
+[manual customer deployment](#manual-deployment-and-scaling-follow-up) and
+[missing-input rejection](#incomplete-input-rejection) still apply. A future
+authorized check should compare DNS names case-insensitively while retaining
+the exact scheme, port and cluster ID checks.
+
+The single invocation used the private bundle in `NCA_INSTALLER_IMAGE_BUNDLE`
+and verified AWS settings in the runner process.
+
+```sh
+sha=f281ff32d7a19979dbc2e7b10f00411bb1f86ee7
 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
 ```
