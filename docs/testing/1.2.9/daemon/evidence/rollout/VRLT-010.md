@@ -1,6 +1,8 @@
 # VRLT-010 · Installer is optional and repeatable
 
-**PARTIAL_PASS.** The [latest AWS run](#remaining-rollout-checks-attempt-2-of-2-final) verified the missing-input rule and a manual deployment. Full installation, repeatability and scaling remain open.
+**PARTIAL_PASS.** The [latest AWS run](#manual-deployment-and-scaling-follow-up) verified manual
+deployment, scaling and HTTPS from an EC2 client denied CloudFormation access. The earlier
+missing-input rejection stands. The complete installer paths and repeatability remain open.
 
 ## Earlier offline evidence
 
@@ -234,3 +236,72 @@ observe the individual pod predicates, deploy and scale the manual app with its 
 placement policy, exercise application traffic, and complete both actual installer layouts
 and the existing-network installer using a matching, independently time-bounded image and
 stack fixture.
+
+## Manual deployment and scaling follow-up
+
+**PARTIAL_PASS.** One authorized AWS run at `e156afaaf9e799a3b1d5d19ad8264f1944bc773a`
+in us-east-1. All 23 manual observations passed in 153 seconds. The record still requires
+Small and Resilient installer launches, identical-input repeats with stable IDs and no duplicates,
+SDK deployment, layout and teardown checks for each, and a separate optional installer run on
+an existing customer network with a denied app client. No attempt remains in this round.
+
+- The verified local runner reserved at most $5.18 under the unchanged $100 limit with $80.10
+  booked at dispatch. The fixture used seven Ubuntu 24.04 `m7i.xlarge` hosts with a 45-minute
+  lifetime. The separate SDK client used an existing public subnet. All three controllers and
+  three ingress workers had private addresses only in the selected subnets across three zones.
+  The six installed binaries matched SHA-256
+  `00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7`.
+- The customer fixture was provisioned by the local runner. NCA used manual CLI setup and
+  joins. AWS reported three healthy targets on each selected network load balancer (NLB).
+  The SDK read the matching endpoint, cluster ID, six machines and three voters through the
+  private API NLB. Before deployment and after scaling, STS matched the EC2 client role session
+  to that host and CloudFormation denied its `DescribeStacks` request.
+- The SDK deployed the pinned BusyBox app and then deployed `app.replace(scale=3)`. The stored
+  declarations matched the requested scales, port 8080, image and HTTPS route. Desired, ready
+  and running counts were 1/1/1, then 3/3/3, with zero pending both times. All ready pods
+  matched the app and digest `sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662`.
+  The cluster ID stayed the same.
+- The SDK read a fixed three-worker fleet and no zone policy. In this configuration
+  [placement permits controllers](../../../../../../daemon/src/state/zones.rs). The one pod
+  ran on a controller. At three replicas there was one on each controller. This demonstrates
+  why a worker-only assertion is invalid here. The exact cause of the earlier failure remains
+  unknown. This manual result gives no evidence for the installer's configured zone policy.
+- At each scale the SDK host opened a new socket to the selected application NLB on port 443,
+  verified the certificate chain and hostname for `vrlt010.test`, and received TLS 1.3,
+  HTTP 200 and body `vrlt010` on its first request.
+- The runner removed all seven hosts, recorded `DELETE_COMPLETE` and found no owned resources.
+  Independent inventory confirmed deletion and zero remaining tagged machines, volumes,
+  interfaces, gateways, addresses, private subnets, route tables and groups. Both NLBs and both
+  target groups were gone. The monthly ledger stood at $85.28 at cleanup.
+
+[Screened manual observations, runner and cleanup](assets/VRLT-010/manual-scaling.json).
+The [previous live rejection](#incomplete-input-rejection) still applies. The installer, daemon
+and SDK sources are unchanged from that run. This focused attempt skipped the independent
+negative control.
+
+### Installer readiness
+
+The region had four VPCs, no allocated elastic IP addresses and one account-owned machine image.
+That private x86-64 image had a 32 GiB root volume. Its metadata did not establish a clean,
+matching 1.2.9 build and AWS helper digest. The manual runner's rollback timer cannot verify a
+completed installer or clean up a prepared image and its snapshots. No new image, snapshot,
+installer stack or IAM grant was requested.
+
+The verified local runner was denied `iam:SimulatePrincipalPolicy`, `iam:ListUserPolicies`,
+`iam:ListAttachedUserPolicies` and `iam:ListGroupsForUser`. These are diagnostic actions.
+No missing installer provisioning permission was established. The standard vCPU quota lookup
+also returned `AccessDeniedException`. All seven requested machines launched.
+The [full installer checklist](../../helpers/VRLT-010/INSTALLER.md) separates the remaining
+permissions by caller, image verification, independent expiry and cleanup, and observations
+required before a PASS.
+
+### Reproduce the manual phase
+
+Use a clean Linux clone at the revision above and verify the intended local caller, account,
+region and runner limits before dispatch. The standard invocation without the environment
+switch includes the original negative control.
+
+```sh
+sha=e156afaaf9e799a3b1d5d19ad8264f1944bc773a
+NCA_VRLT010_MANUAL_ONLY=1 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha"
+```

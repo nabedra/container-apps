@@ -35,11 +35,11 @@ class CheckFailure(Exception):
     pass
 
 
-def note(label, observed, condition=True):
+def note(label, observed, condition=True, *, defer=False):
     ROWS.append({"check": label, "observed": observed, "pass": bool(condition)})
     (OUT / "manual.json").write_text(json.dumps(ROWS, indent=2) + "\n")
     print("PASS" if condition else "FAIL", label, json.dumps(observed), flush=True)
-    if not condition:
+    if not condition and not defer:
         raise CheckFailure(label)
 
 
@@ -174,11 +174,79 @@ def certificates(work, cluster):
 def routed_application(context):
     with socket.create_connection((NETWORK["app"], 443), timeout=5) as conn:
         with context.wrap_socket(conn, server_hostname=DOMAIN) as tls:
+            protocol = tls.version()
             tls.settimeout(8)
             tls.sendall(f"GET / HTTP/1.1\r\nHost: {DOMAIN}\r\nConnection: close\r\n\r\n".encode())
             result = http.client.HTTPResponse(tls)
             result.begin()
-            return result.status == 200 and result.read().strip() == b"vrlt010"
+            return {"tls": protocol, "status": result.status, "body_matches": result.read().strip() == b"vrlt010"}
+
+
+def https_probe(context, count):
+    # Connect to the actual selected load balancer. Send the app name as SNI
+    # and Host, verifying it with only this installation's disposable CA.
+    end = time.monotonic() + 120
+    attempts = 0
+    while True:
+        attempts += 1
+        try:
+            observation = routed_application(context)
+            ok = observation["status"] == 200 and observation["body_matches"]
+        except (OSError, http.client.HTTPException) as error:
+            observation = {"error": type(error).__name__}
+            ok = False
+        if ok or time.monotonic() >= end:
+            note("customer NLB served trusted HTTPS", {"replicas": count, "requests": attempts, **observation},
+                 ok, defer=True)
+            return
+        time.sleep(2)
+
+
+def declaration(admin, count):
+    declared = admin.apps.get(APP)
+    note("stored SDK declaration", {
+        "requested": count, "scale": declared.scale, "pinned_image": declared.image == IMAGE,
+        "port": declared.port, "https_route": [r.to_dict() for r in declared.routes],
+    }, declared.id == APP and declared.scale == count and declared.image == IMAGE and declared.port == 8080
+       and [r.to_dict() for r in declared.routes] == [Route(DOMAIN, https=True).to_dict()], defer=True)
+
+
+def readback(admin, machines, count):
+    # Status and pod listings are separate live reads. Allow them to converge.
+    end = time.monotonic() + 45
+    while True:
+        view = admin.apps.status(APP)
+        pods = admin.apps.pods(APP)
+        ready = [pod for pod in pods if pod.ready]
+        settled = view.desired_pods == view.ready_pods == view.running_pods == count and view.state == "ready"
+        if (settled and len(ready) == count) or time.monotonic() >= end:
+            break
+        time.sleep(2)
+    note("SDK app status", {"requested": count, "state": view.state, "generation": view.generation,
+         "desired": view.desired_pods, "ready": view.ready_pods, "running": view.running_pods,
+         "pending": view.pending_pods}, settled, defer=True)
+
+    # This manual cluster declares only min/max bounds. Without a zone
+    # policy a controller is an eligible pod host too (state/zones.rs).
+    hosts = {machine: n for n, machine in machines.items()}
+    rows = []
+    for pod in pods:
+        host = hosts.get(pod.machine_id)
+        role = "controller" if host in VOTERS else "worker" if host in WORKERS else "unknown"
+        digest = pod.image.rpartition("@")[2]
+        rows.append({"slot": pod.slot, "generation": pod.generation, "state": pod.state,
+                     "ready": pod.ready, "host": host, "role": role, "app_matches": pod.app_id == APP,
+                     "digest": digest if re.fullmatch(r"sha256:[0-9a-f]{64}", digest) else None,
+                     "image_matches": pod.image.endswith("@" + IMAGE.split("@")[1])})
+    note("SDK ready pod count", {"requested": count, "ready": len(ready), "pods": rows},
+         len(ready) == count and len({pod.id for pod in ready}) == count, defer=True)
+    note("ready pods belong to app on enrolled machines", {"requested": count,
+         "controllers": sum(r["ready"] and r["role"] == "controller" for r in rows),
+         "workers": sum(r["ready"] and r["role"] == "worker" for r in rows)},
+         bool(ready) and all(pod.app_id == APP and pod.machine_id in hosts for pod in ready), defer=True)
+    matches = sum(r["ready"] and r["image_matches"] for r in rows)
+    note("ready pod image digests", {"requested": count, "matching": matches},
+         bool(ready) and matches == len(ready), defer=True)
 
 
 def main():
@@ -211,6 +279,8 @@ def main():
             machines[n] = join(n, "worker")
         initial.deploy(MachineScale(min=3, max=3))
         scale = initial.machine_scale.get()
+        note("manual bounds without a zone policy", {"min": scale.min, "max": scale.max,
+             "policy_zones": list(scale.zones)}, scale.min == scale.max == 3 and not scale.zones)
         inventory_rows = {n: cli(2, "machine", "get", machines[n]) for n in HOSTS}
         roles = all(row["role"] == ("controller" if n in VOTERS else "worker") and row["cloud"] == "aws"
                     and row["zone"] == docs[n]["availabilityZone"] and row["instance_id"] == docs[n]["instanceId"]
@@ -242,20 +312,27 @@ def main():
                   command=["sh", "-c", "echo vrlt010 >/tmp/index.html; exec httpd -f -p 8080 -h /tmp"],
                   reserved_cpu=.1, reserved_memory="32Mi", stop_timeout="1s")
         for spec, count in ((app, 1), (app.replace(scale=3), 3)):
+            PHASE = f"SDK deployment scale {count}"
             deployed = admin.deploy(spec).wait_ready(timeout="180s")
-            view = admin.apps.status(APP)
-            pods = [pod for pod in admin.apps.pods(APP) if pod.ready]
-            note("SDK on CloudFormation-denied EC2 host applied pinned app", {"scale": count, "deployment": deployed.state,
-                "desired": view.desired_pods, "ready": view.ready_pods, "running": view.running_pods},
-                deployed.state.lower() == "ready" and view.desired_pods == view.ready_pods == count and
-                len(pods) == count and all(pod.machine_id in {machines[n] for n in WORKERS} and
-                    pod.image.endswith("@" + IMAGE.split("@")[1]) for pod in pods))
-            wait_for("application traffic through the selected existing customer NLB",
-                     lambda: routed_application(context), seconds=120)
-            note("customer NLB served trusted HTTPS", {"replicas": count, "http_200_expected_body": True})
-        note("scaled app stayed in original cluster", {"same_cluster": admin.status().id == identity},
-             admin.status().id == identity)
+            note("SDK deployment reached ready", {"scale": count, "deployment": deployed.state},
+                 deployed.state.lower() == "ready", defer=True)
+            # Independent reads must not suppress the HTTPS or scaling checks.
+            PHASE = f"readback scale {count}"
+            try:
+                declaration(admin, count)
+            except Exception as error:
+                note("SDK declaration error", {"requested": count, "error": type(error).__name__}, False, defer=True)
+            try:
+                readback(admin, machines, count)
+            except Exception as error:
+                note("SDK readback error", {"requested": count, "error": type(error).__name__}, False, defer=True)
+            PHASE = f"application HTTPS scale {count}"
+            https_probe(context, count)
+        same = admin.status().id == identity
+        note("scaled app stayed in original cluster", {"same_cluster": same}, same, defer=True)
     deny_cloudformation(docs[1]["instanceId"])
+    if any(not row["pass"] for row in ROWS):
+        raise CheckFailure("manual scenario has failed observations")
     print("MANUAL_SCENARIO_COMPLETE", flush=True)
 
 

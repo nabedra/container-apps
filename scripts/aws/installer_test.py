@@ -5,6 +5,7 @@ local, verified caller provisions the fixture; the app SDK runs under the EC2
 runner's own role, on its own host.
 """
 import json
+import os
 import shlex
 import time
 
@@ -192,7 +193,10 @@ class ManualNetwork(Network):
                 {zone["SubnetId"] for zone in row["AvailabilityZones"]} != {z[subnet_kind] for z in self.zones}):
                 raise self.stop("customer load balancer placement is incorrect")
         self.app_dns, self.api_dns = app["DNSName"], api["DNSName"]
-        self.negative_control()
+        if os.environ.get("NCA_VRLT010_MANUAL_ONLY") == "1":
+            self.report["incomplete_input"] = {"skipped": "manual-only run"}
+        else:
+            self.negative_control()
         self.launch_until = min(self.launch_until, time.time() + 300)
 
     def hook(self, phase, **_):
