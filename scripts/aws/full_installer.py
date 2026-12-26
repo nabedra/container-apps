@@ -42,6 +42,18 @@ class Refusal(Exception):
     """Only fixed, non-sensitive diagnoses belong here."""
 
 
+def screened(error):
+    if isinstance(error, ClientError):
+        return dict(caller="local runner", operation=error.operation_name, code=error.response["Error"]["Code"])
+    if isinstance(error, Refusal):
+        return str(error)
+    frame = traceback.extract_tb(error.__traceback__)[-1]
+    info = dict(kind=type(error).__name__, source=frame.filename.rsplit("/", 1)[-1], line=frame.lineno)
+    if re.fullmatch(r"image (builder|probe) stopped at line [0-9]+(-PULL-[A-Z]{1,10})?", str(error)):
+        info["image_stage"] = str(error)
+    return info
+
+
 def resource(kind, **properties):
     return {"Type": "AWS::" + kind, "Properties": properties}
 
@@ -227,6 +239,12 @@ class FullInstaller(ManualNetwork):
                 provider = re.search(r"expiry role ([A-Za-z]+)", reason)
                 if provider:
                     item["expiry_operation"] = provider[1]
+                if event["ResourceType"] == "Custom::NcaCluster":
+                    phase = re.search(r"\b(?:reading installation record|validating the selected network|"
+                                      r"launching|SSM egress|preparing|confirming all three voters|NLB health|"
+                                      r"registering|(?:setup|invite|join|status|scale|ready) on)\b", reason)
+                    if phase:
+                        item["installer_phase"] = phase[0]
                 if "Resource creation cancelled" not in reason:
                     note.setdefault("failures", []).append(item)
                     self.say("VRLT-010 " + json.dumps(item))
@@ -432,7 +450,7 @@ class FullInstaller(ManualNetwork):
                 raise
             raise Refusal("load balancer or target group remains")
 
-    def verify_child_deleted(self, child, note):
+    def verify_child_deleted(self, child, note, deleting):
         require(self.describe(child)["StackStatus"] == "DELETE_COMPLETE", "installer deletion incomplete")
         rows = self.rows(child)
         ids = material(rows)
@@ -441,9 +459,22 @@ class FullInstaller(ManualNetwork):
         owner = child.rsplit("/", 1)[1]
         for tag in ("nca-stack", "nca-installation"):
             filters = [dict(Name="tag:" + tag, Values=[owner])]
-            require(not self.installed_hosts(owner, tag) and not self.ec2.describe_volumes(Filters=filters)["Volumes"]
+            require(not self.installed_hosts(owner, tag)
                     and not self.ec2.describe_network_interfaces(Filters=filters)["NetworkInterfaces"],
-                    "installer hosts, interfaces or volumes remain")
+                    "installer hosts or interfaces remain")
+            deleting.update(d["VolumeId"] for d in self.ec2.describe_volumes(Filters=filters)["Volumes"])
+        if deleting:
+            self.say(f"VRLT-010 waiting for {len(deleting)} detached disks to disappear")
+            end = time.monotonic() + 14 * 60
+            filters = [dict(Name="volume-id", Values=sorted(deleting))]
+            while disks := self.ec2.describe_volumes(Filters=filters)["Volumes"]:
+                require(all(d["State"] == "deleting" and not d["Attachments"] for d in disks),
+                        "unexpected retained volume")
+                require(time.monotonic() < end, "detached volume deletion timeout")
+                time.sleep(10)
+            if "sdk" in note:
+                note["sdk"]["cleanup"]["volumes"] = 0
+            note["awaited_disks"] = len(deleting)
         note["deleted"] = dict(confirmed_by_stack=sorted(ids), active_hosts=0, interfaces=0, volumes=0,
                                owned_load_balancers=0, owned_target_groups=0)
 
@@ -466,6 +497,7 @@ class FullInstaller(ManualNetwork):
         body = bounded({"I": resource("CloudFormation::Stack", TemplateURL=url, Parameters=params,
                                       Tags=self.stack_tags(name), TimeoutInMinutes=24)}, 43)
         child = None
+        deleting = set()
         try:
             self.s3.put_object(Bucket=bucket, Key=key, Body=template, IfNoneMatch="*")
             require(self.s3.get_object(Bucket=bucket, Key=key)["Body"].read() == template, "template drift")
@@ -490,11 +522,12 @@ class FullInstaller(ManualNetwork):
                 require(time.monotonic() + 15 * 60 < cutoff, "insufficient client lifetime")
                 note["sdk"] = run_client(self.session, layout, name, ami, bucket, f"runs/{name}", subnet,
                                          after[1], hosts, cutoff, self.say,
-                                         account_id=self.account.account_id, admin_id=after[0]["Admin"])
+                                         account_id=self.account.account_id, admin_id=after[0]["Admin"],
+                                         deleting=deleting)
         finally:
             self.s3.delete_object(Bucket=bucket, Key=key)
             if child:
-                self.verify_child_deleted(child, note)
+                self.verify_child_deleted(child, note, deleting)
 
     def exercise(self, ami):
         for layout in LAYOUTS:
@@ -528,20 +561,17 @@ class FullInstaller(ManualNetwork):
                     self.exercise(ami)
             require(not account.keys(f"runs/{self.run}"), "fixture artifacts remain")
             self.report["complete"] = True
-        except ClientError as error:
-            info = dict(caller="local runner", operation=error.operation_name, code=error.response["Error"]["Code"])
-            self.report["error"] = info
-            raise self.stop(json.dumps(info)) from None
-        except Refusal as error:
-            self.report["error"] = str(error)
-            raise self.stop(str(error)) from None
         except Exception as error:
-            frame = traceback.extract_tb(error.__traceback__)[-1]
-            info = dict(kind=type(error).__name__, source=frame.filename.rsplit("/", 1)[-1], line=frame.lineno)
-            if re.fullmatch(r"image (builder|probe) stopped at line [0-9]+", str(error)):
-                info["image_stage"] = str(error)
-            self.report["error"] = info
-            raise self.stop(json.dumps(info)) from None
+            info = self.report["error"] = screened(error)
+            # A second failure during cleanup must not hide the original
+            # operation or probe marker. Never record raw service messages.
+            prior = error.__context__
+            while prior is not None and prior.__traceback__ and len(self.report.get("prior_errors", [])) < 5:
+                item = screened(prior)
+                self.report.setdefault("prior_errors", []).append(item)
+                self.say("VRLT-010 prior error " + json.dumps(item))
+                prior = prior.__context__
+            raise self.stop(info if isinstance(info, str) else json.dumps(info)) from None
         finally:
             self.report["seconds"] = round(time.monotonic() - self.started)
             (out / "installer.json").write_text(json.dumps(self.report, indent=2) + "\n")

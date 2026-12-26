@@ -139,7 +139,7 @@ def wait_for_report(cf, ec2, s3, stack, config, subnet, group, deadline, ids):
     raise TimeoutError("VRLT-010 client report deadline")
 
 
-def cleanup(session, cf, ec2, stack, name, tags, ids):
+def cleanup(session, cf, ec2, stack, name, tags, ids, deleting):
     # Recover a lost create response only by exact name AND ownership tags.
     if not stack:
         try:
@@ -195,8 +195,12 @@ def cleanup(session, cf, ec2, stack, name, tags, ids):
                             denied.append(call.__name__)
                         elif code != "NoSuchEntity":
                             raise
-            if not (active or disks or enis or objects):
-                return dict(stack=state, active=0, volumes=0, interfaces=0,
+            # A detached disk already deleting need not keep the installer
+            # running. Its exact ID must disappear before the next layout.
+            if not (active or enis or objects) and all(
+                    d["State"] == "deleting" and not d["Attachments"] for d in disks):
+                deleting.update(d["VolumeId"] for d in disks)
+                return dict(stack=state, active=0, volumes=len(deleting), interfaces=0,
                             deleted_physical_ids_matched=sorted(removed),
                             iam_inventory="ListStackResources and runner IAM reads where authorized",
                             runner_iam_reads_denied=denied)
@@ -208,7 +212,7 @@ def cleanup(session, cf, ec2, stack, name, tags, ids):
 
 
 def run_client(session, layout, run, ami, bucket, prefix, subnet, outputs, hosts, deadline, say, *,
-               account_id, admin_id):
+               account_id, admin_id, deleting):
     require(session.region_name == "us-east-1" and layout in ("small", "resilient", "customer")
             and re.fullmatch(r"nca-test-vrlt-010-[0-9a-f]{8}-" + layout[0], run)
             and prefix == "runs/" + run, "wrong region or unbound run")
@@ -254,7 +258,7 @@ def run_client(session, layout, run, ami, bucket, prefix, subnet, outputs, hosts
                 say("SDK client observations " + json.dumps(result))
                 raise RuntimeError("VRLT-010 SDK client checks failed")
         finally:
-            removed = cleanup(session, cf, ec2, stack, name, tags, ids)
+            removed = cleanup(session, cf, ec2, stack, name, tags, ids, deleting)
             say("SDK client cleanup " + json.dumps(removed))
     finally:
         try:

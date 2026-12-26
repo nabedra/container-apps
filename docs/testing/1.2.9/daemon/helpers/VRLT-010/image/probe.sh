@@ -28,6 +28,18 @@ done
 systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service amazon-ssm-agent.service
 systemctl is-active --quiet nca-builtin.service
 docker info
-docker pull '@HELPER@'
+if ! result=$(docker pull '@HELPER@' 2>&1); then
+    case "$result" in
+        *'tls:'*|*'x509:'*) reason=TLS ;;
+        *'connection refused'*) reason=REFUSED ;;
+        *'timeout'*|*'deadline exceeded'*) reason=TIMEOUT ;;
+        *'not found'*|*'404'*) reason=MISSING ;;
+        *'digest mismatch'*|*'checksum'*) reason=DIGEST ;;
+        *'no space left'*) reason=DISK ;;
+        *) reason=OTHER ;;
+    esac
+    echo "NCA-IMAGE-FAILED-$LINENO-PULL-$reason" >/dev/console
+    exit 1
+fi
 docker image inspect --format '{{json .RepoDigests}}' '@HELPER@' | grep -F '@HELPER@'
 echo 'NCA-IMAGE-PROBE-@BUNDLE@' >/dev/console

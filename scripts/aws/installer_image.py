@@ -180,9 +180,11 @@ def prepare(session, account, run, bundle, report, deadline, say):
                 if error.response["Error"]["Code"] == "InvalidInstanceID.NotFound":
                     continue
                 raise
-            failed = re.search(r"NCA-IMAGE-FAILED-([0-9]+)", console)
+            failed = re.search(r"NCA-IMAGE-FAILED-([0-9]+)(-PULL-[A-Z]{1,10})?", console)
             if failed:
-                raise RuntimeError(f"image {role} stopped at line {failed[1]}")
+                stage = f"image {role} stopped at line {failed[1]}" + (failed[2] or "")
+                say("VRLT-010 " + stage)
+                raise RuntimeError(stage)
             if marker in console:
                 break
         current, = ec2.describe_instances(InstanceIds=[instance])["Reservations"][0]["Instances"]
@@ -212,7 +214,6 @@ def prepare(session, account, run, bundle, report, deadline, say):
     # lost response by the run tags instead of automatically creating another.
     once = session.client("ec2", config=Config(retries={"total_max_attempts": 1}))
     snap = once.create_snapshot(**request)["SnapshotId"]
-    stop(builder)
     say("VRLT-010: waiting for the offline image snapshot")
     while True:
         snapshot, = ec2.describe_snapshots(OwnerIds=["self"], SnapshotIds=[snap])["Snapshots"]
@@ -221,6 +222,9 @@ def prepare(session, account, run, bundle, report, deadline, say):
         if snapshot["State"] == "completed":
             break
         wait()
+    # Avoid requesting deletion of the source disk while its snapshot is
+    # pending. The builder still has its own independent 18-minute shutdown.
+    stop(builder)
     request = dict(Name=name, Architecture="x86_64", RootDeviceName="/dev/sda1",
                    BootMode="uefi-preferred", VirtualizationType="hvm", EnaSupport=True,
                    BlockDeviceMappings=[dict(DeviceName="/dev/sda1", Ebs=dict(
@@ -258,20 +262,33 @@ def prepared_image(session, account, run, sha, deadline, say):
     report = inspect_bundle(sha, bundle)
     started = time.monotonic()
     require(started + 20 * 60 < deadline, "insufficient image lifetime")
+    layouts_clear = True
     try:
         ami = prepare(session, account, run, bundle, report, started + 20 * 60, say)
         report["elapsed_seconds"] = round(time.monotonic() - started)
+        layouts_clear = False
         yield ami, report
+        layouts_clear = True
     finally:
-        end = time.monotonic() + 300
+        cleanup_start = time.monotonic()
+        end = cleanup_start + 14 * 60
+        # The independent guard stays armed. Extend only the inventory
+        # wait, never the runtime of a machine, layout or preparation.
+        disk_end = max(end, min(deadline, cleanup_start + 50 * 60))
         empty = 0
+        previous = None
         while empty < 2:
             try:
                 if cleanup_image(session, run, account.bucket):
                     empty += 1
-            except RuntimeError:
+            except RuntimeError as error:
                 empty = 0
-                if time.monotonic() >= end:
+                if str(error) != previous:
+                    previous = str(error)
+                    if re.fullmatch(r"waiting for [a-zA-Z ]{1,60}", previous):
+                        say("VRLT-010 " + previous)
+                only_disks = layouts_clear and previous == "waiting for image disk deletion"
+                if time.monotonic() >= (disk_end if only_disks else end):
                     raise
             if empty < 2:
                 time.sleep(8)
