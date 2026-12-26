@@ -109,3 +109,8 @@ Keep all prior evidence and the frozen criteria. The monthly runner limit remain
 The first new recovery attempt ended with no remaining test instances or tagged volumes. The runner reported seven billed minutes and $0.33. The December estimate reached $58.39 of $100.
 
 The last approved VRLT-009 attempt at `397508297` found nonzero bytes on a new encrypted EBS disk before any write or discard. [AWS documents that an empty EBS disk can read as pseudorandom data](https://docs.aws.amazon.com/ebs/latest/userguide/data-protection.html). The all-zero requirement in the test stopped it before formatting or isolating a zone. Both attempts are spent. The runner removed all seven machines and the disk and reported $0.34.
+
+| Record | Left at start | Decision and result |
+| --- | --- | --- |
+| VRLT-010 | 1 | At `099dfa456` the test requested an app-specific key before the app existed. The change set preview accepted incomplete inputs. Use the same host denied CloudFormation and authorize the app through NCA. Exercise the exact installer rules with a real stack creation and a harmless resource section. |
+| VRLT-010 | 0 | At `15794a801` AWS rejected missing worker groups. The SDK read the cluster ID through the private load balancer and a deployment reached one ready replica. An extra pod assertion stopped the check before scaling. The complete installer remains unverified. Both runs removed all owned resources. |

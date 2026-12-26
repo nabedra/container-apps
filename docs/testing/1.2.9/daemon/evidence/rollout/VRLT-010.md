@@ -1,5 +1,9 @@
 # VRLT-010 · Installer is optional and repeatable
 
+**PARTIAL_PASS.** The [latest AWS run](#remaining-rollout-checks-attempt-2-of-2-final) verified the missing-input rule and a manual deployment. Full installation, repeatability and scaling remain open.
+
+## Earlier offline evidence
+
 **BLOCKED** · Second round, attempt 1 of 2. Product revision `88a989cb414c17cfd44fa2851b3df089a38d59dc`.
 The installer source and templates are unchanged from the first-round product revision `c4f73158385ee12067bfe86e0937749c72eb4a55`.
 Offline WSL Ubuntu, Python 3.14 and cfn-lint 1.64.0. No installed daemon binary was exercised.
