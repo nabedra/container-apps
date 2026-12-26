@@ -1,0 +1,10 @@
+PASS  actual AWS inventory {"hosts": [{"host": "m1", "zone": "us-east-1a", "type": "m7i.2xlarge", "state": "running"}, {"host": "m2", "zone": "us-east-1b", "type": "m7i.2xlarge", "state": "running"}, {"host": "m3", "zone": "us-east-1c", "type": "m7i.2xlarge", "state": "running"}, {"host": "m4", "zone": "us-east-1a", "type": "m7i.2xlarge", "state": "running"}, {"host": "m5", "zone": "us-east-1b", "type": "m7i.2xlarge", "state": "running"}, {"host": "m6", "zone": "us-east-1c", "type": "m7i.2xlarge", "state": "running"}, {"host": "m7", "zone": "us-east-1a", "type": "m7i.2xlarge", "state": "running"}], "zones": {"A": "us-east-1a", "B": "us-east-1b", "C": "us-east-1c"}, "az_ids": {"us-east-1b": "use1-az2", "us-east-1c": "use1-az4", "us-east-1a": "use1-az1"}}
+PASS  product binary installed {"count": 6, "all_match": true}
+PASS  dormant helper digest verified "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e"
+PASS  three real voters and ingress workers {"voters": 3, "ingress_workers": 3, "zones_match": true}
+STEP  signed volume event {"disk": "A", "op": "create", "target": "m7", "zone": "us-east-1a", "force": false}
+STEP  real EC2 attach API {"host": "m7", "az": "us-east-1a"}
+STEP  provider operation could not complete {"event": "volume.create", "error": "ForbiddenError"}
+FAIL  check interrupted {"error": "TimeoutError", "function": "wait_for", "line": 88}
+PASS  test EBS cleanup requested and confirmed available before delete {"created": 1, "deleted": 1}
+FAIL (the command exited 1)
