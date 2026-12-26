@@ -7,6 +7,7 @@ root=$(cd "$here/../../../../../.." && pwd)
 out=$(realpath -m "${3:?output directory}")
 base=$(realpath "${1:?fixture build}")
 next=$(realpath "${2:?next fixture build}")
+driver=${4:-$here/check.py}
 export LIVE_PREFIX=nca-vrlt003 LIVE_SUBNET_PREFIX=172.31.226 FLEET_SIZE=7
 export LIVE_WORK=${TMPDIR:-/tmp}/$LIVE_PREFIX LIVE_CLONE=vrlt003
 export LIVE_CPUS=2 LIVE_MEMORY=2g PYTHONDONTWRITEBYTECODE=1
@@ -90,4 +91,4 @@ EOF
 EOF
 done
 
-python3 -u -B "$here/check.py" | tee "$out/observations.jsonl"
+python3 -u -B "$driver" | tee "$out/observations.jsonl"
