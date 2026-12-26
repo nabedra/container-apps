@@ -576,43 +576,51 @@ def shift():
         time.sleep(20)
     # Open a real long HTTPS response routed to Small. Leave it in flight while the traffic
     # manager drains that backend. All extra probes must complete successfully as well.
-    held = None
+    held = []
     sampled = collections.Counter()
-    for _ in range(20):
-        tls, reply = https(path="/hold", hold=True)
-        origin = reply.getheader("X-Migration-Path")
-        if reply.status != 200 or origin not in ("small", "resilient"):
-            tls.close()
-            raise CriterionError("long HTTPS response failed")
-        sampled[origin] += 1
-        if origin == "small":
-            held = tls, reply
+    def consume(responses):
+        for tls, reply, origin in responses:
+            try:
+                value = json.loads(reply.read())
+                if value.get("owner") != OWNER or value.get("path") != origin or value.get("seed") != "original-0":
+                    raise CriterionError("long HTTPS response changed owner or route")
+            finally:
+                reply.close()
+                tls.close()
+
+    for _ in range(3):
+        # A concurrent batch covers the equal-weight backends without periodic sampling of the
+        # same backend. The normal 10 GET/s stream continues across these additional probes.
+        responses = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            candidates = [pool.submit(https, path="/hold", hold=True) for _ in range(12)]
+            for future in concurrent.futures.as_completed(candidates):
+                tls, reply = future.result()
+                origin = reply.getheader("X-Migration-Path")
+                if reply.status != 200 or origin not in ("small", "resilient"):
+                    tls.close()
+                    raise CriterionError("long HTTPS response failed")
+                sampled[origin] += 1
+                responses.append((tls, reply, origin))
+        if any(origin == "small" for _, _, origin in responses):
+            held = responses
             break
-        value = json.loads(reply.read())
-        reply.close()
-        tls.close()
-        if value.get("owner") != OWNER:
-            raise CriterionError("long HTTPS response changed owner")
-    if held is None:
+        consume(responses)
+    if not held:
         raise CriterionError("old connection could not be observed before drain")
-    tls, reply = held
-    try:
-        before = stats()
-        # `drain` disables new balancing decisions but permits existing TCP sessions to finish.
-        if lb("set server production/m2 state drain").strip():
-            raise RuntimeError("HAProxy refused drain")
-        set_weight("production", SMALL, 0)
-        PHASE = "drain"
-        during = stats()
-        value = json.loads(reply.read())
-    finally:
-        reply.close()
-        tls.close()
+    before = stats()
+    # `drain` disables new balancing decisions but permits existing TCP sessions to finish.
+    if lb("set server production/m2 state drain").strip():
+        raise RuntimeError("HAProxy refused drain")
+    set_weight("production", SMALL, 0)
+    PHASE = "drain"
+    during = stats()
+    consume(held)
     after = wait_for(lambda: s if (s := stats())["m2"]["active"] == 0 else None, 30)
     require("drain lets existing old HTTPS response finish", {"long_probes": dict(sampled), "before": before, "during": during, "after": after,
-            "old_response_same_owner": value.get("owner") == OWNER},
+            "all_held_responses_completed_with_original_owner": True},
             before["m2"]["active"] > 0 and during["m2"]["active"] > 0 and during["m2"]["weight"] == 0
-            and after["m2"]["active"] == 0 and value.get("path") == "small" and value.get("owner") == OWNER)
+            and after["m2"]["active"] == 0 and sampled["small"] > 0)
     PHASE = "replacement-only"
     time.sleep(30)
     final = stats()
@@ -638,6 +646,14 @@ def final_data(requests):
 
 
 def summaries(requests, deploys):
+    def cadence(rows):
+        times = sorted(r["at_s"] for r in rows)
+        intervals = [b - a for a, b in zip(times, times[1:])]
+        elapsed = times[-1] - times[0] if len(times) > 1 else 0
+        return {"dispatch_elapsed_s": round(elapsed, 3), "actual_dispatches_per_s": round((len(times) - 1) / elapsed, 5) if elapsed else None,
+                "max_actual_dispatch_interval_s": round(max(intervals), 3) if intervals else None,
+                "max_dispatch_lag_s": max((r["lag_s"] for r in rows), default=0)}
+
     def counts(rows):
         result = collections.defaultdict(collections.Counter)
         for row in rows:
@@ -646,14 +662,14 @@ def summaries(requests, deploys):
     traffic = counts(requests)
     deployments = counts(deploys)
     require("uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain", {"scheduled": len(requests), "phases": traffic,
-            "failed": sum(not r["ok"] for r in requests), "max_dispatch_lag_s": max((r["lag_s"] for r in requests), default=0),
+            "failed": sum(not r["ok"] for r in requests), **cadence(requests),
             "max_latency_s": max((r["elapsed_s"] for r in requests), default=0)},
             all(r["ok"] for r in requests) and bool(requests) and all(traffic.get(p, {}).get("small", 0) > 0 for p in ("building", "negative", "verifying"))
             and all(traffic.get(p, {}).get("small", 0) > 0 and traffic.get(p, {}).get("resilient", 0) > 0 for p in ("shift-25", "shift-50", "shift-75"))
             and traffic.get("drain", {}).get("resilient", 0) > 0 and traffic.get("replacement-only", {}).get("resilient", 0) > 0
             and not traffic.get("replacement-only", {}).get("small", 0))
     require("deploy every five seconds during migration, every deploy Ready", {"scheduled": len(deploys), "phases": deployments,
-            "failed": sum(not r["ok"] for r in deploys), "max_dispatch_lag_s": max((r["lag_s"] for r in deploys), default=0),
+            "failed": sum(not r["ok"] for r in deploys), **cadence(deploys),
             "max_ready_s": max((r["elapsed_s"] for r in deploys), default=0)},
             bool(deploys) and all(r["ok"] for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
             and deployments.get("negative", {}).get("small", 0) > 0 and deployments.get("replacement-only", {}).get("resilient", 0) > 0
