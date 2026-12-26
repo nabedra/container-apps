@@ -1,0 +1,22 @@
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -1,5 +1,5 @@
+ [package]
+ name = "nabedra-container-apps"
+-version = "1.2.9"
++version = "1.2.10"
+ edition = "2024"
+ rust-version = "1.94.1"
+diff --git a/daemon/Cargo.lock b/daemon/Cargo.lock
+--- a/daemon/Cargo.lock
++++ b/daemon/Cargo.lock
+@@ -1196,7 +1196,7 @@
+ 
+ [[package]]
+ name = "nabedra-container-apps"
+-version = "1.2.9"
++version = "1.2.10"
+ dependencies = [
+  "async-trait",
+  "aws-lc-rs",
