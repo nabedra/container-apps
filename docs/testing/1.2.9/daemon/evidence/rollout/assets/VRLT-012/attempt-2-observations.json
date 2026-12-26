@@ -1,0 +1,137 @@
+{
+  "SDK wire and worker settings": {
+    "observed": true,
+    "bounds_equal": true,
+    "worker_wire_equal": true,
+    "settings_equal": true,
+    "private_default": false,
+    "fingerprint_before": "7becc2b452c702d9",
+    "fingerprint_after": "7becc2b452c702d9"
+  },
+  "Old five-member cluster": {
+    "observed": true,
+    "roles": [
+      "controller",
+      "controller",
+      "controller",
+      "worker",
+      "worker"
+    ],
+    "versions": {
+      "0000000000000001": "1.2.8",
+      "0000000000000002": "1.2.8",
+      "0000000000000003": "1.2.8",
+      "0000000000000004": "1.2.8",
+      "0000000000000005": "1.2.8"
+    }
+  },
+  "Mixed-version zone request": {
+    "observed": false,
+    "result": {
+      "accepted": false,
+      "error_type": "ConflictError",
+      "version_guard": false,
+      "metadata_fixture_error": false,
+      "before_zones": [],
+      "after_zones": [],
+      "versions_before": {
+        "0000000000000001": "1.2.9",
+        "0000000000000002": "1.2.9",
+        "0000000000000003": "1.2.9",
+        "0000000000000004": "1.2.9",
+        "0000000000000005": "1.2.8"
+      },
+      "versions_after": {
+        "0000000000000001": "1.2.9",
+        "0000000000000002": "1.2.9",
+        "0000000000000003": "1.2.9",
+        "0000000000000004": "1.2.9",
+        "0000000000000005": "1.2.8"
+      }
+    }
+  },
+  "Automatic signed update": {
+    "observed": true,
+    "mixed": true,
+    "all_updated": true,
+    "automatic": true,
+    "state": "idle",
+    "current": "1.2.9",
+    "last_check": "update"
+  },
+  "Continuous HTTPS": {
+    "observed": true,
+    "sent": 2499,
+    "success": 2499,
+    "failed": 0,
+    "failure_types": [],
+    "elapsed_s": 249.876,
+    "max_dispatch_lag_s": 0.002,
+    "max_latency_s": 0.008
+  },
+  "Continuous deploys": {
+    "observed": true,
+    "sent": 50,
+    "committed": 50,
+    "ready": 50,
+    "elapsed_s": 249.876,
+    "max_dispatch_lag_s": 0.001
+  },
+  "Omitted-zone placement and wire status": {
+    "observed": true,
+    "distribution_before": [
+      1,
+      1,
+      1
+    ],
+    "distribution_after": [
+      1,
+      1,
+      1
+    ],
+    "web_before": {
+      "web:0:70": "0000000000000001",
+      "web:1:70": "0000000000000002",
+      "web:2:70": "0000000000000003"
+    },
+    "web_after": {
+      "web:0:70": "0000000000000001",
+      "web:1:70": "0000000000000002",
+      "web:2:70": "0000000000000003"
+    },
+    "zone_field_before": false,
+    "zone_field_after": false
+  },
+  "App state and routes": {
+    "observed": true,
+    "declaration_equal": true,
+    "generation_before": 1,
+    "generation_after": 1,
+    "sentinel_count_before": 3,
+    "sentinel_count_after": 3,
+    "sentinels_equal": true
+  },
+  "Zone policy enabled after update": {
+    "observed": true,
+    "result": {
+      "accepted": true,
+      "version_guard": false,
+      "before_zones": [],
+      "after_zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ]
+    }
+  },
+  "Old-client bounds preserve active policy": {
+    "observed": true,
+    "min": 1,
+    "max": 3,
+    "zones": [
+      "us-east-1a",
+      "us-east-1b",
+      "us-east-1c"
+    ]
+  }
+}

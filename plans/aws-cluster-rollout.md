@@ -1,6 +1,6 @@
-# Two AWS layouts · plan for approval
+# Two AWS layouts · approved plan
 
-**Draft.** Snippets illustrate proposed changes to 1.2.8. No implementation or checks have started.
+**1.2.9 working branch.** The original design and acceptance criteria follow. See the [installer commands](../aws-handler/stacks/README.md) and [verification results](../docs/testing/1.2.9/README.md) for what has been built and observed.
 See [Small](../docs/designs/visor-app/system/aws-small.svg) and [Resilient](../docs/designs/visor-app/system/aws-resilient.svg).
 
 > I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails.

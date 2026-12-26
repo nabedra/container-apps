@@ -36,4 +36,11 @@ The ten plan capability rows require the listed records. Single machine also lin
 
 ## Results
 
-No checks have run. See [daemon status](daemon/STATUS.md) and [SDK status](sdk/python/STATUS.md).
+**4 PASS, 4 PARTIAL_PASS, 6 BLOCKED.** The Resilient layout still needs live AWS verification. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
+
+| What the checks established | Limits |
+| --- | --- |
+| One Linux host served two HTTPS versions. Three controllers shared API names. The SDK preserved old declarations. | A single host goes offline when stopped. |
+| Five machines updated automatically, with 2,499 successful requests and 50 successful deploys. The zone policy stayed inactive until the last old participant updated. | [VRLT-012](daemon/evidence/rollout/VRLT-012.md) satisfied the frozen behavior. Its command exited 1 on an additional message-text assertion. |
+| Linux clusters exercised voter loss, recovery, private readiness and certificate replacement. Simulated AWS requests exercised private launch, route ownership and target draining. | Neither placement attempt reached its assertions. The test registry lacked the pinned manifest on the last attempt. |
+| The generated templates reproduced byte-for-byte, and all 36 network input combinations behaved as expected. | The runner cannot provision and isolate the required networks, track the extra spend or clean up those resources. No zonal outage, live network teardown or architecture cutover is certified. |

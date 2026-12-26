@@ -1,0 +1,15 @@
+Baseline b06e6d84a65c0142bea8dced1c2fa93c5f411f69
+Candidate 0448eedb2d728d3d9732e551eada8a4e1c5ec9e4
+old wheel c54bd918cbee4d1ccfdf00d66adeacdaf31a92984835146ab62161a190d8cfd7
+new wheel aabc1de2f8e7124a7caee6fc17e3eca24b6213c7018065c7d9a69dc42a0389cb
+equal: defaults
+equal: configured
+equal: nat
+equal: apps
+matching defaults handler fingerprint: 6fd1ec7d6e3e17d7
+matching configured handler fingerprint: ae0b2d9018087b9e
+matching NAT worker fingerprint: 7e567110f0628141
+empty zones and private=False preserve old deploy wire; three zones and private=True transmitted
+private+nat and duplicate zone declarations rejected with zero deploys
+Fixture daemon SHA-256 8cfefbc9e6aca5a05a6c1ab10de509440f4fe39d89f1a1413b4d1c85eb2e9129
+AssertionError: the test EC2 endpoint requires a metadata fixture

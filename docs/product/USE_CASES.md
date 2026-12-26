@@ -11,6 +11,7 @@ The IDs link to the proof. You don't need to open them.
 I run my own apps on Linux machines I control.
 
 - 🟡 I start with one machine and add more. The control plane runs on my machines. The newest check saw it work; its counter-test had not finished. [VSET-001], [COR-007], [COR-010]
+- 🟡 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *One host served two versions over HTTPS. Two surviving voters accepted a change in a Linux cluster. Three-zone placement and live AWS failover still need proof.* [VRLT-001–013], [PYRLT-001]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
@@ -37,6 +38,8 @@ I use NCA to host apps for many customers.
 - 🟢 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
 - 🟡 My private workers can reach the internet through a shared pool of EC2 machines that grows with traffic, without an AWS NAT Gateway. *The controller and Linux forwarding ran locally. EC2 was simulated, so a live deployment and its permissions remain unverified.* [PYNAT-001], [VNAT-001], [VNAT-002]
 
+[VRLT-001–013]: ../testing/1.2.9/daemon/STATUS.md
+[PYRLT-001]: ../testing/1.2.9/sdk/python/STATUS.md
 [PYNAT-001]: ../testing/1.2.8/sdk/python/evidence/nat/PYNAT-001.md
 [VNAT-001]: ../testing/1.2.8/daemon/evidence/nat/VNAT-001.md
 [VNAT-002]: ../testing/1.2.8/daemon/evidence/nat/VNAT-002.md

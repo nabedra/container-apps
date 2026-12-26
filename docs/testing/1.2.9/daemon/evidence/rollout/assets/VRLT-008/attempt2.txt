@@ -1,0 +1,13 @@
+embedded provider sha256 62e982123dbe1275c21459137600616128cb723e397523537b59508bbc61816b
+boto3 1.45.8
+fresh template: public app ports, private readiness, internal API and 90-second drain configured
+fresh old worker groups drained 2 virtual seconds until stop 35
+fresh after delete [0, 0] settings unchanged
+fresh unready replacement refused, zero detach
+fresh NLB-unhealthy replacement refused, zero detach
+existing old worker groups drained 2 virtual seconds until stop 35
+existing after delete [1, 1] settings unchanged
+existing unready replacement refused, zero detach
+existing NLB-unhealthy replacement refused, zero detach
+existing public-admin security rule refused before launch
+Simulation complete. No AWS, daemon, HTTPS or real connection drain exercised.

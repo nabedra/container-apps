@@ -1,0 +1,18 @@
+diff --git a/daemon/Cargo.toml b/daemon/Cargo.toml
+--- a/daemon/Cargo.toml
++++ b/daemon/Cargo.toml
+@@ -25,6 +25,7 @@ path = "src/main.rs"
+ # sets (plan, "Decisions"); new crates are pinned to the latest release at scaffold time.
+ # Implementers never edit this file: ask the integrator.
+ [features]
++default = ["integration-faults"]
+ integration-faults = []
+ 
+ [dependencies]
+diff --git a/daemon/.cargo/config.toml b/daemon/.cargo/config.toml
+new file mode 100644
+--- /dev/null
++++ b/daemon/.cargo/config.toml
+@@ -0,0 +1,2 @@
++[env]
++NCA_AWS_IMAGE = "172.31.226.29:5000/live/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
