@@ -213,9 +213,17 @@ impl UpdateTask {
         }
 
         let workers = machines.iter().filter(|m| !controllers.contains(&m.id));
-        let limit = (workers.clone().count() / WORKERS_PART).max(1);
+        let limit = if plan.serial_workers {
+            1
+        } else {
+            (workers.clone().count() / WORKERS_PART).max(1)
+        };
         let free = limit.saturating_sub(moving.len());
+        // After an election an earlier worker can become visible again. Apply accepts
+        // only the worker already preparing, so reserve its place before taking the
+        // batch. If it is down, wait for its return or committed removal.
         for m in workers
+            .filter(|m| plan.preparing.is_none_or(|id| id == m.id))
             .filter(|m| older(m) && up.contains(&m.id) && !moving.contains(&m.id))
             .take(free)
         {
