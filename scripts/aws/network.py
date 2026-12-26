@@ -82,7 +82,7 @@ def bounded(body):
 
 class Network:
     reserve = RESERVE
-    layouts = {"VRLT-005": ("customer", 4, 3, 30, False), "VRLT-006": ("installer", 4, 3, 30, False)}
+    layouts = {"VRLT-005": ("customer", 4, 3, 30, False)}
     observer = "local.py"
     resource_types = ["AWS::EC2::" + kind for kind in ("VPC", "InternetGateway", "VPCGatewayAttachment",
                       "RouteTable", "Route", "Subnet", "SubnetRouteTableAssociation", "EIP", "NatGateway",
@@ -160,14 +160,17 @@ class Network:
     def tags(self):
         return [{"Key": "nca-fixture", "Value": self.run}]
 
+    def create(self, body, resource_types):
+        return self.cf.create_stack(StackName=self.name, ClientRequestToken=self.name, TemplateBody=body,
+            TimeoutInMinutes=STACK_MINUTES, OnFailure="ROLLBACK", Tags=self.tags(),
+            ResourceTypes=resource_types + ["AWS::CloudFormation::WaitConditionHandle",
+                "AWS::CloudFormation::WaitCondition"])["StackId"]
+
     def start(self, body):
         self.say(f"{self.job.record}: creating network with automatic rollback")
         self.launch_until = time.time() + 60 * (CREATE_MINUTES + 5)
         deadline = time.monotonic() + 60 * CREATE_MINUTES
-        self.stack = self.cf.create_stack(StackName=self.name, ClientRequestToken=self.name, TemplateBody=body,
-            TimeoutInMinutes=STACK_MINUTES, OnFailure="ROLLBACK", Tags=self.tags(),
-            ResourceTypes=self.resource_types + ["AWS::CloudFormation::WaitConditionHandle",
-                "AWS::CloudFormation::WaitCondition"])["StackId"]
+        self.stack = self.create(body, self.resource_types)
         while time.monotonic() < deadline:
             status = self.status()
             waiting = self.resources()
@@ -367,6 +370,9 @@ class Network:
         with zipfile.ZipFile(io.BytesIO(archive)) as files:
             files.extractall(destination)
 
+    def reservations(self, worst):
+        return [(self.name, worst)]
+
     @contextmanager
     def provision(self, account, run, out, worst):
         self.run, self.out = run, out
@@ -382,11 +388,12 @@ class Network:
             if not (self.source / self.helper / self.observer).is_file():
                 raise self.stop("missing the approved local observation script")
             body = self.template()
-            # Charge the full reserve once, before creation, even if the laptop disappears.
+            # Charge every reserved phase before creation, even if the laptop disappears.
             # Re-read after the build and after writing, in case another run booked the balance.
             if account.spent() + worst > account.limit:
                 raise self.stop("the month no longer has room for this fixture")
-            account.note_start(self.name, worst, 60)
+            for name, cost in self.reservations(worst):
+                account.note_start(name, cost, 60)
             if account.spent() > account.limit:
                 raise self.stop("concurrent reservation exceeded the monthly limit")
             try:

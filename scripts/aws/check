@@ -615,6 +615,9 @@ def run(args) -> int:
         if jobs[0].record == "VRLT-004":
             from network import LauncherNetwork
             fixture = LauncherNetwork
+        elif jobs[0].record == "VRLT-006":
+            from installer_network import InstallerNetwork
+            fixture = InstallerNetwork
         elif jobs[0].record == "VRLT-010":
             from installer_test import ManualNetwork
             fixture = ManualNetwork
