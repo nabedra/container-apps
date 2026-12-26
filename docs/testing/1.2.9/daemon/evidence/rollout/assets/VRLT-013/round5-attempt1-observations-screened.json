@@ -1,0 +1,1575 @@
+{
+  "runner": {
+    "result": "passed",
+    "seconds": 285,
+    "fleet_minutes": 6,
+    "cost_usd": 0.32,
+    "commit": "e2825e5da53b4bad894b672b76f610a019813098",
+    "binary_sha256": "ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e",
+    "allocated_machines_after_cleanup": 0,
+    "remaining_tagged_volumes_after_cleanup": 0
+  },
+  "observations": [
+    {
+      "at": 1798314023.8241348,
+      "check": "actual AWS fleet and private ingress machines",
+      "observed": [
+        {
+          "host": "m1",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m2",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m3",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m4",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "public_ipv4": false
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "public_ipv4": false
+        },
+        {
+          "host": "m8",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "public_ipv4": false
+        }
+      ],
+      "pass": true
+    },
+    {
+      "at": 1798314027.1375377,
+      "check": "nftables ready on all NCA hosts",
+      "observed": {
+        "offline_installs": 0
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314032.101756,
+      "check": "registry serves exact inactive AWS responder manifest",
+      "observed": {
+        "digest": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314034.9890757,
+      "check": "pinned app manifest exists by digest",
+      "observed": {
+        "digest": "sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df",
+        "base_digest": "sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314037.1632576,
+      "check": "identical product binary and actual pinned image on every NCA host",
+      "observed": {
+        "hosts": 7
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314038.720493,
+      "check": "persistent writer on m1 holds exclusive process lock",
+      "observed": {
+        "second_writer_exit": 73,
+        "seed": "original-0",
+        "process_alive": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314040.0538397,
+      "check": "host and pinned-image writer preflight",
+      "observed": {
+        "m2": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m3": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m4": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m5": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m6": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m7": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m8": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        }
+      }
+    },
+    {
+      "at": 1798314040.0541847,
+      "check": "writer reachable from the fixture hosts and pinned image",
+      "observed": {
+        "m2": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m3": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m4": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m5": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m6": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m7": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m8": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314043.623292,
+      "check": "HAProxy config parsed",
+      "observed": {
+        "production_tls_passthrough": true,
+        "replacement_tls_passthrough": true,
+        "fixed_ssm_tls_passthrough": true
+      }
+    },
+    {
+      "at": 1798314046.3273375,
+      "check": "initial Small combined NCA machine",
+      "observed": {
+        "machines": 1,
+        "voters": 1,
+        "actual_instance_match": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314047.3617432,
+      "check": "Small pinned app deployed and serving",
+      "observed": {
+        "digest": "sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314049.3324242,
+      "check": "rollout diagnostics",
+      "observed": {
+        "app": {
+          "state": "ready",
+          "desired": 1,
+          "ready": 1,
+          "running": 1,
+          "pending": 0,
+          "reason": [],
+          "message": []
+        },
+        "pods": [
+          {
+            "host": "m2",
+            "state": "ready",
+            "ready": true,
+            "image_matches_pin": true,
+            "reason": [],
+            "local_readiness": {
+              "exit": 0,
+              "http": "200"
+            },
+            "local_liveness": {
+              "exit": 0,
+              "http": "200"
+            },
+            "local_writer_health": {
+              "exit": 0,
+              "http": "200"
+            },
+            "host_writer_health": {
+              "exit": 0,
+              "http": "200"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 1798314049.3890028,
+      "check": "Small direct and traffic-manager HTTPS read the original writer",
+      "observed": {
+        "writes": {
+          "authorities": 1,
+          "distinct_write_owners": 1,
+          "owner_same": true,
+          "original_records_present": true,
+          "rows": 10
+        },
+        "production_weights": {
+          "m2": {
+            "weight": 3,
+            "state": "UP",
+            "active": 0,
+            "total": 1
+          },
+          "m6": {
+            "weight": 0,
+            "state": "DOWN",
+            "active": 0,
+            "total": 0
+          },
+          "m7": {
+            "weight": 0,
+            "state": "DOWN",
+            "active": 0,
+            "total": 0
+          },
+          "m8": {
+            "weight": 0,
+            "state": "DOWN",
+            "active": 0,
+            "total": 0
+          }
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314077.9172108,
+      "check": "distinct resilient cluster and three real voting controllers and ingress workers",
+      "observed": [
+        {
+          "host": "m3",
+          "zone": "us-east-1c",
+          "role": "controller",
+          "voter": true,
+          "ingress": true,
+          "active": true,
+          "matches_aws_identity": true
+        },
+        {
+          "host": "m4",
+          "zone": "us-east-1a",
+          "role": "controller",
+          "voter": true,
+          "ingress": false,
+          "active": true,
+          "matches_aws_identity": true
+        },
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "role": "controller",
+          "voter": true,
+          "ingress": false,
+          "active": true,
+          "matches_aws_identity": true
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "role": "worker",
+          "voter": false,
+          "ingress": true,
+          "active": true,
+          "matches_aws_identity": true
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "role": "worker",
+          "voter": false,
+          "ingress": true,
+          "active": true,
+          "matches_aws_identity": true
+        },
+        {
+          "host": "m8",
+          "zone": "us-east-1b",
+          "role": "worker",
+          "voter": false,
+          "ingress": true,
+          "active": true,
+          "matches_aws_identity": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "at": 1798314080.1757452,
+      "check": "candidate deploy with same image",
+      "observed": {
+        "digest": "sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314082.198773,
+      "check": "primary before failed verification",
+      "observed": {
+        "ready_zones": [
+          "us-east-1a",
+          "us-east-1b",
+          "us-east-1c"
+        ],
+        "all_pinned": true,
+        "ready": 3
+      }
+    },
+    {
+      "at": 1798314082.4374342,
+      "check": "fault target resolves to the approved private SSM relay",
+      "observed": {
+        "host": "m8"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314082.9189713,
+      "check": "approved SSM dependency fault installed",
+      "observed": {
+        "host": "m8",
+        "only_fixed_relay_tls": true
+      }
+    },
+    {
+      "at": 1798314083.701274,
+      "check": "replacement dependency fault sample",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": false,
+            "curl_exit": 7,
+            "http_status": "000"
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [],
+          "spread": "covered",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 1,
+                "us-east-1b": 1,
+                "us-east-1c": 1
+              },
+              "spread": "covered"
+            }
+          },
+          "workers": 3
+        }
+      }
+    },
+    {
+      "at": 1798314089.498518,
+      "check": "replacement dependency fault sample",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": false,
+            "curl_exit": 7,
+            "http_status": "000"
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [
+            "us-east-1b"
+          ],
+          "spread": "degraded",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 2,
+                "us-east-1b": 0,
+                "us-east-1c": 1
+              },
+              "spread": "degraded"
+            }
+          },
+          "workers": 3
+        }
+      }
+    },
+    {
+      "at": 1798314100.5459597,
+      "check": "replacement dependency fault sample",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": false,
+            "curl_exit": 7,
+            "http_status": "000"
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [
+            "us-east-1b"
+          ],
+          "spread": "degraded",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 2,
+                "us-east-1b": 0,
+                "us-east-1c": 1
+              },
+              "spread": "degraded"
+            }
+          },
+          "workers": 3
+        }
+      }
+    },
+    {
+      "at": 1798314100.8437967,
+      "check": "failed replacement verification precedes any traffic change",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": false,
+            "curl_exit": 7,
+            "http_status": "000"
+          }
+        },
+        "verification_passed": false,
+        "production_health": true,
+        "weights_before": {
+          "m2": {
+            "weight": 3,
+            "state": "UP",
+            "active": 1,
+            "total": 331
+          },
+          "m6": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          },
+          "m7": {
+            "weight": 0,
+            "state": "UP 1/2",
+            "active": 0,
+            "total": 0
+          },
+          "m8": {
+            "weight": 0,
+            "state": "UP 1/2",
+            "active": 0,
+            "total": 0
+          }
+        },
+        "weights": {
+          "m2": {
+            "weight": 3,
+            "state": "UP",
+            "active": 1,
+            "total": 518
+          },
+          "m6": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          },
+          "m7": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          },
+          "m8": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [
+            "us-east-1b"
+          ],
+          "spread": "degraded",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 2,
+                "us-east-1b": 0,
+                "us-east-1c": 1
+              },
+              "spread": "degraded"
+            }
+          },
+          "workers": 3
+        },
+        "fault_still_observed": true,
+        "fault_rejected_packets": 6,
+        "data_before": {
+          "authorities": 1,
+          "distinct_write_owners": 1,
+          "owner_same": true,
+          "original_records_present": true,
+          "rows": 339
+        },
+        "data_after": {
+          "authorities": 1,
+          "distinct_write_owners": 1,
+          "owner_same": true,
+          "original_records_present": true,
+          "rows": 524
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314101.0985622,
+      "check": "approved SSM dependency fault removed",
+      "observed": {
+        "host": "m8"
+      }
+    },
+    {
+      "at": 1798314101.9084613,
+      "check": "replacement dependency restoration probe",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [
+            "us-east-1b"
+          ],
+          "spread": "degraded",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 2,
+                "us-east-1b": 0,
+                "us-east-1c": 1
+              },
+              "spread": "degraded"
+            }
+          },
+          "workers": 3
+        }
+      }
+    },
+    {
+      "at": 1798314107.7081969,
+      "check": "replacement dependency restoration probe",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [],
+          "spread": "covered",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 1,
+                "us-east-1b": 1,
+                "us-east-1c": 1
+              },
+              "spread": "covered"
+            }
+          },
+          "workers": 3
+        }
+      }
+    },
+    {
+      "at": 1798314107.7088885,
+      "check": "approved real SSM TLS and HTTPS on every private ingress",
+      "observed": {
+        "probes": {
+          "m6": {
+            "zone": "us-east-1c",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m7": {
+            "zone": "us-east-1a",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          },
+          "m8": {
+            "zone": "us-east-1b",
+            "ingress_ready": true,
+            "direct_https": true,
+            "ssm_tls": true,
+            "curl_exit": 0,
+            "http_status": "400"
+          }
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [],
+          "spread": "covered",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 1,
+                "us-east-1b": 1,
+                "us-east-1c": 1
+              },
+              "spread": "covered"
+            }
+          },
+          "workers": 3
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314116.7562902,
+      "check": "primary restored before independent pair tests",
+      "observed": {
+        "ready_zones": [
+          "us-east-1a",
+          "us-east-1b",
+          "us-east-1c"
+        ],
+        "all_pinned": true,
+        "ready": 3
+      }
+    },
+    {
+      "at": 1798314117.7966955,
+      "check": "pair workload deployed",
+      "observed": {
+        "app": "without-m6",
+        "host": "without-m6.vrlt013.test",
+        "digest": "sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314127.7530727,
+      "check": "two actual zones carry the 10 GET/s peak",
+      "observed": {
+        "app": "without-m6",
+        "host": "without-m6.vrlt013.test",
+        "excluded": "m6",
+        "placement": {
+          "ready_zones": [
+            "us-east-1a",
+            "us-east-1b"
+          ],
+          "all_pinned": true,
+          "ready": 2
+        },
+        "successful_matching_stamp_and_owner": 100,
+        "scheduled": 100,
+        "dispatch_span_s": 9.9,
+        "max_dispatch_lag_s": 0.0003,
+        "ingress_sessions": {
+          "m6": 0,
+          "m7": 50,
+          "m8": 50
+        },
+        "excluded_ingress_weight": 0,
+        "primary": {
+          "ready_zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "all_pinned": true,
+          "ready": 3
+        },
+        "primary_https": true,
+        "pair_still_placed": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314128.786982,
+      "check": "pair workload deployed",
+      "observed": {
+        "app": "without-m7",
+        "host": "without-m7.vrlt013.test",
+        "digest": "sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314138.753338,
+      "check": "two actual zones carry the 10 GET/s peak",
+      "observed": {
+        "app": "without-m7",
+        "host": "without-m7.vrlt013.test",
+        "excluded": "m7",
+        "placement": {
+          "ready_zones": [
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "all_pinned": true,
+          "ready": 2
+        },
+        "successful_matching_stamp_and_owner": 100,
+        "scheduled": 100,
+        "dispatch_span_s": 9.8999,
+        "max_dispatch_lag_s": 0.0005,
+        "ingress_sessions": {
+          "m6": 50,
+          "m7": 0,
+          "m8": 50
+        },
+        "excluded_ingress_weight": 0,
+        "primary": {
+          "ready_zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "all_pinned": true,
+          "ready": 3
+        },
+        "primary_https": true,
+        "pair_still_placed": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314139.2867513,
+      "check": "pair workload deployed",
+      "observed": {
+        "app": "without-m8",
+        "host": "without-m8.vrlt013.test",
+        "digest": "sha256:725013ec6b0f3b2769829c6d75aac0772d83268c8e51ee9ccde6505e1b97f0df"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314149.2486656,
+      "check": "two actual zones carry the 10 GET/s peak",
+      "observed": {
+        "app": "without-m8",
+        "host": "without-m8.vrlt013.test",
+        "excluded": "m8",
+        "placement": {
+          "ready_zones": [
+            "us-east-1a",
+            "us-east-1c"
+          ],
+          "all_pinned": true,
+          "ready": 2
+        },
+        "successful_matching_stamp_and_owner": 100,
+        "scheduled": 100,
+        "dispatch_span_s": 9.9001,
+        "max_dispatch_lag_s": 0.0004,
+        "ingress_sessions": {
+          "m6": 50,
+          "m7": 50,
+          "m8": 0
+        },
+        "excluded_ingress_weight": 0,
+        "primary": {
+          "ready_zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "all_pinned": true,
+          "ready": 3
+        },
+        "primary_https": true,
+        "pair_still_placed": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314149.3450649,
+      "check": "verified both paths before traffic shift",
+      "observed": {
+        "placement": {
+          "ready_zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "all_pinned": true,
+          "ready": 3
+        },
+        "zone_policy": {
+          "zones": [
+            "us-east-1a",
+            "us-east-1b",
+            "us-east-1c"
+          ],
+          "impaired": [],
+          "spread": "covered",
+          "votes": {
+            "available": 3,
+            "total": 3
+          },
+          "web": {
+            "main": {
+              "ready": {
+                "us-east-1a": 1,
+                "us-east-1b": 1,
+                "us-east-1c": 1
+              },
+              "spread": "covered"
+            }
+          },
+          "workers": 3
+        },
+        "data": {
+          "authorities": 1,
+          "distinct_write_owners": 1,
+          "owner_same": true,
+          "original_records_present": true,
+          "rows": 1009
+        },
+        "weights": {
+          "m2": {
+            "weight": 3,
+            "state": "UP",
+            "active": 0,
+            "total": 1003
+          },
+          "m6": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          },
+          "m7": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          },
+          "m8": {
+            "weight": 0,
+            "state": "UP",
+            "active": 0,
+            "total": 0
+          }
+        },
+        "https": {
+          "small": true,
+          "replacement": true
+        },
+        "production_host_on_workers": {
+          "m6": true,
+          "m7": true,
+          "m8": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314149.3468575,
+      "check": "traffic manager shift-25",
+      "observed": {
+        "m2": {
+          "weight": 9,
+          "state": "UP",
+          "active": 0,
+          "total": 1005
+        },
+        "m6": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 0
+        },
+        "m7": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 0
+        },
+        "m8": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 0
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314169.3483334,
+      "check": "served production traffic shift-25",
+      "observed": {
+        "sessions": {
+          "m2": 151,
+          "m6": 17,
+          "m7": 16,
+          "m8": 16
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314169.3505387,
+      "check": "traffic manager shift-50",
+      "observed": {
+        "m2": {
+          "weight": 3,
+          "state": "UP",
+          "active": 0,
+          "total": 1156
+        },
+        "m6": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 17
+        },
+        "m7": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 16
+        },
+        "m8": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 16
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314189.3520277,
+      "check": "served production traffic shift-50",
+      "observed": {
+        "sessions": {
+          "m2": 100,
+          "m6": 32,
+          "m7": 34,
+          "m8": 34
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314189.3540435,
+      "check": "traffic manager shift-75",
+      "observed": {
+        "m2": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 1256
+        },
+        "m6": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 49
+        },
+        "m7": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 50
+        },
+        "m8": {
+          "weight": 1,
+          "state": "UP",
+          "active": 0,
+          "total": 50
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314209.3559117,
+      "check": "served production traffic shift-75",
+      "observed": {
+        "sessions": {
+          "m2": 50,
+          "m6": 50,
+          "m7": 50,
+          "m8": 50
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314217.3677251,
+      "check": "drain lets existing old HTTPS response finish",
+      "observed": {
+        "long_probes": {
+          "resilient": 9,
+          "small": 3
+        },
+        "before": {
+          "m2": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 1309
+          },
+          "m6": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 102
+          },
+          "m7": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 103
+          },
+          "m8": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 103
+          }
+        },
+        "during": {
+          "m2": {
+            "weight": 0,
+            "state": "DRAIN",
+            "active": 3,
+            "total": 1309
+          },
+          "m6": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 102
+          },
+          "m7": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 103
+          },
+          "m8": {
+            "weight": 1,
+            "state": "UP",
+            "active": 3,
+            "total": 103
+          }
+        },
+        "after": {
+          "m2": {
+            "weight": 0,
+            "state": "DRAIN",
+            "active": 0,
+            "total": 1309
+          },
+          "m6": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 129
+          },
+          "m7": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 130
+          },
+          "m8": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 129
+          }
+        },
+        "all_held_responses_completed_with_original_owner": true,
+        "completion_after_drain_s": 7.999
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.3918245,
+      "check": "rollback window retains old cluster, routes new only",
+      "observed": {
+        "before": {
+          "m2": {
+            "weight": 0,
+            "state": "DRAIN",
+            "active": 0,
+            "total": 1309
+          },
+          "m6": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 129
+          },
+          "m7": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 130
+          },
+          "m8": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 129
+          }
+        },
+        "after": {
+          "m2": {
+            "weight": 0,
+            "state": "DRAIN",
+            "active": 0,
+            "total": 1309
+          },
+          "m6": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 229
+          },
+          "m7": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 230
+          },
+          "m8": {
+            "weight": 1,
+            "state": "UP",
+            "active": 0,
+            "total": 229
+          }
+        },
+        "new_healthy": true,
+        "old_still_healthy_direct": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.394,
+      "check": "every scheduled deploy accounted for",
+      "observed": {
+        "scheduled": 40,
+        "results": 40
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.4131775,
+      "check": "every scheduled HTTPS write accounted for",
+      "observed": {
+        "scheduled": 1981,
+        "results": 1981
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.431208,
+      "check": "durable data and backup contain every observed write with one original authority",
+      "observed": {
+        "authorities": 1,
+        "distinct_write_owners": 1,
+        "owner_same": true,
+        "original_records_present": true,
+        "rows": 1991,
+        "expected_rows": 1991,
+        "contents_sha256": "327bd5464e75c03b7b72c76e4ae7a930f9eb325aa8d83761c7887fc49bec7116",
+        "backup_matches": true,
+        "authority_matches": true,
+        "backup_integrity": true,
+        "writes_by_path": {
+          "small": 1301,
+          "resilient": 680,
+          "seed": 10
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.4323556,
+      "check": "writer process survived the observation window",
+      "observed": {
+        "same_process_alive": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.4345272,
+      "check": "uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain",
+      "observed": {
+        "scheduled": 1981,
+        "contiguous_dispatches": true,
+        "phases": {
+          "small": {
+            "small": 151
+          },
+          "building": {
+            "small": 178
+          },
+          "negative": {
+            "small": 189
+          },
+          "verifying": {
+            "small": 482
+          },
+          "shift-25": {
+            "small": 151,
+            "resilient": 49
+          },
+          "shift-50": {
+            "resilient": 100,
+            "small": 100
+          },
+          "shift-75": {
+            "resilient": 150,
+            "small": 50
+          },
+          "drain": {
+            "resilient": 80
+          },
+          "replacement-only": {
+            "resilient": 301
+          }
+        },
+        "failed": 0,
+        "dispatch_elapsed_s": 197.999,
+        "actual_dispatches_per_s": 10.00005,
+        "max_actual_dispatch_interval_s": 0.101,
+        "max_dispatch_lag_s": 0.001,
+        "max_latency_s": 0.055
+      },
+      "pass": true
+    },
+    {
+      "at": 1798314247.435463,
+      "check": "deploy every five seconds during migration, every deploy Ready",
+      "observed": {
+        "scheduled": 40,
+        "contiguous_dispatches": true,
+        "phases": {
+          "small": {
+            "small": 4
+          },
+          "building": {
+            "small": 3
+          },
+          "negative": {
+            "small": 4
+          },
+          "verifying": {
+            "small": 9
+          },
+          "shift-25": {
+            "small": 2,
+            "resilient": 2
+          },
+          "shift-50": {
+            "small": 2,
+            "resilient": 2
+          },
+          "shift-75": {
+            "small": 2,
+            "resilient": 2
+          },
+          "drain": {
+            "resilient": 2
+          },
+          "replacement-only": {
+            "resilient": 6
+          }
+        },
+        "failed": 0,
+        "dispatch_elapsed_s": 194.999,
+        "actual_dispatches_per_s": 0.2,
+        "max_actual_dispatch_interval_s": 5.001,
+        "max_dispatch_lag_s": 0.001,
+        "max_ready_s": 12.077
+      },
+      "pass": true
+    }
+  ]
+}

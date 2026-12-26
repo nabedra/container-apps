@@ -136,3 +136,33 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | --- | --- | --- |
 | VRLT-009 | 1 | Verify six replicas on each surviving pair under the original load and isolate each zone in turn. Use only a newly created, encrypted, snapshot-free, single-attachment test disk with verified ownership, device identity, no writes or discards and no signatures, mounts, partitions or other claims. Remove the invalid assumption that all unused EBS blocks must read as zeros. |
 | VRLT-013 | 1 | Verify all three pairs on separate test routes with the same image and data owner. Retain the real failed-verification control, HTTPS stream, repeated deployments, gradual shift, connection drain and data audit. |
+
+## Targeted gateway rollback
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-006 | 1 | The owner attached a denial restricted to the test tag and authorized one additional attempt. Require AWS to allow an ordinary dry run and refuse its tagged equivalent. Run only the unobserved rollback control under the existing budget and lifecycle checks. Preserve the successful three-zone launch and egress evidence. |
+
+## Targeted rollback result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-006 | 0 | PASS at `bb93d6b3a`. AWS allowed the ordinary dry run and refused the tagged one. The live stack allocated three addresses before AWS denied GatewayB. Rollback and deletion each left zero owned resources. The earlier successful three-zone launch and egress evidence stands. |
+
+## Installer follow-up
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | The owner authorized one new attempt. Check manual HTTPS and scaling from the client denied CloudFormation, and prepare full installer verification. Keep the $100 monthly cap. Installer launches require a matching clean 1.2.9 machine image and automatic cleanup. Identify any missing IAM permissions separately. Preserve prior evidence and the frozen criteria. |
+
+## Migration result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-013 | 0 | PASS at `e2825e5da`. Each pair served 100 of 100 HTTPS requests with the primary intact. The failed verification preserved Small. All 1,981 writes and 40 deploys succeeded. Three open Small connections drained and the single writer and backup retained 1,991 rows. No machines or disks remained. |
+
+## Manual installation result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-010 | 0 | PARTIAL_PASS at `e156afaaf`. All 23 manual observations passed, including verified HTTPS before and after scaling from one to three with CloudFormation denied. All hosts and fixture resources were removed. Full installer verification awaits a matching clean image and independent cleanup. No installer stacks or images were created. |
