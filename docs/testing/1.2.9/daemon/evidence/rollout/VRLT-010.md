@@ -67,3 +67,64 @@ The full frozen record remains unobserved on real AWS, including both layouts, r
 [Screened final attempt output](assets/VRLT-010/round2-attempt2.txt)
 
 To reproduce the completed checks, use a separate Linux-filesystem clone at the revision above. Record both template hashes, run the renderer once and compare the resulting hashes to the originals. With PyYAML, parse the Resilient template and check the target group properties against the values above. In a separate process, load only the credential and region fields from the two documented settings files, require their agreement and verify STS caller and the nca-test stack account and region. With boto3/botocore, call CloudFormation ValidateTemplate with TemplateBody equal to the exact regenerated Resilient file and retain only the resource/parameter count. No stack or IAM operations are needed for this limited check.
+## Remaining rollout checks, attempt 1 of 2
+
+**PARTIAL_PASS.** Live AWS, us-east-1, candidate and check revision
+`099dfa456b068f256228f7d17469fe3ec347a5a3` (product tree from `3aff34fd6`).
+Binary SHA-256 `00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7`.
+
+The authorized local runner verified its caller, test account and region, reserved a maximum of
+$5.18, confirmed unused private subnet CIDRs in the existing test VPC and created a dedicated
+customer-network fixture with automatic rollback. Seven on-demand Ubuntu 24.04 m7i.xlarge EC2
+hosts were allocated for at most 45 minutes. The deployment client was on the existing public
+test subnet; three controllers and three ingress workers were on three distinct private subnets.
+Both load balancers were internal and belonged to the fixture. No new VPC was created.
+
+- All seven actual EC2 instances were in the selected VPC, subnet and isolated security group.
+  The six cluster hosts had no public IPv4. All six installed candidate binaries matched the
+  binary hash and pulled the same pinned BusyBox workload image by its real digest
+  `sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662`.
+- The documented CLI setup and join sequence formed a real cluster. Its three controllers agreed
+  on the same three voters and available quorum. NCA reported three baseline ingress workers in
+  three zones, matching EC2 IDs and zone metadata. MachineScale reported three workers with max
+  three, demonstrating that controllers were excluded in this manual cluster.
+- The separate SDK host's own EC2 role session matched its instance and received an explicit
+  authorization denial for CloudFormation DescribeStacks. The check stopped before SDK app
+  deployment, at a fixture error issuing a deploy-scoped key for an app that did not yet exist.
+  The daemon's `deployment_grants` contract requires an existing workload. That scoped key also
+  cannot change scale. The app-deployment and scaling scenario needs the NCA administrator key
+  on this same CloudFormation-denied EC2 SDK host. No product defect was established.
+- The incomplete-input control submitted the exact shipping Resilient template with the existing
+  VPC, all three selected private subnets and the actual existing target group, omitting only
+  WorkerGroups. The CloudFormation create change set reached CREATE_COMPLETE. It was never
+  executed, and the review-only stack reached DELETE_COMPLETE. The whole VPC, subnet, route
+  table and security group inventory was exactly unchanged. This establishes that the preview
+  made no substitute network, but the live omission rejection remains unobserved. The next
+  control must submit CreateStack and recognize the exact CompleteNetwork assertion, using a
+  guarded, nonbillable resource section where necessary.
+- The runner ended with exit 1. It terminated all seven instances, deleted the fixture and
+  verified zero remaining NAT gateways, reserved addresses, disks, both load balancers and
+  both target groups, private subnets, route tables, security groups and interfaces. An
+  independent read-only inventory confirmed both the fixture stack and review stack
+  DELETE_COMPLETE and zero active hosts or remaining tagged billable resources.
+
+The full Small and Resilient installer launches, identical-input repeats, SDK app launches,
+optional installer on existing customer infrastructure and the live omission rejection remain
+unobserved. This attempt exercised manual provisioning independently of the bundled installer.
+One final authorized attempt remains. A full installer run still needs a matching clean prepared
+AMI or signed release, with independent lifetime and deletion safeguards for the AMI, snapshots
+and both stack layouts. No released candidate or test AMI was created in this attempt.
+
+[Screened live results and independent cleanup](assets/VRLT-010/remaining-attempt1.json).
+
+To reproduce the completed attempt from the pushed, clean test revision with verified local
+runner credentials in the documented account and region:
+
+```sh
+scripts/aws/check run VRLT-010 \
+  --ref 099dfa456b068f256228f7d17469fe3ec347a5a3 \
+  --network 099dfa456b068f256228f7d17469fe3ec347a5a3
+```
+
+This command is a historical reproduction, and the remaining attempt must first correct the
+fixture authority and incomplete-input procedure.
