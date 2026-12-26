@@ -16,7 +16,8 @@ A record says what it needs in `helpers/<ID>/aws.sh`, the script that runs its c
   # machines: 3              a real cluster: `ssh m1` to `ssh m3`, addresses in $NCA_MACHINES; runs on m1
   # zones: 3                 with at least three machines, place m1, m2, m3, m4, ... in A, B, C, A, ...
   # private-peers: 3         in three zones, give the last three peers no public IP. m1 installs their packages
-  # network: customer        VRLT-005 only. VRLT-006 uses installer. Both require --network FULL_COMMIT
+  # network: customer        VRLT-005 only. VRLT-006 uses installer, VRLT-007 ingress. Require --network FULL_COMMIT
+                            Network jobs put m1 in A and cycle peers through A, B and C starting with m2.
   # build: control a/b.patch the product with this patch, as $NCA_BIN_control; several patches go on in order
   # build: old 573ac3c5      the product of another commit, as $NCA_BIN_old
   # judged: no               the check only records: its good end is `recorded`, never `passed`
@@ -33,7 +34,7 @@ without an aws.sh runs the command of its evidence note, as record.yml does. A c
 GitHub. Every machine ends itself, whatever happens to this program. The month's limit is in the stack
 (setup.yaml), and nothing starts that could pass it.
 
-Needs `aws`, `gh`, and git. --network also needs botocore and the verified local runner credentials.
+Needs `aws`, `gh`, and git. --network also needs botocore, boto3 for VRLT-007 and the verified local runner credentials.
 """
 
 from __future__ import annotations
@@ -420,8 +421,8 @@ def boot(account: Account, run: str, job: Job, ssh: tuple[str, str], machines: s
              "MACHINES": machines, "ROLE": role}
     if job.private_peers and role == "main":
         given["PRIVATE_PEERS"] = str(job.private_peers)
-        if job.fixture:
-            given["CHECK_ENV"] = job.fixture.environment()
+    if job.fixture and role == "main":
+        given["CHECK_ENV"] = job.fixture.environment()
     if job.helpers:
         # `minutes` lets every copy of this program, also an older one, end a worker that was forgotten.
         tags = {"nca-test": "1", "nca-run": job.mark, "minutes": str(job.minutes)}
@@ -473,7 +474,7 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
             call("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", run, "-f", f"{folder}/key")
             ssh = (Path(folder, "key").read_text(), Path(folder, "key.pub").read_text().strip())
 
-    def start(count: int, role: str, machines: str, choice, subnet: str) -> list[dict]:
+    def start(count: int, role: str, machines: str, choice, subnet: str, first: int = 0) -> list[dict]:
         if job.zones > 1 and now() >= began + 60 * job.minutes:
             raise Stop(f"{job.record}: time ran out while starting the cluster")
         if job.fixture and now() > job.fixture.launch_until:
@@ -497,7 +498,7 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
             "TagSpecifications": [{"ResourceType": r, "Tags": tags} for r in ("instance", "volume")],
             "UserData": boot(account, run, job, ssh, machines, role),
         }
-        if role == "private" or job.fixture:
+        if role == "private" or (job.fixture and job.private_peers):
             request["NetworkInterfaces"] = [{"DeviceIndex": 0, "AssociatePublicIpAddress": role == "main",
                                              "SubnetId": request.pop("SubnetId"), "Groups": request.pop("SecurityGroupIds")}]
         if cheap:
@@ -518,7 +519,8 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
                 raise
             started.extend(m["InstanceId"] for m in batch)
             if job.fixture:
-                job.fixture.placed(batch[0], subnet)
+                for offset, instance in enumerate(batch):
+                    job.fixture.placed(instance, subnet, first + offset * job.zones + 1)
             return batch
 
     problem = ""
@@ -540,9 +542,9 @@ def launch(account: Account, run: str, job: Job, spot: dict[str, float]) -> None
                     for first in range(begin, min(begin + job.zones, end)):
                         target = account.subnets[first % job.zones] if job.zones > 1 else subnet
                         if job.fixture:
-                            target = job.fixture.zones[first - 1]["private"]
+                            target = job.fixture.zones[first - 1]["private" if job.private_peers else "public"]
                         count = len(range(first, end, job.zones))
-                        peers = start(count, role, "", choice, target)
+                        peers = start(count, role, "", choice, target, first)
                         if job.zones > 1 and first == 1 and not job.fixture:
                             job.entry = account.note_start(entry, rate, job.minutes)
                         addresses[first:end:job.zones] = [p["PrivateIpAddress"] for p in peers]
@@ -594,13 +596,17 @@ def run(args) -> int:
     jobs = [Job(record, commit, args.command, args.minutes) for record in dict.fromkeys(args.records)]
 
     reserve = 0
-    if args.network or any(job.network for job in jobs):
+    if args.network or any(job.network or job.record == "VRLT-007" for job in jobs):
         if (len(jobs) != 1 or args.network != commit or git("rev-parse", "HEAD") != commit
                 or git("status", "--porcelain") or args.minutes is not None):
             raise Stop("a network job needs its own clean checkout and --network FULL_COMMIT matching HEAD, without overrides")
-        from network import Network, RESERVE
-        reserve = RESERVE
-        jobs[0].fixture = Network(jobs[0], ROOT, REGION, Stop, say)
+        from network import Network
+        fixture = Network
+        if jobs[0].record == "VRLT-007":
+            from ingress import Ingress
+            fixture = Ingress
+        jobs[0].fixture = fixture(jobs[0], ROOT, REGION, Stop, say)
+        reserve = fixture.reserve
     account = Account()
     if reserve:
         jobs[0].fixture.verify_account(account)
@@ -710,10 +716,16 @@ def watch(account: Account, name: str, jobs: list[Job], out: Path) -> None:
             fetch = ["aws", "s3", "cp", "--quiet", "--recursive", f"s3://{account.bucket}/{place}/", str(out / job.record)]
             if job.fixture:
                 fetch.extend(["--exclude", "local/*", "--exclude", "network.json"])
+                if job.network == "ingress":
+                    fetch.extend(["--exclude", "control/*", "--include", "control/trace.json"])
             if finished:
                 call(*fetch)
                 result = json.loads((out / job.record / "done.json").read_text())
                 job.state, job.why = result["result"], result["why"]
+                if job.network == "ingress":
+                    if job.state not in ("passed", "failed", "machine"):
+                        raise Stop("unexpected ingress job outcome")
+                    job.why = "see the private check results"
                 if not (job.keep and job.state == "passed"):  # a kept machine stops itself, and waits for `wake`
                     account.end(job.ids if job.keep else [i for i in job.ids if i in alive])
                 if job.state == "passed" and not job.judged:
@@ -800,7 +812,7 @@ def main() -> int:
     one.add_argument("--command", default="", help="what to run instead of the record's own command")
     one.add_argument("--minutes", type=int, help="how long each machine may live")
     one.add_argument("--out", help="folder for the results")
-    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-005/006 fixture and its local.py")
+    one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-005/006/007 fixture and its local script")
     one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
     one.set_defaults(run=run)
     commands.add_parser("list", help="what runs and what it costs").set_defaults(run=show)
