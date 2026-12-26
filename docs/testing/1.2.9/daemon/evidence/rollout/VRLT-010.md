@@ -1,8 +1,9 @@
 # VRLT-010 · Installer is optional and repeatable
 
-**PARTIAL_PASS.** The [latest AWS run](#manual-deployment-and-scaling-follow-up) verified manual
-deployment, scaling and HTTPS from an EC2 client denied CloudFormation access. The earlier
-missing-input rejection stands. The complete installer paths and repeatability remain open.
+**PARTIAL_PASS.** The [manual deployment](#manual-deployment-and-scaling-follow-up) and
+[missing-input rejection](#incomplete-input-rejection) still stand. The
+[first complete-installer attempt](#complete-installer-attempt-1-of-2) stopped at the AWS
+permission check before the image or any installer could start.
 
 ## Earlier offline evidence
 
@@ -304,4 +305,43 @@ switch includes the original negative control.
 ```sh
 sha=e156afaaf9e799a3b1d5d19ad8264f1944bc773a
 NCA_VRLT010_MANUAL_ONLY=1 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha"
+```
+
+## Complete installer, attempt 1 of 2
+
+**BLOCKED** for the installer portion. The record remains **PARTIAL_PASS**. On the first
+authorized run of this round, the verified local runner in us-east-1 dispatched revision
+`bcf10af00cb488272a38bbe85a65933ac4c9cc09` once from an isolated WSL checkout.
+The 1.2.9 bundle matched the source trees and embedded AWS handler digest. The local binary
+SHA-256 was `a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65`.
+No machine booted that binary.
+
+The full reservation would have been $14.00. The runner booked only the $0.15 cleanup
+preflight, bringing the month's ledger to $83.79. CloudFormation, acting for the verified
+runner, received `AccessDenied` on `secretsmanager:CreateSecret` for the empty preflight
+administrator secret. The service reported no identity policy granting that action. The
+requested name was `Admin-` followed by 12 alphanumeric characters, without the stack name.
+No secret value was supplied. No other explicit denial appeared in the stack events.
+
+The temporary cleanup role had a physical ID when creation was canceled. It never reached
+`CREATE_COMPLETE`. CloudFormation reported the role deleted, then the parent reached
+`ROLLBACK_COMPLETE` and `DELETE_COMPLETE`. The runner exited 1 after 171 seconds.
+A separate read found the stack absent and zero matching hosts, images, snapshots, disks,
+interfaces, network resources or S3 objects. The cleanup function, image preparation,
+Small, Resilient and customer installer stacks and all three SDK clients never started.
+
+[Screened runner, guard events and final inventory](assets/VRLT-010/full-attempt1.json)
+
+The next attempt needs permission for the disposable secret under the actual generated name.
+The client must bind the secret to the installer resource ID even if the name lacks the
+stack prefix. The remaining installer lifecycle permissions, successful installation,
+identity and resource stability on repeat, topology, SDK activity, customer network selection
+and teardown are still unobserved. The manual and negative controls were not repeated.
+
+Historical invocation with the matching private bundle in `NCA_INSTALLER_IMAGE_BUNDLE` and
+the verified test credentials and region in the runner environment.
+
+```sh
+sha=bcf10af00cb488272a38bbe85a65933ac4c9cc09
+scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
 ```
