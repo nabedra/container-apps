@@ -1,0 +1,40 @@
+{
+  "runner": {
+    "result": "failed",
+    "why": "FAIL (the command exited 1)",
+    "reported_seconds": 261,
+    "fleet_minutes": 5,
+    "cost_usd": 0.29,
+    "allocated_machines_after_cleanup": 0,
+    "remaining_tagged_volumes_after_cleanup": 0
+  },
+  "commit": "cd1e8cdb940f06f5b83ed3e79dc8126366447451",
+  "binary_sha256": "ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e",
+  "request_stream_artifact_present": false,
+  "deployment_stream_artifact_present": false,
+  "observations": [
+    {
+      "at": 1798300855.51,
+      "check": "actual AWS fleet and private ingress machines",
+      "pass": true,
+      "observed": [
+        {"host":"m1","zone":"us-east-1a","type":"m7i.2xlarge","public_ipv4":true},
+        {"host":"m2","zone":"us-east-1b","type":"m7i.2xlarge","public_ipv4":true},
+        {"host":"m3","zone":"us-east-1c","type":"m7i.2xlarge","public_ipv4":true},
+        {"host":"m4","zone":"us-east-1a","type":"m7i.2xlarge","public_ipv4":true},
+        {"host":"m5","zone":"us-east-1b","type":"m7i.2xlarge","public_ipv4":true},
+        {"host":"m6","zone":"us-east-1c","type":"m7i.2xlarge","public_ipv4":false},
+        {"host":"m7","zone":"us-east-1a","type":"m7i.2xlarge","public_ipv4":false},
+        {"host":"m8","zone":"us-east-1b","type":"m7i.2xlarge","public_ipv4":false}
+      ]
+    },
+    {"at":1798300858.944,"check":"nftables ready on all NCA hosts","pass":true,"observed":{"offline_installs":0}},
+    {"at":1798300864.013,"check":"registry serves exact inactive AWS responder manifest","pass":true,"observed":{"digest":"sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e"}},
+    {"at":1798300867.319,"check":"pinned app manifest exists by digest","pass":true,"observed":{"digest":"sha256:21970d2e1effab497d161cce1e997a0bdde35d96c36085f7c50fa6dfd54d76b1","base_digest":"sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"}},
+    {"at":1798300869.594,"check":"identical product binary and actual pinned image on every NCA host","pass":true,"observed":{"hosts":7}},
+    {"at":1798300870.878,"check":"persistent writer on m1 holds exclusive process lock","pass":true,"observed":{"second_writer_exit":73,"seed":"original-0","process_alive":true}},
+    {"at":1798300875.773,"check":"HAProxy config parsed","observed":{"production_tls_passthrough":true,"replacement_tls_passthrough":true,"fixed_ssm_tls_passthrough":true}},
+    {"at":1798300878.477,"check":"initial Small combined NCA machine","pass":true,"observed":{"machines":1,"voters":1,"actual_instance_match":true}},
+    {"at":1798301058.518,"check":"check stopped","pass":false,"observed":{"error":"DeploymentError","phase":"small","trace":[{"file":"check.py","function":"<module>","line":722},{"file":"check.py","function":"main","line":697},{"file":"check.py","function":"ready","line":262},{"file":"_deployment.py","function":"wait_ready","line":127},{"file":"_common.py","function":"wait_until","line":326}]}}
+  ]
+}

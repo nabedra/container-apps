@@ -1,5 +1,9 @@
 # VRLT-013 — Verified cutover preserves serving and data ownership
 
+**BLOCKED after the authorized additional round.** The private-peer runner was repaired, and the final real AWS fixture was established. Small's initial pinned app did not reach Ready within its 180 s wait. The cutover, failure control and traffic/deployment streams were never started. Both authorized attempts are recorded below, and both fleets were cleaned up.
+
+## Historical preflight
+
 **BLOCKED.** The required real-AWS positive cutover and the failed-verification control need a live fixture outside the current runner's provisioned topology and permissions. This is a read-only preflight of the fixture, with no AWS API invocation, installer execution or resource creation. No product attempt was made.
 
 ## Observation
@@ -38,3 +42,31 @@ The owner-facing journey specifies an operator-run switch. Exercise that sequenc
 5. Shift the serving domain gradually to Resilient, check routes and deployments on both paths and let the old connections drain before retiring Small. Continue the streams through the switch and drain, record the traffic-manager chronology, and count every request and deployment outcome. Check zero failures, record count/hash and the data-owner history. Preserve original resources until the rollback window ends and remove only resources owned by the disposable fixture.
 
 These are live observations still required by the frozen criteria, with supporting checks from the [migration journey](../../../../../product/JOURNEYS.md). The preflight records only why the existing runner cannot supply them.
+
+## Authorized additional round, attempt 1 of 2 (2026-12-26)
+
+**BLOCKED.** The live runner accepted the new operator-managed fixture but failed while preparing private peers, before its record command began. No frozen sentence was observed. Both GitHub builds succeeded at revision `e288fe35c`, and the runner reported eight timed `m7i.2xlarge` machines for one minute ($0.08). It exited `machine`, with reason `could not prepare private peers`. The screened [runner results and binary hashes](assets/VRLT-013/round2-attempt1-runner-screened.json) and [machine diagnostics](assets/VRLT-013/round2-attempt1-machine-selected.txt) retain the relevant observations. A read-only post-run check found zero allocated record-tagged machines and zero remaining tagged volumes.
+
+The first private peer received the signed Ubuntu packages, including Docker and jq, from the runner. Its `scripts/run/host.sh` then failed with `PermissionError` while `sudo python3` tried to rewrite an unprivileged user's pre-existing temporary Docker configuration in sticky `/tmp`. The main host logged the same failure. The runner stopped before the migration checker could inventory the fleet, install the pinned app, start Small or issue requests. The underlying bug was in fixture preparation. The next check is the same live operator-managed cutover after the runner's temporary file is opened by its owner.
+
+## Authorized additional round, attempt 2 of 2 (2026-12-26)
+
+**BLOCKED.** The operator-managed checker ran on real AWS at revision `cd1e8cdb940f06f5b83ed3e79dc8126366447451`. The tested executable SHA-256 was `ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e`. The build's fixture override pinned the inactive AWS responder to a local registry. Eight Ubuntu 24.04 `m7i.2xlarge` machines were allocated for about five minutes ($0.29). Real IMDS and EC2 inventory confirmed one no-public-IPv4 worker per zone across `us-east-1a`, `us-east-1b` and `us-east-1c`. All seven NCA machines had the same executable and pinned app image. The registry served the manifest digest verified by the checker, `sha256:21970d2e1effab497d161cce1e997a0bdde35d96c36085f7c50fa6dfd54d76b1`.
+
+The independently durable SQLite writer on m1 held its exclusive process lock, returned the original seed and rejected an actual second writer process with exit 73. The actual Ubuntu HAProxy binary accepted the production, replacement and fixed SSM TLS-passthrough configuration. Small had one real voting machine with ingress and its AWS identity matched EC2 inventory. The initial pinned app's `c.deploy(...).wait_ready(timeout="180s")` then raised `DeploymentError`, through the SDK's wait-expiration branch at `_common.py:326`. The timestamps on the singleton observation and stop differ by 180.041 s. Its deployment status text and pod health were not captured, so the cause of the initial app readiness failure is undetermined. The record's starting condition was absent, and no cutover behavior was observed. Neither the timed HTTPS request file nor the repeated deploy file was produced. [Screened runner and checker observations](assets/VRLT-013/round2-attempt2-observations-screened.json).
+
+| Frozen required observation | Final additional-round result |
+| --- | --- |
+| Real AWS, Small running the pinned app with one persistent owner, build Resilient alongside it | Actual private AWS topology, manifests, exclusive durable writer and Small machine verified. The pinned app never reached Ready in its 180 s wait. Resilient was not built. |
+| Verify both paths, shift traffic and drain the old path in order | HAProxy config parsed. The sequence did not begin. |
+| HTTPS at 10 GET/s, deployments every 5 s; zero request/deploy failures during the switch | Timed streams never started and no stream artifacts were present. |
+| Written data remains present; at most one writer through cutover | Initial seed and one writer lock observed with a second writer rejected, but persistence and exclusivity during the unstarted cutover remain unobserved. |
+| Negative control: fail replacement verification before shifting, keep original path and the data owner | No replacement verification was run. |
+
+The runner reported `failed` (command exit 1), with 261 s in the machine result. Read-only cleanup checks eventually observed zero remaining allocated record machines and zero tagged volumes. Both additional attempts have now been used. The checker and runner can be reproduced from the tested revision with:
+
+```sh
+scripts/aws/check run VRLT-013 --ref cd1e8cdb940f06f5b83ed3e79dc8126366447451
+```
+
+A future authorized check first needs sanitized initial deployment state, target and pod-reason diagnostics, and evidence of the app's dependency reachability from the Small workload. Once that starting condition is established, the frozen operator-managed migration still needs the entire continuous request/deployment sequence, real failed candidate verification, recovery, weighted shift, drain and single-owner data audit. No additional attempt was dispatched.

@@ -1,0 +1,733 @@
+#!/usr/bin/env python3
+"""VRLT-013: live operator-managed Small-to-Resilient migration on AWS."""
+import collections
+import concurrent.futures
+import csv
+import gzip
+import hashlib
+import http.client
+import json
+import os
+import shlex
+import socket
+import sqlite3
+import ssl
+import subprocess
+import tempfile
+import threading
+import traceback
+import time
+import urllib.request
+from pathlib import Path
+
+from nabedra_container_apps import App, Cluster, Job, MachineScale, Route, aws
+
+HERE = Path(__file__).parent.resolve()
+OUT = Path(os.environ["RECORD_OUT"])
+IPS = dict(zip(range(1, 9), os.environ["NCA_MACHINES"].split(), strict=True))
+SMALL, VOTERS, WORKERS = 2, (3, 4, 5), (6, 7, 8)
+NODES = (SMALL,) + VOTERS + WORKERS
+PROD, TEST = "serving.vrlt013.test", "replacement.vrlt013.test"
+REGISTRY = "vrlt002-registry:5000"
+HELPER = "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e"
+SSM = "ssm.us-east-1.amazonaws.com"
+OBS = []
+AZ, INSTANCE, MID, API = {}, {}, {}, {}
+LOCK = threading.Lock()
+STOP = threading.Event()
+PHASE = "small"
+OWNER = None
+IMAGE = None
+SSL = None
+DATA = None
+LB_SOCKET = None
+
+
+class CriterionError(Exception):
+    pass
+
+
+class CommandFailure(RuntimeError):
+    def __init__(self, tool, code):
+        self.tool = Path(str(tool)).name
+        self.code = code
+        super().__init__(self.tool, self.code)
+
+
+def note(name, data, passed=None):
+    row = {"at": time.time(), "check": name, "observed": data}
+    if passed is not None:
+        row["pass"] = bool(passed)
+    with LOCK:
+        OBS.append(row)
+        (OUT / "observations.json").write_text(json.dumps(OBS, indent=2) + "\n")
+    print("STEP" if passed is None else "PASS" if passed else "FAIL", name, json.dumps(data), flush=True)
+    return passed
+
+
+def require(name, data, condition):
+    if not note(name, data, condition):
+        raise CriterionError(name)
+
+
+def run(*args, data=None, timeout=60, check=True):
+    result = subprocess.run([str(x) for x in args], input=data, text=True, capture_output=True, timeout=timeout)
+    if check and result.returncode:
+        raise CommandFailure(args[0], result.returncode)
+    return result
+
+
+def remote(n, *args, data=None, timeout=60, check=True):
+    return run("ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", f"m{n}",
+               shlex.join(str(a) for a in args), data=data, timeout=timeout, check=check)
+
+
+def cli(n, *args, data=None):
+    answer = remote(n, "sudo", "nca", "--context", "local", "--json", *args, data=data, timeout=180).stdout
+    return json.loads(answer[answer.index("{"):])
+
+
+def cloud(*args):
+    return json.loads(run("aws", "--region", "us-east-1", "--output", "json", "ec2", *args).stdout)
+
+
+def wait_for(test, seconds=120, every=1):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            if answer := test():
+                return answer
+        except Exception:
+            pass
+        time.sleep(every)
+    raise TimeoutError("observation deadline")
+
+
+def inventory():
+    command = ('set -e; token=$(curl -fsS -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 60" '
+               'http://169.254.169.254/latest/api/token); curl -fsS -H "X-aws-ec2-metadata-token: $token" '
+               'http://169.254.169.254/latest/dynamic/instance-identity/document')
+    for node in range(1, 9):
+        result = run("bash", "-c", command) if node == 1 else remote(node, "bash", "-c", command)
+        INSTANCE[node] = json.loads(result.stdout)["instanceId"]
+    rows = cloud("describe-instances", "--instance-ids", *INSTANCE.values())
+    found = {i["InstanceId"]: i for r in rows["Reservations"] for i in r["Instances"]}
+    marks, subnets, hosts = set(), set(), []
+    valid = len(found) == 8
+    for node, identity in INSTANCE.items():
+        i = found[identity]
+        tags = {t["Key"]: t["Value"] for t in i["Tags"]}
+        marks.add(tags.get("run"))
+        subnets.add(i["SubnetId"])
+        AZ[node] = i["Placement"]["AvailabilityZone"]
+        has_public = bool(i.get("PublicIpAddress") or any(v.get("Association", {}).get("PublicIp") for v in i["NetworkInterfaces"]))
+        hosts.append({"host": f"m{node}", "zone": AZ[node], "type": i["InstanceType"], "public_ipv4": has_public})
+        valid &= (i["PrivateIpAddress"] == IPS[node] and tags.get("record") == "VRLT-013"
+                  and tags.get("nca-test") == "1" and i["State"]["Name"] == "running"
+                  and has_public == (node not in WORKERS))
+    valid &= len(marks) == 1 and None not in marks and len(subnets) == 3
+    valid &= len({AZ[n] for n in VOTERS}) == 3 and {AZ[n] for n in VOTERS} == {AZ[n] for n in WORKERS}
+    require("actual AWS fleet and private ingress machines", hosts, valid)
+    return sorted(subnets)
+
+
+def docker_registry_config():
+    code = """
+import json, sys
+from pathlib import Path
+hosts = Path('/etc/hosts')
+hosts.write_text(hosts.read_text()+'\\n'+sys.argv[1]+' vrlt002-registry\\n')
+config = Path('/etc/docker/daemon.json')
+data = json.loads(config.read_text()) if config.exists() else {}
+entries = data.setdefault('insecure-registries', [])
+if sys.argv[2] not in entries: entries.append(sys.argv[2])
+config.write_text(json.dumps(data))
+"""
+    run("sudo", "python3", "-", IPS[1], REGISTRY, data=code)
+    run("sudo", "systemctl", "restart", "docker")
+    def configure(n):
+        remote(n, "sudo", "python3", "-", IPS[1], REGISTRY, data=code)
+        remote(n, "sudo", "systemctl", "restart", "docker")
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        list(pool.map(configure, NODES))
+
+
+def manifest(repository, reference):
+    headers = {"Accept": ", ".join(("application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json"))}
+    req = urllib.request.Request(f"http://{IPS[1]}:5000/v2/{repository}/manifests/{reference}", headers=headers)
+    with urllib.request.urlopen(req, timeout=10) as response:
+        digest = "sha256:" + hashlib.sha256(response.read()).hexdigest()
+        if response.headers.get("Docker-Content-Digest") != digest:
+            raise RuntimeError("actual registry manifest digest mismatch")
+        return digest
+
+
+def ensure_nft(work):
+    missing = [n for n in NODES if remote(n, "sudo", "nft", "--version", check=False).returncode]
+    for node in [n for n in missing if n not in WORKERS]:
+        remote(node, "sudo", "apt-get", "install", "-y", "-qq", "nftables", timeout=180)
+    for node in [n for n in missing if n in WORKERS]:
+        cache = work / f"nft-m{node}"
+        cache.mkdir()
+        (cache / "status").write_text(remote(node, "cat", "/var/lib/dpkg/status").stdout)
+        run("sudo", "apt-get", "-o", f"Dir::State::status={cache / 'status'}",
+            "-o", f"Dir::Cache::archives={cache}", "-o", "Dir::Cache::pkgcache=",
+            "-o", "Acquire::Retries=3", "--download-only", "--no-install-recommends", "install", "-y", "-q", "nftables", timeout=180)
+        for package in cache.glob("*.deb"):
+            run("scp", "-q", package, f"m{node}:/tmp/{package.name}")
+        packages = [f"/tmp/{package.name}" for package in cache.glob("*.deb")]
+        remote(node, "sudo", "dpkg", "-i", *packages, timeout=180)
+    require("nftables ready on all NCA hosts", {"offline_installs": sum(n in WORKERS for n in missing)},
+            all(remote(n, "sudo", "nft", "--version", check=False).returncode == 0 for n in NODES))
+
+
+def prepare(work):
+    global IMAGE
+    ensure_nft(work)
+    docker_registry_config()
+    run("sudo", "docker", "run", "-d", "--name", "vrlt013-registry", "-p", f"{IPS[1]}:5000:5000", "registry:2.8.3", timeout=180)
+    wait_for(lambda: urllib.request.urlopen(f"http://{IPS[1]}:5000/v2/", timeout=3).status == 200)
+    run("python3", "docs/testing/1.2.6-aws/daemon/helpers/VAWS-004/image/images.py", "push", f"{IPS[1]}:5000", timeout=480)
+    require("registry serves exact inactive AWS responder manifest", {"digest": HELPER}, manifest("nca-aws", HELPER) == HELPER)
+    run("sudo", "docker", "pull", "python:3.12-alpine", timeout=180)
+    base = json.loads(run("sudo", "docker", "image", "inspect", "python:3.12-alpine").stdout)[0]["RepoDigests"][0]
+    build = work / "image"
+    build.mkdir()
+    (build / "app.py").write_bytes((HERE / "app.py").read_bytes())
+    (build / "Dockerfile").write_text(f"FROM {base}\nCOPY app.py /app.py\nENTRYPOINT [\"python3\", \"/app.py\"]\n")
+    tag = REGISTRY + "/migration-app:trial"
+    run("sudo", "docker", "build", "-t", tag, build, timeout=240)
+    run("sudo", "docker", "push", tag, timeout=240)
+    app_digest = manifest("migration-app", "trial")
+    IMAGE = REGISTRY + "/migration-app@" + app_digest
+    require("pinned app manifest exists by digest", {"digest": app_digest, "base_digest": base.split("@")[-1]},
+            manifest("migration-app", app_digest) == app_digest)
+
+    def install(n):
+        run("scp", "-q", os.environ["NCA_BIN_zoneproduct"], f"m{n}:/tmp/vrlt013-nca", timeout=180)
+        remote(n, "sudo", "install", "-m", "755", "/tmp/vrlt013-nca", "/usr/local/bin/nca")
+        remote(n, "sudo", "docker", "pull", IMAGE, timeout=180)
+        image = json.loads(remote(n, "sudo", "docker", "image", "inspect", IMAGE).stdout)[0]
+        return remote(n, "sha256sum", "/usr/local/bin/nca").stdout.split()[0], IMAGE in image["RepoDigests"]
+
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        hashes = list(pool.map(install, NODES))
+    expected = (OUT / "binary.sha256").read_text().strip()
+    require("identical product binary and actual pinned image on every NCA host", {"hosts": len(hashes)},
+            all(h == expected and pin for h, pin in hashes))
+
+
+def certificates(work):
+    global SSL
+    ca, ca_key = work / "ca.pem", work / "ca.key"
+    key, cert, csr, ext = (work / f"app.{kind}" for kind in ("key", "crt", "csr", "ext"))
+    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=VRLT013 Test CA",
+        "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign", "-out", ca, "-keyout", ca_key)
+    ext.write_text(f"basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:{PROD},DNS:{TEST}\n")
+    run("openssl", "req", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={PROD}", "-keyout", key, "-out", csr)
+    run("openssl", "x509", "-req", "-in", csr, "-CA", ca, "-CAkey", ca_key, "-CAcreateserial", "-days", "2", "-extfile", ext, "-out", cert)
+    SSL = ssl.create_default_context(cafile=str(ca))
+
+
+def app(name, path, *, scale=1, routes=(), stamp="fixed", requires=None):
+    return App(name, image=IMAGE, env={"MIGRATION_PATH": path, "DATA_ENDPOINT": f"http://{IPS[1]}:18080", "STAMP": stamp},
+               port=8080, health="/health", routes=[Route(host) for host in routes], scale=scale, requires=requires or {},
+               reserved_cpu=.1, reserved_memory="64Mi", stop_timeout="1s")
+
+
+def cluster(path):
+    endpoint, key = API[path]
+    return Cluster(endpoint, api_key=key, timeout=15)
+
+
+def setup(node, path, work):
+    c = cli(node, "setup", "--name", "vrlt013-" + path, "--advertise", f"{IPS[node]}:7400",
+            "--pod-cidr", "100.64.0.0/11" if path == "small" else "100.96.0.0/11")
+    API[path] = (f"https://{IPS[node]}:7400", c["api_key"])
+    MID[node] = cli(node, "status")["local"]["machine"]
+    with cluster(path) as client:
+        client.certificates.add(work / "app.crt", work / "app.key", work / "ca.pem")
+
+
+def join(node):
+    primary = VOTERS[0]
+    role = "controller" if node in VOTERS else "worker"
+    invitation = cli(primary, "machine", "invite", "--role", role, "--max-uses", "1", "--expires-in", "5m")["value"]
+    ingress = ["--ingress", "--ingress-ready", f"{IPS[node]}:7401"] if node in WORKERS else []
+    cli(node, "join", "--peer", f"{IPS[primary]}:7400", "--advertise", f"{IPS[node]}:7400", "--token-stdin", *ingress, data=invitation + "\n")
+    MID[node] = cli(node, "status")["local"]["machine"]
+
+
+def ready(c, spec):
+    result = c.deploy(spec).wait_ready(timeout="180s")
+    return result.state.lower() == "ready"
+
+
+def start_owner(work):
+    global OWNER, DATA
+    DATA = work / "persistent"
+    DATA.mkdir(mode=0o700)
+    process = subprocess.Popen(["python3", str(HERE / "owner.py"), IPS[1], str(DATA)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def health():
+        with urllib.request.urlopen(f"http://{IPS[1]}:18080/health", timeout=3) as response:
+            return json.load(response)
+    first = wait_for(health)
+    OWNER = first["owner"]
+    # The second real server must fail before it can acquire write authority.
+    conflict = run("python3", HERE / "owner.py", IPS[1], DATA, check=False, timeout=5).returncode
+    require("persistent writer on m1 holds exclusive process lock", {"second_writer_exit": conflict, "seed": first["seed"], "process_alive": process.poll() is None},
+            conflict == 73 and process.poll() is None and first["seed"] == "original-0")
+    return process
+
+
+def start_lb(work):
+    global LB_SOCKET
+    run("sudo", "apt-get", "-qq", "update", timeout=180)
+    run("sudo", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "-qq", "haproxy", timeout=180)
+    LB_SOCKET = work / "haproxy.sock"
+    conf = work / "haproxy.cfg"
+    lines = ["global", "  maxconn 1024", f"  stats socket {LB_SOCKET} mode 666 level admin",
+             "defaults", "  mode tcp", "  timeout connect 3s", "  timeout client 30s", "  timeout server 30s",
+             "frontend serving", "  bind 127.0.0.1:443", "  default_backend production",
+             "frontend verification", "  bind 127.0.0.2:443", "  default_backend replacement",
+             "frontend approved_ssm_only", f"  bind {IPS[1]}:443", "  default_backend ssm_endpoint",
+             "backend ssm_endpoint", f"  server aws {SSM}:443",
+             "backend production", "  balance roundrobin", "  option httpchk",
+             f"  http-check send meth GET uri /health ver HTTP/1.1 hdr Host {PROD}"]
+    def target(node, weight, domain):
+        return (f"  server m{node} {IPS[node]}:443 weight {weight} check check-ssl check-sni {domain} "
+                f"verify required ca-file {work / 'ca.pem'} verifyhost {domain} inter 500ms fall 2 rise 2")
+    lines.append(target(SMALL, 3, PROD))
+    lines.extend(target(n, 0, PROD) for n in WORKERS)
+    lines.extend(("backend replacement", "  balance roundrobin", "  option httpchk",
+                  f"  http-check send meth GET uri /health ver HTTP/1.1 hdr Host {TEST}"))
+    lines.extend(target(n, 1, TEST) for n in WORKERS)
+    conf.write_text("\n".join(lines) + "\n")
+    run("sudo", "haproxy", "-c", "-f", conf)
+    note("HAProxy config parsed", {"production_tls_passthrough": True, "replacement_tls_passthrough": True, "fixed_ssm_tls_passthrough": True})
+    run("sudo", "haproxy", "-D", "-f", conf, "-p", work / "haproxy.pid")
+    wait_for(lambda: LB_SOCKET.exists())
+
+
+def lb(command):
+    with socket.socket(socket.AF_UNIX) as conn:
+        conn.settimeout(4)
+        conn.connect(str(LB_SOCKET))
+        conn.sendall((command + "\n").encode())
+        conn.shutdown(socket.SHUT_WR)
+        chunks = []
+        while data := conn.recv(65536):
+            chunks.append(data)
+    return b"".join(chunks).decode()
+
+
+def stats(backend="production"):
+    rows = csv.DictReader(lb("show stat").removeprefix("# ").splitlines())
+    return {r["svname"]: {"weight": int(r["weight"]), "state": r["status"], "active": int(r["scur"]), "total": int(r["stot"])}
+            for r in rows if r["pxname"] == backend and r["svname"].startswith("m")}
+
+
+def set_weight(backend, node, weight):
+    result = lb(f"set weight {backend}/m{node} {weight}")
+    if result.strip():
+        raise RuntimeError("HAProxy refused weight update")
+
+
+def map_ssm(node):
+    remote(node, "sudo", "tee", "-a", "/etc/hosts", data=f"{IPS[1]} {SSM}\n")
+
+
+def unmap_ssm(node):
+    code = "import sys; from pathlib import Path; p=Path('/etc/hosts'); p.write_text('' .join(line for line in p.read_text().splitlines(keepends=True) if line.strip() != sys.argv[1]))"
+    remote(node, "sudo", "python3", "-c", code, f"{IPS[1]} {SSM}")
+
+
+def https(host=PROD, path="/health", address=None, *, hold=False):
+    addr = address or ("127.0.0.1" if host == PROD else "127.0.0.2")
+    conn = socket.create_connection((addr, 443), timeout=5)
+    tls = SSL.wrap_socket(conn, server_hostname=host)
+    tls.settimeout(15 if hold else 8)
+    tls.sendall(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+    reply = http.client.HTTPResponse(tls)
+    reply.begin()
+    if hold:
+        return tls, reply
+    try:
+        if reply.status != 200:
+            return {}
+        return json.loads(reply.read())
+    finally:
+        reply.close()
+        tls.close()
+
+
+def health(path, host=PROD, address=None):
+    response = https(host, address=address)
+    return response.get("path") == path and response.get("owner") == OWNER and response.get("seed") == "original-0"
+
+
+def ssm_probe(node):
+    answer = remote(node, "curl", "--noproxy", "*", "-sS", "--max-time", "8", "--output", "/dev/null", "--write-out", "%{http_code}",
+                    "https://" + SSM + "/", timeout=12, check=False)
+    return {"curl_exit": answer.returncode, "http_status": answer.stdout if answer.stdout.isdigit() else "000"}
+
+
+def probe_worker(node):
+    ssm = ssm_probe(node)
+    readiness = run("curl", "-fsS", "--max-time", "4", f"http://{IPS[node]}:7401/ready", check=False).returncode == 0
+    try:
+        direct = health("resilient", TEST, IPS[node])
+    except (OSError, ValueError, http.client.HTTPException):
+        direct = False
+    return {"zone": AZ[node], "ingress_ready": readiness, "direct_https": direct,
+            "ssm_tls": ssm["curl_exit"] == 0 and ssm["http_status"][0] in "234", **ssm}
+
+
+def owner_snapshot():
+    with sqlite3.connect(f"file:{DATA / 'records.sqlite'}?mode=ro", uri=True) as db:
+        authority = db.execute("SELECT owner FROM authority").fetchall()
+        owners = db.execute("SELECT DISTINCT owner FROM writes").fetchall()
+        seeds = db.execute("SELECT key, value FROM writes WHERE path='seed' ORDER BY key").fetchall()
+        count = db.execute("SELECT COUNT(*) FROM writes").fetchone()[0]
+    return {"authorities": len(authority), "distinct_write_owners": len(owners), "owner_same": authority == owners == [(OWNER,)],
+            "original_records_present": seeds == [(f"seed-{n}", f"original-{n}") for n in range(10)], "rows": count}
+
+
+def request_load():
+    rows = []
+    start = time.monotonic()
+    def one(n, due, phase):
+        began = time.monotonic()
+        result = {"number": n, "phase": phase, "at_s": round(began - start, 3), "lag_s": round(began - due, 3)}
+        try:
+            response = https(path=f"/record/{n}")
+            result["path"] = response.get("path")
+            result["ok"] = (response.get("owner") == OWNER and response.get("key") == str(n)
+                            and response.get("value") == f"record-{n}" and result["path"] in ("small", "resilient"))
+        except Exception as exc:
+            result.update(ok=False, error=type(exc).__name__)
+        result["elapsed_s"] = round(time.monotonic() - began, 3)
+        rows.append(result)
+    n = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=60) as pool:
+        while not STOP.wait(max(0, start + n / 10 - time.monotonic())):
+            pool.submit(one, n, start + n / 10, PHASE)
+            n += 1
+    rows.sort(key=lambda r: r["number"])
+    with gzip.open(OUT / "requests.jsonl.gz", "wt") as output:
+        for row in rows:
+            output.write(json.dumps(row, separators=(",", ":")) + "\n")
+    return rows
+
+
+def deploy_load():
+    rows = []
+    start = time.monotonic()
+    def one(n, due, phase, path):
+        began = time.monotonic()
+        row = {"number": n, "phase": phase, "path": path, "at_s": round(began - start, 3), "lag_s": round(began - due, 3)}
+        try:
+            with cluster(path) as c:
+                deployment = c.deploy(app(f"copy-{n % 12}", path, stamp=str(n)))
+                row["committed"] = True
+                row["state"] = deployment.wait_ready(timeout="100s").state
+                row["ok"] = row["state"].lower() == "ready"
+        except Exception as exc:
+            row.update(ok=False, error=type(exc).__name__)
+        row["elapsed_s"] = round(time.monotonic() - began, 3)
+        rows.append(row)
+    n = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=24) as pool:
+        while not STOP.wait(max(0, start + 5 * n - time.monotonic())):
+            phase = PHASE
+            path = "small" if phase in ("small", "building", "negative", "verifying") else "resilient"
+            if phase.startswith("shift") and n % 2 == 0:
+                path = "small"
+            pool.submit(one, n, start + 5 * n, phase, path)
+            n += 1
+    rows.sort(key=lambda r: r["number"])
+    (OUT / "deployments.json").write_text(json.dumps(rows, indent=2) + "\n")
+    return rows
+
+
+def placement(c):
+    pods = [p for p in c.apps.pods("web") if p.ready]
+    locations = {MID[n]: n for n in WORKERS}
+    return {"ready_zones": sorted(AZ[locations[p.machine_id]] for p in pods if p.machine_id in locations),
+            "all_pinned": bool(pods) and all(p.image == IMAGE for p in pods), "ready": len(pods)}
+
+
+def scale_view(c):
+    value = c._transport.request("GET", "/v3/machine-scale")
+    return {"zones": value.get("zones"), "impaired": value.get("impaired_zones"), "spread": value.get("spread"),
+            "votes": value.get("votes"), "web": value.get("apps", {}).get("web"), "workers": value.get("workers")}
+
+
+def verify_peers(c, small_id):
+    rows = {m.id: m for m in c.machines.list()}
+    status = c.status()
+    observed = []
+    valid = len(rows) == 6 and status.id != small_id and status.quorum_available and set(status.voter_ids) == {MID[n] for n in VOTERS}
+    for node in VOTERS + WORKERS:
+        m = rows[MID[node]]
+        expected = "controller" if node in VOTERS else "worker"
+        same = m.zone == AZ[node] and m.instance_id == INSTANCE[node] and m.cloud == "aws"
+        observed.append({"host": f"m{node}", "zone": m.zone, "role": m.role, "voter": m.id in status.voter_ids,
+                         "ingress": m.ingress, "active": m.state == "active", "matches_aws_identity": same})
+        valid &= same and m.role == expected and m.state == "active" and (node not in WORKERS or m.ingress)
+    require("distinct resilient cluster and three real voting controllers and ingress workers", observed, valid)
+
+
+def capacity(c):
+    """Verify the peak on every pair of actual worker zones, with the third out of this workload and test ingress."""
+    for excluded in WORKERS:
+        pair = [n for n in WORKERS if n != excluded]
+        label = f"without-m{excluded}"
+        require("pair workload deployed", {"excluded": f"m{excluded}"},
+                ready(c, app("web", "resilient", scale=2, routes=(PROD, TEST), requires={label: "yes"})))
+        expected = sorted(AZ[n] for n in pair)
+        placed = wait_for(lambda: v if (v := placement(c))["ready_zones"] == expected and v["ready"] == 2 and v["all_pinned"] else None, 150)
+        set_weight("replacement", excluded, 0)
+        wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in pair), 30)
+        def one():
+            try:
+                return health("resilient", TEST)
+            except Exception:
+                return False
+        start = time.monotonic()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=30) as pool:
+            futures = []
+            for i in range(100):
+                time.sleep(max(0, start + i / 10 - time.monotonic()))
+                futures.append(pool.submit(one))
+            good = sum(f.result() for f in futures)
+        view = stats("replacement")
+        set_weight("replacement", excluded, 1)
+        require("two actual zones carry the 10 GET/s peak", {"excluded": f"m{excluded}", "placement": placed,
+                "successful": good, "scheduled": 100, "excluded_ingress_weight": view[f"m{excluded}"]["weight"]},
+                good == 100 and view[f"m{excluded}"]["weight"] == 0)
+    require("restore full resilient placement", {}, ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
+
+
+def resilient(work, subnets, small_id):
+    global PHASE
+    PHASE = "building"
+    setup(VOTERS[0], "resilient", work)
+    for node in VOTERS[1:] + WORKERS:
+        join(node)
+    with cluster("resilient") as c:
+        wait_for(lambda: len(c.machines.list()) == 6 and all(m.state == "active" for m in c.machines.list()) and len(c.status().voter_ids) == 3, 180)
+        verify_peers(c, small_id)
+        helper = aws.Machines("m7i.large", subnets=subnets, private=True).to_dict()
+        helper["on"] = ["capacity.needed"]
+        c.deploy(MachineScale(min=3, max=3, zones=sorted({AZ[n] for n in WORKERS})), Job.from_dict(helper)).wait_ready(timeout="120s")
+        for node in WORKERS:
+            c.machines.label(MID[node], {f"without-m{excluded}": "yes" for excluded in WORKERS if node != excluded})
+        require("candidate deploy with same image", {"digest": IMAGE.split("@")[-1]},
+                ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
+        wait_for(lambda: health("resilient", TEST), 120)
+        wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30)
+        wait_for(lambda: not scale_view(c)["impaired"], 100)
+        # Real negative control: remove the approved fixed-endpoint SSM route from m8 only.
+        # The candidate is built, but the operator cannot verify every replacement dependency.
+        PHASE = "negative"
+        unmap_ssm(WORKERS[-1])
+        negative_before = owner_snapshot()
+        probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+        negative_policy = wait_for(lambda: s if AZ[WORKERS[-1]] in (s := scale_view(c))["impaired"] else None, 100)
+        verified = all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values())
+        old = health("small")
+        time.sleep(10)
+        negative_after = owner_snapshot()
+        view = stats()
+        require("failed replacement verification precedes any traffic change", {"probes": probes, "verification_passed": verified,
+                "production_health": old, "weights": view, "zone_policy": negative_policy, "data_before": negative_before, "data_after": negative_after},
+                not verified and not probes["m8"]["ssm_tls"] and all(probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
+                and all(probes[f"m{n}"]["ingress_ready"] and probes[f"m{n}"]["direct_https"] for n in WORKERS[:-1])
+                and old and health("small") and view["m2"]["weight"] > 0 and all(view[f"m{n}"]["weight"] == 0 for n in WORKERS)
+                and negative_after["rows"] > negative_before["rows"]
+                and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
+        PHASE = "verifying"
+        map_ssm(WORKERS[-1])
+        probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+        require("approved real SSM TLS and HTTPS on every private ingress", probes,
+                all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
+        wait_for(lambda: not scale_view(c)["impaired"], 100)
+        capacity(c)
+        zones = sorted({AZ[n] for n in WORKERS})
+        expected = wait_for(lambda: p if (p := placement(c))["ready_zones"] == zones and p["ready"] == 3 and p["all_pinned"] else None, 150)
+        zone_status = wait_for(lambda: s if (s := scale_view(c))["spread"] == "covered" and s["votes"] == {"available": 3, "total": 3} else None, 90)
+        require("verified both paths before traffic shift", {"placement": expected, "zone_policy": zone_status,
+                "data": owner_snapshot(), "weights": stats()},
+                health("small") and health("resilient", TEST) and zone_status["zones"] == zones and zone_status["workers"] == 3
+                and not zone_status["impaired"] and owner_snapshot()["owner_same"])
+
+
+def shift():
+    global PHASE
+    for label, small_weight in (("shift-25", 9), ("shift-50", 3), ("shift-75", 1)):
+        PHASE = label
+        set_weight("production", SMALL, small_weight)
+        for node in WORKERS:
+            set_weight("production", node, 1)
+        view = stats()
+        require("traffic manager " + label, view, view["m2"]["weight"] == small_weight
+                and all(view[f"m{n}"]["weight"] == 1 and view[f"m{n}"]["state"].startswith("UP") for n in WORKERS))
+        time.sleep(20)
+    # Open a real long HTTPS response routed to Small. Leave it in flight while the traffic
+    # manager drains that backend. All extra probes must complete successfully as well.
+    held = []
+    sampled = collections.Counter()
+    def consume(responses):
+        for tls, reply, origin in responses:
+            try:
+                value = json.loads(reply.read())
+                if value.get("owner") != OWNER or value.get("path") != origin or value.get("seed") != "original-0":
+                    raise CriterionError("long HTTPS response changed owner or route")
+            finally:
+                reply.close()
+                tls.close()
+
+    for _ in range(3):
+        # A concurrent batch covers the equal-weight backends without periodic sampling of the
+        # same backend. The normal 10 GET/s stream continues across these additional probes.
+        responses = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            candidates = [pool.submit(https, path="/hold", hold=True) for _ in range(12)]
+            for future in concurrent.futures.as_completed(candidates):
+                tls, reply = future.result()
+                origin = reply.getheader("X-Migration-Path")
+                if reply.status != 200 or origin not in ("small", "resilient"):
+                    tls.close()
+                    raise CriterionError("long HTTPS response failed")
+                sampled[origin] += 1
+                responses.append((tls, reply, origin))
+        if any(origin == "small" for _, _, origin in responses):
+            held = responses
+            break
+        consume(responses)
+    if not held:
+        raise CriterionError("old connection could not be observed before drain")
+    before = stats()
+    # `drain` disables new balancing decisions but permits existing TCP sessions to finish.
+    if lb("set server production/m2 state drain").strip():
+        raise RuntimeError("HAProxy refused drain")
+    set_weight("production", SMALL, 0)
+    PHASE = "drain"
+    during = stats()
+    consume(held)
+    after = wait_for(lambda: s if (s := stats())["m2"]["active"] == 0 else None, 30)
+    require("drain lets existing old HTTPS response finish", {"long_probes": dict(sampled), "before": before, "during": during, "after": after,
+            "all_held_responses_completed_with_original_owner": True},
+            before["m2"]["active"] > 0 and during["m2"]["active"] > 0 and during["m2"]["weight"] == 0
+            and after["m2"]["active"] == 0 and sampled["small"] > 0)
+    PHASE = "replacement-only"
+    time.sleep(30)
+    final = stats()
+    require("rollback window retains old cluster, routes new only", {"before": after, "after": final, "new_healthy": health("resilient")},
+            final["m2"]["total"] == after["m2"]["total"] and final["m2"]["active"] == 0 and health("resilient"))
+
+
+def final_data(requests):
+    snapshot = owner_snapshot()
+    with sqlite3.connect(f"file:{DATA / 'records.sqlite'}?mode=ro", uri=True) as db:
+        rows = db.execute("SELECT key, value, path, owner FROM writes ORDER BY key").fetchall()
+        with sqlite3.connect(DATA / "backup.sqlite") as backup:
+            db.backup(backup)
+    with sqlite3.connect(f"file:{DATA / 'backup.sqlite'}?mode=ro", uri=True) as backup:
+        restored = backup.execute("SELECT key, value, path, owner FROM writes ORDER BY key").fetchall()
+    actual = {key: (value, path) for key, value, path, _ in rows}
+    expected = {str(r["number"]): (f"record-{r['number']}", r["path"]) for r in requests if r["ok"]}
+    expected.update({f"seed-{i}": (f"original-{i}", "seed") for i in range(10)})
+    digest = hashlib.sha256(json.dumps(sorted(actual.items()), separators=(",", ":")).encode()).hexdigest()
+    require("durable data and backup contain every observed write with one original authority", {**snapshot, "expected_rows": len(expected),
+            "contents_sha256": digest, "backup_matches": rows == restored, "writes_by_path": dict(collections.Counter(v[1] for v in actual.values()))},
+            snapshot["owner_same"] and snapshot["original_records_present"] and actual == expected and rows == restored and all(owner == OWNER for _, _, _, owner in rows))
+
+
+def summaries(requests, deploys):
+    def cadence(rows):
+        times = sorted(r["at_s"] for r in rows)
+        intervals = [b - a for a, b in zip(times, times[1:])]
+        elapsed = times[-1] - times[0] if len(times) > 1 else 0
+        return {"dispatch_elapsed_s": round(elapsed, 3), "actual_dispatches_per_s": round((len(times) - 1) / elapsed, 5) if elapsed else None,
+                "max_actual_dispatch_interval_s": round(max(intervals), 3) if intervals else None,
+                "max_dispatch_lag_s": max((r["lag_s"] for r in rows), default=0)}
+
+    def counts(rows):
+        result = collections.defaultdict(collections.Counter)
+        for row in rows:
+            result[row["phase"]][row.get("path", "missing") if row["ok"] else "failed"] += 1
+        return {phase: dict(counter) for phase, counter in result.items()}
+    traffic = counts(requests)
+    deployments = counts(deploys)
+    require("uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain", {"scheduled": len(requests), "phases": traffic,
+            "failed": sum(not r["ok"] for r in requests), **cadence(requests),
+            "max_latency_s": max((r["elapsed_s"] for r in requests), default=0)},
+            all(r["ok"] for r in requests) and bool(requests) and all(traffic.get(p, {}).get("small", 0) > 0 for p in ("building", "negative", "verifying"))
+            and all(traffic.get(p, {}).get("small", 0) > 0 and traffic.get(p, {}).get("resilient", 0) > 0 for p in ("shift-25", "shift-50", "shift-75"))
+            and traffic.get("drain", {}).get("resilient", 0) > 0 and traffic.get("replacement-only", {}).get("resilient", 0) > 0
+            and not traffic.get("replacement-only", {}).get("small", 0))
+    require("deploy every five seconds during migration, every deploy Ready", {"scheduled": len(deploys), "phases": deployments,
+            "failed": sum(not r["ok"] for r in deploys), **cadence(deploys),
+            "max_ready_s": max((r["elapsed_s"] for r in deploys), default=0)},
+            bool(deploys) and all(r["ok"] for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
+            and deployments.get("negative", {}).get("small", 0) > 0 and deployments.get("replacement-only", {}).get("resilient", 0) > 0
+            and any(d.get("small", 0) > 0 and d.get("resilient", 0) > 0 for p, d in deployments.items() if p.startswith("shift")))
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="vrlt013-") as temp:
+        work = Path(temp)
+        subnets = inventory()
+        prepare(work)
+        certificates(work)
+        owner = start_owner(work)
+        try:
+            start_lb(work)
+            for node in WORKERS:
+                map_ssm(node)
+            setup(SMALL, "small", work)
+            with cluster("small") as c:
+                initial = wait_for(lambda: v if (v := c.status()).quorum_available else None, 90)
+                machines = wait_for(lambda: rows if len(rows := c.machines.list()) == 1 and rows[0].instance_id == INSTANCE[SMALL] else None, 90)
+                require("initial Small combined NCA machine", {"machines": len(machines), "voters": len(initial.voter_ids),
+                        "actual_instance_match": len(machines) == 1 and machines[0].instance_id == INSTANCE[SMALL]},
+                        len(machines) == 1 and initial.voter_ids == [MID[SMALL]] and machines[0].ingress and machines[0].instance_id == INSTANCE[SMALL])
+                require("Small pinned app deployed and serving", {"digest": IMAGE.split("@")[-1]}, ready(c, app("web", "small", routes=(PROD,))))
+            wait_for(lambda: health("small"), 120)
+            wait_for(lambda: stats()["m2"]["state"].startswith("UP"), 60)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                requests = pool.submit(request_load)
+                deploys = pool.submit(deploy_load)
+                try:
+                    time.sleep(15)
+                    resilient(work, subnets, initial.id)
+                    shift()
+                finally:
+                    STOP.set()
+                request_rows, deploy_rows = requests.result(), deploys.result()
+            summaries(request_rows, deploy_rows)
+            final_data(request_rows)
+            require("writer process survived the entire migration", {"same_process_alive": owner.poll() is None}, owner.poll() is None)
+        finally:
+            owner.terminate()
+            owner.wait(timeout=10)
+            if (work / "haproxy.pid").exists():
+                run("sudo", "kill", (work / "haproxy.pid").read_text().strip(), check=False)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        # Product response text, API keys, host IDs and temporary certificates are excluded.
+        frames = traceback.extract_tb(error.__traceback__)
+        trace = [{"file": Path(at.filename).name, "function": at.name, "line": at.lineno} for at in frames[-5:]]
+        details = {"error": type(error).__name__, "phase": PHASE, "trace": trace}
+        if isinstance(error, CommandFailure):
+            details.update(tool=error.tool, exit=error.code)
+        if isinstance(error, CriterionError):
+            details.update(criterion=str(error))
+        note("check stopped", details, False)
+        raise SystemExit(1)
