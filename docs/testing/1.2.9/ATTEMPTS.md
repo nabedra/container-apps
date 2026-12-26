@@ -114,3 +114,10 @@ The last approved VRLT-009 attempt at `397508297` found nonzero bytes on a new e
 | --- | --- | --- |
 | VRLT-010 | 1 | At `099dfa456` the test requested an app-specific key before the app existed. The change set preview accepted incomplete inputs. Use the same host denied CloudFormation and authorize the app through NCA. Exercise the exact installer rules with a real stack creation and a harmless resource section. |
 | VRLT-010 | 0 | At `15794a801` AWS rejected missing worker groups. The SDK read the cluster ID through the private load balancer and a deployment reached one ready replica. An extra pod assertion stopped the check before scaling. The complete installer remains unverified. Both runs removed all owned resources. |
+
+| Record | Left at start | Decision and result |
+| --- | --- | --- |
+| VRLT-013 | 1 | At `1eeae227b` Small answered HTTP 200 on the bare path but NCA added query parameters that the fixture did not recognize. Parse the route separately and check both probe URLs. |
+| VRLT-013 | 0 | At `f91cb5fd8` both clusters reached Ready. The fixture sampled the replacement before the injected impairment was observable. All 523 HTTPS writes and 11 deploys on Small succeeded. |
+| VRLT-013 | 1 | The owner approved one additional attempt. Observe the failed dependency and impaired zone together, confirm no traffic shift and an unchanged data owner, then restore and verify the replacement before cutover. Retain all original traffic and drain criteria. |
+| VRLT-013 | 0 | At `65bed52b4` the negative control passed. All 2,736 HTTPS writes and 55 deploys succeeded on Small. The first pair served 100/100, but the second pair excluded the original healthy zone of a replica. The check stopped before shifting traffic. Each run removed its machines and disks. |

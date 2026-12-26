@@ -1,5 +1,9 @@
 # VRLT-013 — Verified cutover preserves serving and data ownership
 
+**PARTIAL_PASS after the final owner-authorized live check.** Real AWS Small and Resilient ran the same pinned app. The failed-verification control passed, and restoring the failed dependency recovered all three ingress workers' approved connectivity. The Small request/deploy streams continued with zero failures. The second of three pre-shift capacity-pair rollouts did not reach Ready in 180 s. Weighted traffic shift, old-connection drain, and the final database/backup audit remain unobserved.
+
+## Earlier authorized round summary
+
 **BLOCKED after the authorized additional round.** The private-peer runner was repaired, and the final real AWS fixture was established. Small's initial pinned app did not reach Ready within its 180 s wait. The cutover, failure control and traffic/deployment streams were never started. Both authorized attempts are recorded below, and both fleets were cleaned up.
 
 ## Historical preflight
@@ -70,3 +74,73 @@ scripts/aws/check run VRLT-013 --ref cd1e8cdb940f06f5b83ed3e79dc8126366447451
 ```
 
 A future authorized check first needs sanitized initial deployment state, target and pod-reason diagnostics, and evidence of the app's dependency reachability from the Small workload. Once that starting condition is established, the frozen operator-managed migration still needs the entire continuous request/deployment sequence, real failed candidate verification, recovery, weighted shift, drain and single-owner data audit. No additional attempt was dispatched.
+
+## Fresh authorized round, attempt 1 of 2 (2026-12-26)
+
+**BLOCKED.** The checker ran at revision 1eeae227b752b11713a4bd1ba0dd5d21a387fe6b with the product binary SHA-256 ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e. Eight Ubuntu 24.04 m7i.2xlarge machines were allocated for six minutes ($0.31). The private workers, same binary and pinned image digest sha256:50fe4474a56a443893a1e6f1ef68d719d280c9cc56fe0a6c2db42d1f08aeee75 were verified. The original seed and exclusive writer were intact, with a second writer refused (exit 73). Every NCA host and a regular Docker container of the pinned image on each host read the original writer successfully.
+
+The one-machine Small cluster committed its app and started the pinned container. The deployment still reported rolling_out at the SDK's 180 s wait deadline: desired 1, running 1, ready 0, pending 0. Direct curl from the NCA host to the actual pod returned 200 from both the app's local readiness endpoint and actual writer-backed health endpoint. The original writer's host endpoint also returned 200. This time the diagnostic identified the fixture defect. The product's app health declaration materializes HTTP checks as GET <health>?probe=ready and GET <health>?probe=live (daemon/src/state/deploy.rs, function probes). The fixture matched the complete request target against /ready and forwarded the unmatched query-bearing target to the writer, which accepted only its exact /health path and /record/… . Thus the daemon's readiness/liveness request followed a different fixture branch from the successful direct curl. The prior fixture's exact /health handling had the same defect. The next check must split the HTTP path from its query and directly verify the daemon's actual probe targets.
+
+The migration sequence, negative control, 10 GET/s writes, repeated deploys and final data audit never started. The runner reported command exit 1 and 262 s in the result. A read-only post-run inventory confirmed zero remaining record-tagged machines and volumes. [Screened runner and checker observations](assets/VRLT-013/round3-attempt1-observations-screened.json).
+
+## Fresh authorized round, attempt 2 of 2 (2026-12-26)
+
+**PARTIAL_PASS.** Revision f91cb5fd8195ea2be5a5030f4f841d869311e45f ran product binary SHA-256 ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e on eight Ubuntu 24.04 m7i.2xlarge machines in three real AWS zones. The pinned app manifest was sha256:2e177a8920584ae99d1ba654d3caf85598238da559bd2644be9519ecdffa51de on all seven actual NCA hosts. The Small cluster was serving direct and traffic-manager HTTPS against one actual durable writer, with all ten seed rows and the second writer refused (exit 73). Its one pinned NCA pod was Ready, and both actual query-bearing readiness and liveness targets returned HTTP 200.
+
+The following chronology is relative to that verified Small HTTPS observation. Streams began immediately after it.
+
+| Elapsed | Live observation |
+| --- | --- |
+| 0 s | Small pinned app ready and original writer verified through both HTTPS paths. |
+| 28.889 s | Distinct Resilient cluster enrolled, with one actual voting controller and one private ingress worker per zone. |
+| 30.127 s | Resilient deployed the identical pinned app. |
+| 31.2 s | HTTPS stream began marking requests as negative-phase, after initial candidate HTTPS and all replacement health and zone checks had succeeded. |
+| 52.280 s | The negative verification assertion stopped the check. The zone policy reported us-east-1b impaired, Ready web counts of 1/0/2 across a/b/c and votes 3/3. Production still targeted only Small, and the original writer remained authoritative. |
+| 52.295 s | Failed checker result recorded, with candidate shift and drain unreached. |
+
+The checker removed m8's approved SSM endpoint host mapping, recorded the original owner's snapshot, then took direct worker probes. These immediate probes returned SSM HTTP 400 on all three workers and healthy ingress/direct HTTPS. It then waited for the authoritative impaired-zone state. The latter was observed, but the code judged replacement verification from the earlier all-healthy probe sample. Therefore its verification gate still said true and the assertion failed. Production remained HTTPS-healthy, Small's weight was 3 with all three replacement weights 0 and zero replacement production connections. The durable owner and all ten seed records were unchanged; the recorded row count grew from 324 to 533 during this window. These facts show that the product reported the actual zone impairment and the original path continued serving during the attempted rejection. They leave the complete operator negative-control verification unproved because the immediate dependency probe had not yet reported the injected failure.
+
+The 523 actual HTTPS write requests (contiguous sequence 0–522) all succeeded against Small. They span 52.199 s at the scheduled 10/s cadence, with maximum dispatch interval 0.101 s, dispatch lag 0.001 s and request elapsed time 0.053 s. By phase, 151 ran before the build, 161 during it and 211 during the attempted negative control. The 11 actual repeated deploys (sequence 0–10) all committed and reached Ready. Maximum dispatch interval 5.001 s, dispatch lag 0.001 s and deploy-to-ready elapsed time 1.030 s. There were 4 initial, 3 build-phase and 4 negative-phase deploys. The final observed 533 database rows equal 10 original seeds plus 523 successful writes, under one writer. The full row-by-row backup audit was unreached.
+
+The runner reported failed (command exit 1), with 145 s in the machine result and four allocated minutes ($0.19). Read-only post-run inventory confirmed zero remaining record-tagged machines and volumes. The [screened observations](assets/VRLT-013/round3-attempt2-observations-screened.json), [all timed HTTPS writes](assets/VRLT-013/round3-attempt2-requests-screened.jsonl.gz) and [all repeated deploys](assets/VRLT-013/round3-attempt2-deployments-screened.jsonl.gz) preserve the raw checker results and complete recorded streams.
+
+The frozen positive verification, weighted shift, connection drain, post-shift traffic/deploy streams and final persistence audit remain unobserved. The owner authorized one further attempt to observe deliberately failed dependency and impaired policy together with fresh probes before judging verification, then restore and verify the replacement before changing traffic.
+
+## Owner-authorized extra attempt (2026-12-26)
+
+**PARTIAL_PASS.** The final authorized run tested revision 65bed52b45cde740ece0e49a0b68ff4d56c895b1 and product binary SHA-256 ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e. Eight Ubuntu 24.04 m7i.2xlarge machines in three real AWS zones carried the operator-managed fixture. All seven NCA machines ran the same binary and pinned image digest sha256:16b785c598bbbdee9ce6d076c46264bc8cbe850b4691c5e1af8e2a829da59c3e. The writer rejected a second process (exit 73); the pinned Small app was Ready with one authority and the ten original seed rows, direct HTTPS and HAProxy production HTTPS. All actual hosts, regular pinned-image containers and the real NCA Small pod verified connectivity to the original writer.
+
+The additional check deliberately rejected only private worker m8's approved SSM relay address on TCP/443, using a dedicated nftables output table. The other workers, writer endpoint and ingress traffic were unaffected. The product and fresh direct probes were observed together. The following chronology is relative to verified initial Small HTTPS.
+
+| Elapsed | Live observation |
+| --- | --- |
+| 0 s | Small app Ready, direct and traffic-manager HTTPS verified on original writer. |
+| 28.988 s | Distinct Resilient cluster enrolled with three real voting controllers and one private ingress worker per zone. |
+| 30.202 s | Resilient deployed the identical pinned app. |
+| 31.951 s | Targeted rejection of m8's fixed SSM TLS relay installed. |
+| 32.780 s | Fresh m8 SSM probe failed (curl exit 7, HTTP 000); healthy survivors still passed. |
+| 38.597 s | Same fresh dependency failure and sole impaired product zone us-east-1b observed together. |
+| 49.676–49.972 s | Second sample still showed the same fault and impairment. Failed replacement verification gate passed. |
+| 50.227 s | Owned fault rule removed. |
+| 56.910 s | Fresh HTTP 400 SSM TLS responses, direct HTTPS and readiness on all three private ingress workers, and no impaired zone in the product view. |
+| 70.024–90.989 s | First two-zone capacity test with the m6 zone excluded. Exactly two Ready pinned replicas in us-east-1a/b served 100/100 candidate HTTPS GETs at 10/s with excluded ingress weight 0. |
+| 273.503 s | Second pair rollout diagnostics showed desired 2, ready 2, running 2, pending 1 and deployment rolling_out after the 180 s wait. |
+| 282.088 s | Check stopped with DeploymentError. |
+
+The deliberate negative control completed successfully. m8's rejected TLS relay produced six matched rejected packets and direct curl exit 7/HTTP 000. Both healthy workers retained SSM TLS HTTP 400, ingress readiness and writer-backed HTTPS. The product's impaired zone was exactly us-east-1b, with votes available/total 3/3. Verification was false. Production remained HTTPS-healthy. Small's HAProxy weight was 3 throughout the control, and its session total grew 315→503; the three Resilient production weights and session totals were 0 both before and after the rejection. The original authority, unique write owner and ten original records were unchanged; durable rows grew 323→510. After the dedicated fault was removed, fresh probes and the product zone policy agreed that all ingress dependencies had recovered. These facts observe the frozen failed-verification requirement.
+
+The second capacity rollout required the m6 and m8 workers, excluding m7. The existing pinned Ready replicas stayed on m7 and m8, each returning HTTP 200 on readiness, liveness and writer health; a further pinned pod remained unplaced and pending. The diagnostic categories included cpu and memory, a generic no-placement message that does not establish resource exhaustion. The source explains the placement conflict. The scheduler records a healthy zone for each currently active instance ([scheduler/mod.rs, lines 295–305](../../../../../../daemon/src/scheduler/mod.rs#L295-L305)). It makes that zone mandatory for a rollout instance and filters other zones out before checking label and resource fit ([scheduler/mod.rs, lines 386–432](../../../../../../daemon/src/scheduler/mod.rs#L386-L432)). The first pair used the m7 worker in us-east-1a. The second pair changed the selector to exclude m7 and use m6 in us-east-1c instead. With only one worker per zone, the mandatory original zone had no matching replacement. The protected retirement rule also requires a ready replacement in the original healthy zone or another eligible ready instance that still covers that zone ([state/zones.rs, lines 299–354](../../../../../../daemon/src/state/zones.rs#L299-L354)). These restrictions account for the original ready pod staying in place and the replacement remaining unplaced. The checker stopped before full three-zone placement verification and before any weighted production shift. The remaining two capacity pairs, drain of old production connections, post-shift HTTPS and deployments, and final row-by-row backup audit were unobserved.
+
+All 2,736 contiguous timed HTTPS writes (sequence 0–2735) succeeded via Small. Dispatch span 273.499 s, maximum interval 0.101 s, maximum lag 0.001 s and maximum observed request elapsed time 0.055 s. Phase counts were 151 initial, 162 building, 190 negative and 2,233 verifying. The 55 contiguous timed deploys (sequence 0–54) all committed and reached Ready on Small. Dispatch span 269.999 s, maximum interval 5.001 s, maximum lag 0.001 s and maximum deployment elapsed time 12.073 s. Phase counts were 3 initial, 4 building, 4 negative and 44 verifying. These measured streams ended when the separate capacity rollout timed out; they provide no post-shift outcome.
+
+| Frozen criterion | Extra-attempt observation |
+| --- | --- |
+| Small running a pinned app and one persistent owner, build Resilient alongside it on real AWS | Observed, including same pinned image and distinct three-zone voting cluster. |
+| Verify both paths, shift traffic and drain the old path in order | Both paths served and failed dependency recovered. First capacity pair passed; second pre-shift rollout timed out. Shift and drain unobserved. |
+| HTTPS at 10 GET/s, deployments every 5 s; zero request or deploy failures throughout switch | 2,736/2,736 writes and 55/55 repeated deploys succeeded throughout build, negative control and attempted pre-shift verification. Shift stream unobserved. |
+| Written data remains present with at most one writer | One original authority, seeds and increasing writes during build and rejected verification; final cross-path database and backup audit unobserved. |
+| Deliberately fail replacement verification, keep old path and original data owner | Observed, including fresh positive controls on unaffected workers, product's sole impaired-zone result, verification false, zero replacement production traffic, unchanged original authority and increased rows. |
+
+The runner exited 1, reporting 367 s in its result, seven allocated minutes at $0.39. Read-only cleanup inventory verified zero remaining record-tagged hosts and volumes. The [screened observations](assets/VRLT-013/round4-attempt1-observations-screened.json), [complete timed HTTPS writes](assets/VRLT-013/round4-attempt1-requests-screened.jsonl.gz) and [complete repeated deploy stream](assets/VRLT-013/round4-attempt1-deployments-screened.jsonl.gz) preserve the final attempt. The only approved extra attempt has been used. Reproduction command for this attempt:
+
+    scripts/aws/check run VRLT-013 --ref 65bed52b45cde740ece0e49a0b68ff4d56c895b1
