@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 import time
+import traceback
 
 
 OUT = Path(os.environ["RECORD_OUT"])
@@ -21,6 +22,11 @@ SIGNAL = os.environ["NCA_SIGNAL"].rstrip("/")
 IPS = dict(zip(MACHINES, os.environ["NCA_MACHINES"].split(), strict=True))
 NETWORK = dict(zip(PEERS, json.loads(os.environ["NCA_NETWORK"]), strict=True))
 ENDPOINT = "https://checkip.amazonaws.com/"
+PHASE = "initialize"
+
+
+class CheckFailed(AssertionError):
+    pass
 
 
 def emit(event, **details):
@@ -33,7 +39,7 @@ def emit(event, **details):
 
 def require(condition, reason):
     if not condition:
-        raise AssertionError(reason)
+        raise CheckFailed(reason)
 
 
 def run(args, data=None, timeout=120, check=True):
@@ -201,14 +207,22 @@ def teardown():
 
 
 def main():
+    global PHASE
     OUT.mkdir(parents=True, exist_ok=True)
+    PHASE = "setup"
     setup()
     try:
+        PHASE = "before-break"
         probes("before-break")
+        PHASE = "request-break"
         break_route()
+        PHASE = "after-break"
         probes("after-break", broken=3)
     finally:
+        previous = PHASE
+        PHASE = "teardown"
         teardown()
+        PHASE = previous
     emit("remote-summary", installed_workers=3, normal_egress=3, healthy_after_break=2,
          broken_zone=NETWORK[3]["zone"], nca_teardown_complete=True)
 
@@ -217,5 +231,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        emit("stopped", error=type(error).__name__, detail=str(error) if isinstance(error, AssertionError) else None)
+        own_frames = [frame for frame in traceback.extract_tb(error.__traceback__) if Path(frame.filename).name == "aws_check.py"]
+        emit("stopped", phase=PHASE, error=type(error).__name__, line=own_frames[-1].lineno if own_frames else None,
+             detail=str(error) if isinstance(error, CheckFailed) else None)
         sys.exit(1)
