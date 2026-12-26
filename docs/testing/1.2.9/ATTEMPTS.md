@@ -180,3 +180,9 @@ Independent inventory after the four targeted runs confirmed the same four VPCs,
 | Record | Left at start | Authorized scope |
 | --- | --- | --- |
 | VRLT-010 | 2 | The owner authorized fresh attempts. Start with one coordinated round for the clean 1.2.9 image, independent expiry and cleanup, live Small and Resilient installs, identical-input repeats, and the installer on an existing customer network. Retain the successful manual and missing-input evidence. Keep the frozen criteria and $100 monthly runner limit. |
+
+## Full installer permission preflight
+
+| Record | Left at start of next round | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | At `bcf10af00` AWS denied creation of the temporary administrator secret. CloudFormation generated a name beginning with `Admin-` and omitted the stack name. Rollback and deletion left no resources. Only $0.15 was reserved. Bind the SDK client to the exact secret on the verified child stack, retain the tag and identity checks, and run the complete installers once the required grant is in place. |
