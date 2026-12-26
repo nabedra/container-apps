@@ -1,8 +1,24 @@
 # VRLT-006 — Installer owns local NAT gateways and cleans up
 
-**PARTIAL_PASS.** The final live attempt created the installer network, observed all three private NCA workers using their matching reserved public addresses, and verified complete deletion. CloudFormation rejected the negative control before starting a stack. A real provisioning-permission denial and rollback remain unobserved.
+**PASS.** The three-zone launch, local egress and complete deletion passed in round 2. The owner authorized one additional run of just the missing control. AWS denied GatewayB creation after reserving all three addresses. Rollback released them all.
 
-## Final live attempt (round 2, 2026-12-26)
+## Tagged denial control (2026-12-26)
+
+Candidate `bb93d6b3a435c1e03de40a8b235937773ac70205`, WSL Ubuntu, Python 3.14.4 and botocore 1.45.8. No machines or daemon binaries were needed for this control. The verified local IAM user and the test stack shared an account in `us-east-1` with four existing VPCs and no allocated addresses. The ordinary NAT dry run returned `DryRunOperation` and its tagged counterpart returned `UnauthorizedOperation`. The runner booked $1.90 against $76.74 already reserved under the $100 monthly limit. The stack retained its automatic rollback timer and 75-minute lifetime limit.
+
+The runner submitted the same installer network at 19:38:50 UTC with only GatewayB carrying `nca-vrlt006-deny=true`. All three reserved addresses reached `CREATE_COMPLETE`. At 19:40:00.533 UTC CloudFormation reported an explicit denial of `ec2:CreateNatGateway` on GatewayB and cancelled gateway creation in A and C. All three address deletions completed by 19:42:34.068 UTC.
+
+At `ROLLBACK_COMPLETE`, before stack deletion, the inventory found zero remaining NAT gateways, addresses, disks, VPCs, interfaces and instances. It checked the stack's physical resource IDs and ownership tags, including gateway and address IDs recovered from events. The same six counts were zero after `DELETE_COMPLETE`. The runner confirmed cleanup at 19:43:14 UTC and exited 0. No IAM changes were made by the runner.
+
+[Screened events, dry runs and both inventories](assets/VRLT-006/live-tagged-denial.json)
+
+To reproduce only this control with authorization, verify the local caller, region and account, ensure the owner has restricted NAT creation for the control tag, and use the exact clean checkout with a fresh output directory.
+
+```sh
+scripts/aws/check run VRLT-006 --ref bb93d6b3a435c1e03de40a8b235937773ac70205 --network bb93d6b3a435c1e03de40a8b235937773ac70205 --denial-only --out /tmp/vrlt006-denial-bb93d6b3
+```
+
+## Second live attempt (round 2, 2026-12-26)
 
 Candidate `1e7bc48d3cdf960c4497010a07d25c47a00b3b02`, daemon binary SHA-256 `00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7`. Four real `m7i.xlarge` EC2 machines, each with 4 CPUs and 15 GB reported by the runner. The local caller was verified against the test-account stack in `us-east-1`; the account had four VPCs and no allocated EIPs. The runner reserved $2.3868 for the positive phase and $1.9000 for the negative phase against a monthly limit of $100, with $72.07 already booked. Each machine could live for at most 30 minutes. The unchanged 29 network resources extracted from the Resilient installer were supplemented only by the two security-group fixture resources and two rollback timer resources.
 

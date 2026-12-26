@@ -14,7 +14,7 @@ The lead agent decides and coordinates the work. It writes no product code.
 | Work | Model |
 | --- | --- |
 | Product code and bug fixes | GPT-6.3 Astra at high effort |
-| Testing, including writing and running checks | GPT-6.2 Sol at high effort |
+| Testing, including writing and running checks | GPT-6.3 Astra with effort matched to the task |
 
 - Explain things to the owner in plain words, snippets first, and define any new term.
 - A fresh agent for each work package or record. Agents get this file by themselves, so a brief holds

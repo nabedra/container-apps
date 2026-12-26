@@ -86,10 +86,29 @@ class InstallerNetwork(InstallerFixture):
         observed = json.loads((self.out / "local" / "deleted.json").read_text())
         if not observed["all_conditions_met"]:
             raise self.stop("positive installer network has residual resources")
+        self.run_denial()
+
+    def run_denial(self):
         self.report["negative_control"] = "local/negative.json"
         control = InstallerDenial(self.job, self.root, self.client_config.region_name, self.stop, self.say)
         control.verify_account(self.account)
         control.run_control(self)
+
+
+class InstallerControlOnly(InstallerNetwork):
+    reserve = RESERVE
+
+    def verify_account(self, account):
+        super().verify_account(account)
+        if self.denial_mode != "tagged":
+            raise self.stop("the tagged NAT dry run must return UnauthorizedOperation")
+
+    def reservations(self, worst):
+        return [(self.name + "-denied", worst)]
+
+    def run_only(self, account, run, out, worst):
+        with self.reserved(account, run, out, worst):
+            self.run_denial()
 
 
 class InstallerDenial(InstallerFixture):
@@ -113,10 +132,13 @@ class InstallerDenial(InstallerFixture):
                     # Preserve the authorization evidence without logging the AWS principal,
                     # resource IDs, request IDs, or encoded authorization messages.
                     failure["authorization_error"] = match[0].lower()
-                    if action := re.search(r"\b(?:ec2|cloudformation):[A-Za-z]+\b", reason):
+                    if action := re.search(r"\b(?:ec2|cloudformation):[A-Za-z]+\b", reason, re.I):
                         failure["action"] = action[0]
+                    # Some providers report only HandlerErrorCode: AccessDenied.
+                    # Require the tagged NAT's own creation event, and reject
+                    # explicit denials of other operations such as CreateTags.
                     if kind == NAT_TYPE and logical in GATEWAYS and (self.mode == "resource-types" or
-                            logical == "GatewayB" and failure.get("action") == "ec2:CreateNatGateway"):
+                            logical == "GatewayB" and (not action or action[0].lower() == "ec2:createnatgateway")):
                         denied.append(failure)
                 elif "cancelled" in reason.lower():
                     failure["error"] = "creation cancelled"
@@ -135,14 +157,15 @@ class InstallerDenial(InstallerFixture):
             self.capture_events()
             if state == "ROLLBACK_COMPLETE":
                 self.report["rollback_observed"] = state
-                if not self.report["gateway_authorization_denials"]:
-                    raise self.stop("control rolled back without a gateway authorization-denial event")
-                if not self.leftovers():
+                # Events and EC2 inventory can lag the terminal stack status.
+                if self.report["gateway_authorization_denials"] and not self.leftovers():
                     self.report["after_rollback"] = dict(self.report["remaining"])
                     return
             elif state not in ("CREATE_IN_PROGRESS", "ROLLBACK_IN_PROGRESS") or waiting:
                 raise self.stop("control did not roll back from a denied gateway operation")
             time.sleep(10)
+        if self.report.get("rollback_observed") and not self.report["gateway_authorization_denials"]:
+            raise self.stop("control rolled back without a gateway authorization-denial event")
         raise self.stop("control rollback or billable-resource cleanup exceeded its deadline")
 
     def run_control(self, positive):

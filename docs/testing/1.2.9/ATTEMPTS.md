@@ -136,3 +136,21 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | --- | --- | --- |
 | VRLT-009 | 1 | Verify six replicas on each surviving pair under the original load and isolate each zone in turn. Use only a newly created, encrypted, snapshot-free, single-attachment test disk with verified ownership, device identity, no writes or discards and no signatures, mounts, partitions or other claims. Remove the invalid assumption that all unused EBS blocks must read as zeros. |
 | VRLT-013 | 1 | Verify all three pairs on separate test routes with the same image and data owner. Retain the real failed-verification control, HTTPS stream, repeated deployments, gradual shift, connection drain and data audit. |
+
+## Targeted gateway rollback
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-006 | 1 | The owner attached a denial restricted to the test tag and authorized one additional attempt. Require AWS to allow an ordinary dry run and refuse its tagged equivalent. Run only the unobserved rollback control under the existing budget and lifecycle checks. Preserve the successful three-zone launch and egress evidence. |
+
+## Targeted rollback result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-006 | 0 | PASS at `bb93d6b3a`. AWS allowed the ordinary dry run and refused the tagged one. The live stack allocated three addresses before AWS denied GatewayB. Rollback and deletion each left zero owned resources. The earlier successful three-zone launch and egress evidence stands. |
+
+## Installer follow-up
+
+| Record | Left at start | Authorized scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | The owner authorized one new attempt. Check manual HTTPS and scaling from the client denied CloudFormation, and prepare full installer verification. Keep the $100 monthly cap. Installer launches require a matching clean 1.2.9 machine image and automatic cleanup. Identify any missing IAM permissions separately. Preserve prior evidence and the frozen criteria. |
