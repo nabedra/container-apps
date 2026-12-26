@@ -7,8 +7,18 @@ I add machines without picking roles and NCA chooses which ones keep the cluster
 # On an existing controller, issue a one-use invitation.
 sudo nca machine invite
 
-# On the new host, supply that invitation privately on stdin.
-sudo nca join --peer "$PEER" --token-stdin
+# On the new machine, give the address of an existing controller.
+sudo nca join --peer 10.0.1.10:7400
+```
+
+```text
+Paste the invitation from nca machine invite and press Enter. Your input is hidden.
+```
+
+Scripts can pass the invitation through a pipe or name a file that contains it.
+
+```sh
+sudo nca join --peer 10.0.1.10:7400 --invite-file ./invitation
 ```
 
 ```python
@@ -18,6 +28,20 @@ invitation = cluster.machines.invite()
 Keep `nca setup` for the first machine. Every other machine uses the same join command.
 An owner can still set `--role worker` or `--role controller` on the invitation, or pass
 `role="worker"` or `role="controller"` in Python. A helper never needs to count controllers.
+
+## How join reads the invitation
+
+- At a terminal, ask once and hide the answer. Enter submits it. Restore the terminal
+  even on cancellation, as the [certificate prompt](../daemon/src/cli/cert.rs) does.
+- With a pipe or redirected input, read the invitation directly without a prompt.
+  With `--invite-file PATH`, read only that file. Never accept the secret as an argument
+  or include it in output, errors or logs.
+- If input is empty, the file is unreadable or the invitation is malformed, stop before
+  installation. Explain what to fix. Never fall back to a prompt in a script.
+- Remove the [required flag check](../daemon/src/cli/setup.rs). Keep `--token-stdin`
+  working for existing scripts. Hide it from help and reject combining it with
+  `--invite-file`. Update the quickstart and generated scripts, preserving compatibility
+  with older binaries that still require the flag.
 
 ## What the owner sees
 
@@ -224,6 +248,7 @@ settle the records for the existing growth, failure, update and scaling journeys
 
 | Exercise | Required observation |
 | --- | --- |
+| Join interactively, from a file, through a pipe and with the old flag | Each method joins once. Only the interactive prompt waits for Enter. No secret is displayed. Malformed input leaves the machine unchanged. |
 | Grow 1 → 2 → 3 → many, then deliberately shrink | B changes in place, three voters commit, extra joins and load bursts leave votes stable, one vote remains after shrink. |
 | Lose a leader, partition a zone, interrupt replacement, then heal | A surviving majority commits. A minority cannot. Only one replacement finishes. A returning host cannot reclaim its old vote. |
 | Stall one of two candidates, briefly drop SWIM probes or retry an explicit role | Growth waits for both candidates. Probe loss leaves votes unchanged. Required controllers stay controllers and worker-only hosts stay workers. |
