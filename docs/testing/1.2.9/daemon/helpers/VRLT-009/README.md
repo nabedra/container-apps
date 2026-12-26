@@ -6,11 +6,26 @@ Run the read-only preflight from the repository root:
 python3 docs/testing/1.2.9/daemon/helpers/VRLT-009/preflight.py
 ```
 
-The live check requires an approved runner that can provision a disposable three-zone cluster,
-isolate all network paths of one zone, restore them, and clean up its NAT and load balancer resources.
-Run from a client outside the three failure domains. Record the actual AZ IDs for A, B and C from AWS
-and use the same cluster throughout. Preserve the runner's product binary SHA-256, machine types,
-timestamps and cloud inventory. No live launcher is supplied with this preflight.
+The live launcher uses the approved AWS check runner with seven disposable machines, placed across
+three actual availability zones. It runs from the independent m1 control and load client. NCA enrolls
+one voting controller and one ingress worker in each zone. The private health-checked TCP load balancer
+on m1 passes TLS through to the real NCA ingress without terminating or bypassing certificate verification.
+The dedicated fault rules cut input, output and forwarded network traffic on both cluster hosts in each
+selected zone. A separate local timer removes those rules even if the fault process dies. No shared AWS
+network resource is changed. The test records the actual AZ IDs and keeps the same fixed fleet throughout.
+
+Run the check from an isolated Linux checkout of the pushed check source:
+
+```sh
+scripts/aws/check run VRLT-009 --ref <pushed-test-commit>
+```
+
+The external responder uses signed real events and request-scoped volume callbacks. The original new disk
+has to match the run's own EBS tag, encrypted gp3 metadata, EC2 attachment, exact NVMe by-id path and serial,
+one GiB device size and the complete blank device contents before the responder creates an ext4 filesystem.
+It then returns the external ID and device path through the supported volume API and records the attachment
+and on-disk writer history. The runner's private cluster has no EC2 worker provisioning rights. The built-in
+image points to the fixture digest; the provisioner must never run.
 
 For each loss, coordinate the client clock and the effective outage start, then run this sampler once:
 
