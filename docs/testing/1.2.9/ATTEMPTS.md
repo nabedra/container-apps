@@ -160,3 +160,9 @@ The owner authorized one new attempt each for VRLT-009 and VRLT-013. The frozen 
 | Record | Left | Observation |
 | --- | --- | --- |
 | VRLT-013 | 0 | PASS at `e2825e5da`. Each pair served 100 of 100 HTTPS requests with the primary intact. The failed verification preserved Small. All 1,981 writes and 40 deploys succeeded. Three open Small connections drained and the single writer and backup retained 1,991 rows. No machines or disks remained. |
+
+## Manual installation result
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-010 | 0 | PARTIAL_PASS at `e156afaaf`. All 23 manual observations passed, including verified HTTPS before and after scaling from one to three with CloudFormation denied. All hosts and fixture resources were removed. Full installer verification awaits a matching clean image and independent cleanup. No installer stacks or images were created. |
