@@ -157,6 +157,31 @@ def make_certs(work):
         remote(n, 'sudo', 'update-ca-certificates')
 
 
+def ensure_device_tools(node):
+    packages = {'python3': 'python3', 'lsblk': 'util-linux', 'blockdev': 'util-linux',
+                'findmnt': 'util-linux', 'wipefs': 'util-linux', 'blkid': 'util-linux',
+                'mkfs.ext4': 'e2fsprogs', 'readlink': 'coreutils', 'xargs': 'findutils'}
+
+    def missing():
+        rows = remote(node, 'sudo', 'bash', '-c',
+                      'for tool in "$@"; do command -v "$tool" >/dev/null || echo "$tool"; done; exit 0',
+                      'tools', *packages).stdout.splitlines()
+        if any(tool not in packages for tool in rows):
+            raise RuntimeError('unexpected device tool diagnostic')
+        return rows
+
+    absent = missing()
+    if absent:
+        remote(node, 'sudo', 'apt-get', '-qq', 'update', timeout=150)
+        remote(node, 'sudo', 'env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', '-y', '-qq',
+               'install', *sorted({packages[tool] for tool in absent}), timeout=150)
+    unresolved = missing()
+    note('worker volume preparation tools verified', {'node': f'm{node}', 'installed_for': absent,
+         'missing': unresolved}, not unresolved)
+    if unresolved:
+        raise RuntimeError('worker volume preparation tools missing')
+
+
 def bootstrap(subnets, work):
     with concurrent.futures.ThreadPoolExecutor() as pool:
         def install(n):
@@ -165,6 +190,8 @@ def bootstrap(subnets, work):
             if remote(n, 'sudo', 'nft', '--version', check=False).returncode:
                 remote(n, 'sudo', 'apt-get', 'install', '-y', '-qq', 'nftables', timeout=150)
             remote(n, 'sudo', 'docker', 'pull', IMAGE, timeout=150)
+            if n in INGRESS:
+                ensure_device_tools(n)
             run('scp', '-q', HERE / 'isolate.sh', f'm{n}:/tmp/vrlt009-isolate.sh')
             return remote(n, 'sha256sum', '/usr/local/bin/nca').stdout.split()[0]
         hashes = list(pool.map(install, NODES))
@@ -282,6 +309,13 @@ def capacity_sample(letter):
     c.deploy(app(6, survivor_letter=letter)).wait_ready(timeout='220s')
     expected = {zone: 0 if zone == ZONES[letter] else 3 for zone in ZONES.values()}
     initial = wait_for(lambda: (counts := ready_spread(c)).get('ready') == expected and counts, 180)
+
+    def six_containers():
+        counts = {AZ[node]: container_count(node, 'web') for node in INGRESS}
+        return counts if counts == expected else None
+
+    actual = wait_for(six_containers, 180)
+    note(f'{letter} exactly six running stateless containers before load', actual, True)
     start = time.monotonic() + 1
     target = urlsplit(URL)
     with concurrent.futures.ThreadPoolExecutor(max_workers=64) as pool:
@@ -436,6 +470,7 @@ class Provider:
                          f'ResourceType=volume,Tags=[{{Key=nca-test,Value=1}},{{Key=vrlt009,Value={TAG}}}]')['VolumeId']
             DISKS[letter] = disk
             self.attach(disk, node)
+            self.confirm_unclaimed_create(d, node)
             device = self.format_fresh(disk, node)
             # The external volume contract accepts a device and identity. The
             # special initialize_ebs grant belongs to an infrastructure job.
@@ -462,6 +497,28 @@ class Provider:
             raise ProviderGuard('refusing deletion of retained drill data')
         else:
             raise RuntimeError('unexpected volume operation')
+
+    def confirm_unclaimed_create(self, event, node):
+        def pending():
+            c = client()
+            row = c.volumes.get(event['volume_id'])
+            guards = {'pending_create': row.state == 'creating' and row.request_id == event['request_id'],
+                      'no_committed_external_id': row.external_id is None,
+                      'correct_target': row.machine_id == ID[node] and row.zone == AZ[node],
+                      'no_workload_writer': c.apps.status(event['app_id']).ready_pods == 0 and
+                                           container_count(node, event['app_id']) == 0}
+            if all(guards.values()):
+                return guards
+            observed.update(guards)
+            return None
+
+        observed = {}
+        try:
+            guards = wait_for(pending, 15)
+        except TimeoutError:
+            note('NCA pending volume and absent writer verified', observed, False)
+            raise ProviderGuard('NCA may already claim the create disk') from None
+        note('NCA pending volume and absent writer verified', guards, True)
 
     def attach(self, disk, node):
         def current():
@@ -546,7 +603,9 @@ class Provider:
         if fresh:
             self.formatted.add(disk)
             note('new tagged gp3 exact device blank and initialized once', {'node': f'm{node}', 'zone': AZ[node],
-                 'size_bytes': 1073741824, 'entire_device_zero_before_format': True, 'format': 'ext4'}, True)
+                 'size_bytes': 1073741824, 'full_zero_bytes_read': 1073741824,
+                 'entire_device_zero_before_format': True, 'zero_writes_or_discards_before_format': True,
+                 'device_identity_stable': True, 'format': 'ext4'}, True)
         return device
 
     def detach(self, disk, node):
