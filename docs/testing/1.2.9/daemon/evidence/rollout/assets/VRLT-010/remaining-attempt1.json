@@ -1,0 +1,141 @@
+{
+  "manual": [
+    {
+      "check": "customer-owned network selected on all real hosts",
+      "observed": [
+        {
+          "host": 1,
+          "zone": "us-east-1a",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": true,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 2,
+          "zone": "us-east-1a",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 3,
+          "zone": "us-east-1b",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 4,
+          "zone": "us-east-1c",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 5,
+          "zone": "us-east-1a",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 6,
+          "zone": "us-east-1b",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 7,
+          "zone": "us-east-1c",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "check": "SDK host role is genuinely denied CloudFormation",
+      "observed": {
+        "ec2_role_session_matches": true,
+        "describe_stacks_access_denied": true
+      },
+      "pass": true
+    },
+    {
+      "check": "matching candidate binary and pinned workload on real cluster hosts",
+      "observed": {
+        "hosts": 6,
+        "binary_sha256": "00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7",
+        "image_digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+      },
+      "pass": true
+    },
+    {
+      "check": "manual three-controller and three-ingress-worker topology",
+      "observed": {
+        "controller_count": 3,
+        "worker_count": 3,
+        "worker_max": 3,
+        "actual_zone_count": 3
+      },
+      "pass": true
+    }
+  ],
+  "runner": {
+    "record": "VRLT-010",
+    "commit": "099dfa456b068f256228f7d17469fe3ec347a5a3",
+    "phases": [
+      "ready",
+      "finished",
+      "deleted"
+    ],
+    "incomplete_input": {
+      "missing": "WorkerGroups",
+      "all_other_required_inputs_selected": true,
+      "rule_rejected": false,
+      "change_set_executed": false,
+      "placeholder_deleted": true,
+      "change_set_status": "CREATE_COMPLETE",
+      "network_unchanged": true
+    },
+    "machines_remaining": 0,
+    "stack": "DELETE_COMPLETE",
+    "remaining": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "app_load_balancers": 0,
+      "app_target_groups": 0,
+      "api_load_balancers": 0,
+      "api_target_groups": 0,
+      "private_subnets": 0,
+      "route_tables": 0,
+      "security_groups": 0,
+      "interfaces": 0
+    }
+  },
+  "result": {
+    "result": "failed",
+    "why": "FAIL (the command exited 1)",
+    "seconds": 100,
+    "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+  },
+  "independent_cleanup": {
+    "fixture_stack": "DELETE_COMPLETE",
+    "negative_preview_stack": "DELETE_COMPLETE",
+    "active_instances": 0,
+    "volumes": 0,
+    "private_subnets": 0,
+    "route_tables": 0,
+    "security_groups": 0,
+    "addresses": 0,
+    "nat_gateways": 0,
+    "app_load_balancers": 0,
+    "app_target_groups": 0,
+    "api_load_balancers": 0,
+    "api_target_groups": 0,
+    "all_gone": true
+  }
+}
