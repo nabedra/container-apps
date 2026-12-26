@@ -20,22 +20,34 @@ Run the check from an isolated Linux checkout of the pushed check source:
 scripts/aws/check run VRLT-009 --ref <pushed-test-commit>
 ```
 
-The external responder uses signed real events and request-scoped volume callbacks. The original new disk
-has to match the run's own EBS tag, encrypted gp3 metadata, EC2 attachment, exact NVMe by-id path and serial,
-one GiB device size and the complete blank device contents before the responder creates an ext4 filesystem.
-The exact namespace-qualified NVMe by-id alias is also accepted when present, with the same whole-device
-serial and size checks. The responder confirms the create operation remains pending without a committed external ID or writer.
-It reads exactly 1 GiB through an exclusive read-only whole-block descriptor in 1 MiB chunks; short or extra
-reads, an I/O error, a nonzero byte, changed kernel disk sequence or prior writes/discards all refuse formatting.
-The responder records the failing metadata or device guard using fixed diagnostic labels and never emits
-remote command data. It then returns the external ID and device path through the
-supported volume API and records the attachment and on-disk writer history. The runner's private cluster has no EC2 worker provisioning rights. The built-in
-image points to the fixture digest; the provisioner must never run.
+Each pre-loss capacity exercise creates three fresh two-replica copies of the same pinned stateless
+app. Each copy has a distinct ID and DNS name on the signed test certificate. A machine label limits
+each copy to the two surviving zones, one ready slot per zone. The fixture checks the API, Docker
+allocations and each HTTPS route, then sends 3,000 scheduled GETs over 300 seconds, round-robin across
+the three routes. Responses must identify a slot of the requested app, and all six must serve traffic.
+The primary app keeps its original nine replicas. The fixture removes all six copies and confirms
+3/3/3 spread and three votes before the cut. Only the primary route receives the 3,000 outage GETs.
+Worker outbound checks use a TLS-verified signed regional STS call from the worker's own instance role.
+
+The external responder accepts signed, request-scoped volume events for the three test workloads.
+Only a fresh encrypted one-GiB gp3 disk created by this run without a snapshot or multi-attach can
+be initialized. The responder verifies the original unattached state, exact run and fixture tags,
+first sole attachment to the requested worker, pending create, absent committed external identity
+and absent writer. It verifies the whole-device NVMe by-id path, serial, kernel disk sequence and
+size, with no mounts, partitions, holders, known signatures, writes or discards. It still reads the
+entire device exclusively, rejecting a read error or any size discrepancy. [Amazon EBS data
+security](https://docs.aws.amazon.com/ebs/latest/userguide/data-protection.html) explicitly permits
+pseudorandom unused blocks. Only the requirement that every byte read as zero was removed.
+The responder creates ext4 once and reports the external ID and device path. A reattachment requires
+the existing filesystem and label. It cannot authorize formatting. The workload writes a random
+marker and a distinct heartbeat per process. The fixture verifies the mounted disk's serial, marker
+hash and append-only writer history across isolation. The built-in machine provisioner has a dormant
+fixture image and must never run.
 
 For each loss, coordinate the client clock and the effective outage start, then run this sampler once:
 
 ```sh
-python3 docs/testing/1.2.9/daemon/helpers/VRLT-009/traffic.py A "$HTTPS_URL" "$START_UTC" A-requests.jsonl
+python3 docs/testing/1.2.9/daemon/helpers/VRLT-009/traffic.py A "$HTTPS_URL" "$START_UTC" A-requests.jsonl --web
 ```
 
 Repeat for B and C after restoring health and spread. `START_UTC` is the future Unix timestamp of

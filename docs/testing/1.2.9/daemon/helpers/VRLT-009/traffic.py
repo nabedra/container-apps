@@ -17,7 +17,7 @@ DEADLINE = 5
 REQUIRED = 2997
 
 
-def get(target, timeout):
+def get(target, timeout, *, expected=()):
     connection = http.client.HTTPSConnection(target.hostname, target.port, timeout=timeout)
     try:
         path = target.path or "/"
@@ -25,13 +25,17 @@ def get(target, timeout):
             path += "?" + target.query
         connection.request("GET", path, headers={"Cache-Control": "no-cache"})
         response = connection.getresponse()
-        response.read()
+        body = response.read()
+        if expected:
+            # Only retain a known test replica identifier, never arbitrary responses.
+            served = next((name for name in expected if body == (name + '\n').encode()), None)
+            return response.status, served
         return response.status
     finally:
         connection.close()
 
 
-def request(target, epoch, number):
+def request(target, epoch, number, expected=()):
     scheduled = epoch + number / RATE
     deadline = scheduled + DEADLINE
     attempts = []
@@ -39,8 +43,13 @@ def request(target, epoch, number):
         began = time.monotonic()
         if began >= deadline:
             break
+        served = None
         try:
-            status = get(target, deadline - began)
+            result = get(target, deadline - began, expected=expected)
+            if expected:
+                status, served = result
+            else:
+                status = result
             error = None
         except (OSError, http.client.HTTPException) as exc:
             status, error = None, type(exc).__name__
@@ -48,6 +57,9 @@ def request(target, epoch, number):
         succeeded = status is not None and 200 <= status < 300 and finished <= deadline
         attempts.append({"start_s": round(began - epoch, 6), "finish_s": round(finished - epoch, 6),
                          "status": status, "error": error, "success": succeeded})
+        if expected:
+            attempts[-1]['served'] = served
+            succeeded = attempts[-1]['success'] = succeeded and served is not None
         if succeeded:
             break
     return {"sequence": number, "scheduled_s": number / RATE, "attempts": attempts,
@@ -60,10 +72,12 @@ def main():
     parser.add_argument("url", help="HTTPS endpoint of the live test app; normal certificate validation applies")
     parser.add_argument("start", type=float, help="UTC Unix timestamp of the coordinated isolation start")
     parser.add_argument("output", type=Path, help="A new file for per-request evidence")
+    parser.add_argument('--web', action='store_true', help='Require a reply from one of the nine web slots')
     args = parser.parse_args()
     target = urlsplit(args.url)
     if target.scheme != "https" or not target.hostname or target.username or target.password:
         parser.error("a credential-free HTTPS URL is required")
+    expected = [f'web:{slot}' for slot in range(9)] if args.web else ()
     epoch = time.monotonic() + args.start - time.time()
     if epoch <= time.monotonic():
         parser.error("isolation start must be in the future")
@@ -72,7 +86,7 @@ def main():
             pending = []
             for number in range(COUNT):
                 time.sleep(max(0, epoch + number / RATE - time.monotonic()))
-                pending.append(pool.submit(request, target, epoch, number))
+                pending.append(pool.submit(request, target, epoch, number, expected))
             rows = [future.result() for future in pending]
         for row in rows:
             output.write(json.dumps(row, separators=(",", ":")) + "\n")

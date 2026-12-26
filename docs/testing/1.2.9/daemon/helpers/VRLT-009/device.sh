@@ -47,7 +47,6 @@ from pathlib import Path
 alias, path, expected, sequence = sys.argv[1:]
 size = 1073741824
 chunk_size = 1 << 20
-zeros = bytes(chunk_size)
 kernel = Path('/sys/block') / Path(path).name
 
 def fail(guard):
@@ -98,20 +97,20 @@ try:
             fail('opened_device_size')
     except (OSError, ValueError):
         fail('initial_device_metadata_unavailable')
+    # A new EBS volume is logically empty even when unused blocks read
+    # as pseudorandom bytes. Keep the complete exclusive I/O and EOF checks.
     for offset in range(0, size, chunk_size):
         try:
             block = os.read(fd, chunk_size)
         except OSError:
-            fail('zero_read_io_error')
+            fail('full_read_io_error')
         if len(block) != chunk_size:
-            fail('zero_read_short')
-        if block != zeros:
-            fail('zero_read_nonzero_byte')
+            fail('full_read_short')
     try:
         if os.read(fd, 1):
-            fail('zero_read_extra_byte')
+            fail('full_read_extra_byte')
     except OSError:
-        fail('zero_read_terminal_io_error')
+        fail('full_read_terminal_io_error')
     try:
         if identity(fd) != initial:
             fail('opened_device_identity_changed')
@@ -141,6 +140,7 @@ PYSCAN
   for index in 4 5 6 11 12 13; do
     [[ "${counters[$index]:-0}" == 0 ]] || fail preformat_writes_or_discards_observed
   done
+  [[ "$(readlink -f -- "$device")" == "$real" && "$(cat "$sys/diskseq")" == "$seq" ]] || fail final_device_changed
   mkfs.ext4 -q -L vrlt009 "$real" || fail create_ext4
 elif [[ "$mode" != done ]]; then
   fail invalid_mode
