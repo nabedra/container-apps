@@ -101,3 +101,9 @@ The final independent inventory showed no test machines, NAT gateways, reserved 
 | VRLT-013 | 2 | The owner authorized two fresh attempts. Diagnose Small readiness, then check the live switch, concurrent requests and deploys, original writer and deliberate rejection before cutover. |
 
 Keep all prior evidence and the frozen criteria. The monthly runner limit remains $100. Use the verified local caller. Serialize the timed drills and reuse the free VPC slot for one stack at a time.
+
+| Record | Left at start | Decision before proceeding |
+| --- | --- | --- |
+| VRLT-009 | 1 | At `043f41711` the real disk passed the AWS identity, attachment, size, serial, mount, partition and signature checks. The full-device zero check stopped preparation before formatting or any outage. For the last attempt distinguish an unreadable or short device from nonzero contents. Retain the full byte check and all identity checks before any format. |
+
+The first new recovery attempt ended with no remaining test instances or tagged volumes. The runner reported seven billed minutes and $0.33. The December estimate reached $58.39 of $100.
