@@ -65,6 +65,7 @@ class Instance:
     def __init__(self, raw: dict[str, Any], machine: Machine | None) -> None:
         self.id: str = raw["InstanceId"]
         self.type: str = raw["InstanceType"]
+        self.zone: str | None = (raw.get("Placement") or {}).get("AvailabilityZone")
         self.state: str = raw["State"]["Name"]
         self.launched: datetime = raw["LaunchTime"]
         self.tags = tag_map(raw)

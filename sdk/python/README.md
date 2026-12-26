@@ -141,7 +141,27 @@ aws iam put-role-policy --role-name YOUR-CONTROLLERS-ROLE --policy-name nca-volu
   --policy-document file://aws-handler/policies/volumes.json
 ```
 
-For [private workers](../../aws-handler/README.md#private-workers), add the
+For [private workers on existing routes](../../aws-handler/README.md#use-existing-routes),
+give `aws.Machines` your subnet IDs and set `private=True`. This disables public IPv4
+and checks existing routes without modifying them. To spread replicated apps over
+at least three verified zones, supply their names once all machines support the policy.
+
+```python
+with Cluster.from_env() as cluster:
+    cluster.deploy(
+        MachineScale(min=3, max=20, zones=["eu-west-1a", "eu-west-1b", "eu-west-1c"]),
+        aws.Machines("m7i.large", private=True, security_groups=["sg-0123456789abcdef0"],
+                     subnets=["subnet-0123456789abcdef0", "subnet-0123456789abcdef1", "subnet-0123456789abcdef2"]),
+    )
+    status = cluster.machine_scale.get()
+    print(status.zones, status.impaired_zones, status.spread, status.capacity)
+```
+
+Omitting `zones` or passing an empty list leaves the current policy in place.
+`status.apps` gives ready counts and spread by app and workload. Even with coverage,
+the capacity to handle peak traffic during an outage can remain unverified.
+
+For [the NCA EC2 NAT pool](../../aws-handler/README.md#use-an-nca-ec2-nat-pool), add the
 [NAT policy](../../aws-handler/policies/nat.json) and supply dedicated subnet IDs.
 The controller manages the pool independently of `MachineScale`.
 
@@ -165,6 +185,7 @@ with Cluster.from_env() as cluster:
 | `ami` | None | Your own system image, instead of `os` |
 | `disk` | 50 GiB, or more when a waiting pod needs it | The machine's own disk, such as `"200Gi"`. Always encrypted |
 | `subnets` | The controller's | A list of subnet IDs. They also decide the VPC. Several can give several zones |
+| `private` | `False` | Disable public IPv4 on existing routes. Supply `subnets` and leave `nat` off. |
 | `nat` | `False` | Choose a private subnet with a ready route from `aws.Nat`. Omit `subnets` when enabled. |
 | `security_groups` | The controller's | A list of security group IDs |
 | `role` | None | The instance profile (an IAM role for a machine) that each machine gets, for private images with `aws.IAM()`. The policy allows roles whose name starts with `nca-`; another name needs one more line in it |

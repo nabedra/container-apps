@@ -9,6 +9,9 @@
         "ec2:DescribeInstances",
         "ec2:DescribeInstanceTypes",
         "ec2:DescribeLaunchTemplateVersions",
+        "ec2:DescribeNatGateways",
+        "ec2:DescribeRouteTables",
+        "ec2:DescribeVpcEndpoints",
         "ec2:DescribeSubnets"
       ],
       "Resource": "*"

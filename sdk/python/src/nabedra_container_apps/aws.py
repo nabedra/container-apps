@@ -279,6 +279,7 @@ def Machines(
     disk: Size | None = None,
     subnets: Sequence[str] | None = None,
     nat: bool = False,
+    private: bool = False,
     security_groups: Sequence[str] | None = None,
     role: str | None = None,
     spot: bool = False,
@@ -323,6 +324,11 @@ def Machines(
     a public IPv4 address. Leave out ``subnets`` and use a launch template only if it lets the
     helper choose the subnet and create a single network interface.
 
+    ``private=True``: use your supplied ``subnets`` and start workers without a public IPv4
+    address. The helper checks the subnet and its routes before launch. Give it a
+    template with no network settings or a new primary interface with public IP off.
+    Cannot be combined with ``nat=True``.
+
     ``security_groups``: by default those of the controller. The machines must reach every machine
     of the cluster on port 7400 (TCP and UDP) and 51820 (UDP): ``["sg-0a1b2c3d4e5f60718"]``.
 
@@ -365,7 +371,14 @@ def Machines(
         settings["DISK"] = _disk(disk, own_image=ami is not None or launch_template is not None)
     if subnets is not None:
         settings["SUBNETS"] = ",".join(_aws_ids(subnets, "subnets", "subnet", "subnet"))
-    if _check_bool(nat, "nat"):
+    _check_bool(nat, "nat")
+    if _check_bool(private, "private"):
+        if nat:
+            raise invalid("private", "choose existing routes (private=True) or the EC2 pool (nat=True)")
+        if subnets is None:
+            raise invalid("subnets", "supply the subnets with your existing routes for private=True")
+        settings["PRIVATE"] = "true"
+    if nat:
         if subnets is not None:
             raise invalid("subnets", "nat=True takes its private subnets from aws.Nat")
         settings["NAT"] = "true"

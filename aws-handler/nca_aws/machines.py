@@ -50,16 +50,21 @@ _ESCAPES = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
 def run(event: Event, cluster: Cluster, environment: dict[str, str]) -> None:
+    private = environment.get("NCA_AWS_PRIVATE", "").strip().lower() == "true"
     if event.type == "capacity.needed":
         shortage = str(event.data["shortage_id"])
         try:
-            _Capacity(event, cluster, Aws(), MachineSettings.read(environment)).run()
+            settings = MachineSettings.read(environment)
+            _Capacity(event, cluster, Aws(), settings).run()
         except (Refused, SettingError) as refusal:
             _tell(event, cluster, shortage, str(refusal))
     elif event.type == "machine.idle":
+        if private and not LABELS.items() <= (event.data.get("labels") or {}).items():
+            log(f"event {event.id}: keeping a worker outside the private autoscaling pool")
+            return
         _idle(event, cluster)
     elif event.type == "machine.lost":
-        _lost(event, cluster)
+        _lost(event, cluster, private)
 
 
 def _tell(event: Event, cluster: Cluster, shortage: str, message: str) -> None:
@@ -82,6 +87,12 @@ class _Capacity:
         self.pod = Need.of(event.data.get("largest_pod"))
         self.requested = Need.of(event.data.get("requested"))
         self.types: list[MachineType] = []
+        self.eligible: set[str] | None = None
+        if "eligible_zones" in self.data:
+            zones = self.data["eligible_zones"]
+            if not isinstance(zones, list) or not all(isinstance(z, str) and z for z in zones):
+                raise Refused("capacity.needed: invalid eligible_zones")
+            self.eligible = set(zones)
 
     def run(self) -> None:
         try:
@@ -117,19 +128,34 @@ class _Capacity:
         count = self._count(fleet, candidates[0], disk, late)
         if count <= 0:
             return
-        places = launcher.places(self.data.get("required_zone"), self.data.get("preferred_zone"))
+        places = launcher.places(self.data.get("required_zone"), self.data.get("preferred_zone"), self.eligible)
+        single_use = self.settings.private or self.eligible is not None
 
         def user_data() -> bytes:
             # Composed once without a token, so that a script that is too long costs no invite.
             template = launcher.template_user_data()
             userdata.compose(secrets.token_urlsafe(2400), self.settings.start_script, template)
-            invite = self.cluster.machines.invite(max_uses=count, labels=LABELS, expires_in=INVITE)
+            try:
+                invite = self.cluster.machines.invite(max_uses=1 if single_use else count, labels=LABELS, expires_in=INVITE)
+            except nca.ConflictError as error:
+                if single_use:
+                    raise Refused(f"worker invitation refused: {error.message}") from None
+                raise
+            if single_use and not invite.bootstrap:
+                raise Refused("the cluster did not return a worker bootstrap for this invitation")
             return userdata.compose(invite.bootstrap or "", self.settings.start_script, template)
 
-        launcher.start(
-            candidates, places, count, lambda each: disk.size(self.pod, self.requested, each), str(self.event.id),
-            {"nca-cluster": self.event.cluster_id, "nca-event": str(self.event.id), "nca-shortage": self.shortage,
-             "nca-reason": "min" if self.floor else "pending", "nca-settings": self.settings.fingerprint}, user_data)
+        tags = {"nca-cluster": self.event.cluster_id, "nca-event": str(self.event.id), "nca-shortage": self.shortage,
+                "nca-reason": "min" if self.floor else "pending", "nca-settings": self.settings.fingerprint}
+        if single_use:
+            # Each worker gets its own bootstrap. A retry in another subnet reuses the
+            # same invitation until EC2 has accepted the request for this worker.
+            size = disk.size(self.pod, self.requested, count)
+            for worker in range(count):
+                launcher.start(candidates, places, 1, lambda _: size, str(self.event.id), tags, user_data, slot=worker)
+            return
+        launcher.start(candidates, places, count, lambda each: disk.size(self.pod, self.requested, each),
+                       str(self.event.id), tags, user_data)
 
     # ── how many ───────────────────────────────────────────────────────────────────────────
 
@@ -148,21 +174,39 @@ class _Capacity:
         if self.floor:
             count = int(self.data.get("needed") or 0) - unseen
         else:
-            helps = [i for i in coming if (i.shortage == self.shortage or i.for_floor) and self._fits(i, itype, disk)]
+            required = self.data.get("required_zone") if self.eligible is not None or self.settings.private else None
+            helps = [i for i in coming if (i.shortage == self.shortage or i.for_floor)
+                     and (not required or i.zone == required) and self._fits(i, itype, disk)]
             # The invite of a machine that died still counts as joining until it ends.
             dead = sum(1 for i in fleet.instances if i.died and fleet.age(i) < timedelta(seconds=570))
             others = max(0, joining - len(coming) - late - dead)
-            count = machines_for(self.requested, itype, disk) - len(helps) - late - others
+            # A worker joining in another zone consumes room but cannot fill this shortage.
+            arrived = late + others
+            if required:
+                arrived = min(late, sum(i.machine is not None and i.zone == required and i.launched >= self.event.timestamp
+                                        for i in fleet.instances))
+            count = machines_for(self.requested, itype, disk) - len(helps) - arrived
         room = [int(self.data["room"]) - unseen] if self.data.get("room") is not None else []
         try:
             scale = self.cluster.machine_scale.get()
-            room.append(scale.max - len(fleet.workers) - len(coming))
+            if scale.zones:
+                # Health can change between the event and this run. Both snapshots
+                # must permit the launch, including a retry after a leader change.
+                healthy = set(scale.zones).difference(scale.impaired_zones)
+                self.eligible = healthy if self.eligible is None else self.eligible.intersection(healthy)
+            elif self.eligible is not None:
+                raise Refused("capacity.needed: the requested zone policy is no longer active")
+            if self.settings.private or self.eligible is not None:
+                room.append(scale.max - max(scale.workers, len(fleet.workers)) - max(scale.joining, len(coming)))
+            else:
+                room.append(scale.max - len(fleet.workers) - len(coming))
             if self.floor:
                 # A worker can become ready without changing the event's machine count.
                 # Unregistered launches and unspent invites can describe the same workers.
                 count = min(count, scale.min - fleet.floor_workers - max(len(coming), scale.joining))
         except nca.NotFoundError:
-            pass
+            if self.settings.private or self.eligible is not None:
+                raise Refused("no current MachineScale to verify the worker limit")
         allowed = min([count, *room])
         if allowed <= 0:
             log(f"event {self.event.id}: nothing to start: {count} machines wanted, {len(coming)} on their way, "
@@ -208,7 +252,8 @@ class _Capacity:
                        and (i.shortage == self.shortage or self.floor and i.for_floor)
                        and (joined is None or i.launched > joined)), key=lambda i: (i.launched, i.id), reverse=True)
         for instance in dead:
-            prefix = (f"a machine of type {instance.type} ({instance.id}, {self.shortage}) "
+            zone = f"in {instance.zone} " if self.settings.private and instance.zone else ""
+            prefix = (f"a machine of type {instance.type} {zone}({instance.id}, {self.shortage}) "
                       "was started and didn't join: ")
             reason = self._reason(instance)
             if reason is not None:
@@ -348,7 +393,7 @@ def _idle(event: Event, cluster: Cluster) -> None:
     log(f"event {event.id}: drained {machine}, ended {instance} and removed the machine")
 
 
-def _lost(event: Event, cluster: Cluster) -> None:
+def _lost(event: Event, cluster: Cluster, private: bool) -> None:
     machine_id = event.data["machine_id"]
     try:
         machine = cluster.machines.get(machine_id)
@@ -357,11 +402,18 @@ def _lost(event: Event, cluster: Cluster) -> None:
     if machine.role != "worker" or not machine.instance_id:
         log(f"event {event.id}: leaving {machine_id}: it is no worker on EC2")
         return
+    if private and (machine.ingress or not LABELS.items() <= machine.labels.items()):
+        log(f"event {event.id}: leaving {machine_id}: outside the private autoscaling pool")
+        return
     aws = Aws()
     # A machine goes quiet seconds before AWS says that it is ending, so one look is not enough.
     for pause in (0, 5, 10, 15, 30, 30, 30):
         time.sleep(pause)
         raw = _instance(aws, machine.instance_id)
+        if private and (raw is None or not is_ours(raw, event.cluster_id)):
+            # A missing result is not proof that a writer has stopped.
+            log(f"event {event.id}: leaving {machine_id}: cannot verify its instance and ownership")
+            return
         if raw is None and machine.labels.get("nca-launched-by") != LABELS["nca-launched-by"]:
             log(f"event {event.id}: leaving {machine_id}: AWS doesn't show {machine.instance_id} to this account")
             return

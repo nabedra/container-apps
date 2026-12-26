@@ -18,6 +18,9 @@ from .sizes import GIB, bytes_of, gib_up
 
 PREFIX = "NCA_AWS_"
 DEFAULT_OS = "ubuntu:24.04"
+# Version of the ordinary and EC2 pool launch settings. A new private launch mode
+# must not invalidate their retry history when the helper image is upgraded.
+LEGACY_LAUNCH_REVISION = "1.2.8"
 # The tags this helper writes itself. Whoever could set them could make a machine look like ours.
 OWN_TAGS = frozenset({
     "nca-cluster", "nca-shortage", "nca-event", "nca-reason", "nca-settings", "nca-disk", "nca-measured",
@@ -101,13 +104,14 @@ class MachineSettings:
     start_script: str
     launch_template: str | None
     tags: dict[str, str]
-    # Changes with every setting and with the helper itself. After a machine failed to join, a new
+    # Changes with the settings and their launch revision. After a machine failed to join, a new
     # fingerprint is what makes the next try worthwhile at once.
     fingerprint: str
     nat: bool = False
+    private: bool = False
 
     NAMES = ("TYPES", "OS", "AMI", "DISK", "SUBNETS", "SECURITY_GROUPS", "ROLE", "SPOT", "START_SCRIPT",
-             "LAUNCH_TEMPLATE", "TAGS", "NAT")
+             "LAUNCH_TEMPLATE", "TAGS", "NAT", "PRIVATE")
 
     @classmethod
     def read(cls, env: Mapping[str, str]) -> MachineSettings:
@@ -125,17 +129,29 @@ class MachineSettings:
                 raise SettingError(f"disk: {given['DISK']!r} is not a size, such as 200Gi") from None
         spot = _boolean("spot", given["SPOT"])
         nat = _boolean("nat", given["NAT"])
+        private = _boolean("private", given["PRIVATE"])
+        if private:
+            if nat:
+                raise SettingError("private: choose existing routes (private=True) or the EC2 pool (nat=True)")
+            subnets = [part.strip() for part in given["SUBNETS"].split(",")]
+            if any(not re.fullmatch(r"subnet-[0-9a-z]+", subnet) for subnet in subnets):
+                raise SettingError("subnets: supply subnet IDs with your existing routes for private=True")
+            if len(set(subnets)) != len(subnets):
+                raise SettingError("subnets: a private subnet was listed twice")
+        else:
+            del given["PRIVATE"]
         if nat and given["SUBNETS"]:
             raise SettingError("subnets: nat=True takes its private subnets from aws.Nat")
         if not nat:
             del given["NAT"]  # Keep the fingerprint of ordinary workers.
         # Not stripped: a script is what its author wrote.
         script = env.get(PREFIX + "START_SCRIPT", "")
-        fingerprint = hashlib.sha256(json.dumps([__version__, given], sort_keys=True).encode()).hexdigest()[:16]
+        revision = __version__ if private else LEGACY_LAUNCH_REVISION
+        fingerprint = hashlib.sha256(json.dumps([revision, given], sort_keys=True).encode()).hexdigest()[:16]
         return cls(
             types=types, os=given["OS"] or None, ami=given["AMI"] or None, disk_gib=disk,
             subnets=_split(given["SUBNETS"]), security_groups=_split(given["SECURITY_GROUPS"]),
-            role=given["ROLE"] or None, spot=spot, nat=nat,
+            role=given["ROLE"] or None, spot=spot, nat=nat, private=private,
             start_script=script if script.strip() else "", launch_template=given["LAUNCH_TEMPLATE"] or None,
             tags=_tags(given["TAGS"]), fingerprint=fingerprint)
 
