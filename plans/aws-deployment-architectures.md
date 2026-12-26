@@ -63,10 +63,12 @@ Ingress can reach ready replicas across zones. The diagram omits management conn
 and data stores. The NLB spans the zones and serves multiple domains for the cluster.
 
 Use one region and three Availability Zones (AZs), isolated locations within the region.
-Supply a new AWS CloudFormation template, a file operators use to create a set of AWS
-resources called a stack. Keep the [single-zone template](../aws-handler/nat-network.yaml)
-unchanged. The stack creates the network before the first controller boots. Keep AWS
-network creation and deletion permissions out of the daemon for this setup.
+Operators can supply the network and baseline machines using their own tools. Offer
+[CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html)
+as an optional AWS installer for both layouts. It creates a set of resources called a
+stack before the first controller can run any NCA jobs. Test those same templates on
+disposable infrastructure. Keep the existing [network-only template](../aws-handler/nat-network.yaml)
+unchanged. The daemon needs no CloudFormation permissions.
 
 | Resource | Starting layout | How it grows |
 | --- | --- | --- |
@@ -77,8 +79,8 @@ network creation and deletion permissions out of the daemon for this setup.
 | Internet access | One public AWS NAT Gateway per AZ. Route each private subnet through its local gateway | Keep the reserved addresses for partner allowlists. Monitor limits and approved address changes |
 
 Start with six machines if roles can share safely. A team needing isolation can dedicate
-ingress machines and provide separate app workers. Keep the three baseline ingress workers
-under the stack's control. Count them in NCA's existing worker limits. Only NCA manages
+ingress machines and provide separate app workers. The customer's tooling or the optional
+installer manages the three baseline ingress workers. Count them in NCA's worker limits. Only NCA manages
 the additional app workers. A single global minimum of three cannot enforce that layout.
 Do not let two systems replace the same worker. Enroll each machine with a short-lived
 invitation and use a separate, restricted role for each function.
@@ -193,8 +195,9 @@ Data migrations need their own recovery plan. Do not copy development credential
   skip the hosting service entirely. The public endpoint never forwards arbitrary admin calls.
   Revocation stops further changes. Applications keep serving through a platform outage.
 - For private deployments use a company runner and a private, health-checked controller
-  address reachable across zones. With a new stack, provide an internal TCP load balancer
-  for this path only if needed. Include its DNS name in controller certificates. On a
+  address reachable across zones. Provide an internal TCP load balancer only if needed.
+  The installer supplies the private API name automatically. Manual setups can use
+  the proposed `nca setup --api-name` to include it on every controller's certificate. On a
   leader change, retry the same request with the [same idempotency key](../docs/api/v3.md#transport)
   so that it takes effect only once.
   Validate the destination cluster before writing.

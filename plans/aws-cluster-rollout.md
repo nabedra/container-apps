@@ -5,24 +5,7 @@ See [Small](../docs/designs/visor-app/system/aws-small.svg) and [Resilient](../d
 
 > I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails.
 
-## What I would run
-
-```sh
-# Small · one machine, no load balancer or NAT gateway
-aws cloudformation deploy --stack-name dev --capabilities CAPABILITY_IAM \
-  --template-file aws-handler/stacks/small.yaml
-
-# Resilient · three zones, three voters, three private ingress workers
-aws cloudformation deploy --stack-name prod --capabilities CAPABILITY_IAM \
-  --template-file aws-handler/stacks/resilient.yaml \
-  --parameter-overrides WorkerMax=30
-
-# Same Resilient stack in my own network · use instead of the command above
-aws cloudformation deploy --stack-name prod --capabilities CAPABILITY_IAM \
-  --template-file aws-handler/stacks/resilient.yaml \
-  --parameter-overrides WorkerMax=30 VpcId="$VPC" PrivateSubnets="$SUBNETS" \
-    WorkerGroups="$GROUPS_CSV" IngressTargetGroup="$HTTPS_TARGET_GROUP"
-```
+## Deploy an app
 
 ```python
 # Existing app API. Same pinned image in each environment.
@@ -31,41 +14,86 @@ dev.deploy(orders.replace(scale=1, routes=[dev_domain]))
 prod.deploy(orders.replace(scale=3, routes=[prod_domain]))
 ```
 
-The stack supplies the cluster endpoint and ID. Credentials stay private. The worker limit
-is an example. Controllers never count toward it.
+## Set up the environment once
+
+```sh
+# Small · on a Linux host with Docker and NCA installed
+sudo nca setup
+```
+
+```python
+# Resilient · after the controllers and baseline workers have joined
+prod.deploy(
+    MachineScale(min=3, max=limit, zones=zones),
+    aws.Machines(instance, subnets=private, security_groups=groups, private=True),
+)
+```
+
+| Starting point | Who creates the infrastructure? |
+| --- | --- |
+| Existing infrastructure | Run setup and join yourself or through your tooling. Reuse existing routes and load balancers. |
+| New AWS account or network | Optional NCA CloudFormation templates create the network, baseline machines and cluster. |
+| Disposable AWS checks | Use the same templates and separately verify a customer-managed installation without CloudFormation. |
+
+Both installations use the same NCA commands and SDK. The first controller must exist
+before `prod.deploy` can start workers. Controllers never count toward the worker limit.
 
 ## What would change
 
 ### A · Start and replace machines
 
 ```text
-small.yaml       → setup once → 1 controller + ingress + worker on the same host
-resilient.yaml   → setup once → join 2 voters → join 1 ingress worker per zone
+Small            → setup once → 1 controller + ingress + worker on the same host
+Resilient        → setup once → join 2 voters → join 1 ingress worker per zone
 private deploys  → stable private endpoint → any reachable controller → majority
 replace voter    → verify majority → join and catch up → retire old voter
 retry setup      → match recorded cluster ID → resume, never form a second cluster
 ```
 
 ```sh
-# Existing commands the stack automates on separate hosts
-nca setup --name "$CLUSTER" --admin-san "$PRIVATE_DNS"
+# On separate hosts. The installer supplies the private API name if there is one.
+nca setup --name "$CLUSTER" --api-name "$PRIVATE_DNS"
 nca join --peer "$PEER" --token-stdin                  # controller invitation
 nca join --peer "$PEER" --token-stdin --ingress        # worker invitation
 ```
 
-Deliver one-use invitations through an encrypted, instance-scoped channel. Never log setup
-output. The stack replaces baseline machines. NCA scales extra workers. Reserve Resilient
-controllers for cluster work.
+```diff
+ # Proposed CLI help
+- --admin-san NAME_OR_IP
++ --api-name NAME_OR_IP   Include this name or IP on the NCA API certificate.
+```
+
+Optional and repeatable. Setup covers every controller. Join adds a name only to that
+controller. Keep `--admin-san` as a hidden alias and `admin_sans` on the wire. Verify
+both spellings and reject a mismatched name. DNS, listening ports and app domains stay unchanged.
+
+Deliver one-use invitations privately. Never log setup output. The installer or customer
+replaces baseline machines. NCA scales extra workers. Reserve Resilient controllers for cluster work.
+
+<details>
+<summary>Optional AWS installer commands</summary>
+
+```sh
+aws cloudformation deploy --stack-name dev --capabilities CAPABILITY_IAM \
+  --template-file aws-handler/stacks/small.yaml
+
+aws cloudformation deploy --stack-name prod --capabilities CAPABILITY_IAM \
+  --template-file aws-handler/stacks/resilient.yaml \
+  --parameter-overrides WorkerMax=30
+
+# Same installer on an existing network, if the operator chooses it
+aws cloudformation deploy --stack-name prod --capabilities CAPABILITY_IAM \
+  --template-file aws-handler/stacks/resilient.yaml \
+  --parameter-overrides WorkerMax=30 VpcId="$VPC" PrivateSubnets="$SUBNETS" \
+    WorkerGroups="$GROUPS_CSV" IngressTargetGroup="$HTTPS_TARGET_GROUP"
+```
+
+The installer returns the cluster endpoint and ID. Keep credentials private.
+`WorkerMax` is an example. Application deploys never require CloudFormation permissions.
+
+</details>
 
 ### B · Private workers and outbound traffic
-
-```diff
- # SDK declarations generated by Resilient setup
--MachineScale(min=3, max=limit)
--aws.Machines(instance, subnets=private, security_groups=groups)
-+MachineScale(min=3, max=limit, zones=zones)
-+aws.Machines(instance, subnets=private, security_groups=groups, private=True)
-```
 
 ```python
 # Proposed aws-handler/nca_aws/launch.py logic
@@ -86,7 +114,7 @@ if private:
 ```
 
 ```yaml
-# New network only · repeat for B and C with their own addresses and tables
+# Optional installer, new network only · repeat in zones B and C
 GatewayA:
   Type: AWS::EC2::NatGateway
   Properties: { SubnetId: !Ref PublicA, AllocationId: !GetAtt AddressA.AllocationId }
@@ -149,7 +177,7 @@ or start a second writer. Singletons and sleeping apps have no continuous servic
 ### D · One shared application Network Load Balancer (NLB)
 
 ```yaml
-# New stack · target group excerpt. Existing target groups keep their settings.
+# Optional installer · existing target groups keep their settings
 Type: AWS::ElasticLoadBalancingV2::TargetGroup
 Properties:
   VpcId: !Ref Network
@@ -162,7 +190,7 @@ Properties:
 ```
 
 ```python
-# Proposed replacement sequence for stack-owned ingress workers
+# Proposed replacement sequence when the customer delegates registration
 verify_group_and_ownership(group, new, old)
 verify_proxy_ready(new)
 elb.register_targets(TargetGroupArn=group, Targets=[{"Id": new}])
@@ -202,7 +230,7 @@ Recheck existing behavior alongside the new guarantees.
 | Ingress machines | Replace one per zone while serving HTTPS and renewing a certificate | An unready replacement cannot displace the healthy target |
 | AWS load balancer | New and existing NLB paths pass HTTPS, health and a 30-second connection drain | Foreign targets survive detach. Admin access stays closed |
 | Zone recovery | Run the drill below for A, B and C, restoring between losses | A disk in the lost zone waits without a second writer |
-| Cluster provisioning | Create Small, new Resilient and existing-network Resilient. Repeat unchanged, deploy, delete | Incomplete customer inputs create no substitute network |
+| Cluster provisioning | Create, repeat, deploy and delete both layouts with the installer. Deploy and scale on customer infrastructure with CloudFormation access denied | Incomplete customer inputs create no substitute network |
 
 ```text
 Proposed drill · isolate one zone of a disposable AWS stack under load
@@ -218,8 +246,9 @@ Upgrade separately  Keep serving and deploying, no failed requests or deploys
 
 ```text
 Lead       → map existing records, freeze missing criteria, sequence A–E and decide fixes
-6.3 Astra  → implementation and bug fixes, high effort, fresh agent per package
-6.2 Sol    → checks and evidence, high effort, fresh agent per record in a separate clone
+6.3 Astra  → implementation and bug fixes, fresh agent per package
+6.2 Sol    → checks and evidence, fresh agent per record in a separate clone
+Effort     → lead chooses per task, from routine CLI changes to complex recovery work
 Order      → compatibility first → private launches and placement → stacks and NLB → drills
 Evidence   → independent records in parallel, timed work and merges one at a time
 Stop       → track remaining attempts before each fix, at most two per record
