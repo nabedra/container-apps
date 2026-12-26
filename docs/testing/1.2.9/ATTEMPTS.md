@@ -90,3 +90,14 @@ After the live checks on 2026-12-26, the NCA test runner reported zero machines 
 | VRLT-004 | 0 | PASS. Three private EC2 workers joined and ran their own pinned pods. All four legacy comparison launches matched by mode. Both refusals preceded any worker launch. The stack and all eight machines were removed. |
 
 The final independent inventory showed no test machines, NAT gateways, reserved addresses, volumes, network interfaces, launch templates or active rollout stacks. The December runner estimate was $58.06 of $100, including the network reservation.
+
+## Remaining rollout checks
+
+| Record | Left at start | Scope before any fix or live attempt |
+| --- | --- | --- |
+| VRLT-006 | 1 | Verify capacity for one new network, then exercise the installer with three zonal gateways, three matching source addresses, full deletion and a genuine provisioning denial. Keep the existing budget, rollback timer and cleanup controls. A quota error does not count as a denial. |
+| VRLT-009 | 2 | The owner authorized two fresh attempts. Preserve disk identity and blank-device safeguards, diagnose preparation, and run all three real outages with the unchanged capacity, timing, recovery and writer checks. |
+| VRLT-010 | 2 | The owner authorized two fresh attempts. Establish a matching installer image and bounded runner, then check both layouts, repeat installation, both customer workflows, input refusal and cleanup. |
+| VRLT-013 | 2 | The owner authorized two fresh attempts. Diagnose Small readiness, then check the live switch, concurrent requests and deploys, original writer and deliberate rejection before cutover. |
+
+Keep all prior evidence and the frozen criteria. The monthly runner limit remains $100. Use the verified local caller. Serialize the timed drills and reuse the free VPC slot for one stack at a time.
