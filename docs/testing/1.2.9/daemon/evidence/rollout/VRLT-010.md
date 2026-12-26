@@ -1,9 +1,10 @@
 # VRLT-010 · Installer is optional and repeatable
 
-**PARTIAL_PASS.** The [manual deployment](#manual-deployment-and-scaling-follow-up) and
-[missing-input rejection](#incomplete-input-rejection) still stand. The
-[latest installer attempt](#complete-installer-attempt-2-of-2) passed the previously
-blocked AWS preflight, then stopped at the first boot's pinned helper pull.
+**FAIL.** In the [latest installer attempt](#additional-installer-round-attempt-1-of-2),
+Small installed, repeated without changes and served the pinned app. Normal stack deletion
+failed in the installer. A separate cleanup removed the remaining infrastructure. The
+[manual deployment](#manual-deployment-and-scaling-follow-up) and
+[missing-input rejection](#incomplete-input-rejection) still stand.
 
 ## Earlier offline evidence
 
@@ -419,5 +420,88 @@ the verified test credentials and region in the runner process.
 
 ```sh
 sha=1c164891f8639b912a0698e23fb21c70daeba5a8
+scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
+```
+
+## Additional installer round, attempt 1 of 2
+
+**FAIL.** On 2026-12-26 the Small installer's `Custom::NcaCluster` resource returned
+`terminating baseline machines - KeyError` on deletion. CloudFormation marked the
+child `DELETE_FAILED` at 22:30:47 UTC and the parent at 22:30:56. The event names the
+phase and exception class but omits the missing key. The runner's `cloudformation:us`
+match was part of an AWS resource identifier. The events showed no permission denial
+during teardown.
+
+### Pinned helper and first boot
+
+Before dispatch, one local pull reproduced the previous failure with the identical
+bundle and registry. The original bundle SHA-256 was
+`a1df89a391d938eed5b2dc97575ade55c883b26c06d8e2b4b1935577849d07d5`.
+Ubuntu 24.04's `docker.io` package `29.1.3-0ubuntu3~24.04.2` sent an HTTPS HEAD
+request to the loopback manifest and then the blob. Both stopped with
+`tls: first record does not look like a TLS handshake`. The old HTTP server tried
+to parse the binary handshake as an HTTP request.
+
+The corrected loopback listener consumes the handshake record and returns a complete
+HTTP 400 response. Docker can then use its normal local HTTP fallback. In a separate
+fresh daemon the same pull downloaded five layers and `docker image inspect` returned
+the exact reference below. Each daemon used its own WSL network, process and mount
+namespaces, socket and data directory. No shared Docker configuration changed.
+
+```sh
+ref=127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5
+docker pull "$ref"
+docker image inspect --format '{{json .RepoDigests}}' "$ref"
+```
+
+Only `registry.py` changed in the private bundle, now SHA-256
+`cd0220e2dc327e18e2b6716623751d085546e90a658e847fe1ac9d2930ef73fd`.
+The verified NCA 1.2.9 binary retained SHA-256
+`a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65`.
+The source tree hashes and helper image were unchanged. On AWS the first
+`t3.medium` prepared an offline Ubuntu 24.04 disk and waited for its encrypted snapshot
+to complete. Both builder disks were gone by 22:17:48 UTC. The separate `t3.medium`
+first boot confirmed the private image's clean state, binary, prerequisites and
+exact helper pull and digest inspection. Preparation took 836 seconds.
+
+### Small and cleanup
+
+- All 16 child resources reached `CREATE_COMPLETE`. Repeating the same template with
+  identical parameters returned no changes. The cluster ID, endpoint, physical IDs,
+  network, disk and host inventory stayed identical. AWS showed one `m7i.large` with
+  a 32 GiB encrypted root. The SDK saw one active voter serving ingress in us-east-1a
+  and no separate workers.
+- All 13 checks on the `t3.small` SDK client passed. Its own EC2 role session was
+  verified and `DescribeStacks` denied before and after deployment. The SDK read the
+  exported endpoint and cluster ID. The same pinned BusyBox app as the manual check
+  had one ready pod on the combined host, no pending pods and the expected digest.
+  Verified TLS 1.3 returned HTTP 200 and the expected body on the first request.
+  The client, profile, role, disk, interface and client objects were removed.
+- The runner stopped at the Small deletion failure and exited 1 after 1,764 seconds.
+  It removed the temporary image, snapshot, bundle and expiry stack. The verified
+  runner then confirmed the failed parent's tags, child identity and failure event,
+  a terminated baseline host and zero remaining disks and interfaces. One ordinary
+  cleanup-only `DeleteStack` on that parent succeeded by 22:33:55 UTC. No resource was
+  retained or force-deleted. At 22:34:18 all four stacks and 31 resource entries
+  reported `DELETE_COMPLETE`. Independent inventory found no owned active machines,
+  disks, interfaces, networks, addresses, images, snapshots or S3 objects.
+- The runner verified matching local settings and checked the intended STS caller,
+  account, us-east-1 and $100 cap. The $14.00 full reservation fit. Only $0.15,
+  $0.50 and $2.17 were booked, bringing the ledger to $87.26.
+
+One attempt remains in this round. At the closing balance the $14.00 full reservation
+would exceed the monthly cap by $1.26. The budget gate still applies.
+Verify normal Small teardown after correcting the
+installer failure, then cover the unobserved Resilient and existing-network installs,
+repeats, SDK operations, customer scale change and deletions. The live manual and
+negative-control phases were not repeated.
+
+[Screened pull, runner, SDK, stack events and final inventory](assets/VRLT-010/full-pull-attempt1.json)
+
+The single live invocation used the matching private bundle in
+`NCA_INSTALLER_IMAGE_BUNDLE` and the verified AWS settings only in the local runner.
+
+```sh
+sha=a5fc167d661ebc092553147d7678bd881ff4fbe9
 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
 ```
