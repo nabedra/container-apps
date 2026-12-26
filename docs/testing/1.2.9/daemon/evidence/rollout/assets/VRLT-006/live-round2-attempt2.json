@@ -1,0 +1,194 @@
+{
+  "ready": {
+    "gateway_count": 3,
+    "stack_nat_count": 3,
+    "stack_eip_count": 3,
+    "distinct_zones": 3,
+    "distinct_allocations": 3,
+    "zones": [
+      {
+        "zone": "A",
+        "gateway_available": true,
+        "same_zone": true,
+        "gateway_in_public_subnet": true,
+        "public_reserved_address_matches": true,
+        "private_subnet_has_no_automatic_public_ip": true,
+        "private_route_matches_local_gateway": true,
+        "stack_owns_gateway_and_allocation": true
+      },
+      {
+        "zone": "B",
+        "gateway_available": true,
+        "same_zone": true,
+        "gateway_in_public_subnet": true,
+        "public_reserved_address_matches": true,
+        "private_subnet_has_no_automatic_public_ip": true,
+        "private_route_matches_local_gateway": true,
+        "stack_owns_gateway_and_allocation": true
+      },
+      {
+        "zone": "C",
+        "gateway_available": true,
+        "same_zone": true,
+        "gateway_in_public_subnet": true,
+        "public_reserved_address_matches": true,
+        "private_subnet_has_no_automatic_public_ip": true,
+        "private_route_matches_local_gateway": true,
+        "stack_owns_gateway_and_allocation": true
+      }
+    ],
+    "stack_resource_types": {
+      "AWS::CloudFormation::WaitCondition": 1,
+      "AWS::CloudFormation::WaitConditionHandle": 1,
+      "AWS::EC2::EIP": 3,
+      "AWS::EC2::InternetGateway": 1,
+      "AWS::EC2::NatGateway": 3,
+      "AWS::EC2::Route": 4,
+      "AWS::EC2::RouteTable": 4,
+      "AWS::EC2::SecurityGroup": 1,
+      "AWS::EC2::SecurityGroupIngress": 1,
+      "AWS::EC2::Subnet": 6,
+      "AWS::EC2::SubnetRouteTableAssociation": 6,
+      "AWS::EC2::VPC": 1,
+      "AWS::EC2::VPCGatewayAttachment": 1
+    },
+    "all_conditions_met": true
+  },
+  "workers": {
+    "receiver": "https://checkip.amazonaws.com/",
+    "nca": {
+      "sha256": "00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7",
+      "installed_binaries_match": 4,
+      "active_workers": [
+        {
+          "worker": "m2",
+          "zone": "us-east-1a",
+          "state": "active",
+          "role": "worker",
+          "instance_identity_matches": true
+        },
+        {
+          "worker": "m3",
+          "zone": "us-east-1b",
+          "state": "active",
+          "role": "worker",
+          "instance_identity_matches": true
+        },
+        {
+          "worker": "m4",
+          "zone": "us-east-1c",
+          "state": "active",
+          "role": "worker",
+          "instance_identity_matches": true
+        }
+      ]
+    },
+    "zones": [
+      {
+        "worker": "m2",
+        "request_completed": true,
+        "private_worker": true,
+        "worker_zone_matches": true,
+        "observed_matching_reserved_address": true
+      },
+      {
+        "worker": "m3",
+        "request_completed": true,
+        "private_worker": true,
+        "worker_zone_matches": true,
+        "observed_matching_reserved_address": true
+      },
+      {
+        "worker": "m4",
+        "request_completed": true,
+        "private_worker": true,
+        "worker_zone_matches": true,
+        "observed_matching_reserved_address": true
+      }
+    ],
+    "nca_purged": [
+      "m2",
+      "m3",
+      "m4",
+      "m1"
+    ]
+  },
+  "worker_result": {
+    "result": "passed",
+    "why": "PASS",
+    "seconds": 61,
+    "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+  },
+  "finished": {
+    "runner_instance_ids_captured": 4,
+    "runner_volume_ids_captured": 4
+  },
+  "deleted": {
+    "stack_not_deleted": 0,
+    "live_gateways": 0,
+    "owned_reserved_addresses": 0,
+    "remaining_vpc": 0,
+    "remaining_subnets": 0,
+    "remaining_route_tables": 0,
+    "remaining_interfaces": 0,
+    "remaining_vpc_instances": 0,
+    "remaining_runner_instances": 0,
+    "remaining_runner_volumes": 0,
+    "all_conditions_met": true
+  },
+  "positive_runner": {
+    "record": "VRLT-006",
+    "commit": "1e7bc48d3cdf960c4497010a07d25c47a00b3b02",
+    "phases": [
+      "ready",
+      "finished",
+      "deleted"
+    ],
+    "control_preflight": {
+      "without_control_tag": "DryRunOperation",
+      "with_control_tag": "DryRunOperation",
+      "mode": "resource-types"
+    },
+    "machines_remaining": 0,
+    "stack": "DELETE_COMPLETE",
+    "remaining": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "vpcs": 0,
+      "interfaces": 0,
+      "instances": 0
+    },
+    "negative_control": "local/negative.json",
+    "stop": "fixture stopped"
+  },
+  "negative_control": {
+    "record": "VRLT-006",
+    "commit": "1e7bc48d3cdf960c4497010a07d25c47a00b3b02",
+    "phases": [],
+    "denial_mode": "resource-types",
+    "all_conditions_met": false,
+    "excluded_resource_type": "AWS::EC2::NatGateway",
+    "stack": "not found",
+    "remaining": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "vpcs": 0,
+      "interfaces": 0,
+      "instances": 0
+    },
+    "after_cleanup": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "vpcs": 0,
+      "interfaces": 0,
+      "instances": 0
+    },
+    "error": {
+      "operation": "CreateStack",
+      "code": "ValidationError"
+    }
+  }
+}

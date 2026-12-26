@@ -1,6 +1,27 @@
 # VRLT-006 — Installer owns local NAT gateways and cleans up
 
-**BLOCKED.** The offline part passed on the first run. The first live attempt reached AWS CloudFormation but the account's VPC quota prevented network creation. CloudFormation rolled back, and the runner verified zero residual gateways, reserved addresses and disks. The live network and permission-denial control remain unverified.
+**PARTIAL_PASS.** The final live attempt created the installer network, observed all three private NCA workers using their matching reserved public addresses, and verified complete deletion. CloudFormation rejected the negative control before starting a stack. A real provisioning-permission denial and rollback remain unobserved.
+
+## Final live attempt (round 2, 2026-12-26)
+
+Candidate `1e7bc48d3cdf960c4497010a07d25c47a00b3b02`, daemon binary SHA-256 `00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7`. Four real `m7i.xlarge` EC2 machines, each with 4 CPUs and 15 GB reported by the runner. The local caller was verified against the test-account stack in `us-east-1`; the account had four VPCs and no allocated EIPs. The runner reserved $2.3868 for the positive phase and $1.9000 for the negative phase against a monthly limit of $100, with $72.07 already booked. Each machine could live for at most 30 minutes. The unchanged 29 network resources extracted from the Resilient installer were supplemented only by the two security-group fixture resources and two rollback timer resources.
+
+| Frozen pass criterion | Live observation |
+| --- | --- |
+| Three NAT gateways, three reserved public addresses, one gateway in each zone, and private routes to their local gateway | Three available stack-owned NAT gateways and three distinct reserved EIP allocations. Each gateway was in its designated public subnet, each corresponding private subnet was in the same zone, and the private default route pointed to that local gateway. Every association and address matched; none of the private subnets assigned public addresses. |
+| Outbound request from one worker per zone observed at its matching reserved address | Four installed daemon binaries matched the candidate hash. NCA reported three distinct active AWS workers with their real instance identities in `us-east-1a`, `us-east-1b`, and `us-east-1c`. Each worker's IMDS public IPv4 check returned 404 and each direct HTTPS request to `https://checkip.amazonaws.com/` returned the matching NAT EIP. All three comparisons passed. |
+| Delete the installer stack and verify no owned NAT gateways, addresses or other billable resources remain | All four NCA installations were purged and all four machines ended. The network stack reached `DELETE_COMPLETE`. The local inventory found zero live NATs, EIPs, VPCs, subnets, route tables, interfaces, instances and runner volumes associated with the fixture. The positive cleanup passed. |
+| Denied provisioning permission rolls back the stack with no partial billable installer resource or reserved address | Both authorized NAT dry-run requests, with and without the dedicated control tag, returned `DryRunOperation`. The runner submitted the identical network template with `AWS::EC2::NatGateway` omitted from its CreateStack resource-type permission list, preserving rollback. CloudFormation returned `ValidationError` synchronously. The exact negative stack was not found and separate cleanup inventory found zero gateways, addresses, disks, VPCs, interfaces and instances. No resource authorization-denial event or `ROLLBACK_COMPLETE` occurred, so the control is unverified. |
+
+The positive network started at 19:14:36, the four EC2 machines launched at 19:17:58, and the worker check returned its positive result at 19:19:47. The worker check measured 61 seconds. The positive stack finished deletion at 19:22:08. The denial request was made at 19:22:21. The overall command exited 1 after the scoped negative cleanup. No IAM policy or other account privilege changed. This exhausted the authorized attempts for this record; it was not retried. A future authorized check would need an existing restricted installer session or the owner-provided tag-scoped NAT creation deny, confirm it with the matching dry runs, observe an explicit GatewayB provisioning denial and `ROLLBACK_COMPLETE`, and verify cleanup again.
+
+Reproduce the exact bounded runner command after verifying the local AWS caller, region, inventory and budget in the isolated Linux checkout:
+
+```sh
+scripts/aws/check run VRLT-006 --ref 1e7bc48d3cdf960c4497010a07d25c47a00b3b02 --network 1e7bc48d3cdf960c4497010a07d25c47a00b3b02 --out /tmp/vrlt006-final-result
+```
+
+[Screened live topology, worker egress, positive cleanup and negative response](assets/VRLT-006/live-round2-attempt2.json).
 
 ## First live attempt (round 2)
 
