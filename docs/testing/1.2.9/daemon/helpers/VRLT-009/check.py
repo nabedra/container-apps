@@ -42,6 +42,7 @@ ZONES = {}
 DISKS = {}
 ATTACHMENTS = []
 CLIENTS = {}
+RUN_TAG = None
 
 
 def note(name, value, passed=None):
@@ -101,6 +102,7 @@ def client(excluded=None):
 
 
 def inventory():
+    global RUN_TAG
     for n in range(1, 8):
         command = ('set -e; token=$(curl -fsS -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 60" '
                    'http://169.254.169.254/latest/api/token); curl -fsS -H "X-aws-ec2-metadata-token: $token" '
@@ -109,6 +111,10 @@ def inventory():
         HOST[n] = doc['instanceId']
     rows = cloud('describe-instances', '--instance-ids', *HOST.values())
     found = {i['InstanceId']: i for r in rows['Reservations'] for i in r['Instances']}
+    marks = {t['Value'] for i in found.values() for t in i['Tags'] if t['Key'] == 'run'}
+    if len(marks) != 1:
+        raise RuntimeError('runner fleet membership not confirmed')
+    RUN_TAG = marks.pop()
     subnets = set()
     public = []
     for n, ident in HOST.items():
@@ -187,7 +193,9 @@ def bootstrap(subnets, work):
     helper['on'] = ['capacity.needed']
     c.deploy(MachineScale(min=3, max=3, zones=list(ZONES.values())), Job.from_dict(helper))
     for n in INGRESS:
-        c.machines.label(ID[n], {'initial-disk-zone': AZ[n]})
+        c.machines.label(ID[n], {'initial-disk-zone': AZ[n], **{
+            'survive-' + letter.lower(): 'yes' for letter, zone in ZONES.items() if AZ[n] != zone
+        }})
     c.certificates.add(work / 'app.crt', work / 'app.key', work / 'ca.pem')
     return c
 
@@ -196,17 +204,24 @@ def scale_status(c):
     return c._transport.request('GET', '/v3/machine-scale')
 
 
-def app(scale=9):
+def app(scale=9, survivor_letter=None):
     return App('web', image=IMAGE, command=['sh', '-ec', 'mkdir -p /www; hostname > /www/index.html; exec httpd -f -p 8080 -h /www'],
-               port=8080, health='/', routes=[Route(DOMAIN)], scale=scale, reserved_cpu=.1, reserved_memory='64Mi', stop_timeout='1s')
+               port=8080, health='/', routes=[Route(DOMAIN)], scale=scale,
+               requires={'survive-' + survivor_letter.lower(): 'yes'} if survivor_letter else {},
+               reserved_cpu=.1, reserved_memory='64Mi', stop_timeout='1s')
 
 
-def spread(c, scale):
+def ready_spread(c):
     s = scale_status(c)
     counts = s.get('apps', {}).get('web', {}).get('main', {})
     if not counts:
         reports = list(s.get('apps', {}).get('web', {}).values())
         counts = reports[0] if len(reports) == 1 else {}
+    return counts
+
+
+def spread(c, scale):
+    counts = ready_spread(c)
     return counts if list(counts.get('ready', {}).values()) == [scale // 3] * 3 and counts.get('spread') == 'covered' else None
 
 
@@ -227,33 +242,66 @@ def configure_lb(work):
 def probe_worker(node):
     # TLS handshake is real and the certificate is verified with the expected host.
     import socket
-    with socket.create_connection((IPS[node], 443), timeout=3) as sock:
-        with ssl.create_default_context().wrap_socket(sock, server_hostname=DOMAIN) as tls:
-            tls.settimeout(4)
-            tls.sendall(f'GET / HTTP/1.1\r\nHost: {DOMAIN}\r\nConnection: close\r\n\r\n'.encode())
-            ingress = tls.recv(4096).startswith(b'HTTP/1.1 200')
+    try:
+        with socket.create_connection((IPS[node], 443), timeout=3) as sock:
+            with ssl.create_default_context().wrap_socket(sock, server_hostname=DOMAIN) as tls:
+                tls.settimeout(4)
+                tls.sendall(f'GET / HTTP/1.1\r\nHost: {DOMAIN}\r\nConnection: close\r\n\r\n'.encode())
+                ingress = tls.recv(4096).startswith(b'HTTP/1.1 200')
+    except (OSError, ssl.SSLError):
+        ingress = False
     egress = remote(node, 'curl', '-sS', '--max-time', '4', '-o', '/dev/null', '-w', '%{http_code}',
-                    'https://ssm.us-east-1.amazonaws.com/', timeout=10).stdout
+                    'https://ssm.us-east-1.amazonaws.com/', timeout=10, check=False).stdout or '000'
     return {'ingress': ingress, 'egress_status': egress, 'zone': AZ[node]}
+
+
+def diagnostics(c, stage):
+    status = scale_status(c)
+    hosts = []
+    for node in INGRESS:
+        entry = {'host': f'm{node}', 'zone': AZ[node]}
+        for key, url, local in (
+            ('private_ready', f'http://{IPS[node]}:7401/ready', True),
+            ('ssm_tls', 'https://ssm.us-east-1.amazonaws.com/', False),
+        ):
+            args = ('curl', '-sS', '--max-time', '4', '-o', '/dev/null', '-w', '%{http_code}', url)
+            try:
+                result = run(*args, check=False) if local else remote(node, *args, check=False, timeout=10)
+                entry[key] = {'status': result.stdout, 'exit': result.returncode}
+            except Exception as error:
+                entry[key] = {'error': type(error).__name__}
+        hosts.append(entry)
+    note(stage, {'zones': status.get('zones'), 'impaired': status.get('impaired_zones'),
+         'votes': status.get('votes'), 'spread': status.get('spread'), 'apps': status.get('apps'),
+         'workers': status.get('workers'), 'joining': status.get('joining'), 'health': hosts})
 
 
 def capacity_sample(letter):
     c = client()
-    c.deploy(app(6))
-    initial = wait_for(lambda: spread(c, 6), 180)
+    c.deploy(app(6, survivor_letter=letter)).wait_ready(timeout='220s')
+    expected = {zone: 0 if zone == ZONES[letter] else 3 for zone in ZONES.values()}
+    initial = wait_for(lambda: (counts := ready_spread(c)).get('ready') == expected and counts, 180)
     start = time.monotonic() + 1
     target = urlsplit(URL)
     with concurrent.futures.ThreadPoolExecutor(max_workers=64) as pool:
         pending = []
-        for number in range(300):
+        for number in range(traffic.COUNT):
             time.sleep(max(0, start + number / 10 - time.monotonic()))
             pending.append(pool.submit(traffic.request, target, start, number))
         rows = [f.result() for f in pending]
     good = sum(r['success'] for r in rows)
-    note(f'{letter} six ready handle 10 GET/s for 30s', {'spread': initial, 'success': good, 'scheduled': 300}, good == 300)
-    c.deploy(app())
+    first_failures = sum(not r['attempts'] or not r['attempts'][0]['success'] for r in rows)
+    note(f'{letter} six ready on both eventual survivors handle 10 GET/s for 300s',
+         {'spread': initial, 'success': good, 'scheduled': traffic.COUNT, 'first_failures': first_failures}, good >= traffic.REQUIRED)
+    with gzip.open(OUT / f'{letter}-capacity.jsonl.gz', 'wt') as compressed:
+        for row in rows:
+            compressed.write(json.dumps(row, separators=(',', ':')) + '\n')
+    c.deploy(app()).wait_ready(timeout='220s')
     ready = wait_for(lambda: spread(c, 9), 240)
     note(f'{letter} nine ready before cut', ready, True)
+    health = {f'm{n}': probe_worker(n) for n in INGRESS}
+    note(f'{letter} all ingress and egress healthy before cut', health,
+         all(r['ingress'] and r['egress_status'][0] in '234' for r in health.values()))
 
 
 def sample_disk(c, letter):
@@ -274,6 +322,12 @@ def attach_snapshot():
                                      for i in row.get('Attachments', [])]}
             for row in rows for letter, identity in DISKS.items() if row['VolumeId'] == identity}
 
+
+
+def container_count(node, app_id):
+    result = remote(node, 'sudo', 'docker', 'ps', '--filter', 'label=nca.alloc',
+                    '--format', '{{.Label "nca.alloc"}}', timeout=15)
+    return sum(row.startswith(app_id + '/') for row in result.stdout.splitlines())
 
 
 def registry():
@@ -311,6 +365,7 @@ class Provider:
         self.signing = secrets.token_hex(32)
         self.events = queue.Queue()
         self.completed = set()
+        self.formatted = set()
         self.stop = threading.Event()
         provider = self
 
@@ -371,13 +426,16 @@ class Provider:
                          f'ResourceType=volume,Tags=[{{Key=nca-test,Value=1}},{{Key=vrlt009,Value={TAG}}}]')['VolumeId']
             DISKS[letter] = disk
             self.attach(disk, node)
-            client().volumes.done(d['request_id'], external_id=disk, initialize_ebs=d['request_id'])
+            device = self.format_fresh(disk, node)
+            # The external volume contract accepts a device and identity. The
+            # special initialize_ebs grant belongs to an infrastructure job.
+            client().volumes.done(d['request_id'], external_id=disk, device=device)
         elif verb == 'attach':
             if node is None or AZ[node] != ZONES[letter] or d['external_id'] != DISKS[letter]:
                 note('invalid cross-zone attach requested', {'disk': letter, 'target': f'm{node}'}, False)
                 raise RuntimeError('invalid attachment request')
             self.attach(DISKS[letter], node)
-            client().volumes.done(d['request_id'], external_id=DISKS[letter])
+            client().volumes.done(d['request_id'], external_id=DISKS[letter], device=self.by_id(DISKS[letter]))
         elif verb == 'detach':
             # Never fence an unfenced live host just because its network is down.
             if node is not None:
@@ -404,6 +462,54 @@ class Provider:
                           v['Attachments'][0]['State'] == 'attached' and v['Attachments'][0]['InstanceId'] == HOST[node] and v, 120)
         if result['AvailabilityZone'] != AZ[node] or result.get('MultiAttachEnabled', False):
             raise RuntimeError('unsafe attachment')
+
+    @staticmethod
+    def by_id(disk):
+        return '/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_' + disk.replace('-', '')
+
+    def format_fresh(self, disk, node):
+        volume = cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]
+        tags = {t['Key']: t['Value'] for t in volume.get('Tags', [])}
+        attachments = volume.get('Attachments', [])
+        if not (disk in DISKS.values() and tags.get('nca-test') == '1' and tags.get('vrlt009') == TAG
+                and volume['State'] == 'in-use' and volume['VolumeType'] == 'gp3' and volume['Size'] == 1
+                and volume['Encrypted'] and not volume.get('SnapshotId') and not volume.get('MultiAttachEnabled')
+                and volume['AvailabilityZone'] == AZ[node] and len(attachments) == 1
+                and attachments[0]['InstanceId'] == HOST[node] and attachments[0]['State'] == 'attached'):
+            raise RuntimeError('new owned blank volume identity not confirmed')
+        device = self.by_id(disk)
+        wait_for(lambda: remote(node, 'test', '-b', device, check=False).returncode == 0, 60)
+        check = r'''
+set -euo pipefail
+device=$1
+expected=$2
+test "$device" = "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$expected"
+real=$(readlink -f -- "$device")
+test -b "$real"
+test "$(lsblk -dn -o TYPE "$real" | xargs)" = disk
+test "$(lsblk -dn -o SERIAL "$real" | xargs)" = "$expected"
+test "$(blockdev --getsize64 "$real")" = 1073741824
+test -z "$(lsblk -n -o MOUNTPOINT "$real" | xargs)"
+test "$(lsblk -nr -o TYPE "$real" | wc -l)" = 1
+if [ "$3" = done ]; then
+  test "$(blkid -p -s TYPE -o value "$real")" = ext4
+  test "$(blkid -p -s LABEL -o value "$real")" = vrlt009
+else
+  test -z "$(wipefs -n --noheadings "$real")"
+  cmp -s -n 1073741824 "$real" /dev/zero
+  test "$(readlink -f -- "$device")" = "$real"
+  mkfs.ext4 -q -L vrlt009 "$real"
+  test "$(blkid -p -s TYPE -o value "$real")" = ext4
+fi
+'''
+        if disk not in self.formatted:
+            remote(node, 'sudo', 'bash', '-s', '--', device, disk.replace('-', ''), 'new', data=check, timeout=120)
+            self.formatted.add(disk)
+            note('new tagged gp3 exact device blank and initialized once', {'node': f'm{node}', 'zone': AZ[node],
+                 'size_bytes': 1073741824, 'entire_device_zero_before_format': True, 'format': 'ext4'}, True)
+        else:
+            remote(node, 'sudo', 'bash', '-s', '--', device, disk.replace('-', ''), 'done', data=check, timeout=30)
+        return device
 
     def detach(self, disk):
         row = cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]
@@ -489,10 +595,16 @@ def cut_evidence(letter, peers, start, scheduled):
 
 def audit_sample(c, letter):
     status = scale_status(c)
+    instances = cloud('describe-instances', '--filters', f'Name=tag:run,Values={RUN_TAG}',
+                      'Name=tag:record,Values=VRLT-009', 'Name=instance-state-name,Values=pending,running')
+    actual = {i['InstanceId'] for r in instances['Reservations'] for i in r['Instances']}
     row = {'utc': time.time(), 'impaired': status.get('impaired_zones'), 'votes': status.get('votes'),
            'spread': status.get('spread'), 'apps': status.get('apps', {}).get('web'),
            'workers': status.get('workers'), 'joining': status.get('joining'), 'disk': sample_disk(c, letter),
-           'attachments': attach_snapshot()}
+           'attachments': attach_snapshot(), 'ec2_count': len(actual), 'same_fleet': actual == set(HOST.values()),
+           'other_zone_disk_writers': sum(container_count(node, 'disk-' + letter.lower()) for node in INGRESS
+                                          if AZ[node] != ZONES[letter])}
+    row['sample_done_utc'] = time.time()
     ATTACHMENTS.append({'loss': letter, **row})
     return row
 
@@ -577,7 +689,7 @@ def test_drill(letter, baseline):
         path.unlink()
     else:
         note(f'{letter} HTTPS sampler', {'exit': traffic_process.returncode}, False)
-    lost = [r for r in ATTACHMENTS if r.get('loss') == letter and 'votes' in r and r['utc'] < finish]
+    lost = [r for r in ATTACHMENTS if r.get('loss') == letter and 'votes' in r and r['sample_done_utc'] < finish]
     excluded = [r for r in lost if r['impaired'] == [ZONES[letter]] and r['votes'] == {'available': 2, 'total': 3} and r['spread'] == 'degraded']
     note(f'{letter} impaired zone excluded and 2/3 surviving votes', {'samples': len(lost), 'matching': len(excluded),
          'first': excluded[0]['utc'] if excluded else None}, bool(excluded))
@@ -602,12 +714,14 @@ def test_drill(letter, baseline):
     c = client()
     deadline = health_time + 600
     covered = False
+    containers = {}
     while time.time() < deadline:
         try:
             row = audit_sample(c, letter)
             if spread(c, 9) and row['votes'] == {'available': 3, 'total': 3} and not row['impaired']:
                 ready = [p for p in c.apps.pods('web') if p.ready]
-                if len(ready) == 9 and row['workers'] == 3 and row['joining'] == 0:
+                containers = {AZ[node]: container_count(node, 'web') for node in INGRESS}
+                if len(ready) == 9 and containers == {zone: 3 for zone in ZONES.values()} and row['workers'] == 3 and row['joining'] == 0:
                     covered = True
                     break
         except Exception:
@@ -615,21 +729,32 @@ def test_drill(letter, baseline):
         time.sleep(5)
     elapsed = time.time() - health_time
     note(f'{letter} automatic spread restored and excess drained', {'seconds': round(elapsed, 3), 'ready': len(ready) if covered else None,
-         'fixed_worker_limit': 3}, covered and elapsed <= 600)
+         'running_containers_by_zone': containers, 'fixed_worker_limit': 3}, covered and elapsed <= 600)
+    timeline = [r for r in ATTACHMENTS if r.get('loss') == letter and 'workers' in r]
+    note(f'{letter} cluster and real EC2 fleet remained within worker limit', {'samples': len(timeline),
+         'peak_workers_and_joining': max((r['workers'] + r['joining'] for r in timeline), default=0),
+         'ec2_host_counts': sorted({r['ec2_count'] for r in timeline})}, bool(timeline) and
+         all(r['workers'] + r['joining'] <= 3 and r['same_fleet'] for r in timeline))
     data = wait_for(lambda: disk_data(letter), 120)
+    with gzip.open(OUT / f'{letter}-writer-history.json.gz', 'wt') as stream:
+        json.dump({'cut_utc': cut, 'restore_utc': finish, 'history': data['writers'], 'content_sha256': data['sha256']},
+                  stream, separators=(',', ':'))
     # Compare one-second heartbeat intervals. The file is persistent on the same gp3 disk.
     by_second = {}
     for sec, writer in data['writers']:
         if cut <= sec <= finish:
             by_second.setdefault(sec, set()).add(writer)
     during = set().union(*by_second.values()) if by_second else set()
-    attachment_ok = all(all(v['az'] == ZONES[k] and not v['multi_attach'] and len(v['attachments']) <= 1 and
+    attachment_ok = all(len(r['attachments']) == 3 and all(v['az'] == ZONES[k] and not v['multi_attach'] and len(v['attachments']) <= 1 and
                            all(AZ[int(a['host'][1:])] == ZONES[k] for a in v['attachments'])
                            for k, v in r['attachments'].items()) for r in lost)
+    other_writers = max((r['other_zone_disk_writers'] for r in lost), default=-1)
+    writers_after = sum(container_count(node, 'disk-' + letter.lower()) for node in INGRESS)
     note(f'{letter} no double or cross-zone attachment and original bytes restored', {'sample_count': len(lost),
          'writer_hashes_during_cut': sorted(during), 'heartbeat_count': sum(len(v) for v in by_second.values()),
+         'other_zone_writer_count_peak': other_writers, 'writers_after': writers_after,
          'same_identity': data['same_identity'], 'sha256': data['sha256'], 'expected_sha256': baseline[letter]},
-         bool(lost) and attachment_ok and len(during) <= 1 and data['same_identity'] and data['sha256'] == baseline[letter])
+         bool(lost) and attachment_ok and other_writers == 0 and writers_after == 1 and len(during) <= 1 and data['same_identity'] and data['sha256'] == baseline[letter])
     c.apps.remove('deploy-' + letter.lower())
     return covered
 
@@ -661,7 +786,9 @@ def cleanup(provider):
         wait_for(lambda: cloud('describe-volumes', '--volume-ids', disk)['Volumes'][0]['State'] == 'available', 150)
         cloud('delete-volume', '--volume-id', disk)
         cleaned += 1
-    note('test EBS cleanup requested and confirmed available before delete', {'created': len(rows), 'deleted': cleaned}, cleaned == len(rows))
+    wait_for(lambda: not cloud('describe-volumes', '--filters', f'Name=tag:vrlt009,Values={TAG}',
+                               'Name=tag:nca-test,Values=1')['Volumes'], 120)
+    note('test EBS cleanup confirmed absent after deletion', {'created': len(rows), 'deleted': cleaned}, cleaned == len(rows))
 
 
 def main():
@@ -673,6 +800,21 @@ def main():
             subnets = inventory()
             c = bootstrap(subnets, work)
             configure_lb(work)
+            diagnostics(c, 'zone policy and private paths before initial app')
+            c.deploy(app())
+            try:
+                ready = wait_for(lambda: spread(c, 9), 240)
+                note('initial nine-replica zone placement', ready, True)
+            except TimeoutError:
+                diagnostics(c, 'initial app readiness deadline')
+                raise
+            diagnostics(c, 'initial nine-replica scale and private paths')
+            try:
+                status = traffic.get(urlsplit(URL), 5)
+                note('initial normal TLS verification through m1', status, 200 <= status < 300)
+            except Exception as error:
+                note('initial normal TLS verification through m1', {'error': type(error).__name__}, False)
+                raise
             provider = Provider(work)
             baseline = prepare_disks()
             for letter in 'ABC':
@@ -683,6 +825,10 @@ def main():
         except Exception as error:
             at = traceback.extract_tb(error.__traceback__)[-1]
             note('check interrupted', {'error': type(error).__name__, 'function': at.name, 'line': at.lineno}, False)
+            try:
+                diagnostics(client(), 'last live scale and private paths')
+            except Exception:
+                pass
         finally:
             with gzip.open(OUT / 'state-and-attachments.json.gz', 'wt') as stream:
                 json.dump(ATTACHMENTS, stream, separators=(',', ':'))
@@ -695,4 +841,3 @@ def main():
 
 if __name__ == '__main__':
     raise SystemExit(main())
-
