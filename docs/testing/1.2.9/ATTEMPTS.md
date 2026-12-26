@@ -193,3 +193,9 @@ Independent inventory after the four targeted runs confirmed the same four VPCs,
 | --- | --- | --- |
 | VRLT-010 | 0 | At `1c164891f` the updated permission check passed. A first boot of the newly prepared private image reached the pinned helper pull and stopped on line 31. The error text was unavailable. No installer ran. |
 | VRLT-010 | 2 | The owner authorized two more attempts within $100. Reproduce the failed pull locally in the first round, correct the fixture, and retain the independent expiry, private first boot, exact installer and repeat checks. Verify the preceding cleanup before any new cloud allocation. |
+
+## Deleting the installed cluster
+
+| Record | Left at start | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | At `a5fc167d6` a clean first boot and the pinned pull passed. Small preserved its identity on repeat and passed all 13 SDK checks. The installer returned `terminating baseline machines - KeyError` during deletion. Correct the termination check for the installed machines without changing launch, replacement, routing or target drain. Exercise the corrected Small teardown and both outstanding Resilient installs. Preserve the $100 limit and previous reservations. |
