@@ -265,6 +265,8 @@ impl DispatchChanges {
             }
             (
                 Command::DeployResources { .. }
+                | Command::ReportIngress { .. }
+                | Command::Update { .. }
                 | Command::RollbackApp { .. }
                 | Command::RemoveDecl { .. }
                 | Command::DisconnectApp { .. }

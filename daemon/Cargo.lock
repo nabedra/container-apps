@@ -1196,7 +1196,7 @@ dependencies = [
 
 [[package]]
 name = "nabedra-container-apps"
-version = "1.2.8"
+version = "1.2.9"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -1222,6 +1222,7 @@ dependencies = [
  "pkcs8",
  "rand 0.10.4",
  "rcgen",
+ "roxmltree",
  "rusqlite",
  "rustls",
  "rustls-native-certs",
@@ -1674,6 +1675,15 @@ dependencies = [
  "libc",
  "untrusted 0.9.0",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "roxmltree"
+version = "0.21.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1964b10c76125c36f8afe190065a4bf9a87bf324842c05701330bba9f1cacbb"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]

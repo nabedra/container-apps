@@ -60,6 +60,8 @@ pub(crate) const REPORT_PATH: &str = "/peer/v1/ingress";
 #[serde(deny_unknown_fields)]
 pub(crate) struct Report {
     pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub probe: Option<(LogIndex, bool)>,
 }
 
 /// What the ingress answers a certificate authority with.
@@ -105,6 +107,9 @@ pub struct Edge {
 struct Health {
     unanswered: u64,
     cpu_time: Option<u64>,
+    region: Option<String>,
+    probe: Option<(LogIndex, bool)>,
+    failed_checks: u32,
 }
 
 impl Health {
@@ -224,6 +229,24 @@ impl Edge {
         (!closed.is_empty()).then(|| closed.values().cloned().collect::<Vec<_>>().join("; "))
     }
 
+    pub(crate) async fn proxy_ready(&self) -> bool {
+        self.loaded.load(Ordering::Acquire) && self.trouble().is_none() && self.ours.answers().await
+    }
+
+    async fn paths_ready(&self, health: &mut Health) -> bool {
+        if !self.proxy_ready().await {
+            return false;
+        }
+        if health.region.is_none() {
+            health.region =
+                crate::machine::facts::aws_region(self.cfg.metadata_url.as_deref()).await;
+        }
+        let Some(region) = &health.region else {
+            return false;
+        };
+        crate::ecr::egress(region).await.unwrap_or(false)
+    }
+
     async fn look(
         &self,
         ctx: &MachineContext,
@@ -264,8 +287,37 @@ impl Edge {
         if reason.is_none() && !self.loaded.load(Ordering::Acquire) {
             return Ok(());
         }
-        if view.extra.get(VIEW_KEY).and_then(|value| value.as_str()) != reason.as_deref() {
-            let body = serde_json::to_value(Report { reason })?;
+        let known = view
+            .extra
+            .get("zone_probe")
+            .and_then(|v| serde_json::from_value::<(LogIndex, bool)>(v.clone()).ok());
+        if let Some((epoch, _)) = known {
+            let fresh = health.probe.is_none_or(|(e, _)| e != epoch);
+            if fresh || looks.is_multiple_of(10) || health.failed_checks == 1 {
+                let good = tokio::time::timeout(Duration::from_secs(3), self.paths_ready(health))
+                    .await
+                    .unwrap_or(false);
+                health.failed_checks = if good {
+                    0
+                } else {
+                    health.failed_checks.saturating_add(1)
+                };
+                // A reconnect has no grace period. In service, recheck a single timeout
+                // before making the whole zone unavailable for new placements.
+                if fresh || good || health.failed_checks >= 2 {
+                    health.probe = Some((epoch, good));
+                }
+            }
+        } else {
+            health.probe = None;
+        }
+        if view.extra.get(VIEW_KEY).and_then(|value| value.as_str()) != reason.as_deref()
+            || health.probe != known
+        {
+            let body = serde_json::to_value(Report {
+                reason,
+                probe: health.probe,
+            })?;
             ask_voters::<serde_json::Value>(ctx, REPORT_PATH, &body).await?;
         }
         Ok(())

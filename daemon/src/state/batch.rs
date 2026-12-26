@@ -414,6 +414,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
 fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
     let c = outer.c;
     authorize(c, batch, outer.at)?;
+    super::zones::check_batch(c, batch)?;
     if let Some(expected) = &batch.expected {
         let now = dependencies(c, batch)?;
         if let Some(key) = expected

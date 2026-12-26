@@ -25,6 +25,11 @@ pub(crate) fn unsynced<T>(
     result
 }
 
+/// A pre-1.2.9 database gains only this table when it is opened. An empty
+/// table is inert until every participant can enable a zone policy.
+pub(crate) const ZONE_PROBE: &str = "CREATE TABLE IF NOT EXISTS zone_probe
+    (machine TEXT PRIMARY KEY, epoch INTEGER NOT NULL, healthy INTEGER NOT NULL);";
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

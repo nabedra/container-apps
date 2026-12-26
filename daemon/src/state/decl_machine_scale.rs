@@ -1,5 +1,5 @@
 //! The cluster's bounds on its workers as a declaration (`MachineScale`): one `decl` row (kind
-//! and id `machine_scale`, `{"min", "max"}`) with its history in `declaration_revision`, and the
+//! and id `machine_scale`, bounds and optional zones) with its history in `declaration_revision`, and the
 //! `machine_scale` row the leader's shortage and idle passes read (`state::shortage`).
 //! Deploying the same bounds again is `unchanged`.
 //!
@@ -44,14 +44,32 @@ pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
         ));
     }
     let current = cluster_revision(ctx.c)?;
-    let spec: wire::MachineScale = wire::from_value(declared)?;
-    let n = normalize::machine_scale(&spec)?;
     let stored = decl_row(ctx.c, KIND, ID)?;
+    let mut spec: wire::MachineScale = wire::from_value(declared)?;
+    let previous = super::zones::configured(ctx.c)?;
+    // Omission means "change the bounds only", including writes by a 1.2.8 client.
+    if spec.zones.is_empty() {
+        spec.zones.clone_from(&previous);
+    }
+    if !spec.zones.is_empty() {
+        let counts = super::shortage::committed_counts(ctx.c, ctx.at)?;
+        if counts.workers.saturating_add(counts.joining) > spec.max {
+            return Err(Error::conflict(
+                "max is below the number of existing and invited workers",
+            ));
+        }
+    }
+    let n = normalize::machine_scale(&spec)?;
     if stored.as_ref().is_some_and(|s| s.hash == n.hash) {
         return deployment(ctx, current, wire::DeploymentAction::Unchanged, Vec::new());
     }
     let revision = bump_cluster_revision(ctx)?;
     write_decl_row(ctx.c, KIND, ID, &n.declared, &n.hash, revision)?;
+    if spec.zones != previous {
+        for m in db::all_machines(ctx.c)? {
+            super::zones::require_probe(ctx, &m)?;
+        }
+    }
     append_revision(ctx, KIND, ID, revision, &n.declared, &StoredPins::new())?;
     ctx.c.execute(
         "INSERT INTO machine_scale (id, min, max) VALUES (1, ?1, ?2)
@@ -94,6 +112,7 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
         )));
     }
     delete_decl_row(ctx.c, KIND, ID)?;
+    super::zones::clear_probes(ctx.c)?;
     ctx.c
         .execute("DELETE FROM machine_scale WHERE id = 1", [])?;
     let revision = bump_cluster_revision(ctx)?;
@@ -165,7 +184,7 @@ impl StateReader {
     /// `GET /v3/machine-scale`: `min`, `max`, `workers` and `joining` at `now`, why no machine
     /// was added (`problem`, 1.2.6), and the declaration's `version`; `None` without a `MachineScale`.
     pub fn machine_scale_status(&self, now: Millis) -> Result<Option<Value>> {
-        self.read(|c| {
+        self.copied_with(|copy, c| {
             let version: Option<i64> = c
                 .query_row(
                     "SELECT revision FROM decl WHERE kind = ?1 AND id = ?2",
@@ -177,14 +196,16 @@ impl StateReader {
                 return Ok(None);
             };
             let counts = super::shortage::committed_counts(c, now)?;
-            Ok(Some(json!({
+            let mut status = json!({
                 "min": b.min,
                 "max": b.max,
                 "workers": counts.workers,
                 "joining": counts.joining,
                 "problem": super::shortage::problem(c)?,
                 "version": db::u(version),
-            })))
+            });
+            super::zones::status(c, &copy.snap, &mut status, counts)?;
+            Ok(Some(status))
         })
     }
 }

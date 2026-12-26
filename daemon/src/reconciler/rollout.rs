@@ -559,7 +559,9 @@ impl TrialTask {
         let now = now_ms();
         let mut wait: Option<Millis> = None;
         let snap = ctx.state.snapshot()?;
-        let ingress = crate::state::trial::participants(snap.machines.iter());
+        let ingress = crate::state::trial::participants(
+            snap.machines.iter().filter(|m| snap.zones.trial_member(m)),
+        );
         let trials = crate::state::trial::on_trial(&snap, &inputs.trials);
         let model = Model::build(&snap);
         for ((app, pod), trial) in &trials {
