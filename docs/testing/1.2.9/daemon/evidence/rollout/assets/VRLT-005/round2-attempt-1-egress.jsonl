@@ -1,0 +1,20 @@
+{"event": "private-worker-inventory", "machine": "m2", "public_ipv4_present": false, "type": "m7i.xlarge", "zone": "us-east-1a"}
+{"event": "private-worker-inventory", "machine": "m3", "public_ipv4_present": false, "type": "m7i.xlarge", "zone": "us-east-1b"}
+{"event": "private-worker-inventory", "machine": "m4", "public_ipv4_present": false, "type": "m7i.xlarge", "zone": "us-east-1c"}
+{"binary_sha256": "00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7", "event": "installation", "hashes_match": true, "machine_count": 4}
+{"event": "active-worker", "instance_identity_matches": true, "machine": "m2", "role": "worker", "state": "active", "zone": "us-east-1a"}
+{"event": "active-worker", "instance_identity_matches": true, "machine": "m3", "role": "worker", "state": "active", "zone": "us-east-1b"}
+{"event": "active-worker", "instance_identity_matches": true, "machine": "m4", "role": "worker", "state": "active", "zone": "us-east-1c"}
+{"curl_exit": 0, "endpoint": "https://checkip.amazonaws.com/", "event": "egress", "expected_address": "EIP-A", "machine": "m2", "observed_address": "EIP-A", "passed": true, "phase": "before-break", "source_match": true, "zone": "us-east-1a"}
+{"curl_exit": 0, "endpoint": "https://checkip.amazonaws.com/", "event": "egress", "expected_address": "EIP-B", "machine": "m3", "observed_address": "EIP-B", "passed": true, "phase": "before-break", "source_match": true, "zone": "us-east-1b"}
+{"curl_exit": 0, "endpoint": "https://checkip.amazonaws.com/", "event": "egress", "expected_address": "EIP-C", "machine": "m4", "observed_address": "EIP-C", "passed": true, "phase": "before-break", "source_match": true, "zone": "us-east-1c"}
+{"event": "fixture-break-requested", "machine": "m3", "zone": "us-east-1b"}
+{"event": "fixture-break-acknowledged", "machine": "m3", "zone": "us-east-1b"}
+{"curl_exit": 0, "endpoint": "https://checkip.amazonaws.com/", "event": "egress", "expected_address": "EIP-A", "machine": "m2", "observed_address": "EIP-A", "passed": true, "phase": "after-break", "source_match": true, "zone": "us-east-1a"}
+{"curl_exit": 28, "endpoint": "https://checkip.amazonaws.com/", "event": "egress", "expected_address": "EIP-B", "machine": "m3", "observed_address": null, "passed": true, "phase": "after-break", "source_match": false, "zone": "us-east-1b"}
+{"curl_exit": 0, "endpoint": "https://checkip.amazonaws.com/", "event": "egress", "expected_address": "EIP-C", "machine": "m4", "observed_address": "EIP-C", "passed": true, "phase": "after-break", "source_match": true, "zone": "us-east-1c"}
+{"event": "nca-teardown", "machine": "m2", "purged": true}
+{"event": "nca-teardown", "machine": "m3", "purged": true}
+{"event": "nca-teardown", "machine": "m4", "purged": true}
+{"event": "nca-teardown", "machine": "m1", "purged": true}
+{"broken_zone": "us-east-1b", "event": "remote-summary", "healthy_after_break": 2, "installed_workers": 3, "nca_teardown_complete": true, "normal_egress": 3}
