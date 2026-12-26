@@ -20,7 +20,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from nabedra_container_apps import App, Cluster, Job, MachineScale, Route, aws
+from nabedra_container_apps import App, Cluster, Job, MachineScale, Route, Updates, aws
 
 HERE = Path(__file__).parent.resolve()
 OUT = Path(os.environ["RECORD_OUT"])
@@ -91,15 +91,18 @@ def cloud(*args):
     return json.loads(run("aws", "--region", "us-east-1", "--output", "json", "ec2", *args).stdout)
 
 
-def wait_for(test, seconds=120, every=1):
+def wait_for(test, seconds=120, every=1, description=None):
     end = time.monotonic() + seconds
+    last_error = None
     while time.monotonic() < end:
         try:
             if answer := test():
                 return answer
-        except Exception:
-            pass
+            last_error = None
+        except Exception as error:
+            last_error = type(error).__name__
         time.sleep(every)
+    note("observation deadline", {"description": description, "seconds": seconds, "last_exception": last_error})
     raise TimeoutError("observation deadline")
 
 
@@ -230,9 +233,11 @@ def certificates(work):
 
 
 def app(name, path, *, scale=1, routes=(), stamp="fixed", requires=None):
-    return App(name, image=IMAGE, env={"MIGRATION_PATH": path, "DATA_ENDPOINT": f"http://{IPS[1]}:18080", "STAMP": stamp},
-               port=8080, health="/health", routes=[Route(host) for host in routes], scale=scale, requires=requires or {},
-               reserved_cpu=.1, reserved_memory="64Mi", stop_timeout="1s")
+    return App(name, image=IMAGE, command=["python3", "/app.py"],
+               env={"MIGRATION_PATH": path, "DATA_ENDPOINT": f"http://{IPS[1]}:18080", "STAMP": stamp},
+               port=8080, health="/ready", routes=[Route(host, https=True) for host in routes],
+               scale=scale, requires=requires or {}, reserved_cpu=.1, max_cpu=.5,
+               reserved_memory="64Mi", max_memory="128Mi", stop_timeout="1s")
 
 
 def cluster(path):
@@ -246,6 +251,7 @@ def setup(node, path, work):
     API[path] = (f"https://{IPS[node]}:7400", c["api_key"])
     MID[node] = cli(node, "status")["local"]["machine"]
     with cluster(path) as client:
+        client.deploy(Updates(automatic=False))
         client.certificates.add(work / "app.crt", work / "app.key", work / "ca.pem")
 
 
@@ -258,9 +264,88 @@ def join(node):
     MID[node] = cli(node, "status")["local"]["machine"]
 
 
+# Status text can include addresses, machine IDs and image names. Record only
+# categories drawn from our static vocabulary, along with counts and wire states.
+def reason_flags(message):
+    value = (message or "").lower()
+    return [word for word in ("architecture", "capacity", "certificate", "container", "cpu",
+                             "deadline", "docker", "exit", "failed", "health", "image",
+                             "memory", "network", "pending", "placement", "pull",
+                             "quota", "readiness", "ready", "liveness", "restart", "running", "scheduled",
+                             "start", "timeout", "unavailable") if word in value]
+
+
+def app_status(status):
+    return {"state": status.state, "desired": status.desired_pods, "ready": status.ready_pods,
+            "running": status.running_pods, "pending": status.pending_pods,
+            "reason": reason_flags(status.reason), "message": reason_flags(status.message)}
+
+
+def http_status(node, url):
+    answer = remote(node, "curl", "--noproxy", "*", "-sS", "--max-time", "5",
+                    "--output", "/dev/null", "--write-out", "%{http_code}", url, check=False)
+    return {"exit": answer.returncode, "http": answer.stdout if answer.stdout.isdigit() else "000"}
+
+
+def owner_path_checks():
+    # The same immutable image, on each host's normal Docker bridge, must be able
+    # to read the independently running owner. Real NCA pods and HTTPS are checked
+    # separately because their network and routing differ from this preflight.
+    code = ("import json,sys,urllib.request; "
+            "response=json.load(urllib.request.urlopen(sys.argv[1],timeout=5)); "
+            "assert response['seed']=='original-0' and bool(response['owner'])")
+    def probe(n):
+        url = f"http://{IPS[1]}:18080/health"
+        host = http_status(n, url)
+        result = remote(n, "sudo", "docker", "run", "--rm", "--entrypoint", "python3",
+                        IMAGE, "-c", code, url, timeout=30, check=False)
+        return f"m{n}", {"host": host, "pinned_image_owner_read_exit": result.returncode}
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        probes = dict(pool.map(probe, NODES))
+    note("host and pinned-image writer preflight", probes)
+    require("writer reachable from the fixture hosts and pinned image", probes,
+            all(p["host"]["http"] == "200" and p["pinned_image_owner_read_exit"] == 0 for p in probes.values()))
+
+
+def rollout_diagnostics(c, spec, deployment):
+    observed = {}
+    if deployment is not None:
+        try:
+            s = deployment.status()
+            observed["deployment"] = {"state": s.state, "reason": reason_flags(s.message),
+                                      "targets": [app_status(a) for a in s.apps]}
+        except Exception as error:
+            observed["deployment_query_error"] = type(error).__name__
+    try:
+        observed["app"] = app_status(c.apps.status(spec.id))
+    except Exception as error:
+        observed["app_query_error"] = type(error).__name__
+    try:
+        observed["pods"] = []
+        for pod in c.apps.pods(spec.id):
+            node = next((n for n, mid in MID.items() if mid == pod.machine_id), None)
+            item = {"host": f"m{node}" if node else None, "state": pod.state, "ready": pod.ready,
+                    "image_matches_pin": pod.image == IMAGE, "reason": reason_flags(pod.message)}
+            if node and pod.addresses:
+                item["local_readiness"] = http_status(node, f"http://{pod.addresses[0]}:8080/ready?probe=ready")
+                item["local_liveness"] = http_status(node, f"http://{pod.addresses[0]}:8080/ready?probe=live")
+                item["local_writer_health"] = http_status(node, f"http://{pod.addresses[0]}:8080/health")
+                item["host_writer_health"] = http_status(node, f"http://{IPS[1]}:18080/health")
+            observed["pods"].append(item)
+    except Exception as error:
+        observed["pod_query_error"] = type(error).__name__
+    note("rollout diagnostics", observed)
+
+
 def ready(c, spec):
-    result = c.deploy(spec).wait_ready(timeout="180s")
-    return result.state.lower() == "ready"
+    deployment = None
+    try:
+        deployment = c.deploy(spec)
+        result = deployment.wait_ready(timeout="180s")
+        return result.state.lower() == "ready"
+    except Exception:
+        rollout_diagnostics(c, spec, deployment)
+        raise
 
 
 def start_owner(work):
@@ -337,28 +422,56 @@ def map_ssm(node):
     remote(node, "sudo", "tee", "-a", "/etc/hosts", data=f"{IPS[1]} {SSM}\n")
 
 
-def unmap_ssm(node):
-    code = "import sys; from pathlib import Path; p=Path('/etc/hosts'); p.write_text('' .join(line for line in p.read_text().splitlines(keepends=True) if line.strip() != sys.argv[1]))"
-    remote(node, "sudo", "python3", "-c", code, f"{IPS[1]} {SSM}")
+def fault_ssm(node):
+    # The approved SSM endpoint is the fixed private TCP relay on m1:443.
+    # Reject only traffic to that endpoint on the chosen private worker.
+    # Leave DNS, ingress traffic, the registry and the data owner alone.
+    resolved = remote(node, "getent", "ahostsv4", SSM).stdout.splitlines()
+    require("fault target resolves to the approved private SSM relay", {"host": f"m{node}"},
+            bool(resolved) and all(line.split()[0] == IPS[1] for line in resolved))
+    table = "vrlt013_ssm_fault"
+    if remote(node, "sudo", "nft", "list", "table", "inet", table, check=False).returncode == 0:
+        raise RuntimeError("unexpected existing fixture fault table")
+    rules = (f"add table inet {table}\n"
+             f"add chain inet {table} output {{ type filter hook output priority -5; policy accept; }}\n"
+             f"add rule inet {table} output ip daddr {IPS[1]} tcp dport 443 counter reject with tcp reset\n")
+    remote(node, "sudo", "nft", "-f", "-", data=rules)
+    note("approved SSM dependency fault installed", {"host": f"m{node}", "only_fixed_relay_tls": True})
+
+
+def fault_hits(node):
+    result = remote(node, "sudo", "nft", "-j", "list", "chain", "inet", "vrlt013_ssm_fault", "output")
+    rules = [item["rule"] for item in json.loads(result.stdout)["nftables"] if "rule" in item]
+    return sum(expr["counter"]["packets"] for rule in rules for expr in rule["expr"] if "counter" in expr)
+
+
+def clear_ssm_fault(node):
+    remote(node, "sudo", "nft", "delete", "table", "inet", "vrlt013_ssm_fault")
+    note("approved SSM dependency fault removed", {"host": f"m{node}"})
 
 
 def https(host=PROD, path="/health", address=None, *, hold=False):
     addr = address or ("127.0.0.1" if host == PROD else "127.0.0.2")
     conn = socket.create_connection((addr, 443), timeout=5)
-    tls = SSL.wrap_socket(conn, server_hostname=host)
-    tls.settimeout(15 if hold else 8)
-    tls.sendall(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
-    reply = http.client.HTTPResponse(tls)
-    reply.begin()
-    if hold:
-        return tls, reply
+    tls, reply = None, None
+    keep_open = False
     try:
+        tls = SSL.wrap_socket(conn, server_hostname=host)
+        tls.settimeout(15 if hold else 8)
+        tls.sendall(f"GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+        reply = http.client.HTTPResponse(tls)
+        reply.begin()
+        if hold:
+            keep_open = True
+            return tls, reply
         if reply.status != 200:
             return {}
         return json.loads(reply.read())
     finally:
-        reply.close()
-        tls.close()
+        if not keep_open:
+            if reply is not None:
+                reply.close()
+            (tls if tls is not None else conn).close()
 
 
 def health(path, host=PROD, address=None):
@@ -428,12 +541,15 @@ def deploy_load():
         row = {"number": n, "phase": phase, "path": path, "at_s": round(began - start, 3), "lag_s": round(began - due, 3)}
         try:
             with cluster(path) as c:
-                deployment = c.deploy(app(f"copy-{n % 12}", path, stamp=str(n)))
+                deployment = c.deploy(app(f"copy-{n % 24}", path, stamp=str(n)))
                 row["committed"] = True
                 row["state"] = deployment.wait_ready(timeout="100s").state
                 row["ok"] = row["state"].lower() == "ready"
         except Exception as exc:
             row.update(ok=False, error=type(exc).__name__)
+            if hasattr(exc, "targets"):
+                row["targets"] = [app_status(status) for status in exc.targets]
+                row["state"] = exc.state
         row["elapsed_s"] = round(time.monotonic() - began, 3)
         rows.append(row)
     n = 0
@@ -525,34 +641,77 @@ def resilient(work, subnets, small_id):
             c.machines.label(MID[node], {f"without-m{excluded}": "yes" for excluded in WORKERS if node != excluded})
         require("candidate deploy with same image", {"digest": IMAGE.split("@")[-1]},
                 ready(c, app("web", "resilient", scale=3, routes=(PROD, TEST))))
-        wait_for(lambda: health("resilient", TEST), 120)
-        wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30)
-        wait_for(lambda: not scale_view(c)["impaired"], 100)
-        # Real negative control: remove the approved fixed-endpoint SSM route from m8 only.
-        # The candidate is built, but the operator cannot verify every replacement dependency.
+        try:
+            wait_for(lambda: health("resilient", TEST), 120, description="replacement HTTPS on original writer")
+            wait_for(lambda: all(stats("replacement")[f"m{n}"]["state"].startswith("UP") for n in WORKERS), 30,
+                     description="all replacement HAProxy backends ready")
+            wait_for(lambda: not scale_view(c)["impaired"], 100, description="all three AWS egress zones healthy")
+        except Exception:
+            rollout_diagnostics(c, app("web", "resilient", scale=3, routes=(PROD, TEST)), None)
+            note("replacement ingress diagnostics", {f"m{n}": probe_worker(n) for n in WORKERS})
+            note("replacement ingress and zone state", {"weights": stats("replacement"), "zone_policy": scale_view(c)})
+            raise
+        # The chosen worker loses its only approved SSM TLS path. Wait for
+        # fresh dependency probes and the product's zone policy to agree
+        # before judging verification. Neither DNS expiry nor an old
+        # healthy probe can determine this negative control.
         PHASE = "negative"
-        unmap_ssm(WORKERS[-1])
+        faulted = WORKERS[-1]
         negative_before = owner_snapshot()
-        probes = {f"m{node}": probe_worker(node) for node in WORKERS}
-        negative_policy = wait_for(lambda: s if AZ[WORKERS[-1]] in (s := scale_view(c))["impaired"] else None, 100)
-        verified = all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values())
-        old = health("small")
-        time.sleep(10)
-        negative_after = owner_snapshot()
-        view = stats()
-        require("failed replacement verification precedes any traffic change", {"probes": probes, "verification_passed": verified,
-                "production_health": old, "weights": view, "zone_policy": negative_policy, "data_before": negative_before, "data_after": negative_after},
-                not verified and not probes["m8"]["ssm_tls"] and all(probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
-                and all(probes[f"m{n}"]["ingress_ready"] and probes[f"m{n}"]["direct_https"] for n in WORKERS[:-1])
-                and old and health("small") and view["m2"]["weight"] > 0 and all(view[f"m{n}"]["weight"] == 0 for n in WORKERS)
-                and negative_after["rows"] > negative_before["rows"]
-                and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
+        weights_before = stats()
+        fault_ssm(faulted)
+        try:
+            def failed_verification():
+                probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+                policy = scale_view(c)
+                note("replacement dependency fault sample", {"probes": probes, "zone_policy": policy})
+                survivors_ready = all(probes[f"m{n}"]["ingress_ready"] and probes[f"m{n}"]["direct_https"]
+                                      and probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
+                if not probes[f"m{faulted}"]["ssm_tls"] and survivors_ready and policy["impaired"] == [AZ[faulted]]:
+                    return probes, policy
+                return None
+
+            probes, negative_policy = wait_for(failed_verification, 120, every=5,
+                                              description="fresh failed SSM dependency and matching impaired zone")
+            verified = not negative_policy["impaired"] and all(
+                p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values())
+            old = health("small")
+            time.sleep(10)
+            # Sample again at the end of the rejection window while the
+            # targeted fault remains installed.
+            final_negative = failed_verification()
+            rejected_packets = fault_hits(faulted)
+            negative_after = owner_snapshot()
+            view = stats()
+            require("failed replacement verification precedes any traffic change",
+                    {"probes": probes, "verification_passed": verified, "production_health": old,
+                     "weights_before": weights_before, "weights": view, "zone_policy": negative_policy,
+                     "fault_still_observed": final_negative is not None, "fault_rejected_packets": rejected_packets,
+                     "data_before": negative_before,
+                     "data_after": negative_after},
+                    not verified and final_negative is not None and rejected_packets > 0 and old and health("small")
+                    and view["m2"]["weight"] == weights_before["m2"]["weight"] > 0
+                    and all(view[f"m{n}"]["weight"] == weights_before[f"m{n}"]["weight"] == 0
+                            and view[f"m{n}"]["total"] == weights_before[f"m{n}"]["total"] == 0 for n in WORKERS)
+                    and negative_after["rows"] > negative_before["rows"]
+                    and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
+        finally:
+            clear_ssm_fault(faulted)
         PHASE = "verifying"
-        map_ssm(WORKERS[-1])
-        probes = {f"m{node}": probe_worker(node) for node in WORKERS}
-        require("approved real SSM TLS and HTTPS on every private ingress", probes,
-                all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
-        wait_for(lambda: not scale_view(c)["impaired"], 100)
+
+        def restored_probes():
+            probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+            policy = scale_view(c)
+            note("replacement dependency restoration probe", {"probes": probes, "zone_policy": policy})
+            if not policy["impaired"] and all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()):
+                return probes, policy
+            return None
+
+        probes, policy = wait_for(restored_probes, 120, every=5,
+                                 description="fresh replacement TLS, ingress and writer after restoring SSM")
+        require("approved real SSM TLS and HTTPS on every private ingress",
+                {"probes": probes, "zone_policy": policy},
+                not policy["impaired"] and all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
         capacity(c)
         zones = sorted({AZ[n] for n in WORKERS})
         expected = wait_for(lambda: p if (p := placement(c))["ready_zones"] == zones and p["ready"] == 3 and p["all_pinned"] else None, 150)
@@ -661,17 +820,20 @@ def summaries(requests, deploys):
         return {phase: dict(counter) for phase, counter in result.items()}
     traffic = counts(requests)
     deployments = counts(deploys)
-    require("uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain", {"scheduled": len(requests), "phases": traffic,
+    complete_requests = [r["number"] for r in requests] == list(range(len(requests)))
+    complete_deploys = [r["number"] for r in deploys] == list(range(len(deploys)))
+    require("uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain",
+            {"scheduled": len(requests), "contiguous_dispatches": complete_requests, "phases": traffic,
             "failed": sum(not r["ok"] for r in requests), **cadence(requests),
             "max_latency_s": max((r["elapsed_s"] for r in requests), default=0)},
-            all(r["ok"] for r in requests) and bool(requests) and all(traffic.get(p, {}).get("small", 0) > 0 for p in ("building", "negative", "verifying"))
+            complete_requests and all(r["ok"] for r in requests) and bool(requests) and all(traffic.get(p, {}).get("small", 0) > 0 for p in ("building", "negative", "verifying"))
             and all(traffic.get(p, {}).get("small", 0) > 0 and traffic.get(p, {}).get("resilient", 0) > 0 for p in ("shift-25", "shift-50", "shift-75"))
             and traffic.get("drain", {}).get("resilient", 0) > 0 and traffic.get("replacement-only", {}).get("resilient", 0) > 0
             and not traffic.get("replacement-only", {}).get("small", 0))
-    require("deploy every five seconds during migration, every deploy Ready", {"scheduled": len(deploys), "phases": deployments,
+    require("deploy every five seconds during migration, every deploy Ready", {"scheduled": len(deploys), "contiguous_dispatches": complete_deploys, "phases": deployments,
             "failed": sum(not r["ok"] for r in deploys), **cadence(deploys),
             "max_ready_s": max((r["elapsed_s"] for r in deploys), default=0)},
-            bool(deploys) and all(r["ok"] for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
+            complete_deploys and bool(deploys) and all(r["ok"] and r.get("committed") for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
             and deployments.get("negative", {}).get("small", 0) > 0 and deployments.get("replacement-only", {}).get("resilient", 0) > 0
             and any(d.get("small", 0) > 0 and d.get("resilient", 0) > 0 for p, d in deployments.items() if p.startswith("shift")))
 
@@ -684,6 +846,7 @@ def main():
         certificates(work)
         owner = start_owner(work)
         try:
+            owner_path_checks()
             start_lb(work)
             for node in WORKERS:
                 map_ssm(node)
@@ -695,8 +858,22 @@ def main():
                         "actual_instance_match": len(machines) == 1 and machines[0].instance_id == INSTANCE[SMALL]},
                         len(machines) == 1 and initial.voter_ids == [MID[SMALL]] and machines[0].ingress and machines[0].instance_id == INSTANCE[SMALL])
                 require("Small pinned app deployed and serving", {"digest": IMAGE.split("@")[-1]}, ready(c, app("web", "small", routes=(PROD,))))
-            wait_for(lambda: health("small"), 120)
-            wait_for(lambda: stats()["m2"]["state"].startswith("UP"), 60)
+            try:
+                wait_for(lambda: health("small", address=IPS[SMALL]), 120,
+                         description="Small direct HTTPS with actual original writer")
+                wait_for(lambda: stats()["m2"]["state"].startswith("UP"), 60,
+                         description="production HAProxy health")
+                wait_for(lambda: health("small"), 120, description="Small HTTPS via traffic manager")
+            except Exception:
+                with cluster("small") as c:
+                    rollout_diagnostics(c, app("web", "small", routes=(PROD,)), None)
+                note("production ingress health", stats())
+                raise
+            with cluster("small") as c:
+                rollout_diagnostics(c, app("web", "small", routes=(PROD,)), None)
+            require("Small direct and traffic-manager HTTPS read the original writer",
+                    {"writes": owner_snapshot(), "production_weights": stats()},
+                    health("small", address=IPS[SMALL]) and health("small") and owner_snapshot()["owner_same"])
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 requests = pool.submit(request_load)
                 deploys = pool.submit(deploy_load)

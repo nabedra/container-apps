@@ -1,0 +1,348 @@
+{
+  "runner": {
+    "result": "failed",
+    "why": "FAIL (the command exited 1)",
+    "seconds": 262,
+    "fleet_minutes": 6,
+    "cost_usd": 0.31,
+    "commit": "1eeae227b752b11713a4bd1ba0dd5d21a387fe6b",
+    "binary_sha256": "ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e",
+    "allocated_machines_after_cleanup": 0,
+    "remaining_tagged_volumes_after_cleanup": 0
+  },
+  "observations": [
+    {
+      "at": 1798310819.6334217,
+      "check": "actual AWS fleet and private ingress machines",
+      "observed": [
+        {
+          "host": "m1",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m2",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m3",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m4",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "public_ipv4": true
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "public_ipv4": false
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "public_ipv4": false
+        },
+        {
+          "host": "m8",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "public_ipv4": false
+        }
+      ],
+      "pass": true
+    },
+    {
+      "at": 1798310823.0308032,
+      "check": "nftables ready on all NCA hosts",
+      "observed": {
+        "offline_installs": 0
+      },
+      "pass": true
+    },
+    {
+      "at": 1798310828.5844038,
+      "check": "registry serves exact inactive AWS responder manifest",
+      "observed": {
+        "digest": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798310831.841176,
+      "check": "pinned app manifest exists by digest",
+      "observed": {
+        "digest": "sha256:50fe4474a56a443893a1e6f1ef68d719d280c9cc56fe0a6c2db42d1f08aeee75",
+        "base_digest": "sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
+      },
+      "pass": true
+    },
+    {
+      "at": 1798310834.0479436,
+      "check": "identical product binary and actual pinned image on every NCA host",
+      "observed": {
+        "hosts": 7
+      },
+      "pass": true
+    },
+    {
+      "at": 1798310835.5027292,
+      "check": "persistent writer on m1 holds exclusive process lock",
+      "observed": {
+        "second_writer_exit": 73,
+        "seed": "original-0",
+        "process_alive": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798310836.8536572,
+      "check": "host and pinned-image writer preflight",
+      "observed": {
+        "m2": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m3": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m4": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m5": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m6": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m7": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m8": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        }
+      }
+    },
+    {
+      "at": 1798310836.8541033,
+      "check": "writer reachable from the fixture hosts and pinned image",
+      "observed": {
+        "m2": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m3": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m4": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m5": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m6": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m7": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        },
+        "m8": {
+          "host": {
+            "exit": 0,
+            "http": "200"
+          },
+          "pinned_image_owner_read_exit": 0
+        }
+      },
+      "pass": true
+    },
+    {
+      "at": 1798310841.8128846,
+      "check": "HAProxy config parsed",
+      "observed": {
+        "production_tls_passthrough": true,
+        "replacement_tls_passthrough": true,
+        "fixed_ssm_tls_passthrough": true
+      }
+    },
+    {
+      "at": 1798310844.5439045,
+      "check": "initial Small combined NCA machine",
+      "observed": {
+        "machines": 1,
+        "voters": 1,
+        "actual_instance_match": true
+      },
+      "pass": true
+    },
+    {
+      "at": 1798311025.59151,
+      "check": "rollout diagnostics",
+      "observed": {
+        "deployment": {
+          "state": "rolling_out",
+          "reason": [
+            "container",
+            "running"
+          ],
+          "targets": [
+            {
+              "state": "rolling_out",
+              "desired": 1,
+              "ready": 0,
+              "running": 1,
+              "pending": 0,
+              "reason": [],
+              "message": [
+                "container",
+                "running"
+              ]
+            }
+          ]
+        },
+        "app": {
+          "state": "rolling_out",
+          "desired": 1,
+          "ready": 0,
+          "running": 1,
+          "pending": 0,
+          "reason": [],
+          "message": [
+            "container",
+            "running"
+          ]
+        },
+        "pods": [
+          {
+            "host": "m2",
+            "state": "running",
+            "ready": false,
+            "image_matches_pin": true,
+            "reason": [
+              "container",
+              "running"
+            ],
+            "local_readiness": {
+              "exit": 0,
+              "http": "200"
+            },
+            "local_writer_health": {
+              "exit": 0,
+              "http": "200"
+            },
+            "host_writer_health": {
+              "exit": 0,
+              "http": "200"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": 1798311025.6037414,
+      "check": "check stopped",
+      "observed": {
+        "error": "DeploymentError",
+        "phase": "small",
+        "trace": [
+          {
+            "file": "check.py",
+            "function": "<module>",
+            "line": 838
+          },
+          {
+            "file": "check.py",
+            "function": "main",
+            "line": 801
+          },
+          {
+            "file": "check.py",
+            "function": "ready",
+            "line": 343
+          },
+          {
+            "file": "_deployment.py",
+            "function": "wait_ready",
+            "line": 127
+          },
+          {
+            "file": "_common.py",
+            "function": "wait_until",
+            "line": 326
+          }
+        ]
+      },
+      "pass": false
+    }
+  ],
+  "requests": {
+    "artifact_present": false
+  },
+  "deployments": {
+    "artifact_present": false
+  }
+}

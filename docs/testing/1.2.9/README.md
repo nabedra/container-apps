@@ -36,7 +36,7 @@ The ten plan capability rows require the listed records. Single machine also lin
 
 ## Results
 
-**10 PASS, 1 PARTIAL_PASS, 3 BLOCKED.** Four records remain open. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
+**10 PASS, 2 PARTIAL_PASS, 2 BLOCKED.** Four records remain open. See [daemon status](daemon/STATUS.md), [SDK status](sdk/python/STATUS.md) and the [attempt log](ATTEMPTS.md).
 
 | What the checks established | Limits |
 | --- | --- |
@@ -50,4 +50,4 @@ The ten plan capability rows require the listed records. Single machine also lin
 | All 15,198 HTTPS requests succeeded during three ingress replacements, an installer restart and certificate renewal. The unready replacement never displaced the healthy target. | The runner supplied the EC2 instances and delegated internal load balancer. This exercise used the real installer lifecycle with test transport and storage. |
 | Installer and customer load balancers held HTTPS connections for 31.537 and 31.810 seconds during drain. Customer settings and the unrelated healthy target were preserved. All nine external admin probes timed out. | The customer group had a 40-second delay. AWS took about 93 seconds to finish draining. The installer waited for completion before requesting termination. |
 | Both templates reproduced exactly. AWS rejected missing worker groups using the installer rules. The manual cluster had three controllers, three private workers and six healthy load balancer targets. A host denied CloudFormation deployed one ready replica. | An additional pod assertion stopped the run before app HTTPS and scaling. New and repeat installs and the installer on an existing network still need a clean matching 1.2.9 image or signed release and bounded cleanup. |
-| The migration runner started one EC2 machine without public IPv4 in each zone. Its separate data service refused a second writer. | The starting Small app did not reach Ready in 180 seconds. No traffic shift or failed-verification control ran. The runner launched the private hosts directly, so this does not verify the NCA worker launcher. |
+| Both clusters ran the same pinned image. With one replacement dependency unavailable, all traffic stayed on Small with the original writer. All 2,736 HTTPS writes and 55 deploys succeeded during the observed pre-cutover period. | A placement label excluded the zone where NCA required a healthy replica's replacement. The second capacity pair did not become ready. Traffic shift, drain and the final data audit remain unobserved. |
