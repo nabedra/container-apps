@@ -613,6 +613,9 @@ def run(args) -> int:
         if jobs[0].record == "VRLT-004":
             from network import LauncherNetwork
             fixture = LauncherNetwork
+        elif jobs[0].record == "VRLT-006":
+            from installer_network import InstallerNetwork
+            fixture = InstallerNetwork
         elif jobs[0].record in ("VRLT-007", "VRLT-008"):
             from ingress import Ingress, SharedIngress
             fixture = Ingress if jobs[0].record == "VRLT-007" else SharedIngress
