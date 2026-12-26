@@ -422,9 +422,32 @@ def map_ssm(node):
     remote(node, "sudo", "tee", "-a", "/etc/hosts", data=f"{IPS[1]} {SSM}\n")
 
 
-def unmap_ssm(node):
-    code = "import sys; from pathlib import Path; p=Path('/etc/hosts'); p.write_text('' .join(line for line in p.read_text().splitlines(keepends=True) if line.strip() != sys.argv[1]))"
-    remote(node, "sudo", "python3", "-c", code, f"{IPS[1]} {SSM}")
+def fault_ssm(node):
+    # The approved SSM endpoint is the fixed private TCP relay on m1:443.
+    # Reject only traffic to that endpoint on the chosen private worker.
+    # Leave DNS, ingress traffic, the registry and the data owner alone.
+    resolved = remote(node, "getent", "ahostsv4", SSM).stdout.splitlines()
+    require("fault target resolves to the approved private SSM relay", {"host": f"m{node}"},
+            bool(resolved) and all(line.split()[0] == IPS[1] for line in resolved))
+    table = "vrlt013_ssm_fault"
+    if remote(node, "sudo", "nft", "list", "table", "inet", table, check=False).returncode == 0:
+        raise RuntimeError("unexpected existing fixture fault table")
+    rules = (f"add table inet {table}\n"
+             f"add chain inet {table} output {{ type filter hook output priority -5; policy accept; }}\n"
+             f"add rule inet {table} output ip daddr {IPS[1]} tcp dport 443 counter reject with tcp reset\n")
+    remote(node, "sudo", "nft", "-f", "-", data=rules)
+    note("approved SSM dependency fault installed", {"host": f"m{node}", "only_fixed_relay_tls": True})
+
+
+def fault_hits(node):
+    result = remote(node, "sudo", "nft", "-j", "list", "chain", "inet", "vrlt013_ssm_fault", "output")
+    rules = [item["rule"] for item in json.loads(result.stdout)["nftables"] if "rule" in item]
+    return sum(expr["counter"]["packets"] for rule in rules for expr in rule["expr"] if "counter" in expr)
+
+
+def clear_ssm_fault(node):
+    remote(node, "sudo", "nft", "delete", "table", "inet", "vrlt013_ssm_fault")
+    note("approved SSM dependency fault removed", {"host": f"m{node}"})
 
 
 def https(host=PROD, path="/health", address=None, *, hold=False):
@@ -628,35 +651,67 @@ def resilient(work, subnets, small_id):
             note("replacement ingress diagnostics", {f"m{n}": probe_worker(n) for n in WORKERS})
             note("replacement ingress and zone state", {"weights": stats("replacement"), "zone_policy": scale_view(c)})
             raise
-        # Real negative control: remove the approved fixed-endpoint SSM route from m8 only.
-        # The candidate is built, but the operator cannot verify every replacement dependency.
+        # The chosen worker loses its only approved SSM TLS path. Wait for
+        # fresh dependency probes and the product's zone policy to agree
+        # before judging verification. Neither DNS expiry nor an old
+        # healthy probe can determine this negative control.
         PHASE = "negative"
-        unmap_ssm(WORKERS[-1])
+        faulted = WORKERS[-1]
         negative_before = owner_snapshot()
-        probes = {f"m{node}": probe_worker(node) for node in WORKERS}
-        negative_policy = wait_for(lambda: s if AZ[WORKERS[-1]] in (s := scale_view(c))["impaired"] else None, 100)
-        verified = all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values())
-        old = health("small")
-        time.sleep(10)
-        negative_after = owner_snapshot()
-        view = stats()
-        require("failed replacement verification precedes any traffic change", {"probes": probes, "verification_passed": verified,
-                "production_health": old, "weights": view, "zone_policy": negative_policy, "data_before": negative_before, "data_after": negative_after},
-                not verified and not probes["m8"]["ssm_tls"] and all(probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
-                and all(probes[f"m{n}"]["ingress_ready"] and probes[f"m{n}"]["direct_https"] for n in WORKERS[:-1])
-                and old and health("small") and view["m2"]["weight"] > 0 and all(view[f"m{n}"]["weight"] == 0 for n in WORKERS)
-                and negative_after["rows"] > negative_before["rows"]
-                and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
+        weights_before = stats()
+        fault_ssm(faulted)
+        try:
+            def failed_verification():
+                probes = {f"m{node}": probe_worker(node) for node in WORKERS}
+                policy = scale_view(c)
+                note("replacement dependency fault sample", {"probes": probes, "zone_policy": policy})
+                survivors_ready = all(probes[f"m{n}"]["ingress_ready"] and probes[f"m{n}"]["direct_https"]
+                                      and probes[f"m{n}"]["ssm_tls"] for n in WORKERS[:-1])
+                if not probes[f"m{faulted}"]["ssm_tls"] and survivors_ready and policy["impaired"] == [AZ[faulted]]:
+                    return probes, policy
+                return None
+
+            probes, negative_policy = wait_for(failed_verification, 120, every=5,
+                                              description="fresh failed SSM dependency and matching impaired zone")
+            verified = not negative_policy["impaired"] and all(
+                p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values())
+            old = health("small")
+            time.sleep(10)
+            # Sample again at the end of the rejection window while the
+            # targeted fault remains installed.
+            final_negative = failed_verification()
+            rejected_packets = fault_hits(faulted)
+            negative_after = owner_snapshot()
+            view = stats()
+            require("failed replacement verification precedes any traffic change",
+                    {"probes": probes, "verification_passed": verified, "production_health": old,
+                     "weights_before": weights_before, "weights": view, "zone_policy": negative_policy,
+                     "fault_still_observed": final_negative is not None, "fault_rejected_packets": rejected_packets,
+                     "data_before": negative_before,
+                     "data_after": negative_after},
+                    not verified and final_negative is not None and rejected_packets > 0 and old and health("small")
+                    and view["m2"]["weight"] == weights_before["m2"]["weight"] > 0
+                    and all(view[f"m{n}"]["weight"] == weights_before[f"m{n}"]["weight"] == 0
+                            and view[f"m{n}"]["total"] == weights_before[f"m{n}"]["total"] == 0 for n in WORKERS)
+                    and negative_after["rows"] > negative_before["rows"]
+                    and all(x["owner_same"] and x["original_records_present"] for x in (negative_before, negative_after)))
+        finally:
+            clear_ssm_fault(faulted)
         PHASE = "verifying"
-        map_ssm(WORKERS[-1])
+
         def restored_probes():
             probes = {f"m{node}": probe_worker(node) for node in WORKERS}
-            note("replacement dependency restoration probe", probes)
-            return probes if all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()) else None
-        probes = wait_for(restored_probes, 100, every=5, description="replacement TLS, ingress and writer after restoring SSM")
-        require("approved real SSM TLS and HTTPS on every private ingress", probes,
-                all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
-        wait_for(lambda: not scale_view(c)["impaired"], 100)
+            policy = scale_view(c)
+            note("replacement dependency restoration probe", {"probes": probes, "zone_policy": policy})
+            if not policy["impaired"] and all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()):
+                return probes, policy
+            return None
+
+        probes, policy = wait_for(restored_probes, 120, every=5,
+                                 description="fresh replacement TLS, ingress and writer after restoring SSM")
+        require("approved real SSM TLS and HTTPS on every private ingress",
+                {"probes": probes, "zone_policy": policy},
+                not policy["impaired"] and all(p["ingress_ready"] and p["direct_https"] and p["ssm_tls"] for p in probes.values()))
         capacity(c)
         zones = sorted({AZ[n] for n in WORKERS})
         expected = wait_for(lambda: p if (p := placement(c))["ready_zones"] == zones and p["ready"] == 3 and p["all_pinned"] else None, 150)
@@ -765,17 +820,20 @@ def summaries(requests, deploys):
         return {phase: dict(counter) for phase, counter in result.items()}
     traffic = counts(requests)
     deployments = counts(deploys)
-    require("uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain", {"scheduled": len(requests), "phases": traffic,
+    complete_requests = [r["number"] for r in requests] == list(range(len(requests)))
+    complete_deploys = [r["number"] for r in deploys] == list(range(len(deploys)))
+    require("uninterrupted 10 GET/s stream through build, rejected verification, shift, and drain",
+            {"scheduled": len(requests), "contiguous_dispatches": complete_requests, "phases": traffic,
             "failed": sum(not r["ok"] for r in requests), **cadence(requests),
             "max_latency_s": max((r["elapsed_s"] for r in requests), default=0)},
-            all(r["ok"] for r in requests) and bool(requests) and all(traffic.get(p, {}).get("small", 0) > 0 for p in ("building", "negative", "verifying"))
+            complete_requests and all(r["ok"] for r in requests) and bool(requests) and all(traffic.get(p, {}).get("small", 0) > 0 for p in ("building", "negative", "verifying"))
             and all(traffic.get(p, {}).get("small", 0) > 0 and traffic.get(p, {}).get("resilient", 0) > 0 for p in ("shift-25", "shift-50", "shift-75"))
             and traffic.get("drain", {}).get("resilient", 0) > 0 and traffic.get("replacement-only", {}).get("resilient", 0) > 0
             and not traffic.get("replacement-only", {}).get("small", 0))
-    require("deploy every five seconds during migration, every deploy Ready", {"scheduled": len(deploys), "phases": deployments,
+    require("deploy every five seconds during migration, every deploy Ready", {"scheduled": len(deploys), "contiguous_dispatches": complete_deploys, "phases": deployments,
             "failed": sum(not r["ok"] for r in deploys), **cadence(deploys),
             "max_ready_s": max((r["elapsed_s"] for r in deploys), default=0)},
-            bool(deploys) and all(r["ok"] for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
+            complete_deploys and bool(deploys) and all(r["ok"] and r.get("committed") for r in deploys) and deployments.get("building", {}).get("small", 0) > 0
             and deployments.get("negative", {}).get("small", 0) > 0 and deployments.get("replacement-only", {}).get("resilient", 0) > 0
             and any(d.get("small", 0) > 0 and d.get("resilient", 0) > 0 for p, d in deployments.items() if p.startswith("shift")))
 
