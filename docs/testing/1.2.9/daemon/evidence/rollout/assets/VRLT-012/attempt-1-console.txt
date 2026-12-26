@@ -1,0 +1,2 @@
+cluster.sh: vrlt012-* exists: cluster.sh down first
+FAIL (the command exited 1)

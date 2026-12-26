@@ -37,7 +37,10 @@ def gate(endpoint):
         except Exception as error:
             # Keep the error class and a boolean for the exact version guard, never a request body.
             result = {"accepted": False, "error_type": type(error).__name__,
-                      "version_guard": "zone placement requires 1.2.9 or later" in str(error)}
+                      "version_guard": "zone placement requires 1.2.9 or later" in str(error),
+                      "metadata_fixture_error": any(text in str(error) for text in
+                          ("the test EC2 endpoint requires a metadata fixture",
+                           "cannot read AWS controller metadata to verify zones"))}
         else:
             result = {"accepted": True, "version_guard": False}
         after = c.machine_scale.get()
