@@ -1,6 +1,34 @@
 # VRLT-009 — Each single zone can fail and return
 
-**BLOCKED** — the first of two additional owner-authorized live attempts completed on 2026-12-26. AWS and the fixture verified an owned disk's exact identity, attachment, size and absence of mounted volumes, partitions and known signatures. The full blank-device comparison failed before initialization. All prior attempts also stopped before isolation. One additional attempt remains.
+**BLOCKED** — both additional owner-authorized live attempts completed on 2026-12-26. The final attempt verified the owned EBS disk identity, attachment, size and unmounted/unsigned whole-device state, then detected a nonzero byte during an exclusive whole-disk read. The fixture refused to format it and never acknowledged the external create operation. No zone was isolated. The authorized attempts are exhausted.
+
+## Additional attempt 2 (final)
+
+Test source `397508297366625b0c28eb7c4cd7eec8e57861e8`, release base `89324134c`, executable SHA-256 `ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e`. The bounded runner enrolled seven on-demand `m7i.2xlarge` hosts in three actual zones (A `us-east-1a`, B `us-east-1b`, C `us-east-1c`) with m1 independent. The verified local IAM identity matched the test stack account and region. No previous outage host or disk remained at dispatch. The distinct VRLT-010 network reservation was within the same monthly ledger. At dispatch, local load was 0.18 (limit 8) and the December estimate was $63.87 of the unchanged $100 cap; the outage runner reserved at most $3.63.
+
+All nine required volume preparation tools were found on each of the three guest workers without package installation. The six cluster hosts matched the installed binary and formed three voting controllers and three ingress workers. The web app had nine ready replicas, 3/3/3 by zone, three available votes of three, three workers, zero joining, empty impaired zones and covered spread. Every ingress readiness endpoint gave HTTP 200; each unsigned regional TLS outbound request returned HTTP 400 with curl exit 0. The independent m1 HAProxy request to the app returned HTTPS 200 with certificate verification enabled.
+
+The signed A volume create event selected m7 in A. AWS confirmed a newly created owned encrypted one-GiB gp3 EBS volume, without snapshot or multi-attach, with one attachment in the correct zone and instance. The live NCA API and the target's running-container inventory confirmed the matching create operation was still pending, external identity absent, correct target and zone, and no workload writer. The remote guard passed exact NVMe aliases and serial, disk size and generation, no mounts, partitions or holders, no known signatures, initial exclusive read-only whole-block descriptor checks and zero recorded writes/discards. The Python scanner then stopped with `zero_read_nonzero_byte`. That label is emitted only after `os.read` has returned a full 1 MiB block that differs from all-zero bytes. The scanner could not establish complete blankness, so the existing safety gate prevented `mkfs.ext4` and the external create callback. No disk contents or identifiers were emitted. AWS documents that unused or reused EBS raw blocks are logically empty and may contain cryptographically pseudorandom bytes. This establishes that requiring every raw byte of a newly created volume to be zero was an invalid fixture assumption. The observed data is consistent with that documented behavior; the guard revealed no contents and gives no evidence of residual customer data. The live failure was in preparing the fixture's disk, before any of the outage assertions could be evaluated. [Amazon EBS data security](https://docs.aws.amazon.com/ebs/latest/userguide/data-protection.html).
+
+The replacement scanner had also been checked offline on two individually owned read-only loop block devices of one GiB: it read the blank device exactly to EOF and detected a nonzero final byte on the other. The actual guest report therefore identifies the read content guard rather than conflating data, missing command or I/O errors.
+
+At the readiness deadline the workload remained with zero ready replicas, volume state `creating`, and no committed matching external identity. The zonal disk remained attached only to m7. The web app and three votes were still healthy. The fixture created and deleted one EBS volume. The bounded runner returned 1 after 363 seconds, reporting 7 minutes and $0.34. Independent cleanup confirmed zero nonterminated VRLT-009 hosts and zero owned-tag VRLT-009 volumes. Final runner ledger reported `0 machines; December is at $64.21 of $100, day 26 of 31`; any remaining machines counted there belong to concurrent work, as the independent record-filtered inventory shows.
+
+| Isolation | Before cut | GETs sampled / required | Deployment, outage voting/spread, outbound and recovery | Disk negative control |
+| --- | --- | --- | --- | --- |
+| A | Initial 3/3/3 ready, six-replica load untested | 0 / 3,000 | unobserved | unobserved |
+| B | Initial 3/3/3 ready, six-replica load untested | 0 / 3,000 | unobserved | unobserved |
+| C | Initial 3/3/3 ready, six-replica load untested | 0 / 3,000 | unobserved | unobserved |
+
+Raw evidence: [observations](assets/VRLT-009/additional-attempt-2-observations.json), [console](assets/VRLT-009/additional-attempt-2-console.txt), [binary hash](assets/VRLT-009/additional-attempt-2-binary.sha256), [runner result](assets/VRLT-009/additional-attempt-2-runner.json), [independent inventory](assets/VRLT-009/additional-attempt-2-inventory.txt).
+
+The pinned command for this attempt was:
+
+```sh
+scripts/aws/check run VRLT-009 --ref 397508297366625b0c28eb7c4cd7eec8e57861e8
+```
+
+A future separately authorized verification would need to distinguish AWS-attested logical emptiness from the fixture's byte-level zero requirement while preserving the strict owner, fresh-create, identity, attachment, mount, partition, signature and writer safeguards. No additional attempt is scheduled under the present authorization.
 
 ## Additional attempt 1
 
