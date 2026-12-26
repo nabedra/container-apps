@@ -107,3 +107,5 @@ Keep all prior evidence and the frozen criteria. The monthly runner limit remain
 | VRLT-009 | 1 | At `043f41711` the real disk passed the AWS identity, attachment, size, serial, mount, partition and signature checks. The full-device zero check stopped preparation before formatting or any outage. For the last attempt distinguish an unreadable or short device from nonzero contents. Retain the full byte check and all identity checks before any format. |
 
 The first new recovery attempt ended with no remaining test instances or tagged volumes. The runner reported seven billed minutes and $0.33. The December estimate reached $58.39 of $100.
+
+The last approved VRLT-009 attempt at `397508297` found nonzero bytes on a new encrypted EBS disk before any write or discard. [AWS documents that an empty EBS disk can read as pseudorandom data](https://docs.aws.amazon.com/ebs/latest/userguide/data-protection.html). The all-zero requirement in the test stopped it before formatting or isolating a zone. Both attempts are spent. The runner removed all seven machines and the disk and reported $0.34.
