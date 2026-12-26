@@ -15,9 +15,13 @@ const ID: &str = "machine_scale";
 /// `GET /v3/machine-scale`: `min`, `max`, `workers`, `joining`, `problem` and `version`.
 pub async fn get(r: Req) -> ApiResult {
     read_barrier(&r).await?;
-    let (_, state) = voter(&r.ctx)?;
+    let (cluster, state) = voter(&r.ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     let status = state
-        .machine_scale_status(now_ms())?
+        .machine_scale_status(now_ms(), &raft.membership().voters)?
         .ok_or_else(|| Error::not_found("no machine scale is deployed"))?;
     http::ok(&status)
 }

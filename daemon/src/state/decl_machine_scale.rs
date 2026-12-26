@@ -183,7 +183,7 @@ impl StateReader {
 
     /// `GET /v3/machine-scale`: `min`, `max`, `workers` and `joining` at `now`, why no machine
     /// was added (`problem`, 1.2.6), and the declaration's `version`; `None` without a `MachineScale`.
-    pub fn machine_scale_status(&self, now: Millis) -> Result<Option<Value>> {
+    pub fn machine_scale_status(&self, now: Millis, voters: &[MachineId]) -> Result<Option<Value>> {
         self.copied_with(|copy, c| {
             let version: Option<i64> = c
                 .query_row(
@@ -204,7 +204,7 @@ impl StateReader {
                 "problem": super::shortage::problem(c)?,
                 "version": db::u(version),
             });
-            super::zones::status(c, &copy.snap, &mut status, counts)?;
+            super::zones::status(voters, &copy.snap, &mut status, counts)?;
             Ok(Some(status))
         })
     }
