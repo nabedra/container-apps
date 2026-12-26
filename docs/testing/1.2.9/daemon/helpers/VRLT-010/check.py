@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Offline portion of VRLT-010. No AWS credentials or writes are used."""
 import ast
+import argparse
 import base64
+import hashlib
 import itertools
 import os
 from pathlib import Path
@@ -51,8 +53,19 @@ def evaluate(expr, inputs):
             'And': lambda: all(operands), 'Or': lambda: any(operands)}[name]()
 
 
+def load_template(layout):
+    return yaml.load((STACKS / (layout + '.yaml')).read_text(), Loader=Loader)
+
+
+def provider_source(template):
+    inline = template['Resources']['Provider']['Properties']['Code']['ZipFile']
+    tree = ast.parse(inline)
+    compressed = next(n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+    return zlib.decompress(base64.b64decode(compressed)).decode()
+
+
 def read_template(layout, fields, optional):
-    template = yaml.load((STACKS / (layout + '.yaml')).read_text(), Loader=Loader)
+    template = load_template(layout)
     rule = template['Rules']['CompleteNetwork']['Assertions'][0]['Assert']
     count = 0
     for mask in itertools.product((False, True), repeat=len(fields + optional)):
@@ -70,10 +83,7 @@ def read_template(layout, fields, optional):
                                 'AWS::EC2::SubnetRouteTableAssociation', 'AWS::EC2::InternetGateway',
                                 'AWS::EC2::VPCGatewayAttachment'}:
             assert resource['Condition'] == 'New', resource['Type']
-    inline = resources['Provider']['Properties']['Code']['ZipFile']
-    tree = ast.parse(inline)
-    compressed = next(n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str))
-    source = zlib.decompress(base64.b64decode(compressed)).decode()
+    source = provider_source(template)
     compile(source, 'provider', 'exec')
     bindings = {a.targets[0].id: a.value.value for a in ast.parse(source).body
                 if isinstance(a, ast.Assign) and isinstance(a.targets[0], ast.Name)
@@ -98,7 +108,10 @@ def fixture(source):
     environment = {'AWS_REGION': 'us-east-1', 'TABLE': 'fixture',
                    'STACK': 'arn:aws:cloudformation:us-east-1:000000000000:stack/fixture/fixture-id'}
     module = {}
-    with patch.dict(os.environ, environment), patch('boto3.client', side_effect=clients.__getitem__):
+    def client(name, **kwargs):
+        return clients[name]
+
+    with patch.dict(os.environ, environment), patch('boto3.client', side_effect=client):
         exec(source, module)
     subnets = ['subnet-01', 'subnet-02', 'subnet-03']
     zones = ['us-east-1a', 'us-east-1b', 'us-east-1c']
@@ -125,19 +138,39 @@ def fixture(source):
     installer.network()
     assert installer.groups == ['sg-01', 'sg-02'] and installer.zones == zones and installer.subnets == subnets
     assert installer.ingress == [('fixture-https', 443)]
+    ec2.describe_subnets.assert_called_once_with(SubnetIds=subnets)
+    ec2.describe_security_groups.assert_called_once_with(GroupIds=['sg-02'])
+    elb.describe_target_groups.assert_called_once_with(TargetGroupArns=['fixture-https'])
+    elb.describe_target_group_attributes.assert_called_once_with(TargetGroupArn='fixture-https')
+    elb.describe_load_balancers.assert_called_once_with(LoadBalancerArns=['fixture-lb'])
+    elb.get_paginator.assert_called_once_with('describe_listeners')
+    elb.get_paginator.return_value.paginate.assert_called_once_with(LoadBalancerArn='fixture-lb')
     print('resilient: bundled network preflight accepted selected private subnets, groups and existing target group')
+    print(f'accepted subnet IDs {installer.subnets}; zones {installer.zones}; groups {installer.groups}; ingress {installer.ingress}')
+    before = {name: list(mock.mock_calls) for name, mock in clients.items()}
     p['Subnets'] = ','.join(subnets[:2])
     try:
         installer.network()
     except module['Refused'] as error:
+        assert str(error) == 'expected one subnet per distinct zone'
         print('negative control (missing subnet):', str(error))
     else:
         raise AssertionError('missing subnet accepted')
-    assert ec2.describe_subnets.call_count == 1
+    assert before == {name: list(mock.mock_calls) for name, mock in clients.items()}
     print('negative control stopped before querying substitute network; local clients expose read APIs only')
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--provider-only', action='store_true', help='run only the existing-network preflight fixture')
+    if parser.parse_args().provider_only:
+        import boto3
+
+        source = provider_source(load_template('resilient'))
+        print('embedded provider sha256', hashlib.sha256(source.encode()).hexdigest())
+        print('boto3', boto3.__version__)
+        fixture(source)
+        return
     small = ['VpcId', 'PublicSubnet']
     resilient = ['VpcId', 'PrivateSubnets', 'WorkerGroups', 'IngressTargetGroup']
     before = {p: p.read_bytes() for p in STACKS.glob('*.yaml')}
