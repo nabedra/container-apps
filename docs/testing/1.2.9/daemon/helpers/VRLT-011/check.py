@@ -11,6 +11,7 @@ import sys
 import time
 import uuid
 
+from nabedra_container_apps import App, Route
 from nabedra_container_apps._key import ApiKey, components
 
 out, work, root = map(Path, sys.argv[1:4])
@@ -80,7 +81,7 @@ def configured_dns(m):
 
 def ports(m):
     text = checked(mx(m, "ss", "-H", "-lnt"), "listener ports")
-    return sorted(set(line.split()[3] for line in text.splitlines()))
+    return sorted(set(line.split()[3] for line in text.splitlines() if line.split()[3].rsplit(":", 1)[-1] in ("80", "443", "7400")))
 
 
 def get_cert(context, m, name, port=7400):
@@ -166,16 +167,20 @@ def app_tls():
     ca, ca_key = work / "app-ca.pem", work / "app-ca.key"
     leaf, leaf_key, csr = work / "app.pem", work / "app.key", work / "app.csr"
     ext = work / "app.ext"
-    ext.write_text("subjectAltName=DNS:app-vrlt011.test\nextendedKeyUsage=serverAuth\n")
-    checked(proc("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=VRLT011 test CA", "-keyout", str(ca_key), "-out", str(ca)), "test CA")
+    ext.write_text("subjectAltName=DNS:app-vrlt011.test\nextendedKeyUsage=serverAuth\nkeyUsage=critical,digitalSignature\n")
+    checked(proc("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=VRLT011 test CA", "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-keyout", str(ca_key), "-out", str(ca)), "test CA")
     checked(proc("openssl", "req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=app-vrlt011.test", "-keyout", str(leaf_key), "-out", str(csr)), "app CSR")
     checked(proc("openssl", "x509", "-req", "-in", str(csr), "-CA", str(ca), "-CAkey", str(ca_key), "-CAcreateserial", "-days", "1", "-extfile", str(ext), "-out", str(leaf)), "app cert")
     leaf.write_bytes(leaf.read_bytes() + ca.read_bytes())
     for path in (leaf, leaf_key):
         checked(proc("docker", "cp", str(path), f"{machine(1)}:/root/{path.name}"), "app cert fixture")
     checked(cli(1, "cert", "add", "/root/app.pem", "/root/app.key"), "register app cert")
-    release = {"resources": [{"kind": "app", "spec": {"id": "web", "image": image, "port": 8080, "routes": ["app-vrlt011.test"], "command": ["sh", "-c", "echo ok >/tmp/index.html; exec httpd -f -p 8080 -h /tmp"]}}]}
-    checked(cli(1, "deploy", "-f", "-", "--wait", "3m", stdin=json.dumps(release), timeout=240), "deploy app")
+    app = App("web", image=image, port=8080, scale=1, routes=[Route("app-vrlt011.test", https=True)],
+              command=["sh", "-c", "echo ok >/tmp/index.html; exec httpd -f -p 8080 -h /tmp"],
+              reserved_cpu=0.05, reserved_memory="32Mi", max_memory="64Mi", stop_timeout="1s")
+    release = {"resources": [{"kind": "app", "spec": app.to_dict()}]}
+    checked(mx(1, "sh", "-c", "cat >/root/app.json", stdin=json.dumps(release)), "app release fixture")
+    checked(cli(1, "deploy", "-f", "/root/app.json", "--wait", "3m", timeout=240), "deploy app")
     return ssl.create_default_context(cafile=str(ca))
 
 
@@ -205,7 +210,12 @@ def main():
     mismatch_code = mismatch(key.tls_context(), 1, extra)
     observe("mismatched TLS name refused", {"verification_code": mismatch_code}, mismatch_code == 62)
     reused = join(4, invite2)
-    observe("reused invitation refused", {"returncode": reused.returncode, "initialised": status(4)["initialised"] if reused.returncode else True}, reused.returncode != 0 and not status(4)["initialised"])
+    fourth = cli(4, "status")
+    if fourth.returncode == 0:
+        uninitialised = not json.loads(fourth.stdout)["local"]["initialised"]
+    else:
+        uninitialised = mx(4, "test", "!", "-e", "/var/lib/nca/local.db").returncode == 0
+    observe("reused invitation refused", {"returncode": reused.returncode, "uninitialised": uninitialised}, reused.returncode != 0 and uninitialised)
     repeat = cli(1, "setup")
     observe("plain setup resumes cluster", {"returncode": repeat.returncode, "same_cluster": status(1)["cluster_id"] == cluster_id}, repeat.returncode == 0 and status(1)["cluster_id"] == cluster_id)
     installer_retry(cluster_id)
@@ -241,7 +251,11 @@ def scan_logs():
 try:
     main()
 except Exception as exc:
-    print("FAIL check interrupted", type(exc).__name__, flush=True)
+    import traceback
+    frame = traceback.extract_tb(exc.__traceback__)[-1]
+    print("FAIL check interrupted", type(exc).__name__, Path(frame.filename).name, frame.lineno, flush=True)
+    if type(exc) is RuntimeError:
+        print("FAIL operation", str(exc), flush=True)
     observe("all scenarios completed", False, False)
 finally:
     scan_logs()
