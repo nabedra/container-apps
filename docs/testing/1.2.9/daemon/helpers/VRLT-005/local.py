@@ -12,7 +12,9 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import sys
+import traceback
 
 
 PHASE = sys.argv[1]
@@ -30,11 +32,16 @@ from nca_aws.launch import Launcher
 from nca_aws.refusals import Refused
 from nca_aws.settings import MachineSettings
 from nabedra_container_apps import aws as sdk_aws
+from botocore.exceptions import ClientError
+
+
+class CheckFailed(AssertionError):
+    pass
 
 
 def require(condition, reason):
     if not condition:
-        raise AssertionError(reason)
+        raise CheckFailed(reason)
 
 
 def canonical(value):
@@ -77,7 +84,7 @@ def verify_test_vpc(aws):
     require(owned_stack["StackName"].startswith("nca-test-vrlt-005-") and owned_stack["StackId"] == META["stack"],
             "private fixture stack was not the disposable VRLT-005 stack")
     resources = read(cfn, "list_stack_resources", "StackResourceSummaries", StackName=META["stack"])
-    owned = {r["PhysicalResourceId"] for r in resources}
+    owned = {r["PhysicalResourceId"] for r in resources if r.get("PhysicalResourceId")}
     require(all(row[key] in owned for row in ZONES for key in ("private", "table", "gateway")),
             "private routes or gateways were outside the disposable fixture stack")
     stack_subnets = read(aws.ec2, "describe_subnets", "Subnets", SubnetIds=public)
@@ -192,8 +199,14 @@ def validate_routes(aws, broken=False):
         actions[model.name] += 1
         require(model.name.startswith("Describe"), "handler attempted a non-read-only EC2 operation")
 
+    def observe_response(model, parsed, **kwargs):
+        if "Error" in parsed:
+            code = parsed["Error"].get("Code", "")
+            emit("handler-ec2-error", operation=model.name, code=code if re.fullmatch(r"[A-Za-z0-9._-]+", code) else None)
+
     ec2 = aws.ec2
     ec2.meta.events.register("before-call.ec2", observe_call)
+    ec2.meta.events.register("after-call.ec2", observe_response)
     launcher = Launcher(aws, settings, "vrlt005-record")
     allowed = {z["zone"] for z in ZONES}
     try:
@@ -220,6 +233,7 @@ def validate_routes(aws, broken=False):
                 emit("handler-zone-validation", zone=zone, result="accepted", subnet=f"subnet-{chr(65 + i)}")
     finally:
         ec2.meta.events.unregister("before-call.ec2", observe_call)
+        ec2.meta.events.unregister("after-call.ec2", observe_response)
         # All attempts are captured, including a forbidden attempt before it reached AWS.
         emit("handler-ec2-actions", calls=dict(actions), read_only=all(a.startswith("Describe") for a in actions))
     require(actions["DescribeSubnets"] >= 3 and actions["DescribeRouteTables"] >= 3 and
@@ -247,6 +261,7 @@ def main():
         }.items()})
         validate_routes(aws)
         state = snapshot(aws.ec2, after_handler=True)
+        emit("comparison", against="ready-before-handler", equal=state == original)
         require(state == original, "customer network changed during the initial validation")
     elif PHASE == "before_break":
         state = snapshot(aws.ec2)
@@ -273,7 +288,7 @@ def main():
         emit("comparison", against="ready", equal=same)
         require(same, "original customer network did not match restored post-teardown network")
     else:
-        raise AssertionError("unknown runner phase")
+        raise CheckFailed("unknown runner phase")
 
 
 if __name__ == "__main__":
@@ -281,5 +296,12 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         # AWS exceptions and handler error text can carry customer identifiers.
-        emit("stopped", error=type(error).__name__, detail=str(error) if isinstance(error, AssertionError) else None)
+        own_frames = [frame for frame in traceback.extract_tb(error.__traceback__) if Path(frame.filename).name == "local.py"]
+        details = {"error": type(error).__name__, "line": own_frames[-1].lineno if own_frames else None,
+                   "detail": str(error) if isinstance(error, CheckFailed) else None}
+        if isinstance(error, ClientError):
+            code = error.response["Error"].get("Code", "")
+            details.update(operation=error.operation_name, code=code if re.fullmatch(r"[A-Za-z0-9._-]+", code) else None)
+        emit("stopped", **details)
+        print(f"local.py\", line {details['line']}\n{type(error).__name__}:", file=sys.stderr)
         sys.exit(1)
