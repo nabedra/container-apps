@@ -1,0 +1,74 @@
+      SecurityGroupEgress:
+        - !If
+          - New
+          - {IpProtocol: '-1', CidrIp: 0.0.0.0/0}
+          - {IpProtocol: tcp, FromPort: 7400, ToPort: 7400, DestinationSecurityGroupId: !Ref ControllerOutbound}
+  ControllerOutbound:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !If [New, !Ref Network, !Ref VpcId]
+      GroupDescription: Controller package and service access through approved VPC routes
+  PublicClients:
+    Condition: New
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: Public HTTP and TLS at the NLB
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  AppGroup:
+    Condition: New
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: Only NLB traffic to the dedicated ingress machines
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref PublicClients}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, SourceSecurityGroupId: !Ref PublicClients}
+        - {IpProtocol: tcp, FromPort: 7401, ToPort: 7401, SourceSecurityGroupId: !Ref PublicClients}
+  Front:
+    Condition: New
+    DependsOn: [PublicRoute, PublicLinkA, PublicLinkB, PublicLinkC]
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Type: network
+      Scheme: internet-facing
+      SecurityGroups: [!Ref PublicClients]
+      Subnets: [!Ref PublicA, !Ref PublicB, !Ref PublicC]
+      LoadBalancerAttributes: [{Key: load_balancing.cross_zone.enabled, Value: 'true'}]
+  ApiSource:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !If [New, !Ref Network, !Ref VpcId]
+      GroupDescription: Private clients to the internal controller endpoint
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 7400, ToPort: 7400, SourceSecurityGroupId: !Ref AdminClients}
+        - {IpProtocol: tcp, FromPort: 7400, ToPort: 7400, SourceSecurityGroupId: !Ref ClusterGroup}
+  Api:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Type: network
+      Scheme: internal
+      SecurityGroups: [!Ref ApiSource]
+      Subnets: !If [New, [!Ref PrivateA, !Ref PrivateB, !Ref PrivateC], !Split [',', !Ref PrivateSubnets]]
+      LoadBalancerAttributes: [{Key: load_balancing.cross_zone.enabled, Value: 'true'}]
+  ApiTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !If [New, !Ref Network, !Ref VpcId]
+      TargetType: instance
+      Protocol: TCP
+      Port: 7400
+      HealthCheckProtocol: TCP
+      HealthCheckIntervalSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes: [{Key: deregistration_delay.timeout_seconds, Value: '60'}]
+  ApiListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Api
+      Protocol: TCP
+      Port: 7400
+      DefaultActions: [{Type: forward, TargetGroupArn: !Ref ApiTargets}]

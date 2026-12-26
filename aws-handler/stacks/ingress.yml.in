@@ -1,0 +1,27 @@
+  @KIND@Targets:
+    Condition: New
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref Network
+      TargetType: instance
+      Protocol: TCP
+      Port: @PORT@
+      HealthCheckProtocol: HTTP
+      HealthCheckPort: '7401'
+      HealthCheckPath: /ready
+      Matcher: {HttpCode: '200'}
+      HealthCheckIntervalSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - {Key: preserve_client_ip.enabled, Value: 'true'}
+        - {Key: deregistration_delay.timeout_seconds, Value: '90'}
+        - {Key: deregistration_delay.connection_termination.enabled, Value: 'true'}
+  @KIND@Listener:
+    Condition: New
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Front
+      Protocol: TCP
+      Port: @PORT@
+      DefaultActions: [{Type: forward, TargetGroupArn: !Ref @KIND@Targets}]
