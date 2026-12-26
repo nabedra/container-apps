@@ -61,6 +61,7 @@ class Ingress(Network):
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
     Properties:
       Name: {self.resource_name}
+      Tags: {json.dumps(self.tags())}
       Type: network
       Scheme: internal
       SecurityGroups: [{group}]
@@ -70,6 +71,7 @@ class Ingress(Network):
     Type: AWS::ElasticLoadBalancingV2::TargetGroup
     Properties:
       Name: {self.resource_name}
+      Tags: {json.dumps(self.tags())}
       VpcId: {self.vpc}
       TargetType: instance
       Protocol: TCP
@@ -79,6 +81,7 @@ class Ingress(Network):
       HealthCheckPath: /ready
       Matcher: {{HttpCode: '200'}}
       HealthCheckIntervalSeconds: 5
+      HealthCheckTimeoutSeconds: 3
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 2
       TargetGroupAttributes:
