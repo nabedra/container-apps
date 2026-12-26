@@ -2,8 +2,8 @@
 
 **PARTIAL_PASS.** The [manual deployment](#manual-deployment-and-scaling-follow-up) and
 [missing-input rejection](#incomplete-input-rejection) still stand. The
-[first complete-installer attempt](#complete-installer-attempt-1-of-2) stopped at the AWS
-permission check before the image or any installer could start.
+[latest installer attempt](#complete-installer-attempt-2-of-2) passed the previously
+blocked AWS preflight, then stopped at the first boot's pinned helper pull.
 
 ## Earlier offline evidence
 
@@ -343,5 +343,81 @@ the verified test credentials and region in the runner environment.
 
 ```sh
 sha=bcf10af00cb488272a38bbe85a65933ac4c9cc09
+scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
+```
+
+## Complete installer, attempt 2 of 2
+
+**PARTIAL_PASS.** The installer portion was **BLOCKED** during image preparation. The
+[manual deployment and scaling](#manual-deployment-and-scaling-follow-up) and the
+[live omission rejection](#incomplete-input-rejection) still apply. The last authorized
+attempt ran once at `1c164891f8639b912a0698e23fb21c70daeba5a8` in a clean WSL Ubuntu
+clone, with the same product trees and private bundle as attempt 1.
+
+### AWS preflight and preparation
+
+- The two local settings files agreed. STS verified the intended IAM user and the
+  `nca-test` stack verified the account in us-east-1. The $14.00 worst case fit the
+  $100 monthly cap. Only $0.15 for expiry and $0.50 for image preparation were booked,
+  bringing the month's ledger to $84.44.
+- The empty administrator secret, cleanup role, instance profile, named Lambda and
+  independent expiry resource all reached `CREATE_COMPLETE`. The timer was armed.
+  No local process read a secret value. The installer child and SDK role never ran,
+  so the check did not establish the permissions of those callers.
+- The first `t3.medium` started at 21:06:09 UTC and began terminating at 21:08:28.
+  It prepared a fresh Ubuntu 24.04 disk offline. AWS completed the encrypted snapshot,
+  registered the private image and reported no additional image launch or snapshot
+  creation permissions. The runner's dry runs for deregistration and snapshot deletion
+  succeeded.
+- A separate `t3.medium` started at 21:16:41 UTC and began terminating at 21:18:52.
+  The first boot passed the clean-state and machine identity checks, binary SHA-256
+  `a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65`, version
+  1.2.9, embedded helper reference, Python, modules, SSM agent, registry service and
+  `docker info` checks. The live console then emitted `NCA-IMAGE-FAILED-31`.
+  [Probe line 31](../../helpers/VRLT-010/image/probe.sh#L31) ran the following command
+  after the runner substituted the exact reference from the bundle.
+
+```sh
+docker pull '127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5'
+```
+
+The digest matched the OCI image manifest and the reference embedded in the binary.
+The probe redirects Docker's output to `/dev/null`. The registry suppresses request
+logs. The failure marker establishes which command failed. It does not identify why.
+The subsequent local digest inspection and the probe's success marker were never reached.
+
+### Cleanup and remaining work
+
+**Cleanup pending at 21:57:39 UTC on 2026-12-26.** Both hosts terminated. The
+runner and its independent Lambda waited for one detached builder disk which
+AWS still reported as `deleting`. CloudFormation began deleting the expiry resource
+at 21:24:03. At 21:38:38 it returned `cleanup verification failed` and the stack
+reached `DELETE_FAILED`. The final runner error was `stack removal failed` and the
+check exited 1 after 2,141 seconds. This cleanup error masked the earlier Docker
+failure in the runner summary. No permission denial was observed.
+
+The verified runner then used only the scoped [image cleanup helper](https://github.com/nabedra/container-apps/blob/e9b46e0307f99f78b8673e416659907fe36e8748/docs/testing/1.2.9/daemon/helpers/VRLT-010/image/cleanup.py)
+from `e9b46e030` for this run. It checked the ownership tags, private image and
+snapshot, absence of consumers and interfaces, and the detached disk's deletion
+state before removing the image, snapshot and bundle. Independent inventory
+confirmed zero active machines, images, snapshots, objects, interfaces and network
+resources. The empty secret and instance profile reached `DELETE_COMPLETE`.
+One detached 20 GiB builder disk was still deleting. Final deletion of the expiry
+stack, its function and role remained to be verified after the disk cleared.
+
+No Small, Resilient or existing-network installer was started. Their launches,
+identical-input repeats, topology, endpoint and cluster ID readback, SDK deployment,
+customer scaling and teardown remain unobserved. Neither the manual check nor the
+negative control was repeated. No attempt remains in this round. A future authorized
+check should preserve a screened Docker pull error on the isolated first boot before
+trying the installers again.
+
+[Screened runner, first-boot marker and independent inventory](assets/VRLT-010/full-attempt2.json)
+
+Historical invocation with the private bundle in `NCA_INSTALLER_IMAGE_BUNDLE` and
+the verified test credentials and region in the runner process.
+
+```sh
+sha=1c164891f8639b912a0698e23fb21c70daeba5a8
 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
 ```
