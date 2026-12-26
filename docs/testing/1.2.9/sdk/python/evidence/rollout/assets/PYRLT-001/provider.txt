@@ -1,0 +1,1 @@
+DescribeSubnets: returned three available subnets in zones a, b and c

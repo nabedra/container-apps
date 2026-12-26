@@ -1,0 +1,78 @@
+[
+  {
+    "check": "three local voters, quorum",
+    "observed": {
+      "voter_count": 3,
+      "quorum": true
+    },
+    "pass": true
+  },
+  {
+    "check": "controllers excluded from worker count",
+    "observed": {
+      "http_status": 200,
+      "worker_count": 0
+    },
+    "pass": true
+  },
+  {
+    "check": "first private endpoint write",
+    "observed": {
+      "http_status": 200,
+      "committed": true
+    },
+    "pass": true
+  },
+  {
+    "check": "leader isolated, same endpoint writes via two voters",
+    "observed": {
+      "same_endpoint": true,
+      "leader_changed": true,
+      "http_status": 200,
+      "committed": true
+    },
+    "pass": true
+  },
+  {
+    "check": "restored voter catches up",
+    "observed": true,
+    "pass": true
+  },
+  {
+    "check": "sole remaining vote cannot commit",
+    "observed": {
+      "quorum_lost": true,
+      "write_status": 503,
+      "absent_after_restore": true
+    },
+    "pass": true
+  },
+  {
+    "check": "majority before replacement joins",
+    "observed": {
+      "voter_count": 3,
+      "quorum": true
+    },
+    "pass": true
+  },
+  {
+    "check": "replacement catches up before retirement",
+    "observed": {
+      "historical_state": true,
+      "write_status": 200,
+      "new_write_on_replacement": true
+    },
+    "pass": true
+  },
+  {
+    "check": "replacement seats after retirement, write retained",
+    "observed": {
+      "quorum": true,
+      "voter_count": 3,
+      "replacement_voted": true,
+      "http_status": 200,
+      "state_on_all_remaining": true
+    },
+    "pass": true
+  }
+]

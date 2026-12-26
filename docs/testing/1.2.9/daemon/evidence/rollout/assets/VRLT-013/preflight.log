@@ -1,0 +1,21 @@
+source commit: f42e32d2eb0f698cc565d8fa4340594338da2e27
+host OS: Ubuntu 26.04.1 LTS
+python: Python 3.14.4
+runner subnets: SubnetA, SubnetB, SubnetC
+runner public-address subnets: SubnetA, SubnetB, SubnetC
+runner default route uses internet gateway: True
+runner uses account subnets: True
+runner helper mode limited to one controller: True
+MachineRole CFN/ELB/DNS actions: none
+HelperMachineRole CFN/ELB/DNS actions: none
+WorkerRole CFN/ELB/DNS actions: none
+TesterPolicy CFN/ELB/DNS actions: cloudformation:DescribeStacks
+runner roles missing explicit actions: cloudformation:CreateStack, cloudformation:CreateChangeSet, ec2:CreateSubnet, ec2:CreateRouteTable, ec2:CreateNatGateway, elasticloadbalancing:CreateLoadBalancer, elasticloadbalancing:RegisterTargets, route53:ChangeResourceRecordSets
+Small subnet resources: PublicA
+Resilient subnet resources: PrivateA, PrivateB, PrivateC, PublicA, PublicB, PublicC
+Resilient NAT gateways: GatewayA, GatewayB, GatewayC
+Resilient load balancer Api: internal
+Resilient controllers/workers access private subnets through internal LB and public NLB in separate subnets.
+Preflight only: no authorized live fixture for the full migration journey in this runner.
+Missing evidence: positive cutover, 10 GET/s, deploys every 5 s, verified data and single writer, failed verification control.
+preflight exit: 2

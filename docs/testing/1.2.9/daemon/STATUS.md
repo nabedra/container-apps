@@ -2,16 +2,16 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| VRLT-001 | One machine serves and accepts changes | use-case | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-002 | Private API writes survive one voter loss | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-003 | Replicated apps spread within verified zones | use-case | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-004 | Private launch uses customer egress | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-005 | Customer routes and gateways remain intact | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-006 | Installer owns local NAT gateways and cleans up | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-007 | Ingress replacement and certificate renewal preserve HTTPS | liveness | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-008 | Shared AWS NLB preserves app traffic and ownership | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-009 | Each single zone can fail and return | liveness | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-010 | Installer is optional and repeatable | use-case | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-011 | API names and repeat setup preserve cluster identity | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-012 | Old clusters update without interrupting apps or deploys | invariant | PENDING | Attempt budget 2. Run the frozen check. |
-| VRLT-013 | Verified cutover preserves serving and data ownership | invariant | PENDING | Attempt budget 2. Run the frozen check. |
+| VRLT-001 | One machine serves and accepts changes | use-case | PASS | [Evidence](evidence/rollout/VRLT-001.md) One host served both versions over verified HTTPS. Stopping it caused the expected timeout. |
+| VRLT-002 | Private API writes survive one voter loss | invariant | PARTIAL_PASS | [Evidence](evidence/rollout/VRLT-002.md) Linux quorum loss, voter catch-up and replacement passed. AWS zone identity, private balancer and application placement need live proof. |
+| VRLT-003 | Replicated apps spread within verified zones | use-case | BLOCKED | [Evidence](evidence/rollout/VRLT-003.md) Two fixture failures before placement. The final registry lacked the pinned manifest. No attempts left. |
+| VRLT-004 | Private launch uses customer egress | invariant | PARTIAL_PASS | [Evidence](evidence/rollout/VRLT-004.md) Three private launches and both refusals observed on a simulator. Legacy requests matched. Live EC2 joins and app execution unverified. No attempts left. |
+| VRLT-005 | Customer routes and gateways remain intact | invariant | PARTIAL_PASS | [Evidence](evidence/rollout/VRLT-005.md) Simulated route and gateway snapshots matched after teardown. Broken zone refused, two others launched. Live source IPs unverified. No attempts left. |
+| VRLT-006 | Installer owns local NAT gateways and cleans up | invariant | BLOCKED | [Evidence](evidence/rollout/VRLT-006.md) Offline graph confirmed three local gateways and reserved addresses. Live egress, deletion and denied-permission rollback still require AWS. |
+| VRLT-007 | Ingress replacement and certificate renewal preserve HTTPS | liveness | PARTIAL_PASS | [Evidence](evidence/rollout/VRLT-007.md) Two workers served private readiness before any app. HTTPS and certificate replacement survived a daemon restart. Live NLB replacement unverified. |
+| VRLT-008 | Shared AWS NLB preserves app traffic and ownership | invariant | BLOCKED | [Evidence](evidence/rollout/VRLT-008.md) Offline lifecycle passed on attempt 2. Live AWS health, HTTPS, connection draining and admin reachability need a permitted network. |
+| VRLT-009 | Each single zone can fail and return | liveness | BLOCKED | [Evidence](evidence/rollout/VRLT-009.md) No authorized three-zone isolation, cost guard or cleanup for network resources. Zero of three live drills. Disk controls open. |
+| VRLT-010 | Installer is optional and repeatable | use-case | BLOCKED | [Evidence](evidence/rollout/VRLT-010.md) Both templates reproduced and all 36 input selections behaved as expected. No permission to provision stacks. Offline provider fixture lacked boto3. |
+| VRLT-011 | API names and repeat setup preserve cluster identity | invariant | PASS | [Evidence](evidence/rollout/VRLT-011.md) Three voters, certificate scope, hidden alias, retry and refusal controls passed on the second attempt. |
+| VRLT-012 | Old clusters update without interrupting apps or deploys | invariant | PASS | [Evidence](evidence/rollout/VRLT-012.md) All five nodes updated. 2,499 requests and 50 deploys succeeded. Policy stayed inactive while mixed. The checker exited 1 on an extra error-text assertion. |
+| VRLT-013 | Verified cutover preserves serving and data ownership | invariant | BLOCKED | [Evidence](evidence/rollout/VRLT-013.md) The runner cannot create both layouts or control the traffic shift. Live cutover and the failed-verification control remain open. |

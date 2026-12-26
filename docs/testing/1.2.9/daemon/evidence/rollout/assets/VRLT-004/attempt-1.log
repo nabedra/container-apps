@@ -1,0 +1,6 @@
+candidate c4f73158385ee12067bfe86e0937749c72eb4a55
+baseline b06e6d84a65c0142bea8dced1c2fa93c5f411f69
+Baseline import before any simulated launch failed:
+ModuleNotFoundError: No module named 'botocore'
+Exit 1. The launcher resolved the venv interpreter symlink to its system binary,
+discarding the venv's dependency path. No product behavior was exercised.

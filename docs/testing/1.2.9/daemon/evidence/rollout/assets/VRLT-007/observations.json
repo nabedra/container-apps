@@ -1,0 +1,194 @@
+[
+  {
+    "check": "wildcard readiness refused",
+    "observed": {
+      "returncode": 1
+    },
+    "pass": true
+  },
+  {
+    "check": "readiness without ingress refused",
+    "observed": {
+      "returncode": 2
+    },
+    "pass": true
+  },
+  {
+    "check": "ingress 2 probe before any app deployment",
+    "observed": {
+      "probe": [
+        200,
+        0
+      ],
+      "bindings": [
+        "172.31.207.12:7401"
+      ],
+      "POST": [
+        404,
+        0
+      ],
+      "root": [
+        404,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "ingress 3 probe before any app deployment",
+    "observed": {
+      "probe": [
+        200,
+        0
+      ],
+      "bindings": [
+        "172.31.207.13:7401"
+      ],
+      "POST": [
+        404,
+        0
+      ],
+      "root": [
+        404,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "ordinary worker has no readiness listener",
+    "observed": [
+      -1,
+      0
+    ],
+    "pass": true
+  },
+  {
+    "check": "HTTPS through ingress 1",
+    "observed": [
+      200,
+      true,
+      1
+    ],
+    "pass": true
+  },
+  {
+    "check": "HTTPS through ingress 2",
+    "observed": [
+      200,
+      true,
+      1
+    ],
+    "pass": true
+  },
+  {
+    "check": "HTTPS through ingress 3",
+    "observed": [
+      200,
+      true,
+      1
+    ],
+    "pass": true
+  },
+  {
+    "check": "stopped readiness and surviving HTTPS",
+    "observed": {
+      "stopped": [
+        -1,
+        0
+      ],
+      "survivor": [
+        200,
+        true,
+        1
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "renewed certificate on surviving ingress",
+    "observed": [
+      200,
+      true,
+      2
+    ],
+    "pass": true
+  },
+  {
+    "check": "renewed HTTPS through ingress 1",
+    "observed": {
+      "probe_after_restart": [
+        200,
+        0
+      ],
+      "https": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "renewed HTTPS through ingress 2",
+    "observed": {
+      "probe_after_restart": [
+        200,
+        0
+      ],
+      "https": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "renewed HTTPS through ingress 3",
+    "observed": {
+      "probe_after_restart": [
+        200,
+        0
+      ],
+      "https": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 1",
+    "observed": {
+      "lines": 79,
+      "credential_found": false
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 2",
+    "observed": {
+      "lines": 60,
+      "credential_found": false
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 3",
+    "observed": {
+      "lines": 31,
+      "credential_found": false
+    },
+    "pass": true
+  },
+  {
+    "check": "retained journal 4",
+    "observed": {
+      "lines": 18,
+      "credential_found": false
+    },
+    "pass": true
+  }
+]

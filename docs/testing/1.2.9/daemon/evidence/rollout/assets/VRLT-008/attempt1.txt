@@ -1,0 +1,13 @@
+embedded provider sha256 62e982123dbe1275c21459137600616128cb723e397523537b59508bbc61816b
+Traceback (most recent call last):
+boto3 1.45.8
+  File "<checkout>/docs/testing/1.2.9/daemon/helpers/VRLT-008/check.py", line 298, in <module>
+    observe(False)
+    ~~~~~~~^^^^^^^
+  File "<checkout>/docs/testing/1.2.9/daemon/helpers/VRLT-008/check.py", line 261, in observe
+    success(s.run('Create', 'create'))
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>/docs/testing/1.2.9/daemon/helpers/VRLT-008/check.py", line 253, in success
+    assert result['Status'] == 'SUCCESS', result
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'Status': 'FAILED', 'Reason': 'SSM egress in us-east-1a for cA - StopIteration'}

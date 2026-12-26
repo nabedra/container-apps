@@ -2,4 +2,4 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| PYRLT-001 | SDK opt-ins preserve old declarations | invariant | PENDING | Attempt budget 2. Run the frozen check. |
+| PYRLT-001 | SDK opt-ins preserve old declarations | invariant | PASS | [Both packaged SDKs and all negative controls](evidence/rollout/PYRLT-001.md), two attempts. |
