@@ -68,6 +68,14 @@ The lead agent decides and coordinates the work. It writes no product code.
 
 These come from the runs so far. Change them when they stop being true.
 
+- For local AWS checks, load only the AWS credential and region fields from the owner's Nabedra
+  `.env` into the runner process. On this machine the shared settings are in `../nabedra-database/.env`
+  and `../nabedra-web/.env`. If they disagree, ask which to use. Never print, copy or commit credentials.
+- Before running `scripts/aws/check`, verify with STS that the caller is `Nabedra` in the intended
+  test account and that the region is `us-east-1`. Never silently fall back to the `nca-test` profile.
+  Keep the runner's budget, lifetime and cleanup checks. EC2 helpers use their own instance roles.
+  Check access where the call runs and identify the caller when reporting a denial. Never send local
+  credentials to EC2, a build or a test artifact.
 - Build and run in WSL Ubuntu on the Linux filesystem, never under `/mnt/c`. From the Windows side,
   put commands in a script file and run it with `bash -l`: an inline `bash -lc` expands variables too
   early.
