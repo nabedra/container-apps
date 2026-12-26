@@ -1,0 +1,376 @@
+{
+  "manual": [
+    {
+      "check": "customer-owned network selected on all real hosts",
+      "observed": [
+        {
+          "host": 1,
+          "zone": "us-east-1a",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": true,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 2,
+          "zone": "us-east-1a",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 3,
+          "zone": "us-east-1b",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 4,
+          "zone": "us-east-1c",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 5,
+          "zone": "us-east-1a",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 6,
+          "zone": "us-east-1b",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        },
+        {
+          "host": 7,
+          "zone": "us-east-1c",
+          "instance_type": "m7i.xlarge",
+          "public_ipv4": false,
+          "selected_subnet_and_group": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "check": "SDK host role is genuinely denied CloudFormation",
+      "observed": {
+        "ec2_role_session_matches": true,
+        "describe_stacks_access_denied": true
+      },
+      "pass": true
+    },
+    {
+      "check": "matching candidate binary and pinned workload on real cluster hosts",
+      "observed": {
+        "hosts": 6,
+        "binary_sha256": "00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7",
+        "image_digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+      },
+      "pass": true
+    },
+    {
+      "check": "manual bounds without a zone policy",
+      "observed": {
+        "min": 3,
+        "max": 3,
+        "policy_zones": []
+      },
+      "pass": true
+    },
+    {
+      "check": "manual three-controller and three-ingress-worker topology",
+      "observed": {
+        "controller_count": 3,
+        "worker_count": 3,
+        "worker_max": 3,
+        "actual_zone_count": 3
+      },
+      "pass": true
+    },
+    {
+      "check": "all three ingress proxies ready before registration",
+      "observed": {
+        "private_ready_hosts": 3
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK connected through customer private controller endpoint and read same cluster ID",
+      "observed": {
+        "cluster_id_sha256": "a6191b0a5793d3941f3f17fa4a850500e05b434992188ed544e552e3ad633551",
+        "endpoint_matches": true,
+        "voters": 3,
+        "machines": 6
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK deployment reached ready",
+      "observed": {
+        "scale": 1,
+        "deployment": "ready"
+      },
+      "pass": true
+    },
+    {
+      "check": "stored SDK declaration",
+      "observed": {
+        "requested": 1,
+        "scale": 1,
+        "pinned_image": true,
+        "port": 8080,
+        "https_route": [
+          {
+            "domain": "vrlt010.test",
+            "path": "/",
+            "https": true
+          }
+        ]
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK app status",
+      "observed": {
+        "requested": 1,
+        "state": "ready",
+        "generation": 1,
+        "desired": 1,
+        "ready": 1,
+        "running": 1,
+        "pending": 0
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK ready pod count",
+      "observed": {
+        "requested": 1,
+        "ready": 1,
+        "pods": [
+          {
+            "slot": 0,
+            "generation": 1,
+            "state": "ready",
+            "ready": true,
+            "host": 4,
+            "role": "controller",
+            "app_matches": true,
+            "digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "image_matches": true
+          }
+        ]
+      },
+      "pass": true
+    },
+    {
+      "check": "ready pods belong to app on enrolled machines",
+      "observed": {
+        "requested": 1,
+        "controllers": 1,
+        "workers": 0
+      },
+      "pass": true
+    },
+    {
+      "check": "ready pod image digests",
+      "observed": {
+        "requested": 1,
+        "matching": 1
+      },
+      "pass": true
+    },
+    {
+      "check": "customer NLB served trusted HTTPS",
+      "observed": {
+        "replicas": 1,
+        "requests": 1,
+        "tls": "TLSv1.3",
+        "status": 200,
+        "body_matches": true
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK deployment reached ready",
+      "observed": {
+        "scale": 3,
+        "deployment": "ready"
+      },
+      "pass": true
+    },
+    {
+      "check": "stored SDK declaration",
+      "observed": {
+        "requested": 3,
+        "scale": 3,
+        "pinned_image": true,
+        "port": 8080,
+        "https_route": [
+          {
+            "domain": "vrlt010.test",
+            "path": "/",
+            "https": true
+          }
+        ]
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK app status",
+      "observed": {
+        "requested": 3,
+        "state": "ready",
+        "generation": 1,
+        "desired": 3,
+        "ready": 3,
+        "running": 3,
+        "pending": 0
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK ready pod count",
+      "observed": {
+        "requested": 3,
+        "ready": 3,
+        "pods": [
+          {
+            "slot": 0,
+            "generation": 1,
+            "state": "ready",
+            "ready": true,
+            "host": 4,
+            "role": "controller",
+            "app_matches": true,
+            "digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "image_matches": true
+          },
+          {
+            "slot": 1,
+            "generation": 1,
+            "state": "ready",
+            "ready": true,
+            "host": 2,
+            "role": "controller",
+            "app_matches": true,
+            "digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "image_matches": true
+          },
+          {
+            "slot": 2,
+            "generation": 1,
+            "state": "ready",
+            "ready": true,
+            "host": 3,
+            "role": "controller",
+            "app_matches": true,
+            "digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+            "image_matches": true
+          }
+        ]
+      },
+      "pass": true
+    },
+    {
+      "check": "ready pods belong to app on enrolled machines",
+      "observed": {
+        "requested": 3,
+        "controllers": 3,
+        "workers": 0
+      },
+      "pass": true
+    },
+    {
+      "check": "ready pod image digests",
+      "observed": {
+        "requested": 3,
+        "matching": 3
+      },
+      "pass": true
+    },
+    {
+      "check": "customer NLB served trusted HTTPS",
+      "observed": {
+        "replicas": 3,
+        "requests": 1,
+        "tls": "TLSv1.3",
+        "status": 200,
+        "body_matches": true
+      },
+      "pass": true
+    },
+    {
+      "check": "scaled app stayed in original cluster",
+      "observed": {
+        "same_cluster": true
+      },
+      "pass": true
+    },
+    {
+      "check": "SDK host role is genuinely denied CloudFormation",
+      "observed": {
+        "ec2_role_session_matches": true,
+        "describe_stacks_access_denied": true
+      },
+      "pass": true
+    }
+  ],
+  "runner": {
+    "record": "VRLT-010",
+    "commit": "e156afaaf9e799a3b1d5d19ad8264f1944bc773a",
+    "phases": [
+      "ready",
+      "finished",
+      "deleted"
+    ],
+    "incomplete_input": {
+      "skipped": "manual-only run"
+    },
+    "customer_targets_healthy": {
+      "api": 3,
+      "app": 3
+    },
+    "machines_remaining": 0,
+    "stack": "DELETE_COMPLETE",
+    "remaining": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "app_load_balancers": 0,
+      "app_target_groups": 0,
+      "api_load_balancers": 0,
+      "api_target_groups": 0,
+      "private_subnets": 0,
+      "route_tables": 0,
+      "security_groups": 0,
+      "interfaces": 0
+    }
+  },
+  "result": {
+    "result": "passed",
+    "seconds": 153,
+    "host": "7.0.0-1021-aws, 4 CPUs, 15 GB"
+  },
+  "independent_cleanup": {
+    "fixture_stack": "DELETE_COMPLETE",
+    "negative_control_stack": "not created",
+    "active_instances": 0,
+    "volumes": 0,
+    "private_subnets": 0,
+    "route_tables": 0,
+    "security_groups": 0,
+    "tagged_interfaces": 0,
+    "addresses": 0,
+    "nat_gateways": 0,
+    "app_load_balancers": 0,
+    "app_target_groups": 0,
+    "api_load_balancers": 0,
+    "api_target_groups": 0,
+    "all_gone": true
+  }
+}
