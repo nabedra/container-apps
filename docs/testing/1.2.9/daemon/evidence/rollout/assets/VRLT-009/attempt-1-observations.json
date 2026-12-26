@@ -1,0 +1,134 @@
+[
+  {
+    "at": 1798297153.338601,
+    "check": "actual AWS inventory",
+    "observed": {
+      "hosts": [
+        {
+          "host": "m1",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m2",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m3",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m4",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        }
+      ],
+      "zones": {
+        "A": "us-east-1a",
+        "B": "us-east-1b",
+        "C": "us-east-1c"
+      },
+      "az_ids": {
+        "us-east-1b": "use1-az2",
+        "us-east-1c": "use1-az4",
+        "us-east-1a": "use1-az1"
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798297156.09488,
+    "check": "product binary installed",
+    "observed": {
+      "count": 6,
+      "all_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798297165.9036202,
+    "check": "dormant helper digest verified",
+    "observed": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e",
+    "pass": true
+  },
+  {
+    "at": 1798297182.9429822,
+    "check": "three real voters and ingress workers",
+    "observed": {
+      "voters": 3,
+      "ingress_workers": 3,
+      "zones_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798297187.634337,
+    "check": "signed volume event",
+    "observed": {
+      "disk": "A",
+      "op": "create",
+      "target": "m7",
+      "zone": "us-east-1a",
+      "force": false
+    }
+  },
+  {
+    "at": 1798297193.072719,
+    "check": "real EC2 attach API",
+    "observed": {
+      "host": "m7",
+      "az": "us-east-1a"
+    }
+  },
+  {
+    "at": 1798297193.8236115,
+    "check": "provider operation could not complete",
+    "observed": {
+      "event": "volume.create",
+      "error": "ForbiddenError"
+    }
+  },
+  {
+    "at": 1798297427.9062717,
+    "check": "check interrupted",
+    "observed": {
+      "error": "TimeoutError",
+      "function": "wait_for",
+      "line": 88
+    },
+    "pass": false
+  },
+  {
+    "at": 1798297445.265147,
+    "check": "test EBS cleanup requested and confirmed available before delete",
+    "observed": {
+      "created": 1,
+      "deleted": 1
+    },
+    "pass": true
+  }
+]
