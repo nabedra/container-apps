@@ -29,3 +29,9 @@ The owner authorized two fresh attempts on each of the ten open records. Keep th
 | VRLT-009 | 2 | Run the three isolation drills when the approved runner can restore the isolated zones and track network costs. |
 | VRLT-010 | 2 | Complete the previously blocked provider preflight and exercise installation and teardown when authorized infrastructure is available. |
 | VRLT-013 | 2 | Verify actual migration when both test clusters, traffic control and single-writer storage are available. |
+
+| Record | Left before next work | Observation or decision |
+| --- | --- | --- |
+| VRLT-010 | 1 | The offline provider preflight accepted the selected network and rejected an omitted subnet. Reserve the last attempt for the live test. |
+| VRLT-009 | 2 | For the three live zone drills use the new three-subnet runner and isolated host-level network cuts on its own EC2 machines. Use real tagged zonal volumes. No customer network changes. |
+| VRLT-013 | 2 | For operator-managed migration use the same three-zone runner, private ingress machines, a shared traffic manager and an independent durable data owner. No change to the live installer or NLB requirements in other records. |

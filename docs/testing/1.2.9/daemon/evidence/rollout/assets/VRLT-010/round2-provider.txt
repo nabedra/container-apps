@@ -1,0 +1,9 @@
+88a989cb414c17cfd44fa2851b3df089a38d59dc
+Python 3.14.4
+PyYAML 6.0.5
+embedded provider sha256 62e982123dbe1275c21459137600616128cb723e397523537b59508bbc61816b
+boto3 1.45.8
+resilient: bundled network preflight accepted selected private subnets, groups and existing target group
+accepted subnet IDs ['subnet-01', 'subnet-02', 'subnet-03']; zones ['us-east-1a', 'us-east-1b', 'us-east-1c']; groups ['sg-01', 'sg-02']; ingress [('fixture-https', 443)]
+negative control (missing subnet): expected one subnet per distinct zone
+negative control stopped before querying substitute network; local clients expose read APIs only

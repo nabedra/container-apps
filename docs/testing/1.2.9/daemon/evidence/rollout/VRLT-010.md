@@ -1,6 +1,7 @@
 # VRLT-010 · Installer is optional and repeatable
 
-**BLOCKED** · Attempt 1. Product revision `c4f73158385ee12067bfe86e0937749c72eb4a55`.
+**BLOCKED** · Second round, attempt 1 of 2. Product revision `88a989cb414c17cfd44fa2851b3df089a38d59dc`.
+The installer source and templates are unchanged from the first-round product revision `c4f73158385ee12067bfe86e0937749c72eb4a55`.
 Offline WSL Ubuntu, Python 3.14 and cfn-lint 1.64.0. No installed daemon binary was exercised.
 
 ## Observations
@@ -12,6 +13,16 @@ Offline WSL Ubuntu, Python 3.14 and cfn-lint 1.64.0. No installed daemon binary 
 - The executable bundled provider preflight fixture failed before invocation because `boto3` was absent from the isolated lint environment. No AWS request was sent. No rerun was performed.
 
 [Raw offline output](assets/VRLT-010/offline.txt)
+
+## Second round, attempt 1
+
+The previously blocked bundled-provider preflight ran once and exited 0 in a separate Linux-filesystem clone of `88a989cb4`, with Python 3.14.4, boto3 1.45.8 and PyYAML 6.0.5. The extracted provider SHA-256 was `62e982123dbe1275c21459137600616128cb723e397523537b59508bbc61816b`. Earlier lint, rendering and parameter checks were not repeated. The fixture's client factory was corrected to accept the provider's `config` keyword, as in the VRLT-008 simulator.
+
+- The bundled Resilient provider accepted exactly the three selected private subnets in three distinct availability zones, the selected cluster and worker security groups, and the existing HTTPS target group on port 443. The mock AWS read calls were verified against those specific selections, including the target group's attributes, NLB and listener.
+- Removing one subnet caused the provider to refuse the network with `expected one subnet per distinct zone`. All six mocked client call histories were unchanged from before the refusal, establishing that the negative control made no additional network or other service queries. No write APIs were exposed by the fixture.
+- The check used an empty process environment except for the explicit credential-file and metadata disabling settings, and denied socket network operations through a Python audit hook. No AWS request, stack operation, daemon or app deployment was exercised.
+
+[Raw provider preflight output](assets/VRLT-010/round2-provider.txt)
 
 ## What remains
 
@@ -31,3 +42,11 @@ env -i PATH=/usr/bin:/bin HOME="$PWD" AWS_CONFIG_FILE=/dev/null \
 ```
 
 A live run remains required after the permissions are available. One attempt remains.
+
+To reproduce only the completed second-round preflight, use a separate Linux clone at `88a989cb4` and Python with boto3 and PyYAML installed. Copy the updated record check into the clone and run:
+
+```sh
+env -i PATH=/usr/bin:/bin HOME="$PWD" AWS_CONFIG_FILE=/dev/null \
+    AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true \
+    /path/to/venv/bin/python docs/testing/1.2.9/daemon/helpers/VRLT-010/check.py --provider-only
+```
