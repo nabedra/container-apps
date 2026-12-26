@@ -72,3 +72,7 @@ At the identity change, no live runs had been dispatched for these five records.
 | VRLT-007 | 2 | Use a delegated target group scoped to a disposable runner job. Require certificate renewal and live replacement evidence. |
 | VRLT-008 | 2 | Verify existing and installer NLB paths only with real load balancing, health checks and cleanup. |
 | VRLT-005 | 1 | PASS. All three workers used the expected local gateway. Removing the B route affected B alone. Snapshots matched after restoration and deletion left zero billable resources. |
+| VRLT-006 | 1 | AWS refused a new VPC at the regional quota. Rollback and deletion left zero billable resources. This was not an IAM denial. Reserve the last attempt for genuine free capacity and a controlled permission denial. |
+| VRLT-007 | 1 | The live target group rejected the implicit timeout. Explicitly set a timeout below the interval, ensure scoped resource tags, and use real zonal placement with ordinary scale bounds. Run the unreached replacement sequence once. |
+| VRLT-008 | 2 | First live attempt includes the corrected installer and test target group timeout, both load balancer paths and drain controls. |
+| VRLT-010 | 1 | Correct the same health check timeout in the installer source and generated template. Verify regeneration and the changed groups. Full installation requires new VPC capacity and an approved prepared AMI or signed release. |
