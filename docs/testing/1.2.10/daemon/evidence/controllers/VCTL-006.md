@@ -1,15 +1,56 @@
 # VCTL-006 · PARTIAL_PASS
 
-Worker limits held. **Promotion ran with two observed ingress zones and no enforced zone policy.**
+**Automatic promotion waited for healthy ingress in all three AWS zones.** Worker limits held.
 The record asks to “Set worker min 2 max 3 across two required zones.” The daemon replied
 HTTP 400 at `resources[0].zones` because it requires “three or more distinct AWS availability
 zones” ([normalization](../../../../../../daemon/src/contract/normalize.rs#L291)).
 The [SDK](../../../../../../sdk/python/src/nabedra_container_apps/specs.py#L2076) also requires three.
 Keeping the 1.2.9 placement rule preserves its failure coverage. With a ceiling of three,
 three healthy ingress workers leave no slot for a separate automatic promotion candidate.
-The next supported check would use min 3, max 4, three verified ingress zones and an empty
-fourth worker without ingress. That would exercise enforced placement during promotion.
-It would still leave the exact two-zone declaration unsupported.
+The exact two-zone declaration remains unsupported. Check that layout if the product
+accepts it in future. The three-zone result below covers the supported layout only.
+
+## AWS follow-up · PASS for enforced three-zone promotion
+
+One run at `b2ad2a71e1c6fdc6c9e670b872ed55439fda9d4e`, limited to the promotion gap.
+Six Ubuntu 24.04 `m7i.xlarge` Spot instances. The daemon's reported instance and zone on
+each host matched its EC2 metadata. The controller used its own instance role for the
+live subnet lookup. The [release build](https://github.com/nabedra/container-apps/actions/runs/52036370781)
+set only the built-in helper image to pinned BusyBox. The capacity-only job ran zero times.
+All six installed binaries matched SHA-256
+`09c835c8b9db959b586998523efa089629c3ec9a2250ad1b244922a07fcafb5c`.
+
+| Bounds | Workers + pending | Observations |
+| --- | --- | --- |
+| 2–3 | 2 + 0 → 2 + 1 → 3 + 0 | Three zones configured. Only m2 in us-east-1b and m3 in us-east-1c had healthy worker ingress. The sole automatic candidate m5 joined without ingress and had no allocations, with 3.75 CPU cores free. It remained a worker for 10.109 s above the minimum. |
+| 2–3 | 3 + 0 | Infrastructure drain of m2 returned 403 for baseline ingress. Draining m5 returned 409 with “replacement ingress must be ready in every required zone”. |
+| 3–4 | 3 + 0 → 3 + 1 → 4 + 0 | Raising the bounds changed the blocker to “waiting for worker capacity”. With m4 active in us-east-1a at 24.810 s the cluster still waited for safe placement. Only that new zone awaited an initial probe. |
+| 3–4 | 4 + 0 → 3 + 0 | The third healthy probe appeared at 26.124 s, m5's reservation at 26.285 s (generation 73), then its claim at 27.196 s (74). The same m5 became a controller. The dedicated controller m6 joined without consuming a worker slot. |
+
+Across 2,496 read-only samples of committed state (largest gap 21.15 ms) and 325 API
+samples, no worker bound was crossed and no ready zone was lost. All three controllers
+agreed on votes for m1, m5 and m6 across the three zones. Membership remained stable
+for 31.234 s after convergence, with six distinct joins and no departures overall.
+Every one-second route check returned HTTP 200 with the expected body (51 each via m2
+and m3, 36 via m4 once ready). Six other apps deployed at ten-second intervals reached
+Ready in 0.945–1.007 s against 90 s. Only m3 hosted allocations.
+
+The runner reported three minutes and $0.03. Its post-run listing showed zero machines.
+An independent AWS check confirmed all six instances terminated, zero tagged volumes
+remaining and the $120 monthly limit unchanged.
+[AWS observations](assets/VCTL-006/aws.jsonl) include the
+transition times in `at` on commit rows. [Build inputs](assets/VCTL-006/aws-environment.txt)
+give the commit, plain and configured hashes, then the image.
+
+To repeat with the repository's AWS identity and region checks in place, run
+
+```sh
+scripts/aws/check run VCTL-006 --ref b2ad2a71e1c6fdc6c9e670b872ed55439fda9d4e
+```
+
+## Original local check · PARTIAL_PASS
+
+Promotion ran with two observed ingress zones and no enforced zone policy.
 
 One run at `5605827d7c9607baeb2795aa096f4023aebab52b`. The offline development build used
 `integration-faults` for local provider and block device hooks. SHA-256
