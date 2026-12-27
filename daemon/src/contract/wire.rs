@@ -849,6 +849,18 @@ pub struct ClusterStatus {
     pub revision: u64,
     pub leader_id: Option<String>,
     pub voter_ids: Vec<String>,
+    #[serde(default)]
+    pub voters_ready: usize,
+    #[serde(default)]
+    pub voters_current: usize,
+    #[serde(default)]
+    pub voters_target: usize,
+    #[serde(default)]
+    pub voter_zones: usize,
+    #[serde(default)]
+    pub voter_action: String,
+    #[serde(default)]
+    pub voter_blocker: Option<String>,
     /// (1.2.5) Where each voter is reached (`host:port`), by its machine ID.
     pub voter_addresses: BTreeMap<String, String>,
     pub quorum_available: bool,
@@ -1006,6 +1018,10 @@ pub struct Machine {
     pub id: String,
     pub address: String,
     pub role: MachineRole,
+    #[serde(default)]
+    pub constraint: String,
+    #[serde(default)]
+    pub voter: bool,
     pub raft_role: Option<RaftRole>,
     pub ingress: bool,
     /// A current ingress problem, such as a port held by another program.

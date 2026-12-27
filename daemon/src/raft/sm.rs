@@ -219,6 +219,40 @@ impl RaftStateMachine<TypeConfig> for StateMachine {
                     }
                 }
                 EntryPayload::Membership(m) => {
+                    // A completed one-for-one replacement is durable even if the
+                    // leader dies before its next pass. Membership is applied on
+                    // every replica. Write the idempotent fence before publishing
+                    // the new configuration, so snapshot and replay carry it too.
+                    // A deliberate shrink leaves ordinary standbys eligible.
+                    if let Some(old) = inner.membership.get_joint_config().first()
+                        && let [new] = m.get_joint_config().as_slice()
+                        && old.len() == new.len()
+                        && old != new
+                    {
+                        let replaced: Vec<_> =
+                            old.difference(new).copied().map(MachineId).collect();
+                        let store = self.store.clone();
+                        let revision = id.index.to_be_bytes();
+                        crate::probe::blocking(move || -> crate::Result<()> {
+                            let conn = store
+                                .conn
+                                .lock()
+                                .map_err(|_| crate::Error::internal("state.db lock poisoned"))?;
+                            for machine in replaced {
+                                conn.execute(
+                                    "INSERT OR IGNORE INTO raft_meta (key, value) VALUES (?1, ?2)",
+                                    rusqlite::params![
+                                        format!("replaced/{machine}"),
+                                        revision.as_slice()
+                                    ],
+                                )?;
+                            }
+                            Ok(())
+                        })
+                        .await
+                        .map_err(io_err)?
+                        .map_err(io_err)?;
+                    }
                     inner.membership = StoredMembership::new(Some(id.clone()), m);
                     if let Some(r) = responder {
                         r.send(Ok(crate::types::Outcome::Done));

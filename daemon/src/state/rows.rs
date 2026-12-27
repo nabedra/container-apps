@@ -9,6 +9,12 @@ use std::sync::Arc;
 pub struct Rows<T>(Arc<Vec<Arc<T>>>);
 
 impl<T> Rows<T> {
+    /// Two readers of the same version share the list. A refreshed copy can
+    /// conservatively report a change even when its rows compare equal.
+    pub(crate) fn same_version(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     pub fn len(&self) -> usize {
         self.0.len()
     }
