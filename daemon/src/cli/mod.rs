@@ -2152,6 +2152,28 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
             };
             done(g, msg, &v);
         }
+        MachineCmd::Plan {
+            layout,
+            zones,
+            budget,
+            predecessor,
+            expires_in,
+        } => {
+            let body = json!({
+                "layout": layout, "zones": zones, "budget": budget,
+                "predecessor": predecessor, "expires_in": parse_duration_ms(&expires_in)?,
+            });
+            let v = write(&cl, "POST", "/v3/machines:plan", Some(&body), &[]).await?;
+            show(g, &v, kv);
+        }
+        MachineCmd::Claim {
+            reservation,
+            instance_id,
+        } => {
+            let body = json!({"reservation": reservation, "instance_id": instance_id});
+            let token = issue_token(&cl, "/v3/machines:claim", &body).await?;
+            print_token(g, &token, None)?;
+        }
         MachineCmd::Invite {
             role,
             labels,

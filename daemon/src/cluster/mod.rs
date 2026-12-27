@@ -1261,6 +1261,7 @@ pub(crate) async fn handle_join_for_role(
             "this installation already has a different role grant",
         ));
     }
+    state.read(|c| crate::state::placements::verify_join(c, &token_id, &req.info, id, now_ms()))?;
     let mut sans = req.info.addresses.clone();
     if !sans.contains(&req.info.advertise.ip()) {
         sans.push(req.info.advertise.ip());
@@ -1563,6 +1564,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     let tx = c.transaction()?;
     tx.execute_batch(&format!(
         "DROP TABLE {BACKUP_KEYS_TABLE};
+         DROP TABLE IF EXISTS machine_placement;
          INSERT OR IGNORE INTO retired_overlay_key SELECT public_key FROM machine_overlay;
          INSERT OR IGNORE INTO retired_recipient_key SELECT recipient_key FROM machine_identity;
          DELETE FROM machine_overlay;

@@ -332,6 +332,20 @@ pub enum Command {
         cron: String,
         paused: bool,
     },
+    /// Reserve missing placements in the same transaction that checks the bounds.
+    PlanMachines {
+        by: TokenId,
+        plan: PlacementRequest,
+        nonce: Uuid,
+    },
+    /// Issue and bind a one-use invitation to a previously approved placement.
+    ClaimPlacement {
+        claim: PlacementClaim,
+        id: TokenId,
+        #[serde(with = "hex_bytes")]
+        hash: Vec<u8>,
+        grant: TokenGrant,
+    },
     /// (M0) `hash` is SHA-256 of the token secret; `expires_at` absolute, leader-stamped.
     PutToken {
         id: TokenId,
@@ -737,6 +751,41 @@ pub enum Command {
         recipient_key: String,
         generation: LogIndex,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InstallationLayout {
+    Small,
+    Resilient,
+    External,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlacementRequest {
+    pub layout: InstallationLayout,
+    pub zones: Vec<String>,
+    pub budget: u64,
+    pub predecessor: Option<MachineId>,
+    pub expires_in: Option<Millis>,
+}
+
+/// Public launch instructions. They never convey join authority by themselves.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LaunchPlacement {
+    pub reservation: Uuid,
+    pub zone: String,
+    pub profile: String,
+    pub predecessor: Option<MachineId>,
+    pub expires_at: Millis,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlacementClaim {
+    pub reservation: Uuid,
+    pub instance_id: String,
 }
 
 /// The authority granted by a token. Only setup and cluster links issue active grants.
@@ -1602,6 +1651,9 @@ pub type Response = std::result::Result<Outcome, Error>;
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
     Done,
+    Placements {
+        placements: Vec<LaunchPlacement>,
+    },
     /// `RegisterMachine`: the identity (same on retry, rule "Join").
     Machine {
         id: MachineId,

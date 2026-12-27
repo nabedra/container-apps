@@ -25,6 +25,7 @@ pub mod links; // 1.2.5 cluster links
 pub mod local; // P0 (unowned routes, see the file)
 pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
+mod placements;
 pub mod runs; // P4 (P10: run usage)
 pub mod scope; // P1
 pub mod secrets; // P5
@@ -104,6 +105,8 @@ pub fn router(ctx: ApiContext) -> Router {
         // machines
         .route("/v3/machines", get(machines::list))
         .route("/v3/machines:invite", post(machines::invite))
+        .route("/v3/machines:plan", post(placements::plan))
+        .route("/v3/machines:claim", post(placements::claim))
         .route("/v3/machines:invite-default", get(tokens::invite_default))
         .route(
             "/v3/machines/{id}",
