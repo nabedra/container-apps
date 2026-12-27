@@ -60,6 +60,12 @@ The lead agent decides and coordinates the work. It writes no product code.
 
 - One PR for each piece of work into the working branch, merged as it lands, so progress shows on
   GitHub. Do not push that branch directly.
+- The GitHub connector has failed to create branches and to open or merge PRs here. Go straight
+  to the authenticated GitHub CLI (`gh`) for those writes. Use `gh api` to create a remote branch,
+  `gh pr create` to open a PR and `gh pr merge` to merge it.
+- If a connector PR lookup fails, use `gh pr view`. If a write returns no confirmation, check
+  GitHub before retrying. For a missing PR number, use `gh pr list --state all --head <branch>`
+  and match the base branch to avoid opening a duplicate.
 - Merging a release into `main`, tagging and publishing wait for the owner's word. When the owner says
   merge, merge, without a round of checks nobody asked for.
 - The repository is public. No secret, key, name or email in a file, commit or log.
