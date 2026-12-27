@@ -27,8 +27,10 @@ pub(crate) async fn promote(ctx: &LeaderContext, id: MachineId) -> Result<()> {
     // Reserve room for the incoming snapshot alongside the live state, and
     // the leader's current log. The worker also measures actual free space.
     let bytes = |path| std::fs::metadata(path).map(|m| m.len());
-    let disk_bytes = bytes(ctx.cfg.state_db())?.saturating_mul(2)
-        .saturating_add(bytes(ctx.cfg.raft_db())?).max(1);
+    let disk_bytes = bytes(ctx.cfg.state_db())?
+        .saturating_mul(2)
+        .saturating_add(bytes(ctx.cfg.raft_db())?)
+        .max(1);
     ctx.state.check_promotion(id, disk_bytes)?;
     let m = ctx.state.machine(id)?.ok_or_else(denied)?;
     let (recipient_key, false) = ctx.state.machine_identity(id)?.ok_or_else(denied)? else {
@@ -40,7 +42,8 @@ pub(crate) async fn promote(ctx: &LeaderContext, id: MachineId) -> Result<()> {
         recipient_key,
         membership_idx: ctx.raft.membership_index(),
         disk_bytes,
-    }).await??;
+    })
+    .await??;
     tracing::info!(machine = %id, "reserved automatic controller");
     Ok(())
 }
@@ -72,22 +75,33 @@ pub(crate) async fn deliver(
     recipient_key: String,
     req: Request,
 ) -> Result<Delivery> {
-    let raft = cluster.raft.as_ref()
+    let raft = cluster
+        .raft
+        .as_ref()
         .filter(|r| r.membership().voters.contains(&r.me()))
         .ok_or_else(denied)?;
     // Refuse unknown or stale claims without filling the log. The committed
     // transaction rechecks the same binding and role against concurrent changes.
-    if state.promotion_notice(id)?.is_none_or(|(g, _)| g != req.generation)
-        || state.machine(id)?.is_none_or(|m| m.install_id != req.installation)
-        || auth::csr_key_id(&req.csr)? != recipient_key {
+    if state
+        .promotion_notice(id)?
+        .is_none_or(|(g, _)| g != req.generation)
+        || state
+            .machine(id)?
+            .is_none_or(|m| m.install_id != req.installation)
+        || auth::csr_key_id(&req.csr)? != recipient_key
+    {
         return Err(denied());
     }
-    raft.propose(Command::ClaimController {
-        id,
-        install_id: req.installation,
-        recipient_key: recipient_key.clone(),
-        generation: req.generation,
-    }, None).await??;
+    raft.propose(
+        Command::ClaimController {
+            id,
+            install_id: req.installation,
+            recipient_key: recipient_key.clone(),
+            generation: req.generation,
+        },
+        None,
+    )
+    .await??;
     raft.read_barrier().await?;
     let m = state.verify_delivery(id, req.installation, &recipient_key, req.generation)?;
     let mut sans = m.info.addresses;
@@ -119,7 +133,9 @@ pub(crate) async fn activate(
         return Err(denied());
     }
     if super::filesystem_free(&ctx.cfg.data_dir)? < disk_bytes {
-        return Err(Error::conflict("insufficient free disk for controller state"));
+        return Err(Error::conflict(
+            "insufficient free disk for controller state",
+        ));
     }
     let request = Request {
         installation: identity.install_id,
@@ -136,7 +152,8 @@ pub(crate) async fn activate(
     identity.keys.ca.key_pem = reply.keys.ca_key_pem;
     identity.keys.worker_ca.key_pem = reply.keys.worker_ca_key_pem;
     identity.keys.data_key = Some(auth::DataKey(auth::key32_from_b64(&reply.keys.data_key)?));
-    identity.admin_sans = super::machine_admin_sans(&ctx.cfg, &reply.keys.admin_sans, &identity.admin_sans)?;
+    identity.admin_sans =
+        super::machine_admin_sans(&ctx.cfg, &reply.keys.admin_sans, &identity.admin_sans)?;
     // Reject malformed certificates before committing anything. The private
     // machine key and every local address are retained throughout activation.
     auth::signed::control_key(&identity.keys.ca, &identity.cert.cert_pem)?;
@@ -145,7 +162,11 @@ pub(crate) async fn activate(
     if *ctx.gone.borrow() {
         return Err(denied());
     }
-    let mut conn = ctx.local.conn.lock().map_err(|_| Error::internal("local.db lock poisoned"))?;
+    let mut conn = ctx
+        .local
+        .conn
+        .lock()
+        .map_err(|_| Error::internal("local.db lock poisoned"))?;
     let tx = conn.transaction()?;
     // The certificate and all three keys become visible in one durable step.
     // A crash before it keeps the worker able to retry, one after it starts
@@ -153,18 +174,31 @@ pub(crate) async fn activate(
     if tx.execute(
         "UPDATE identity SET value=?1 WHERE key=?2 AND value=?3
           AND NOT EXISTS(SELECT 1 FROM identity WHERE key IN (?4,?5))",
-        params![identity.cert.cert_pem.as_bytes(), keys::CERT, original.as_bytes(), keys::LEFT, keys::DATA_KEY],
-    )? != 1 {
+        params![
+            identity.cert.cert_pem.as_bytes(),
+            keys::CERT,
+            original.as_bytes(),
+            keys::LEFT,
+            keys::DATA_KEY
+        ],
+    )? != 1
+    {
         return Err(denied());
     }
     let admin = serde_json::to_vec(&identity.admin_sans)?;
     for (name, value) in [
         (keys::CA_KEY, identity.keys.ca.key_pem.as_bytes()),
-        (keys::WORKER_CA_KEY, identity.keys.worker_ca.key_pem.as_bytes()),
+        (
+            keys::WORKER_CA_KEY,
+            identity.keys.worker_ca.key_pem.as_bytes(),
+        ),
         (keys::DATA_KEY, reply.keys.data_key.as_bytes()),
         (keys::ADMIN_SANS, admin.as_slice()),
     ] {
-        tx.execute("INSERT OR REPLACE INTO identity(key,value) VALUES(?1,?2)", params![name,value])?;
+        tx.execute(
+            "INSERT OR REPLACE INTO identity(key,value) VALUES(?1,?2)",
+            params![name, value],
+        )?;
     }
     tx.commit()?;
     ctx.lifecycle.send_if_modified(|phase| {

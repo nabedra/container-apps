@@ -779,7 +779,8 @@ pub(crate) fn check_run_fit(
     qty: Quantity,
 ) -> Result<std::net::Ipv4Addr> {
     if !super::machines::is_controller(c, machine.id)?
-        || super::promotion::awaiting_confirmation(c, machine.id)? {
+        || super::promotion::awaiting_confirmation(c, machine.id)?
+    {
         return Err(violates(
             "HandlerRunsOnControllers",
             format!("{instance}: machine {} is not a controller", machine.id),

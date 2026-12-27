@@ -228,12 +228,31 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             info,
             recipient_key,
         } => machines::register(ctx, *install_id, token, info, recipient_key, true),
-        Command::ReserveController { id, install_id, recipient_key, membership_idx, disk_bytes } =>
-            super::promotion::reserve(ctx, *id, *install_id, recipient_key, *membership_idx, *disk_bytes),
-        Command::ClaimController { id, install_id, recipient_key, generation } =>
-            super::promotion::claim(ctx, *id, *install_id, recipient_key, *generation),
-        Command::ConfirmController { id, recipient_key, generation } =>
-            super::promotion::confirm(ctx, *id, recipient_key, *generation),
+        Command::ReserveController {
+            id,
+            install_id,
+            recipient_key,
+            membership_idx,
+            disk_bytes,
+        } => super::promotion::reserve(
+            ctx,
+            *id,
+            *install_id,
+            recipient_key,
+            *membership_idx,
+            *disk_bytes,
+        ),
+        Command::ClaimController {
+            id,
+            install_id,
+            recipient_key,
+            generation,
+        } => super::promotion::claim(ctx, *id, *install_id, recipient_key, *generation),
+        Command::ConfirmController {
+            id,
+            recipient_key,
+            generation,
+        } => super::promotion::confirm(ctx, *id, recipient_key, *generation),
         Command::SetMachineState {
             id,
             state,

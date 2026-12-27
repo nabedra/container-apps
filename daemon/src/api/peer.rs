@@ -4,8 +4,8 @@
 //! call of a registered, not yet joined machine marks it joined (rule "Join").
 
 use super::ApiContext;
-use crate::cluster::activation;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
+use crate::cluster::activation;
 use crate::error::Error;
 use crate::types::*;
 use axum::Router;
@@ -222,12 +222,19 @@ async fn renew_authorization(
     if let Some((generation, disk)) = state.promotion_notice(machine)? {
         if control {
             // Only a new controller certificate closes the retry window.
-            let raft = cluster.raft.as_ref().ok_or_else(|| Error::unavailable("not a voter"))?;
-            raft.propose(Command::ConfirmController {
-                id: machine,
-                recipient_key: key_id,
-                generation,
-            }, None).await??;
+            let raft = cluster
+                .raft
+                .as_ref()
+                .ok_or_else(|| Error::unavailable("not a voter"))?;
+            raft.propose(
+                Command::ConfirmController {
+                    id: machine,
+                    recipient_key: key_id,
+                    generation,
+                },
+                None,
+            )
+            .await??;
         } else {
             response.promotion = Some((generation, disk));
         }

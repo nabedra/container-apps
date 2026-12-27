@@ -488,7 +488,8 @@ pub(crate) async fn refresh(
                             tracing::debug!(error = %e, "authorization renewal rejected");
                             next = next.wrapping_add(1);
                         } else if let Some(notice) = promotion {
-                            let exchange = crate::cluster::activation::activate(&ctx, &client, notice);
+                            let exchange =
+                                crate::cluster::activation::activate(&ctx, &client, notice);
                             let result = tokio::select! {
                                 _ = shutdown.changed() => return,
                                 result = tokio::time::timeout(Duration::from_secs(5), exchange) => result,
