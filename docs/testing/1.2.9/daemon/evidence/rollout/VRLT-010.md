@@ -1,11 +1,13 @@
 # VRLT-010 · Installer is optional and repeatable
 
-**PARTIAL_PASS.** The [latest installer attempt](#additional-installer-round-attempt-2-of-2)
-verified Small through normal deletion. Resilient installed and repeated, then a DNS
-case comparison stopped the SDK check before deployment. The existing-network
-installer remains unverified. The
-[manual deployment](#manual-deployment-and-scaling-follow-up) and
-[missing-input rejection](#incomplete-input-rejection) still stand.
+**PASS.** Both [Resilient installations](#resilient-installer-follow-up) passed
+creation, identical repeats, SDK deployment, HTTPS and removal. The customer
+installation also passed scaling with CloudFormation denied and preserved the
+existing network. This completes the record alongside the earlier
+[Small installation and deletion](#additional-installer-round-attempt-2-of-2),
+[manual customer deployment and scaling](#manual-deployment-and-scaling-follow-up)
+and [rejection of missing worker groups](#incomplete-input-rejection).
+Those completed paths were not repeated.
 
 ## Earlier offline evidence
 
@@ -608,4 +610,90 @@ and verified AWS settings in the runner process.
 ```sh
 sha=f281ff32d7a19979dbc2e7b10f00411bb1f86ee7
 scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer
+```
+
+## Resilient installer follow-up
+
+**PASS.** One authorized attempt on 2026-12-26–27 UTC. The clean WSL Ubuntu
+checkout at `64dc5400f4a8c34c57bec1f1ee6e78a7329d9302` used the same product,
+private bundle and byte-identical Resilient template as the preceding attempt.
+The SDK comparison now ignores only DNS letter case. Both URLs must match
+`https://<host>:7400` exactly otherwise, and the cluster ID must match exactly.
+The runner exited 0 after 3,255 seconds.
+
+[Screened runner, SDK results, build hashes and final AWS inventory](assets/VRLT-010/resilient.json)
+
+### Both installations
+
+- Two `t3.medium` machines prepared and independently booted a private Ubuntu
+  24.04 image in 812 seconds. The first boot verified a clean disk, prerequisites,
+  the digest-pinned helper and NCA 1.2.9 with SHA-256
+  `a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65`.
+- The new network installation reached `CREATE_COMPLETE` with 59 resources.
+  The customer installation reached it with 23. Both identical repeats returned
+  no changes. The cluster IDs, endpoints, physical resources, hosts, volumes,
+  interfaces and target registrations matched across each repeat.
+- Each cluster ran six private `c6a.large` hosts with encrypted 32 GiB gp3 roots.
+  The SDK matched the exported endpoint, cluster ID and all six EC2 identities.
+  Before deployment it saw three voting controllers with quorum and three active
+  ingress workers, one of each role in us-east-1a, 1b and 1c. The zone policy
+  matched those zones. Minimum, maximum and actual workers were all three,
+  with none joining. The three controllers did not consume worker slots.
+- Each private `t3.small` SDK client's own EC2 role session matched its instance,
+  and CloudFormation denied `DescribeStacks` before and after the SDK operations.
+  The same pinned BusyBox app as Small and manual deployment matched the stored
+  image, port, HTTPS route and requested scale. All ready pod digests matched.
+  Each HTTPS probe returned HTTP 200 and the expected body over verified TLS 1.3
+  on its first request.
+
+| Network | Healthy targets per port | SDK checks | Ready pods and placement |
+| --- | --- | --- | --- |
+| New | 3 each on 7400, 443 and 80 | 19/19 | 1 on wC, 0 pending |
+| Customer | 3 each on 7400 and 443 | 26/26 | 1 on wB, then 3 across wA, wB and wC, 0 pending |
+
+The customer fixture supplied an existing VPC, three private subnets, a worker
+security group and an empty HTTPS target group behind an internal network load
+balancer. The installed hosts and registrations matched those selections.
+After installer deletion the original network inventory, routes, security
+rules, listener, target group attributes and empty registration list matched
+their pre-installation values. Only then did the fixture remove that network.
+
+### Budget and cleanup
+
+The local settings matched. STS and the test stack confirmed the intended
+caller, account, us-east-1 and $100 cap. The previous resources were gone.
+AWS offered both instance types in the three zones used. The
+[regional price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv)
+priced Linux On-Demand `c6a.large` at $0.0765 per hour and gp3 at $0.08 per
+GB-month. The runner reserved two hours for the six private hosts, disks,
+three gateways, two load balancers and addresses including rollback.
+
+The prepared disk included dependencies and the local helper registry.
+The check used one small pinned app, a compressed SDK and single HTTPS probes.
+It budgeted 2 GB at $0.16/GB per layout and five
+[TCP capacity units](https://aws.amazon.com/elasticloadbalancing/pricing/)
+per load balancer per hour. This covers 5 GB/h or 4,000 new connections/s
+on each. The prior pre-deployment run's three gateways received 2,055,746
+bytes in total and both load balancers reported zero consumed units in 12
+samples each. These observations exclude deployment and scaling.
+
+Each layout reserved $2.24 including the original client and service allowances.
+The independent expiry guard and image reserved $0.15 and $0.50. The resulting
+$5.13 booking brought the monthly ledger from $94.6746 to $99.8046, retaining
+all earlier reservations. The ledger tracks reservations separately from the AWS invoice.
+
+Both clients and installers deleted normally. The runner verified removal of
+all owned load balancers and target groups, removed the image, snapshot and
+bundle and released the expiry guard last. At 00:22:49 UTC on December 27 the
+independent inventory found all eight stacks and 141 resource entries at
+`DELETE_COMPLETE`, all 16 machines terminated and no remaining disks,
+interfaces, addresses, VPCs, subnets, security groups, gateways, images,
+snapshots or run objects.
+
+The invocation used the matching private bundle in `NCA_INSTALLER_IMAGE_BUNDLE`
+and verified local credentials only in the runner process.
+
+```sh
+sha=64dc5400f4a8c34c57bec1f1ee6e78a7329d9302
+scripts/aws/check run VRLT-010 --ref "$sha" --network "$sha" --full-installer --resilient-only
 ```
