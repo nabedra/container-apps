@@ -117,6 +117,11 @@ class Fleet:
         self.aws = aws
         self.cluster_id = cluster_id
         self.workers = [m for m in machines if m.role == "worker"]
+        # A controller is never worker capacity, even if it still carries
+        # launch tags from an older enrollment. Never classify it as a stray.
+        protected = {m.instance_id for m in machines if m.role != "worker" and m.instance_id}
+        protected_addresses = {m.address.rsplit(":", 1)[0] for m in machines if m.role != "worker"}
+        self.unknown_instance = any(m.instance_id is None for m in machines)
         by_instance = {m.instance_id: m for m in self.workers if m.instance_id}
         # A machine whose metadata service is off doesn't know its instance.
         by_address = {m.address.rsplit(":", 1)[0]: m for m in self.workers if not m.instance_id}
@@ -128,6 +133,9 @@ class Fleet:
             self.now = aws_time(page)
             for reservation in page["Reservations"]:
                 for raw in reservation["Instances"]:
+                    if (not is_ours(raw, cluster_id) or raw["InstanceId"] in protected
+                            or raw.get("PrivateIpAddress") in protected_addresses):
+                        continue
                     machine = by_instance.get(raw["InstanceId"]) or by_address.get(raw.get("PrivateIpAddress", "-"))
                     self.instances.append(Instance(raw, machine))
 
@@ -158,7 +166,7 @@ class Fleet:
         """Machines that run, never joined and should have ended by themselves: their system never
         started our script. After a day they are left alone, because the console that tells whether
         one had joined may have lost that line by then."""
-        if any(m.instance_id is None for m in self.workers):
+        if self.unknown_instance:
             return []  # one of them could be the machine that looks missing
         return [i for i in self.instances if i.live and i.machine is None and "nca-measured" not in i.tags
                 and COMING <= self.age(i) < timedelta(days=1)]
@@ -198,7 +206,7 @@ class Fleet:
 
 def is_ours(raw: dict[str, Any], cluster_id: str) -> bool:
     tags = tag_map(raw)
-    return tags.get("nca-cluster") == cluster_id and bool(tags.get("nca-shortage"))
+    return "nca-stack" not in tags and tags.get("nca-cluster") == cluster_id and bool(tags.get("nca-shortage"))
 
 
 __all__ = ["COMING", "Fleet", "Instance", "Measured", "is_ours"]

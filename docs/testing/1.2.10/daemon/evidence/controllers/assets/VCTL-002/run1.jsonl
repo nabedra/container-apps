@@ -1,0 +1,44 @@
+{"step": "owner default", "ok": true, "scope": "join-auto", "uses": 1}
+{"step": "explicit worker", "ok": true, "scope": "join-as-worker", "uses": 1}
+{"step": "explicit auto", "ok": true, "scope": "join-auto", "uses": 1}
+{"step": "explicit controller", "ok": true, "scope": "join-as-controller", "uses": 1}
+{"step": "label default", "ok": true, "scope": "join-as-worker", "uses": 1}
+{"step": "multiple uses default", "ok": true, "scope": "join-as-worker", "uses": 2}
+{"step": "v3 omitted", "ok": true, "scope": "join-as-worker"}
+{"step": "infrastructure", "ok": true, "advertised": "worker", "default": "join-as-worker", "denied": {"auto": 403, "controller": 403}}
+{"step": "admin link", "ok": true, "advertised": "worker", "default": "join-as-worker", "statuses": {"auto": 403, "controller": 403, "default": 200, "omit": 201}}
+{"step": "configure", "ok": false, "error": "ValidationError", "lines": [51, 239]}
+{"step": "does not allow the requested machine role", "ok": true, "rc": 1, "reason_matched": true, "remaining": "1"}
+{"step": "eligible, initially untrusted", "ok": true, "role": "worker", "constraint": "auto"}
+{"step": "valid use after conflict", "ok": true}
+{"step": "promotion recipient and worker controls", "ok": true, "other_csr": 403, "worker": 403}
+{"step": "delivery interrupted before persistence", "ok": true, "delivered": true, "consumed": 47, "next_generation": 49, "trusted": 1, "stored": 0}
+{"step": "reject stale generation and wrong installation", "ok": true, "stale": 403, "wrong_installation": 403}
+{"step": "restart while isolated", "ok": true, "trusted": 1, "stored": 0}
+{"step": "one activation after recovery", "ok": true, "confirmed": 1, "stored": 3, "trusted": 1}
+{"step": "ordinary_hook", "ok": false, "error": "TimeoutError", "lines": [51, 246, 68]}
+{"step": "auto narrowed", "ok": true, "constraint": "worker"}
+{"step": "capacity", "ok": false, "error": "TimeoutError", "lines": [51, 269, 68]}
+{"step": "more millicores", "ok": false, "rc": 0, "reason_matched": false, "remaining": "0"}
+{"step": "join 5", "ok": false, "rc": 1}
+{"step": "mandatory", "ok": false, "error": "RuntimeError", "lines": [51, 391, 150]}
+{"step": "worker 3", "ok": true, "privileged_keys": 0, "replicated_rows": 0, "log_entries": 0, "vote": false}
+{"step": "worker 4", "ok": true, "privileged_keys": 0, "replicated_rows": 0, "log_entries": 0, "vote": false}
+{"step": "unconfirmed", "ok": true, "status": 401}
+{"step": "revoke", "ok": true}
+{"step": "revoked", "ok": true, "status": 401}
+{"step": "expired", "ok": true, "status": 401}
+{"step": "altered", "ok": true, "status": 401}
+{"step": "wrong recipient", "ok": true, "status": 409}
+{"step": "spent token replay", "ok": true, "status": 401}
+{"step": "lost reply, same narrowed enrollment", "ok": true, "discarded_status": 200, "same": true, "registrations": 1, "decision": ["0", "0", "0"], "privileged": false}
+{"step": "events", "ok": true, "bytes": 1852, "hits": 0}
+{"step": "operations", "ok": true, "bytes": 113733, "hits": 0}
+{"step": "receipts", "ok": true, "bytes": 2506, "hits": 0}
+{"step": "plans", "ok": false, "bytes": 0, "hits": 0}
+{"step": "callbacks", "ok": true, "bytes": 2, "hits": 0}
+{"step": "journal 1", "ok": true, "bytes": 18450, "hits": 0}
+{"step": "journal 2", "ok": true, "bytes": 11731, "hits": 0}
+{"step": "journal 3", "ok": true, "bytes": 4373, "hits": 0}
+{"step": "journal 4", "ok": true, "bytes": 3442, "hits": 0}
+{"step": "journal 5", "ok": true, "bytes": 3442, "hits": 0}
