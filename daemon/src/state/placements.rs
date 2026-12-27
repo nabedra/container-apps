@@ -139,7 +139,6 @@ fn gaps(c: &Connection, plan: &PlacementRequest, at: Millis) -> Result<Vec<Slot>
                     .query_map([], |r| r.get::<_, String>(0))?
                     .collect::<rusqlite::Result<BTreeSet<_>>>()?;
                 let reserve = machines::handler_reserve(c)?;
-                let policy = zones::Policy::read(c, &hosts, &controllers)?;
                 for m in &hosts {
                     if needed == 0 || spare == 0 {
                         break;
@@ -147,19 +146,20 @@ fn gaps(c: &Connection, plan: &PlacementRequest, at: Millis) -> Result<Vec<Slot>
                     if !m.eligible() || trusted(m) || !automatic.contains(&m.id.to_string()) {
                         continue;
                     }
-                    if policy.enabled()
-                        && (crate::proxy::is_ingress(m)
-                            || !zones::aws_zone(m).is_some_and(|z| policy.configured.contains(z))
-                            || !db::allocs_of_machine(c, m.id)?.is_empty()
-                            || !db::volume_homes_on(c, m.id)?.is_empty()
-                            || !super::volumes::slots_attached_to(c, m.id)?.is_empty())
-                    {
-                        continue;
-                    }
                     let used = machines::allocated_on(c, m.id, machines::Volumes::Declared)?;
-                    let (cpu, memory, disk) = machines::resources(&m.info, true, &reserve, used).available();
+                    let (cpu, memory, disk) =
+                        machines::resources(&m.info, true, &reserve, used).available();
                     if cpu <= 0 || memory <= 0 || disk <= 0 {
                         continue;
+                    }
+                    // Apply the same zone, floor and attached-disk gates as the
+                    // voter task. A storage error is not evidence of a shortage.
+                    if let Err(e) = super::promotion::eligible(c, m.id, 1) {
+                        use crate::error::ErrorCode;
+                        match e.code {
+                            ErrorCode::Conflict | ErrorCode::Forbidden => continue,
+                            _ => return Err(e),
+                        }
                     }
                     if let Some(zone) = &m.info.facts.zone {
                         occupied.insert(zone);

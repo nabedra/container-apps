@@ -362,9 +362,9 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
 /// per-run keys, and drops sealed issuance answers older than the replay window.
 pub(crate) fn expire_pending(ctx: &Ctx<'_>, now: Millis) -> Response {
     ctx.c.execute(
-        "DELETE FROM machine_placement WHERE machine IS NULL AND (expires_at<=?1
+        "DELETE FROM machine_placement WHERE machine IS NULL AND (expires_at<=?2
          OR token IN (SELECT id FROM token WHERE state='inactive' AND pending_until<=?1))",
-        [now],
+        [now, ctx.at],
     )?;
     ctx.c.execute(
         "DELETE FROM token WHERE state = 'inactive' AND pending_until IS NOT NULL
