@@ -208,6 +208,8 @@ New workers can use more as traffic grows. See [network setup and permissions](a
 
 Apps expose their primary port to explicitly granted sources. For example, `connects_to=["api", "statsd/udp"]` permits the source to connect to `api.internal` over TCP and `statsd.internal` over UDP. A serving replica also has a zero-based slot address such as `0.api.internal` and receives `NCA_SLOT`. See [networking and storage](plans/1.2.0/networking-and-storage.md) for grant removal, storage classes and retention.
 
+With `scale=Autoscale(min=0, max=3)`, `api` can sleep without a public route. An allowed TCP connection to `api.internal` on its primary port wakes it and waits for a ready pod. [See the Python example](sdk/python/README.md#wake-a-private-app).
+
 Persistent and shared storage require an infrastructure responder, such as `aws.Volumes()`. A `local` volume pins a slot to one machine. Removing an app can leave billable retained data. Inspect `cluster.volumes.list(state="retained")` and review physical IDs before adoption or irreversible deletion.
 
 ### Certificates
