@@ -45,6 +45,28 @@ def cli(machine, *args, data=""):
     return json.loads(mx(machine, "nca", "--context", "local", "--json", *args, data=data) or "null")
 
 
+def diagnostics(stage, c=None):
+    """Capture only the local test policy and pod state, before cleanup changes either."""
+    for machine in IPS:
+        try:
+            rules = mx(machine, "nft", "-n", "list", "table", "inet", "nca")
+            lines = [line.strip() for line in rules.splitlines() if "comment" not in line]
+            note("nft", stage=stage, host=machine, rules=lines)
+        except Exception as e:
+            note("nft unavailable", stage=stage, host=machine, error=type(e).__name__)
+    if c is None:
+        return
+    for app in ("private", "steady", "allowed", "stranger", "stopped", "fixed", "routed"):
+        try:
+            s = c.apps.status(app)
+            pods = [[p.id, p.state, p.ready, p.machine_id, p.addresses] for p in c.apps.pods(app)]
+            note("status", stage=stage, app=app, state=s.state, stopped=s.stopped,
+                 desired=s.desired_pods, pending=s.pending_pods, running=s.running_pods,
+                 ready=s.ready_pods, pods=pods)
+        except Exception as e:
+            note("status unavailable", stage=stage, app=app, error=type(e).__name__)
+
+
 def wait(test, seconds):
     end = CLOCK()+seconds
     while CLOCK() < end:
@@ -184,7 +206,8 @@ def deny(c, samples, app, sender, target, label, cached=False):
     samples.window(app, start, CLOCK(), lambda pods: not pods)
     denied = not 200 <= row.get("status", 0) < 300
     if cached:
-        denied &= row.get("address") == target and "error" in row and "status" not in row
+        denied &= (row["connected"] is False and row.get("address") == target
+                   and "error" in row and "status" not in row)
     note(label, denied and before == after == 0, target=target, before=before, after=after, probe=row)
 
 
@@ -307,13 +330,20 @@ def main():
         try:
             samples.watch("steady")
             for stage in (private, disabled, routed):
+                previous = len(FAILURES)
+                note("start", stage=stage.__name__)
                 try:
                     stage(c, samples)
                 except Exception as e:
                     note(stage.__name__, False, error=type(e).__name__,
                          lines=[f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__])
+                if len(FAILURES) > previous:
+                    diagnostics(stage.__name__, c)
         finally:
+            previous = len(FAILURES)
             samples.finish(control)
+            if not control or len(FAILURES) > previous:
+                diagnostics("control", c)
 
 
 if __name__ == "__main__":
@@ -322,5 +352,6 @@ if __name__ == "__main__":
     except Exception as e:
         note("fixture", False, error=type(e).__name__,
              lines=[f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__])
+        diagnostics("fixture")
     note("complete", not FAILURES, failed=list(FAILURES))
     sys.exit(bool(FAILURES))
