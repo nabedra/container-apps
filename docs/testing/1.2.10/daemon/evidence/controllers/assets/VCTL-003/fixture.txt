@@ -1,0 +1,5 @@
+VCTL-003 started with two attempts left.
+Before the timed check, fixture setup encountered an empty Docker daemon.json
+while reconfiguring the inner registry. No product command had run.
+VCTL-003 only. Allow one further fixture setup, reading the file fully
+before redirecting output. No repeated product scenarios.
