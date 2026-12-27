@@ -2,7 +2,7 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| VCTL-001 | One invitation supplies the address | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
+| VCTL-001 | One invitation supplies the address | use-case | PASS | [Four join paths and untrusted peer refusal](evidence/controllers/VCTL-001.md) |
 | VCTL-002 | A grant limits every retry | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
 | VCTL-003 | Grow and shrink without picking roles | liveness | PENDING | Run the local [record](rubrics/controllers.csv). |
 | VCTL-004 | Only a majority can replace a voter | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
