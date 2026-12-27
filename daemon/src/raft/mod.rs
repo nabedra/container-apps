@@ -22,13 +22,15 @@
 mod log;
 pub(crate) mod net;
 mod sm;
+mod voters;
+pub(crate) use voters::VoterView;
 
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use openraft::async_runtime::watch::WatchReceiver;
 use openraft::error::{ClientWriteError, RaftError};
 use openraft::{BasicNode, ChangeMembers, ReadPolicy};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -494,9 +496,49 @@ impl RaftHandle {
     /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
         use std::sync::atomic::Ordering::Relaxed;
+        // The check and the write share a critical section with membership edits.
+        // A second departure cannot rely on the same first majority.
+        let commands = proposal_commands(&entry.command)?;
+        let _membership = if commands.iter().any(|cmd| {
+            matches!(
+                cmd,
+                Command::DrainCell { .. }
+                    | Command::StartDrain { .. }
+                    | Command::RemoveMachine { .. }
+                    | Command::SetMachineState { .. }
+                    | Command::Update { .. }
+            )
+        }) {
+            let guard = self.inner.membership_lock.lock().await;
+            let metrics = self.require_leader()?;
+            if !voters::stable(&metrics) {
+                return Err(Error::unavailable("Raft membership change in progress"));
+            }
+            if let Command::DrainCell { membership_idx, .. } = &entry.command
+                && metrics
+                    .membership_config
+                    .log_id()
+                    .as_ref()
+                    .map(|id| id.index)
+                    != Some(*membership_idx)
+            {
+                return Err(Error::conflict("Raft membership changed before cell drain"));
+            }
+            Some(guard)
+        } else {
+            None
+        };
         // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own
         // `leave`, a forwarded one, `machines.leave`), the leader decides it.
-        for command in proposal_commands(&entry.command)? {
+        for command in commands {
+            if let Command::RemoveMachine { id, .. } = command
+                && self.committed_membership().voters.contains(id)
+            {
+                if self.committed_membership().voters.len() == 1 {
+                    return Err(Error::conflict("cannot remove the last voter"));
+                }
+                self.voter_leave_keeps_quorum(*id).await?;
+            }
             if let Command::SetMachineState {
                 id,
                 state: Some(OperationalState::Leaving),
@@ -506,22 +548,6 @@ impl RaftHandle {
                 self.voter_leave_keeps_quorum(*id).await?;
             }
         }
-        let _membership = if let Command::DrainCell { membership_idx, .. } = &entry.command {
-            let guard = self.inner.membership_lock.lock().await;
-            let metrics = self.require_leader()?;
-            if metrics
-                .membership_config
-                .log_id()
-                .as_ref()
-                .map(|id| id.index)
-                != Some(*membership_idx)
-            {
-                return Err(Error::conflict("Raft membership changed before cell drain"));
-            }
-            Some(guard)
-        } else {
-            None
-        };
         // A leadership hand-over first lets every write this leader holds commit (and be
         // answered here), then hands over ([`Self::transfer_leader`]); a write that arrives
         // meanwhile is refused as "not the leader" with nothing proposed, so its caller retries
@@ -1127,7 +1153,7 @@ impl RaftHandle {
             let m = metrics.borrow_watched();
             (
                 leader_from(&m, self.inner.me),
-                membership_from(&m),
+                voters::committed(&m),
                 QuorumSeen::of(&m, self.inner.me),
             )
         };
@@ -1194,6 +1220,17 @@ impl RaftHandle {
     pub async fn add_learner(&self, id: MachineId, addr: SocketAddr) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
         let m = self.require_leader()?;
+        if !voters::stable(&m)
+            || self.inner.store.reader().update_running()?
+            || !self
+                .inner
+                .store
+                .reader()
+                .machine(id)?
+                .is_some_and(|r| r.eligible() && r.info.advertise == addr)
+        {
+            return Err(Error::conflict("standby eligibility or membership changed"));
+        }
         if !self
             .inner
             .store
@@ -1244,37 +1281,6 @@ impl RaftHandle {
             }
             None => Some(false),
         }
-    }
-
-    /// Promotes a caught-up learner to voter; `conflict` if it is not caught up.
-    pub async fn promote(&self, id: MachineId) -> Result<()> {
-        let _guard = self.inner.membership_lock.lock().await;
-        let m = self.require_leader()?;
-        let current = membership_from(&m);
-        if current.voters.contains(&id) {
-            return Ok(());
-        }
-        if !current.learners.contains(&id) {
-            return Err(Error::conflict(format!("machine {id} is not a standby")));
-        }
-        if !self
-            .inner
-            .store
-            .reader()
-            .machine_identity(id)?
-            .is_some_and(|(_, control)| control)
-        {
-            return Err(Error::forbidden(
-                "only a control-plane identity may become a Raft voter",
-            ));
-        }
-        if !caught_up(&m, self.inner.me, id.0, &self.inner.cfg) {
-            return Err(Error::conflict(format!("standby {id} has not caught up")));
-        }
-        self.node_addr(id)
-            .ok_or_else(|| Error::unavailable("standby has no address"))?;
-        self.change(ChangeMembers::AddVoterIds(BTreeSet::from([id.0])))
-            .await
     }
 
     /// Hands this leader's leadership to the voter `to` (a leader that leaves gives up its
@@ -1352,8 +1358,8 @@ impl RaftHandle {
     /// "Answer" is Raft's own evidence, not gossip: a heartbeat or append acknowledged after
     /// this check began (the leader counts itself), so a voter killed a moment ago no longer
     /// counts once one heartbeat round passed. Waits for that round, at most one minimum
-    /// election timeout. A voter that is itself leaving does not count. The leave of the only
-    /// voter is decided by the caller (a standby must take its seat), so it passes here.
+    /// election timeout. A voter that is itself leaving does not count. The only voter
+    /// needs a healthy, eligible standby before its leave can commit.
     async fn voter_leave_keeps_quorum(&self, leaving: MachineId) -> Result<()> {
         use openraft::Instant;
         let m = self.require_leader()?;
@@ -1368,9 +1374,21 @@ impl RaftHandle {
                 .is_some_and(|r| r.state == OperationalState::Leaving))
         };
         let others = voters.len() - 1;
-        if others == 0 || is_leaving(leaving)? {
-            // The only voter, or already leaving (the command changes nothing).
+        if is_leaving(leaving)? {
             return Ok(());
+        }
+        if others == 0 {
+            for id in membership_from(&m).learners {
+                if reader.machine(id)?.is_some_and(|r| r.eligible())
+                    && self.is_caught_up(id)
+                    && !voters::excluded(&reader, id)?
+                {
+                    return Ok(());
+                }
+            }
+            return Err(Error::conflict(
+                "the last voter must have a ready standby before leaving",
+            ));
         }
         let mut rest = Vec::new();
         for v in voters.into_iter().filter(|v| *v != leaving) {
@@ -1403,43 +1421,6 @@ impl RaftHandle {
                 )));
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    }
-
-    /// Removes a voter or learner from the membership (needs a quorum of the remaining
-    /// voters). Used by leave, after a standby replaced the voter.
-    pub async fn remove(&self, id: MachineId) -> Result<()> {
-        let _guard = self.inner.membership_lock.lock().await;
-        let m = self.require_leader()?;
-        let current = membership_from(&m);
-        if current.voters.contains(&id) {
-            // Re-checked against the effective configuration: never remove the last voter.
-            if current.voters.len() <= 1 {
-                return Err(Error::conflict("cannot remove the last voter"));
-            }
-            // G09_QuorumPreserved: the remaining voters that are up and caught up (the leader
-            // counts itself) must still be a majority of the remaining configuration.
-            let remaining: Vec<&MachineId> = current.voters.iter().filter(|v| **v != id).collect();
-            let healthy = remaining
-                .iter()
-                .filter(|v| {
-                    v.0 == self.inner.me || caught_up(&m, self.inner.me, v.0, &self.inner.cfg)
-                })
-                .count();
-            if 2 * healthy <= remaining.len() {
-                return Err(Error::conflict(
-                    "removing this voter would leave no healthy quorum",
-                ));
-            }
-            self.change(ChangeMembers::RemoveVoters(BTreeSet::from([id.0])))
-                .await?;
-            // RemoveVoters with retain=false drops the node entirely.
-            Ok(())
-        } else if current.learners.contains(&id) {
-            self.change(ChangeMembers::RemoveNodes(BTreeSet::from([id.0])))
-                .await
-        } else {
-            Ok(())
         }
     }
 
