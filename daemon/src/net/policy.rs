@@ -401,13 +401,13 @@ fn render_rules(
         // Never route a stale address or an unauthorized probe off the host.
         let _ = writeln!(
             out,
-            "\t\tiifname \"{bridge}\" ip daddr {} meta l4proto tcp reject with tcp reset",
-            service::RANGE
+            "\t\tiifname \"{bridge}\" ip daddr {} ip daddr != {cidr} meta l4proto tcp reject with tcp reset",
+            service::range(cidr)
         );
         let _ = writeln!(
             out,
-            "\t\tiifname \"{bridge}\" ip daddr {} reject with icmpx type admin-prohibited",
-            service::RANGE
+            "\t\tiifname \"{bridge}\" ip daddr {} ip daddr != {cidr} reject with icmpx type admin-prohibited",
+            service::range(cidr)
         );
     }
     // Every packet between pods asks whether its grant still holds; replies to pods' own

@@ -101,12 +101,12 @@ pub fn render(block: Ipv4Net, pod_cidr: Ipv4Net) -> (String, String) {
     let _ = writeln!(
         out,
         "add rule {t} sent ip daddr {gateway} ct original ip daddr {} update @{TX_PODS} {{ ip saddr counter }} return",
-        super::service::RANGE
+        super::service::range(cidr)
     );
     let _ = writeln!(
         out,
         "add rule {t} received ip saddr {gateway} ct original ip daddr {} return",
-        super::service::RANGE
+        super::service::range(cidr)
     );
     let _ = writeln!(
         out,
