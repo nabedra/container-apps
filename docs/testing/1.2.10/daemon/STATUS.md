@@ -7,6 +7,6 @@
 | VCTL-003 | Grow and shrink without picking roles | liveness | PASS | [One to three votes and back with 53 successful requests](evidence/controllers/VCTL-003.md) |
 | VCTL-004 | Only a majority can replace a voter | invariant | PASS | [Majority replacement and isolation under live traffic](evidence/controllers/VCTL-004.md) |
 | VCTL-005 | Upgrades preserve old authority | invariant | PASS | [Signed upgrade, old joins and restore controls](evidence/controllers/VCTL-005.md) |
-| VCTL-006 | Promotion and drains respect worker limits | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
+| VCTL-006 | Promotion and drains respect worker limits | invariant | PARTIAL_PASS | [Worker limits held, two-zone enforcement unavailable](evidence/controllers/VCTL-006.md) |
 | VCTL-007 | Only authorized gaps launch machines | use-case | PASS | [Verified local installer plans and worker protections](evidence/controllers/VCTL-007.md) |
 | VCTL-008 | More workers leave votes stable | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
