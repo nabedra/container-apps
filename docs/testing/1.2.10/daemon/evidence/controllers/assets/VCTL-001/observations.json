@@ -1,0 +1,184 @@
+[
+  {
+    "case": "join help",
+    "passed": true
+  },
+  {
+    "case": "issue m2",
+    "passed": true,
+    "one_line": true,
+    "has_peer": true,
+    "stderr_auto_warning": true,
+    "stderr_private": true
+  },
+  {
+    "case": "issue m3",
+    "passed": true,
+    "one_line": true,
+    "has_peer": true,
+    "stderr_auto_warning": true,
+    "stderr_private": true
+  },
+  {
+    "case": "issue m4",
+    "passed": true,
+    "one_line": true,
+    "has_peer": true,
+    "stderr_auto_warning": true,
+    "stderr_private": true
+  },
+  {
+    "case": "issue m5",
+    "passed": true,
+    "one_line": true,
+    "has_peer": true,
+    "stderr_auto_warning": false,
+    "stderr_private": true
+  },
+  {
+    "case": "invitation.txt m6",
+    "passed": true
+  },
+  {
+    "case": "empty",
+    "passed": true,
+    "exit": 1,
+    "guidance": true,
+    "before_install": true,
+    "private": true,
+    "prompts": 0
+  },
+  {
+    "case": "malformed",
+    "passed": true,
+    "exit": 1,
+    "guidance": true,
+    "before_install": true,
+    "private": true,
+    "prompts": 0
+  },
+  {
+    "case": "unreadable",
+    "passed": true,
+    "exit": 1,
+    "guidance": true,
+    "before_install": true,
+    "private": true,
+    "prompts": 0
+  },
+  {
+    "case": "secret argument",
+    "passed": true,
+    "exit": 2,
+    "guidance": true,
+    "before_install": true,
+    "private": true,
+    "prompts": 0
+  },
+  {
+    "case": "file with old flag",
+    "passed": true,
+    "exit": 2,
+    "guidance": true,
+    "before_install": true,
+    "private": true,
+    "prompts": 0
+  },
+  {
+    "case": "cancel",
+    "passed": true,
+    "exit": 1,
+    "restored": true,
+    "echo_off": true,
+    "prompts": 1,
+    "private": true
+  },
+  {
+    "case": "untrusted peer",
+    "passed": true,
+    "exit": 1,
+    "pin_refusal": true,
+    "tls_rejections": 2,
+    "tls_completed": 0,
+    "application_bytes": 0,
+    "errors": 0,
+    "prompts": 0,
+    "private": true
+  },
+  {
+    "case": "paste and Enter",
+    "passed": true,
+    "exit": 0,
+    "restored": true,
+    "echo_off": true,
+    "prompts": 1,
+    "private": true
+  },
+  {
+    "case": "pipe",
+    "passed": true,
+    "exit": 0,
+    "prompts": 0,
+    "private": true
+  },
+  {
+    "case": "invitation.txt m4",
+    "passed": true
+  },
+  {
+    "case": "file over conflicting stdin",
+    "passed": true,
+    "exit": 0,
+    "prompts": 0,
+    "private": true
+  },
+  {
+    "case": "addressless legacy",
+    "passed": true,
+    "exit": 0,
+    "prompts": 0,
+    "private": true
+  },
+  {
+    "case": "issuer plus four distinct registrations",
+    "passed": true,
+    "distinct": 5,
+    "active": 5
+  },
+  {
+    "case": "journal m1",
+    "passed": true,
+    "bytes": 145900,
+    "private": true
+  },
+  {
+    "case": "journal m2",
+    "passed": true,
+    "bytes": 137220,
+    "private": true
+  },
+  {
+    "case": "journal m3",
+    "passed": true,
+    "bytes": 136325,
+    "private": true
+  },
+  {
+    "case": "journal m4",
+    "passed": true,
+    "bytes": 131561,
+    "private": true
+  },
+  {
+    "case": "journal m5",
+    "passed": true,
+    "bytes": 130588,
+    "private": true
+  },
+  {
+    "case": "journal m6",
+    "passed": true,
+    "bytes": 128823,
+    "private": true
+  }
+]

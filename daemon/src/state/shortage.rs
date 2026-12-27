@@ -416,10 +416,15 @@ fn worker_count<'a>(
         .count() as u64
 }
 
-/// Each unexpired worker or automatic use reserves a worker until registration.
+/// Count an ingress placement before the worker invitation exists and while it
+/// is inactive. Confirmation transfers that count to the invitation.
 fn joining_invites(c: &Connection, now: Millis) -> Result<u64> {
     let n: i64 = c.query_row(
-        "SELECT COALESCE(SUM(uses_left), 0) FROM token
+        "SELECT COALESCE(SUM(uses_left), 0) + (
+             SELECT COUNT(*) FROM machine_placement p
+             WHERE p.profile='ingress' AND p.machine IS NULL AND p.expires_at > ?1
+               AND NOT EXISTS (SELECT 1 FROM token t WHERE t.id=p.token AND t.state='active')
+         ) FROM token
          WHERE scope IN ('join-as-worker', 'join-auto') AND state = 'active' AND uses_left > 0
            AND (expires_at IS NULL OR expires_at > ?1)",
         [now],

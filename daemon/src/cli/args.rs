@@ -431,6 +431,29 @@ pub enum MachineCmd {
         #[arg(long)]
         force: bool,
     },
+    /// Reserve missing launches before choosing instance permissions or network rules.
+    Plan {
+        #[arg(long, value_parser = ["small", "resilient", "external"])]
+        layout: String,
+        /// Approved zones, comma-separated.
+        #[arg(long, value_delimiter = ',', required = true)]
+        zones: Vec<String>,
+        /// Maximum outstanding launches, including ingress workers.
+        #[arg(long)]
+        budget: u64,
+        /// Replace this machine in its current zone.
+        #[arg(long)]
+        predecessor: Option<String>,
+        #[arg(long, default_value = "1h")]
+        expires_in: String,
+    },
+    /// Bind one launch to its instance. Deliver the invitation privately to that host.
+    Claim {
+        #[arg(long)]
+        reservation: String,
+        #[arg(long)]
+        instance_id: String,
+    },
     /// Issue a private invitation for a new machine (printed once).
     Invite {
         /// Auto allows later controller access. The default follows cluster policy for this

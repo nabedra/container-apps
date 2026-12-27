@@ -125,7 +125,7 @@ pub(crate) fn require_automatic(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-fn check_auto_owner(ctx: &Ctx<'_>, owner: Option<&TokenId>) -> Result<()> {
+pub(super) fn check_auto_owner(ctx: &Ctx<'_>, owner: Option<&TokenId>) -> Result<()> {
     require_automatic(ctx.c)?;
     if let Some(id) = owner
         && (id.0 == "local"
@@ -309,6 +309,11 @@ pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
     if n == 0 {
         return Err(Error::not_found(format!("token {id}")));
     }
+    // A revoked claim can never be reissued. Release its pending worker slot.
+    ctx.c.execute(
+        "DELETE FROM machine_placement WHERE token=?1 AND machine IS NULL",
+        [&id.0],
+    )?;
     Ok(Outcome::Done)
 }
 
@@ -331,14 +336,19 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
     }
     let applied = record.state == TokenState::Inactive;
     if applied {
-        if record.scope == Scope::JoinAuto {
+        let placement = super::placements::bound(ctx.c, id)?;
+        if record.scope == Scope::JoinAuto || placement {
             check_auto_owner(ctx, Some(by))?;
         }
         if record.scope.reserves_worker() {
             super::zones::check_room(
                 ctx,
-                u64::from(record.uses_left.unwrap_or_default()),
-                record.scope == Scope::JoinAuto,
+                if placement {
+                    0
+                } else {
+                    u64::from(record.uses_left.unwrap_or_default())
+                },
+                record.scope == Scope::JoinAuto || placement,
             )?;
         }
         ctx.c
@@ -351,6 +361,11 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
 /// `ExpirePendingTokens`: deletes tokens left unconfirmed past their deadline and expired
 /// per-run keys, and drops sealed issuance answers older than the replay window.
 pub(crate) fn expire_pending(ctx: &Ctx<'_>, now: Millis) -> Response {
+    ctx.c.execute(
+        "DELETE FROM machine_placement WHERE machine IS NULL AND (expires_at<=?2
+         OR token IN (SELECT id FROM token WHERE state='inactive' AND pending_until<=?1))",
+        [now, ctx.at],
+    )?;
     ctx.c.execute(
         "DELETE FROM token WHERE state = 'inactive' AND pending_until IS NOT NULL
                                  AND pending_until <= ?1",

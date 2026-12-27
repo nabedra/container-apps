@@ -119,11 +119,12 @@ pub(crate) fn run(
         let storable = !matches!(&response, Err(e) if e.code == ErrorCode::Unavailable);
         if storable {
             let retained = match (&entry.command, &response) {
-                (Command::PutToken { id, .. }, Ok(Outcome::Done)) => {
-                    serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
-                        response: serde_json::json!({"id": id}),
-                    }))?
-                }
+                (
+                    Command::PutToken { id, .. } | Command::ClaimPlacement { id, .. },
+                    Ok(Outcome::Done),
+                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                    response: serde_json::json!({"id": id}),
+                }))?,
                 (
                     Command::RecordJobAttempt {
                         job,
@@ -333,6 +334,13 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             jobs::record_occurrence(ctx, cron, *scheduled_at)
         }
         Command::SetCronPaused { cron, paused } => jobs::set_paused(ctx, cron, *paused),
+        Command::PlanMachines { by, plan, nonce } => super::placements::plan(ctx, by, plan, *nonce),
+        Command::ClaimPlacement {
+            claim,
+            id,
+            hash,
+            grant,
+        } => super::placements::claim(ctx, claim, id, hash, grant),
         Command::PutToken {
             id,
             hash,

@@ -54,6 +54,7 @@ pub mod handlers; // P8
 pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
 pub mod pairs; // 1.2.6
+pub(crate) mod placements;
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 mod rows; // 1.2.5
@@ -189,6 +190,7 @@ impl StateStore {
             )));
         }
         tx.execute_batch(schema::ZONE_PROBE)?;
+        tx.execute_batch(schema::MACHINE_PLACEMENT)?;
         tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
@@ -435,6 +437,11 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
+                if name == "machine_placement" {
+                    // Snapshots from before the update have no launch decisions.
+                    tx.execute("DELETE FROM machine_placement", [])?;
+                    continue;
+                }
                 // Pre-1.2.10 snapshots have no automatic grants. Never inherit a local
                 // decision or infer eligibility from a worker's labels or its token.
                 if name == "machine_automatic" {

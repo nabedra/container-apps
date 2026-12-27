@@ -125,7 +125,9 @@ pub(super) fn automatic_capacity(ctx: &Ctx<'_>) -> Result<bool> {
     Ok(get(ctx.c, AUTO_INVITES)? == Some(Value::Bool(true))
         || ctx.c.query_row(
             "SELECT EXISTS(SELECT 1 FROM token WHERE scope='join-auto' AND state='active'
-             AND uses_left > 0 AND expires_at > ?1)",
+             AND uses_left > 0 AND expires_at > ?1
+             UNION ALL SELECT 1 FROM machine_placement
+             WHERE profile='ingress' AND machine IS NULL AND expires_at > ?1)",
             [ctx.at],
             |r| r.get::<_, bool>(0),
         )?)

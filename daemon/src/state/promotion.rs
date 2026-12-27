@@ -56,7 +56,7 @@ pub(super) fn protect_zones(c: &Connection, id: MachineId) -> Result<()> {
     Ok(())
 }
 
-fn eligible(c: &Connection, id: MachineId, disk_bytes: u64) -> Result<MachineRecord> {
+pub(super) fn eligible(c: &Connection, id: MachineId, disk_bytes: u64) -> Result<MachineRecord> {
     super::tokens::require_automatic(c)?;
     let m = db::get_machine(c, id)?.ok_or_else(denied)?;
     if !m.eligible() || !c.query_row(
