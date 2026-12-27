@@ -71,7 +71,9 @@ MachineState = Literal["joining", "active", "suspect", "unreachable", "draining"
 RunState = Literal["pending", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"]
 DeploymentAction = Literal["created", "updated", "unchanged", "restarted"]
 DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "superseded", "stopped"]
-TokenScope = Literal["admin", "read", "infrastructure", "deploy", "billing", "join-as-worker", "join-as-controller"]
+TokenScope = Literal[
+    "admin", "read", "infrastructure", "deploy", "billing", "join-as-worker", "join-as-controller", "join-auto"
+]
 
 # ``AppStatus.state`` (admin API v3): the deployment states of the app's current generation
 # (never ``superseded``) plus ``degraded`` (decision 47). A deployment's own state is a
@@ -154,6 +156,14 @@ class _Wire:
 
     def opt_integer(self, name: str) -> int | None:
         return None if self._data.get(name) is None else self.integer(name)
+
+    def count(self, name: str, *, default: int = 0) -> int:
+        if name not in self._data:
+            return default
+        value = self.integer(name)
+        if value < 0:
+            raise self._bad(name, "must be nonnegative")
+        return value
 
     def number(self, name: str) -> float:
         value = _as_float(self._need(name))
@@ -288,7 +298,9 @@ class ClusterStatus:
     Conditional operations use the fetched resource's own version.
 
     ``voter_addresses`` is where each voting controller is reached (``host:port``), by its
-    machine ID. Other machines join at any of them."""
+    machine ID. Other machines join at any of them. When an older controller omits voter
+    details, ``voters_current`` counts those IDs, the other counts are zero and
+    ``voter_action`` is ``"unknown"``."""
 
     id: str
     name: str
@@ -300,21 +312,34 @@ class ClusterStatus:
     machine_count: int
     app_count: int
     pod_count: int
+    voters_ready: int = 0
+    voters_current: int = 0
+    voters_target: int = 0
+    voter_zones: int = 0
+    voter_action: str = "unknown"
+    voter_blocker: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "ClusterStatus")
+        voters = wire.texts("voter_ids")
         return cls(
             id=wire.text("id"),
             name=wire.text("name"),
             revision=wire.integer("revision"),
             leader_id=wire.opt_text("leader_id"),
-            voter_ids=wire.texts("voter_ids"),
+            voter_ids=voters,
             voter_addresses=wire.text_map("voter_addresses"),
             quorum_available=wire.flag("quorum_available"),
             machine_count=wire.integer("machine_count"),
             app_count=wire.integer("app_count"),
             pod_count=wire.integer("pod_count"),
+            voters_ready=wire.count("voters_ready"),
+            voters_current=wire.count("voters_current", default=len(voters)),
+            voters_target=wire.count("voters_target"),
+            voter_zones=wire.count("voter_zones"),
+            voter_action=wire.text("voter_action") if "voter_action" in data else "unknown",
+            voter_blocker=wire.opt_text("voter_blocker"),
         )
 
 
@@ -622,15 +647,25 @@ class Machine:
     resources: ClusterResources
     #: Ingress diagnostics such as a conflict on port 80 or 443.
     ingress_note: str | None = None
+    #: The enrollment constraint, distinct from the role the machine has today.
+    constraint: Literal["auto", "worker", "controller"] = "worker"
+    voter: bool = False
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "Machine")
+        role = wire.text("role")
+        raft_role = wire.opt_text("raft_role")
+        constraint = wire.text("constraint") if "constraint" in data else role
+        if constraint not in ("auto", "worker", "controller"):
+            raise _malformed("Machine", wire.at("constraint"), "expected auto, worker or controller")
         return cls(
             id=wire.text("id"),
             address=wire.text("address"),
-            role=cast(Literal["worker", "controller"], wire.text("role")),
-            raft_role=cast("_RaftRole | None", wire.opt_text("raft_role")),
+            role=cast(Literal["worker", "controller"], role),
+            raft_role=cast("_RaftRole | None", raft_role),
+            constraint=cast(Literal["auto", "worker", "controller"], constraint),
+            voter=wire.flag("voter") if "voter" in data else raft_role in ("leader", "follower"),
             ingress=wire.flag("ingress"),
             zone=wire.opt_text("zone"),
             cloud=wire.opt_text("cloud"),

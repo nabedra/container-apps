@@ -43,6 +43,7 @@ pub async fn cluster_status(r: Req) -> ApiResult {
     }
     let (settings, counts) = state.cluster_overview()?;
     let (leader, membership, quorum_available) = raft.status_view();
+    let health = crate::cluster::voters::status(state, raft, &membership, quorum_available)?;
     let mut voters: Vec<String> = membership.voters.iter().map(|v| v.to_string()).collect();
     voters.sort();
     ok(&ClusterStatus {
@@ -51,6 +52,12 @@ pub async fn cluster_status(r: Req) -> ApiResult {
         revision: counts.revision,
         leader_id: leader.as_ref().map(|l| l.id.to_string()),
         voter_ids: voters,
+        voters_ready: health.ready,
+        voters_current: membership.voters.len(),
+        voters_target: health.target,
+        voter_zones: health.zones,
+        voter_action: health.action,
+        voter_blocker: health.blocker,
         // From the membership, not the machine records: it is there without a quorum too.
         voter_addresses: membership
             .voters
