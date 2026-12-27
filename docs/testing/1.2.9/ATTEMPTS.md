@@ -180,3 +180,37 @@ Independent inventory after the four targeted runs confirmed the same four VPCs,
 | Record | Left at start | Authorized scope |
 | --- | --- | --- |
 | VRLT-010 | 2 | The owner authorized fresh attempts. Start with one coordinated round for the clean 1.2.9 image, independent expiry and cleanup, live Small and Resilient installs, identical-input repeats, and the installer on an existing customer network. Retain the successful manual and missing-input evidence. Keep the frozen criteria and $100 monthly runner limit. |
+
+## Full installer permission preflight
+
+| Record | Left at start of next round | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | At `bcf10af00` AWS denied creation of the temporary administrator secret. CloudFormation generated a name beginning with `Admin-` and omitted the stack name. Rollback and deletion left no resources. Only $0.15 was reserved. Bind the SDK client to the exact secret on the verified child stack, retain the tag and identity checks, and run the complete installers once the required grant is in place. |
+
+## First boot and installer follow-up
+
+| Record | Left | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 0 | At `1c164891f` the updated permission check passed. A first boot of the newly prepared private image reached the pinned helper pull and stopped on line 31. The error text was unavailable. No installer ran. |
+| VRLT-010 | 2 | The owner authorized two more attempts within $100. Reproduce the failed pull locally in the first round, correct the fixture, and retain the independent expiry, private first boot, exact installer and repeat checks. Verify the preceding cleanup before any new cloud allocation. |
+
+## Deleting the installed cluster
+
+| Record | Left at start | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 1 | At `a5fc167d6` a clean first boot and the pinned pull passed. Small preserved its identity on repeat and passed all 13 SDK checks. The installer returned `terminating baseline machines - KeyError` during deletion. Correct the termination check for the installed machines without changing launch, replacement, routing or target drain. Exercise the corrected Small teardown and both outstanding Resilient installs. Preserve the $100 limit and previous reservations. |
+
+## Resilient installer follow-up
+
+| Record | Left at start | Observation and scope |
+| --- | --- | --- |
+| VRLT-010 | 0 | At `f281ff32d` Small passed including automatic removal. The new Resilient stack and its unchanged repeat passed. The SDK returned the correct cluster ID and lowercased the load balancer hostname. The check compared literal strings and stopped before deployment. |
+| VRLT-010 | 1 | The owner authorized one fresh attempt for the two remaining Resilient installations within $100. Compare DNS hosts case-insensitively and keep all other endpoint and ID checks strict. Preserve the completed Small, manual and negative-control evidence. Verify the cost of the smaller test configuration before starting. Keep every earlier reservation, lifetime and cleanup check. |
+
+## Resilient installer results
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-010 | 0 | PASS at `64dc5400f` with the earlier Small, manual and missing-input evidence. The two Resilient installs passed 19 and 26 SDK checks. Both repeated without a change, served HTTPS and deleted automatically. Customer scaling placed one ready replica per zone and preserved the original network. |
+
+The final inventory found all eight stacks and 141 entries deleted. All 16 instances terminated. Independent checks found no remaining test resources and confirmed the four original VPCs. December reservations reached $99.8046 of $100.
