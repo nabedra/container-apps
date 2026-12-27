@@ -1,0 +1,12 @@
+m1
+2026-12-27T00:30:06.967539Z  INFO nabedra_container_apps::cluster::voters: copy committed state to standby revision=0 id=0000000000000002 lost=None
+2026-12-27T00:30:08.966528Z  INFO nabedra_container_apps::cluster::voters: copy committed state to standby revision=25 id=0000000000000003 lost=None
+2026-12-27T00:30:09.966167Z  INFO nabedra_container_apps::cluster::voters: propose voting group revision=29 old=[MachineId(1)] proposed={MachineId(1), MachineId(2), MachineId(3)} lost=None through=29 reason="growth"
+2026-12-27T00:30:09.994521Z  INFO nabedra_container_apps::cluster::voters: voting group confirmed revision=29 proposed={MachineId(1), MachineId(2), MachineId(3)} reason="growth"
+m2
+m3
+2026-12-27T00:32:07.041966Z  INFO nabedra_container_apps::reconciler: committed machine reachability machine=0000000000000001 reachable=false
+2026-12-27T00:37:09.035704Z  INFO nabedra_container_apps::cluster::voters: authorize a missing controller revision=32 id=0000000000000004 lost=Some((MachineId(1), 144))
+2026-12-27T00:37:09.051467Z  INFO nabedra_container_apps::cluster::activation: reserved automatic controller machine=0000000000000004
+2026-12-27T00:37:12.034327Z  INFO nabedra_container_apps::cluster::voters: copy committed state to standby revision=32 id=0000000000000004 lost=Some((MachineId(1), 144))
+m4
