@@ -92,6 +92,34 @@ Create secrets with `cluster.secrets.set(name, value)`. An equal value leaves th
 
 Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
 
+## Scale pods with CPU, memory and requests
+
+```python
+from nabedra_container_apps import App, Autoscale, Metric
+
+web = App(
+    "web", image="nginx", port=80, routes=["web.example.com"],
+    reserved_cpu=0.25, max_cpu=2, max_memory="1Gi",
+    scale=Autoscale(min=0, rules=[
+        Metric.cpu(target=70),
+        Metric.memory(target=80),
+        Metric.requests(concurrent=50),
+    ]),
+)
+```
+
+The rule asking for the most pods wins. Here is what each rule asks for on its own.
+
+| Rule | When it asks for a second pod |
+|---|---|
+| CPU | At 1.40 cores in use, 70% of the 2-core maximum. |
+| Memory | At 80% of 1 GiB in use. |
+| Requests | At 51 simultaneous HTTP requests across the app's public routes, including requests waiting for a pod. Exactly 50 fit on one pod. |
+
+CPU and memory use the reservation when you omit the corresponding maximum. The requests rule needs a public route and a positive whole number. It guides scaling without limiting how many requests a pod can receive.
+
+`Autoscale()` keeps at least one pod and uses `Metric.cpu(target=70)`. Set `min=0` to let the app sleep. Add `max=20` to cap the app at 20 pods. Omitting `max` leaves the pod count uncapped. The cluster's machine limits still apply. Request scaling and an omitted `max` require the cluster to finish updating to 1.2.11.
+
 ## Bound the machines, sleep at zero pods, pull private images
 
 ```python
