@@ -4,8 +4,6 @@
 use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::api::pagination::Pagination;
-#[allow(unused_imports)]
-use crate::cluster::activation::AutomaticMachines;
 use crate::contract::wire;
 use crate::error::Error;
 use crate::state::drain::{
@@ -527,7 +525,7 @@ pub async fn get(r: Req) -> ApiResult {
         cluster,
         &m,
         controller,
-        state.automatic_machines()?.contains(&id),
+        state.is_automatic(id)?,
         &res,
         idle_since,
     ))
@@ -579,7 +577,7 @@ async fn label(r: Req) -> ApiResult {
         cluster,
         &m,
         controller,
-        state.automatic_machines()?.contains(&id),
+        state.is_automatic(id)?,
         &res,
         idle_since,
     ))

@@ -2,15 +2,12 @@
 use crate::{Error, Result, leader::LeaderContext, state::StateReader, types::MachineId};
 use std::collections::BTreeSet;
 
-#[allow(dead_code)]
-pub(crate) trait AutomaticMachines {
-    fn automatic_machines(&self) -> Result<BTreeSet<MachineId>>;
+pub(crate) fn pending_promotions(_state: &StateReader) -> Result<BTreeSet<MachineId>> {
+    Ok(BTreeSet::new())
 }
 
-impl AutomaticMachines for StateReader {
-    fn automatic_machines(&self) -> Result<BTreeSet<MachineId>> {
-        Ok(BTreeSet::new())
-    }
+pub(crate) fn check_promotion(_state: &StateReader, _id: MachineId) -> Result<()> {
+    Err(Error::unavailable("controller activation is not available"))
 }
 
 pub(crate) async fn promote(_ctx: &LeaderContext, _id: MachineId) -> Result<()> {

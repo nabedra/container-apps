@@ -72,6 +72,7 @@ impl RaftHandle {
 
     pub(crate) async fn remove_learner(&self, id: MachineId) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
+        self.confirm_quorum().await?;
         let m = self.require_leader()?;
         if !stable(&m) || !membership_from(&m).learners.contains(&id) {
             return Err(Error::conflict("standby membership changed"));
@@ -105,6 +106,23 @@ impl RaftHandle {
             return Err(Error::conflict("leadership or voting group changed"));
         }
         let reader = self.inner.store.reader();
+        if view.joint_target.is_none() {
+            let snap = reader.cron_inputs()?;
+            let wanted = crate::cluster::voters::target(&snap.machines);
+            let handover = view.membership.voters.len() == 1
+                && wanted == 1
+                && target.len() == 2
+                && reader.machine(self.me())?.is_some_and(|m| {
+                    matches!(
+                        m.state,
+                        crate::types::OperationalState::Leaving
+                            | crate::types::OperationalState::Draining
+                    )
+                });
+            if (!handover && target.len() != wanted) || reader.update_running()? {
+                return Err(Error::conflict("the voter target or update state changed"));
+            }
+        }
         if let Some((id, changed)) = lost
             && (!reader
                 .machine(id)?
@@ -153,7 +171,6 @@ impl RaftHandle {
                     || !reader
                         .machine(*id)?
                         .is_some_and(|r| r.eligible() && r.info.daemon_version == crate::VERSION)
-                    || reader.update_running()?
                 {
                     return Err(Error::conflict(
                         "waiting for eligible standbys to copy the committed log",

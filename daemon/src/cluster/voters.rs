@@ -1,8 +1,6 @@
 //! The leader chooses one complete voting group. A heartbeat observes only
 //! the current group. The shared machine rows change on a committed edit and
 //! trigger a recount, independently of deploy or report volume.
-#[allow(unused_imports)]
-use super::activation::AutomaticMachines;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::raft::{Membership, RaftHandle, VoterView};
 use crate::state::{ClusterSnapshot, Rows, StateReader, machines};
@@ -16,7 +14,7 @@ use std::time::{Duration, Instant};
 const LOSS: Duration = Duration::from_secs(300);
 const MAX_STANDBYS: usize = 2;
 
-fn target<'a>(machines: impl IntoIterator<Item = &'a MachineRecord>) -> usize {
+pub(crate) fn target<'a>(machines: impl IntoIterator<Item = &'a MachineRecord>) -> usize {
     if machines
         .into_iter()
         .filter(|m| m.joined && m.state != OperationalState::Leaving)
@@ -98,9 +96,9 @@ pub(crate) fn status(
         health.action = "shrink".into();
     } else if staying < target {
         health.action = if current < target { "grow" } else { "replace" }.into();
-        let spare = state
-            .trusted_machines()?
-            .into_iter()
+        let controllers = state.trusted_machines()?;
+        let spare = controllers
+            .iter()
             .filter(|m| !membership.voters.contains(&m.id) && m.eligible())
             .map(|m| {
                 raft.voter_excluded(m.id)
@@ -110,24 +108,35 @@ pub(crate) fn status(
         let missing = target.saturating_sub(staying + spare);
         if state.update_running()? {
             health.blocker = Some("waiting for update".into());
+        } else if !super::activation::pending_promotions(state)?.is_empty() {
+            health.action = "prepare controllers".into();
+            health.blocker = Some("waiting for controller activation".into());
         } else if missing == 0 {
             health.blocker = Some("standbys catching up".into());
         } else {
             let automatic = state.automatic_machines()?;
-            let active = machines
+            let workers = machines
                 .iter()
-                .filter(|m| {
-                    m.eligible() && automatic.contains(&m.id) && !membership.voters.contains(&m.id)
-                })
-                .count();
-            let floor = state.machine_bounds()?.is_some_and(|b| {
-                machines.iter().filter(|m| m.eligible()).count() as u64
-                    <= b.min + current as u64 + spare as u64
-            });
-            if active > 0 && floor {
+                .filter(|m| m.eligible() && !controllers.iter().any(|c| c.id == m.id));
+            let active = workers.clone().any(|m| automatic.contains(&m.id));
+            let floor = state
+                .machine_bounds()?
+                .is_some_and(|b| workers.count() as u64 <= b.min);
+            if active && floor {
                 health.blocker = Some("waiting for worker capacity".into());
-            } else if active > 0 {
-                health.action = "prepare controllers".into();
+            } else if active {
+                let snap = state.snapshot()?;
+                let eligible = candidates(state, raft, &snap, membership, true)?;
+                if eligible.iter().any(|c| {
+                    !c.trusted && super::activation::check_promotion(state, c.machine.id).is_ok()
+                }) {
+                    health.action = "prepare controllers".into();
+                } else {
+                    health.blocker = Some(
+                        "waiting for a compatible host with safe placement and spare resources"
+                            .into(),
+                    );
+                }
             } else {
                 health.blocker = Some(format!(
                     "need {missing} trusted machine{}",
@@ -148,6 +157,7 @@ pub(crate) fn status(
 pub struct VoterTask {
     previous: Option<Rows<MachineRecord>>,
     target: usize,
+    automatic: bool,
     /// The committed row revision catches recovery and renewed loss between ticks.
     loss: BTreeMap<MachineId, (u64, Instant)>,
     observed: Option<(Instant, Option<i64>)>,
@@ -185,6 +195,7 @@ impl LeaderTask for VoterTask {
             .is_none_or(|rows| !rows.same_version(&snap.machines))
         {
             self.target = target(&snap.machines);
+            self.automatic = !ctx.state.automatic_machines()?.is_empty();
             self.previous = Some(snap.machines.clone());
         }
         if self.copying.is_none_or(|(idx, _)| idx != view.revision) {
@@ -239,19 +250,21 @@ impl LeaderTask for VoterTask {
         }
         let warm = members.learners.len() < MAX_STANDBYS
             && snap.controllers.len() > members.learners.len() + members.voters.len();
-        if need == 0 && !warm {
+        if (need == 0 && !warm)
+            || (!self.automatic && snap.controllers.len() <= members.voters.len())
+        {
             return Ok(());
         }
         if ctx.state.update_running()? {
             return Ok(());
         }
         machines::fill_liveness(&ctx.state, &mut snap);
-        let mut choices = candidates(ctx, &snap, members, need > 0)?;
+        let mut choices = candidates(&ctx.state, &ctx.raft, &snap, members, need > 0)?;
         let mut covered: BTreeSet<_> = keep
             .iter()
             .filter_map(|id| machine(&snap, *id).and_then(zone))
             .collect();
-        for _ in 0..need.max(1) {
+        while keep.len() < self.target || need == 0 {
             let Some((at, _)) = choices
                 .iter()
                 .enumerate()
@@ -271,6 +284,12 @@ impl LeaderTask for VoterTask {
             let next = choices.swap_remove(at);
             let id = next.machine.id;
             if !next.trusted {
+                if !super::activation::pending_promotions(&ctx.state)?.is_empty() {
+                    return Ok(());
+                }
+                if super::activation::check_promotion(&ctx.state, id).is_err() {
+                    continue;
+                }
                 tracing::info!(revision = view.revision, %id, ?lost, "authorize a missing controller");
                 return super::activation::promote(ctx, id).await;
             }
@@ -392,18 +411,19 @@ struct Candidate<'a> {
 }
 
 fn candidates<'a>(
-    ctx: &LeaderContext,
+    state: &StateReader,
+    raft: &RaftHandle,
     snap: &'a ClusterSnapshot,
     membership: &Membership,
     missing: bool,
 ) -> Result<Vec<Candidate<'a>>> {
     let automatic = if missing {
-        ctx.state.automatic_machines()?
+        state.automatic_machines()?
     } else {
         BTreeSet::new()
     };
     let worker_room = !automatic.is_empty()
-        && ctx.state.machine_bounds()?.is_none_or(|b| {
+        && state.machine_bounds()?.is_none_or(|b| {
             snap.machines
                 .iter()
                 .filter(|m| m.eligible() && !snap.controllers.contains(&m.id))
@@ -417,7 +437,7 @@ fn candidates<'a>(
             || !snap.placeable(m)
             || m.info.daemon_version != crate::VERSION
             || (!trusted && (!worker_room || !automatic.contains(&m.id)))
-            || ctx.raft.voter_excluded(m.id)?
+            || (trusted && raft.voter_excluded(m.id)?)
         {
             continue;
         }
@@ -431,12 +451,12 @@ fn candidates<'a>(
             if !trusted
                 && (crate::proxy::is_ingress(m)
                     || snap.allocations.iter().any(|a| a.machine == m.id)
-                    || ctx.state.holds_local_persistent(m.id)?)
+                    || state.holds_local_persistent(m.id)?)
             {
                 continue;
             }
         }
-        let spare = ctx.state.read(|c| {
+        let spare = state.read(|c| {
             let allocated = machines::allocated_on(c, m.id, machines::Volumes::Declared)?;
             Ok(machines::resources(&m.info, true, &snap.handler_reserve, allocated).available())
         })?;
@@ -446,7 +466,7 @@ fn candidates<'a>(
         out.push(Candidate {
             machine: m,
             trusted,
-            ready: membership.learners.contains(&m.id) && ctx.raft.is_caught_up(m.id),
+            ready: membership.learners.contains(&m.id) && raft.is_caught_up(m.id),
             spare,
         });
     }

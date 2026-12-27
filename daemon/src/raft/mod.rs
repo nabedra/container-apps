@@ -1350,8 +1350,8 @@ impl RaftHandle {
     /// "Answer" is Raft's own evidence, not gossip: a heartbeat or append acknowledged after
     /// this check began (the leader counts itself), so a voter killed a moment ago no longer
     /// counts once one heartbeat round passed. Waits for that round, at most one minimum
-    /// election timeout. A voter that is itself leaving does not count. The leave of the only
-    /// voter is decided by the caller (a standby must take its seat), so it passes here.
+    /// election timeout. A voter that is itself leaving does not count. The only voter
+    /// needs a healthy, eligible standby before its leave can commit.
     async fn voter_leave_keeps_quorum(&self, leaving: MachineId) -> Result<()> {
         use openraft::Instant;
         let m = self.require_leader()?;
