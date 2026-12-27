@@ -86,9 +86,18 @@ fn gaps(c: &Connection, plan: &PlacementRequest, at: Millis) -> Result<Vec<Slot>
     match plan.layout {
         InstallationLayout::Small => Ok(vec![]),
         InstallationLayout::Resilient => {
-            if !hosts.iter().any(|m| trusted(m) && m.joined
-                && m.info.facts.zone.as_ref().is_some_and(|z| plan.zones.contains(z))) {
-                return Err(Error::conflict("setup must complete in an approved zone before planning"));
+            if !hosts.iter().any(|m| {
+                trusted(m)
+                    && m.joined
+                    && m.info
+                        .facts
+                        .zone
+                        .as_ref()
+                        .is_some_and(|z| plan.zones.contains(z))
+            }) {
+                return Err(Error::conflict(
+                    "setup must complete in an approved zone before planning",
+                ));
             }
             let mut missing = Vec::new();
             for profile in [CONTROLLER, INGRESS] {
@@ -108,10 +117,11 @@ fn gaps(c: &Connection, plan: &PlacementRequest, at: Millis) -> Result<Vec<Slot>
             Ok(missing)
         }
         InstallationLayout::External => {
-            if hosts.iter().filter(|m| m.joined).take(3).count() < 3 {
+            let target = crate::cluster::voters::target(&hosts);
+            if target == 1 {
                 return Ok(vec![]);
             }
-            let mut needed = 3usize.saturating_sub(hosts.iter().filter(|m| trusted(m)).count());
+            let mut needed = target.saturating_sub(hosts.iter().filter(|m| trusted(m)).count());
             let mut occupied: BTreeSet<_> = hosts
                 .iter()
                 .filter(|m| trusted(m))
@@ -146,13 +156,9 @@ fn gaps(c: &Connection, plan: &PlacementRequest, at: Millis) -> Result<Vec<Slot>
                     {
                         continue;
                     }
-                    let used = machines::allocated_on(c, m.id, machines::Volumes::Running)?;
-                    let capacity = &m.info.allocatable;
-                    if capacity.disk_bytes <= used.disk_bytes
-                        || capacity.cpu_milli == 0
-                        || capacity.memory_bytes == 0
-                        || super::responders::check_fit(m.id, capacity, &reserve, &used).is_err()
-                    {
+                    let used = machines::allocated_on(c, m.id, machines::Volumes::Declared)?;
+                    let (cpu, memory, disk) = machines::resources(&m.info, true, &reserve, used).available();
+                    if cpu <= 0 || memory <= 0 || disk <= 0 {
                         continue;
                     }
                     if let Some(zone) = &m.info.facts.zone {
@@ -423,13 +429,27 @@ pub(super) fn register(
 
 /// Registration retries can bypass apply. Recheck the committed binding before
 /// returning the original identity, including on the retry path.
-pub(crate) fn verify_join(c: &Connection, token: &TokenId, info: &MachineInfo, id: MachineId, now: Millis) -> Result<()> {
+pub(crate) fn verify_join(
+    c: &Connection,
+    token: &TokenId,
+    info: &MachineInfo,
+    id: MachineId,
+    now: Millis,
+) -> Result<()> {
     let mismatch = c.query_row(
         "SELECT EXISTS(SELECT 1 FROM machine_placement WHERE token=?1
          AND (machine IS NOT ?2 OR instance IS NOT ?3 OR zone IS NOT ?4 OR expires_at<=?5))",
-        params![token.0, id.to_string(), info.facts.instance_id, info.facts.zone, now],
+        params![
+            token.0,
+            id.to_string(),
+            info.facts.instance_id,
+            info.facts.zone,
+            now
+        ],
         |r| r.get::<_, bool>(0),
     )?;
-    if mismatch { return Err(unavailable()); }
+    if mismatch {
+        return Err(unavailable());
+    }
     Ok(())
 }

@@ -309,6 +309,11 @@ pub(crate) fn revoke_token(ctx: &Ctx<'_>, id: &TokenId) -> Response {
     if n == 0 {
         return Err(Error::not_found(format!("token {id}")));
     }
+    // A revoked claim can never be reissued. Release its pending worker slot.
+    ctx.c.execute(
+        "DELETE FROM machine_placement WHERE token=?1 AND machine IS NULL",
+        [&id.0],
+    )?;
     Ok(Outcome::Done)
 }
 
@@ -356,6 +361,11 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
 /// `ExpirePendingTokens`: deletes tokens left unconfirmed past their deadline and expired
 /// per-run keys, and drops sealed issuance answers older than the replay window.
 pub(crate) fn expire_pending(ctx: &Ctx<'_>, now: Millis) -> Response {
+    ctx.c.execute(
+        "DELETE FROM machine_placement WHERE machine IS NULL AND (expires_at<=?1
+         OR token IN (SELECT id FROM token WHERE state='inactive' AND pending_until<=?1))",
+        [now],
+    )?;
     ctx.c.execute(
         "DELETE FROM token WHERE state = 'inactive' AND pending_until IS NOT NULL
                                  AND pending_until <= ?1",
