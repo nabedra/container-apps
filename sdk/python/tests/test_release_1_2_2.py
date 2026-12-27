@@ -519,11 +519,11 @@ class TestLive(unittest.TestCase):
             ("IAM on a host that is not ECR", {"resources": [{"kind": "app", "spec": _wire_app(
                 "pyv008-a", {"ref": "ghcr.io/acme/web:1", "credentials": {"type": "aws_iam"}})}]},
              lambda: (App("pyv008-a", image=PrivateImage("ghcr.io/acme/web:1", credentials=IAM())),)),
-            ("Autoscale(min=0) with neither a route nor an external total rule",
-             {"resources": [{"kind": "app", "spec": _wire_app("pyv008-a", OPEN_REF, scale={
+            ("Autoscale(min=0) with neither a primary port nor an external total rule",
+             {"resources": [{"kind": "app", "spec": _wire_app("pyv008-a", OPEN_REF, port=None, scale={
                  "min": 0, "max": 3, "rules": [{"type": "cpu", "target": 70.0}], "scale_up_cooldown": 30000,
                  "scale_down_cooldown": 300000})}]},
-             lambda: (App("pyv008-a", image=OPEN_REF, scale=Autoscale(min=0, max=3)),)),
+             lambda: (App("pyv008-a", image=OPEN_REF, port=None, scale=Autoscale(min=0, max=3)),)),
             ("an infrastructure job on capacity.needed without a MachineScale",
              {"resources": [{"kind": "job", "spec": {"id": "pyv008-provider", "image": OPEN_REF, "on": ["capacity.needed"],
                                                       "infrastructure": True}}]},

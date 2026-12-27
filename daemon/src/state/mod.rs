@@ -29,6 +29,7 @@ pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
+mod private;
 mod promotion;
 pub(crate) mod read;
 pub(crate) mod responders;
@@ -601,6 +602,8 @@ pub struct ClusterSnapshot {
     pub pods: Rows<(String, Pod, u64)>,
     pub volumes: Rows<(String, Volume)>,
     pub routes: Rows<(String, Route)>,
+    /// Grants used to locate the machines that must report private TCP activity.
+    pub connections: Rows<(String, Connection)>,
     pub jobs: Rows<(String, Job)>,
     pub crons: Rows<(String, Cron)>,
     pub cron_state: Rows<CronRow>,

@@ -465,11 +465,12 @@ pub(crate) const WAKE_PATH: &str = "/peer/v1/wake";
 #[serde(deny_unknown_fields)]
 pub(crate) struct WakeRequest {
     pub app: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub private: Option<PrivateWake>,
 }
 
-/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp`: only for a caller
-/// that is an ingress machine in committed state (after a read barrier), so the ingress machines
-/// that are not voters can start a request-woken app.
+/// Public calls require an ingress and a route. Private calls require an active local
+/// source and a committed TCP grant. A peer can only speak for its own allocations.
 ///
 /// Visitors cause these calls, so this voter proposes only when it reads that a pod starts, and
 /// answers any other result from the read. The apply decides again, by the leader's clock: an app
@@ -487,20 +488,27 @@ async fn wake(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     raft.read_barrier().await?;
-    let (state, app) = (state.clone(), request.app.clone());
+    let (state, app, private) = (state.clone(), request.app.clone(), request.private.clone());
     static WAKE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let (record, result) = http::blocking_read(&WAKE_READS, move || {
-        Ok((state.machine(from)?, state.wake_result(&app, now_ms())?))
+    let result = http::blocking_read(&WAKE_READS, move || {
+        let now = now_ms();
+        if !state.authorize_wake(from, &app, private.as_ref(), now)? {
+            return Ok(WakeResult::NotWakeable);
+        }
+        state.wake_result(&app, now)
     })
     .await?;
-    if !record.is_some_and(|r| crate::proxy::is_ingress(&r)) {
-        return Err(Error::forbidden("only an ingress machine may wake an app").into());
-    }
     if result != WakeResult::Started {
         return ok(&result);
     }
     match raft
-        .propose(Command::WakeApp { app: request.app }, None)
+        .propose(
+            Command::WakeApp {
+                app: request.app,
+                private: request.private,
+            },
+            None,
+        )
         .await??
     {
         Outcome::Wake { result } => ok(&result),

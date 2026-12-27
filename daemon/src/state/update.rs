@@ -135,6 +135,26 @@ fn moving(c: &Connection) -> Result<Vec<Moving>> {
     Ok(out)
 }
 
+/// Every state reader (including controllers still booting), worker and accepted
+/// update peer understands 1.2.10. Use only committed data, even during log replay.
+pub(super) fn supports_1_2_10(c: &Connection) -> Result<bool> {
+    let mut st = c.prepare_cached(
+        "SELECT json_extract(m.info, '$.daemon_version')
+         FROM machine m JOIN machine_identity i ON i.machine=m.id
+         WHERE m.joined OR i.control_plane
+         UNION SELECT version FROM update_target
+         UNION SELECT value FROM update_target, json_each(update_target.versions)",
+    )?;
+    for version in st.query_map([], |r| r.get::<_, Option<String>>(0))? {
+        if !version?.is_some_and(|v| {
+            crate::update::release::compare(&v, "1.2.10").is_some_and(|o| o.is_ge())
+        }) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// The versions the joined machines run.
 fn versions(c: &Connection) -> Result<BTreeSet<String>> {
     let mut st = c.prepare_cached(

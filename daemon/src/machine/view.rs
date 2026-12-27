@@ -1244,6 +1244,13 @@ fn build_sections(
     }
 
     let mut extra = BTreeMap::new();
+    let services = state.private_services(&connections)?;
+    if !services.is_empty() {
+        extra.insert(
+            crate::net::service::KEY.into(),
+            serde_json::to_value(services)?,
+        );
+    }
     let cleanup: Vec<_> = disks.into_iter().filter(|d| d.cleanup).collect();
     if !cleanup.is_empty() {
         extra.insert(
