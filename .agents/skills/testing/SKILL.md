@@ -65,16 +65,21 @@ For anything but a PASS, say what is missing and what the next check is.
 
 ## Where a check runs
 
-- **On a GitHub runner** when it has no time limit to meet and needs at most four machines and 45
-  minutes: `gh workflow run record.yml -f record=<ID>`. It is free. The header of
-  [record.yml](../../../.github/workflows/record.yml) explains `ref`, `command` and `patch`, which builds a
-  negative control.
-- **On AWS** for the rest: `scripts/aws/check run <ID> <ID> ...` gives each record a machine of its own, all
-  at the same time. Timed checks, clusters of more than four machines, long checks, and real machines or EBS
-  volumes go there. Read [AWS](aws.md) first.
-- **On the laptop** only to write a check and try it.
-- Dispatch every record of a round at once. Nothing on these machines is shared, so no check waits for another.
-- Workflows start by hand, never on a commit or a PR.
+Follow any environment the record requires. Otherwise choose by what the check must prove.
+
+- **Laptop first**, including final evidence, controls, timed checks and larger Docker clusters.
+  Follow [This machine](../../../AGENTS.md#this-machine). Run independent work together while it fits.
+  Run one timed measurement at a time at load below 8. Stay below the laptop’s capacity
+  (about ten clusters) and leave it quiet when unattended.
+- **Free GitHub runner** for independent, untimed work that fits four machines and 45 minutes,
+  especially to keep the laptop free. Dispatch by hand with `gh workflow run record.yml -f record=<ID>`.
+  See [record.yml](../../../.github/workflows/record.yml) for `ref`, `command` and `patch` for a control.
+- **AWS** when the laptop and free runner cannot reproduce a required condition, or when
+  cheap extra capacity prevents a slowdown of more than 20% for the whole round.
+  Read [when to use AWS](aws.md#when-to-use-aws) before dispatch.
+
+Keep the same counts, bounds, negative control and attempt limit across all three. Workflows start
+by hand, never on a commit or a PR.
 
 ## Evidence
 
