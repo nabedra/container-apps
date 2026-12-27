@@ -2,4 +2,4 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| PYCTL-001 | Python follows the caller’s authority | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
+| PYCTL-001 | Python follows the caller’s authority | use-case | PASS | [Packaged SDK and generated bootstrap](evidence/controllers/PYCTL-001.md) |
