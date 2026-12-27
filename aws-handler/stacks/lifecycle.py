@@ -202,18 +202,25 @@ class Installer:
             require(not missing, "missing NLB ingress or readiness rule in worker groups")
             self.groups += extra
 
-    def own(self, node, raw):
+    def in_network(self, raw, subnets, deleting):
+        # EC2 can drop either field before shutdown completes. Only deletion
+        # observers can accept an absent field. A conflicting value always fails.
+        retiring = deleting and raw["State"]["Name"] == "shutting-down"
+        return ((retiring and "SubnetId" not in raw or raw.get("SubnetId") in subnets)
+                and (retiring and "VpcId" not in raw or raw.get("VpcId") == self.p["Vpc"]))
+
+    def own(self, node, raw, deleting=False):
         require(raw["ClientToken"] == node["token"] and tags(raw).get("nca-stack") == OWNER
                 and tags(raw).get("nca-slot") == node["slot"]
-                and raw["SubnetId"] == node["subnet"] and raw["VpcId"] == self.p["Vpc"]
+                and self.in_network(raw, [node["subnet"]], deleting)
                 and raw["InstanceId"] == node.get("id", raw["InstanceId"]),
                 "baseline identity changed")
 
-    def read(self, node):
+    def read(self, node, *, deleting=False):
         matches = list(describe({"client-token": node["token"], "instance-state-name": ACTIVE}))
         require(len(matches) <= 1, "ambiguous baseline identity")
         if matches:
-            self.own(node, matches[0])
+            self.own(node, matches[0], deleting)
             return matches[0]
 
     def image(self):
@@ -555,8 +562,8 @@ class Installer:
             return True
         self.wait("waiting for NLB drain on " + node["slot"], 3400, drained)
 
-    def stop(self, node):
-        raw = self.read(node)
+    def stop(self, node, *, deleting=False):
+        raw = self.read(node, deleting=deleting)
         if raw and raw["State"]["Name"] != "shutting-down":
             ec2.terminate_instances(InstanceIds=[raw["InstanceId"]])
 
@@ -712,8 +719,10 @@ class Installer:
         found = []
         for raw in describe({"tag:nca-installation": OWNER, "tag:nca-cluster": self.state["cluster"],
                              "tag-key": "nca-shortage", "instance-state-name": ACTIVE}):
-            require(raw["VpcId"] == self.p["Vpc"] and raw["SubnetId"] in self.p["Subnets"].split(",")
-                    and tags(raw).get("nca-shortage"), "autoscaled machine ownership changed")
+            labels = tags(raw)
+            require(labels.get("nca-installation") == OWNER and labels.get("nca-cluster") == self.state["cluster"]
+                    and labels.get("nca-shortage") and self.in_network(raw, self.p["Subnets"].split(","), deleting=True),
+                    "autoscaled machine ownership changed")
             found.append(raw)
         for i in range(0, len(found), 100):
             self.checkpoint()
@@ -726,15 +735,20 @@ class Installer:
         self.phase = "detaching owned targets"
         for node in self.nodes.values():
             self.checkpoint()
-            if node.get("registered"):
-                self.read(node)
+            if any(arn not in node.get("detaching", {}) for arn in node.get("registered", [])):
+                raw = self.read(node, deleting=True)
+                if raw and raw["State"]["Name"] == "shutting-down":
+                    # Never use an incomplete network identity to deregister a target.
+                    self.wait("terminating before detach " + node["slot"], 480,
+                              lambda: not self.read(node, deleting=True))
                 self.detach(node)
         for node in self.nodes.values():
             self.checkpoint()
             self.drain_connections(node)
             self.forget(node)
-            self.stop(node)
-        self.wait("terminating baseline machines", 480, lambda: not any(self.read(n) for n in self.nodes.values()))
+            self.stop(node, deleting=True)
+        self.wait("terminating baseline machines", 480,
+                  lambda: not any(self.read(n, deleting=True) for n in self.nodes.values()))
         if self.nodes:
             require(not any(describe({"tag:nca-stack": OWNER, "instance-state-name": ACTIVE})),
                     "unknown machines with this installation tag remain")

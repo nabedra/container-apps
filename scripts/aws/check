@@ -587,6 +587,11 @@ def run(args) -> int:
     for record in args.records:
         if not RECORD.match(record):
             raise Stop(f"a record looks like COR-072, not {record!r}")
+    if args.resilient_only and not args.full_installer:
+        raise Stop("--resilient-only requires --full-installer")
+    if args.full_installer and (args.records != ["VRLT-010"] or not args.network or args.command
+                                or args.denial_only or os.environ.get("NCA_VRLT010_MANUAL_ONLY")):
+        raise Stop("--full-installer requires just VRLT-010 and --network FULL_COMMIT without overrides")
     if args.denial_only and (args.records != ["VRLT-006"] or not args.network or args.command):
         raise Stop("--denial-only requires just VRLT-006 and --network FULL_COMMIT without a command")
     if args.command and len(args.records) > 1:
@@ -621,6 +626,14 @@ def run(args) -> int:
             from installer_network import InstallerControlOnly, InstallerNetwork
             fixture = InstallerControlOnly if args.denial_only else InstallerNetwork
         elif jobs[0].record == "VRLT-010":
+            if args.full_installer:
+                from full_installer import FullInstaller
+                fixture = FullInstaller(jobs[0], ROOT, REGION, Stop, say, resilient_only=args.resilient_only)
+                out = Path(args.out or Path(tempfile.gettempdir()) / "nca-checks" / fixture.run).resolve()
+                signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+                fixture.run_only(Account(), out / jobs[0].record)
+                print(f"VRLT-010 installer observations recorded in {out}")
+                return 0
             from installer_test import ManualNetwork
             fixture = ManualNetwork
         elif jobs[0].record in ("VRLT-007", "VRLT-008"):
@@ -843,6 +856,8 @@ def main() -> int:
     one.add_argument("--minutes", type=int, help="how long each machine may live")
     one.add_argument("--out", help="folder for the results")
     one.add_argument("--network", metavar="FULL_COMMIT", help="approve this exact VRLT-004/005/006/007/008/010 fixture and its local script")
+    one.add_argument("--full-installer", action="store_true", help="run only the complete VRLT-010 installer layouts")
+    one.add_argument("--resilient-only", action="store_true", help="with --full-installer, run both Resilient layouts only")
     one.add_argument("--denial-only", action="store_true", help="run just the tagged VRLT-006 rollback control without machines")
     one.add_argument("--workflow-ref", default="main", help=argparse.SUPPRESS)
     one.set_defaults(run=run)
