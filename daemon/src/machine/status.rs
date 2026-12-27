@@ -890,6 +890,8 @@ async fn send_reports(
                     facts,
                     scraped: Vec::new(),
                     route_activity: Vec::new(),
+                    private_activity: Vec::new(),
+                    private_open: Vec::new(),
                     trials: Vec::new(),
                 },
                 view_loaded,
@@ -1185,6 +1187,8 @@ async fn send_usage(ctx: &super::MachineContext, next_voter: usize, full: bool, 
             facts: None,
             scraped: Vec::new(),
             route_activity: Vec::new(),
+            private_activity: Vec::new(),
+            private_open: Vec::new(),
             trials: Vec::new(),
         };
         let Ok(body) = serde_json::to_value(&body) else {
@@ -1308,6 +1312,16 @@ pub(crate) async fn ingest(
         && let Ok(mut m) = metrics.lock()
     {
         m.record_route_activity(report.machine, &report.route_activity, now_ms());
+    }
+    if !report.private_activity.is_empty()
+        && let Ok(mut m) = metrics.lock()
+    {
+        m.record_private_activity(
+            report.machine,
+            &report.private_activity,
+            &report.private_open,
+            now_ms(),
+        );
     }
     // 1.2.6: what its ingress counted in the trials of new versions; the same.
     if !report.trials.is_empty()

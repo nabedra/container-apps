@@ -602,6 +602,8 @@ pub struct ClusterSnapshot {
     pub pods: Rows<(String, Pod, u64)>,
     pub volumes: Rows<(String, Volume)>,
     pub routes: Rows<(String, Route)>,
+    /// Grants used to locate the machines that must report private TCP activity.
+    pub connections: Rows<(String, Connection)>,
     pub jobs: Rows<(String, Job)>,
     pub crons: Rows<(String, Cron)>,
     pub cron_state: Rows<CronRow>,

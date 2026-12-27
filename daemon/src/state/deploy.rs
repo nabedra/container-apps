@@ -845,7 +845,7 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
                 revision,
             },
         )?;
-        let m = materialize_app(ctx, &cand.id, &cand.spec, &cand.pins, incarnation)?;
+        let m = materialize_app(ctx, cand, incarnation)?;
         append_revision(ctx, "app", &cand.id, revision, &cand.declared, &cand.pins)?;
         let after_images = plain_images(&cand.pins);
         let before_images = cand
@@ -1612,13 +1612,8 @@ fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) ->
 /// the apply of `DeployResources`/`RollbackApp` after `app_decl` is written. `pins` maps each image
 /// string of `app` to its pinned reference. Runtime state (the `stopped` flags, the autoscaled
 /// count) is kept from the existing rows.
-pub(crate) fn materialize_app(
-    ctx: &Ctx<'_>,
-    id: &str,
-    app: &wire::App,
-    pins: &StoredPins,
-    incarnation: u64,
-) -> Result<Materialized> {
+fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<Materialized> {
+    let (id, app, pins) = (cand.id.as_str(), &cand.spec, &cand.pins);
     let c = ctx.c;
     // ── (app, X, X)
     let existing_app = db::get_resource(c, Kind::App, "", id)?;
@@ -1799,7 +1794,7 @@ pub(crate) fn materialize_app(
             // cooldown, counted from now.
             let woken = (bumped || secrets_changed)
                 && pod.replicas == 0
-                && super::wake::request_woken_spec(app);
+                && super::wake::request_woken(&cand.declared);
             if woken {
                 pod.replicas = pod
                     .autoscaling

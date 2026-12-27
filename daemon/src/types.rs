@@ -3147,6 +3147,13 @@ pub struct StatusReport {
     /// since the daemon started). Sent to every voter; nothing is proposed for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub route_activity: Vec<(String, Millis)>,
+    /// (1.2.10) Private TCP callers by target app. Last close time, now while a call is
+    /// open, or zero when this machine has callers but has seen no call.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_activity: Vec<(String, Millis)>,
+    /// Targets with calls in progress, even when the cooldown is shorter than one report.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_open: Vec<String>,
     /// (1.2.6) Ingress machines only: what they counted in the trials of new versions. Sent to
     /// every voter; the leader makes a verdict final (`Command::SetRolloutState`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -3165,6 +3172,8 @@ impl StatusReport {
             facts: None,
             scraped: Vec::new(),
             route_activity: Vec::new(),
+            private_activity: Vec::new(),
+            private_open: Vec::new(),
             trials: Vec::new(),
         }
     }
