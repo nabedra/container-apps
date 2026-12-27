@@ -1,36 +1,19 @@
-//! (1.2.2) Sleep and wake, the committed half: which apps a request wakes, the apply of
-//! `WakeApp`, the `connects_to` rule for such apps and the `sleeping` status message.
-//!
-//! An app is request-woken when its scale is `Autoscale` with `min == 0` and it declares at
-//! least one route. It may run zero pods; a request through one of its routes reaches the
-//! ingress machine's wake listener (`machine::wake`), which asks a voter (`POST
-//! /peer/v1/wake`). The voter proposes `WakeApp` only for an app that it reads as one to start, so
-//! requests to any other app write nothing. The apply raises the count from zero to one, and only
-//! from zero: it is idempotent, so any number of concurrent requests start one pod. The leader's
+//! A public request or a granted private TCP call can start an app at zero pods.
+//! Both paths use the same idempotent wake decision and quota check. The leader's
 //! autoscaler (`scaling::sleep`) stops the last pod again after a quiet cooldown.
 
-use super::{StateReader, activation, apply::Ctx, db, deploy, workloads};
-use crate::contract::wire;
+use super::{StateReader, activation, apply::Ctx, db, deploy, update, workloads};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
-/// A normalized app declaration with `Autoscale(min=0)` and at least one route.
-pub(crate) fn request_woken(declared: &Value) -> bool {
+fn routed(declared: &Value) -> bool {
+    declared["routes"].as_array().is_some_and(|r| !r.is_empty())
+}
+
+fn woken_only_by_requests(declared: &Value) -> bool {
     declared["scale"]["min"].as_u64() == Some(0)
-        && declared["routes"].as_array().is_some_and(|r| !r.is_empty())
-}
-
-/// [`request_woken`] for a parsed declaration.
-pub(crate) fn request_woken_spec(app: &wire::App) -> bool {
-    matches!(&app.scale, Some(wire::Scale::Autoscale(a)) if a.min == 0) && !app.routes.is_empty()
-}
-
-/// A request-woken declaration with no external total rule: nothing but a request through
-/// its routes starts it from zero, so private traffic (`connects_to`) would find no pod.
-pub(crate) fn woken_only_by_requests(declared: &Value) -> bool {
-    request_woken(declared)
         && !declared["scale"]["rules"]
             .as_array()
             .into_iter()
@@ -38,9 +21,39 @@ pub(crate) fn woken_only_by_requests(declared: &Value) -> bool {
             .any(|r| r["source"] == "external" && r["aggregation"] == "total")
 }
 
-/// A `connects_to` grant may not name an app that only a request wakes.
-pub(super) fn check_grant_target(c: &Connection, target: &str) -> Result<()> {
-    if deploy::load_decl(c, target)?.is_some_and(|d| woken_only_by_requests(&d.declared)) {
+/// Run a pod on deploy even before the first caller has a grant. Unrouted apps with
+/// an external total rule keep their original zero-pod start, including on log replay.
+pub(super) fn request_woken(declared: &Value) -> bool {
+    declared["scale"]["min"].as_u64() == Some(0)
+        && (routed(declared) || woken_only_by_requests(declared))
+}
+
+/// Older daemons only checked this form at the API boundary. Keep it out of the
+/// replicated log until every reader can start the deployment pod.
+pub(super) fn check_private_deploy(c: &Connection, batch: &DeploymentBatch) -> Result<()> {
+    if batch.resources.iter().any(|(kind, d)| {
+        *kind == DeclKind::App && !routed(&d.declared) && woken_only_by_requests(&d.declared)
+    }) && !update::supports_1_2_10(c)?
+    {
+        return Err(Error::conflict(
+            "private wake requires 1.2.10 or later on every controller and worker",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn check_grant_target(
+    c: &Connection,
+    target: &str,
+    declared: &Value,
+    protocol: Protocol,
+) -> Result<()> {
+    if !woken_only_by_requests(declared) {
+        return Ok(());
+    }
+    // Apply stores even a rejected command's response for idempotent retries.
+    // During a rolling update keep the exact pre-1.2.10 rejection on every voter.
+    if !update::supports_1_2_10(c)? {
         return Err(Error::invalid_at(
             "connects_to",
             format!(
@@ -48,29 +61,43 @@ pub(super) fn check_grant_target(c: &Connection, target: &str) -> Result<()> {
             ),
         ));
     }
+    if protocol == Protocol::Udp {
+        return Err(Error::invalid_at(
+            "connects_to",
+            format!("UDP cannot wake target {target:?} from zero pods, use TCP"),
+        ));
+    }
     Ok(())
 }
 
-/// An app that only a request wakes may not be the target of a connection.
+/// Check the reverse direction too, including a change to an already referenced app.
 pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Result<()> {
     if !woken_only_by_requests(declared) {
         return Ok(());
     }
+    let supported = update::supports_1_2_10(c)?;
     let source: Option<String> = c
         .query_row(
             "SELECT json_extract(spec,'$.source') FROM resource WHERE kind='connection'
-                AND json_extract(spec,'$.target')=?1 ORDER BY name LIMIT 1",
-            [id],
+                AND json_extract(spec,'$.target')=?1
+                AND (NOT ?2 OR json_extract(spec,'$.protocol')='udp') ORDER BY name LIMIT 1",
+            params![id, supported],
             |r| r.get(0),
         )
         .optional()?;
     if let Some(source) = source {
-        let source = source.strip_prefix("_job-").unwrap_or(&source).to_string();
+        let source = source.strip_prefix("_job-").unwrap_or(&source);
+        if !supported {
+            return Err(Error::invalid_at(
+                "scale.min",
+                format!(
+                    "min 0 with a route makes {id:?} sleep at zero pods, and {source:?} connects to it: private traffic does not pass the ingress and cannot wake it"
+                ),
+            ));
+        }
         return Err(Error::invalid_at(
             "scale.min",
-            format!(
-                "min 0 with a route makes {id:?} sleep at zero pods, and {source:?} connects to it: private traffic does not pass the ingress and cannot wake it"
-            ),
+            format!("UDP from {source:?} cannot wake {id:?} from zero pods, use TCP"),
         ));
     }
     Ok(())

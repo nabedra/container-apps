@@ -23,6 +23,7 @@
 //! Withdrawn pods keep their flows until they stop, those of a removed route too. ICMP
 //! errors of a flow (`related`) and replies from outside the pod CIDR pass.
 
+use super::service;
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -91,12 +92,22 @@ fn set<T: std::fmt::Display>(items: &[T]) -> String {
 
 /// The full ruleset text for `nft -f`.
 pub fn render(rules: &PolicySet) -> String {
-    render_rules(rules, None).0
+    render_rules(rules, None, &service::Policy::default()).0
 }
 
 /// The host's ruleset text and its fingerprint (the comment of the table's fingerprint chain).
+#[cfg(test)]
 pub(super) fn render_linux(rules: &PolicySet, bridge: &str, overlay: &str) -> (String, String) {
-    let (text, fingerprint) = render_rules(rules, Some((bridge, overlay)));
+    render_services(rules, bridge, overlay, &service::Policy::default())
+}
+
+pub(super) fn render_services(
+    rules: &PolicySet,
+    bridge: &str,
+    overlay: &str,
+    services: &service::Policy,
+) -> (String, String) {
+    let (text, fingerprint) = render_rules(rules, Some((bridge, overlay)), services);
     (text, fingerprint.unwrap_or_default())
 }
 
@@ -250,8 +261,64 @@ pub(super) fn render_overlay_authorization(
     (out, fingerprint)
 }
 
+/// The bridge accepts a TCP handshake only for a currently authorized
+/// (local source, service address, primary port). A raw connection to
+/// the listener, even from a pod, is never an authorized service call.
+fn redirects(out: &mut String, services: &service::Policy, block: Ipv4Net, bridge: &str) {
+    let Some(port) = services.listener else {
+        return;
+    };
+    let key = |(ip, to): &service::Flow| format!("{ip} . {} . {}", to.ip(), to.port());
+    let _ = writeln!(
+        out,
+        "\tset private_tcp {{\n\t\ttype ipv4_addr . ipv4_addr . inet_service;"
+    );
+    if !services.grants.is_empty() {
+        let flows = services
+            .grants
+            .keys()
+            .map(key)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(out, "\t\telements = {{ {flows} }}");
+    }
+    let _ = writeln!(out, "\t}}");
+    if !services.udp.is_empty() {
+        let flows = services
+            .udp
+            .iter()
+            .map(|(k, ip)| format!("{} : {ip}", key(k)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(
+            out,
+            "\tmap private_udp {{\n\t\ttype ipv4_addr . ipv4_addr . inet_service : ipv4_addr;\n\t\telements = {{ {flows} }}\n\t}}"
+        );
+    }
+    let _ = writeln!(
+        out,
+        "\tchain private_redirect {{\n\t\ttype nat hook prerouting priority dstnat - 1; policy accept;"
+    );
+    let _ = writeln!(
+        out,
+        "\t\tiifname \"{bridge}\" ip saddr . ip daddr . tcp dport @private_tcp dnat ip to {}:{port}",
+        super::gateway(block)
+    );
+    if !services.udp.is_empty() {
+        let _ = writeln!(
+            out,
+            "\t\tiifname \"{bridge}\" meta l4proto udp dnat ip to ip saddr . ip daddr . udp dport map @private_udp"
+        );
+    }
+    let _ = writeln!(out, "\t}}");
+}
+
 /// The text, and with `devices` (the host's ruleset) its fingerprint.
-fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Option<String>) {
+fn render_rules(
+    rules: &PolicySet,
+    devices: Option<(&str, &str)>,
+    services: &service::Policy,
+) -> (String, Option<String>) {
     let cidr = rules.pod_cidr.trunc();
     let block = rules.block.trunc();
     let handlers: Vec<Ipv4Addr> = rules
@@ -279,11 +346,13 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     allow_rules(
         &mut out,
         &rules.inbound,
+        Some(block.hostmask()),
         |ip| cidr.contains(ip) && !block.contains(ip),
         |ip| block.contains(ip),
     );
     let _ = writeln!(out, "\t\tdrop\n\t}}");
     if let Some((bridge, overlay)) = devices {
+        redirects(&mut out, services, block, bridge);
         // Protect host-originated upstream traffic and traffic on the bridge even when a
         // peer is absent and ordinary IP routing would select a physical interface.
         let _ = writeln!(out, "\tchain output {{");
@@ -302,6 +371,17 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
             "\t\ttype filter hook input priority filter; policy accept;"
         );
         guard_ingress(&mut out, cidr, block, bridge, overlay);
+        if let Some(port) = services.listener {
+            let gateway = super::gateway(block);
+            let _ = writeln!(
+                out,
+                "\t\tip daddr {gateway} tcp dport {port} iifname != \"{bridge}\" drop"
+            );
+            let _ = writeln!(
+                out,
+                "\t\tip daddr {gateway} tcp dport {port} ip saddr . ct original ip daddr . ct original proto-dst != @private_tcp reject with tcp reset"
+            );
+        }
         // A link-local address the host holds itself (a local metadata proxy or agent).
         let pods = format!("ip saddr {block} iifname \"{bridge}\" ");
         let _ = writeln!(out, "\t\t{}", link_local_rule(&pods, &handlers));
@@ -318,6 +398,17 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     let _ = writeln!(out, "\t\tmeta nfproto != ipv4 accept");
     if let Some((bridge, overlay)) = devices {
         guard_ingress(&mut out, cidr, block, bridge, overlay);
+        // Never route a stale address or an unauthorized probe off the host.
+        let _ = writeln!(
+            out,
+            "\t\tiifname \"{bridge}\" ip daddr {} meta l4proto tcp reject with tcp reset",
+            service::RANGE
+        );
+        let _ = writeln!(
+            out,
+            "\t\tiifname \"{bridge}\" ip daddr {} reject with icmpx type admin-prohibited",
+            service::RANGE
+        );
     }
     // Every packet between pods asks whether its grant still holds; replies to pods' own
     // requests outside the pod CIDR and ICMP errors of a flow pass.
@@ -336,6 +427,7 @@ fn render_rules(rules: &PolicySet, devices: Option<(&str, &str)>) -> (String, Op
     allow_rules(
         &mut out,
         &rules.allow,
+        None,
         |ip| block.contains(ip),
         |ip| cidr.contains(ip),
     );
@@ -440,6 +532,7 @@ fn established_chain(out: &mut String, rules: &PolicySet, cidr: Ipv4Net) {
 fn allow_rules(
     out: &mut String,
     rules: &[PolicyRule],
+    gateway_mask: Option<Ipv4Addr>,
     from_ok: impl Fn(&Ipv4Addr) -> bool,
     to_ok: impl Fn(&Ipv4Addr) -> bool,
 ) {
@@ -462,6 +555,18 @@ fn allow_rules(
         ports.sort();
         ports.dedup();
         let (f, t, id) = (set(&from), set(&to), r.id);
+        if id & service::TAG == service::TAG
+            && gateway_mask
+                .is_some_and(|mask| from.iter().all(|ip| u32::from(*ip) & u32::from(mask) == 1))
+        {
+            let _ = writeln!(
+                out,
+                "\t\tip saddr {f} ip daddr {t} ip dscp {} tcp dport {} ct mark set {id:#010x} accept",
+                service::DSCP,
+                set(&ports)
+            );
+            continue;
+        }
         if ports.is_empty() {
             let _ = writeln!(
                 out,
