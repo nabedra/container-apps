@@ -52,6 +52,22 @@ def _path(machine_id: str, suffix: str = "") -> str:
     return f"/v3/machines/{seg(check_opaque_id(machine_id, 'machine_id'))}{suffix}"
 
 
+def _invite_default(transport: Transport) -> Literal["auto", "worker"]:
+    """Ask each time, since the cluster can change policy or finish an upgrade."""
+    try:
+        answer = transport.request("GET", "/v3/machines:invite-default")
+    except errors.ContainerAppsError as error:
+        if error.status == 404 or isinstance(error, errors.NotFoundError):
+            return "worker"
+        raise
+    role = object_of(answer, "invitation default").get("role")
+    if role == "auto":
+        return "auto"
+    if role == "worker":
+        return "worker"
+    raise malformed("invitation default", 'role must be "worker" or "auto"', "role")
+
+
 @masked
 class MachineCollection:
     """``cluster.machines``: enrolled hosts, invites, labels, drain and removal. Obtained from
@@ -103,31 +119,38 @@ class MachineCollection:
     def invite(
         self,
         *,
-        role: Literal["worker", "controller"] = "worker",
+        role: Literal["auto", "worker", "controller"] | None = None,
         labels: Mapping[str, str] | None = None,
         expires_in: Duration = "15m",
         max_uses: int = 1,
     ) -> Token:
         """Issues a join token; it never provisions a host.
 
-        ``role="worker"`` issues a ``join-as-worker`` token, ``"controller"`` a
-        ``join-as-controller`` token (highly privileged; never for autoscaled hosts). ``labels``
-        (workers only) are applied to every host that joins with it. The returned
+        A single-use invitation without labels follows the cluster's default for this caller.
+        For an owner on a new cluster this can be ``"auto"``, which permits the machine to
+        become a controller. Use ``role="worker"`` for a host that must always stay a worker
+        and ``role="controller"`` to require a controller. Labelled and multi-use invitations
+        default to worker, as do invitations from older servers. The returned
         ``Token.bootstrap`` is a shell script that installs ``nca`` and joins, meant for
         cloud-init user-data. The token becomes usable only after the SDK has received its value
         and confirmed it; calling again after a ``TransportError`` is safe.
         """
-        if role not in ("worker", "controller"):
-            raise invalid("role", 'must be "worker" or "controller"')
+        if role not in (None, "auto", "worker", "controller"):
+            raise invalid("role", 'must be "auto", "worker" or "controller"')
         label_map = _check_labels(labels, "labels")
-        if label_map and role != "worker":
+        if label_map and role not in (None, "worker"):
             raise invalid("labels", "only worker invites carry labels")
         if not isinstance(max_uses, int) or isinstance(max_uses, bool) or max_uses < 1:
             raise invalid("max_uses", "must be a positive integer")
+        if role == "auto" and max_uses != 1:
+            raise invalid("max_uses", "an automatic invitation can be used only once")
+        lifetime = duration_ms(expires_in, "expires_in")
+        if role is None:
+            role = "worker" if label_map or max_uses != 1 else _invite_default(self._transport)
         body: dict[str, Any] = {
             "role": role,
             "labels": label_map,
-            "expires_in": duration_ms(expires_in, "expires_in"),
+            "expires_in": lifetime,
             "max_uses": max_uses,
         }
         return issue(self._transport, "/v3/machines:invite", body)

@@ -15,7 +15,7 @@ from .status import Token, TokenScope
 
 __all__ = ["TokenCollection", "issue"]
 
-_JOIN_SCOPES = ("join-as-worker", "join-as-controller")
+_JOIN_SCOPES = ("join-as-worker", "join-as-controller", "join-auto")
 
 
 def issue(transport: Transport, path: str, body: Mapping[str, Any]) -> Token:

@@ -277,6 +277,40 @@ with Cluster.from_env() as cluster:
 
 Pass every file you were given, in any order, as paths or `bytes`. Add `password=` for an encrypted key or a PFX bundle. Every `https=True` route whose domain the certificate covers serves it at once. A failed check raises `ValidationError` and stores nothing. Renew by adding the new files. `cluster.certificates.remove(cert.id)` raises `ConflictError` while a route depends on it, unless `force=True`. The private key is never returned.
 
+## Add a machine
+
+```python
+with Cluster.from_env() as cluster:
+    invitation = cluster.machines.invite()
+    print(invitation.scope)
+```
+
+Send `invitation.value` privately to the new host. Paste it at the hidden `sudo nca join` prompt,
+pipe it to that command or save it in a private file for `sudo nca join --invite-file invitation.txt`.
+The invitation includes a controller address and expires after 15 minutes by default.
+Treat `invitation.bootstrap` as a secret too. The script installs NCA and uses the same invitation.
+
+On a new cluster, an owner's default invitation permits the machine to become a controller
+(`join-auto`). Specify `role="worker"` for a host that must stay a worker, `role="controller"`
+to require controller access or `role="auto"` to allow a later promotion. Automatic invitations
+are single-use and carry no labels. With labels or multiple uses, the default is worker.
+Restricted callers, older servers and upgraded clusters without an applicable policy also
+default to worker. A refused explicit role raises an error.
+
+```python
+with Cluster.from_env() as cluster:
+    for machine in cluster.machines.list():
+        print(machine.id, machine.constraint, machine.role, machine.voter)
+    status = cluster.status()
+    print(status.voters_ready, status.voters_current, status.voters_target, status.voter_zones)
+    print(status.voter_action, status.voter_blocker)
+```
+
+`constraint` says which roles enrollment allows. `role` is the current worker or controller role.
+`voter` says whether the controller's vote counts toward a change. On older servers the SDK
+uses the original role as the constraint and counts leaders and followers as voters.
+It counts current voters from their IDs and reports unknown actions and zero for unavailable counts.
+
 ## Runs and permissions
 
 ```python
@@ -286,7 +320,7 @@ observer = Job("audit", image="ghcr.io/acme/audit:2", on=["machine.idle"])
 
 Scheduled jobs skip overlapping occurrences by default. `overlap="allow"` permits concurrency. Manual and scheduled attempts have a one-hour default timeout. Event jobs receive `Event.from_env()`. Only trusted infrastructure responders should declare `infrastructure=True`. On AWS the two responders are ready-made: see [Machines and disks on AWS](#machines-and-disks-on-aws).
 
-Use `cluster.machines.invite()` for enrollment. `cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity. `cluster.machines.drain_status(id)` returns the progress of a drain as a dict, including `termination_remaining_ms` and `worker_count` (see [admin API v3](../../docs/api/v3.md)).
+`cluster.tokens.create(scope="deploy", workloads=["app/web", "job/report"])` issues a key scoped to existing ordinary workloads. The holder can change code and therefore has the workload's existing access. Use `cluster.machines.get(id).resources` for machine capacity. `cluster.machines.drain_status(id)` returns the progress of a drain as a dict, including `termination_remaining_ms` and `worker_count` (see [admin API v3](../../docs/api/v3.md)).
 
 `cluster.watch()` yields events. Its `cursor` property is the cursor of the last event yielded. Pass that value as `cursor` to a later `cluster.watch()` to continue after it.
 
