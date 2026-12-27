@@ -1,0 +1,10 @@
+{"binary_sha256": "037b43fba29886fd032efb5bf7fd10e621919975d67ced71240a69ce9fdd99fc", "case": "environment", "commit": "4015c102416c5cc1b84ea86316e865ac8e1e5979", "docker": "29.1.3", "kernel": "6.18.58.1-microsoft-standard-WSL2", "python": "3.14.4"}
+{"bytes": 30918, "case": "small-template", "identical": true, "sha256": "835e0addf482c94d6bd7a4b8032b4b78ce9e088e6ebf2ca3c562a1d753dac73e"}
+{"bytes": 49658, "case": "resilient-template", "identical": true, "sha256": "7ff75a3654d39533163dbbc80e003f2e2edd05d15185f766ebb43c15b08beaa0"}
+{"case": "workers-error", "error": "TypeError", "frames": ["check.py 257", "check.py 98", "machines.py 59", "machines.py 156", "launch.py 402", "launch.py 445", "launch.py 454"]}
+{"case": "small", "instances": 1, "placements": 0}
+{"budget": 0, "case": "external", "launches": 0, "reservations": 0, "role": "local", "shortage": "need 2 trusted machines", "target": 3, "voters": 1, "workers": 500}
+{"case": "small-error", "error": "AssertionError", "frames": ["check.py 260", "check.py 213", "check.py 148", "cloud.py 41"]}
+{"case": "resilient", "duplicate_instances": 0, "hosts": 6, "ingress": 3, "missing_after_setup": 2, "private_joins": 5, "ready_before_registration": 3, "registrations": 9, "replayed_launch": 1, "secret_leaks": 0, "voter_zones": 3, "voters": 3}
+{"additional_launches": 0, "case": "resilient-again", "same_outputs": true}
+{"case": "replacement", "instances": 1, "other_admin_reservations": 0, "predecessor": "cB", "profile": "controller", "reservations": 1, "submissions": 2, "zone": "us-east-1b"}

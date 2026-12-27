@@ -5,8 +5,8 @@
 | VCTL-001 | One invitation supplies the address | use-case | PASS | [Four join paths and untrusted peer refusal](evidence/controllers/VCTL-001.md) |
 | VCTL-002 | A grant limits every retry | invariant | PASS | [Verified grant limits and interrupted promotion recovery](evidence/controllers/VCTL-002.md) |
 | VCTL-003 | Grow and shrink without picking roles | liveness | PASS | [One to three votes and back with 53 successful requests](evidence/controllers/VCTL-003.md) |
-| VCTL-004 | Only a majority can replace a voter | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
+| VCTL-004 | Only a majority can replace a voter | invariant | PASS | [Majority replacement and isolation under live traffic](evidence/controllers/VCTL-004.md) |
 | VCTL-005 | Upgrades preserve old authority | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
 | VCTL-006 | Promotion and drains respect worker limits | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
-| VCTL-007 | Only authorized gaps launch machines | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
+| VCTL-007 | Only authorized gaps launch machines | use-case | PASS | [Verified local installer plans and worker protections](evidence/controllers/VCTL-007.md) |
 | VCTL-008 | More workers leave votes stable | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
