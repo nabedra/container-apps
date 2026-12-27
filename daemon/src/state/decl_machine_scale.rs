@@ -51,7 +51,7 @@ pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
     if spec.zones.is_empty() {
         spec.zones.clone_from(&previous);
     }
-    if !spec.zones.is_empty() {
+    if !spec.zones.is_empty() || super::zones::automatic_capacity(ctx)? {
         let counts = super::shortage::committed_counts(ctx.c, ctx.at)?;
         if counts.workers.saturating_add(counts.joining) > spec.max {
             return Err(Error::conflict(

@@ -271,6 +271,7 @@ impl DispatchChanges {
                 | Command::RemoveDecl { .. }
                 | Command::DisconnectApp { .. }
                 | Command::RegisterMachine { .. }
+                | Command::RegisterAutomaticMachine { .. }
                 | Command::SetMachineState { .. }
                 | Command::LabelMachine { .. }
                 | Command::RemoveMachine { .. }

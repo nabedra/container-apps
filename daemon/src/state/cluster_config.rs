@@ -9,6 +9,8 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
 pub const ADMIN_SANS: &str = "admin_sans";
+/// Written only by a new setup. Old log replays and upgraded clusters omit it.
+pub(crate) const AUTO_INVITES: &str = "auto_invites";
 // extend here: P6
 pub const CAPACITY_GRACE: &str = "capacity_grace";
 pub const CAPACITY_REPEAT: &str = "capacity_repeat";
@@ -41,6 +43,9 @@ pub(super) fn initialize(ctx: &Ctx<'_>, settings: &ClusterSettings) -> Response 
 /// `SetClusterConfig`: replaces one key. `null` deletes it (the node default applies again).
 pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &Value) -> Response {
     check(key, value)?;
+    if key == AUTO_INVITES && super::db::meta_get(ctx.c, "machine_seq")? != 0 {
+        return Err(Error::conflict("invitation defaults are fixed at setup"));
+    }
     if value.is_null() {
         ctx.c
             .execute("DELETE FROM cluster_config WHERE key = ?1", [key])?;
@@ -62,6 +67,7 @@ fn check(key: &str, value: &Value) -> Result<()> {
         };
     }
     match key {
+        AUTO_INVITES if value == &Value::Bool(true) => {}
         ADMIN_SANS => {
             let ok = value
                 .as_array()

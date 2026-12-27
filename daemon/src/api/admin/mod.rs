@@ -104,6 +104,7 @@ pub fn router(ctx: ApiContext) -> Router {
         // machines
         .route("/v3/machines", get(machines::list))
         .route("/v3/machines:invite", post(machines::invite))
+        .route("/v3/machines:invite-default", get(tokens::invite_default))
         .route(
             "/v3/machines/{id}",
             get(machines::get)
@@ -290,6 +291,7 @@ pub fn gate(
         return match t {
             "/v3/tokens" | "/v3/backup" | "/v3/restore-authority" | "/v3/update" => Admin,
             "/v3/info"
+            | "/v3/machines:invite-default"
             | "/v3/cluster/status"
             | "/v3/cluster/resources"
             | "/v3/volumes"

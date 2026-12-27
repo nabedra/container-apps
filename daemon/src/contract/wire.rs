@@ -681,12 +681,22 @@ pub struct MetricsPush {
     pub timestamp: Option<Millis>,
 }
 
-/// `POST /v3/machines:invite`.
+/// The invitation limits authority. A machine's deployed role is still a `MachineRole`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InviteRole {
+    #[default]
+    Worker,
+    Controller,
+    Auto,
+}
+
+/// `POST /v3/machines:invite`. Older callers omit the role for a worker.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct InviteRequest {
+pub struct InviteRequest<R = MachineRole> {
     #[serde(default)]
-    pub role: MachineRole,
+    pub role: R,
     #[serde(default)]
     pub labels: Option<Labels>,
     /// Milliseconds.
@@ -786,9 +796,21 @@ pub enum Scope {
     /// (1.2.3) A billing receiver's key: quotas, `GET /v3/usage-webhook`, the app list, stop
     /// and start (`api::admin::quotas::billing_allows`).
     Billing,
+    JoinAuto,
 }
 
 impl Scope {
+    pub fn is_join(self) -> bool {
+        matches!(
+            self,
+            Self::JoinAsWorker | Self::JoinAsController | Self::JoinAuto
+        )
+    }
+
+    pub fn reserves_worker(self) -> bool {
+        matches!(self, Self::JoinAsWorker | Self::JoinAuto)
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Scope::Admin => "admin",
@@ -797,6 +819,7 @@ impl Scope {
             Scope::Infrastructure => "infrastructure",
             Scope::JoinAsWorker => "join-as-worker",
             Scope::JoinAsController => "join-as-controller",
+            Scope::JoinAuto => "join-auto",
             Scope::Billing => "billing",
         }
     }

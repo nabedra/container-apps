@@ -187,7 +187,7 @@ pub(super) fn reserve(c: &Connection) -> Result<Quantity> {
     with_live(c, configured(c)?.1)
 }
 
-pub(super) fn check_fit(
+pub(crate) fn check_fit(
     id: MachineId,
     capacity: &Quantity,
     reserved: &Quantity,
