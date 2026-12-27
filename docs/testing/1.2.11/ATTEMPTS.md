@@ -11,3 +11,6 @@ The daemon now handles these receipts unconditionally. No scaling assertions ran
 Before the fixture correction, VPOD-004 autoscaling has one attempt left. Replace the
 obsolete startup prerequisite with current cluster readiness and rerun that case only.
 This round touches no product code and no other record.
+
+The [second invocation](daemon/evidence/scaling/VPOD-004-autoscaling.md) at `321e393df`
+passed all 20 autoscaling scenarios after the fixture correction. No attempts remain.
