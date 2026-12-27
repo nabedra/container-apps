@@ -206,3 +206,11 @@ Independent inventory after the four targeted runs confirmed the same four VPCs,
 | --- | --- | --- |
 | VRLT-010 | 0 | At `f281ff32d` Small passed including automatic removal. The new Resilient stack and its unchanged repeat passed. The SDK returned the correct cluster ID and lowercased the load balancer hostname. The check compared literal strings and stopped before deployment. |
 | VRLT-010 | 1 | The owner authorized one fresh attempt for the two remaining Resilient installations within $100. Compare DNS hosts case-insensitively and keep all other endpoint and ID checks strict. Preserve the completed Small, manual and negative-control evidence. Verify the cost of the smaller test configuration before starting. Keep every earlier reservation, lifetime and cleanup check. |
+
+## Resilient installer results
+
+| Record | Left | Observation |
+| --- | --- | --- |
+| VRLT-010 | 0 | PASS at `64dc5400f` with the earlier Small, manual and missing-input evidence. The two Resilient installs passed 19 and 26 SDK checks. Both repeated without a change, served HTTPS and deleted automatically. Customer scaling placed one ready replica per zone and preserved the original network. |
+
+The final inventory found all eight stacks and 141 entries deleted. All 16 instances terminated. Independent checks found no remaining test resources and confirmed the four original VPCs. December reservations reached $99.8046 of $100.
