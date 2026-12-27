@@ -64,6 +64,8 @@ pub struct MachineContext {
     pub swim: crate::swim::SwimHandle,
     /// (D) Client TLS with this machine's certificate, for peer calls to voters.
     pub peer_tls: Arc<rustls::ClientConfig>,
+    /// Restart the member tasks after a durable controller activation.
+    pub(crate) lifecycle: Arc<tokio::sync::watch::Sender<crate::Lifecycle>>,
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
     /// (rule "Boot fencing"); `Node` watches it and shuts the daemon down.
     pub gone: Arc<tokio::sync::watch::Sender<bool>>,

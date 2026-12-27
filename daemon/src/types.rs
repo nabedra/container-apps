@@ -716,6 +716,27 @@ pub enum Command {
         info: MachineInfo,
         recipient_key: String,
     },
+    /// Only binding information travels in the log. The reservation's log index
+    /// is the first single-use exchange generation.
+    ReserveController {
+        id: MachineId,
+        install_id: Uuid,
+        recipient_key: String,
+        membership_idx: Option<LogIndex>,
+        disk_bytes: u64,
+    },
+    ClaimController {
+        id: MachineId,
+        install_id: Uuid,
+        recipient_key: String,
+        generation: LogIndex,
+    },
+    /// A renewal using the controller certificate closes the retry window.
+    ConfirmController {
+        id: MachineId,
+        recipient_key: String,
+        generation: LogIndex,
+    },
 }
 
 /// The authority granted by a token. Only setup and cluster links issue active grants.

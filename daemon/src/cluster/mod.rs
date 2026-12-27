@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+pub(crate) mod activation;
 mod backup_file;
 mod recovery;
 pub use recovery::{RestoreAuthorityInput, export_restore_authority};
