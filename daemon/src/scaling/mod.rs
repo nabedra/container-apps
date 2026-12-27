@@ -33,8 +33,7 @@
 //!   also holds scale-downs. With no valid rule the count is only clamped.
 //! - With `min == 0` only external `total` rules and request activity decide whether the app
 //!   runs at all ([`sleep`]): the other rules, valid or not, scale it between one and `max`.
-//!   Only `total` rules work at zero pods, so only they, and (1.2.2) `WakeApp` for an app with
-//!   a route, wake it.
+//!   Only `total` rules work at zero pods. Both public and private requests use `WakeApp`.
 //! - Cooldowns: a scale-up waits until `scale_up_cooldown` has passed since the last change
 //!   of the count (either direction), a scale-down until `scale_down_cooldown` has. The time
 //!   of every committed change is persisted (`pod_scale_clock`, written by the apply of
@@ -92,6 +91,8 @@ pub struct Metrics {
     pub scraped: BTreeMap<(String, String, String), (f64, Millis, MachineId)>,
     /// (1.2.2) Ingress reports: (machine, app) -> its latest activity ([`sleep`]).
     pub route_activity: BTreeMap<(MachineId, String), sleep::RouteActivity>,
+    /// Private calls by target and source machine, separate from ingress on the same host.
+    private_activity: BTreeMap<String, BTreeMap<MachineId, sleep::PrivateActivity>>,
     /// (1.2.6) What each ingress machine counted last in the trials of new versions, and when it
     /// said so.
     trials: BTreeMap<MachineId, (Millis, Vec<TrialCount>)>,
@@ -197,6 +198,10 @@ impl Metrics {
         self.custom.retain(|_, (_, at)| keep(*at));
         self.scraped.retain(|_, (_, at, _)| keep(*at));
         self.route_activity.retain(|_, a| keep(a.sampled_at));
+        self.private_activity.retain(|_, machines| {
+            machines.retain(|_, a| keep(a.activity.sampled_at));
+            !machines.is_empty()
+        });
         self.trials.retain(|_, (at, _)| keep(*at));
         let old: Vec<InstanceId> = self
             .usage

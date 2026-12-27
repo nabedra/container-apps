@@ -269,6 +269,14 @@ pub trait HostNet: Send + Sync + 'static {
     }
     /// Replaces the whole ruleset atomically.
     async fn apply_policy(&self, rules: &PolicySet) -> Result<()>;
+    /// Atomically install any local service redirects alongside the regular policy.
+    async fn apply_service_policy(
+        &self,
+        rules: &PolicySet,
+        _services: &net::service::Policy,
+    ) -> Result<()> {
+        self.apply_policy(rules).await
+    }
     /// Drops the neighbour (ARP) entries the kernel learned on the pod bridge for these
     /// addresses of removed containers; an address without one is not an error.
     async fn forget_pod_addresses(&self, _addrs: &[std::net::Ipv4Addr]) -> Result<()> {
@@ -736,16 +744,17 @@ impl api::Enrol for NodeEnrol {
         Ok(r)
     }
     async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
-        self.join_local(opts, None).await
+        self.join_local(opts, None, None).await
     }
     async fn join_local(
         &self,
         opts: cluster::JoinOptions,
         ingress_ready: Option<std::net::SocketAddr>,
+        expected_role: Option<crate::contract::wire::MachineRole>,
     ) -> Result<MachineId> {
         let _g = self.busy.lock().await;
         check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
-        let id = cluster::join_local(&self.view(), opts, ingress_ready).await?;
+        let id = cluster::join_local(&self.view(), opts, ingress_ready, expected_role).await?;
         self.enrolled();
         Ok(id)
     }
@@ -1006,6 +1015,7 @@ impl Node {
             dns,
             swim: swim.clone(),
             peer_tls: tls.client.clone(),
+            lifecycle: lifecycle_tx.clone(),
             gone: Arc::new(gone_tx),
             ecr: Arc::new(ecr::EcrTokens::new(
                 cfg.ecr_endpoint.clone(),

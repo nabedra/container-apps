@@ -1,4 +1,4 @@
-"""Root-only, sent over SSM. Only validated identity and health may leave stdout."""
+"""Root-only, sent over SSM. Return only validated identity, health and placement metadata."""
 
 import fcntl
 import http.client
@@ -22,13 +22,11 @@ def require(condition):
         raise ValueError()
 
 
-def nca(*args, stdin="", timeout=120, optional=False):
+def nca(*args, stdin="", timeout=120):
     result = subprocess.run(
         ["nca", "--context", "local", "--json", *args],
         input=stdin, text=True, capture_output=True, timeout=timeout,
     )
-    if optional and result.returncode == 1 and json.loads(result.stderr)["error"]["code"] == "not_found":
-        return None
     result.check_returncode()
     return json.loads(result.stdout)
 
@@ -79,8 +77,8 @@ def status(raw, expected):
 
 def enroll(p, record):
     setup = p["op"] == "setup"
-    worker = not setup and p["role"] == "worker"
-    fields = ("name", "api", "admin", "resilient") if setup else ("role", "secret", "cluster")
+    ingress = not setup and p["ingress"]
+    fields = ("name", "api", "admin", "resilient") if setup else ("ingress", "secret", "cluster")
     request = {key: p[key] for key in ("region", "op", "ip", *fields)}
     ip = str(ipaddress.IPv4Address(p["ip"]))
     if record is None:
@@ -89,7 +87,10 @@ def enroll(p, record):
         require(not setup or not p["cluster"])
         record = dict(request=request, context="stack-" + str(uuid.uuid4()))
         save(record)
-    require(record["request"] == request)
+    previous = record["request"]
+    if "role" in previous:  # Existing 1.2.9 enrollment receipt.
+        previous["ingress"] = previous.pop("role") == "worker"
+    require(previous == request)
     context = record["context"]
     raw = nca("status") if UNIT.exists() else None
     if raw is None or not raw["local"]["initialised"]:
@@ -101,8 +102,8 @@ def enroll(p, record):
                         "--api-name", p["api"], "--save-context", context)
             record["cluster"] = str(uuid.UUID(reply["cluster_id"]))
         else:
-            args = ["join", "--peer", p["peer"], "--advertise", ip + ":7400", "--token-stdin"]
-            if worker:
+            args = ["join", "--peer", p["peer"], "--advertise", ip + ":7400"]
+            if ingress:
                 args += ["--ingress", "--ingress-ready", ip + ":7401"]
             token = secrets(p).get_secret_value(SecretId=p["secret"])["SecretString"]
             reply = nca(*args, stdin=token)
@@ -115,7 +116,7 @@ def enroll(p, record):
         raw = nca("status")
         if raw["local"]["initialised"]:
             result = status(raw, p["cluster"])
-            if worker:
+            if ingress:
                 require(result["role"] == "member" and raw["local"]["voter"] is False)
                 break
             if result["role"] in ("voter", "standby") and result["quorum"]:
@@ -155,11 +156,20 @@ def ready(ip):
         time.sleep(2)
 
 
-def room(optional=False):
-    scale = nca("machine-scale", "get", optional=optional)
-    if optional and scale is None:
-        return
-    require(scale["workers"] + scale["joining"] < scale["max"])
+def plan(p):
+    predecessor = p.get("predecessor")
+    args = ["machine", "plan", "--layout", p["layout"], "--zones", ",".join(p["zones"]),
+            "--budget", str(p["budget"]), "--expires-in", "1h"]
+    if predecessor:
+        args += ["--predecessor", machine(predecessor)]
+    placements = nca(*args)["placements"]
+    require(len(placements) == p["budget"])
+    for row in placements:
+        require(set(row) == {"reservation", "zone", "profile", "predecessor", "expires_at"})
+        require(str(uuid.UUID(row["reservation"])) == row["reservation"])
+        require(row["zone"] in p["zones"] and row["profile"] in ("controller", "ingress"))
+        require(row["predecessor"] == predecessor and type(row["expires_at"]) is int)
+    return {"placements": placements}
 
 
 def scale(p):
@@ -191,9 +201,13 @@ def dispatch(p):
     op = p["op"]
     if op != "setup" or p["cluster"]:
         require(str(uuid.UUID(p["cluster"])) == p["cluster"])
-    if op in ("invite", "join"):
-        require(p["role"] in ("controller", "worker"))
     record = json.loads(RECORD.read_bytes()) if RECORD.exists() else None
+    if op == "recover":
+        if record is None or not UNIT.exists() or not nca("status")["local"]["initialised"]:
+            return {}
+        p["op"] = op = "join"
+    if op == "join":
+        require(type(p["ingress"]) is bool)
     if op in ("setup", "join"):
         return enroll(p, record)
     view = status(nca("status"), p["cluster"])
@@ -201,18 +215,19 @@ def dispatch(p):
     if op == "status":
         return view
     if op == "ready":
-        require(record["request"].get("role") == "worker" and view["role"] == "member")
+        require(record["request"].get("ingress", record["request"].get("role") == "worker")
+                and view["role"] == "member")
         require(record["request"]["ip"] == p["ip"])
         ready(p["ip"])
         return {}
     require(view["role"] == "voter" and view["quorum"] and view["machine"] in view["voters"])
-    if op == "invite":
-        if p["role"] == "worker":
-            room(optional=True)
-        invitation = nca("machine", "invite", "--role", p["role"], "--max-uses", "1", "--expires-in", "5m")
-        secrets(p).put_secret_value(SecretId=p["secret"], SecretString=invitation["value"])
-    elif op == "room":
-        room()
+    if op == "plan":
+        return plan(p)
+    if op == "claim":
+        invitation = nca("machine", "claim", "--reservation", str(uuid.UUID(p["reservation"])),
+                         "--instance-id", p["instance_id"])
+        secrets(p).put_secret_value(SecretId=p["secret"], SecretString=invitation["value"],
+                                    ClientRequestToken=p["reservation"])
     elif op == "scale":
         scale(p)
     elif op in ("drain", "remove"):

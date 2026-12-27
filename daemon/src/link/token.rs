@@ -75,7 +75,7 @@ impl LinkToken {
         }
         let url = crate::contract::validate::webhook::https_url("token", &t.url)?;
         let scope = crate::state::tokens::parse_scope(&t.scope)
-            .filter(|s| !matches!(s, Scope::JoinAsWorker | Scope::JoinAsController))
+            .filter(|s| !s.is_join())
             .ok_or_else(|| {
                 bad("has a scope a link cannot have (admin, deploy, read, infrastructure, billing)")
             })?;

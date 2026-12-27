@@ -17,6 +17,7 @@ pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
 pub mod netmeter; // 1.2.3 network bytes per pod
+mod private;
 mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake
@@ -64,6 +65,8 @@ pub struct MachineContext {
     pub swim: crate::swim::SwimHandle,
     /// (D) Client TLS with this machine's certificate, for peer calls to voters.
     pub peer_tls: Arc<rustls::ClientConfig>,
+    /// Restart the member tasks after a durable controller activation.
+    pub(crate) lifecycle: Arc<tokio::sync::watch::Sender<crate::Lifecycle>>,
     /// (D) Set to `true` when a voter answered `gone` and every `nca` container was removed
     /// (rule "Boot fencing"); `Node` watches it and shuts the daemon down.
     pub gone: Arc<tokio::sync::watch::Sender<bool>>,
@@ -251,6 +254,7 @@ struct FeedInputs {
     askers: crate::net::dns::DnsAskers,
     peers: Vec<PeerRoute>,
     policy: PolicySet,
+    services: crate::net::service::Policy,
     routes: Option<Vec<ResolvedRoute>>,
 }
 
@@ -275,10 +279,12 @@ async fn prepare_feed(
             view::endpoints_digest(&view.endpoints),
         );
         let dns = (dns_of != Some(endpoint_stamp)).then(|| crate::net::dns::table_from_view(&view));
+        let services = crate::net::service::Policy::of(&view);
         let inputs = FeedInputs {
             endpoint_stamp,
             dns,
-            askers: crate::net::dns::askers_from_view(&view),
+            askers: crate::net::dns::askers_with_services(&view, &services),
+            services,
             peers: crate::net::peers_from_view(&view),
             policy: crate::net::policy_from_view(&view),
             routes: ingress.then(|| crate::net::routes_from_view(&view)),
@@ -375,6 +381,7 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
     let mut authorization_changed = false;
     let mut authorization_updates = ctx.authorization.changed();
     let mut views = ctx.view.subscribe();
+    let mut relay = private::Relay::default();
     let mut last_ok: Option<((LogIndex, u64, u64, usize), Vec<PeerRoute>)> = None;
     // The DNS table depends on the endpoints alone: rebuilt only when they change (count and
     // content digest), not for every new view. A machine whose apps reach thousands of
@@ -425,17 +432,32 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                     Ok(inputs) => {
                         let askers = (askers_of.as_ref() != Some(&inputs.askers))
                             .then(|| inputs.askers.clone());
-                        if inputs.dns.is_some() {
-                            dns_of = Some(inputs.endpoint_stamp);
-                        }
-                        ctx.dns.update(inputs.dns, askers);
-                        askers_of = Some(inputs.askers);
                         let mut ok = true;
-                        if let Err(e) = ctx.net.apply_policy(&inputs.policy).await {
+                        let services = match relay.publish(&ctx, block, inputs.services).await {
+                            Ok(policy) => policy,
+                            Err(e) => {
+                                tracing::warn!("private bridge listener failed: {e}");
+                                ok = false;
+                                Arc::default()
+                            }
+                        };
+                        let installed = ctx
+                            .net
+                            .apply_service_policy(&inputs.policy, &services)
+                            .await;
+                        if let Err(e) = &installed {
                             tracing::warn!("policy update failed: {e}");
                             ok = false;
+                        } else if ok {
+                            // Never publish a new virtual address until the
+                            // bridge can accept its very first connection.
+                            if inputs.dns.is_some() {
+                                dns_of = Some(inputs.endpoint_stamp);
+                            }
+                            ctx.dns.update(inputs.dns, askers);
+                            askers_of = Some(inputs.askers);
                         }
-                        if ok {
+                        if installed.is_ok() {
                             if let Err(e) =
                                 apply_authorized_overlay(&ctx, block, &inputs.peers, false).await
                             {

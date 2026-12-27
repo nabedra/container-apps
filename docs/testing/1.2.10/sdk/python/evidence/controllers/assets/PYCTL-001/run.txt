@@ -1,0 +1,21 @@
+commit ddaf4ab339b7a7695e4758cc671ee7dc6e99aea1
+Ubuntu 26.04.1 LTS 6.18.58.1-microsoft-standard-WSL2 x86_64 Python 3.14.4 rustc 1.94.1 (e408947bf 2026-03-25)
+nabedra_container_apps-1.2.10-py3-none-any.whl sha256 c9b10a05ec9e5d136523c4f48533de6c4f2801789da264b761c062d946fb4dfd imported from install target
+bootstrap_script sha256 32eaa8de1532655ab690e74ff9698d3efe1737209906270601ac7cd53b302926
+generator sha256 37e6396546ea948928007c6a7428379e1f01b9f838baaf14891dd199dcc84976
+CLI fixture sha256 572f8cf0f858a67b68fde017b3ba1f01c531995e8920ea4eff5d13c1f127e649
+{"cli": "old", "argv": ["join", "--peer", "127.0.0.1:7400", "--token-stdin"], "stdin_exact": true, "exit": 0, "output_chars": 0}
+{"cli": "new", "argv": ["join", "--peer", "127.0.0.1:7400", "--token-stdin"], "stdin_exact": true, "exit": 0, "output_chars": 0}
+{"case": "new-owner", "default_reads": 1, "roles": ["auto"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"machine": "new-owner", "role": "controller", "constraint": "auto", "voter": true, "inferred": false}
+{"case": "restricted", "default_reads": 1, "roles": ["worker"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"case": "legacy", "default_reads": 1, "roles": ["worker"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"machine": "legacy", "role": "worker", "constraint": "worker", "voter": false, "inferred": true}
+{"case": "explicit-worker", "default_reads": 0, "roles": ["worker"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"case": "explicit-controller", "default_reads": 0, "roles": ["controller"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"case": "explicit-auto", "default_reads": 0, "roles": ["auto"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"case": "labelled", "default_reads": 0, "roles": ["worker"], "labels": {"rack": "a"}, "uses": 1, "issued": 1, "confirms": 1, "active": 1}
+{"case": "multi-use", "default_reads": 0, "roles": ["worker"], "labels": {}, "uses": 2, "issued": 1, "confirms": 1, "active": 1}
+{"case": "lost-response", "default_reads": 1, "roles": ["auto", "auto"], "labels": {}, "uses": 1, "issued": 1, "confirms": 1, "active": 1, "same_key_and_body": true, "replays": 1, "order": ["default", "invite-drop", "invite-replay", "confirm"]}
+{"case": "denied", "default_reads": 0, "roles": ["auto"], "labels": {}, "uses": 1, "issued": 0, "confirms": 0, "active": 0, "error": "ForbiddenError", "status": 403}
+secret matches 0, PYCTL-001 PASS

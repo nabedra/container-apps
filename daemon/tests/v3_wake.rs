@@ -1,6 +1,6 @@
 //! 1.2.2 sleep and wake in a simulated cluster (records VZERO-001 and VZERO-002 of
 //! docs/testing/1.2.2/daemon/rubrics/sleep_and_wake.csv): the parts the records observe here and
-//! not on live Docker machines.
+//! not on live Docker machines. Validation follows the 1.2.10 VZERO-003 reading.
 //!
 //! The cluster has three controllers (three Raft voters). Controllers 0 and 1 are ingress
 //! machines, controller 2 is not. The fake proxy supplies activity samples by domain,
@@ -295,25 +295,26 @@ impl PodSampler {
 
 // ═════════════════════════════ VZERO-001: validation and the deploy ═════════════════════════════
 
-/// VZERO-001: `Autoscale(min=0)` with no route and no external total rule is `invalid` at
-/// `scale.min`; a second app that `connects_to` a request-woken app is `invalid`; `min=0` with a
-/// route, and `min=0` with an external total rule and no route, are accepted. A deploy that
+/// VZERO-001/003: `Autoscale(min=0)` needs a primary port or an external total rule.
+/// A request-woken app accepts TCP grants and refuses UDP grants. A deploy that
 /// creates a request-woken app runs one pod; after it sleeps, a redeploy with a changed
 /// environment variable runs one pod with the new value.
 #[tokio::test(flavor = "multi_thread", worker_threads = 6)]
 async fn validation_and_deploy() {
     let fx = Fx::start(171).await;
 
-    // Refused: min 0, no route, no external total rule (a CPU rule alone cannot wake from zero).
+    // A CPU rule alone cannot wake a portless app from zero.
+    let mut private = app(
+        "no-route",
+        autoscale(0, 2, COOLDOWN, json!([cpu_rule()])),
+        false,
+        "1",
+    );
+    private["spec"]["port"] = Value::Null;
     let err = fx
-        .deploy(vec![app(
-            "no-route",
-            autoscale(0, 2, COOLDOWN, json!([cpu_rule()])),
-            false,
-            "1",
-        )])
+        .deploy(vec![private.clone()])
         .await
-        .expect_err("VZERO-001 validation: min 0 without a route and without an external total rule must be refused");
+        .expect_err("VZERO-001 validation: min 0 without a port or external total must be refused");
     assert_eq!(
         err.code,
         ErrorCode::Invalid,
@@ -333,19 +334,19 @@ async fn validation_and_deploy() {
         .expect_err("VZERO-001 validation: the refused app is not stored");
     assert_eq!(stored.code, ErrorCode::NotFound);
 
-    // Accepted: min 0 with an external total rule and no route.
-    fx.deploy(vec![app(
+    // A primary port is enough, even before a caller is deployed.
+    private["spec"]["port"] = json!(8080);
+    fx.deploy_ok(vec![private]).await;
+
+    // An external total rule still suffices without a primary port.
+    let mut rule_only = app(
         "rule-only",
         autoscale(0, 2, COOLDOWN, json!([external_total()])),
         false,
         "1",
-    )])
-    .await
-    .unwrap_or_else(|e| {
-        panic!(
-            "VZERO-001 validation: min 0 with an external total rule and no route is accepted: {e}"
-        )
-    });
+    );
+    rule_only["spec"]["port"] = Value::Null;
+    fx.deploy_ok(vec![rule_only]).await;
 
     // Accepted: min 0 with a route (the app of the deploy sentence below).
     let woken = |env: &str| {
@@ -361,17 +362,17 @@ async fn validation_and_deploy() {
         .await
         .unwrap_or_else(|e| panic!("VZERO-001 validation: min 0 with a route is accepted: {e}"));
 
-    // A second app that connects_to the request-woken app is refused as invalid.
+    // Only TCP can wake this app.
     let mut caller = app("caller", json!(1), false, "1");
-    caller["spec"]["connects_to"] = json!(["wakes"]);
+    caller["spec"]["connects_to"] = json!(["wakes/udp"]);
     let err = fx
         .deploy(vec![caller.clone()])
         .await
-        .expect_err("VZERO-001 validation: connects_to a request-woken app must be refused");
+        .expect_err("VZERO-003 validation: a UDP grant to a request-woken app must be refused");
     assert_eq!(
         err.code,
         ErrorCode::Invalid,
-        "VZERO-001 validation: connects_to a request-woken app is invalid: {err}"
+        "VZERO-003 validation: UDP grant to a request-woken app is invalid: {err}"
     );
     assert!(
         at(&err).contains("connects_to"),
@@ -379,6 +380,8 @@ async fn validation_and_deploy() {
         err.path,
         err.message
     );
+    caller["spec"]["connects_to"] = json!(["wakes"]);
+    fx.deploy_ok(vec![caller.clone()]).await;
     // Control: the same app connecting to an ordinary app is accepted.
     fx.deploy_ok(vec![app("plain", json!(1), false, "1")]).await;
     caller["spec"]["connects_to"] = json!(["plain"]);

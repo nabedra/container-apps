@@ -5,6 +5,7 @@
 
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
+use crate::cluster::activation;
 use crate::error::Error;
 use crate::types::*;
 use axum::Router;
@@ -36,6 +37,7 @@ pub fn routes(ctx: ApiContext) -> Router {
     Router::new()
         .route("/peer/v1/view", get(view))
         .route("/peer/v1/ping", get(peer_ping))
+        .route(activation::PATH, post(activate_controller))
         .route(
             crate::machine::authorization::PATH,
             post(renew_authorization),
@@ -114,6 +116,7 @@ async fn peer_auth(
         && !matches!(
             path,
             "/peer/v1/view"
+                | activation::PATH
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
                 | "/peer/v1/propose"
@@ -207,14 +210,49 @@ async fn peer_ping() -> ApiResult {
 async fn renew_authorization(
     State(ctx): State<ApiContext>,
     axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    axum::Extension(PeerControl(control)): axum::Extension<PeerControl>,
     body: Bytes,
 ) -> ApiResult {
     let request: crate::machine::authorization::Request = parse_body(&body)?;
     let (cluster, state) = voter(&ctx)?;
-    ok(&cluster
+    let mut response = cluster
         .authorization_issuer
-        .issue(cluster, state, machine, key_id, request)
-        .await?)
+        .issue(cluster, state, machine, key_id.clone(), request)
+        .await?;
+    if control && let Some((generation, _)) = response.promotion.take() {
+        // Only a new controller certificate closes the retry window.
+        if !state.read(crate::state::tokens::automatic_ready)? {
+            return ok(&response);
+        }
+        let raft = cluster
+            .raft
+            .as_ref()
+            .ok_or_else(|| Error::unavailable("not a voter"))?;
+        raft.propose(
+            Command::ConfirmController {
+                id: machine,
+                recipient_key: key_id,
+                generation,
+            },
+            None,
+        )
+        .await??;
+    }
+    ok(&response)
+}
+
+async fn activate_controller(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    axum::Extension(PeerControl(control)): axum::Extension<PeerControl>,
+    body: Bytes,
+) -> ApiResult {
+    if control {
+        return Err(Error::forbidden("a controller cannot claim a worker promotion").into());
+    }
+    let (cluster, state) = voter(&ctx)?;
+    let request = parse_body(&body)?;
+    ok(&activation::deliver(cluster, state, machine, key_id, request).await?)
 }
 
 async fn assignment_secrets(
@@ -427,11 +465,12 @@ pub(crate) const WAKE_PATH: &str = "/peer/v1/wake";
 #[serde(deny_unknown_fields)]
 pub(crate) struct WakeRequest {
     pub app: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub private: Option<PrivateWake>,
 }
 
-/// `POST /peer/v1/wake {"app": "web"}` answers the `WakeResult` of a `WakeApp`: only for a caller
-/// that is an ingress machine in committed state (after a read barrier), so the ingress machines
-/// that are not voters can start a request-woken app.
+/// Public calls require an ingress and a route. Private calls require an active local
+/// source and a committed TCP grant. A peer can only speak for its own allocations.
 ///
 /// Visitors cause these calls, so this voter proposes only when it reads that a pod starts, and
 /// answers any other result from the read. The apply decides again, by the leader's clock: an app
@@ -449,20 +488,27 @@ async fn wake(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine is not a voter"))?;
     raft.read_barrier().await?;
-    let (state, app) = (state.clone(), request.app.clone());
+    let (state, app, private) = (state.clone(), request.app.clone(), request.private.clone());
     static WAKE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
-    let (record, result) = http::blocking_read(&WAKE_READS, move || {
-        Ok((state.machine(from)?, state.wake_result(&app, now_ms())?))
+    let result = http::blocking_read(&WAKE_READS, move || {
+        let now = now_ms();
+        if !state.authorize_wake(from, &app, private.as_ref(), now)? {
+            return Ok(WakeResult::NotWakeable);
+        }
+        state.wake_result(&app, now)
     })
     .await?;
-    if !record.is_some_and(|r| crate::proxy::is_ingress(&r)) {
-        return Err(Error::forbidden("only an ingress machine may wake an app").into());
-    }
     if result != WakeResult::Started {
         return ok(&result);
     }
     match raft
-        .propose(Command::WakeApp { app: request.app }, None)
+        .propose(
+            Command::WakeApp {
+                app: request.app,
+                private: request.private,
+            },
+            None,
+        )
         .await??
     {
         Outcome::Wake { result } => ok(&result),

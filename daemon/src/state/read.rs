@@ -914,6 +914,7 @@ pub(super) fn snapshot_from(
         pods: pods(c, None)?.into(),
         volumes: children(c, Kind::Volume, None)?.into(),
         routes: children(c, Kind::Route, None)?.into(),
+        connections: children(c, Kind::Connection, None)?.into(),
         jobs: children(c, Kind::Job, None)?.into(),
         cron_state: crons
             .iter()

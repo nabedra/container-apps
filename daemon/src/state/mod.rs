@@ -29,6 +29,8 @@ pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
+mod private;
+mod promotion;
 pub(crate) mod read;
 pub(crate) mod responders;
 pub(crate) mod restart_receipts;
@@ -53,6 +55,7 @@ pub mod handlers; // P8
 pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
 pub mod pairs; // 1.2.6
+pub(crate) mod placements;
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 mod rows; // 1.2.5
@@ -188,6 +191,8 @@ impl StateStore {
             )));
         }
         tx.execute_batch(schema::ZONE_PROBE)?;
+        tx.execute_batch(schema::MACHINE_PLACEMENT)?;
+        tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -433,6 +438,21 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
+                if name == "machine_placement" {
+                    // Snapshots from before the update have no launch decisions.
+                    tx.execute("DELETE FROM machine_placement", [])?;
+                    continue;
+                }
+                // Pre-1.2.10 snapshots have no automatic grants. Never inherit a local
+                // decision or infer eligibility from a worker's labels or its token.
+                if name == "machine_automatic" {
+                    tx.execute("DELETE FROM machine_automatic", [])?;
+                    continue;
+                }
+                if name == "machine_promotion" {
+                    tx.execute("DELETE FROM machine_promotion", [])?;
+                    continue;
+                }
                 // A 1.2.8 leader can still send a snapshot during the update.
                 // It could never have enabled zones, so it has no path evidence.
                 if name == "zone_probe"
@@ -582,6 +602,8 @@ pub struct ClusterSnapshot {
     pub pods: Rows<(String, Pod, u64)>,
     pub volumes: Rows<(String, Volume)>,
     pub routes: Rows<(String, Route)>,
+    /// Grants used to locate the machines that must report private TCP activity.
+    pub connections: Rows<(String, Connection)>,
     pub jobs: Rows<(String, Job)>,
     pub crons: Rows<(String, Cron)>,
     pub cron_state: Rows<CronRow>,

@@ -1,0 +1,12 @@
+{"step": "controller responder and ordinary webhook", "ok": true, "reserved_millicores": 250, "min_workers": 1, "max_workers": 32}
+{"step": "live capacity job", "ok": true, "advertised": "worker", "default": "join-as-worker", "denied": {"auto": 403, "controller": 403}}
+{"step": "250 more millicores", "ok": true, "rc": 1, "reason_matched": true, "remaining": "1"}
+{"step": "sufficient resources", "ok": true, "role": "controller", "stored": 3, "votes": 1}
+{"step": "ordinary webhook", "ok": true, "signed": true, "auth_header": false, "denied": {"auto": 401, "controller": 401}}
+{"step": "events", "ok": true, "bytes": 923, "hits": 0}
+{"step": "operations", "ok": true, "bytes": 29709, "hits": 0}
+{"step": "receipts", "ok": true, "bytes": 2118, "hits": 0}
+{"step": "plans", "ok": true, "bytes": 2721, "hits": 0}
+{"step": "callbacks", "ok": true, "bytes": 729, "hits": 0}
+{"step": "journal 1", "ok": true, "bytes": 12592, "hits": 0}
+{"step": "journal 5", "ok": true, "bytes": 4304, "hits": 0}

@@ -2,7 +2,7 @@
 
 use super::MachineContext;
 use crate::auth::{Ca, signed};
-use crate::types::{Ipv4Net, MachineId, PeerRoute, now_ms};
+use crate::types::{Ipv4Net, LogIndex, MachineId, PeerRoute, now_ms};
 use crate::{Error, Result};
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -63,6 +63,8 @@ struct Receipt {
 pub(crate) struct Response {
     receipt: Receipt,
     roster: Option<Roster>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) promotion: Option<(LogIndex, u64)>,
 }
 
 /// A fresh read barrier is shared by requests arriving in the same short interval, unless a
@@ -126,12 +128,7 @@ impl Issuer {
                 snapshot.roster.clone(),
             )
         };
-        if !state
-            .machine_identity(receiver)?
-            .is_some_and(|(key, _)| key == receiver_key)
-        {
-            return Err(Error::gone("this machine's recipient identity was removed"));
-        }
+        let promotion = state.renewal_notice(receiver, &receiver_key)?;
         let changed = request.roster_digest.as_deref() != Some(roster_digest.as_str());
         let proof = Proof {
             receiver,
@@ -150,6 +147,7 @@ impl Issuer {
                 issuer_pem: cluster.identity.cert.cert_pem.clone(),
             },
             roster: changed.then(|| (*roster).clone()),
+            promotion,
         })
     }
 }
@@ -480,8 +478,22 @@ pub(crate) async fn refresh(
                 };
                 match response {
                     Ok(Ok(response)) => {
+                        let promotion = response.promotion;
                         if let Err(e) = ctx.authorization.save(&ctx.local, response, &request) {
                             tracing::debug!(error = %e, "authorization renewal rejected");
+                            next = next.wrapping_add(1);
+                        } else if let Some(notice) = promotion {
+                            let exchange =
+                                crate::cluster::activation::activate(&ctx, &client, notice);
+                            let result = tokio::select! {
+                                _ = shutdown.changed() => return,
+                                result = tokio::time::timeout(Duration::from_secs(5), exchange) => result,
+                            };
+                            if matches!(result, Ok(Ok(()))) {
+                                return;
+                            }
+                            // Never log a failure body from a key exchange.
+                            tracing::debug!("controller activation pending");
                             next = next.wrapping_add(1);
                         }
                     }

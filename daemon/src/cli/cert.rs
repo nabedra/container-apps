@@ -404,9 +404,35 @@ fn stdin_password() -> Result<Option<String>> {
 }
 
 /// Restores the terminal's settings when dropped (also on an error while reading).
-struct EchoOff {
+pub(super) struct EchoOff {
     fd: libc::c_int,
     saved: libc::termios,
+}
+
+impl EchoOff {
+    /// Keep normal line editing for passwords. For invitations, process control keys
+    /// directly so a cancellation works even on a terminal with no foreground group.
+    pub(super) fn start(fd: libc::c_int, line_editing: bool) -> std::io::Result<Self> {
+        // SAFETY: termios is plain data and tcgetattr fills it for an open descriptor.
+        let mut saved: libc::termios = unsafe { std::mem::zeroed() };
+        if unsafe { libc::tcgetattr(fd, &mut saved) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut quiet = saved;
+        quiet.c_lflag &= !libc::ECHO;
+        if line_editing {
+            quiet.c_lflag |= libc::ECHONL;
+        } else {
+            quiet.c_lflag &= !(libc::ECHONL | libc::ICANON | libc::ISIG | libc::IEXTEN);
+            quiet.c_cc[libc::VMIN] = 1;
+            quiet.c_cc[libc::VTIME] = 0;
+        }
+        // SAFETY: as above. The guard restores the original settings.
+        if unsafe { libc::tcsetattr(fd, libc::TCSANOW, &quiet) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(Self { fd, saved })
+    }
 }
 
 impl Drop for EchoOff {
@@ -427,22 +453,9 @@ fn prompt_password(prompt: &str) -> Result<Option<String>> {
         .write(true)
         .open("/dev/tty")
         .map_err(tty_err)?;
-    let fd = tty.as_raw_fd();
-    // SAFETY: termios is plain data; tcgetattr fills it for an open descriptor.
-    let mut saved: libc::termios = unsafe { std::mem::zeroed() };
-    if unsafe { libc::tcgetattr(fd, &mut saved) } != 0 {
-        return Err(tty_err(std::io::Error::last_os_error()));
-    }
+    let guard = EchoOff::start(tty.as_raw_fd(), true).map_err(tty_err)?;
     tty.write_all(prompt.as_bytes()).map_err(tty_err)?;
     tty.flush().map_err(tty_err)?;
-    let mut quiet = saved;
-    quiet.c_lflag &= !libc::ECHO;
-    quiet.c_lflag |= libc::ECHONL;
-    // SAFETY: as above; the guard restores `saved`.
-    if unsafe { libc::tcsetattr(fd, libc::TCSANOW, &quiet) } != 0 {
-        return Err(tty_err(std::io::Error::last_os_error()));
-    }
-    let guard = EchoOff { fd, saved };
     let mut line = String::new();
     let read = std::io::BufReader::new((&tty).take(MAX_PASSWORD + 1)).read_line(&mut line);
     drop(guard);

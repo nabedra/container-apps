@@ -147,11 +147,12 @@ fn machine_dto(
     cluster: &crate::NodeCluster,
     m: &MachineRecord,
     controller: bool,
+    automatic: bool,
     res: &MachineResources,
     idle_since: Option<Millis>,
 ) -> wire::Machine {
     let raft_role = cluster.raft.as_ref().and_then(|raft| {
-        let members = raft.membership();
+        let members = raft.committed_membership();
         if members.voters.contains(&m.id) {
             Some(match raft.leader() {
                 Some(l) if l.id == m.id => wire::RaftRole::Leader,
@@ -177,6 +178,18 @@ fn machine_dto(
         id: m.id.to_string(),
         // the advertise `host:port` (an IPv6 host in brackets).
         address: m.info.advertise.to_string(),
+        constraint: if automatic {
+            "auto"
+        } else if controller {
+            "controller"
+        } else {
+            "worker"
+        }
+        .into(),
+        voter: matches!(
+            raft_role,
+            Some(wire::RaftRole::Leader | wire::RaftRole::Follower)
+        ),
         role: if controller {
             wire::MachineRole::Controller
         } else {
@@ -311,22 +324,23 @@ fn quorum_guard(
     let Some(raft) = cluster.raft.as_ref() else {
         return Ok(());
     };
-    let voters = raft.membership().voters;
+    let voters = raft.committed_membership().voters;
     if !voters.contains(&id) {
         return Ok(());
     }
     let record = |v: &MachineId| machines.iter().find(|(m, ..)| m.id == *v).map(|(m, ..)| m);
     let rest: Vec<&MachineId> = voters.iter().filter(|v| **v != id).collect();
     if rest.is_empty() {
-        let successor = machines.iter().any(|(m, controller, _)| {
-            m.id != id
+        for (m, controller, _) in machines {
+            if m.id != id
                 && *controller
                 && m.joined
                 && m.reachable
                 && m.state == OperationalState::Active
-        });
-        if successor {
-            return Ok(());
+                && !raft.voter_excluded(m.id)?
+            {
+                return Ok(());
+            }
         }
         return Err(Error::conflict(format!(
             "cannot {action} machine {id}: it is the only voter and no controller can take over"
@@ -441,14 +455,18 @@ pub async fn list(r: Req) -> ApiResult {
         })
         .transpose()?;
     let reader = state.clone();
-    let (mut machines, idle) = blocking(move || {
+    let (mut machines, idle, automatic) = blocking(move || {
         let mut machines = Vec::new();
         for row in reader.machines_with_resources()? {
             if !reader.machine_removed(row.0.id)? {
                 machines.push(row);
             }
         }
-        Ok::<_, Error>((machines, reader.idle_episodes()?))
+        Ok::<_, Error>((
+            machines,
+            reader.idle_episodes()?,
+            reader.automatic_machines()?,
+        ))
     })
     .await?;
     machines.sort_by_key(|(m, ..)| m.id);
@@ -465,7 +483,15 @@ pub async fn list(r: Req) -> ApiResult {
             continue;
         }
         let idle_since = idle.get(&m.id).map(|e| e.since);
-        let dto = machine_dto(&r, cluster, m, *controller, res, idle_since);
+        let dto = machine_dto(
+            &r,
+            cluster,
+            m,
+            *controller,
+            automatic.contains(&m.id),
+            res,
+            idle_since,
+        );
         if status.is_some_and(|s| s != dto.status) {
             continue;
         }
@@ -485,8 +511,7 @@ pub async fn list(r: Req) -> ApiResult {
 /// `POST /v3/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
 /// `bootstrap`), confirmed by the SDK through `POST /v3/tokens/{id}:confirm`.
 pub async fn invite(r: Req) -> ApiResult {
-    let req: crate::contract::wire::InviteRequest = r.json()?;
-    super::tokens::invite(&r, req).await
+    super::tokens::invite(&r, r.json()?).await
 }
 
 /// `GET /v3/machines/{id}`.
@@ -495,7 +520,15 @@ pub async fn get(r: Req) -> ApiResult {
     super::deploy::read_barrier(&r).await?;
     let id = machine_id(&r)?;
     let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
-    http::ok(&machine_dto(&r, cluster, &m, controller, &res, idle_since))
+    http::ok(&machine_dto(
+        &r,
+        cluster,
+        &m,
+        controller,
+        state.is_automatic(id)?,
+        &res,
+        idle_since,
+    ))
 }
 
 /// One machine, its resources and `idle_since`, from one read.
@@ -539,8 +572,16 @@ async fn label(r: Req) -> ApiResult {
     // The answer is the machine as this controller sees it now; apply puts in the labels as
     // this write commits them and keeps it as the answer of the key.
     let (m, controller, res, idle_since) = machine_with_idle(state, id).await?;
-    let answer = serde_json::to_value(machine_dto(&r, cluster, &m, controller, &res, idle_since))
-        .map_err(Error::internal)?;
+    let answer = serde_json::to_value(machine_dto(
+        &r,
+        cluster,
+        &m,
+        controller,
+        state.is_automatic(id)?,
+        &res,
+        idle_since,
+    ))
+    .map_err(Error::internal)?;
     // COR-013: the change only (set these keys, remove those), merged into the labels the
     // state machine holds when it applies it, so two concurrent label calls on different keys
     // both take effect (a whole set read here would undo the other call's keys).

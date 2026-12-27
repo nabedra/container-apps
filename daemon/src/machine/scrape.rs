@@ -190,6 +190,8 @@ pub(crate) async fn send(ctx: &super::MachineContext, voters: &[SocketAddr]) {
                     facts: None,
                     scraped: chunk.to_vec(),
                     route_activity: Vec::new(),
+                    private_activity: Vec::new(),
+                    private_open: Vec::new(),
                     trials: Vec::new(),
                 };
                 let Ok(body) = serde_json::to_value(&report) else {

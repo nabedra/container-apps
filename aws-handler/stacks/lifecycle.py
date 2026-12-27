@@ -33,7 +33,9 @@ STACK = os.environ["STACK"]
 OWNER = STACK.split("/")[-1]
 PREFIX = "nca/" + OWNER + "/join/"
 ARN = STACK.replace(":cloudformation:", ":ec2:").split(":stack/")[0] + ":instance/"
-SLOTS = ("cA", "cB", "cC", "wA", "wB", "wC")
+# Keep the operation names and EC2 tags used by existing stacks. These are
+# lookup keys only. Authority, networking and targets follow the launch plan.
+SLOTS = {"controller": ("cA", "cB", "cC"), "ingress": ("wA", "wB", "wC")}
 ACTIVE = ["pending", "running", "stopping", "stopped", "shutting-down"]
 STATUS = {"cluster", "machine", "role", "quorum", "voters", "revision"}
 
@@ -236,18 +238,46 @@ class Installer:
                 "use an AMI with a single root EBS volume")
         return image["ImageId"], root, max(32, disks[0]["Ebs"]["VolumeSize"])
 
-    def launch(self, key, slot):
+    def plan(self, peer, old=None):
+        predecessor = old["machine"] if old else None
+        layout = "resilient" if self.resilient else "small"
+        budget = 1 if old else (5 if self.resilient else 0)
+        rows = self.command(peer, "plan", layout=layout, zones=self.zones,
+                            budget=budget, predecessor=predecessor)["placements"]
+        require(isinstance(rows, list) and len(rows) == budget, "incomplete placement plan")
+        planned = {}
+        used = {n["token"] for n in self.nodes.values()}
+        for row in rows:
+            require(set(row) == {"reservation", "zone", "profile", "predecessor", "expires_at"},
+                    "invalid placement fields")
+            profile, zone, token = row["profile"], row["zone"], row["reservation"]
+            require(profile in SLOTS and zone in self.zones and row["predecessor"] == predecessor
+                    and str(uuid.UUID(token)) == token and token not in used
+                    and type(row["expires_at"]) is int and row["expires_at"] > time.time() * 1000,
+                    "invalid or expired placement")
+            used.add(token)
+            index = self.zones.index(zone)
+            slot = SLOTS[profile][index]
+            require(slot not in planned, "duplicate placement")
+            if old:
+                require((profile, zone, slot) == (old["profile"], old["zone"], old["slot"]),
+                        "replacement does not match predecessor")
+            else:
+                require(slot != "cA", "setup machine already exists")
+            planned[slot] = dict(slot=slot, subnet=self.subnets[index], token=token, registered=[], **row)
+        return planned
+
+    def launch(self, key):
         self.checkpoint()
-        zone = ord(slot[1]) - ord("A")
-        self.phase = "launching " + slot + " in " + self.zones[zone]
-        controller = slot[0] == "c"
-        if key not in self.nodes:
-            self.nodes[key] = {"slot": slot, "subnet": self.subnets[zone], "zone": self.zones[zone],
-                               "token": str(uuid.uuid4()), "image": self.image(), "registered": []}
-            self.save()
         node = self.nodes[key]
         if "id" in node:
             return node
+        slot = node["slot"]
+        self.phase = "launching " + slot + " in " + node["zone"]
+        controller = node["profile"] == "controller"
+        if "image" not in node:
+            node["image"] = self.image()
+            self.save()
         ami, root, size = node["image"]
         groups = [self.p["ClusterGroup"]] if controller else self.groups
         if controller and self.resilient:
@@ -257,6 +287,8 @@ class Installer:
         role = self.p["Controller"] if controller else self.p["Worker"]
         labels = [{"Key": "nca-stack", "Value": OWNER}, {"Key": "nca-slot", "Value": slot}]
         def run():
+            if "reservation" in node:
+                require(node["expires_at"] > time.time() * 1000, "placement expired")
             try:
                 return ec2.run_instances(
                     ClientToken=node["token"], ImageId=ami, InstanceType=self.p["Instance"],
@@ -347,19 +379,19 @@ class Installer:
             self.save()
             raise
         del commands[key]
+        if op == "plan":
+            require(isinstance(result, dict) and set(result) == {"placements"}, "invalid placement response")
+            return result
         require(isinstance(result, dict) and set(result) <= STATUS, "invalid node response")
-        if op in ("setup", "join", "status"):
+        if op in ("setup", "join", "status") or (op == "recover" and result):
             require(set(result) == STATUS and result["cluster"] and result["machine"]
                     and result["cluster"] == self.state.get("cluster", result["cluster"])
                     and result["machine"] == node.get("machine", result["machine"]), "cluster or machine ID mismatch")
         return result
 
     def peer(self, exclude=""):
-        for key in SLOTS[:3]:
-            if key == exclude or key not in self.nodes:
-                continue
-            node = self.nodes[key]
-            if "machine" not in node:
+        for key, node in self.nodes.items():
+            if key in (exclude, "next") or node["profile"] != "controller" or "machine" not in node:
                 continue
             raw = self.read(node)
             if raw and raw["State"]["Name"] == "running":
@@ -408,29 +440,34 @@ class Installer:
         if "machine" in node:
             self.forget(node)
             return
-        if node["slot"] == "cA" and "cluster" not in self.state:
+        if node is self.nodes["cA"] and "cluster" not in self.state:
             result = self.command(node, "setup", ip=node["ip"], name=self.p["Name"],
                                   api=self.p.get("Api", node["ip"]), resilient=self.resilient, admin=self.p["Admin"])
             self.state["cluster"] = result["cluster"]
         else:
             peer, status = self.peer(node["slot"])
-            role = "controller" if node["slot"][0] == "c" else "worker"
-            if "secret" not in node:
+            if not node.get("peer"):
+                raw = self.read(node)
+                require(raw and raw["State"]["Name"] == "running" and raw["PrivateIpAddress"] == node["ip"],
+                        "instance changed before delivery")
                 self.invitation(node)
-            if time.time() >= node.get("valid", 0) and not node.get("commands"):
-                self.command(peer, "invite", role=role, secret=node["secret"])
-                node["valid"] = time.time() + 210
+                self.command(peer, "claim", reservation=node["reservation"],
+                             instance_id=node["id"], secret=node["secret"])
                 node["peer"] = peer["ip"] + ":7400"
                 node["revision"] = status["revision"]
                 self.save()
-            result = self.command(node, "join", ip=node["ip"], peer=node["peer"], role=role, secret=node["secret"])
+            elif not node.get("commands"):
+                node["peer"] = peer["ip"] + ":7400"
+            result = self.command(node, "join", ip=node["ip"], peer=node["peer"],
+                                  ingress=node["profile"] == "ingress", secret=node["secret"])
         node["machine"] = result["machine"]
         self.save()
         self.forget(node)
 
     def votes(self, replacement=None):
-        voters = [replacement if replacement and replacement["slot"] == slot else self.nodes[slot]
-                  for slot in SLOTS[:3]]
+        voters = [replacement if replacement and replacement["slot"] == key else node
+                  for key, node in self.nodes.items() if key != "next" and node["profile"] == "controller"]
+        require(len(voters) == len({n["zone"] for n in voters}) == 3, "missing voter coverage")
         expected = {n["machine"] for n in voters}
         def majority():
             for node in voters:
@@ -441,7 +478,7 @@ class Installer:
         self.wait("confirming all three voters", 180, majority)
 
     def groups_for(self, node):
-        if node["slot"][0] == "c":
+        if node["profile"] == "controller":
             return [(self.p["ApiGroup"], 7400)]
         return self.ingress
 
@@ -456,7 +493,7 @@ class Installer:
     def attach(self, node):
         self.phase = "registering " + node["slot"]
         require(self.read(node), "instance missing")
-        if node["slot"].startswith("w"):
+        if node["profile"] == "ingress":
             self.command(node, "ready", ip=node["ip"])
         for group in self.groups_for(node):
             arn, port = group
@@ -481,11 +518,11 @@ class Installer:
                   lambda: all(self.health(g, node) == "healthy" for g in self.groups_for(node)))
 
     def coverage(self, replacing):
-        for slot in SLOTS:
+        for slot, current in self.nodes.items():
             self.checkpoint()
-            if slot[0] != replacing["slot"][0]:
+            if slot == "next" or current["profile"] != replacing["profile"]:
                 continue
-            node = replacing if slot == replacing["slot"] else self.nodes[slot]
+            node = replacing if slot == replacing["slot"] else current
             require(self.read(node) and all(arn in node["registered"] and
                     self.health((arn, port), node) == "healthy" for arn, port in self.groups_for(node)),
                     "healthy replacement coverage required in " + node["zone"])
@@ -530,28 +567,54 @@ class Installer:
         if raw and raw["State"]["Name"] != "shutting-down":
             ec2.terminate_instances(InstanceIds=[raw["InstanceId"]])
 
+    def replacement(self, old, change):
+        slot = old["slot"]
+        candidate = self.nodes.get("next")
+        if candidate:
+            require(self.state.get("pending") == change and candidate["slot"] == slot, "unexpected replacement")
+            candidate.setdefault("profile", old["profile"])  # Interrupted 1.2.9 rotation.
+            if ("machine" in candidate or any(json.loads(k)[0] == "join" for k in candidate.get("commands", {}))
+                    or candidate.get("expires_at", 0) > time.time() * 1000):
+                return
+        self.phase = "checking quorum and capacity before replacement"
+        peer, view = self.peer(slot)
+        require(len(view["voters"]) == 3, "three committed voters required")
+        if candidate and candidate.get("peer"):
+            # The last join may have committed even if SSM lost the reply.
+            recovered = self.command(candidate, "recover", ip=candidate["ip"], peer=candidate["peer"],
+                                     ingress=candidate["profile"] == "ingress", secret=candidate["secret"])
+            if recovered:
+                candidate["machine"] = recovered["machine"]
+                self.save()
+                return
+        placement = self.plan(peer, old)[slot]
+        if candidate and "image" in candidate:
+            # Keep EC2's original client token and secret name. Never launch
+            # another host when a previous launch outcome is uncertain.
+            raw = self.read(candidate)
+            require(raw, "cannot verify existing replacement")
+            candidate.update(id=raw["InstanceId"], reservation=placement["reservation"],
+                             expires_at=placement["expires_at"], predecessor=old["machine"])
+            candidate.pop("peer", None)
+        else:
+            self.nodes["next"] = placement
+        self.state["pending"] = change
+        self.save()
+
     def rotate(self, change):
         """One explicit rotation at a time. Keep both identities until all gates pass."""
         slot = change.split("-")[0]
         old = self.nodes[slot]
-        controller = slot[0] == "c"
         pending = self.state.get("pending")
         require(not pending or pending == change, "finish the interrupted replacement first")
-        if not pending:
-            self.phase = "checking quorum and capacity before replacement"
-            peer, view = self.peer(slot)
-            require(len(view["voters"]) == 3, "three committed voters required")
-            if not controller:
-                self.command(peer, "room")
-            self.state["pending"] = change
-            self.save()
-        new = self.launch("next", slot)
+        self.replacement(old, change)
+        new = self.launch("next")
         self.prepare([new])
         if "machine" not in new:
             _, view = self.peer(slot)
             require(len(view["voters"]) == 3, "verify current voting membership before enrollment")
         self.enroll(new)
-        if not new.get("promoted") and controller:
+        if not new.get("promoted") and new["profile"] == "controller":
             # The daemon replaces a draining voter's seat only with a caught-up
             # standby. Never use remove (which can give up a seat) to start this.
             def caught_up():
@@ -598,19 +661,38 @@ class Installer:
         require(static == self.state.setdefault("static", static),
                 "network and baseline settings are immutable, build a second stack")
         self.network()
+        if self.state.get("installed") and self.resilient:
+            # Recover 1.2.9 profiles from the targets actually registered.
+            for key, node in self.nodes.items():
+                if key != "next" and "profile" not in node:
+                    api = p["ApiGroup"] in node["registered"]
+                    require(api != (p["Https"] in node["registered"]), "ambiguous baseline profile")
+                    node["profile"] = "controller" if api else "ingress"
         if not self.state.get("installed"):
             require(self.event["RequestType"] == "Create", "missing recorded cluster identity")
             if not self.nodes:
                 require(not any(describe({"tag:nca-stack": OWNER, "instance-state-name": ACTIVE})),
                         "baseline machines exist without an installation record")
-            slots = SLOTS if self.resilient else SLOTS[:1]
-            self.prepare([self.launch(key, key) for key in slots])
-            for slot in slots[:3]:
-                self.enroll(self.nodes[slot])
+                self.nodes["cA"] = dict(slot="cA", subnet=self.subnets[0], zone=self.zones[0],
+                                        token=str(uuid.uuid4()), profile="controller", registered=[])
+            first = self.launch("cA")
+            self.prepare([first])
+            self.enroll(first)
+            if not self.state.get("planned"):
+                require(len(self.nodes) == 1, "unexpected unplanned machines")
+                self.nodes.update(self.plan(first))
+                self.state["planned"] = True
+                self.save()
             if self.resilient:
+                others = [self.launch(key) for key in self.nodes if key != "cA"]
+                self.prepare(others)
+                for node in others:
+                    if node["profile"] == "controller":
+                        self.enroll(node)
                 self.votes()
-                for key in slots[3:]:
-                    self.enroll(self.nodes[key])
+                for node in others:
+                    if node["profile"] == "ingress":
+                        self.enroll(node)
                 for node in self.nodes.values():
                     self.attach(node)
                 for node in self.nodes.values():

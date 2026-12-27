@@ -1,0 +1,247 @@
+{"t": 1.537, "step": "m2 prepared", "ok": true, "zone": "us-east-1b", "zone_id": "use1-az2", "instance_type": "m7i.xlarge"}
+{"t": 1.56, "step": "m4 prepared", "ok": true, "zone": "us-east-1a", "zone_id": "use1-az1", "instance_type": "m7i.xlarge"}
+{"t": 2.103, "step": "m1 prepared", "ok": true, "zone": "us-east-1a", "zone_id": "use1-az1", "instance_type": "m7i.xlarge"}
+{"t": 3.627, "step": "m5 prepared", "ok": true, "zone": "us-east-1b", "zone_id": "use1-az2", "instance_type": "m7i.xlarge"}
+{"t": 3.757, "step": "m6 prepared", "ok": true, "zone": "us-east-1c", "zone_id": "use1-az4", "instance_type": "m7i.xlarge"}
+{"t": 5.002, "step": "m3 prepared", "ok": true, "zone": "us-east-1c", "zone_id": "use1-az4", "instance_type": "m7i.xlarge"}
+{"t": 5.003, "step": "verified IMDS layout", "ok": true, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"]}
+{"t": 6.48, "step": "m1 enrolled", "ok": true, "zone": "us-east-1a", "constraint": "controller", "role": "controller", "ingress": true, "matches_imds": true}
+{"t": 7.986, "step": "m2 enrolled", "ok": true, "zone": "us-east-1b", "constraint": "worker", "role": "worker", "ingress": true, "matches_imds": true}
+{"t": 9.494, "step": "m3 enrolled", "ok": true, "zone": "us-east-1c", "constraint": "worker", "role": "worker", "ingress": true, "matches_imds": true}
+{"t": 9.497, "step": "verifying subnets from m1 with runner instance role", "ok": true}
+{"t": 10.771, "step": "zoned floor", "ok": true, "bounds": [2, 3], "workers": 2, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 11.703, "step": "deploy", "ok": true, "app": "probe", "state": "ready", "seconds": 0.932, "delay": 0}
+{"t": 11.734, "step": "read-only observer started", "ok": true}
+{"t": 11.739, "step": "GET", "ok": true, "via": 3, "i": 0, "delay": 0.002, "status": 200}
+{"t": 11.74, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 2, "joining": 0, "active": [2, 3], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "need 2 trusted machines"}
+{"t": 11.74, "step": "GET", "ok": true, "via": 2, "i": 0, "delay": 0.001, "status": 200}
+{"t": 11.75, "step": "m5 invited", "ok": true, "bounds": [2, 3], "workers": 2, "joining": 1, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 11.893, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 2, "joining": 1, "active": [2, 3], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "need 2 trusted machines"}
+{"t": 12.738, "step": "GET", "ok": true, "via": 3, "i": 1, "delay": 0.0, "status": 200}
+{"t": 12.739, "step": "GET", "ok": true, "via": 2, "i": 1, "delay": 0.0, "status": 200}
+{"t": 12.744, "step": "deploy", "ok": true, "app": "change-0", "state": "ready", "seconds": 1.007, "delay": 0.003}
+{"t": 12.814, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "need 2 trusted machines"}
+{"t": 13.121, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 13.264, "step": "m5 enrolled", "ok": true, "zone": "us-east-1b", "constraint": "auto", "role": "worker", "ingress": false, "matches_imds": true}
+{"t": 13.265, "step": "one spare worker", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 13.266, "step": "m5 empty with spare capacity", "ok": true, "available": {"cpu": 3.75, "memory": 15104122676, "disk": 55156794163}, "allocated": {"cpu": 0.0, "memory": 0, "disk": 0}}
+{"t": 13.738, "step": "GET", "ok": true, "via": 3, "i": 2, "delay": 0.001, "status": 200}
+{"t": 13.739, "step": "GET", "ok": true, "via": 2, "i": 2, "delay": 0.0, "status": 200}
+{"t": 14.2, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 14.738, "step": "GET", "ok": true, "via": 3, "i": 3, "delay": 0.0, "status": 200}
+{"t": 14.738, "step": "GET", "ok": true, "via": 2, "i": 3, "delay": 0.0, "status": 200}
+{"t": 15.277, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 15.738, "step": "GET", "ok": true, "via": 3, "i": 4, "delay": 0.001, "status": 200}
+{"t": 15.739, "step": "GET", "ok": true, "via": 2, "i": 4, "delay": 0.0, "status": 200}
+{"t": 16.354, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 16.737, "step": "GET", "ok": true, "via": 3, "i": 5, "delay": 0.0, "status": 200}
+{"t": 16.739, "step": "GET", "ok": true, "via": 2, "i": 5, "delay": 0.0, "status": 200}
+{"t": 17.429, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 17.738, "step": "GET", "ok": true, "via": 3, "i": 6, "delay": 0.001, "status": 200}
+{"t": 17.738, "step": "GET", "ok": true, "via": 2, "i": 6, "delay": 0.0, "status": 200}
+{"t": 18.505, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 18.738, "step": "GET", "ok": true, "via": 3, "i": 7, "delay": 0.0, "status": 200}
+{"t": 18.739, "step": "GET", "ok": true, "via": 2, "i": 7, "delay": 0.0, "status": 200}
+{"t": 19.582, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 19.738, "step": "GET", "ok": true, "via": 3, "i": 8, "delay": 0.0, "status": 200}
+{"t": 19.738, "step": "GET", "ok": true, "via": 2, "i": 8, "delay": 0.0, "status": 200}
+{"t": 20.656, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 20.738, "step": "GET", "ok": true, "via": 3, "i": 9, "delay": 0.0, "status": 200}
+{"t": 20.738, "step": "GET", "ok": true, "via": 2, "i": 9, "delay": 0.0, "status": 200}
+{"t": 21.732, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 21.738, "step": "GET", "ok": true, "via": 3, "i": 10, "delay": 0.0, "status": 200}
+{"t": 21.738, "step": "GET", "ok": true, "via": 2, "i": 10, "delay": 0.0, "status": 200}
+{"t": 22.68, "step": "deploy", "ok": true, "app": "change-1", "state": "ready", "seconds": 0.945, "delay": 0.001}
+{"t": 22.737, "step": "GET", "ok": true, "via": 3, "i": 11, "delay": 0.0, "status": 200}
+{"t": 22.738, "step": "GET", "ok": true, "via": 2, "i": 11, "delay": 0.0, "status": 200}
+{"t": 22.805, "step": "sample", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 23.375, "step": "m5 blocked above minimum", "ok": true, "seconds": 10.109, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 23.381, "step": "m2 infrastructure drain refused", "ok": true, "status": 403, "expected": "baseline ingress", "matched": true}
+{"t": 23.389, "step": "m5 infrastructure drain refused", "ok": true, "status": 409, "expected": "replacement ingress must be ready in every required zone", "matched": true}
+{"t": 23.39, "step": "blocked at old ceiling", "ok": true, "bounds": [2, 3], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 23.395, "step": "new floor", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 23.399, "step": "m5 at new floor", "ok": true, "blocker": "waiting for worker capacity"}
+{"t": 23.409, "step": "m4 invited", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 1, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 23.418, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 1, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for worker capacity"}
+{"t": 23.738, "step": "GET", "ok": true, "via": 3, "i": 12, "delay": 0.0, "status": 200}
+{"t": 23.738, "step": "GET", "ok": true, "via": 2, "i": 12, "delay": 0.0, "status": 200}
+{"t": 24.492, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 4, "joining": 0, "active": [2, 3, 5], "ingress": [2, 3], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for worker capacity"}
+{"t": 24.737, "step": "GET", "ok": true, "via": 3, "i": 13, "delay": 0.0, "status": 200}
+{"t": 24.738, "step": "GET", "ok": true, "via": 2, "i": 13, "delay": 0.0, "status": 200}
+{"t": 24.798, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 4, "joining": 0, "active": [2, 3, 4, 5], "ingress": [2, 3, 4], "impaired": ["us-east-1a"], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 24.989, "step": "m4 enrolled", "ok": true, "zone": "us-east-1a", "constraint": "worker", "role": "worker", "ingress": true, "matches_imds": true}
+{"t": 25.737, "step": "GET", "ok": true, "via": 3, "i": 14, "delay": 0.0, "status": 200}
+{"t": 25.738, "step": "GET", "ok": true, "via": 2, "i": 14, "delay": 0.0, "status": 200}
+{"t": 25.875, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 4, "joining": 0, "active": [2, 3, 4, 5], "ingress": [2, 3, 4], "impaired": ["us-east-1a"], "voters": [1], "quorum": true, "blocker": "waiting for a compatible host with safe placement and spare resources"}
+{"t": 26.183, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 4, "joining": 0, "active": [2, 3, 4, 5], "ingress": [2, 3, 4], "impaired": [], "voters": [1], "quorum": true, "blocker": null}
+{"t": 26.337, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 4, "joining": 0, "active": [2, 3, 4, 5], "ingress": [2, 3, 4], "impaired": [], "voters": [1], "quorum": true, "blocker": "waiting for controller activation"}
+{"t": 26.737, "step": "GET", "ok": true, "via": 3, "i": 15, "delay": 0.0, "status": 200}
+{"t": 26.738, "step": "GET", "ok": true, "via": 2, "i": 15, "delay": 0.0, "status": 200}
+{"t": 26.738, "step": "GET", "ok": true, "via": 4, "i": 15, "delay": 0.001, "status": 200}
+{"t": 27.236, "step": "same m5 promoted", "ok": true}
+{"t": 27.237, "step": "after promotion", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 27.248, "step": "m6 invited", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 27.256, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1], "quorum": true, "blocker": "need 1 trusted machine"}
+{"t": 27.738, "step": "GET", "ok": true, "via": 3, "i": 16, "delay": 0.0, "status": 200}
+{"t": 27.738, "step": "GET", "ok": true, "via": 4, "i": 16, "delay": 0.001, "status": 200}
+{"t": 27.738, "step": "GET", "ok": true, "via": 2, "i": 16, "delay": 0.0, "status": 200}
+{"t": 28.331, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1], "quorum": true, "blocker": "need 1 trusted machine"}
+{"t": 28.738, "step": "GET", "ok": true, "via": 3, "i": 17, "delay": 0.0, "status": 200}
+{"t": 28.739, "step": "GET", "ok": true, "via": 2, "i": 17, "delay": 0.0, "status": 200}
+{"t": 28.739, "step": "GET", "ok": true, "via": 4, "i": 17, "delay": 0.001, "status": 200}
+{"t": 28.792, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1], "quorum": true, "blocker": "standbys catching up"}
+{"t": 28.84, "step": "m6 enrolled", "ok": true, "zone": "us-east-1c", "constraint": "controller", "role": "controller", "ingress": false, "matches_imds": true}
+{"t": 29.738, "step": "GET", "ok": true, "via": 3, "i": 18, "delay": 0.0, "status": 200}
+{"t": 29.738, "step": "GET", "ok": true, "via": 2, "i": 18, "delay": 0.0, "status": 200}
+{"t": 29.739, "step": "GET", "ok": true, "via": 4, "i": 18, "delay": 0.001, "status": 200}
+{"t": 29.866, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1], "quorum": true, "blocker": "standbys catching up"}
+{"t": 30.33, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 30.737, "step": "GET", "ok": true, "via": 3, "i": 19, "delay": 0.0, "status": 200}
+{"t": 30.738, "step": "GET", "ok": true, "via": 4, "i": 19, "delay": 0.0, "status": 200}
+{"t": 30.738, "step": "GET", "ok": true, "via": 2, "i": 19, "delay": 0.0, "status": 200}
+{"t": 30.963, "step": "dedicated third vote", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 31.429, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 31.738, "step": "GET", "ok": true, "via": 3, "i": 20, "delay": 0.001, "status": 200}
+{"t": 31.738, "step": "GET", "ok": true, "via": 4, "i": 20, "delay": 0.001, "status": 200}
+{"t": 31.739, "step": "GET", "ok": true, "via": 2, "i": 20, "delay": 0.0, "status": 200}
+{"t": 32.527, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 32.686, "step": "deploy", "ok": true, "app": "change-2", "state": "ready", "seconds": 0.951, "delay": 0.001}
+{"t": 32.739, "step": "GET", "ok": true, "via": 3, "i": 21, "delay": 0.001, "status": 200}
+{"t": 32.739, "step": "GET", "ok": true, "via": 4, "i": 21, "delay": 0.001, "status": 200}
+{"t": 32.739, "step": "GET", "ok": true, "via": 2, "i": 21, "delay": 0.0, "status": 200}
+{"t": 33.626, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 33.737, "step": "GET", "ok": true, "via": 3, "i": 22, "delay": 0.0, "status": 200}
+{"t": 33.738, "step": "GET", "ok": true, "via": 4, "i": 22, "delay": 0.001, "status": 200}
+{"t": 33.739, "step": "GET", "ok": true, "via": 2, "i": 22, "delay": 0.0, "status": 200}
+{"t": 34.722, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 34.738, "step": "GET", "ok": true, "via": 3, "i": 23, "delay": 0.0, "status": 200}
+{"t": 34.739, "step": "GET", "ok": true, "via": 2, "i": 23, "delay": 0.0, "status": 200}
+{"t": 34.739, "step": "GET", "ok": true, "via": 4, "i": 23, "delay": 0.001, "status": 200}
+{"t": 35.738, "step": "GET", "ok": true, "via": 3, "i": 24, "delay": 0.0, "status": 200}
+{"t": 35.738, "step": "GET", "ok": true, "via": 2, "i": 24, "delay": 0.0, "status": 200}
+{"t": 35.739, "step": "GET", "ok": true, "via": 4, "i": 24, "delay": 0.001, "status": 200}
+{"t": 35.819, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 36.737, "step": "GET", "ok": true, "via": 3, "i": 25, "delay": 0.001, "status": 200}
+{"t": 36.739, "step": "GET", "ok": true, "via": 2, "i": 25, "delay": 0.0, "status": 200}
+{"t": 36.739, "step": "GET", "ok": true, "via": 4, "i": 25, "delay": 0.001, "status": 200}
+{"t": 36.917, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 37.738, "step": "GET", "ok": true, "via": 3, "i": 26, "delay": 0.0, "status": 200}
+{"t": 37.739, "step": "GET", "ok": true, "via": 2, "i": 26, "delay": 0.0, "status": 200}
+{"t": 37.739, "step": "GET", "ok": true, "via": 4, "i": 26, "delay": 0.001, "status": 200}
+{"t": 38.014, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 38.738, "step": "GET", "ok": true, "via": 3, "i": 27, "delay": 0.0, "status": 200}
+{"t": 38.738, "step": "GET", "ok": true, "via": 4, "i": 27, "delay": 0.001, "status": 200}
+{"t": 38.739, "step": "GET", "ok": true, "via": 2, "i": 27, "delay": 0.0, "status": 200}
+{"t": 39.109, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 39.738, "step": "GET", "ok": true, "via": 3, "i": 28, "delay": 0.0, "status": 200}
+{"t": 39.738, "step": "GET", "ok": true, "via": 2, "i": 28, "delay": 0.0, "status": 200}
+{"t": 39.738, "step": "GET", "ok": true, "via": 4, "i": 28, "delay": 0.001, "status": 200}
+{"t": 40.206, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 40.738, "step": "GET", "ok": true, "via": 3, "i": 29, "delay": 0.0, "status": 200}
+{"t": 40.739, "step": "GET", "ok": true, "via": 4, "i": 29, "delay": 0.0, "status": 200}
+{"t": 40.739, "step": "GET", "ok": true, "via": 2, "i": 29, "delay": 0.0, "status": 200}
+{"t": 41.303, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 41.738, "step": "GET", "ok": true, "via": 3, "i": 30, "delay": 0.001, "status": 200}
+{"t": 41.739, "step": "GET", "ok": true, "via": 2, "i": 30, "delay": 0.0, "status": 200}
+{"t": 41.739, "step": "GET", "ok": true, "via": 4, "i": 30, "delay": 0.001, "status": 200}
+{"t": 42.402, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 42.717, "step": "deploy", "ok": true, "app": "change-3", "state": "ready", "seconds": 0.982, "delay": 0.001}
+{"t": 42.738, "step": "GET", "ok": true, "via": 3, "i": 31, "delay": 0.001, "status": 200}
+{"t": 42.739, "step": "GET", "ok": true, "via": 4, "i": 31, "delay": 0.001, "status": 200}
+{"t": 42.739, "step": "GET", "ok": true, "via": 2, "i": 31, "delay": 0.0, "status": 200}
+{"t": 43.502, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 43.739, "step": "GET", "ok": true, "via": 3, "i": 32, "delay": 0.001, "status": 200}
+{"t": 43.739, "step": "GET", "ok": true, "via": 4, "i": 32, "delay": 0.001, "status": 200}
+{"t": 43.739, "step": "GET", "ok": true, "via": 2, "i": 32, "delay": 0.0, "status": 200}
+{"t": 44.601, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 44.738, "step": "GET", "ok": true, "via": 3, "i": 33, "delay": 0.001, "status": 200}
+{"t": 44.739, "step": "GET", "ok": true, "via": 2, "i": 33, "delay": 0.0, "status": 200}
+{"t": 44.739, "step": "GET", "ok": true, "via": 4, "i": 33, "delay": 0.001, "status": 200}
+{"t": 45.699, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 45.738, "step": "GET", "ok": true, "via": 3, "i": 34, "delay": 0.001, "status": 200}
+{"t": 45.739, "step": "GET", "ok": true, "via": 2, "i": 34, "delay": 0.0, "status": 200}
+{"t": 45.739, "step": "GET", "ok": true, "via": 4, "i": 34, "delay": 0.001, "status": 200}
+{"t": 46.738, "step": "GET", "ok": true, "via": 3, "i": 35, "delay": 0.0, "status": 200}
+{"t": 46.739, "step": "GET", "ok": true, "via": 4, "i": 35, "delay": 0.001, "status": 200}
+{"t": 46.739, "step": "GET", "ok": true, "via": 2, "i": 35, "delay": 0.0, "status": 200}
+{"t": 46.796, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 47.738, "step": "GET", "ok": true, "via": 3, "i": 36, "delay": 0.0, "status": 200}
+{"t": 47.739, "step": "GET", "ok": true, "via": 2, "i": 36, "delay": 0.0, "status": 200}
+{"t": 47.739, "step": "GET", "ok": true, "via": 4, "i": 36, "delay": 0.001, "status": 200}
+{"t": 47.893, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 48.738, "step": "GET", "ok": true, "via": 3, "i": 37, "delay": 0.0, "status": 200}
+{"t": 48.739, "step": "GET", "ok": true, "via": 4, "i": 37, "delay": 0.001, "status": 200}
+{"t": 48.739, "step": "GET", "ok": true, "via": 2, "i": 37, "delay": 0.0, "status": 200}
+{"t": 48.99, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 49.738, "step": "GET", "ok": true, "via": 3, "i": 38, "delay": 0.0, "status": 200}
+{"t": 49.739, "step": "GET", "ok": true, "via": 2, "i": 38, "delay": 0.0, "status": 200}
+{"t": 49.739, "step": "GET", "ok": true, "via": 4, "i": 38, "delay": 0.001, "status": 200}
+{"t": 50.089, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 50.738, "step": "GET", "ok": true, "via": 3, "i": 39, "delay": 0.001, "status": 200}
+{"t": 50.744, "step": "GET", "ok": true, "via": 2, "i": 39, "delay": 0.0, "status": 200}
+{"t": 50.744, "step": "GET", "ok": true, "via": 4, "i": 39, "delay": 0.001, "status": 200}
+{"t": 51.187, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 51.738, "step": "GET", "ok": true, "via": 3, "i": 40, "delay": 0.0, "status": 200}
+{"t": 51.738, "step": "GET", "ok": true, "via": 4, "i": 40, "delay": 0.001, "status": 200}
+{"t": 51.739, "step": "GET", "ok": true, "via": 2, "i": 40, "delay": 0.0, "status": 200}
+{"t": 52.287, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 52.684, "step": "deploy", "ok": true, "app": "change-4", "state": "ready", "seconds": 0.949, "delay": 0.001}
+{"t": 52.739, "step": "GET", "ok": true, "via": 3, "i": 41, "delay": 0.001, "status": 200}
+{"t": 52.739, "step": "GET", "ok": true, "via": 4, "i": 41, "delay": 0.001, "status": 200}
+{"t": 52.74, "step": "GET", "ok": true, "via": 2, "i": 41, "delay": 0.0, "status": 200}
+{"t": 53.386, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 53.738, "step": "GET", "ok": true, "via": 3, "i": 42, "delay": 0.0, "status": 200}
+{"t": 53.739, "step": "GET", "ok": true, "via": 4, "i": 42, "delay": 0.001, "status": 200}
+{"t": 53.739, "step": "GET", "ok": true, "via": 2, "i": 42, "delay": 0.0, "status": 200}
+{"t": 54.484, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 54.738, "step": "GET", "ok": true, "via": 3, "i": 43, "delay": 0.0, "status": 200}
+{"t": 54.739, "step": "GET", "ok": true, "via": 4, "i": 43, "delay": 0.001, "status": 200}
+{"t": 54.74, "step": "GET", "ok": true, "via": 2, "i": 43, "delay": 0.0, "status": 200}
+{"t": 55.581, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 55.737, "step": "GET", "ok": true, "via": 3, "i": 44, "delay": 0.0, "status": 200}
+{"t": 55.739, "step": "GET", "ok": true, "via": 4, "i": 44, "delay": 0.001, "status": 200}
+{"t": 55.739, "step": "GET", "ok": true, "via": 2, "i": 44, "delay": 0.0, "status": 200}
+{"t": 56.678, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 56.738, "step": "GET", "ok": true, "via": 3, "i": 45, "delay": 0.0, "status": 200}
+{"t": 56.739, "step": "GET", "ok": true, "via": 4, "i": 45, "delay": 0.001, "status": 200}
+{"t": 56.739, "step": "GET", "ok": true, "via": 2, "i": 45, "delay": 0.0, "status": 200}
+{"t": 57.738, "step": "GET", "ok": true, "via": 3, "i": 46, "delay": 0.0, "status": 200}
+{"t": 57.738, "step": "GET", "ok": true, "via": 4, "i": 46, "delay": 0.001, "status": 200}
+{"t": 57.738, "step": "GET", "ok": true, "via": 2, "i": 46, "delay": 0.0, "status": 200}
+{"t": 57.775, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 58.738, "step": "GET", "ok": true, "via": 3, "i": 47, "delay": 0.001, "status": 200}
+{"t": 58.739, "step": "GET", "ok": true, "via": 4, "i": 47, "delay": 0.001, "status": 200}
+{"t": 58.739, "step": "GET", "ok": true, "via": 2, "i": 47, "delay": 0.0, "status": 200}
+{"t": 58.873, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 59.737, "step": "GET", "ok": true, "via": 3, "i": 48, "delay": 0.0, "status": 200}
+{"t": 59.738, "step": "GET", "ok": true, "via": 4, "i": 48, "delay": 0.0, "status": 200}
+{"t": 59.738, "step": "GET", "ok": true, "via": 2, "i": 48, "delay": 0.0, "status": 200}
+{"t": 59.971, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 60.738, "step": "GET", "ok": true, "via": 3, "i": 49, "delay": 0.001, "status": 200}
+{"t": 60.739, "step": "GET", "ok": true, "via": 2, "i": 49, "delay": 0.0, "status": 200}
+{"t": 60.739, "step": "GET", "ok": true, "via": 4, "i": 49, "delay": 0.001, "status": 200}
+{"t": 61.07, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 61.166, "step": "settled", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "impaired": []}
+{"t": 61.738, "step": "GET", "ok": true, "via": 3, "i": 50, "delay": 0.001, "status": 200}
+{"t": 61.739, "step": "GET", "ok": true, "via": 2, "i": 50, "delay": 0.0, "status": 200}
+{"t": 61.739, "step": "GET", "ok": true, "via": 4, "i": 50, "delay": 0.001, "status": 200}
+{"t": 62.165, "step": "sample", "ok": true, "bounds": [3, 4], "workers": 3, "joining": 0, "active": [2, 3, 4], "ingress": [2, 3, 4], "impaired": [], "voters": [1, 5, 6], "quorum": true, "blocker": null}
+{"t": 62.197, "step": "stable membership", "ok": true, "seconds": 31.234, "joins": [1, 2, 3, 4, 5, 6], "departures": 0, "voters": [1, 5, 6], "voter_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "helper_runs": 0}
+{"t": 62.197, "step": "API samples", "ok": true, "count": 325}
+{"t": 62.202, "step": "commit", "ok": true, "at": 11.733, "bounds": [2, 3], "pending": 0, "workers": [2, 3], "active": [2, 3], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [], "promotion": {}, "promoted": false}
+{"t": 62.202, "step": "commit", "ok": true, "at": 11.754, "bounds": [2, 3], "pending": 1, "workers": [2, 3], "active": [2, 3], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [], "promotion": {}, "promoted": false}
+{"t": 62.202, "step": "commit", "ok": true, "at": 12.744, "bounds": [2, 3], "pending": 0, "workers": [2, 3, 5], "active": [2, 3], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.202, "step": "commit", "ok": true, "at": 13.087, "bounds": [2, 3], "pending": 0, "workers": [2, 3, 5], "active": [2, 3, 5], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 23.396, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 5], "active": [2, 3, 5], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 23.416, "bounds": [3, 4], "pending": 1, "workers": [2, 3, 5], "active": [2, 3, 5], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 24.466, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4, 5], "active": [2, 3, 5], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 24.81, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4, 5], "active": [2, 3, 4, 5], "healthy": [2, 3], "ready_zones": ["us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 26.124, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4, 5], "active": [2, 3, 4, 5], "healthy": [2, 3, 4], "ready_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 26.285, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4, 5], "active": [2, 3, 4, 5], "healthy": [2, 3, 4], "ready_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {"5": [73, null]}, "promoted": false}
+{"t": 62.203, "step": "commit", "ok": true, "at": 27.196, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4], "active": [2, 3, 4], "healthy": [2, 3, 4], "ready_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {"5": [74, 73]}, "promoted": true}
+{"t": 62.203, "step": "commit", "ok": true, "at": 27.237, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4], "active": [2, 3, 4], "healthy": [2, 3, 4], "ready_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": true}
+{"t": 62.203, "step": "commit", "ok": true, "at": 28.288, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4], "active": [2, 3, 4], "healthy": [2, 3, 4], "ready_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": true}
+{"t": 62.203, "step": "commit", "ok": true, "at": 28.693, "bounds": [3, 4], "pending": 0, "workers": [2, 3, 4], "active": [2, 3, 4], "healthy": [2, 3, 4], "ready_zones": ["us-east-1a", "us-east-1b", "us-east-1c"], "allocated": [3], "auto": [5], "promotion": {}, "promoted": true}
+{"t": 62.203, "step": "committed observations", "ok": true, "samples": 2496, "max_gap_ms": 21.15, "until": 62.194}
+{"t": 62.692, "step": "deploy", "ok": true, "app": "change-5", "state": "ready", "seconds": 0.956, "delay": 0.002}
+{"t": 62.693, "step": "traffic", "ok": true, "ticks": 51, "deploys": 6, "gets": 138, "errors": []}

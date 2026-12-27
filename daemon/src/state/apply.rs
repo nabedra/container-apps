@@ -119,11 +119,12 @@ pub(crate) fn run(
         let storable = !matches!(&response, Err(e) if e.code == ErrorCode::Unavailable);
         if storable {
             let retained = match (&entry.command, &response) {
-                (Command::PutToken { id, .. }, Ok(Outcome::Done)) => {
-                    serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
-                        response: serde_json::json!({"id": id}),
-                    }))?
-                }
+                (
+                    Command::PutToken { id, .. } | Command::ClaimPlacement { id, .. },
+                    Ok(Outcome::Done),
+                ) => serde_json::to_string(&Ok::<_, Error>(Outcome::Replayed {
+                    response: serde_json::json!({"id": id}),
+                }))?,
                 (
                     Command::RecordJobAttempt {
                         job,
@@ -215,13 +216,49 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             replicas,
             observed_at,
         } => workloads::scale(ctx, app, pod, *replicas, *observed_at),
-        Command::WakeApp { app } => super::wake::wake(ctx, app),
+        Command::WakeApp { app, private } => {
+            if let Some(source) = private {
+                super::private::authorize(ctx.c, app, source, ctx.at)?;
+            }
+            super::wake::wake(ctx, app)
+        }
         Command::RegisterMachine {
             install_id,
             token,
             info,
             recipient_key,
-        } => machines::register(ctx, *install_id, token, info, recipient_key),
+        } => machines::register(ctx, *install_id, token, info, recipient_key, false),
+        Command::RegisterAutomaticMachine {
+            install_id,
+            token,
+            info,
+            recipient_key,
+        } => machines::register(ctx, *install_id, token, info, recipient_key, true),
+        Command::ReserveController {
+            id,
+            install_id,
+            recipient_key,
+            membership_idx,
+            disk_bytes,
+        } => super::promotion::reserve(
+            ctx,
+            *id,
+            *install_id,
+            recipient_key,
+            *membership_idx,
+            *disk_bytes,
+        ),
+        Command::ClaimController {
+            id,
+            install_id,
+            recipient_key,
+            generation,
+        } => super::promotion::claim(ctx, *id, *install_id, recipient_key, *generation),
+        Command::ConfirmController {
+            id,
+            recipient_key,
+            generation,
+        } => super::promotion::confirm(ctx, *id, recipient_key, *generation),
         Command::SetMachineState {
             id,
             state,
@@ -302,6 +339,13 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             jobs::record_occurrence(ctx, cron, *scheduled_at)
         }
         Command::SetCronPaused { cron, paused } => jobs::set_paused(ctx, cron, *paused),
+        Command::PlanMachines { by, plan, nonce } => super::placements::plan(ctx, by, plan, *nonce),
+        Command::ClaimPlacement {
+            claim,
+            id,
+            hash,
+            grant,
+        } => super::placements::claim(ctx, claim, id, hash, grant),
         Command::PutToken {
             id,
             hash,

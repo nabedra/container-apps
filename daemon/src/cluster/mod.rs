@@ -13,7 +13,6 @@
 use crate::auth::{self, Ca, ClusterKeys, DataKey, Identity, MachineCert};
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
-use async_trait::async_trait;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -658,6 +657,15 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 },
             )
             .await?;
+            // Older setup logs replay without this entry. Restores keep the original policy.
+            commit(
+                &raft,
+                Command::SetClusterConfig {
+                    key: crate::state::cluster_config::AUTO_INVITES.to_owned(),
+                    value: serde_json::Value::Bool(true),
+                },
+            )
+            .await?;
         }
         if settings.is_some() && raft.membership_index().is_none() {
             return Err(Error::unavailable("new Raft group has no membership index"));
@@ -912,7 +920,7 @@ impl std::fmt::Debug for JoinResponse {
 /// the token, retries until it has an identity, then stores it in `local.db`. The first
 /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
 pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
-    join_local(node, opts, None).await
+    join_local(node, opts, None, None).await
 }
 
 pub(crate) fn validate_ready_address(addr: SocketAddr) -> Result<()> {
@@ -932,6 +940,7 @@ pub(crate) async fn join_local(
     node: &crate::Node,
     opts: JoinOptions,
     ingress_ready: Option<SocketAddr>,
+    expected_role: Option<crate::contract::wire::MachineRole>,
 ) -> Result<MachineId> {
     let local = &node.local;
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
@@ -985,7 +994,10 @@ pub(crate) async fn join_local(
         info: measured_info(&cfg, local, advertise, &opts.reserve).await?,
         csr_pem: auth::machine_csr(&private_key)?,
     };
-    let body = serde_json::to_value(&req)?;
+    let mut body = serde_json::to_value(&req)?;
+    if let Some(role) = expected_role {
+        body["expected_role"] = serde_json::to_value(role)?;
+    }
 
     // Retry-safe (rule "Join"): the same install_id always maps to the same identity.
     const ATTEMPTS: u32 = 20;
@@ -1162,7 +1174,7 @@ pub(crate) async fn handle_join_for_role(
     let row = auth::keys::lookup_join(state, token_bearer)?;
     let token_id = row.id;
     let token_role = match row.scope {
-        Scope::JoinAsWorker => MachineRole::Worker,
+        Scope::JoinAsWorker | Scope::JoinAuto => MachineRole::Worker,
         Scope::JoinAsController => MachineRole::Controller,
         _ => return Err(Error::forbidden("only a join token may enrol a machine")),
     };
@@ -1198,17 +1210,23 @@ pub(crate) async fn handle_join_for_role(
             if row.uses_left == Some(0) {
                 return Err(Error::unauthenticated("join token has no uses left"));
             }
-            match commit(
-                raft,
+            let registration = if row.scope == Scope::JoinAuto && expected_role.is_none() {
+                state.read(crate::state::tokens::require_automatic)?;
+                Command::RegisterAutomaticMachine {
+                    install_id: req.install_id,
+                    token: token_id.clone(),
+                    info: req.info.clone(),
+                    recipient_key: recipient_key.clone(),
+                }
+            } else {
                 Command::RegisterMachine {
                     install_id: req.install_id,
                     token: token_id.clone(),
                     info: req.info.clone(),
                     recipient_key: recipient_key.clone(),
-                },
-            )
-            .await?
-            {
+                }
+            };
+            match commit(raft, registration).await? {
                 Outcome::Machine { id, block } => {
                     registered = Some(token_id.clone());
                     (id, block)
@@ -1232,6 +1250,18 @@ pub(crate) async fn handle_join_for_role(
             "this installation is bound to another recipient key",
         ));
     }
+    // A racing retry cannot turn a worker-only decision into an automatic one, or
+    // report a successful narrowing after an automatic decision was committed.
+    if control != (token_role == MachineRole::Controller)
+        || (expected_role == Some(MachineRole::Worker)
+            && row.scope == Scope::JoinAuto
+            && state.is_automatic(id)?)
+    {
+        return Err(Error::conflict(
+            "this installation already has a different role grant",
+        ));
+    }
+    state.read(|c| crate::state::placements::verify_join(c, &token_id, &req.info, id, now_ms()))?;
     let mut sans = req.info.addresses.clone();
     if !sans.contains(&req.info.advertise.ip()) {
         sans.push(req.info.advertise.ip());
@@ -1299,179 +1329,9 @@ pub fn voter_addrs(
 
 // ───────────────────────────── voters ─────────────────────────────
 
-/// Standbys kept beside the voters.
-const MAX_LEARNERS: usize = 2;
-
-/// Leader task: keeps one voter until three machines are enrolled, then three, plus up to
-/// two standbys; promotes only caught-up learners; replaces a leaving voter first.
-/// One membership change per tick; `RaftHandle` re-checks each against the effective
-/// configuration when it runs. Never acts on a SWIM hint: an unreachable voter is never
-/// removed here (`nca machine leave --force` does that).
-#[derive(Default)]
-pub struct VoterTask {
-    last_learner_candidate: Option<MachineId>,
-}
-
-/// One decision of the voter loop, from committed state and the Raft view. Pure.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum VoterAction {
-    RemoveLearner(MachineId),
-    Promote(MachineId),
-    RemoveVoter(MachineId),
-    AddLearner(MachineId, SocketAddr),
-    Nothing,
-}
-
-fn decide_after(
-    membership: &crate::raft::Membership,
-    machines: &[MachineRecord],
-    caught_up: &dyn Fn(MachineId) -> bool,
-    last_learner_candidate: Option<MachineId>,
-) -> VoterAction {
-    let rec = |id: MachineId| machines.iter().find(|m| m.id == id);
-    let staying = |id: MachineId| {
-        rec(id).is_some_and(|m| {
-            m.joined
-                && matches!(
-                    m.state,
-                    OperationalState::Active | OperationalState::Cordoned
-                )
-        })
-    };
-    let enrolled = machines.iter().filter(|m| m.joined).count();
-    let target = if enrolled >= 3 { 3 } else { 1 };
-    // 1. Standbys that left or vanished go first.
-    if let Some(l) = membership.learners.iter().find(|l| !staying(**l)) {
-        return VoterAction::RemoveLearner(*l);
-    }
-    let leaving: Vec<MachineId> = membership
-        .voters
-        .iter()
-        .copied()
-        .filter(|v| !staying(*v))
-        .collect();
-    let staying_voters = membership.voters.len() - leaving.len();
-    let ready = membership.learners.iter().copied().find(|l| caught_up(*l));
-    // 2. Replace a leaving voter: promote a caught-up standby first, then remove it. Without
-    // a standby that can take the seat the leaving voter still goes, as long as a voter
-    // stays: a leave never waits for a machine that may never come (`RaftHandle::remove`
-    // re-checks that the voters left keep a healthy quorum, and the leave itself was
-    // refused if it would not).
-    if !leaving.is_empty() {
-        if staying_voters < target.max(1)
-            && let Some(l) = ready
-        {
-            return VoterAction::Promote(l);
-        }
-        // A draining voter keeps its seat unless a standby replaces it (above).
-        let gone = |v: &MachineId| rec(*v).is_none_or(|m| m.state == OperationalState::Leaving);
-        let next = if staying_voters >= target.max(1) {
-            leaving.first()
-        } else if staying_voters >= 1 {
-            leaving.iter().find(|v| gone(v))
-        } else {
-            None
-        };
-        if let Some(v) = next {
-            return VoterAction::RemoveVoter(*v);
-        }
-    } else if membership.voters.len() < target {
-        // 3. Grow to the target.
-        if let Some(l) = ready {
-            return VoterAction::Promote(l);
-        }
-    }
-    // 4. Keep up to two warm standbys.
-    if membership.learners.len() < MAX_LEARNERS {
-        let start = last_learner_candidate
-            .and_then(|id| machines.iter().position(|m| m.id == id))
-            .map_or(0, |index| index + 1);
-        if let Some(c) = machines
-            .iter()
-            .cycle()
-            .skip(start)
-            .take(machines.len())
-            .find(|m| {
-                m.eligible()
-                    && !membership.voters.contains(&m.id)
-                    && !membership.learners.contains(&m.id)
-            })
-        {
-            return VoterAction::AddLearner(c.id, c.info.advertise);
-        }
-    }
-    VoterAction::Nothing
-}
-
-#[async_trait]
-impl crate::leader::LeaderTask for VoterTask {
-    fn name(&self) -> &'static str {
-        "voters"
-    }
-    fn interval(&self, cfg: &crate::NodeConfig) -> Duration {
-        (cfg.raft_heartbeat * 4).max(Duration::from_millis(200))
-    }
-    async fn tick(&mut self, ctx: &crate::leader::LeaderContext) -> Result<()> {
-        let machines = ctx.state.trusted_machines()?;
-        let membership = ctx.raft.membership();
-        let raft = ctx.raft.clone();
-        let action = decide_after(
-            &membership,
-            &machines,
-            &|id| raft.is_caught_up(id),
-            self.last_learner_candidate,
-        );
-        let r = match &action {
-            VoterAction::Nothing => Ok(()),
-            // A leader that leaves hands leadership to a staying voter first; the new leader's
-            // voter task then removes it.
-            VoterAction::RemoveVoter(id) if *id == ctx.me => {
-                let staying = |v: &MachineId| {
-                    machines.iter().any(|m| {
-                        m.id == *v
-                            && m.joined
-                            && m.reachable
-                            && matches!(
-                                m.state,
-                                OperationalState::Active | OperationalState::Cordoned
-                            )
-                    })
-                };
-                match membership
-                    .voters
-                    .iter()
-                    .find(|v| **v != ctx.me && staying(v) && raft.is_caught_up(**v))
-                {
-                    Some(to) => {
-                        tracing::info!(to = %to, "leaving leader hands leadership over");
-                        ctx.raft.transfer_leader(*to).await
-                    }
-                    None => Err(Error::unavailable(
-                        "the leaving leader waits for a caught-up voter to hand leadership to",
-                    )),
-                }
-            }
-            VoterAction::RemoveLearner(id) | VoterAction::RemoveVoter(id) => {
-                ctx.raft.remove(*id).await
-            }
-            VoterAction::Promote(id) => ctx.raft.promote(*id).await,
-            VoterAction::AddLearner(id, addr) => {
-                // A failed attempt to add a learner must not pin the next pass to
-                // this candidate. Continue around the list, including retries.
-                self.last_learner_candidate = Some(*id);
-                ctx.raft.add_learner(*id, *addr).await
-            }
-        };
-        if action != VoterAction::Nothing {
-            tracing::info!(?action, ok = r.is_ok(), "voter management");
-        }
-        // Keep the leader's own voter list current; followers do so from their Raft view.
-        if let Ok(v) = voter_addrs(&ctx.raft, &ctx.state) {
-            let _ = store_voters(&ctx.local, &v);
-        }
-        r
-    }
-}
+pub(crate) mod activation;
+pub(crate) mod voters;
+pub use voters::VoterTask;
 
 // ───────────────────────────── backup and restore ─────────────────────────────
 
@@ -1704,6 +1564,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     let tx = c.transaction()?;
     tx.execute_batch(&format!(
         "DROP TABLE {BACKUP_KEYS_TABLE};
+         DROP TABLE IF EXISTS machine_placement;
          INSERT OR IGNORE INTO retired_overlay_key SELECT public_key FROM machine_overlay;
          INSERT OR IGNORE INTO retired_recipient_key SELECT recipient_key FROM machine_identity;
          DELETE FROM machine_overlay;

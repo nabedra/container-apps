@@ -1,0 +1,103 @@
+{"t": 12.78, "step": "deploy", "ok": true, "app": "probe", "at": 8.545, "state": "ready", "seconds": 4.235}
+{"t": 13.146, "step": "deploy", "ok": true, "app": "resident", "at": 12.78, "state": "ready", "seconds": 0.366}
+{"t": 13.189, "step": "before", "ok": true, "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "versions": {"A": "1.2.9", "B": "1.2.9", "C": "1.2.9", "D": "1.2.9"}, "constraints": {"A": null, "B": null, "C": null, "D": null}, "cluster": "b9f91498-17c3-43c8-b625-e18e638ead61", "machine_ids": {"A": "0000000000000001", "B": "0000000000000002", "C": "0000000000000003", "D": "0000000000000004"}, "roles": {"A": "controller", "B": "controller", "C": "controller", "D": "worker"}, "apps": {"probe": [["probe:0:39", 1]], "resident": [["resident:0:47", 1]]}}
+{"t": 13.531, "step": "GET", "ok": true, "n": 0, "delay": 0.001, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 13.585, "step": "scheduled", "ok": true, "next_ms": 1798332552267, "wall_ms": 1798332502083}
+{"t": 13.593, "step": "roll", "ok": true, "versions": {"0000000000000001": "1.2.9", "0000000000000002": "1.2.9", "0000000000000003": "1.2.9", "0000000000000004": "1.2.9"}, "update": "idle", "target": null, "result": null, "checked_ms": null}
+{"t": 13.909, "step": "deploy", "ok": true, "app": "change-0", "at": 13.529, "state": "ready", "seconds": 0.381}
+{"t": 14.53, "step": "GET", "ok": true, "n": 1, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 15.53, "step": "GET", "ok": true, "n": 2, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 16.53, "step": "GET", "ok": true, "n": 3, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 17.53, "step": "GET", "ok": true, "n": 4, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 18.53, "step": "GET", "ok": true, "n": 5, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 19.53, "step": "GET", "ok": true, "n": 6, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 20.53, "step": "GET", "ok": true, "n": 7, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 21.53, "step": "GET", "ok": true, "n": 8, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 22.53, "step": "GET", "ok": true, "n": 9, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 23.53, "step": "GET", "ok": true, "n": 10, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 23.887, "step": "deploy", "ok": true, "app": "change-1", "at": 23.528, "state": "ready", "seconds": 0.359}
+{"t": 24.53, "step": "GET", "ok": true, "n": 11, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 25.53, "step": "GET", "ok": true, "n": 12, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 26.531, "step": "GET", "ok": true, "n": 13, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 27.53, "step": "GET", "ok": true, "n": 14, "delay": 0.001, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 28.53, "step": "GET", "ok": true, "n": 15, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 29.53, "step": "GET", "ok": true, "n": 16, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 30.53, "step": "GET", "ok": true, "n": 17, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 31.53, "step": "GET", "ok": true, "n": 18, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 32.53, "step": "GET", "ok": true, "n": 19, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 33.53, "step": "GET", "ok": true, "n": 20, "delay": 0.001, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 33.885, "step": "deploy", "ok": true, "app": "change-2", "at": 33.528, "state": "ready", "seconds": 0.357}
+{"t": 34.53, "step": "GET", "ok": true, "n": 21, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 35.53, "step": "GET", "ok": true, "n": 22, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 36.53, "step": "GET", "ok": true, "n": 23, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 37.53, "step": "GET", "ok": true, "n": 24, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 38.53, "step": "GET", "ok": true, "n": 25, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 39.53, "step": "GET", "ok": true, "n": 26, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 40.53, "step": "GET", "ok": true, "n": 27, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 41.53, "step": "GET", "ok": true, "n": 28, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 42.529, "step": "GET", "ok": true, "n": 29, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 43.53, "step": "GET", "ok": true, "n": 30, "delay": 0.001, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 43.88, "step": "deploy", "ok": true, "app": "change-3", "at": 43.528, "state": "ready", "seconds": 0.352}
+{"t": 44.53, "step": "GET", "ok": true, "n": 31, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 45.53, "step": "GET", "ok": true, "n": 32, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 46.53, "step": "GET", "ok": true, "n": 33, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 47.53, "step": "GET", "ok": true, "n": 34, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 48.53, "step": "GET", "ok": true, "n": 35, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 49.53, "step": "GET", "ok": true, "n": 36, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 50.53, "step": "GET", "ok": true, "n": 37, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 51.53, "step": "GET", "ok": true, "n": 38, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 52.532, "step": "GET", "ok": true, "n": 39, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 53.53, "step": "GET", "ok": true, "n": 40, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 53.886, "step": "deploy", "ok": true, "app": "change-4", "at": 53.528, "state": "ready", "seconds": 0.358}
+{"t": 54.53, "step": "GET", "ok": true, "n": 41, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 55.53, "step": "GET", "ok": true, "n": 42, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 56.53, "step": "GET", "ok": true, "n": 43, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 57.53, "step": "GET", "ok": true, "n": 44, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 58.53, "step": "GET", "ok": true, "n": 45, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 59.53, "step": "GET", "ok": true, "n": 46, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 60.532, "step": "GET", "ok": true, "n": 47, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 61.53, "step": "GET", "ok": true, "n": 48, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 62.53, "step": "GET", "ok": true, "n": 49, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 63.53, "step": "GET", "ok": true, "n": 50, "delay": 0.001, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 63.884, "step": "deploy", "ok": true, "app": "change-5", "at": 63.527, "state": "ready", "seconds": 0.357}
+{"t": 64.53, "step": "GET", "ok": true, "n": 51, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 64.769, "step": "roll", "ok": true, "versions": {"0000000000000001": "1.2.9", "0000000000000002": "1.2.9", "0000000000000003": "1.2.9", "0000000000000004": "1.2.9"}, "update": "updating", "target": "1.2.10", "result": "update", "checked_ms": 1798332553196}
+{"t": 65.53, "step": "GET", "ok": true, "n": 52, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 66.53, "step": "GET", "ok": true, "n": 53, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 67.529, "step": "GET", "ok": true, "n": 54, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 68.53, "step": "GET", "ok": true, "n": 55, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 69.418, "step": "roll", "ok": true, "versions": {"0000000000000001": "1.2.9", "0000000000000002": "1.2.10", "0000000000000003": "1.2.9", "0000000000000004": "1.2.9"}, "update": "updating", "target": "1.2.10", "result": "update", "checked_ms": 1798332553196}
+{"t": 69.499, "step": "mixed grant", "ok": true, "via": "B", "exit": 1, "requires_convergence": true}
+{"t": 69.53, "step": "GET", "ok": true, "n": 56, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 70.53, "step": "GET", "ok": true, "n": 57, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 71.309, "step": "roll", "ok": true, "versions": {"0000000000000001": "1.2.9", "0000000000000002": "1.2.10", "0000000000000003": "1.2.10", "0000000000000004": "1.2.9"}, "update": "updating", "target": "1.2.10", "result": "update", "checked_ms": 1798332553196}
+{"t": 71.53, "step": "GET", "ok": true, "n": 58, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 72.53, "step": "GET", "ok": true, "n": 59, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 73.53, "step": "GET", "ok": true, "n": 60, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 74.53, "step": "GET", "ok": true, "n": 61, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 75.532, "step": "GET", "ok": true, "n": 62, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 76.529, "step": "GET", "ok": true, "n": 63, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 77.53, "step": "GET", "ok": true, "n": 64, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 78.53, "step": "GET", "ok": true, "n": 65, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 79.002, "step": "deploy", "ok": true, "app": "change-6", "at": 73.528, "state": "ready", "seconds": 5.474}
+{"t": 79.52, "step": "roll", "ok": true, "versions": {"0000000000000001": "1.2.10", "0000000000000002": "1.2.10", "0000000000000003": "1.2.10", "0000000000000004": "1.2.9"}, "update": "updating", "target": "1.2.10", "result": "update", "checked_ms": 1798332553196}
+{"t": 79.53, "step": "GET", "ok": true, "n": 66, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 80.53, "step": "GET", "ok": true, "n": 67, "delay": 0.0, "via": "A", "route": "probe.vctl005.test", "http": 200}
+{"t": 81.345, "step": "roll", "ok": true, "versions": {"0000000000000001": "1.2.10", "0000000000000002": "1.2.10", "0000000000000003": "1.2.10", "0000000000000004": "1.2.10"}, "update": "idle", "target": null, "result": "update", "checked_ms": 1798332553196}
+{"t": 81.346, "step": "converged", "ok": true, "seconds": 67.818}
+{"t": 81.346, "step": "traffic", "ok": true, "gets": 68, "deploys": 7}
+{"t": 81.384, "step": "after", "ok": true, "voters": ["0000000000000001", "0000000000000002", "0000000000000003"], "versions": {"A": "1.2.10", "B": "1.2.10", "C": "1.2.10", "D": "1.2.10"}, "constraints": {"A": "controller", "B": "controller", "C": "controller", "D": "worker"}, "cluster": "b9f91498-17c3-43c8-b625-e18e638ead61", "machine_ids": {"A": "0000000000000001", "B": "0000000000000002", "C": "0000000000000003", "D": "0000000000000004"}, "roles": {"A": "controller", "B": "controller", "C": "controller", "D": "worker"}, "apps": {"probe": [["probe:0:39", 1]], "resident": [["resident:0:47", 1]]}}
+{"t": 81.384, "step": "preserved", "ok": true}
+{"t": 81.916, "step": "installed", "ok": true, "hashes": ["037b43fba29886fd032efb5bf7fd10e621919975d67ced71240a69ce9fdd99fc", "037b43fba29886fd032efb5bf7fd10e621919975d67ced71240a69ce9fdd99fc", "037b43fba29886fd032efb5bf7fd10e621919975d67ced71240a69ce9fdd99fc", "037b43fba29886fd032efb5bf7fd10e621919975d67ced71240a69ce9fdd99fc"]}
+{"t": 81.916, "step": "signed source", "ok": true, "downloads": ["172.31.185.11", "172.31.185.12", "172.31.185.13", "172.31.185.14"], "requests": ["/release.json", "/release.json.sig", "/nca-linux-amd64", "/nca-linux-amd64", "/nca-linux-amd64", "/nca-linux-amd64"]}
+{"t": 82.076, "step": "old client write", "ok": true, "version": "nca 1.2.9", "exit": 0}
+{"t": 83.542, "step": "legacy worker", "ok": true, "host": "E", "role": "worker", "constraint": "worker", "zone": null}
+{"t": 85.137, "step": "legacy controller", "ok": true, "host": "F", "role": "controller", "constraint": "controller", "zone": "local-a"}
+{"t": 86.837, "step": "legacy bootstrap", "ok": true, "host": "G", "role": "worker", "constraint": "worker", "zone": null}
+{"t": 86.986, "step": "upgraded default", "ok": true, "scope": "join-as-worker"}
+{"t": 88.634, "step": "explicit auto", "ok": true, "role": "worker", "constraint": "auto"}
+{"t": 89.071, "step": "backup", "ok": true, "bytes": 1101888, "unused_grants": 1, "pending_reservations": 1, "profile": "controller"}
+{"t": 91.77, "step": "restore", "ok": true, "cluster": "b9f91498-17c3-43c8-b625-e18e638ead61", "unused_grants": 0, "pending_reservations": 0}
+{"t": 91.819, "step": "stale reservation", "ok": true, "exit": 1, "refused": true}
+{"t": 93.119, "step": "stale grant", "ok": true, "exit": 1, "foreign_ca": true}
+{"t": 93.119, "step": "summary", "ok": true, "failed": []}

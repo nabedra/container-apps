@@ -3,7 +3,7 @@
 //!
 //! Operator commands talk to the local daemon over its Unix socket; the admin commands map
 //! one to one onto the `/v3` collections. Secrets, passwords, tokens and API keys are only
-//! read from stdin, never from the command line. The one exception is the token of `nca setup`:
+//! read from stdin or a file, never from the command line. The exception is the token of `nca setup`:
 //! a website shows the whole command to copy, and the token is worthless once it was used.
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -47,9 +47,10 @@ pub enum Command {
         #[command(flatten)]
         new: SetupArgs,
     },
-    /// Join this machine to a cluster with a join token read from stdin.
+    /// Join this machine with the invitation from nca machine invite.
     ///
-    /// Installs and starts the daemon if it isn't there.
+    /// Paste the invitation at the hidden prompt, pipe it in or use --invite-file PATH.
+    /// The invitation contains a controller address. Installs and starts the daemon if needed.
     Join(JoinArgs),
     /// Stop and remove the daemon (--purge: also its data, containers and network setup).
     Uninstall {
@@ -211,11 +212,16 @@ pub struct SetupArgs {
 
 #[derive(Args, Debug)]
 pub struct JoinArgs {
-    /// A controller's host:port.
+    /// Try this controller's host:port first (required for invitations without an address).
     #[arg(long)]
-    pub peer: SocketAddr,
-    /// Read the join token from stdin (required: tokens never go on the command line).
-    #[arg(long)]
+    pub peer: Option<SocketAddr>,
+    /// Read only this private file instead of stdin.
+    #[arg(long, value_name = "PATH", conflicts_with = "token_stdin")]
+    pub invite_file: Option<PathBuf>,
+    /// Limit an automatic invitation to worker, or require a controller invitation.
+    #[arg(long, value_parser = ["worker", "controller"])]
+    pub role: Option<String>,
+    #[arg(long, hide = true)]
     pub token_stdin: bool,
     /// Serve ingress routes on this machine.
     #[arg(long)]
@@ -223,7 +229,7 @@ pub struct JoinArgs {
     /// Serve HTTP GET /ready for the local ingress proxy on a private address.
     #[arg(long, requires = "ingress", value_name = "PRIVATE_IP:PORT")]
     pub ingress_ready: Option<SocketAddr>,
-    /// Address other machines dial (default: the source address toward --peer, port 7400).
+    /// Address other machines dial (default: the source address toward the controller, port 7400).
     #[arg(long)]
     pub advertise: Option<SocketAddr>,
     /// Include this name or IP on this controller's NCA API certificate (repeatable).
@@ -395,6 +401,7 @@ pub struct MachinesArgs {
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
 pub enum MachineRole {
+    Auto,
     Worker,
     Controller,
 }
@@ -424,10 +431,35 @@ pub enum MachineCmd {
         #[arg(long)]
         force: bool,
     },
-    /// Issue a join token for a new machine (printed once).
+    /// Reserve missing launches before choosing instance permissions or network rules.
+    Plan {
+        #[arg(long, value_parser = ["small", "resilient", "external"])]
+        layout: String,
+        /// Approved zones, comma-separated.
+        #[arg(long, value_delimiter = ',', required = true)]
+        zones: Vec<String>,
+        /// Maximum outstanding launches, including ingress workers.
+        #[arg(long)]
+        budget: u64,
+        /// Replace this machine in its current zone.
+        #[arg(long)]
+        predecessor: Option<String>,
+        #[arg(long, default_value = "1h")]
+        expires_in: String,
+    },
+    /// Bind one launch to its instance. Deliver the invitation privately to that host.
+    Claim {
+        #[arg(long)]
+        reservation: String,
+        #[arg(long)]
+        instance_id: String,
+    },
+    /// Issue a private invitation for a new machine (printed once).
     Invite {
-        #[arg(long, value_enum, default_value = "worker")]
-        role: MachineRole,
+        /// Auto allows later controller access. The default follows cluster policy for this
+        /// caller. Labels and multiple uses default to worker.
+        #[arg(long, value_enum)]
+        role: Option<MachineRole>,
         /// Label of the new worker, k=v (repeatable).
         #[arg(long = "label", value_name = "K=V")]
         labels: Vec<String>,

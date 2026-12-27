@@ -19,14 +19,14 @@ One program, `nca`, runs on every machine. There is no separate control plane to
 
 **[Small](../designs/visor-app/system/aws-small.svg)** starts with all three roles on one host. Losing it stops the app.
 
-**[Resilient](../designs/visor-app/system/aws-resilient.svg)** puts a controller and a private ingress worker in each of three AWS zones. A shared load balancer sends visitors to ingress. App copies run on workers. Two surviving zones need enough spare capacity and access to the app's data. [Live verification is open](../testing/1.2.9/README.md).
+**[Resilient](../designs/visor-app/system/aws-resilient.svg)** puts a controller and a private ingress worker in each of three AWS zones. A shared load balancer sends visitors to ingress. App copies run on workers. Two surviving zones need enough spare capacity and access to the app's data. [AWS results for 1.2.9](../testing/1.2.9/README.md) · [Local checks for 1.2.10](../testing/1.2.10/README.md).
 
 Workers use existing outbound routes or the installer's gateway in each zone. The [EC2 NAT pool](../../aws-handler/README.md#private-workers) remains an optional way to share outgoing addresses.
 
 ## What happens when I deploy
 
 1. Any controller takes the request and passes it to the leader.
-2. A majority of controllers stores it. From here it can't be lost, and I get my answer.
+2. A majority of voting controllers stores it. I get my answer.
 3. The leader picks a machine for each pod.
 4. That machine sees the new pod, pulls the image and starts it.
 5. Once the pod is ready, ingress sends it traffic. Only then does an old pod stop. If the app has a disk, the old pod stops first.
@@ -35,7 +35,8 @@ Workers use existing outbound routes or the installer's gateway in each zone. Th
 
 | Question | Who answers |
 | --- | --- |
-| Is this change accepted? | A majority of controllers |
+| Which controllers vote? | NCA aims for one vote below three machines and three votes from then on. Only trusted machines can vote |
+| Is this change accepted? | A majority of the current voters |
 | Where does a pod run, and how many are there? | The leader |
 | Is a pod healthy? Should it restart? | The machine it runs on |
 | Is another machine needed? | The leader asks. My job or webhook starts it |
@@ -47,7 +48,7 @@ Workers use existing outbound routes or the installer's gateway in each zone. Th
 | --- | --- | --- |
 | A worker | Apps with pods elsewhere | Its own pods, for about a minute. Pods with a local disk wait for the machine |
 | The leader, out of three controllers | Every app | New changes, for about 3 to 4 s |
-| Most controllers | Every app that is running | All changes, new pods on other machines and scaling |
+| Most voters | Every app that is running | All changes, new pods on other machines and scaling |
 | An ingress machine | Domains that also point at another one | Domains that only point at it |
 | An EC2 NAT machine | Other routes and incoming traffic | Its connections break. Workers can reconnect once the controller restores their route |
 | My usage receiver | Everything | Nothing. Reports wait and are sent again |

@@ -416,12 +416,16 @@ fn worker_count<'a>(
         .count() as u64
 }
 
-/// `joining`: the uses left on active, unexpired `join-as-worker` tokens (invites that
-/// machines may still be booting with).
+/// Count an ingress placement before the worker invitation exists and while it
+/// is inactive. Confirmation transfers that count to the invitation.
 fn joining_invites(c: &Connection, now: Millis) -> Result<u64> {
     let n: i64 = c.query_row(
-        "SELECT COALESCE(SUM(uses_left), 0) FROM token
-         WHERE scope = 'join-as-worker' AND state = 'active' AND uses_left > 0
+        "SELECT COALESCE(SUM(uses_left), 0) + (
+             SELECT COUNT(*) FROM machine_placement p
+             WHERE p.profile='ingress' AND p.machine IS NULL AND p.expires_at > ?1
+               AND NOT EXISTS (SELECT 1 FROM token t WHERE t.id=p.token AND t.state='active')
+         ) FROM token
+         WHERE scope IN ('join-as-worker', 'join-auto') AND state = 'active' AND uses_left > 0
            AND (expires_at IS NULL OR expires_at > ?1)",
         [now],
         |r| r.get(0),
@@ -845,10 +849,11 @@ pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Res
 
 /// Whether `m` may hold an idle episode at all: an eligible worker, not a voter, holding no
 /// local persistent volume.
-fn may_idle(c: &Connection, m: &MachineRecord) -> Result<bool> {
+fn may_idle(c: &Connection, m: &MachineRecord, at: Millis) -> Result<bool> {
     Ok(m.eligible()
         && (!crate::proxy::is_ingress(m) || super::zones::configured(c)?.is_empty())
         && !super::machines::is_controller(c, m.id)?
+        && !super::promotion::reserved(c, m.id, at)?
         && !voters(c)?.contains(&m.id)
         && !super::machines::holds_local_persistent(c, m.id)?)
 }
@@ -898,7 +903,7 @@ pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp)
                 let Some(m) = db::get_machine(ctx.c, machine)? else {
                     continue;
                 };
-                if idle_episode_of(ctx.c, machine)?.is_some() || !may_idle(ctx.c, &m)? {
+                if idle_episode_of(ctx.c, machine)?.is_some() || !may_idle(ctx.c, &m, ctx.at)? {
                     continue;
                 }
                 if let Some(s) = spare
@@ -920,7 +925,7 @@ pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp)
                 let Some(m) = db::get_machine(ctx.c, machine)? else {
                     continue;
                 };
-                if e.emitted || !may_idle(ctx.c, &m)? {
+                if e.emitted || !may_idle(ctx.c, &m, ctx.at)? {
                     continue;
                 }
                 if let Some(s) = spare

@@ -113,9 +113,10 @@ pub(super) fn admit(ctx: &Ctx<'_>, event: Event) -> Result<()> {
                 event_type::MACHINE_IDLE => ("drain", event.data["machine_id"].as_str()),
                 event_type::MACHINE_LOST if super::responders::names_lost(&decl.declared) => {
                     let machine = event.data["machine_id"].as_str();
-                    // A controller is one of the cluster's voters: only an admin removes it.
+                    // Pending and active controllers are outside the worker pool.
                     if let Some(id) = machine.and_then(|m| m.parse().ok())
-                        && super::machines::is_controller(c, id)?
+                        && (super::machines::is_controller(c, id)?
+                            || super::promotion::reserved(c, id, ctx.at)?)
                     {
                         continue;
                     }
@@ -238,7 +239,7 @@ pub(crate) fn decision(c: &Connection, run: &JobRunId, now: Millis) -> Result<De
         if now.saturating_sub(event.ts) >= MAX_WAIT_MS {
             return Ok(Skip("event expired after 24 hours"));
         }
-    } else if !applies(c, &event)? {
+    } else if !applies(c, &event, now)? {
         return Ok(Skip("infrastructure request is obsolete"));
     }
     if retry.is_some_and(|at| at > now) {
@@ -254,7 +255,7 @@ pub(crate) fn decision(c: &Connection, run: &JobRunId, now: Millis) -> Result<De
     Ok(if blocked { Wait } else { Place })
 }
 
-fn applies(c: &Connection, event: &Event) -> Result<bool> {
+fn applies(c: &Connection, event: &Event, now: Millis) -> Result<bool> {
     let d = &event.data;
     match event.event_type.as_str() {
         event_type::NAT_RECONCILE => Ok(nat_owner(c)?.as_ref() == Some(d)),
@@ -273,18 +274,21 @@ fn applies(c: &Connection, event: &Event) -> Result<bool> {
                 .optional()?;
             Ok(since.is_some_and(|s| d["idle_since"] == super::shortage::iso8601(s)))
         }
-        event_type::MACHINE_LOST => still_lost(c, event),
+        event_type::MACHINE_LOST => still_lost(c, event, now),
         _ => handlers::volume_applies(c, event),
     }
 }
 
 /// Whether the machine of a `machine.lost` is still away since that event: not back, not
 /// removed or on its way out, and not lost once more later, which is another run's event.
-fn still_lost(c: &Connection, event: &Event) -> Result<bool> {
+fn still_lost(c: &Connection, event: &Event, now: Millis) -> Result<bool> {
     let machine = event.data["machine_id"].as_str();
     let Some(id) = machine.and_then(|m| m.parse().ok()) else {
         return Ok(false);
     };
+    if super::machines::is_controller(c, id)? || super::promotion::reserved(c, id, now)? {
+        return Ok(false);
+    }
     let away = db::get_machine(c, id)?
         .is_some_and(|m| !m.reachable && m.state != OperationalState::Leaving);
     Ok(away && !c.query_row(

@@ -21,7 +21,7 @@ pub struct Wake(Arc<Inner>);
 struct Inner {
     loaded: Mutex<Arc<Vec<ResolvedRoute>>>,
     /// App -> the peer call in flight for it.
-    calls: Mutex<HashMap<String, watch::Receiver<CallResult>>>,
+    calls: Mutex<HashMap<(String, Option<PrivateWake>), watch::Receiver<CallResult>>>,
 }
 
 impl Default for Wake {
@@ -49,7 +49,16 @@ impl Wake {
 
     /// (1.2.6) What a controller decides for `app`; `None` when none answered.
     pub async fn ask(&self, ctx: &MachineContext, app: &str) -> Option<WakeResult> {
-        let answer = tokio::time::timeout(WAKE_WAIT, self.call(ctx, app)).await;
+        self.request(ctx, app, None).await
+    }
+
+    pub(super) async fn request(
+        &self,
+        ctx: &MachineContext,
+        app: &str,
+        private: Option<PrivateWake>,
+    ) -> Option<WakeResult> {
+        let answer = tokio::time::timeout(WAKE_WAIT, self.call(ctx, app, private)).await;
         match answer {
             Ok(Ok(result)) => {
                 tracing::info!(app, ?result, "wake call");
@@ -69,22 +78,24 @@ impl Wake {
         &self,
         ctx: &MachineContext,
         app: &str,
+        private: Option<PrivateWake>,
     ) -> std::result::Result<WakeResult, String> {
+        let key = (app.to_owned(), private);
         let mut rx = {
             let mut calls = self.0.calls.lock().unwrap_or_else(|e| e.into_inner());
-            match calls.get(app) {
+            match calls.get(&key) {
                 Some(rx) => rx.clone(),
                 None => {
                     let (tx, rx) = watch::channel(None);
-                    calls.insert(app.to_string(), rx.clone());
-                    let (me, ctx, app) = (self.clone(), ctx.clone(), app.to_string());
+                    calls.insert(key.clone(), rx.clone());
+                    let (me, ctx) = (self.clone(), ctx.clone());
                     tokio::spawn(async move {
-                        let result = ask(&ctx, &app).await;
+                        let result = ask(&ctx, &key.0, key.1.as_ref()).await;
                         tx.send_replace(Some(result));
                         me.0.calls
                             .lock()
                             .unwrap_or_else(|e| e.into_inner())
-                            .remove(&app);
+                            .remove(&key);
                     });
                     rx
                 }
@@ -100,8 +111,15 @@ impl Wake {
 }
 
 /// `POST /peer/v1/wake` to the voters in turn, until one answers.
-async fn ask(ctx: &MachineContext, app: &str) -> std::result::Result<WakeResult, String> {
-    let body = serde_json::json!({ "app": app });
+async fn ask(
+    ctx: &MachineContext,
+    app: &str,
+    private: Option<&PrivateWake>,
+) -> std::result::Result<WakeResult, String> {
+    let mut body = serde_json::json!({ "app": app });
+    if let Some(source) = private {
+        body["private"] = serde_json::json!(source);
+    }
     let mut last = "no voter is known".to_string();
     for addr in super::voters(ctx) {
         let client = super::peer_client(ctx, addr);

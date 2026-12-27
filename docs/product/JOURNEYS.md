@@ -19,8 +19,9 @@ Missing today
 
 | I do | I see | If it fails, I'm told |
 | --- | --- | --- |
-| Add a machine with a one-time token | It is listed as active and can take pods | Whether the token expired or the machine can't be reached |
-| Add two more controllers | Three controllers vote. Losing one no longer stops changes | Which one hasn't caught up |
+| Run `nca machine invite`, then `nca join` on a trusted host and paste the invitation | The machine joins. I can also use `nca join --invite-file invitation.txt` | Whether the invitation expired or the cluster is unreachable |
+| Add a third trusted machine to a new cluster | NCA chooses three voters. Once all three are ready I can lose one and still deploy | `nca status` shows how many are ready and what blocks the others |
+| Keep a host out of the vote with `nca machine invite --role worker` | It stays a worker even when a controller is missing | How many trusted hosts are still needed |
 | Nothing. A machine dies | After about 60 s its pods run on the others | Which pods wait for a disk that was on it |
 | Take a machine out | Its pods move first, then it leaves | Which disk would be lost |
 | Nothing. A new version of NCA comes out | Every machine moves to it within a day or so. My apps and deploys never stop | Which machine couldn't update. It keeps working on the old version |
@@ -47,8 +48,8 @@ Missing today
 | Set how many machines the cluster may use | Machines come and go within that range | That the cluster is at its maximum, or why AWS refused |
 | [Give private workers internet access](../../aws-handler/README.md#private-workers) | They share one public machine at first. New workers can use more as traffic grows | The NAT job log shows which network setting or permission needs attention |
 
-Missing today
-- Starting and stopping machines has only run against a simulated AWS.
+The [1.2.9 AWS checks](../testing/1.2.9/README.md) cover the previous installer.
+The [1.2.10 checks](../testing/1.2.10/README.md) use simulated AWS services.
 
 ## 5. Move an app from Small to Resilient
 
@@ -60,4 +61,4 @@ Missing today
 | Shift traffic gradually with my traffic manager | Requests and deploys succeed on the new path. Old connections finish | Send traffic back while the original data owner is authoritative. After transferring writes, reconcile data before switching back |
 | Retire Small after the rollback window | No requests, jobs or writes depend on it. Backups are recoverable | Keep resources still in use or owned by another team |
 
-The [live cutover check](../testing/1.2.9/daemon/STATUS.md) is open. An automatic NCA update leaves the cluster layout unchanged.
+The [1.2.9 live cutover check](../testing/1.2.9/daemon/STATUS.md) passed. An automatic NCA update leaves the cluster layout unchanged.

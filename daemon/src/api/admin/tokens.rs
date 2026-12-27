@@ -19,9 +19,7 @@ use super::{Req, scope, voter};
 use crate::api::http::{self, ApiResult, ok};
 use crate::api::pagination::Pagination;
 use crate::auth::keys;
-use crate::contract::wire::{
-    InviteRequest, MachineRole, Scope, Token, TokenConfirmed, TokenCreate,
-};
+use crate::contract::wire::{InviteRequest, InviteRole, Scope, Token, TokenConfirmed, TokenCreate};
 use crate::error::{Error, ErrorCode};
 use crate::state::tokens::PENDING_MS;
 use crate::types::*;
@@ -106,7 +104,7 @@ pub async fn create(r: Req) -> ApiResult {
         }
         Labels::new()
     };
-    issue(&r, req.scope, expires_at, None, grants).await
+    issue(&r, req.scope, expires_at, None, grants, None).await
 }
 
 /// `POST /v3/tokens/{id}:confirm`: activates a token its caller created; a no-op when active.
@@ -143,19 +141,40 @@ pub async fn revoke(r: Req) -> ApiResult {
 
 // ───────────────────────────── issuance ─────────────────────────────
 
-/// `POST /v3/machines:invite`: `admin` invites a worker or a controller,
+/// Updated clients ask before choosing the role for a single, unlabeled invitation.
+/// A v3 request that omits its role still has the historical worker-only meaning.
+pub async fn invite_default(r: Req) -> ApiResult {
+    let owner = scope::may_invite(&r.caller.0, r.scope, InviteRole::Auto).is_ok();
+    let automatic = if owner {
+        super::deploy::read_barrier(&r).await?;
+        let (_, state) = voter(&r.ctx)?;
+        state.read(|c| {
+            use crate::state::{cluster_config, tokens};
+            Ok(
+                cluster_config::get(c, cluster_config::AUTO_INVITES)? == Some(Value::Bool(true))
+                    && tokens::automatic_ready(c)?,
+            )
+        })?
+    } else {
+        false
+    };
+    ok(&json!({"role": if automatic { "auto" } else { "worker" }}))
+}
+
+/// `POST /v3/machines:invite`: `admin` invites a worker, controller or automatic host,
 /// `infrastructure` and any cluster link (1.2.5) workers only; `labels` only for workers. Same
 /// two-step path as [`create`].
-pub async fn invite(r: &Req, req: InviteRequest) -> ApiResult {
+pub async fn invite(r: &Req, req: InviteRequest<InviteRole>) -> ApiResult {
     scope::may_invite(&r.caller.0, r.scope, req.role)?;
     let scope = match req.role {
-        MachineRole::Worker => Scope::JoinAsWorker,
-        MachineRole::Controller => Scope::JoinAsController,
+        InviteRole::Worker => Scope::JoinAsWorker,
+        InviteRole::Controller => Scope::JoinAsController,
+        InviteRole::Auto => Scope::JoinAuto,
     };
     issue_join(r, scope, req.expires_in, req.max_uses, req.labels).await
 }
 
-/// Issues a join token (`join-as-worker` or `join-as-controller`) for the caller of `r`
+/// Issues a join token for the caller of `r`
 /// through the two-step path: `expires_in` (ms) defaults to 15 minutes and `max_uses` to 1,
 /// neither can be unlimited; `labels` (applied to every machine that joins with it) only for
 /// `join-as-worker`. An `infrastructure` caller can issue `join-as-worker` only. Answers `201`
@@ -192,17 +211,28 @@ pub async fn issue_join(
     if max_uses == 0 {
         return Err(Error::invalid_at("max_uses", "must be at least 1").into());
     }
-    issue(r, scope, Some(expires_at), Some(max_uses), labels).await
+    if scope == Scope::JoinAuto {
+        if max_uses != 1 {
+            return Err(
+                Error::invalid_at("max_uses", "automatic invitations are single-use").into(),
+            );
+        }
+        super::deploy::read_barrier(r).await?;
+        let (_, state) = voter(&r.ctx)?;
+        state.read(crate::state::tokens::require_automatic)?;
+    }
+    issue(r, scope, Some(expires_at), Some(max_uses), labels, None).await
 }
 
 /// Mints the value, seals the complete answer, proposes the inactive row, and answers `201`;
 /// on an idempotent retry answers the sealed original instead.
-async fn issue(
+pub(super) async fn issue(
     r: &Req,
     scope: Scope,
     expires_at: Option<Millis>,
     uses_left: Option<u32>,
     labels: Labels,
+    placement: Option<PlacementClaim>,
 ) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let raft = raft_of(cluster)?;
@@ -234,18 +264,27 @@ async fn issue(
     let subject = format!("token/{}", answer.id);
     drop(answer);
     let sealed = data_key.seal(&body)?;
-    let command = Command::PutToken {
-        id,
-        hash,
-        expires_at,
-        uses_left,
-        grant: TokenGrant {
-            scope,
-            state: TokenState::Inactive,
-            labels,
-            created_by: Some(owner.clone()),
-            pending_until: Some(now_ms().saturating_add(PENDING_MS)),
-            sealed_response: Some(sealed),
+    let grant = TokenGrant {
+        scope,
+        state: TokenState::Inactive,
+        labels,
+        created_by: Some(owner.clone()),
+        pending_until: Some(now_ms().saturating_add(PENDING_MS)),
+        sealed_response: Some(sealed),
+    };
+    let command = match placement {
+        Some(claim) => Command::ClaimPlacement {
+            claim,
+            id,
+            hash,
+            grant,
+        },
+        None => Command::PutToken {
+            id,
+            hash,
+            expires_at,
+            uses_left,
+            grant,
         },
     };
     match propose(r, command).await? {
@@ -343,10 +382,10 @@ pub fn bootstrap_script(
     scope: Scope,
     token: &str,
 ) -> String {
-    let role = if scope == Scope::JoinAsController {
-        "controller"
-    } else {
-        "worker"
+    let role = match scope {
+        Scope::JoinAsController => "controller",
+        Scope::JoinAuto => "worker that may later become a controller",
+        _ => "worker",
     };
     let version = crate::VERSION;
     format!(
@@ -424,7 +463,7 @@ pub(super) fn guard_infrastructure(r: &Req, command: Command) -> Command {
 }
 
 /// Proposes `command` with the request's `Idempotency-Key`; a rejection is its error.
-async fn propose(r: &Req, command: Command) -> crate::Result<Outcome> {
+pub(super) async fn propose(r: &Req, command: Command) -> crate::Result<Outcome> {
     let (cluster, _) = voter(&r.ctx)?;
     let key = idempotency(r)?;
     raft_of(cluster)?

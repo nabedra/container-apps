@@ -473,6 +473,36 @@ fn kv(v: &Value) {
 /// [`kv`] of the cluster status, with the voters' addresses as `nca setup` prints one.
 fn cluster_kv(v: &Value) {
     let mut v = v.clone();
+    if v.get("voters_target").is_some() {
+        let accepting = if v["quorum_available"] == true {
+            "accepting changes"
+        } else {
+            "changes paused"
+        };
+        let detail = v["voter_blocker"]
+            .as_str()
+            .map_or_else(String::new, |s| format!("   {s}"));
+        println!(
+            "Voters      {}/{} ready   target {}   {accepting}   {} zones   {}{detail}",
+            v["voters_ready"],
+            v["voters_current"],
+            v["voters_target"],
+            v["voter_zones"],
+            v["voter_action"].as_str().unwrap_or("-")
+        );
+        if let Some(fields) = v.as_object_mut() {
+            for name in [
+                "voters_ready",
+                "voters_current",
+                "voters_target",
+                "voter_zones",
+                "voter_action",
+                "voter_blocker",
+            ] {
+                fields.remove(name);
+            }
+        }
+    }
     if let Some(Value::Object(addresses)) = v.get("voter_addresses") {
         let lines: Vec<String> = addresses
             .iter()
@@ -2122,6 +2152,28 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
             };
             done(g, msg, &v);
         }
+        MachineCmd::Plan {
+            layout,
+            zones,
+            budget,
+            predecessor,
+            expires_in,
+        } => {
+            let body = json!({
+                "layout": layout, "zones": zones, "budget": budget,
+                "predecessor": predecessor, "expires_in": parse_duration_ms(&expires_in)?,
+            });
+            let v = write(&cl, "POST", "/v3/machines:plan", Some(&body), &[]).await?;
+            show(g, &v, kv);
+        }
+        MachineCmd::Claim {
+            reservation,
+            instance_id,
+        } => {
+            let body = json!({"reservation": reservation, "instance_id": instance_id});
+            let token = issue_token(&cl, "/v3/machines:claim", &body).await?;
+            print_token(g, &token, None)?;
+        }
         MachineCmd::Invite {
             role,
             labels,
@@ -2129,27 +2181,57 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
             max_uses,
             bootstrap_out,
         } => {
-            let role = match role {
-                MachineRole::Worker => "worker",
-                MachineRole::Controller => "controller",
-            };
-            if role == "controller" && !labels.is_empty() {
+            if matches!(role, Some(MachineRole::Controller | MachineRole::Auto))
+                && !labels.is_empty()
+            {
                 return Err(Error::invalid("--label is only for --role worker"));
             }
             if max_uses == 0 {
                 return Err(Error::invalid("--max-uses must be at least 1"));
             }
+            if matches!(role, Some(MachineRole::Auto)) && max_uses != 1 {
+                return Err(Error::invalid("--role auto requires --max-uses 1"));
+            }
+            let labels = parse_labels(&labels)?;
+            let lifetime = parse_duration_ms(&expires_in)?;
+            let role = match role {
+                Some(MachineRole::Worker) => "worker",
+                Some(MachineRole::Controller) => "controller",
+                Some(MachineRole::Auto) => "auto",
+                None if labels.is_empty() && max_uses == 1 => invite_default(&cl).await?,
+                None => "worker",
+            };
             let body = json!({
                 "role": role,
-                "labels": parse_labels(&labels)?,
-                "expires_in": parse_duration_ms(&expires_in)?,
+                "labels": labels,
+                "expires_in": lifetime,
                 "max_uses": max_uses,
             });
             let token = issue_token(&cl, "/v3/machines:invite", &body).await?;
+            if role == "auto" {
+                eprintln!(
+                    "warning: this automatic invitation allows the machine to become a controller and hold cluster secrets"
+                );
+            }
             print_token(g, &token, bootstrap_out.as_deref())?;
         }
     }
     Ok(())
+}
+
+/// Only older servers without this endpoint fall back to the original worker default.
+async fn invite_default(cl: &Client) -> Result<&'static str> {
+    match get(cl, "/v3/machines:invite-default").await {
+        Err(e) if e.code == ErrorCode::NotFound => Ok("worker"),
+        Err(e) => Err(e),
+        Ok(v) => match str_of(&v, "/role") {
+            Some("auto") => Ok("auto"),
+            Some("worker") => Ok("worker"),
+            _ => Err(Error::unavailable(
+                "invalid invitation default from the controller",
+            )),
+        },
+    }
 }
 
 /// Two-step token issuance: create (inactive), then `:confirm` right away
@@ -2157,6 +2239,9 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
 /// collected after 5 minutes and is never usable).
 async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
     let token = write(cl, "POST", path, Some(body), &[]).await?;
+    if str_of(&token, "/value").is_none_or(str::is_empty) {
+        return Err(Error::unavailable("the token answer has no value"));
+    }
     let id = str_of(&token, "/id")
         .ok_or_else(|| Error::unavailable("the token answer has no id"))?
         .to_string();
@@ -2183,7 +2268,7 @@ async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
     Ok(token)
 }
 
-/// The value alone on stdout (pipeable into `nca join --token-stdin` or `context add
+/// The value alone on stdout (pipeable into `nca join` or `context add
 /// --api-key-stdin`), and a note of its id, scope and limits for a person (stderr, terminal
 /// only); `--json`: the issuance body, every field. The bootstrap script goes to
 /// `bootstrap_out` (0700) when asked.

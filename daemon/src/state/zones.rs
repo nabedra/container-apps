@@ -118,13 +118,28 @@ pub(super) fn check_batch(c: &Connection, batch: &DeploymentBatch) -> Result<()>
     Ok(())
 }
 
+/// Older unzoned clusters retain their worker policy until an owner reserves
+/// automatic capacity. Concurrent worker requests must respect that reservation.
+pub(super) fn automatic_capacity(ctx: &Ctx<'_>) -> Result<bool> {
+    use super::cluster_config::{AUTO_INVITES, get};
+    Ok(get(ctx.c, AUTO_INVITES)? == Some(Value::Bool(true))
+        || ctx.c.query_row(
+            "SELECT EXISTS(SELECT 1 FROM token WHERE scope='join-auto' AND state='active'
+             AND uses_left > 0 AND expires_at > ?1
+             UNION ALL SELECT 1 FROM machine_placement
+             WHERE profile='ingress' AND machine IS NULL AND expires_at > ?1)",
+            [ctx.at],
+            |r| r.get::<_, bool>(0),
+        )?)
+}
+
 /// Serialize reservations at invitation activation, including concurrent shortage
 /// responders. Registering a worker exchanges one existing reservation for a worker.
-pub(super) fn check_room(ctx: &Ctx<'_>, additional: u64) -> Result<()> {
-    if configured(ctx.c)?.is_empty() {
-        return Ok(());
-    }
+pub(super) fn check_room(ctx: &Ctx<'_>, additional: u64, automatic: bool) -> Result<()> {
     if let Some(b) = decl_machine_scale::bounds(ctx.c)? {
+        if !automatic && configured(ctx.c)?.is_empty() && !automatic_capacity(ctx)? {
+            return Ok(());
+        }
         let n = shortage::committed_counts(ctx.c, ctx.at)?;
         if n.workers
             .saturating_add(n.joining)
