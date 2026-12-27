@@ -8,5 +8,5 @@
 | VCTL-004 | Only a majority can replace a voter | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
 | VCTL-005 | Upgrades preserve old authority | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
 | VCTL-006 | Promotion and drains respect worker limits | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
-| VCTL-007 | Only authorized gaps launch machines | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
+| VCTL-007 | Only authorized gaps launch machines | use-case | PASS | [Verified local installer plans and worker protections](evidence/controllers/VCTL-007.md) |
 | VCTL-008 | More workers leave votes stable | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
