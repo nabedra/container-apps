@@ -110,7 +110,6 @@ impl RaftHandle {
             let snap = reader.cron_inputs()?;
             let wanted = crate::cluster::voters::target(&snap.machines);
             let handover = view.membership.voters.len() == 1
-                && wanted == 1
                 && target.len() == 2
                 && reader.machine(self.me())?.is_some_and(|m| {
                     matches!(
@@ -119,7 +118,20 @@ impl RaftHandle {
                             | crate::types::OperationalState::Draining
                     )
                 });
-            if (!handover && target.len() != wanted) || reader.update_running()? {
+            let departing = target.len() < view.membership.voters.len()
+                && target.iter().all(|id| view.membership.voters.contains(id))
+                && view
+                    .membership
+                    .voters
+                    .iter()
+                    .filter(|id| !target.contains(id))
+                    .all(|id| {
+                        snap.machines
+                            .range(|m| m.id.cmp(id))
+                            .next()
+                            .is_none_or(|m| m.state == crate::types::OperationalState::Leaving)
+                    });
+            if (!handover && !departing && target.len() != wanted) || reader.update_running()? {
                 return Err(Error::conflict("the voter target or update state changed"));
             }
         }

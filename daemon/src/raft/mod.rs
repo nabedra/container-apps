@@ -531,6 +531,14 @@ impl RaftHandle {
         // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own
         // `leave`, a forwarded one, `machines.leave`), the leader decides it.
         for command in commands {
+            if let Command::RemoveMachine { id, .. } = command
+                && self.committed_membership().voters.contains(id)
+            {
+                if self.committed_membership().voters.len() == 1 {
+                    return Err(Error::conflict("cannot remove the last voter"));
+                }
+                self.voter_leave_keeps_quorum(*id).await?;
+            }
             if let Command::SetMachineState {
                 id,
                 state: Some(OperationalState::Leaving),

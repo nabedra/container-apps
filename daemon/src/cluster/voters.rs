@@ -223,18 +223,23 @@ impl LeaderTask for VoterTask {
         if keep.len() > self.target {
             // Prefer a healthy incumbent leader on shrink. When it is
             // leaving, the same ordering elects a continuing voter first.
-            let survivor = keep
+            let mut survivors: Vec<_> = keep
                 .iter()
                 .copied()
                 .filter(|id| {
                     machine(&snap, *id).is_some_and(|m| m.reachable)
                         && (*id == ctx.me || ctx.raft.is_caught_up(*id))
                 })
-                .min_by_key(|id| (*id != ctx.me, *id));
-            if let Some(id) = survivor {
-                return self
-                    .change(ctx, &view, &BTreeSet::from([id]), None, "planned shrink")
-                    .await;
+                .collect();
+            // A pre-upgrade replacement can leave four voters. Never shrink
+            // that group to one or drop a missing voter merely for being down.
+            if self.target > 1 && survivors.len() != keep.len() {
+                return Ok(());
+            }
+            survivors.sort_by_key(|id| (*id != ctx.me, *id));
+            let next: BTreeSet<_> = survivors.into_iter().take(self.target).collect();
+            if next.len() == self.target {
+                return self.change(ctx, &view, &next, None, "planned shrink").await;
             }
             return Ok(());
         }
@@ -242,7 +247,19 @@ impl LeaderTask for VoterTask {
         if let Some((id, _)) = lost {
             keep.remove(&id);
         }
-        let need = self.target.saturating_sub(keep.len());
+        // A sole voter can leave through a caught-up successor even with
+        // hundreds of worker-only peers. Finish that handover separately
+        // from ordinary growth and keep reporting the actual target.
+        let departing = members
+            .voters
+            .iter()
+            .any(|id| machine(&snap, *id).is_none_or(|m| m.state == OperationalState::Leaving));
+        let goal = if departing && members.voters.len() <= 2 {
+            1
+        } else {
+            self.target
+        };
+        let need = goal.saturating_sub(keep.len());
         if need == 0 && leaving {
             return self
                 .change(ctx, &view, &keep, None, "planned departure")
@@ -251,7 +268,7 @@ impl LeaderTask for VoterTask {
         let warm = members.learners.len() < MAX_STANDBYS
             && snap.controllers.len() > members.learners.len() + members.voters.len();
         if (need == 0 && !warm)
-            || (!self.automatic && snap.controllers.len() <= members.voters.len())
+            || (!departing && !self.automatic && snap.controllers.len() <= members.voters.len())
         {
             return Ok(());
         }
@@ -264,7 +281,7 @@ impl LeaderTask for VoterTask {
             .iter()
             .filter_map(|id| machine(&snap, *id).and_then(zone))
             .collect();
-        while keep.len() < self.target || need == 0 {
+        while keep.len() < goal || need == 0 {
             let Some((at, _)) = choices
                 .iter()
                 .enumerate()
@@ -279,6 +296,16 @@ impl LeaderTask for VoterTask {
                     )
                 })
             else {
+                // A deliberate departure can finish without a spare. A
+                // failure or drain never authorizes this smaller group.
+                if departing
+                    && !keep.is_empty()
+                    && keep.iter().all(|id| members.voters.contains(id))
+                {
+                    return self
+                        .change(ctx, &view, &keep, None, "planned departure with a shortage")
+                        .await;
+                }
                 return Ok(());
             };
             let next = choices.swap_remove(at);
