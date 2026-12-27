@@ -9,7 +9,7 @@
 //! become a voter.
 
 use crate::auth::Principal;
-use crate::contract::wire::{MachineRole, Scope};
+use crate::contract::wire::{InviteRole, Scope};
 use crate::error::Error;
 
 /// The principal of a bearer, checked against this voter's applied state.
@@ -35,21 +35,21 @@ pub fn scope_of(principal: &Principal) -> Scope {
     }
 }
 
-/// Whether `scope` is one of the join scopes (`join-as-worker`, `join-as-controller`).
+/// Whether `scope` can only be used to enroll a machine.
 pub fn is_join_scope(scope: Scope) -> bool {
-    matches!(scope, Scope::JoinAsWorker | Scope::JoinAsController)
+    scope.is_join()
 }
 
-/// `POST /v3/machines:invite`: `admin` invites either role, `infrastructure`
+/// `POST /v3/machines:invite`: `admin` invites any role, `infrastructure`
 /// workers only; nothing else invites. (1.2.5) A cluster link of either scope invites workers
 /// only: a controller would hold the cluster's keys after the link is gone.
-pub fn may_invite(caller: &Principal, scope: Scope, role: MachineRole) -> crate::Result<()> {
-    if caller.link().is_some() && role == MachineRole::Controller {
+pub fn may_invite(caller: &Principal, scope: Scope, role: InviteRole) -> crate::Result<()> {
+    if caller.link().is_some() && role != InviteRole::Worker {
         return Err(Error::forbidden("a cluster link can invite workers only"));
     }
     match (scope, role) {
-        (Scope::Admin, _) | (Scope::Infrastructure, MachineRole::Worker) => Ok(()),
-        (Scope::Infrastructure, MachineRole::Controller) => Err(Error::forbidden(
+        (Scope::Admin, _) | (Scope::Infrastructure, InviteRole::Worker) => Ok(()),
+        (Scope::Infrastructure, _) => Err(Error::forbidden(
             "an infrastructure key can invite workers only",
         )),
         (other, _) => Err(Error::forbidden(format!(

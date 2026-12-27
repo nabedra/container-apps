@@ -30,6 +30,12 @@ pub(crate) fn unsynced<T>(
 pub(crate) const ZONE_PROBE: &str = "CREATE TABLE IF NOT EXISTS zone_probe
     (machine TEXT PRIMARY KEY, epoch INTEGER NOT NULL, healthy INTEGER NOT NULL);";
 
+/// Eligibility belongs to this enrollment. Retirement or a restore drops the identity
+/// and its eligibility together. Changing the deployed role keeps the original constraint.
+pub(crate) const MACHINE_AUTOMATIC: &str = "CREATE TABLE IF NOT EXISTS machine_automatic (
+    machine TEXT PRIMARY KEY REFERENCES machine_identity(machine) ON DELETE CASCADE
+);";
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

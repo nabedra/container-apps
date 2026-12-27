@@ -230,7 +230,7 @@ fn authorize(
     let event = run_event(c, &token, term)?.ok_or_else(deny)?;
     let parts: Vec<_> = path.trim_matches('/').split('/').collect();
     let permitted = match (event.event_type.as_str(), method, parts.as_slice()) {
-        (_, "GET", ["v3", "info"]) => true,
+        (_, "GET", ["v3", "info" | "machines:invite-default"]) => true,
         (
             event_type::CAPACITY_NEEDED | event_type::MACHINE_IDLE | event_type::MACHINE_LOST,
             "GET",

@@ -178,10 +178,11 @@ pub async fn join(r: Req) -> ApiResult {
         #[serde(flatten)]
         opts: crate::cluster::JoinOptions,
         ingress_ready: Option<std::net::SocketAddr>,
+        expected_role: Option<crate::contract::wire::MachineRole>,
     }
     let request: LocalJoin = crate::api::http::parse_body(&r.body)?;
     let id = enrol
-        .join_local(request.opts, request.ingress_ready)
+        .join_local(request.opts, request.ingress_ready, request.expected_role)
         .await?;
     ok(&json!({"machine": id}))
 }
