@@ -16,7 +16,8 @@ I run my own apps on Linux machines I control.
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
 - 🟢 My app grows and shrinks with demand, between a minimum and a maximum I set. [COR-301]
-- 🟢 My idle app can scale to zero. The first request wakes it and gets a response. [VZERO-001], [VZERO-002]
+- 🟢 My public app can sleep at zero pods and answer the first request to its web address. [VZERO-001], [VZERO-002]
+- My private app can sleep at zero pods and answer the first request from an app I allow. [VZERO-003]
 - 🟢 My app is ready within 1 second of the deploy when a machine has room and already holds the image. [VSTART-001]
 - 🟡 I point my domain at the cluster once. NCA gets and renews my Let's Encrypt certificate. *Seen once, in an AWS pilot. A renewal has never been observed, nor a domain served by several ingress machines.*
 - 🟢 I can bring my own certificate. I add it once, every matching domain uses it, and I renew it the same way. [VCERT-001], [VCERT-002], [VCERT-003]
@@ -55,6 +56,7 @@ I use NCA to host apps for many customers.
 [COR-301]: ../testing/daemon/evidence/correctness/COR-301.md
 [VZERO-001]: ../testing/1.2.5/daemon/evidence/recheck/VZERO-001.md
 [VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
+[VZERO-003]: ../testing/1.2.10/daemon/rubrics/sleep_and_wake.csv
 [VSTART-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSTART-001.md
 [VUPD-001]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-001.md
 [VUPD-002]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-002.md

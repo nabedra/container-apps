@@ -1,4 +1,4 @@
-# 1.2.10 automatic controllers
+# 1.2.10 automatic controllers and private app wake
 
 I add machines without picking roles and NCA chooses which ones keep the cluster running.
 
@@ -26,6 +26,23 @@ old grants and scripts. Preserve peer authentication in either case.
 
 Earlier freezes and verdicts stand. These checks cover only affected behavior. In particular,
 local simulation cannot close the live installer gap in VRLT-010.
+
+## Private sleep and wake
+
+The [private app use case](../../product/USE_CASES.md#self-hosted-operator) adds
+[VZERO-003](daemon/rubrics/sleep_and_wake.csv). Its evidence belongs in
+`daemon/evidence/sleep_and_wake/VZERO-003.md`. This record covers the changed parts of
+VZERO-001/002, PYV-008, earlier minimum validation and VNET-001/002 of 1.2.0.
+
+VZERO-001 said “without a route and without an external total rule is `invalid`” and
+“`connects_to` naming a request-woken app” was also invalid. PYV-008 expected the first error
+across clients. Those rules prevented a private app from answering its first request.
+From 1.2.10 a primary TCP port is sufficient, including when the app is deployed before its
+callers. A portless app still needs another wake source. An allowed caller can use the service
+name at zero, even though VNET-002 previously listed only ready replicas. Slot names still
+identify ready pods. Knowing an address grants no access. This keeps the ordinary connection
+and lets callers share one start without exposing a public route. The public route checks,
+other grant restrictions and historical freezes stand.
 
 ## Local check conditions
 

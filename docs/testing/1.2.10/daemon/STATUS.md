@@ -10,3 +10,4 @@
 | VCTL-006 | Promotion and drains respect worker limits | invariant | PENDING | Run the local [record](rubrics/controllers.csv). |
 | VCTL-007 | Only authorized gaps launch machines | use-case | PASS | [Verified local installer plans and worker protections](evidence/controllers/VCTL-007.md) |
 | VCTL-008 | More workers leave votes stable | use-case | PENDING | Run the local [record](rubrics/controllers.csv). |
+| VZERO-003 | An allowed app gets the first response from a sleeping private app | use-case | PENDING | Run the local [record](rubrics/sleep_and_wake.csv). |
