@@ -23,7 +23,11 @@ pub(super) fn relay_mark(id: u32) -> u32 {
 }
 
 pub(super) fn public_mark(id: u32) -> u32 {
-    if id & TAG == TAG { id ^ 0x8000_0000 } else { id }
+    if id & TAG == TAG {
+        id ^ 0x8000_0000
+    } else {
+        id
+    }
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -39,7 +43,9 @@ impl Service {
 }
 
 pub(crate) fn permits(c: &Connection, source: &str, target: &str, port: u16) -> bool {
-    c.source == source && c.target == target && c.protocol == Protocol::Tcp
+    c.source == source
+        && c.target == target
+        && c.protocol == Protocol::Tcp
         && (c.ports.is_empty() || c.ports.contains(&port))
         && c.name.as_deref() == Some(&format!("grant:{source}:{target}:tcp"))
 }
@@ -62,7 +68,10 @@ pub struct Policy {
 }
 
 pub(super) fn services(view: &View) -> BTreeMap<String, Service> {
-    view.extra.get(KEY).and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default()
+    view.extra
+        .get(KEY)
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default()
 }
 
 impl Policy {
@@ -75,26 +84,50 @@ impl Policy {
         let mut callers = HashMap::<_, Vec<_>>::new();
         for a in &view.allocations {
             let r = &a.record;
-            if r.state == AllocationState::Active && r.machine == view.machine && view.record.block.contains(&r.ip) {
-                callers.entry(super::network_owner(&r.instance)).or_default().push(r);
+            if r.state == AllocationState::Active
+                && r.machine == view.machine
+                && view.record.block.contains(&r.ip)
+            {
+                callers
+                    .entry(super::network_owner(&r.instance))
+                    .or_default()
+                    .push(r);
             }
         }
         let mut ready = HashMap::<_, Vec<SocketAddrV4>>::new();
         for e in &view.endpoints {
-            if e.ready && e.instance.pod == "main" && services.contains_key(&e.instance.app)
-                && let [port] = e.ports.as_slice() && *port != 0
+            if e.ready
+                && e.instance.pod == "main"
+                && services.contains_key(&e.instance.app)
+                && let [port] = e.ports.as_slice()
+                && *port != 0
             {
-                ready.entry(e.instance.app.as_str()).or_default().push(SocketAddrV4::new(e.ip, *port));
+                ready
+                    .entry(e.instance.app.as_str())
+                    .or_default()
+                    .push(SocketAddrV4::new(e.ip, *port));
             }
         }
-        let ready: HashMap<_, _> = ready.into_iter().map(|(a, ips)| (a, Arc::new(ips))).collect();
-        let udp: BTreeSet<_> = view.connections.iter().filter(|c| c.protocol == Protocol::Udp)
-            .map(|c| (&c.source, &c.target)).collect();
-        let expires = |app: &str| crate::machine::view::app_runtime(view, app).and_then(|run| run.expires_at);
+        let ready: HashMap<_, _> = ready
+            .into_iter()
+            .map(|(a, ips)| (a, Arc::new(ips)))
+            .collect();
+        let udp: BTreeSet<_> = view
+            .connections
+            .iter()
+            .filter(|c| c.protocol == Protocol::Udp)
+            .map(|c| (&c.source, &c.target))
+            .collect();
+        let expires =
+            |app: &str| crate::machine::view::app_runtime(view, app).and_then(|run| run.expires_at);
         let mut collisions = BTreeSet::new();
         for c in &view.connections {
-            let Some(service) = services.get(&c.target) else { continue };
-            let Some(local) = callers.get(c.source.as_str()) else { continue };
+            let Some(service) = services.get(&c.target) else {
+                continue;
+            };
+            let Some(local) = callers.get(c.source.as_str()) else {
+                continue;
+            };
             if !permits(c, &c.source, &c.target, service.port) {
                 continue;
             }
@@ -112,14 +145,26 @@ impl Policy {
                     collisions.insert(key);
                     continue;
                 }
-                let expires_at = expires(&caller.instance.app).into_iter().chain(expires(&c.target)).min();
+                let expires_at = expires(&caller.instance.app)
+                    .into_iter()
+                    .chain(expires(&c.target))
+                    .min();
                 let source = PrivateWake {
-                    machine: view.machine, instance: caller.instance.clone(), allocated_at: caller.allocated_at,
-                    incarnation: service.incarnation, port: service.port,
+                    machine: view.machine,
+                    instance: caller.instance.clone(),
+                    allocated_at: caller.allocated_at,
+                    incarnation: service.incarnation,
+                    port: service.port,
                 };
-                policy.grants.insert(key, Grant {
-                    app: c.target.clone(), source, ready: backends.clone(), expires_at,
-                });
+                policy.grants.insert(
+                    key,
+                    Grant {
+                        app: c.target.clone(),
+                        source,
+                        ready: backends.clone(),
+                        expires_at,
+                    },
+                );
                 // A caller can have both TCP and UDP grants for one name.
                 // UDP still goes directly through the normal forward policy
                 // and never causes a wake.

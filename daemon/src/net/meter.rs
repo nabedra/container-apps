@@ -93,11 +93,29 @@ pub fn render(block: Ipv4Net, pod_cidr: Ipv4Net) -> (String, String) {
     // backend a remote gateway is marked by the inbound grant, and a
     // same-machine relay here (it does not pass through forward).
     let tag = super::service::TAG;
-    let _ = writeln!(out, "add rule {t} output ip saddr {gateway} ip daddr {block} ip dscp {} meta l4proto tcp ct mark set {tag:#010x}", super::service::DSCP);
-    let _ = writeln!(out, "add rule {t} sent ip daddr {gateway} ct original ip daddr {} update @{TX_PODS} {{ ip saddr counter }} return", super::service::RANGE);
-    let _ = writeln!(out, "add rule {t} received ip saddr {gateway} ct original ip daddr {} return", super::service::RANGE);
-    let _ = writeln!(out, "add rule {t} sent ip daddr {cidr} ct mark & {tag:#010x} == {tag:#010x} update @{TX_PODS} {{ ip saddr counter }} return");
-    let _ = writeln!(out, "add rule {t} received ip saddr {cidr} ct mark & {tag:#010x} == {tag:#010x} return");
+    let _ = writeln!(
+        out,
+        "add rule {t} output ip saddr {gateway} ip daddr {block} ip dscp {} meta l4proto tcp ct mark set {tag:#010x}",
+        super::service::DSCP
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} sent ip daddr {gateway} ct original ip daddr {} update @{TX_PODS} {{ ip saddr counter }} return",
+        super::service::RANGE
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} received ip saddr {gateway} ct original ip daddr {} return",
+        super::service::RANGE
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} sent ip daddr {cidr} ct mark & {tag:#010x} == {tag:#010x} update @{TX_PODS} {{ ip saddr counter }} return"
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} received ip saddr {cidr} ct mark & {tag:#010x} == {tag:#010x} return"
+    );
     let _ = writeln!(
         out,
         "add rule {t} sent {} update @{TX_PODS} {{ ip saddr counter }} return",

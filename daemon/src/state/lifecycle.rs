@@ -465,7 +465,7 @@ impl Dirty {
             }
             | Command::DisconnectApp { id: app, .. }
             | Command::ScalePod { app, .. }
-            | Command::WakeApp { app }
+            | Command::WakeApp { app, .. }
             | Command::SetStopped { app, .. }
             | Command::SetMaxRuntime { app, .. }
             | Command::ExpireApp { app, .. }

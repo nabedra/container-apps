@@ -17,8 +17,8 @@ pub mod netlink;
 mod nft;
 pub mod overlay;
 pub mod policy;
-pub mod service;
 pub(crate) mod ports;
+pub mod service;
 pub(crate) mod wireguard;
 
 use crate::types::*;
@@ -424,10 +424,15 @@ impl HostNet for LinuxNet {
     }
 
     async fn apply_policy(&self, rules: &PolicySet) -> Result<()> {
-        self.apply_service_policy(rules, &service::Policy::default()).await
+        self.apply_service_policy(rules, &service::Policy::default())
+            .await
     }
 
-    async fn apply_service_policy(&self, rules: &PolicySet, services: &service::Policy) -> Result<()> {
+    async fn apply_service_policy(
+        &self,
+        rules: &PolicySet,
+        services: &service::Policy,
+    ) -> Result<()> {
         let _guard = HOST_LOCK.lock().await;
         ensure_br_netfilter().await?;
         valid_ifname(&self.cfg.bridge_device)?;
@@ -439,7 +444,11 @@ impl HostNet for LinuxNet {
             tracing::warn!("network metering table not installed: {e}");
         }
         let (text, fingerprint) = policy::render_services(
-            rules, &self.cfg.bridge_device, &self.cfg.wireguard_device, services);
+            rules,
+            &self.cfg.bridge_device,
+            &self.cfg.wireguard_device,
+            services,
+        );
         // DECISIONS 50: a ruleset the kernel already holds (after a restart, or a view that
         // changed nothing the policy depends on) is not replaced.
         if !installed_as(policy::TABLE, &fingerprint, Some(policy::STARTUP_TABLE)).await {
@@ -861,13 +870,25 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             && !pick(&served, (dst.0, Some("main"))).is_empty()
         {
             let sources = pick(&all, src);
-            let relays: Vec<_> = view.peers.iter()
-                .filter(|peer| peer.machine != view.machine && sources.iter().any(|ip| peer.block.contains(ip)))
-                .map(|peer| gateway(peer.block)).collect();
+            let relays: Vec<_> = view
+                .peers
+                .iter()
+                .filter(|peer| {
+                    peer.machine != view.machine && sources.iter().any(|ip| peer.block.contains(ip))
+                })
+                .map(|peer| gateway(peer.block))
+                .collect();
             let id = service::relay_mark(grant_id(&format!("private {} {}", c.source, c.target)));
             let destinations = pick(&served, (dst.0, Some("main")));
             open(&mut inbound, id, &relays, destinations, &[], Protocol::Tcp);
-            push_rule(&mut established, id, &relays, destinations, &[], Protocol::Tcp);
+            push_rule(
+                &mut established,
+                id,
+                &relays,
+                destinations,
+                &[],
+                Protocol::Tcp,
+            );
         }
         for (s, d) in std::iter::once((src, dst)).chain(back) {
             let id = grant_id(&format!("connection {s:?} {d:?} {:?}", c.protocol));

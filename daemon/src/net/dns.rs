@@ -112,7 +112,10 @@ pub fn askers_from_view(view: &View) -> DnsAskers {
 pub(crate) fn askers_with_services(view: &View, policy: &super::service::Policy) -> DnsAskers {
     let mut private = HashMap::<_, HashMap<_, _>>::new();
     for ((ip, destination), grant) in &policy.grants {
-        private.entry(*ip).or_default().insert(grant.app.to_ascii_lowercase(), vec![*destination.ip()]);
+        private
+            .entry(*ip)
+            .or_default()
+            .insert(grant.app.to_ascii_lowercase(), vec![*destination.ip()]);
     }
     DnsAskers {
         by_ip: crate::net::name_grants(view),
@@ -358,7 +361,10 @@ impl Server {
             None => found.map(Some),
             Some(names) => match name_app(&q.name) {
                 Some((app, bare)) if names.contains(app) => match private
-                    .filter(|_| bare).and_then(|services| services.get(app)).or(found) {
+                    .filter(|_| bare)
+                    .and_then(|services| services.get(app))
+                    .or(found)
+                {
                     Some(ips) => Some(Some(ips)),
                     // The pod's own app or one it connects to, with no endpoint (yet):
                     // the name exists, with no address.

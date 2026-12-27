@@ -216,7 +216,12 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             replicas,
             observed_at,
         } => workloads::scale(ctx, app, pod, *replicas, *observed_at),
-        Command::WakeApp { app } => super::wake::wake(ctx, app),
+        Command::WakeApp { app, private } => {
+            if let Some(source) = private {
+                super::private::authorize(ctx.c, app, source, ctx.at)?;
+            }
+            super::wake::wake(ctx, app)
+        }
         Command::RegisterMachine {
             install_id,
             token,

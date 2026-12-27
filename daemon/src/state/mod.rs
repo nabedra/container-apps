@@ -29,6 +29,7 @@ pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
+mod private;
 mod promotion;
 pub(crate) mod read;
 pub(crate) mod responders;
