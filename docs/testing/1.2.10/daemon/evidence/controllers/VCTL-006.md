@@ -1,4 +1,14 @@
-# VCTL-006 · PARTIAL_PASS
+# VCTL-006 · PASS under the documented three-zone policy
+
+The [pre-run reading](../../../README.md#reading-the-zone-requirement) requires
+both serving zones to stay ready under enforced placement. The local run covered
+the launch race, stale removal, worker limits and disk handoff. AWS closed the
+enforcement gap. With min 2 and max 3, both original zones served every request
+and promotion waited despite spare capacity. The 409 named the missing ingress
+on a drain request. The promotion status reported a placement blocker. With
+min 3 and max 4, the same candidate received its reservation 161 ms after the
+third zone passed its probe. This was the only successful promotion observed
+with placement enforced.
 
 **Automatic promotion waited for healthy ingress in all three AWS zones.** Worker limits held.
 The record asks to “Set worker min 2 max 3 across two required zones.” The daemon replied

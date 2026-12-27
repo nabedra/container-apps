@@ -7,11 +7,15 @@ The [plan](../../../plans/automatic-controllers.md) shows “join --peer” and 
 “invitation.txt” containing the address. A new invitation works alone. Keep the explicit peer for
 old grants and scripts. Preserve peer authentication in either case.
 
-## Local results
+## Controller results
 
-Eight of nine automatic-controller records passed. [VCTL-006](daemon/evidence/controllers/VCTL-006.md)
-is a partial pass. Both zones served traffic during promotion, but the fixture could
-only monitor coverage at that point. The all-pass release check remains open.
+All nine automatic-controller records passed under the documented
+[zone requirement](#reading-the-zone-requirement). The original local run covered
+eight records in full. The [AWS follow-up](daemon/evidence/controllers/VCTL-006.md)
+showed that the same worker waited with two zones serving at min 2 and max 3,
+then became a controller only after all three zones served at min 3 and max 4.
+All 138 requests succeeded and all six deployments became ready. Configuring
+only two zones remains unsupported.
 
 - [Growth and shrink](daemon/evidence/controllers/VCTL-003.md) preserved the running
   app and its volume. [Replacement](daemon/evidence/controllers/VCTL-004.md) needed
