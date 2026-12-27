@@ -11,7 +11,7 @@ The IDs link to the proof. You don't need to open them.
 I run my own apps on Linux machines I control.
 
 - 🟡 I start with one machine and add more. The control plane runs on my machines. *The 1.2.5 setup check did not finish its negative control.* [VSET-001], [COR-007], [COR-010]
-- 🟡 I add machines without picking roles and NCA chooses which ones keep the cluster running. *Two zones stayed available during promotion in the local check. NCA requires at least three zones to enforce placement.* [VCTL-001–008], [PYCTL-001]
+- 🟢 I add machines without picking roles and NCA chooses which ones keep the cluster running. *On AWS, NCA waited for all three configured zones to serve traffic before promoting a worker. Zone placement requires at least three zones.* [VCTL-001–008], [PYCTL-001]
 - 🟢 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *Small and Resilient kept their cluster IDs on repeat installation. The same app served HTTPS on new and existing AWS networks. All 9,000 requests succeeded as we isolated each zone in turn, and each deployment finished within 12 seconds.* [VRLT-001–013], [PYRLT-001]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]

@@ -7,11 +7,15 @@ The [plan](../../../plans/automatic-controllers.md) shows “join --peer” and 
 “invitation.txt” containing the address. A new invitation works alone. Keep the explicit peer for
 old grants and scripts. Preserve peer authentication in either case.
 
-## Local results
+## Controller results
 
-Eight of nine automatic-controller records passed. [VCTL-006](daemon/evidence/controllers/VCTL-006.md)
-is a partial pass. Both zones served traffic during promotion, but the fixture could
-only monitor coverage at that point. The all-pass release check remains open.
+All nine automatic-controller records passed under the documented
+[zone requirement](#reading-the-zone-requirement). The original local run covered
+eight records in full. The [AWS follow-up](daemon/evidence/controllers/VCTL-006.md)
+showed that the same worker waited with two zones serving at min 2 and max 3,
+then became a controller only after all three zones served at min 3 and max 4.
+All 138 requests succeeded and all six deployments became ready. Configuring
+only two zones remains unsupported.
 
 - [Growth and shrink](daemon/evidence/controllers/VCTL-003.md) preserved the running
   app and its volume. [Replacement](daemon/evidence/controllers/VCTL-004.md) needed
@@ -61,6 +65,15 @@ Require both observed ingress zones to remain ready at each transition. Distingu
 coverage observed by the fixture from coverage enforced by cluster policy. Observing
 two zones alone cannot prove enforcement.
 
+The AWS follow-up keeps the three-zone policy active throughout. At min 2 and
+max 3, two zones must serve traffic. An eligible third worker would leave two
+workers after promotion, so the floor alone cannot explain a refusal. Require an
+explicit placement denial while the third zone has no ingress. Then set min 3
+and max 4, add ingress there and observe the same candidate. Both phases have one
+worker above the floor when making the decision. Report which zones remained
+ready and whether promotion waited for the third. Neither phase demonstrates
+that a list of exactly two zones can be configured.
+
 ## Private sleep and wake
 
 The [private app use case](../../product/USE_CASES.md#self-hosted-operator) adds
@@ -78,12 +91,16 @@ identify ready pods. Knowing an address grants no access. This keeps the ordinar
 and lets callers share one start without exposing a public route. The public route checks,
 other grant restrictions and historical freezes stand.
 
-## Local check conditions
+## Check conditions
 
-- Owner scope for this version is local only. Use separate Linux clones and Docker clusters in
-  WSL Ubuntu. Use local delivery and signed update fixtures, simulated zones and provider APIs.
-  No AWS calls or remote runners. Identify emulated components in evidence. Timed runs wait for
-  load below 8 and run one at a time.
+- The owner authorized one AWS follow-up for VCTL-006. Use the existing test stack
+  and runner for the missing promotion check with three real zones, three ingress
+  workers and room for one more worker. Keep the runner's budget, lifetime and
+  cleanup checks. The original two-zone declaration remains unsupported.
+- All other checks here stay local. Use separate Linux clones and Docker clusters
+  in WSL Ubuntu, local delivery and signed update fixtures, simulated zones and
+  provider APIs. Identify emulated components in evidence. Local timed runs wait
+  for load below 8 and run one at a time.
 - Where specified, the traffic rule means one GET per second to a healthy route and one deploy
   of another app every 10 seconds during changes, at least one of each. Require every GET to
   return 200 and each deploy to reach Ready within 90 seconds. Route through the surviving
