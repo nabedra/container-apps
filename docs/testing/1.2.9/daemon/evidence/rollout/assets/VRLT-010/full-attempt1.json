@@ -1,0 +1,209 @@
+{
+  "record": "VRLT-010",
+  "commit": "bcf10af00cb488272a38bbe85a65933ac4c9cc09",
+  "phases": [
+    {
+      "phase": "expiry",
+      "booked_usd": 0.15,
+      "spent_usd": 83.7946
+    }
+  ],
+  "mode": "full",
+  "stacks": {
+    "e": {
+      "lifetime_minutes": 216,
+      "expected_resources": 7,
+      "status": "ROLLBACK_IN_PROGRESS",
+      "failures": [
+        {
+          "resource": "AWS::SecretsManager::Secret",
+          "state": "CREATE_FAILED",
+          "action": "secretsmanager:CreateSecret",
+          "reason": "AccessDenied"
+        }
+      ],
+      "cleanup": "DELETE_COMPLETE",
+      "deleted_resources": 4
+    }
+  },
+  "layouts": {},
+  "capacity": {
+    "vpcs": 4,
+    "addresses": 0,
+    "address_limit": 5,
+    "nlb": 0,
+    "targets": 0,
+    "limits": {
+      "target-groups": 3000,
+      "network-load-balancers": 50
+    }
+  },
+  "build": {
+    "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+    "nca": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+    "trees": {
+      ".cargo": "dab44523791c6a970bb76e83a971af89b93cfa59",
+      "aws-handler": "73a6a6acbe0d4595c3276bd77f0af205e086c51f",
+      "daemon": "26f1423e09f2ccb0e3b8764b4752f463cd78f9ca",
+      "rust-toolchain.toml": "ef402737b75d97eca395717d86723679c3ec1496",
+      "sdk/python/src/nabedra_container_apps": "4cc78831471c6d858df8538509d0bf2b477b661f"
+    },
+    "version": "1.2.9",
+    "bundle_sha256": "a1df89a391d938eed5b2dc97575ade55c883b26c06d8e2b4b1935577849d07d5"
+  },
+  "error": "fixture resource creation failed",
+  "seconds": 171,
+  "worst_case_usd": 14.0,
+  "exit": 1,
+  "region": "us-east-1",
+  "events": [
+    {
+      "resource": "parent",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Admin",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false,
+      "actions": []
+    },
+    {
+      "resource": "GuardRole",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false,
+      "actions": []
+    },
+    {
+      "resource": "Handle",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false,
+      "actions": []
+    },
+    {
+      "resource": "Handle",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Handle",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Admin",
+      "state": "CREATE_FAILED",
+      "physical_id_assigned": false,
+      "actions": [
+        "AccessDenied",
+        "secretsmanager:CreateSecret"
+      ],
+      "expected_prefix": false,
+      "verified_caller": true,
+      "generated_admin_pattern": true,
+      "identity_policy": true
+    },
+    {
+      "resource": "Timer",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false,
+      "actions": []
+    },
+    {
+      "resource": "Timer",
+      "state": "CREATE_FAILED",
+      "physical_id_assigned": false,
+      "actions": [],
+      "cancelled": true
+    },
+    {
+      "resource": "GuardRole",
+      "state": "CREATE_FAILED",
+      "physical_id_assigned": true,
+      "actions": [],
+      "cancelled": true
+    },
+    {
+      "resource": "parent",
+      "state": "ROLLBACK_IN_PROGRESS",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Timer",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": false,
+      "actions": []
+    },
+    {
+      "resource": "GuardRole",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Handle",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Handle",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "GuardRole",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "Admin",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": false,
+      "actions": []
+    },
+    {
+      "resource": "parent",
+      "state": "ROLLBACK_COMPLETE",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "parent",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true,
+      "actions": []
+    },
+    {
+      "resource": "parent",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true,
+      "actions": []
+    }
+  ],
+  "inventory": {
+    "resources": {
+      "Vpcs": 0,
+      "Addresses": 0,
+      "SecurityGroups": 0,
+      "NetworkInterfaces": 0,
+      "Subnets": 0,
+      "RouteTables": 0,
+      "Volumes": 0,
+      "Images": 0,
+      "Snapshots": 0,
+      "NatGateways": 0,
+      "S3Objects": 0,
+      "active_instances": 0
+    },
+    "stacks": {
+      "e": "absent"
+    }
+  }
+}
