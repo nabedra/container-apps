@@ -172,6 +172,18 @@ pub struct IdempotencyKey {
 
 // ───────────────────────────── log entries ─────────────────────────────
 
+/// A private wake names the exact caller allocation and service incarnation.
+/// The voter binds the machine to its peer certificate before proposing.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrivateWake {
+    pub machine: MachineId,
+    pub instance: InstanceId,
+    pub allocated_at: LogIndex,
+    pub incarnation: u64,
+    pub port: u16,
+}
+
 /// A log entry. `at` is stamped by the proposing leader; `apply` reads no clock.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
@@ -238,9 +250,11 @@ pub enum Command {
         observed_at: Option<LogIndex>,
     },
     /// (1.2.2) Starts one pod of a request-woken app that runs none (`Outcome::Wake`).
-    /// Proposed by a voter for an ingress machine (`POST /peer/v1/wake`).
+    /// Proposed by a voter for an ingress or a private caller (`POST /peer/v1/wake`).
     WakeApp {
         app: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        private: Option<PrivateWake>,
     },
     /// Charges the token once per install_id and assigns the address block.
     RegisterMachine {
@@ -3133,6 +3147,13 @@ pub struct StatusReport {
     /// since the daemon started). Sent to every voter; nothing is proposed for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub route_activity: Vec<(String, Millis)>,
+    /// (1.2.10) Private TCP callers by target app. Last close time, now while a call is
+    /// open, or zero when this machine has callers but has seen no call.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_activity: Vec<(String, Millis)>,
+    /// Targets with calls in progress, even when the cooldown is shorter than one report.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub private_open: Vec<String>,
     /// (1.2.6) Ingress machines only: what they counted in the trials of new versions. Sent to
     /// every voter; the leader makes a verdict final (`Command::SetRolloutState`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -3151,6 +3172,8 @@ impl StatusReport {
             facts: None,
             scraped: Vec::new(),
             route_activity: Vec::new(),
+            private_activity: Vec::new(),
+            private_open: Vec::new(),
             trials: Vec::new(),
         }
     }

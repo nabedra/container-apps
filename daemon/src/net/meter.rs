@@ -88,6 +88,34 @@ pub fn render(block: Ipv4Net, pod_cidr: Ipv4Net) -> (String, String) {
     }
     // The other end is a pod: in the pod CIDR and not a machine's gateway (host part 1).
     let pod = |field: &str| format!("ip {field} {cidr} ip {field} & {hostmask} != 0.0.0.1");
+    // Both halves of a proxied private call are metered only at their
+    // sending pod. At the caller the original VIP survives DNAT. At the
+    // backend a remote gateway is marked by the inbound grant, and a
+    // same-machine relay here (it does not pass through forward).
+    let tag = super::service::TAG;
+    let _ = writeln!(
+        out,
+        "add rule {t} output ip saddr {gateway} ip daddr {block} ip dscp {} meta l4proto tcp ct mark set {tag:#010x}",
+        super::service::DSCP
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} sent ip daddr {gateway} ct original ip daddr {} update @{TX_PODS} {{ ip saddr counter }} return",
+        super::service::range(cidr)
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} received ip saddr {gateway} ct original ip daddr {} return",
+        super::service::range(cidr)
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} sent ip daddr {cidr} ct mark & {tag:#010x} == {tag:#010x} update @{TX_PODS} {{ ip saddr counter }} return"
+    );
+    let _ = writeln!(
+        out,
+        "add rule {t} received ip saddr {cidr} ct mark & {tag:#010x} == {tag:#010x} return"
+    );
     let _ = writeln!(
         out,
         "add rule {t} sent {} update @{TX_PODS} {{ ip saddr counter }} return",

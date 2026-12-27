@@ -971,9 +971,9 @@ class Autoscale(_Spec):
     """App autoscaling policy for ``App(scale=...)`` (plan: ``app/scaling.md``).
 
     ``0 <= min <= max``, ``max >= 1``. ``rules`` defaults to ``[Metric.cpu(target=70)]`` and is
-    stored explicitly. At most one CPU and one memory rule; custom names are unique. ``min=0`` is
-    checked by the app: it needs at least one route (the app sleeps at zero pods and a request
-    wakes it) or an ``external``, ``total`` custom rule (one that can be observed at zero pods).
+    stored explicitly. At most one CPU and one memory rule; custom names are unique.
+    With ``min=0``, an authorized TCP connection to the primary port or a request on a route
+    can wake the app. A portless app needs an ``external``, ``total`` custom rule to wake it.
     """
 
     min: int
@@ -1714,14 +1714,13 @@ class App(_Workload):
             for i, rule in enumerate(scale.rules):
                 if rule.source == "app" and metrics_port is None:
                     raise invalid(f"scale.rules[{i}].source", _NEEDS_METRICS_PORT)
-            # Zero pods is reachable only when something observable at zero pods brings the app
-            # back: a request on one of its routes, or an external total.
-            if scale.min == 0 and not ingress and not any(
+            # Callers can be deployed later, so a primary port is enough to wake the app.
+            if scale.min == 0 and port is None and not any(
                 rule.source == "external" and rule.aggregation == "total" for rule in scale.rules
             ):
                 raise invalid(
                     "scale.min",
-                    "min=0 needs at least one route or a custom rule with source=\"external\" and aggregation=\"total\"",
+                    "min=0 needs a primary port or a custom rule with source=\"external\" and aggregation=\"total\"",
                 )
         else:
             _check_int(scale, "scale", minimum=0)
