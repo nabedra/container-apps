@@ -7,6 +7,29 @@ The [plan](../../../plans/automatic-controllers.md) shows “join --peer” and 
 “invitation.txt” containing the address. A new invitation works alone. Keep the explicit peer for
 old grants and scripts. Preserve peer authentication in either case.
 
+## Local results
+
+Eight of nine automatic-controller records passed. [VCTL-006](daemon/evidence/controllers/VCTL-006.md)
+is a partial pass. Both zones served traffic during promotion, but the fixture could
+only monitor coverage at that point. The all-pass release check remains open.
+
+- [Growth and shrink](daemon/evidence/controllers/VCTL-003.md) preserved the running
+  app and its volume. [Replacement](daemon/evidence/controllers/VCTL-004.md) needed
+  a healthy majority and five minutes of continuous loss after the leadership change.
+- [The upgrade from 1.2.9](daemon/evidence/controllers/VCTL-005.md) preserved all four
+  roles, served all 68 requests and completed seven deployments. The old fixture
+  used a shortened update interval and local signing trust.
+- [The scale check](daemon/evidence/controllers/VCTL-008.md) committed 24 of 24
+  deployments, with the same three voters at 3 and 30 emulated workers.
+- [The installer check](daemon/evidence/controllers/VCTL-007.md) requested exactly
+  two missing placements for 500 simulated workers with the approved budget.
+  An additional claim on that synthetic database returned `unavailable`. Its cause
+  remains open. Issuance on a clean host and both rejection controls succeeded.
+
+See the [attempt log](ATTEMPTS.md) for targeted fixture corrections. Several WSL
+wrappers returned errors after the checks completed. The individual records describe
+the recorded assertions, cleanup and wrapper diagnostics.
+
 ## Frozen coverage
 
 [Daemon records](daemon/rubrics/controllers.csv) · [Python record](sdk/python/rubrics/controllers.csv) ·
@@ -24,8 +47,19 @@ old grants and scripts. Preserve peer authentication in either case.
 | VCTL-008 | COR-007, VRLT-002/003 · vote stability and placement at scale |
 | PYCTL-001 | PYRLT-001, PYCOR-012/016/032, PYSEC-004/010 · Python invitations and compatibility |
 
-Earlier freezes and verdicts stand. These checks cover only affected behavior. In particular,
-local simulation cannot close the live installer gap in VRLT-010.
+Earlier freezes and verdicts stand. The final [1.2.9 results](../1.2.9/README.md)
+landed after this freeze, including the live installer run. VCTL-007 checks the
+changed 1.2.10 installer locally. It makes no claim about live AWS behavior in 1.2.10.
+
+## Reading the zone requirement
+
+VCTL-006 says “Set worker min 2 max 3 across two required zones.” The 1.2.9
+[daemon contract](../../../daemon/src/contract/normalize.rs) requires “three or more
+distinct AWS availability zones” when a zone list is supplied. The SDK has the same
+minimum. Keep that placement guarantee and record rejection of a two-zone declaration.
+Require both observed ingress zones to remain ready at each transition. Distinguish
+coverage observed by the fixture from coverage enforced by cluster policy. Observing
+two zones alone cannot prove enforcement.
 
 ## Private sleep and wake
 
