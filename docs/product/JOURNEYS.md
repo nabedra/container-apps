@@ -19,8 +19,9 @@ Missing today
 
 | I do | I see | If it fails, I'm told |
 | --- | --- | --- |
-| Add a machine with a one-time token | It is listed as active and can take pods | Whether the token expired or the machine can't be reached |
-| Add two more controllers | Three controllers vote. Losing one no longer stops changes | Which one hasn't caught up |
+| Run `nca machine invite`, then `nca join` on a trusted host and paste the invitation | The machine joins. I can also use `nca join --invite-file invitation.txt` | Whether the invitation expired or the cluster is unreachable |
+| Add a third trusted machine to a new cluster | NCA chooses three voters. Once all three are ready I can lose one and still deploy | `nca status` shows how many are ready and what blocks the others |
+| Keep a host out of the vote with `nca machine invite --role worker` | It stays a worker even when a controller is missing | How many trusted hosts are still needed |
 | Nothing. A machine dies | After about 60 s its pods run on the others | Which pods wait for a disk that was on it |
 | Take a machine out | Its pods move first, then it leaves | Which disk would be lost |
 | Nothing. A new version of NCA comes out | Every machine moves to it within a day or so. My apps and deploys never stop | Which machine couldn't update. It keeps working on the old version |
