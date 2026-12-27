@@ -92,6 +92,7 @@ pub(crate) async fn deliver(
     {
         return Err(denied());
     }
+    state.read(crate::state::tokens::require_automatic)?;
     raft.propose(
         Command::ClaimController {
             id,

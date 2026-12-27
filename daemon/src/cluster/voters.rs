@@ -464,7 +464,8 @@ fn candidates<'a>(
             || !snap.placeable(m)
             || m.info.daemon_version != crate::VERSION
             || (!trusted && (!worker_room || !automatic.contains(&m.id)))
-            || (trusted && (state.promotion_notice(m.id)?.is_some() || raft.voter_excluded(m.id)?))
+            || (trusted
+                && (state.promotion_notice(m.id)?.is_some() || raft.voter_excluded(m.id)?))
         {
             continue;
         }

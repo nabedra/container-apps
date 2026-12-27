@@ -219,25 +219,24 @@ async fn renew_authorization(
         .authorization_issuer
         .issue(cluster, state, machine, key_id.clone(), request)
         .await?;
-    if let Some((generation, disk)) = state.promotion_notice(machine)? {
-        if control {
-            // Only a new controller certificate closes the retry window.
-            let raft = cluster
-                .raft
-                .as_ref()
-                .ok_or_else(|| Error::unavailable("not a voter"))?;
-            raft.propose(
-                Command::ConfirmController {
-                    id: machine,
-                    recipient_key: key_id,
-                    generation,
-                },
-                None,
-            )
-            .await??;
-        } else {
-            response.promotion = Some((generation, disk));
+    if control && let Some((generation, _)) = response.promotion.take() {
+        // Only a new controller certificate closes the retry window.
+        if !state.read(crate::state::tokens::automatic_ready)? {
+            return ok(&response);
         }
+        let raft = cluster
+            .raft
+            .as_ref()
+            .ok_or_else(|| Error::unavailable("not a voter"))?;
+        raft.propose(
+            Command::ConfirmController {
+                id: machine,
+                recipient_key: key_id,
+                generation,
+            },
+            None,
+        )
+        .await??;
     }
     ok(&response)
 }

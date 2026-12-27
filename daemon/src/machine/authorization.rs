@@ -128,12 +128,7 @@ impl Issuer {
                 snapshot.roster.clone(),
             )
         };
-        if !state
-            .machine_identity(receiver)?
-            .is_some_and(|(key, _)| key == receiver_key)
-        {
-            return Err(Error::gone("this machine's recipient identity was removed"));
-        }
+        let promotion = state.renewal_notice(receiver, &receiver_key)?;
         let changed = request.roster_digest.as_deref() != Some(roster_digest.as_str());
         let proof = Proof {
             receiver,
@@ -152,7 +147,7 @@ impl Issuer {
                 issuer_pem: cluster.identity.cert.cert_pem.clone(),
             },
             roster: changed.then(|| (*roster).clone()),
-            promotion: None,
+            promotion,
         })
     }
 }

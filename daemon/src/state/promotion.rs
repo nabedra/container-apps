@@ -108,6 +108,29 @@ fn eligible(c: &Connection, id: MachineId, disk_bytes: u64) -> Result<MachineRec
 }
 
 impl StateReader {
+    /// Fetch any notice with the existing recipient check on the membership
+    /// connection. A large view read must not hold up lease renewal.
+    pub(crate) fn renewal_notice(
+        &self,
+        id: MachineId,
+        key: &str,
+    ) -> Result<Option<(LogIndex, u64)>> {
+        let c = super::lock(&self.membership_conn)?;
+        c.prepare_cached(
+            "SELECT p.generation,p.disk_bytes FROM machine_identity i
+             LEFT JOIN machine_promotion p ON p.machine=i.machine
+               AND (p.expires_at>?3 OR p.claimed_generation IS NOT NULL)
+             WHERE i.machine=?1 AND i.recipient_key=?2",
+        )?
+        .query_row(params![id.to_string(), key, now_ms()], |r| {
+            Ok(r.get::<_, Option<i64>>(0)?
+                .zip(r.get::<_, Option<i64>>(1)?)
+                .map(|(generation, disk)| (db::u(generation), db::u(disk))))
+        })
+        .optional()?
+        .ok_or_else(|| Error::gone("this machine's recipient identity was removed"))
+    }
+
     pub(crate) fn check_promotion(&self, id: MachineId, disk_bytes: u64) -> Result<()> {
         self.read(|c| {
             if machines::is_controller(c, id)? {
