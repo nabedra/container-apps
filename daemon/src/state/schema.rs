@@ -34,6 +34,12 @@ pub(crate) const ZONE_PROBE: &str = "CREATE TABLE IF NOT EXISTS zone_probe
 /// and its eligibility together. Changing the deployed role keeps the original constraint.
 pub(crate) const MACHINE_AUTOMATIC: &str = "CREATE TABLE IF NOT EXISTS machine_automatic (
     machine TEXT PRIMARY KEY REFERENCES machine_identity(machine) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS machine_promotion (
+    machine TEXT PRIMARY KEY REFERENCES machine_automatic(machine) ON DELETE CASCADE,
+    install_id TEXT NOT NULL, recipient_key TEXT NOT NULL, generation INTEGER NOT NULL,
+    membership_idx INTEGER, expires_at INTEGER NOT NULL, disk_bytes INTEGER NOT NULL,
+    claimed_generation INTEGER
 );";
 
 /// A pending placement is exchanged for a machine at registration. Retain the

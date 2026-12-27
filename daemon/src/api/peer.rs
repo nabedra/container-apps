@@ -5,6 +5,7 @@
 
 use super::ApiContext;
 use super::http::{self, ApiError, ApiResult, ConnInfo, ok, parse_body, query_map};
+use crate::cluster::activation;
 use crate::error::Error;
 use crate::types::*;
 use axum::Router;
@@ -36,6 +37,7 @@ pub fn routes(ctx: ApiContext) -> Router {
     Router::new()
         .route("/peer/v1/view", get(view))
         .route("/peer/v1/ping", get(peer_ping))
+        .route(activation::PATH, post(activate_controller))
         .route(
             crate::machine::authorization::PATH,
             post(renew_authorization),
@@ -114,6 +116,7 @@ async fn peer_auth(
         && !matches!(
             path,
             "/peer/v1/view"
+                | activation::PATH
                 | "/peer/v1/status"
                 | "/peer/v1/ping"
                 | "/peer/v1/propose"
@@ -207,14 +210,49 @@ async fn peer_ping() -> ApiResult {
 async fn renew_authorization(
     State(ctx): State<ApiContext>,
     axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    axum::Extension(PeerControl(control)): axum::Extension<PeerControl>,
     body: Bytes,
 ) -> ApiResult {
     let request: crate::machine::authorization::Request = parse_body(&body)?;
     let (cluster, state) = voter(&ctx)?;
-    ok(&cluster
+    let mut response = cluster
         .authorization_issuer
-        .issue(cluster, state, machine, key_id, request)
-        .await?)
+        .issue(cluster, state, machine, key_id.clone(), request)
+        .await?;
+    if control && let Some((generation, _)) = response.promotion.take() {
+        // Only a new controller certificate closes the retry window.
+        if !state.read(crate::state::tokens::automatic_ready)? {
+            return ok(&response);
+        }
+        let raft = cluster
+            .raft
+            .as_ref()
+            .ok_or_else(|| Error::unavailable("not a voter"))?;
+        raft.propose(
+            Command::ConfirmController {
+                id: machine,
+                recipient_key: key_id,
+                generation,
+            },
+            None,
+        )
+        .await??;
+    }
+    ok(&response)
+}
+
+async fn activate_controller(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    axum::Extension(PeerControl(control)): axum::Extension<PeerControl>,
+    body: Bytes,
+) -> ApiResult {
+    if control {
+        return Err(Error::forbidden("a controller cannot claim a worker promotion").into());
+    }
+    let (cluster, state) = voter(&ctx)?;
+    let request = parse_body(&body)?;
+    ok(&activation::deliver(cluster, state, machine, key_id, request).await?)
 }
 
 async fn assignment_secrets(

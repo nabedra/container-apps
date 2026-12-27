@@ -272,6 +272,8 @@ impl DispatchChanges {
                 | Command::DisconnectApp { .. }
                 | Command::RegisterMachine { .. }
                 | Command::RegisterAutomaticMachine { .. }
+                | Command::ClaimController { .. }
+                | Command::ConfirmController { .. }
                 | Command::SetMachineState { .. }
                 | Command::LabelMachine { .. }
                 | Command::RemoveMachine { .. }

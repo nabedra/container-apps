@@ -29,6 +29,7 @@ pub(crate) mod job_mounts;
 mod jobs;
 pub(crate) mod lifecycle;
 pub mod machines; // 1.1.0: public for P6 resources (allocatable, resources)
+mod promotion;
 pub(crate) mod read;
 pub(crate) mod responders;
 pub(crate) mod restart_receipts;
@@ -445,6 +446,10 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
                 // decision or infer eligibility from a worker's labels or its token.
                 if name == "machine_automatic" {
                     tx.execute("DELETE FROM machine_automatic", [])?;
+                    continue;
+                }
+                if name == "machine_promotion" {
+                    tx.execute("DELETE FROM machine_promotion", [])?;
                     continue;
                 }
                 // A 1.2.8 leader can still send a snapshot during the update.

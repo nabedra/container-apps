@@ -161,7 +161,8 @@ pub(super) fn check_action(
         _ => return Err(deny()),
     };
     if let Some(machine) = machine
-        && super::machines::is_controller(c, machine)?
+        && (super::machines::is_controller(c, machine)?
+            || super::promotion::reserved(c, machine, at)?)
     {
         return Err(deny());
     }
@@ -174,8 +175,9 @@ pub(super) fn check_action(
             "machine {machine} answers again, so it stays"
         )));
     }
-    if let Command::StartDrain { machine, .. } = command {
-        super::shortage::check_floor_drain(c, *machine)?;
+    if let Some(machine) = machine {
+        super::shortage::check_floor_drain(c, machine)?;
+        super::promotion::protect_zones(c, machine)?;
     }
     Ok(())
 }
@@ -776,7 +778,9 @@ pub(crate) fn check_run_fit(
     instance: &InstanceId,
     qty: Quantity,
 ) -> Result<std::net::Ipv4Addr> {
-    if !super::machines::is_controller(c, machine.id)? {
+    if !super::machines::is_controller(c, machine.id)?
+        || super::promotion::awaiting_confirmation(c, machine.id)?
+    {
         return Err(violates(
             "HandlerRunsOnControllers",
             format!("{instance}: machine {} is not a controller", machine.id),
