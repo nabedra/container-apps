@@ -35,8 +35,8 @@ impl StateReader {
         })
     }
 
-    /// Old voters ignore the additional field of WakeApp. Do not propose a
-    /// private start until every voter understands its apply-time checks.
+    /// Avoid advertising a new path during a mixed-version upgrade. This
+    /// view projection only needs the update target, not the machine list.
     fn supports_private_wake(&self) -> Result<bool> {
         Ok(self
             .update_versions()?
@@ -51,11 +51,13 @@ impl StateReader {
         private: Option<&PrivateWake>,
         now: Millis,
     ) -> Result<bool> {
-        if private.is_some() && !self.supports_private_wake()? {
-            return Ok(false);
-        }
         self.read(|c| match private {
-            Some(source) if source.machine == from => authorize(c, app, source, now).map(|_| true),
+            Some(source) if source.machine == from => {
+                authorize(c, app, source, now)?;
+                // Old voters would ignore the extra WakeApp field. Check
+                // committed versions here, only on the cold path.
+                super::update::supports_1_2_10(c)
+            }
             Some(_) => Err(denied()),
             None => {
                 if !db::get_machine(c, from)?.is_some_and(|r| crate::proxy::is_ingress(&r)) {

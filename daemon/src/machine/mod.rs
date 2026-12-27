@@ -441,7 +441,10 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                                 Arc::default()
                             }
                         };
-                        let installed = ctx.net.apply_service_policy(&inputs.policy, &services).await;
+                        let installed = ctx
+                            .net
+                            .apply_service_policy(&inputs.policy, &services)
+                            .await;
                         if let Err(e) = &installed {
                             tracing::warn!("policy update failed: {e}");
                             ok = false;
