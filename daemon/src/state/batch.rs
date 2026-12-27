@@ -121,12 +121,16 @@ pub(crate) fn reusable_apps(state: &StateReader, batch: &DeploymentBatch) -> Res
                 return Ok(false);
             }
         }
+        super::wake::check_private_deploy(c, batch)?;
         Ok(true)
     })
 }
 
 pub(crate) fn preflight(state: &StateReader, batch: &DeploymentBatch) -> Result<()> {
-    state.read(|c| authorize(c, batch, now_ms()))
+    state.read(|c| {
+        authorize(c, batch, now_ms())?;
+        super::wake::check_private_deploy(c, batch)
+    })
 }
 
 /// EDGE-024: the `local` persistent volumes the apps of `batch` grow, with the machines that
@@ -414,6 +418,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
 fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
     let c = outer.c;
     authorize(c, batch, outer.at)?;
+    super::wake::check_private_deploy(c, batch)?;
     super::zones::check_batch(c, batch)?;
     if let Some(expected) = &batch.expected {
         let now = dependencies(c, batch)?;
@@ -605,18 +610,19 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
                 "invalid, duplicate or self grant",
             ));
         }
-        if !deploy::load_decl(c, target)?.is_some_and(|s| {
+        let target_decl = deploy::load_decl(c, target)?;
+        let Some(target_decl) = target_decl.filter(|s| {
             s.declared
                 .pointer("/pod_spec/port")
                 .and_then(Value::as_u64)
                 .is_some_and(|p| p > 0)
-        }) {
+        }) else {
             return Err(Error::invalid_at(
                 "connects_to",
                 format!("target {target:?} needs an app with a primary port"),
             ));
-        }
-        super::wake::check_grant_target(c, target)?;
+        };
+        super::wake::check_grant_target(c, target, &target_decl.declared, protocol)?;
         let row = crate::types::Connection {
             name: Some(name.clone()),
             source: source.clone(),

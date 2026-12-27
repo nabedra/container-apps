@@ -101,19 +101,7 @@ pub(crate) fn automatic_ready(c: &Connection) -> Result<bool> {
     })? {
         return Ok(false);
     }
-    let mut st = c.prepare_cached(
-        "SELECT DISTINCT json_extract(m.info, '$.daemon_version')
-         FROM machine m JOIN machine_identity i ON i.machine=m.id
-         WHERE m.joined OR i.control_plane",
-    )?;
-    for version in st.query_map([], |r| r.get::<_, Option<String>>(0))? {
-        if !version?.is_some_and(|v| {
-            crate::update::release::compare(&v, "1.2.10").is_some_and(|o| o.is_ge())
-        }) {
-            return Ok(false);
-        }
-    }
-    Ok(true)
+    super::update::supports_1_2_10(c)
 }
 
 pub(crate) fn require_automatic(c: &Connection) -> Result<()> {
