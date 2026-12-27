@@ -31,7 +31,7 @@ def issue(transport: Transport, path: str, body: Mapping[str, Any]) -> Token:
     """
     data = transport.request("POST", path, dict(body), write="repeatable")
     token = Token._from_wire(data)
-    if token.value is None:
+    if not token.value:
         raise malformed("Token", "the cluster issued a token without its value", "value")
     if _OPAQUE_ID.fullmatch(token.id) is None:
         # A server-sent ID, so a malformed answer, never a ValidationError of the caller.

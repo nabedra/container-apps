@@ -24,6 +24,8 @@ const MEMBER_START: Duration = Duration::from_secs(60);
 struct Found {
     /// The local socket answers.
     daemon: bool,
+    /// An older running daemon would ignore the joining host's role restriction.
+    supports_join_role: bool,
     /// The cluster the machine is in, as messages name it.
     cluster: Option<String>,
 }
@@ -34,6 +36,9 @@ impl Found {
             let status = get(&local_client(), "/v3/local/status").await?;
             return Ok(Found {
                 daemon: true,
+                supports_join_role: str_of(&status, "/version")
+                    .and_then(|v| crate::update::release::compare(v, "1.2.10"))
+                    .is_some_and(|order| order.is_ge()),
                 cluster: status_cluster(&status),
             });
         }
@@ -42,6 +47,7 @@ impl Found {
         // When this can't be read, the daemon that is started next knows it.
         Ok(Found {
             daemon: false,
+            supports_join_role: true, // A new installation runs this executable.
             cluster: cluster_on_disk(),
         })
     }
@@ -736,22 +742,131 @@ fn save_admin_context(name: &str, advertise: &str, key: &str) -> Result<String> 
 
 // ───────────────────────────── nca join ─────────────────────────────
 
-/// Submit the machine’s join options over the local Unix socket.
-pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
-    if !a.token_stdin {
+/// Read from the actual stdin terminal, including a pseudo-terminal without a controlling
+/// tty. Reopen it so nonblocking mode never affects the parent shell. An async read can be
+/// cancelled without leaving a background reader waiting for another line after Ctrl-C.
+async fn prompt_invitation(stop: &mut Interrupt) -> Result<String> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+    use tokio::io::unix::AsyncFd;
+
+    let tty = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY)
+        .open("/proc/self/fd/0")?;
+    // SAFETY: File owns the open descriptor and stays inside AsyncFd. We only read
+    // through shared borrows, so the descriptor cannot be closed or replaced.
+    let tty = unsafe { AsyncFd::register(tty) }.map_err(|_| {
+        Error::invalid("cannot read the terminal: use --invite-file PATH or pipe the invitation")
+    })?;
+    let mut term = signal(SignalKind::terminate())?;
+    let mut hangup = signal(SignalKind::hangup())?;
+    let _guard = cert::EchoOff::start(tty.as_raw_fd(), false)?;
+    eprintln!(
+        "Paste the invitation from nca machine invite and press Enter. Your input is hidden."
+    );
+    let cancelled = || interrupted("join cancelled before installation");
+    let mut line = Vec::new();
+    let mut buf = [0; 1024];
+    loop {
+        let n = tokio::select! {
+            biased;
+            _ = stop.0.recv() => return Err(cancelled()),
+            _ = term.recv() => return Err(cancelled()),
+            _ = hangup.recv() => return Err(cancelled()),
+            read = tty.async_io(tokio::io::Interest::READABLE, |mut file| file.read(&mut buf)) => read?,
+        };
+        if n == 0 {
+            return Err(cancelled());
+        }
+        for &byte in &buf[..n] {
+            match byte {
+                b'\n' | b'\r' => {
+                    return String::from_utf8(line).map_err(|_| {
+                        Error::invalid("paste a text invitation from nca machine invite")
+                    });
+                }
+                3 | 4 | 26 | 28 => return Err(cancelled()), // Ctrl-C, D, Z, backslash
+                8 | 127 => {
+                    line.pop();
+                }
+                21 => line.clear(), // Ctrl-U
+                _ if line.len() as u64 >= MAX_STDIN => {
+                    return Err(Error::invalid("paste only one invitation"));
+                }
+                _ => line.push(byte),
+            }
+        }
+    }
+}
+
+fn invitation_file(path: &Path) -> Result<String> {
+    let unreadable = |e| {
+        Error::invalid(format!(
+            "check --invite-file PATH: cannot read the invitation: {e}"
+        ))
+    };
+    let file = std::fs::File::open(path).map_err(unreadable)?;
+    if file.is_terminal() {
         return Err(Error::invalid(
-            "pass --token-stdin and the join token on stdin (tokens never go on the command line)",
+            "use --invite-file with a private file or omit it to paste the invitation",
         ));
     }
+    let mut s = String::new();
+    file.take(MAX_STDIN + 1)
+        .read_to_string(&mut s)
+        .map_err(unreadable)?;
+    if s.len() as u64 > MAX_STDIN {
+        return Err(Error::invalid(
+            "--invite-file must contain only one invitation",
+        ));
+    }
+    Ok(s)
+}
+
+/// Submit the machine’s join options over the local Unix socket.
+pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     let names = admin_sans(&a.api_name)?;
     if let Some(addr) = a.ingress_ready {
         crate::cluster::validate_ready_address(addr)?;
     }
-    let token = read_stdin("join token")?.trim().to_string();
     let reserve = reserve_json(&a.reserve)?
         .unwrap_or_else(|| json!({ "cpu": null, "memory": null, "disk": null }));
+    let found = Found::look().await?;
+    found.refuse(join_refused)?;
+    if a.role.is_some() && !found.supports_join_role {
+        return Err(Error::invalid(
+            "join --role requires a local daemon running 1.2.10 or later",
+        ));
+    }
+    // Keep normal signal handling through any blocking pipe or file read.
+    let input = match a.invite_file.as_deref() {
+        Some(path) => Some(invitation_file(path)?),
+        None if std::io::stdin().is_terminal() => None,
+        None => Some(read_stdin("invitation from nca machine invite")?),
+    };
+    let mut stop = Interrupt::listen()?;
+    let input = match input {
+        Some(text) => text,
+        None => prompt_invitation(&mut stop).await?,
+    };
+    let token = input.trim();
+    if token.is_empty() {
+        return Err(Error::invalid(
+            "provide an invitation from nca machine invite",
+        ));
+    }
+    let invite = crate::auth::JoinToken::decode(token).map_err(|_| {
+        Error::invalid("invalid invitation: use the full text from nca machine invite")
+    })?;
+    let peer = a
+        .peer
+        .or_else(|| invite.peers.first().copied())
+        .ok_or_else(|| {
+            Error::invalid("this invitation has no address: provide --peer HOST:PORT")
+        })?;
     let mut body = json!({
-        "peer": a.peer,
+        "peer": peer,
         "token": token,
         "ingress": a.ingress,
         "advertise": a.advertise,
@@ -761,12 +876,19 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
     if let Some(addr) = a.ingress_ready {
         body["ingress_ready"] = json!(addr);
     }
-    let found = Found::look().await?;
-    found.refuse(join_refused)?;
-    // Text that is no join token is refused before anything is installed for it.
-    crate::auth::JoinToken::decode(&token)?;
-    let mut stop = Interrupt::listen()?;
-    let v = enrol(&found, "/v3/local/join", &body, &mut stop).await?;
+    if let Some(role) = a.role {
+        body["expected_role"] = json!(role);
+    }
+    let v = enrol(&found, "/v3/local/join", &body, &mut stop)
+        .await
+        .map_err(|mut error| {
+            // A peer's refusal can be relayed verbatim, including its JSON error path.
+            for secret in [token, &invite.bearer] {
+                error.message = error.message.replace(secret, "***");
+                error.path = error.path.map(|p| p.replace(secret, "***"));
+            }
+            error
+        })?;
     let ended = stop.or(wait_enrolled(false)).await.is_none();
     let id = match &v {
         Value::String(s) => s.clone(),
