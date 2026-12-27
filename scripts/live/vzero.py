@@ -648,19 +648,19 @@ class Check:
     def invalid_deploys(self):
         o, cl = self.out, self.cl
         R = "VZERO-001"
-        a = app_dict("vzinv1", (0, 2, COOLDOWN))
-        a["routes"] = []  # the SDK refuses this app itself; the daemon must too
+        a = app_dict("vzinv1", (0, 2, COOLDOWN), routes=False, health=False)
+        a["port"] = None  # The SDK refuses this app itself. The daemon must too.
         rc, so, se = cl.deploy([a], "vzinv1", wait=None)
         text = so + se
-        o.obs(R, "Autoscale(min=0) with no route and no external total rule is refused", "refused as invalid at scale.min",
-              f"rc {rc}; routes {a.get('routes')}; scale {json.dumps(a.get('scale'))[:200]}; answer {text.strip()[:600]}",
+        o.obs(R, "Autoscale(min=0) with no primary port and no external total rule is refused", "refused as invalid at scale.min",
+              f"rc {rc}; port {a['port']}; routes {a.get('routes')}; scale {json.dumps(a.get('scale'))[:200]}; answer {text.strip()[:600]}",
               "pass" if rc != 0 and "invalid" in text and "scale.min" in text else "fail")
         gone = (cl.status("vzinv1") is None)
         o.say(f"vzinv1 declared after the refusal: {not gone}")
-        b = app_dict("vzinv2", 1, routes=False, connects_to=["vzweb"], health=False)
+        b = app_dict("vzinv2", 1, routes=False, connects_to=["vzweb/udp"], health=False)
         rc, so, se = cl.deploy([b], "vzinv2", wait=None)
         text = so + se
-        o.obs(R, "connects_to naming a request-woken app is refused", "refused as invalid, at connects_to",
+        o.obs(R, "UDP grant to a request-woken app is refused", "refused as invalid, at connects_to",
               f"rc {rc}; connects_to {b.get('connects_to')}; answer {text.strip()[:600]}",
               "pass" if rc != 0 and "invalid" in text and "connects_to" in text else "fail")
 
