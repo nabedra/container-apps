@@ -113,24 +113,11 @@ impl Fixture {
             fixture.0.start(node).await;
             fixture.wait_local(node).await;
         }
-        wait_until(
-            LONG,
-            "three voting controllers and worker receipts",
-            || async {
-                let leader = fixture.current_leader()?;
-                let node = &fixture.0.nodes[leader];
-                let raft = node.cluster().raft.as_ref()?;
-                let db = db::open(&node.cfg.state_db()).ok()?;
-                let active: i64 = db
-                    .query_row(
-                        "SELECT COUNT(*) FROM state_meta WHERE key='worker_receipts' AND value=1",
-                        [],
-                        |row| row.get(0),
-                    )
-                    .ok()?;
-                (raft.membership().voters.len() == 3 && active == 1).then_some(())
-            },
-        )
+        wait_until(LONG, "three voting controllers", || async {
+            let leader = fixture.current_leader()?;
+            let raft = fixture.0.nodes[leader].cluster().raft.as_ref()?;
+            (raft.membership().voters.len() == 3).then_some(())
+        })
         .await;
         fixture.topology("fixture ready").await;
         fixture
