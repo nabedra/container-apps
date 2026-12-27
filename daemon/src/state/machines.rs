@@ -16,7 +16,7 @@ pub(super) const AUTHORIZATION_EPOCH: &str = "authorization_epoch";
 /// is mistaken for it.
 pub(crate) const LABEL_REMOVED: &str = "\u{0}";
 
-fn wake_authorization(ctx: &Ctx<'_>) -> Result<()> {
+pub(super) fn wake_authorization(ctx: &Ctx<'_>) -> Result<()> {
     let epoch = db::meta_get(ctx.c, AUTHORIZATION_EPOCH)?
         .checked_add(1)
         .ok_or_else(|| Error::conflict("authorization epoch is exhausted"))?;
