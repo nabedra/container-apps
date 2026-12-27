@@ -2,6 +2,30 @@
 
 One entry per run, newest first. [The skill](SKILL.md#log) gives the format.
 
+## 2026-12-27
+Head: 278a79690c02670543c20e8a9824a75ba72b8743
+Until: 2026-12-27T12:30:25Z
+Constraint: The old rule paid for any timed or large check. The bigger opportunity in 1.2.9 was avoiding repeated network and installer reservations while debugging the check itself.
+Numbers: 269 PRs merged in 3.9 days, 28 read as repair, 28 of 75 records in multiple PRs. 451 record workflow runs including builds. In the Claude Code sample, 87 of 110 subagent hours were inside waits (79%).
+Not read: AWS bills. CI jobs and chat turns were sampled. Available Claude Code activity ended on Dec 24. Later examples come from Codex and the evidence. No matched idle-laptop timing series.
+
+| ID | Change | Driver | Predicts | Must not hurt | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| S7 | [Choose the machine by the observation](../testing/aws.md#when-to-use-aws) | 9 Limits | Next comparable round targets at least 80% lower AWS cost with at most 10% extra time, 20% ceiling. Compare equal coverage, separating reservations from bills | Reliability and performance. Check for missing live observations, a weaker control or changed timing conditions | open |
+
+The extra guidance explains when a simulation suffices and how to avoid repeated live runs.
+
+- Local. [1.2.8](../../../docs/testing/1.2.8/README.md) checked 647 simulated EC2 requests and real Linux forwarding. [1.2.11](../../../docs/testing/1.2.11/README.md) passed all three new records locally.
+- Portable. Of [14 rollout records](../../../docs/testing/1.2.9/README.md), three ran on GitHub and two used Docker on single AWS hosts. VRLT-003 and VRLT-012 accounted for six runs totalling about 26 minutes of checks. The other nine required AWS.
+- Mixed. [1.2.10](../../../docs/testing/1.2.10/README.md) closed eight of nine controller records locally. The remaining placement check took three minutes on AWS. [VRLT-010](../../../docs/testing/1.2.9/daemon/evidence/rollout/VRLT-010.md) needed real installations, but a DNS case mismatch could be diagnosed locally. [VRLT-009](../../../docs/testing/1.2.9/daemon/evidence/rollout/VRLT-009.md) needed a real encrypted disk to expose a false assumption about zeroes.
+- Capacity. [REC-002 locally](../../../docs/testing/1.2.5/daemon/evidence/recheck/REC-002.md) spent 56 minutes on the control including a wait for low load. [On AWS](../../../docs/testing/1.2.5/daemon/evidence/merged-fixes/REC-002.md) both runs took about ten minutes. Different builds, same 14 product discrepancies. This supports overflow when busy.
+
+Review of the changes from 2026-12-23
+
+- S4 open. Six of the last twelve successful check jobs sampled skipped the build. The share of all runner hours spent building remains unknown.
+- S5 adjusted. Waits stayed above 60% in the available sample. The sample could not establish the three-hour target for 30 records. Keep the runner for live dependencies and delays under S7.
+- S6 kept. The session report finished in under a minute and all daily shares stayed below 100%.
+
 ## 2026-12-23
 Head: f57ae3c0e4503e101bf48e5027e4e8a77d8b07b1
 Until: 2026-12-23T14:15:47Z
