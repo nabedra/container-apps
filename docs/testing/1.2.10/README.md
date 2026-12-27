@@ -61,6 +61,15 @@ Require both observed ingress zones to remain ready at each transition. Distingu
 coverage observed by the fixture from coverage enforced by cluster policy. Observing
 two zones alone cannot prove enforcement.
 
+The AWS follow-up keeps the three-zone policy active throughout. At min 2 and
+max 3, two zones must serve traffic. An eligible third worker would leave two
+workers after promotion, so the floor alone cannot explain a refusal. Require an
+explicit placement denial while the third zone has no ingress. Then set min 3
+and max 4, add ingress there and observe the same candidate. Both phases have one
+worker above the floor when making the decision. Report which zones remained
+ready and whether promotion waited for the third. Neither phase demonstrates
+that a list of exactly two zones can be configured.
+
 ## Private sleep and wake
 
 The [private app use case](../../product/USE_CASES.md#self-hosted-operator) adds
@@ -78,12 +87,16 @@ identify ready pods. Knowing an address grants no access. This keeps the ordinar
 and lets callers share one start without exposing a public route. The public route checks,
 other grant restrictions and historical freezes stand.
 
-## Local check conditions
+## Check conditions
 
-- Owner scope for this version is local only. Use separate Linux clones and Docker clusters in
-  WSL Ubuntu. Use local delivery and signed update fixtures, simulated zones and provider APIs.
-  No AWS calls or remote runners. Identify emulated components in evidence. Timed runs wait for
-  load below 8 and run one at a time.
+- The owner authorized one AWS follow-up for VCTL-006. Use the existing test stack
+  and runner for the missing promotion check with three real zones, three ingress
+  workers and room for one more worker. Keep the runner's budget, lifetime and
+  cleanup checks. The original two-zone declaration remains unsupported.
+- All other checks here stay local. Use separate Linux clones and Docker clusters
+  in WSL Ubuntu, local delivery and signed update fixtures, simulated zones and
+  provider APIs. Identify emulated components in evidence. Local timed runs wait
+  for load below 8 and run one at a time.
 - Where specified, the traffic rule means one GET per second to a healthy route and one deploy
   of another app every 10 seconds during changes, at least one of each. Require every GET to
   return 200 and each deploy to reach Ready within 90 seconds. Route through the surviving
