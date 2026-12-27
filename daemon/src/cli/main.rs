@@ -16,6 +16,16 @@ use clap::{ArgMatches, CommandFactory, Parser};
 
 #[tokio::main]
 pub async fn main() {
+    // Clap quotes bad arguments. Reject a pasted invitation before parsing, including
+    // when it would otherwise be accepted as the value of an unrelated option.
+    if is_join()
+        && std::env::args_os().skip(1).any(|arg| {
+            let arg = arg.to_string_lossy();
+            arg.contains("ncaj_") || arg.contains("nca_tok_")
+        })
+    {
+        invalid_join_args();
+    }
     let parsed = match Cli::try_parse() {
         Ok(parsed) => parsed,
         Err(e) => parse_failed(e),
@@ -78,6 +88,10 @@ pub async fn main() {
 /// the usage out of some errors (an invalid or unparseable value); those get the usage of the
 /// subcommand concerned, in clap's place for it, so every rejected command line shows it once.
 fn parse_failed(mut e: clap::Error) -> ! {
+    // A malformed invitation might lack its prefix. Never quote a rejected join argument.
+    if e.use_stderr() && is_join() {
+        invalid_join_args();
+    }
     if e.use_stderr()
         && e.kind() != ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
         && e.get(ContextKind::Usage).is_none()
@@ -88,6 +102,26 @@ fn parse_failed(mut e: clap::Error) -> ! {
         );
     }
     e.exit()
+}
+
+fn is_join() -> bool {
+    let mut args = std::env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--context" {
+            args.next();
+        } else if arg != "--json" && !arg.as_encoded_bytes().starts_with(b"--context=") {
+            return arg == "join";
+        }
+    }
+    false
+}
+
+fn invalid_join_args() -> ! {
+    eprintln!(
+        "error: use the hidden prompt, stdin or --invite-file PATH alone for the invitation. \
+         Never put it on the command line.\n\nUsage: nca join [OPTIONS]\n\nSee 'nca join --help'."
+    );
+    std::process::exit(2)
 }
 
 /// The usage of the deepest subcommand named on the command line, found by a second parse

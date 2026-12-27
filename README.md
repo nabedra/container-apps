@@ -56,18 +56,22 @@ machine is a controller and serves the cluster's routes (ingress).
 
 ### 3. Join the second machine
 
-On the first machine, issue a join token (one use, valid 15 minutes):
+On the first machine, make a private, single-use invitation. It lasts 15 minutes.
 
 ```sh
-sudo nca machine invite > join-token
+(umask 077 && set -C && sudo nca machine invite > invitation.txt)
 ```
 
-Copy `join-token` to the second machine and join. This installs the daemon there too:
+Copy `invitation.txt` privately to the second machine. It contains the controller address
+and a secret. On the second machine, join with that file. NCA installs the daemon there too.
 
 ```sh
-sudo nca join --peer 10.0.1.10:7400 --token-stdin < join-token
-rm join-token
+sudo nca join --invite-file invitation.txt
 ```
+
+You can also run `sudo nca join` and paste the invitation at the hidden prompt, or
+pipe it to the same command. Keep it out of command arguments and logs. Delete both
+copies after joining. Use `--peer 10.0.1.10:7400` to try a specific controller first.
 
 Back on the first machine, `sudo nca machines` lists both machines as `active`. Each one
 measured its own CPU, memory and disk when it joined.
@@ -112,17 +116,24 @@ Use the `review_token` from the preview with the same file and credentials. If a
 
 ### Machines and roles
 
-Machines are not declared. A host joins with a token, measures its CPU, memory, disk and
-architecture, and the cluster tracks what is allocatable, allocated and available on it.
-**Controllers** hold the replicated cluster state and vote on changes; join three so the
-cluster keeps accepting changes when one fails. **Workers** only run pods. A worker token can
-never make a controller.
+Each host measures its CPU, memory, disk and architecture when it joins. **Controllers**
+hold cluster state and secrets. **Voters** are controllers whose votes count toward a change.
+NCA keeps one vote for one or two machines and aims for three votes from the third machine
+onward. With three voters, the cluster can accept changes after one voter fails.
+
+On a new cluster, an owner's default invitation allows a machine to become a controller.
+Use `--role worker` for machines that must stay workers. Invitations with labels or multiple
+uses default to worker, as do invitations from restricted callers and older servers.
+On an upgraded cluster, use `--role auto` to allow a trusted machine to become a controller.
 
 ```sh
-sudo nca machine invite --role controller            # token for a controller
-sudo nca machine invite --label capacity_type=spot   # worker token; the host gets this label
-sudo nca join --peer 10.0.1.10:7400 --token-stdin --reserve-memory 1Gi < join-token
+sudo nca machine invite --role controller            # require a controller
+sudo nca machine invite --label capacity_type=spot   # worker with this label
+sudo nca join --role worker --reserve-memory 1Gi     # limit an automatic invitation to worker
 ```
+
+`nca join --role controller` requires a controller invitation. A conflicting role leaves
+the invitation unused. Run `nca machines` to see each machine's constraint, role and vote.
 
 Each machine keeps a system reservation (by default 0.25 cores, 512Mi plus 5% of memory and
 10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca setup` and
