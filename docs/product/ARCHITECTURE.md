@@ -19,7 +19,7 @@ One program, `nca`, runs on every machine. There is no separate control plane to
 
 **[Small](../designs/visor-app/system/aws-small.svg)** starts with all three roles on one host. Losing it stops the app.
 
-**[Resilient](../designs/visor-app/system/aws-resilient.svg)** puts a controller and a private ingress worker in each of three AWS zones. A shared load balancer sends visitors to ingress. App copies run on workers. Two surviving zones need enough spare capacity and access to the app's data. [Live verification is open](../testing/1.2.9/README.md).
+**[Resilient](../designs/visor-app/system/aws-resilient.svg)** puts a controller and a private ingress worker in each of three AWS zones. A shared load balancer sends visitors to ingress. App copies run on workers. Two surviving zones need enough spare capacity and access to the app's data. [AWS results for 1.2.9](../testing/1.2.9/README.md) · [Local checks for 1.2.10](../testing/1.2.10/README.md).
 
 Workers use existing outbound routes or the installer's gateway in each zone. The [EC2 NAT pool](../../aws-handler/README.md#private-workers) remains an optional way to share outgoing addresses.
 
