@@ -136,6 +136,8 @@ From `api`, call `http://reports.internal:8080` as usual. Looking up the name le
 
 With `port=None` and `min=0`, supply a custom rule with `source="external"` and `aggregation="total"`. Otherwise `App()` raises `ValidationError` at `scale.min`.
 
+An app with that external rule and no public route still starts at zero. An allowed TCP connection can wake it if it has a primary port. UDP datagrams cannot wake it.
+
 ## Machines and disks on AWS
 
 ```python
