@@ -1,0 +1,3 @@
+{"case": "bind", "code": null, "issued": true, "placements": 0, "scope": "join-as-controller", "status": 201, "until_expiry_ms": 9922, "uses": 1}
+{"case": "wrong-instance", "code": "conflict", "placements": 0, "status": 409, "until_expiry_ms": 9823}
+{"case": "expired", "code": "conflict", "placements": 0, "status": 409, "until_expiry_ms": -343}
