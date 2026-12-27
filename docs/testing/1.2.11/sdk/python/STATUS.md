@@ -2,4 +2,4 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| PYSC-001 | Declare a scaling policy | use-case | PENDING | Awaiting local check |
+| PYSC-001 | Declare a scaling policy | use-case | PASS | [Five declarations and four invalid inputs](evidence/scaling/PYSC-001.md) |

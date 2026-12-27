@@ -1,0 +1,17 @@
+248bed6354e48e52fcac2082d99ee2ca18f96274
+Python 3.14.4
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41  /usr/bin/python3.14
+352194b60babae468bd8eadf7a09d2dcb999f87ec7abf9aee3fc033de3d2176d  sdk/python/src/nabedra_container_apps/specs.py
+689ef181810a6a03ec5bddd7da27e35e7da4b5e3c4148e623b53999a96d7ca57  docs/testing/1.2.11/sdk/python/helpers/PYSC-001/check.py
+Metric.cpu (*, target: 'float') -> 'Self'
+unbounded api.example.com {"min": 1, "rules": [{"type": "cpu", "target": 70.0}, {"type": "memory", "target": 80.0}, {"type": "requests", "target": 50}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}
+legacy api.example.com {"min": 2, "max": 8, "rules": [{"type": "cpu", "target": 60.0}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}
+custom api.example.com {"min": 1, "rules": [{"type": "custom", "name": "queue", "target": 12.0, "aggregation": "total", "source": "external", "max_age": 45000}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}
+default api.example.com {"min": 1, "rules": [{"type": "cpu", "target": 70.0}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}
+zero api.example.com {"min": 0, "rules": [{"type": "requests", "target": 50}], "scale_up_cooldown": 30000, "scale_down_cooldown": 300000}
+zero requests rejected invalid: target: must be at least 1
+fractional requests rejected invalid: target: must be an integer
+duplicate requests rejected invalid: rules[1].type: there is already a requests rule
+max below min rejected invalid: min: must be at most max
+PYSC-001 PASS
