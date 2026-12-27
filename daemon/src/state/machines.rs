@@ -142,6 +142,7 @@ pub(crate) fn register(
     let seq = db::meta_get(ctx.c, "machine_seq")? + 1;
     db::meta_set(ctx.c, "machine_seq", seq)?;
     let id = MachineId(db::u(seq));
+    super::placements::register(ctx, token, info, id, control_plane)?;
     let mut info = info.clone();
     if info.ingress {
         info.labels.insert("ingress".into(), "true".into());

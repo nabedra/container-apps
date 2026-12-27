@@ -104,7 +104,7 @@ pub async fn create(r: Req) -> ApiResult {
         }
         Labels::new()
     };
-    issue(&r, req.scope, expires_at, None, grants).await
+    issue(&r, req.scope, expires_at, None, grants, None).await
 }
 
 /// `POST /v3/tokens/{id}:confirm`: activates a token its caller created; a no-op when active.
@@ -221,17 +221,18 @@ pub async fn issue_join(
         let (_, state) = voter(&r.ctx)?;
         state.read(crate::state::tokens::require_automatic)?;
     }
-    issue(r, scope, Some(expires_at), Some(max_uses), labels).await
+    issue(r, scope, Some(expires_at), Some(max_uses), labels, None).await
 }
 
 /// Mints the value, seals the complete answer, proposes the inactive row, and answers `201`;
 /// on an idempotent retry answers the sealed original instead.
-async fn issue(
+pub(super) async fn issue(
     r: &Req,
     scope: Scope,
     expires_at: Option<Millis>,
     uses_left: Option<u32>,
     labels: Labels,
+    placement: Option<PlacementClaim>,
 ) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let raft = raft_of(cluster)?;
@@ -263,18 +264,27 @@ async fn issue(
     let subject = format!("token/{}", answer.id);
     drop(answer);
     let sealed = data_key.seal(&body)?;
-    let command = Command::PutToken {
-        id,
-        hash,
-        expires_at,
-        uses_left,
-        grant: TokenGrant {
-            scope,
-            state: TokenState::Inactive,
-            labels,
-            created_by: Some(owner.clone()),
-            pending_until: Some(now_ms().saturating_add(PENDING_MS)),
-            sealed_response: Some(sealed),
+    let grant = TokenGrant {
+        scope,
+        state: TokenState::Inactive,
+        labels,
+        created_by: Some(owner.clone()),
+        pending_until: Some(now_ms().saturating_add(PENDING_MS)),
+        sealed_response: Some(sealed),
+    };
+    let command = match placement {
+        Some(claim) => Command::ClaimPlacement {
+            claim,
+            id,
+            hash,
+            grant,
+        },
+        None => Command::PutToken {
+            id,
+            hash,
+            expires_at,
+            uses_left,
+            grant,
         },
     };
     match propose(r, command).await? {
@@ -453,7 +463,7 @@ pub(super) fn guard_infrastructure(r: &Req, command: Command) -> Command {
 }
 
 /// Proposes `command` with the request's `Idempotency-Key`; a rejection is its error.
-async fn propose(r: &Req, command: Command) -> crate::Result<Outcome> {
+pub(super) async fn propose(r: &Req, command: Command) -> crate::Result<Outcome> {
     let (cluster, _) = voter(&r.ctx)?;
     let key = idempotency(r)?;
     raft_of(cluster)?

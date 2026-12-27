@@ -36,6 +36,16 @@ pub(crate) const MACHINE_AUTOMATIC: &str = "CREATE TABLE IF NOT EXISTS machine_a
     machine TEXT PRIMARY KEY REFERENCES machine_identity(machine) ON DELETE CASCADE
 );";
 
+/// A pending placement is exchanged for a machine at registration. Retain the
+/// replacement link until retirement to fence concurrent replacement owners.
+pub(crate) const MACHINE_PLACEMENT: &str = "
+CREATE TABLE IF NOT EXISTS machine_placement (
+    reservation TEXT PRIMARY KEY, owner TEXT NOT NULL, zone TEXT NOT NULL,
+    profile TEXT NOT NULL CHECK(profile IN ('controller','ingress')),
+    predecessor TEXT UNIQUE, expires_at INTEGER NOT NULL,
+    instance TEXT UNIQUE, token TEXT UNIQUE, machine TEXT UNIQUE
+);";
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

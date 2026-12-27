@@ -125,7 +125,7 @@ pub(crate) fn require_automatic(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-fn check_auto_owner(ctx: &Ctx<'_>, owner: Option<&TokenId>) -> Result<()> {
+pub(super) fn check_auto_owner(ctx: &Ctx<'_>, owner: Option<&TokenId>) -> Result<()> {
     require_automatic(ctx.c)?;
     if let Some(id) = owner
         && (id.0 == "local"
@@ -331,14 +331,19 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
     }
     let applied = record.state == TokenState::Inactive;
     if applied {
-        if record.scope == Scope::JoinAuto {
+        let placement = super::placements::bound(ctx.c, id)?;
+        if record.scope == Scope::JoinAuto || placement {
             check_auto_owner(ctx, Some(by))?;
         }
         if record.scope.reserves_worker() {
             super::zones::check_room(
                 ctx,
-                u64::from(record.uses_left.unwrap_or_default()),
-                record.scope == Scope::JoinAuto,
+                if placement {
+                    0
+                } else {
+                    u64::from(record.uses_left.unwrap_or_default())
+                },
+                record.scope == Scope::JoinAuto || placement,
             )?;
         }
         ctx.c
