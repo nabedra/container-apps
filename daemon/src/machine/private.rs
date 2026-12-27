@@ -57,7 +57,7 @@ impl Relay {
 struct Activity {
     // app -> (open streams, last close)
     calls: Mutex<BTreeMap<String, (usize, Millis)>>,
-    opened: Notify,
+    changed: Notify,
 }
 
 struct Active(Arc<Activity>, String);
@@ -69,7 +69,7 @@ impl Active {
             let (open, _) = calls.entry(app.to_owned()).or_default();
             *open += 1;
             if *open == 1 {
-                activity.opened.notify_one();
+                activity.changed.notify_one();
             }
         }
         Self(activity, app.to_owned())
@@ -82,6 +82,9 @@ impl Drop for Active {
         if let Some((open, at)) = calls.get_mut(&self.1) {
             *open -= 1;
             *at = now_ms();
+            if *open == 0 {
+                self.0.changed.notify_one();
+            }
         }
     }
 }
@@ -92,7 +95,7 @@ async fn report(ctx: MachineContext, mut routes: Routes, activity: Arc<Activity>
     loop {
         tokio::select! {
             _ = timer.tick() => {}
-            _ = activity.opened.notified() => {}
+            _ = activity.changed.notified() => {}
             changed = routes.changed() => {
                 if changed.is_err() { return; }
                 continue;
@@ -109,9 +112,13 @@ async fn report(ctx: MachineContext, mut routes: Routes, activity: Arc<Activity>
         {
             let mut calls = activity.calls.lock().unwrap_or_else(|e| e.into_inner());
             calls.retain(|app, (open, at)| {
-                let Some(sample) = samples.get_mut(app) else {
-                    return *open != 0;
-                };
+                // A revocation or a move can remove the last grant while
+                // the stream closes. Report its actual close time for a
+                // full freshness window even after it leaves the view.
+                if *open == 0 && !samples.contains_key(app) && now.saturating_sub(*at) > 15_000 {
+                    return false;
+                }
+                let sample = samples.entry(app.clone()).or_default();
                 if *open != 0 {
                     private_open.push(app.clone());
                 }
