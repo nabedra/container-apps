@@ -269,6 +269,10 @@ pub trait HostNet: Send + Sync + 'static {
     }
     /// Replaces the whole ruleset atomically.
     async fn apply_policy(&self, rules: &PolicySet) -> Result<()>;
+    /// Atomically install any local service redirects alongside the regular policy.
+    async fn apply_service_policy(&self, rules: &PolicySet, _services: &net::service::Policy) -> Result<()> {
+        self.apply_policy(rules).await
+    }
     /// Drops the neighbour (ARP) entries the kernel learned on the pod bridge for these
     /// addresses of removed containers; an address without one is not an error.
     async fn forget_pod_addresses(&self, _addrs: &[std::net::Ipv4Addr]) -> Result<()> {

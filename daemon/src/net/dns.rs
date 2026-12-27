@@ -98,13 +98,25 @@ pub fn table_from_view(view: &View) -> DnsTable {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DnsAskers {
     pub by_ip: HashMap<Ipv4Addr, Arc<BTreeSet<String>>>,
+    /// Per-caller service addresses. Refreshed with the grant section even
+    /// when the endpoint digest is unchanged (for instance at zero pods).
+    private: HashMap<Ipv4Addr, HashMap<String, Vec<Ipv4Addr>>>,
 }
 
 /// Builds the askers from the view: cheap (this machine's pods and the view's connections),
 /// so rebuilt for every view, unlike the table.
 pub fn askers_from_view(view: &View) -> DnsAskers {
+    askers_with_services(view, &super::service::Policy::of(view))
+}
+
+pub(crate) fn askers_with_services(view: &View, policy: &super::service::Policy) -> DnsAskers {
+    let mut private = HashMap::<_, HashMap<_, _>>::new();
+    for ((ip, destination), grant) in &policy.grants {
+        private.entry(*ip).or_default().insert(grant.app.to_ascii_lowercase(), vec![*destination.ip()]);
+    }
     DnsAskers {
         by_ip: crate::net::name_grants(view),
+        private,
     }
 }
 
@@ -334,18 +346,19 @@ impl Server {
         // The watch's lock is held for the clone of an `Arc` only.
         let state = self.state.borrow().clone();
         let found = state.table.records.get(&q.name);
-        let grants = match peer {
-            IpAddr::V4(ip) => state.askers.by_ip.get(&ip),
-            IpAddr::V6(ip) => ip
-                .to_ipv4_mapped()
-                .and_then(|ip| state.askers.by_ip.get(&ip)),
+        let ip = match peer {
+            IpAddr::V4(ip) => Some(ip),
+            IpAddr::V6(ip) => ip.to_ipv4_mapped(),
         };
+        let grants = ip.and_then(|ip| state.askers.by_ip.get(&ip));
+        let private = ip.and_then(|ip| state.askers.private.get(&ip));
         // `None`: not answered here, forwarded unchanged like any other name.
         let found = match grants {
             // Not a pod of this machine: the names of the table.
             None => found.map(Some),
             Some(names) => match name_app(&q.name) {
-                Some((app, bare)) if names.contains(app) => match found {
+                Some((app, bare)) if names.contains(app) => match private
+                    .filter(|_| bare).and_then(|services| services.get(app)).or(found) {
                     Some(ips) => Some(Some(ips)),
                     // The pod's own app or one it connects to, with no endpoint (yet):
                     // the name exists, with no address.
