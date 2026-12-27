@@ -1,0 +1,34 @@
+              - Effect: Allow
+                Action: ['ec2:DescribeImages', 'ec2:DescribeInstances', 'ec2:DescribeInstanceTypes', 'ec2:DescribeLaunchTemplateVersions', 'ec2:DescribeSubnets', 'ec2:DescribeRouteTables', 'ec2:DescribeNatGateways', 'ec2:DescribeVpcEndpoints']
+                Resource: '*'
+              - Effect: Allow
+                Action: 'ec2:RunInstances'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}::image/*'
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:*:security-group/*'
+@SUBNET_ARNS@
+              - Effect: Allow
+                Action: 'ec2:RunInstances'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*'
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*'
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*'
+                Condition:
+                  StringEquals:
+                    'aws:RequestTag/nca-installation': @OWNER@
+@PRIVATE_ONLY@
+                  StringLike: {'aws:RequestTag/nca-cluster': '?*', 'aws:RequestTag/nca-shortage': '?*'}
+              - Effect: Allow
+                Action: 'ec2:CreateTags'
+                Resource: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:*'
+                Condition:
+                  StringEquals: {'ec2:CreateAction': RunInstances}
+                  'Null': {'aws:RequestTag/nca-stack': 'true'}
+              - Effect: Allow
+                Action: ['ec2:GetConsoleOutput', 'ec2:TerminateInstances', 'ec2:CreateTags']
+                Resource: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*'
+                Condition:
+                  StringEquals:
+                    'aws:ResourceTag/nca-installation': @OWNER@
+                  StringLike: {'aws:ResourceTag/nca-cluster': '?*', 'aws:ResourceTag/nca-shortage': '?*'}
+                  'ForAllValues:StringEquals': {'aws:TagKeys': [nca-measured, nca-failed]}

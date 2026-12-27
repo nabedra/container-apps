@@ -1,0 +1,3 @@
+Fixture daemon SHA-256 8cfefbc9e6aca5a05a6c1ab10de509440f4fe39d89f1a1413b4d1c85eb2e9129
+unknown zone rejected: zones: AWS subnets must be available in one VPC and match the requested zones
+unknown zone control: bounds and coverage unchanged

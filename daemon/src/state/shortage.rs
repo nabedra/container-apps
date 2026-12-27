@@ -472,8 +472,16 @@ impl Counts {
 pub(crate) fn committed_counts(c: &Connection, now: Millis) -> Result<Counts> {
     let controllers = super::machines::controllers(c)?;
     let machines = db::all_machines(c)?;
+    let active = !super::zones::configured(c)?.is_empty();
     Ok(Counts {
-        workers: worker_count(machines.iter(), &controllers),
+        workers: if active {
+            machines
+                .iter()
+                .filter(|m| !controllers.contains(&m.id))
+                .count() as u64
+        } else {
+            worker_count(machines.iter(), &controllers)
+        },
         staying: staying_of(&machines, &controllers),
         joining: joining_invites(c, now)?,
     })
@@ -748,6 +756,23 @@ pub(crate) fn apply(ctx: &Ctx<'_>, op: ShortageOp, id: Option<u64>, payload: &Va
                 return Ok(Outcome::Ignored);
             }
             let mut data = new.data;
+            let policy = super::zones::Policy::current(ctx.c)?;
+            if policy.enabled() {
+                if policy.healthy.is_empty()
+                    || data["required_zone"]
+                        .as_str()
+                        .is_some_and(|z| !policy.healthy.contains(z))
+                {
+                    return Ok(Outcome::Ignored);
+                }
+                data["eligible_zones"] = json!(policy.healthy);
+                if data["preferred_zone"]
+                    .as_str()
+                    .is_none_or(|z| !policy.healthy.contains(z))
+                {
+                    data["preferred_zone"] = json!(policy.healthy.first());
+                }
+            }
             // The bounds, from committed state: no emission at the ceiling, a floor emission
             // only while the floor is not met, with the counts as of this entry.
             let floor = row.zone_key == FLOOR_KEY;
@@ -822,13 +847,14 @@ pub(super) fn idle_data(c: &Connection, m: &MachineRecord, since: Millis) -> Res
 /// local persistent volume.
 fn may_idle(c: &Connection, m: &MachineRecord) -> Result<bool> {
     Ok(m.eligible()
+        && (!crate::proxy::is_ingress(m) || super::zones::configured(c)?.is_empty())
         && !super::machines::is_controller(c, m.id)?
         && !voters(c)?.contains(&m.id)
         && !super::machines::holds_local_persistent(c, m.id)?)
 }
 
 /// The committed Raft voter set (`raft_meta.voters`).
-fn voters(c: &Connection) -> Result<Vec<MachineId>> {
+pub(super) fn voters(c: &Connection) -> Result<Vec<MachineId>> {
     let blob: Option<Vec<u8>> = c
         .query_row(
             "SELECT value FROM raft_meta WHERE key = 'voters'",
@@ -1032,8 +1058,12 @@ pub fn pending_pods(
 /// the zones machines report; `None` when none reports one.
 fn preferred_zone(snap: &ClusterSnapshot, apps: &BTreeSet<&str>) -> Option<String> {
     let mut zone_of: BTreeMap<MachineId, &str> = BTreeMap::new();
-    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    let mut counts: BTreeMap<&str, u64> =
+        snap.zones.healthy.iter().map(|z| (z.as_str(), 0)).collect();
     for m in &snap.machines {
+        if !snap.zones.allows(m, snap.controllers.contains(&m.id)) {
+            continue;
+        }
         if !m.joined || m.state == OperationalState::Leaving {
             continue;
         }
@@ -1120,8 +1150,12 @@ fn emission(
 /// `preferred_zone` of a floor event: the zone with the fewest workers (ties: the lowest
 /// name), among the zones machines report; `None` when none reports one.
 fn emptiest_zone(snap: &ClusterSnapshot) -> Option<String> {
-    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    let mut counts: BTreeMap<&str, u64> =
+        snap.zones.healthy.iter().map(|z| (z.as_str(), 0)).collect();
     for m in &snap.machines {
+        if !snap.zones.allows(m, snap.controllers.contains(&m.id)) {
+            continue;
+        }
         if !m.joined || m.state == OperationalState::Leaving {
             continue;
         }
@@ -1481,6 +1515,8 @@ impl LeaderTask for IdleTask {
             let mut candidates = BTreeSet::new();
             for m in &snap.machines {
                 if m.eligible()
+                    && (!snap.zones.enabled()
+                        || !crate::proxy::is_ingress(m) && snap.zones.allows(m, false))
                     && !snap.controllers.contains(&m.id)
                     && !membership.voters.contains(&m.id)
                     && !state.holds_local_persistent(m.id)?

@@ -1,0 +1,76 @@
+[
+  {
+    "check": "runner eight distinct EC2 instances with real IMDS zone identity",
+    "observed": {
+      "m1": {
+        "zone": "us-east-1a",
+        "zone_id": "use1-az1",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m2": {
+        "zone": "us-east-1b",
+        "zone_id": "use1-az2",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m3": {
+        "zone": "us-east-1c",
+        "zone_id": "use1-az4",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m4": {
+        "zone": "us-east-1a",
+        "zone_id": "use1-az1",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m5": {
+        "zone": "us-east-1b",
+        "zone_id": "use1-az2",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m6": {
+        "zone": "us-east-1c",
+        "zone_id": "use1-az4",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m7": {
+        "zone": "us-east-1a",
+        "zone_id": "use1-az1",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      },
+      "m8": {
+        "zone": "us-east-1b",
+        "zone_id": "use1-az2",
+        "instance_type": "m7i.xlarge",
+        "ip_matches_runner": true
+      }
+    },
+    "pass": true
+  },
+  {
+    "check": "same product binary installed on all seven participants",
+    "observed": {
+      "matches": 7
+    },
+    "pass": true
+  },
+  {
+    "check": "dormant helper image pinned in private fixture registry",
+    "observed": {
+      "digest": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e",
+      "matches_build": true
+    },
+    "pass": true
+  },
+  {
+    "check": "all scenarios completed",
+    "observed": false,
+    "pass": false
+  }
+]

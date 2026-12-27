@@ -1,0 +1,3 @@
+Independent read-only AWS inventory via the approved runner's nca-test account and exact owned run/attachment filters. Resource identifiers were retained only in memory to match the post-run queries and are omitted here.
+Owned EBS live: [{"zone": "us-east-1a", "type": "gp3", "size_gib": 1, "encrypted": true, "has_snapshot": false, "multi_attach": false, "state": "in-use", "attachment_count": 1, "all_attached_to_own_run": true, "attachment_states": ["attached"]}]
+Own post-run inventory: 0 volumes and 0 nonterminated machines.

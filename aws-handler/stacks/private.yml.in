@@ -1,0 +1,27 @@
+  Address@Z@:
+    Type: AWS::EC2::EIP
+    Condition: New
+    DependsOn: Attach
+    Properties: {Domain: vpc}
+  Gateway@Z@:
+    Type: AWS::EC2::NatGateway
+    Condition: New
+    DependsOn: [PublicRoute, PublicLink@Z@]
+    Properties: {AvailabilityMode: zonal, SubnetId: !Ref Public@Z@, AllocationId: !GetAtt Address@Z@.AllocationId}
+  Private@Z@:
+    Type: AWS::EC2::Subnet
+    Condition: New
+    Properties: {VpcId: !Ref Network, CidrBlock: 10.74.@BLOCK@.0/18, AvailabilityZone: !GetAtt Public@Z@.AvailabilityZone}
+  PrivateTable@Z@:
+    Type: AWS::EC2::RouteTable
+    Condition: New
+    Properties: {VpcId: !Ref Network}
+  Outbound@Z@:
+    Type: AWS::EC2::Route
+    Condition: New
+    Properties: {RouteTableId: !Ref PrivateTable@Z@, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref Gateway@Z@}
+  PrivateLink@Z@:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: New
+    DependsOn: Outbound@Z@
+    Properties: {RouteTableId: !Ref PrivateTable@Z@, SubnetId: !Ref Private@Z@}

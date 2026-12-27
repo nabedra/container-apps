@@ -1,0 +1,124 @@
+{
+  "network.json": {
+    "record": "VRLT-006",
+    "commit": "bb93d6b3a435c1e03de40a8b235937773ac70205",
+    "phases": [],
+    "control_preflight": {
+      "without_control_tag": "DryRunOperation",
+      "with_control_tag": "UnauthorizedOperation",
+      "mode": "tagged"
+    },
+    "negative_control": "local/negative.json"
+  },
+  "local/negative.json": {
+    "record": "VRLT-006",
+    "commit": "bb93d6b3a435c1e03de40a8b235937773ac70205",
+    "phases": [],
+    "denial_mode": "tagged",
+    "all_conditions_met": true,
+    "tagged_gateway": "GatewayB",
+    "completed_resources": {
+      "AddressA": "AWS::EC2::EIP",
+      "AddressB": "AWS::EC2::EIP",
+      "AddressC": "AWS::EC2::EIP",
+      "PublicRoute": "AWS::EC2::Route",
+      "Attach": "AWS::EC2::VPCGatewayAttachment",
+      "PublicLinkB": "AWS::EC2::SubnetRouteTableAssociation",
+      "PrivateTableC": "AWS::EC2::RouteTable",
+      "PublicTable": "AWS::EC2::RouteTable",
+      "PrivateTableB": "AWS::EC2::RouteTable",
+      "PrivateTableA": "AWS::EC2::RouteTable",
+      "InsideRule": "AWS::EC2::SecurityGroupIngress",
+      "PrivateC": "AWS::EC2::Subnet",
+      "PrivateB": "AWS::EC2::Subnet",
+      "Inside": "AWS::EC2::SecurityGroup",
+      "PrivateA": "AWS::EC2::Subnet",
+      "PublicLinkC": "AWS::EC2::SubnetRouteTableAssociation",
+      "PublicLinkA": "AWS::EC2::SubnetRouteTableAssociation",
+      "PublicC": "AWS::EC2::Subnet",
+      "PublicB": "AWS::EC2::Subnet",
+      "PublicA": "AWS::EC2::Subnet",
+      "Internet": "AWS::EC2::InternetGateway",
+      "Network": "AWS::EC2::VPC"
+    },
+    "failed_resources_events": [
+      {
+        "logical_resource": "GatewayA",
+        "resource_type": "AWS::EC2::NatGateway",
+        "error": "creation cancelled"
+      },
+      {
+        "logical_resource": "GatewayC",
+        "resource_type": "AWS::EC2::NatGateway",
+        "error": "creation cancelled"
+      },
+      {
+        "logical_resource": "GatewayB",
+        "resource_type": "AWS::EC2::NatGateway",
+        "authorization_error": "not authorized",
+        "action": "ec2:CreateNatGateway"
+      }
+    ],
+    "gateway_authorization_denials": [
+      {
+        "logical_resource": "GatewayB",
+        "resource_type": "AWS::EC2::NatGateway",
+        "authorization_error": "not authorized",
+        "action": "ec2:CreateNatGateway"
+      }
+    ],
+    "denied_action": "ec2:CreateNatGateway",
+    "failed_resources": {
+      "GatewayB": "AccessDenied"
+    },
+    "rollback_observed": "ROLLBACK_COMPLETE",
+    "remaining": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "vpcs": 0,
+      "interfaces": 0,
+      "instances": 0
+    },
+    "after_rollback": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "vpcs": 0,
+      "interfaces": 0,
+      "instances": 0
+    },
+    "stack": "DELETE_COMPLETE",
+    "rollback": "ROLLBACK_COMPLETE",
+    "after_delete": {
+      "gateways": 0,
+      "addresses": 0,
+      "disks": 0,
+      "vpcs": 0,
+      "interfaces": 0,
+      "instances": 0
+    }
+  },
+  "runner_utc": [
+    "19:38:44 VRLT-006: denial mode tagged; NAT dry-run DryRunOperation, UnauthorizedOperation",
+    "19:38:45 1 records on bb93d6b3; the month is at $76.74 of $100, this run adds $1.90 at most",
+    "19:38:50 VRLT-006: creating the installer denial control (tagged)",
+    "19:43:00 VRLT-006: checking stack deletion and billable resources",
+    "19:43:14 VRLT-006: stack deleted, no billable fixture resources left"
+  ],
+  "screened_stack_events_utc": [
+    "19:39:58.863 AddressC CREATE_COMPLETE",
+    "19:39:59.045 AddressB CREATE_COMPLETE",
+    "19:39:59.073 AddressA CREATE_COMPLETE",
+    "19:40:00.533 GatewayB CREATE_FAILED (not authorized, ec2:CreateNatGateway, explicit deny, AccessDenied)",
+    "19:40:00.737 GatewayC CREATE_FAILED (creation cancelled)",
+    "19:40:00.857 GatewayA CREATE_FAILED (creation cancelled)",
+    "19:40:50.385 GatewayC DELETE_COMPLETE",
+    "19:40:52.086 AddressC DELETE_COMPLETE",
+    "19:41:52.321 GatewayA DELETE_COMPLETE",
+    "19:41:53.852 AddressA DELETE_COMPLETE",
+    "19:42:32.209 GatewayB DELETE_COMPLETE",
+    "19:42:34.068 AddressB DELETE_COMPLETE"
+  ],
+  "exit_code": 0
+}

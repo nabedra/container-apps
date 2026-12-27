@@ -3,8 +3,9 @@
 //!
 //! - `update_target`: the release the cluster moves to, at most one. It stays until every joined
 //!   machine runs it.
-//! - `update_machine`: the machines that move now (`updating`) or failed (`failed`). Any other
-//!   machine is `waiting` or `updated`, by its version (`MachineInfo.daemon_version`).
+//! - `update_machine`: the worker waiting for replacements (`preparing`), machines that move
+//!   now (`updating`) or failed (`failed`). Any other machine is `waiting` or `updated`, by
+//!   its version (`MachineInfo.daemon_version`).
 //! - `update_check`: the last check and the start of the check schedule.
 //!
 //! The leader decides (`update::cluster`), `apply` re-checks: a grant or a report that raced a
@@ -59,6 +60,10 @@ pub struct Plan {
     /// `updates` declaration, or the cluster's first leader.
     pub base: Option<Millis>,
     pub target: Option<Target>,
+    /// With a zone policy, only one worker can prepare or move at a time.
+    pub serial_workers: bool,
+    /// The zone policy reserves this worker before granting its restart.
+    pub preparing: Option<MachineId>,
     pub moving: Vec<Moving>,
 }
 
@@ -94,6 +99,16 @@ fn target(c: &Connection) -> Result<Option<Target>> {
         })
     })
     .transpose()
+}
+
+fn preparing(c: &Connection) -> Result<Option<MachineId>> {
+    let machine: Option<String> = c
+        .prepare_cached(
+            "SELECT machine FROM update_machine WHERE state = 'preparing' ORDER BY machine LIMIT 1",
+        )?
+        .query_row([], |r| r.get(0))
+        .optional()?;
+    machine.map(|id| id.parse()).transpose()
 }
 
 fn moving(c: &Connection) -> Result<Vec<Moving>> {
@@ -334,6 +349,32 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response 
     if full || m.info.daemon_version == version || moving.iter().any(|o| o.machine == machine) {
         return Ok(Outcome::Ignored);
     }
+    if !controller && !super::zones::configured(ctx.c)?.is_empty() {
+        // Do not hand out an upgrade grant until the worker has been evacuated.
+        // During preparation it still serves and appears in no new placements.
+        // Disks and singleton containers stay running across the daemon handoff.
+        let preparing = preparing(ctx.c)?;
+        if !moving.is_empty() || preparing.is_some_and(|id| id != machine) || !m.reachable {
+            return Ok(Outcome::Ignored);
+        }
+        for a in db::allocs_of_machine(ctx.c, machine)? {
+            let i = &a.instance;
+            if !super::rollout::is_run(i)
+                && let Some((pod, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, &i.app, &i.pod)?
+                && pod.replicas > 1
+                && !super::alloc::is_stateful(ctx.c, &i.app, &pod)?
+            {
+                if preparing.is_some() {
+                    return Ok(Outcome::Ignored);
+                }
+                ctx.c.execute(
+                    "INSERT OR REPLACE INTO update_machine(machine,state,attempt,since,reason)
+                     VALUES(?1,'preparing',?2,?3,'waiting for ready replacements in the same zone')",
+                    params![machine.to_string(),db::i(ctx.idx),ctx.at])?;
+                return Ok(Outcome::Done);
+            }
+        }
+    }
     ctx.c.execute(
         "INSERT OR REPLACE INTO update_machine (machine, state, attempt, since, reason)
          VALUES (?1, 'updating', ?2, ?3, NULL)",
@@ -377,6 +418,8 @@ fn failed(ctx: &Ctx<'_>, machine: MachineId, attempt: u64, reason: &str) -> Resu
     data["reason"] = json!(reason);
     ctx.event(event_type::UPDATE_MACHINE_FAILED, data)?;
     if !t.stopped {
+        ctx.c
+            .execute("DELETE FROM update_machine WHERE state='preparing'", [])?;
         let why = format!("machine {machine} could not be updated: {reason}");
         ctx.c.execute(
             "UPDATE update_target SET state = 'stopped', reason = ?1 WHERE id = 1",
@@ -530,13 +573,17 @@ impl Target {
 impl StateReader {
     pub fn update_plan(&self) -> Result<Plan> {
         self.read(|c| {
+            let target = target(c)?;
+            let serial_workers = target.is_some() && !super::zones::configured(c)?.is_empty();
             Ok(Plan {
                 automatic: config(c)?.0,
                 base: c
                     .prepare_cached("SELECT base FROM update_check WHERE id = 1")?
                     .query_row([], |r| r.get(0))
                     .optional()?,
-                target: target(c)?,
+                target,
+                serial_workers,
+                preparing: if serial_workers { preparing(c)? } else { None },
                 moving: moving(c)?,
             })
         })
@@ -634,6 +681,7 @@ impl StateReader {
                         .is_none_or(|t| t.version == m.info.daemon_version);
                     let (state, reason) = match rows.remove(&id) {
                         _ if on_target => ("updated".to_string(), None),
+                        Some((s, reason)) if s == "preparing" => ("waiting".to_string(), reason),
                         Some((state, reason)) => (state, reason),
                         None if !m.reachable => (
                             "waiting".to_string(),

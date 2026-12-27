@@ -1,0 +1,320 @@
+[
+  {
+    "at": 1798304987.2212353,
+    "check": "eight real EC2 instances across three zones",
+    "observed": {
+      "m1": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m2": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m3": {
+        "zone": "us-east-1b",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m4": {
+        "zone": "us-east-1c",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m5": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m6": {
+        "zone": "us-east-1b",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m7": {
+        "zone": "us-east-1c",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m8": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304991.270666,
+    "check": "same product binary and pinned workload image on six NCA hosts",
+    "observed": {
+      "hosts": 6,
+      "all_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305001.2246044,
+    "check": "three committed NCA voters",
+    "observed": {
+      "count": 3
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305011.189364,
+    "check": "only three actual EC2 ingress workers eligible and private app-independent readiness",
+    "observed": [
+      {
+        "host": 5,
+        "GET": [
+          200,
+          0
+        ],
+        "POST": [
+          404,
+          0
+        ],
+        "root": [
+          404,
+          0
+        ],
+        "bound_only_private": true
+      },
+      {
+        "host": 6,
+        "GET": [
+          200,
+          0
+        ],
+        "POST": [
+          404,
+          0
+        ],
+        "root": [
+          404,
+          0
+        ],
+        "bound_only_private": true
+      },
+      {
+        "host": 7,
+        "GET": [
+          200,
+          0
+        ],
+        "POST": [
+          404,
+          0
+        ],
+        "root": [
+          404,
+          0
+        ],
+        "bound_only_private": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "at": 1798305014.8173065,
+    "check": "real HTTPS workload deployed",
+    "observed": {
+      "deployment": "ready"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305017.9340343,
+    "check": "independent foreign target private readiness and trusted TLS",
+    "observed": {
+      "host": 8,
+      "readiness": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305070.7738683,
+    "check": "actual provider private readiness on m5",
+    "observed": {
+      "readiness": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305106.640308,
+    "check": "installer load balancer returned a trusted HTTPS app response",
+    "observed": {
+      "status": 200,
+      "body": "nca-app"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305111.0492835,
+    "check": "actual provider private readiness on m7",
+    "observed": {
+      "readiness": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305178.5196393,
+    "check": "installer real HTTPS connection held after deregistration",
+    "observed": {
+      "one_tls_socket": true,
+      "total_responses": 107,
+      "post_detach_responses": 49,
+      "seconds_after_deregister": 31.537,
+      "errors": [],
+      "completed": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305242.9995937,
+    "check": "old path worker m5 membership drain completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305251.1536868,
+    "check": "old path worker m5 membership remove completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305281.1577733,
+    "check": "installer load balancer returned a trusted HTTPS app response",
+    "observed": {
+      "status": 200,
+      "body": "nca-app"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305296.8335884,
+    "check": "actual provider private readiness on m6",
+    "observed": {
+      "readiness": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305334.3159578,
+    "check": "customer load balancer returned a trusted HTTPS app response",
+    "observed": {
+      "status": 200,
+      "body": "nca-app"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305338.8336666,
+    "check": "actual provider private readiness on m7",
+    "observed": {
+      "readiness": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305412.175832,
+    "check": "customer real HTTPS connection held after deregistration",
+    "observed": {
+      "one_tls_socket": true,
+      "total_responses": 117,
+      "post_detach_responses": 49,
+      "seconds_after_deregister": 31.81,
+      "errors": [],
+      "completed": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305486.8450313,
+    "check": "old path worker m6 membership drain completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305494.977767,
+    "check": "old path worker m6 membership remove completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305530.490823,
+    "check": "customer load balancer returned a trusted HTTPS app response",
+    "observed": {
+      "status": 200,
+      "body": "nca-app"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305629.4248705,
+    "check": "customer NLB serves independent foreign HTTPS app after NCA detachment",
+    "observed": {
+      "status": 200,
+      "body": "foreign-app"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305631.3626702,
+    "check": "installer load balancer returned a trusted HTTPS app response",
+    "observed": {
+      "status": 200,
+      "body": "nca-app"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798305633.9525752,
+    "check": "both original ingress machines drained and removed; all remote assertions completed",
+    "observed": {
+      "drained": [
+        5,
+        6
+      ],
+      "removed": [
+        5,
+        6
+      ],
+      "controller": {
+        "both_https_paths": true,
+        "both_private_readiness": true,
+        "both_real_drains_then_stop": true,
+        "customer_settings_and_foreign_unchanged": true,
+        "negative_foreign_survives": true,
+        "negative_external_admin_unreachable": true
+      }
+    },
+    "pass": true
+  }
+]

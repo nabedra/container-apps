@@ -1,0 +1,16 @@
+{
+  "result": "machine",
+  "why": "could not prepare private peers",
+  "machine_reported_seconds": 31,
+  "runner_reported_minutes": 1,
+  "runner_reported_cost_usd": 0.08,
+  "allocated_machine_count": 8,
+  "instance_type": "m7i.2xlarge",
+  "record_check_started": false,
+  "allocated_machines_after_cleanup": 0,
+  "remaining_tagged_volumes_after_cleanup": 0,
+  "binary_hashes": {
+    "product": "00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7",
+    "zoneproduct": "ad8297084710b8c05a0dd0a0aebf4d918a6e42cfecaacda0969cfa3c7976661e"
+  }
+}

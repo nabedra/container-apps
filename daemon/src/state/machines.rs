@@ -108,6 +108,12 @@ pub(crate) fn register(
     if invitation.expires_at.is_none_or(|at| at <= ctx.at) {
         return Err(Error::unauthenticated("the join token expired"));
     }
+    if !super::zones::configured(ctx.c)?.is_empty() {
+        super::zones::require_version(info)?;
+        if !control_plane {
+            super::zones::check_room(ctx, 0)?;
+        }
+    }
     // Charge once per install_id, inside the registration transaction.
     let remaining = invitation
         .uses_left
@@ -303,6 +309,12 @@ pub(crate) fn set_state(
         )?;
     }
     db::update_machine(ctx.c, &m, ctx.idx)?;
+    if before.joined != m.joined
+        || before.reachable != m.reachable
+        || crate::proxy::is_ingress(&before) != crate::proxy::is_ingress(&m)
+    {
+        super::zones::require_probe(ctx, &m)?;
+    }
     if metered {
         super::usage::meter_machines(ctx)?;
     }

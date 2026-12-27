@@ -49,3 +49,15 @@ Missing today
 
 Missing today
 - Starting and stopping machines has only run against a simulated AWS.
+
+## 5. Move an app from Small to Resilient
+
+| I do | What I verify before continuing | When to stop |
+| --- | --- | --- |
+| Keep Small serving. Build Resilient beside it with [the installer](../../aws-handler/stacks/) or my own tools | Different cluster IDs. One voting controller and one healthy ingress worker in each of three zones | A zone lacks a vote, an inbound path or approved outbound access |
+| Deploy the same image by digest under a test domain | HTTPS works through the shared load balancer. Each zone has a ready copy. Any two zones can carry the peak | A route, dependency, capacity check or deploy fails |
+| Keep one data owner | Both paths can use the same database. For a disk move, stop writes, revoke the old writer's access and verify the restored data before enabling the new writer | A writer could still change the old copy or data is missing |
+| Shift traffic gradually with my traffic manager | Requests and deploys succeed on the new path. Old connections finish | Send traffic back while the original data owner is authoritative. After transferring writes, reconcile data before switching back |
+| Retire Small after the rollback window | No requests, jobs or writes depend on it. Backups are recoverable | Keep resources still in use or owned by another team |
+
+The [live cutover check](../testing/1.2.9/daemon/STATUS.md) is open. An automatic NCA update leaves the cluster layout unchanged.

@@ -569,6 +569,9 @@ impl Default for NodeConfig {
             capacity_repeat: Duration::from_secs(10 * 60),
             idle_after: Duration::from_secs(5 * 60),
             reserve: Reserve::default(),
+            #[cfg(feature = "integration-faults")]
+            metadata_url: std::env::var("NCA_TEST_METADATA_URL").ok(),
+            #[cfg(not(feature = "integration-faults"))]
             metadata_url: None,
             ecr_endpoint: None,
             usage_settle: Duration::from_secs(5 * 60),
@@ -733,9 +736,16 @@ impl api::Enrol for NodeEnrol {
         Ok(r)
     }
     async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
+        self.join_local(opts, None).await
+    }
+    async fn join_local(
+        &self,
+        opts: cluster::JoinOptions,
+        ingress_ready: Option<std::net::SocketAddr>,
+    ) -> Result<MachineId> {
         let _g = self.busy.lock().await;
         check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
-        let id = cluster::join(&self.view(), opts).await?;
+        let id = cluster::join_local(&self.view(), opts, ingress_ready).await?;
         self.enrolled();
         Ok(id)
     }

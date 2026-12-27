@@ -20,6 +20,8 @@ from . import images
 from .aws import Aws, log, tag_list, tag_map
 from .capacity import MachineType
 from .images import Image
+from .nat_network import pages
+from .private_network import PrivateRoutes, check_template
 from .refusals import Later, Refused, code_of, explain, quoted, text_of
 from .settings import DEFAULT_OS, MachineSettings, nat_tag
 
@@ -54,6 +56,8 @@ class Place:
 
 class Launcher:
     def __init__(self, aws: Aws, settings: MachineSettings, cluster_id: str) -> None:
+        if settings.private and (settings.nat or not settings.subnets):
+            raise Refused("private=True requires explicit worker subnets and cannot use nat=True")
         self.aws = aws
         self.settings = settings
         self.cluster_id = cluster_id
@@ -82,6 +86,13 @@ class Launcher:
         template = version.get("LaunchTemplateData") or {}
         if any(nat_tag(tag["Key"]) for spec in template.get("TagSpecifications") or [] for tag in spec.get("Tags", [])):
             raise Refused("launch_template: remove the tags reserved for aws.Nat (nca-nat and nca-nat-*)")
+        if self.settings.private:
+            check_template(template)
+            # A name can be reused after deletion. Launch only the exact template we inspected.
+            if not version.get("LaunchTemplateId"):
+                raise Refused("launch_template: AWS did not identify the inspected template")
+            self.template_version = {"LaunchTemplateId": version["LaunchTemplateId"],
+                                     "Version": str(version["VersionNumber"])}
         if self.settings.nat:
             interfaces = template.get("NetworkInterfaces") or []
             if len(interfaces) > 1 or any(i.get("NetworkInterfaceId") or i.get("SubnetId") or
@@ -212,15 +223,27 @@ class Launcher:
             raise Later("waiting for aws.Nat to route a private subnet")
         return sorted(ready, key=lambda subnet: (ready[subnet] != "preferred", subnet))
 
-    def places(self, required: str | None, preferred: str | None) -> list[Place]:
+    def places(self, required: str | None, preferred: str | None,
+               eligible: set[str] | None = None) -> list[Place]:
         """The subnets in the order they are tried."""
+        if eligible is not None:
+            if not eligible or (required and required not in eligible):
+                raise Refused(f"no eligible worker subnet in {required or 'the configured zones'}")
+            if not self.settings.subnets:
+                raise Refused("subnets: supply explicit worker subnets for zone placement")
         if self.settings.nat:
             names = self._nat_subnets()
         else:
             in_template = [i["SubnetId"] for i in self._interfaces()[:1] if i.get("SubnetId")]
             names = list(self.settings.subnets) or in_template or [self.controller()["SubnetId"]]
         try:
-            raw = self.aws.ec2.describe_subnets(SubnetIds=names)["Subnets"]
+            if self.settings.private or eligible is not None:
+                raw = list(pages(self.aws.ec2.describe_subnets, "Subnets", SubnetIds=names))
+                if (len(raw) != len(names) or {s.get("SubnetId") for s in raw} != set(names)
+                        or any(not s.get("AvailabilityZone") or not s.get("VpcId") for s in raw)):
+                    raise Refused("subnets: AWS did not verify every requested subnet, zone and VPC")
+            else:
+                raw = self.aws.ec2.describe_subnets(SubnetIds=names)["Subnets"]
         except ClientError as error:
             if code_of(error).startswith("InvalidSubnet"):
                 if self.settings.nat:
@@ -238,14 +261,45 @@ class Launcher:
             raise Later(f"waiting for aws.Nat to route a private subnet{where}")
         if len({p.vpc for p in places}) > 1:
             raise Refused("subnets: they belong to more than one VPC; the machines of a cluster need one network")
+        if eligible is not None:
+            places = [p for p in places if p.zone in eligible]
+            if not places:
+                raise Refused("subnets: no worker subnet in the eligible zones " + ", ".join(sorted(eligible)))
         if required:
             inside = [p for p in places if p.zone == required]
             if not inside:
                 zones = ", ".join(sorted({p.zone for p in places}))
+                if self.settings.private or eligible is not None:
+                    raise Refused(f"subnets: no worker subnet in required zone {required}, found {zones}")
                 raise Refused(f"the waiting pods need a machine in {required}, where their disk is, and the subnets of "
                               f"aws.Machines are in {zones}; add a subnet of {required} to subnets=")
-            return inside
+            places = inside
+        if self.settings.private:
+            places = self._private_places(places, {s["SubnetId"]: s for s in raw})
         return sorted(places, key=lambda p: p.zone != preferred)
+
+    def _private_places(self, places: list[Place], subnets: dict[str, dict[str, Any]]) -> list[Place]:
+        try:
+            routes = PrivateRoutes(self.aws.ec2, places[0].vpc)
+            usable: list[Place] = []
+            failed: list[str] = []
+            for place in places:
+                subnet = subnets[place.subnet]
+                try:
+                    if subnet.get("State") != "available" or subnet.get("Ipv6Native"):
+                        raise Refused("the subnet is unavailable or IPv6-only")
+                    routes.check(place.subnet)
+                except Refused as problem:
+                    reason = f"private egress in {place.zone} ({place.subnet}): {problem}"
+                    failed.append(reason)
+                    log(reason)
+                else:
+                    usable.append(place)
+        except (ClientError, BotoCoreError) as error:
+            raise explain(error, POLICY) from None
+        if not usable:
+            raise Refused("; ".join(failed))
+        return usable
 
     def _groups(self, place: Place) -> list[str]:
         """Security groups; empty when the template has its own."""
@@ -276,11 +330,11 @@ class Launcher:
         if self.template_version:
             request["LaunchTemplate"] = self.template_version
         groups = self._groups(place)
-        if self._interfaces() or self.settings.nat:
+        if self._interfaces() or self.settings.nat or self.settings.private:
             # With network interfaces in the template, AWS takes subnet and groups only inside them.
             interfaces = copy.deepcopy(self._interfaces()) or [{}]
             interfaces[0]["SubnetId"] = place.subnet
-            if self.settings.nat:
+            if self.settings.nat or self.settings.private:
                 interfaces[0].update(DeviceIndex=0, AssociatePublicIpAddress=False)
             if groups:
                 interfaces[0]["Groups"] = groups
@@ -294,7 +348,9 @@ class Launcher:
         if self.settings.spot:
             request["InstanceMarketOptions"] = {"MarketType": "spot", "SpotOptions": {
                 "SpotInstanceType": "one-time", "InstanceInterruptionBehavior": "terminate"}}
-        if not self.template.get("MetadataOptions"):
+        if self.settings.private:
+            request["MetadataOptions"] = {**(self.template.get("MetadataOptions") or {}), "HttpTokens": "required"}
+        elif not self.template.get("MetadataOptions"):
             request["MetadataOptions"] = {"HttpTokens": "required"}
         # Tags in a request replace the template's for the same kind of resource, so those come along.
         from_template = {s["ResourceType"]: {t["Key"]: t["Value"] for t in s.get("Tags", [])}
@@ -329,7 +385,7 @@ class Launcher:
         }
 
     def start(self, types: list[MachineType], places: list[Place], count: int, sizes: Callable[[int], int],
-              event_id: str, tags: dict[str, str], user_data: Callable[[], bytes]) -> None:
+              event_id: str, tags: dict[str, str], user_data: Callable[[], bytes], *, slot: int | None = None) -> None:
         """Starts ``count`` machines: of the first type that AWS has, in the first subnet that has it. When
         no choice has all of them, it takes what each one has. ``sizes`` gives the disk of each of so many
         machines. ``user_data`` is asked for once, just before the first request, because it makes the
@@ -343,7 +399,7 @@ class Launcher:
                     request = self._request(itype, place, disk, {**tags, "nca-disk": str(disk)})
                     if script is None:
                         script = user_data()
-                    code, ids = self._ask(itype, request, left if all_or_nothing else 1, left, event_id, place, script)
+                    code, ids = self._ask(itype, request, left if all_or_nothing else 1, left, event_id, place, script, slot)
                     if ids is None:
                         return
                     left -= len(ids)
@@ -363,10 +419,11 @@ class Launcher:
         raise Refused(f"AWS started no machine: {why}{hint}")
 
     def _ask(self, itype: MachineType, request: dict[str, Any], least: int, most: int, event_id: str, place: Place,
-             script: bytes) -> tuple[str, list[str] | None]:
+             script: bytes, slot: int | None) -> tuple[str, list[str] | None]:
         """One request to AWS: (why another choice is worth a try, the instances). ``None`` instead of
         instances when an earlier run of this event already started them."""
-        what = json.dumps([self.cluster_id, itype.name, place.subnet])
+        what = json.dumps([self.cluster_id, itype.name, place.subnet] if slot is None
+                          else [self.cluster_id, itype.name, place.subnet, slot])
         # The same event asks with the same token, whoever runs it: AWS starts its machines once.
         token = f"nca-{hashlib.sha256(what.encode()).hexdigest()[:32]}-{event_id}"
         try:

@@ -1,0 +1,40 @@
+scripts/aws/check sha256=a5ecd269697366069f460f70a6cafa5c318b0e3c5d391d12d500d4f85899e66e
+scripts/aws/setup.yaml sha256=d7fdc843450064d4db1ed2ecef7cb05716cf1e121b13d804736e4a3f9ca40424
+Multi-machine fixture and helper-role restriction
+  305: if self.helpers and (self.count > 1 or self.keep):
+  306: raise Stop(f"{self.script}: `role: helpers` is for one controller that ends with its check, so without `machines` and `keep`")
+  471: for subnet in account.subnets:
+  474: peers = start(job.count - 1, "peer", "", choice, subnet) if job.count > 1 else []
+  478: started += [m["InstanceId"] for m in start(1, "main", others, choice, subnet)]
+  454: "SubnetId": subnet, "SecurityGroupIds": [account.group] + ([account.web] if job.public else []),
+Network fixture
+  58: SubnetA:
+  65: SubnetB:
+  72: SubnetC:
+  63: AvailabilityZone: !Select [0, !GetAZs ""]
+  70: AvailabilityZone: !Select [1, !GetAZs ""]
+  77: AvailabilityZone: !Select [2, !GetAZs ""]
+  64: MapPublicIpOnLaunch: true
+  71: MapPublicIpOnLaunch: true
+  78: MapPublicIpOnLaunch: true
+  57: Properties: { RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Gateway }
+  81: Properties: { SubnetId: !Ref SubnetA, RouteTableId: !Ref Routes }
+  84: Properties: { SubnetId: !Ref SubnetB, RouteTableId: !Ref Routes }
+  87: Properties: { SubnetId: !Ref SubnetC, RouteTableId: !Ref Routes }
+Stack resource types: AWS::Budgets::Budget, AWS::EC2::InternetGateway, AWS::EC2::LaunchTemplate, AWS::EC2::Route, AWS::EC2::RouteTable, AWS::EC2::SecurityGroup, AWS::EC2::SecurityGroupIngress, AWS::EC2::Subnet, AWS::EC2::SubnetRouteTableAssociation, AWS::EC2::VPC, AWS::EC2::VPCGatewayAttachment, AWS::EFS::FileSystem, AWS::EFS::MountTarget, AWS::IAM::InstanceProfile, AWS::IAM::ManagedPolicy, AWS::IAM::Role, AWS::IAM::User, AWS::S3::Bucket
+Named IAM actions: cloudformation:DescribeStacks, ec2:AttachVolume, ec2:CreateAction, ec2:CreateTags, ec2:CreateVolume, ec2:DeleteVolume, ec2:DescribeImages, ec2:DescribeInstanceTypes, ec2:DescribeInstances, ec2:DescribeLaunchTemplateVersions, ec2:DescribeSpotPriceHistory, ec2:DescribeSubnets, ec2:DescribeVolumes, ec2:DescribeVolumesModifications, ec2:DetachVolume, ec2:GetConsoleOutput, ec2:InstanceType, ec2:ModifyVolume, ec2:Owner, ec2:RunInstances, ec2:StartInstances, ec2:StopInstances, ec2:TerminateInstances, ec2:VolumeSize, ec2:VolumeType, iam:AWSServiceName, iam:CreateServiceLinkedRole, iam:PassRole, iam:PassedToService
+Cost accounting and cleanup
+  70: WORKERS = {"t3.small": 0.1208, "t3.medium": 0.1416, "t4g.medium": 0.1136, "m7i.large": 0.1008, "m7i.xlarge": 0.2016}
+  71: WORKER_EXTRAS = 0.005 + 120 * 0.08 / 730  # the address, the largest system disk and one more
+  486: job.rate = (choice[1] + EXTRAS) * job.count + job.worker_rate
+  529: job.rate = (max(TIMED.values()) if job.timed else max(USUAL.values()) + max(spot.values(), default=0)) * job.count + EXTRAS * job.count
+  534: raise Stop(f"this run could cost ${worst:.2f} and the month is at ${spent:.2f} of ${account.limit:.0f}: nothing started")
+  198: found.setdefault(tags["nca-run"], {"machines": [], "volumes": [], "points": []})[kind].append(name)
+  236: made = self.made().get(mark, {"machines": [], "volumes": [], "points": []})
+  154: aws("ec2", "terminate-instances", "--instance-ids", *ids)
+  223: aws("ec2", "terminate-instances", "--instance-ids", *made["machines"], check=False)
+  184: aws("ec2", "delete-volume", "--volume-id", volume)
+  225: aws("ec2", "delete-volume", "--volume-id", volume, check=False)
+  227: aws("efs", "delete-access-point", "--access-point-id", point, check=False)
+Preflight only: inspect topology, explicit IAM grants and runner cost/cleanup coverage.
+No AWS account queried, no machines or networks started, no outage or product observed.

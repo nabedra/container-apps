@@ -1,0 +1,1352 @@
+[
+  {
+    "at": 1798314450.952235,
+    "check": "actual AWS inventory",
+    "observed": {
+      "hosts": [
+        {
+          "host": "m1",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m2",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m3",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m4",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        }
+      ],
+      "zones": {
+        "A": "us-east-1a",
+        "B": "us-east-1b",
+        "C": "us-east-1c"
+      },
+      "az_ids": {
+        "us-east-1b": "use1-az2",
+        "us-east-1c": "use1-az4",
+        "us-east-1a": "use1-az1"
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314454.652823,
+    "check": "worker volume preparation tools verified",
+    "observed": {
+      "node": "m5",
+      "installed_for": [],
+      "missing": []
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314454.6973965,
+    "check": "worker volume preparation tools verified",
+    "observed": {
+      "node": "m6",
+      "installed_for": [],
+      "missing": []
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314455.0116353,
+    "check": "worker volume preparation tools verified",
+    "observed": {
+      "node": "m7",
+      "installed_for": [],
+      "missing": []
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314455.5088356,
+    "check": "product binary installed",
+    "observed": {
+      "count": 6,
+      "all_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314467.17218,
+    "check": "dormant helper digest verified",
+    "observed": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e",
+    "pass": true
+  },
+  {
+    "at": 1798314484.6351874,
+    "check": "three real voters and ingress workers",
+    "observed": {
+      "voters": 3,
+      "ingress_workers": 3,
+      "zones_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314489.0923986,
+    "check": "zone policy and private paths before initial app",
+    "observed": {
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired": [],
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "spread": "covered",
+      "apps": {},
+      "workers": 3,
+      "joining": 0,
+      "health": [
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798314491.6114082,
+    "check": "initial nine-replica zone placement",
+    "observed": {
+      "ready": {
+        "us-east-1a": 3,
+        "us-east-1b": 3,
+        "us-east-1c": 3
+      },
+      "spread": "covered",
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "workers": 3,
+      "joining": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314491.6351194,
+    "check": "initial nine-replica scale and private paths",
+    "observed": {
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired": [],
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "spread": "covered",
+      "apps": {
+        "web": {
+          "main": {
+            "ready": {
+              "us-east-1a": 3,
+              "us-east-1b": 3,
+              "us-east-1c": 3
+            },
+            "spread": "covered"
+          }
+        }
+      },
+      "workers": 3,
+      "joining": 0,
+      "health": [
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798314491.6572473,
+    "check": "initial normal TLS verification through m1",
+    "observed": 200,
+    "pass": true
+  },
+  {
+    "at": 1798314493.1917856,
+    "check": "signed volume event",
+    "observed": {
+      "disk": "A",
+      "op": "create",
+      "target": "m7",
+      "zone": "us-east-1a",
+      "force": false
+    }
+  },
+  {
+    "at": 1798314498.970876,
+    "check": "real EC2 attach API",
+    "observed": {
+      "host": "m7",
+      "az": "us-east-1a"
+    }
+  },
+  {
+    "at": 1798314500.8542688,
+    "check": "NCA pending volume and absent writer verified",
+    "observed": {
+      "pending_create": true,
+      "no_committed_external_id": true,
+      "matching_slot": true,
+      "no_competing_volume": true,
+      "correct_target": true,
+      "no_workload_writer": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314501.6697483,
+    "check": "EBS metadata guards",
+    "observed": {
+      "owned AWS identity": true,
+      "AWS state": true,
+      "AWS type and size": true,
+      "AWS encryption and blank origin": true,
+      "AWS single attachment": true,
+      "AWS attached target and zone": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314509.6876445,
+    "check": "new tagged gp3 exact device verified and initialized once",
+    "observed": {
+      "node": "m7",
+      "zone": "us-east-1a",
+      "size_bytes": 1073741824,
+      "exclusive_bytes_read": 1073741824,
+      "exact_eof": true,
+      "first_attachment": true,
+      "zero_writes_or_discards_before_format": true,
+      "device_identity_stable": true,
+      "format": "ext4"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314509.702465,
+    "check": "external create callback accepted",
+    "observed": {
+      "disk": "A",
+      "node": "m7"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314532.1807928,
+    "check": "A real disk prepared without placement pin",
+    "observed": {
+      "sha256": "aacdaec005172b4ff5592a2b1012ce782655a499b7e1ae2567d6fd431c9d78dd",
+      "host": "m7",
+      "same_identity": true,
+      "pinned_sha256": "aacdaec005172b4ff5592a2b1012ce782655a499b7e1ae2567d6fd431c9d78dd"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314533.186206,
+    "check": "signed volume event",
+    "observed": {
+      "disk": "B",
+      "op": "create",
+      "target": "m5",
+      "zone": "us-east-1b",
+      "force": false
+    }
+  },
+  {
+    "at": 1798314539.006894,
+    "check": "real EC2 attach API",
+    "observed": {
+      "host": "m5",
+      "az": "us-east-1b"
+    }
+  },
+  {
+    "at": 1798314541.2181718,
+    "check": "NCA pending volume and absent writer verified",
+    "observed": {
+      "pending_create": true,
+      "no_committed_external_id": true,
+      "matching_slot": true,
+      "no_competing_volume": true,
+      "correct_target": true,
+      "no_workload_writer": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314542.0587006,
+    "check": "EBS metadata guards",
+    "observed": {
+      "owned AWS identity": true,
+      "AWS state": true,
+      "AWS type and size": true,
+      "AWS encryption and blank origin": true,
+      "AWS single attachment": true,
+      "AWS attached target and zone": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314550.1023908,
+    "check": "new tagged gp3 exact device verified and initialized once",
+    "observed": {
+      "node": "m5",
+      "zone": "us-east-1b",
+      "size_bytes": 1073741824,
+      "exclusive_bytes_read": 1073741824,
+      "exact_eof": true,
+      "first_attachment": true,
+      "zero_writes_or_discards_before_format": true,
+      "device_identity_stable": true,
+      "format": "ext4"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314550.1180818,
+    "check": "external create callback accepted",
+    "observed": {
+      "disk": "B",
+      "node": "m5"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314572.5168707,
+    "check": "B real disk prepared without placement pin",
+    "observed": {
+      "sha256": "168aae17bc3e3e05fb26b3dea7d516b42789066576152ab915b80e151929ac8c",
+      "host": "m5",
+      "same_identity": true,
+      "pinned_sha256": "168aae17bc3e3e05fb26b3dea7d516b42789066576152ab915b80e151929ac8c"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314573.187924,
+    "check": "signed volume event",
+    "observed": {
+      "disk": "C",
+      "op": "create",
+      "target": "m6",
+      "zone": "us-east-1c",
+      "force": false
+    }
+  },
+  {
+    "at": 1798314579.0373857,
+    "check": "real EC2 attach API",
+    "observed": {
+      "host": "m6",
+      "az": "us-east-1c"
+    }
+  },
+  {
+    "at": 1798314581.057195,
+    "check": "NCA pending volume and absent writer verified",
+    "observed": {
+      "pending_create": true,
+      "no_committed_external_id": true,
+      "matching_slot": true,
+      "no_competing_volume": true,
+      "correct_target": true,
+      "no_workload_writer": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314581.87397,
+    "check": "EBS metadata guards",
+    "observed": {
+      "owned AWS identity": true,
+      "AWS state": true,
+      "AWS type and size": true,
+      "AWS encryption and blank origin": true,
+      "AWS single attachment": true,
+      "AWS attached target and zone": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314589.920197,
+    "check": "new tagged gp3 exact device verified and initialized once",
+    "observed": {
+      "node": "m6",
+      "zone": "us-east-1c",
+      "size_bytes": 1073741824,
+      "exclusive_bytes_read": 1073741824,
+      "exact_eof": true,
+      "first_attachment": true,
+      "zero_writes_or_discards_before_format": true,
+      "device_identity_stable": true,
+      "format": "ext4"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314589.9347184,
+    "check": "external create callback accepted",
+    "observed": {
+      "disk": "C",
+      "node": "m6"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314612.5863006,
+    "check": "C real disk prepared without placement pin",
+    "observed": {
+      "sha256": "d165a034e35580af3f1afc9b263efae6d394a7b6953f5d2c95859b243b067a46",
+      "host": "m6",
+      "same_identity": true,
+      "pinned_sha256": "d165a034e35580af3f1afc9b263efae6d394a7b6953f5d2c95859b243b067a46"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314615.0110042,
+    "check": "A six separate replicas and nine primary slots verified by API, Docker and TLS routes",
+    "observed": {
+      "slot_zones": {
+        "pair-a-0:0": "us-east-1c",
+        "pair-a-0:1": "us-east-1b",
+        "pair-a-1:0": "us-east-1c",
+        "pair-a-1:1": "us-east-1b",
+        "pair-a-2:0": "us-east-1c",
+        "pair-a-2:1": "us-east-1b",
+        "web:0": "us-east-1c",
+        "web:1": "us-east-1b",
+        "web:2": "us-east-1a",
+        "web:3": "us-east-1c",
+        "web:4": "us-east-1b",
+        "web:5": "us-east-1a",
+        "web:6": "us-east-1c",
+        "web:7": "us-east-1b",
+        "web:8": "us-east-1a"
+      },
+      "routes": [
+        "https://pair-a-0.vrlt009.test/",
+        "https://pair-a-1.vrlt009.test/",
+        "https://pair-a-2.vrlt009.test/"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314917.7234414,
+    "check": "A six ready on both eventual survivors handle 10 GET/s for 300s",
+    "observed": {
+      "final_slot_zones": {
+        "pair-a-0:0": "us-east-1c",
+        "pair-a-0:1": "us-east-1b",
+        "pair-a-1:0": "us-east-1c",
+        "pair-a-1:1": "us-east-1b",
+        "pair-a-2:0": "us-east-1c",
+        "pair-a-2:1": "us-east-1b",
+        "web:0": "us-east-1c",
+        "web:1": "us-east-1b",
+        "web:2": "us-east-1a",
+        "web:3": "us-east-1c",
+        "web:4": "us-east-1b",
+        "web:5": "us-east-1a",
+        "web:6": "us-east-1c",
+        "web:7": "us-east-1b",
+        "web:8": "us-east-1a"
+      },
+      "requests_per_route": 1000,
+      "served": {
+        "pair-a-0:0": 500,
+        "pair-a-1:1": 500,
+        "pair-a-2:1": 500,
+        "pair-a-0:1": 500,
+        "pair-a-1:0": 500,
+        "pair-a-2:0": 500
+      },
+      "success": 3000,
+      "scheduled": 3000,
+      "first_failures": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314920.83096,
+    "check": "A nine ready before cut and capacity copies removed",
+    "observed": {
+      "ready": {
+        "us-east-1a": 3,
+        "us-east-1b": 3,
+        "us-east-1c": 3
+      },
+      "spread": "covered",
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "workers": 3,
+      "joining": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314923.3436043,
+    "check": "A all ingress and egress healthy before cut",
+    "observed": {
+      "m5": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1b"
+      },
+      "m6": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1c"
+      },
+      "m7": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1a"
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314923.603916,
+    "check": "A disk ready with original bytes before cut",
+    "observed": {
+      "sha256": "aacdaec005172b4ff5592a2b1012ce782655a499b7e1ae2567d6fd431c9d78dd",
+      "node": "m7",
+      "same_identity": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798314953.6630797,
+    "check": "A both cut hosts unreachable",
+    "observed": {
+      "m4": {
+        "22": false,
+        "7400": false
+      },
+      "m7": {
+        "22": false,
+        "7400": false,
+        "443": false
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315252.1649551,
+    "check": "A deploy within 120s during loss",
+    "observed": {
+      "start_utc": 1798314993.7311857,
+      "seconds": 11.106,
+      "zone": "us-east-1c"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315252.1657434,
+    "check": "A live survivor ingress and outbound",
+    "observed": {
+      "at": 1798314973.66787,
+      "hosts": {
+        "m5": {
+          "ingress": true,
+          "signed_sts_from_instance": true,
+          "zone": "us-east-1b"
+        },
+        "m6": {
+          "ingress": true,
+          "signed_sts_from_instance": true,
+          "zone": "us-east-1c"
+        }
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315252.168014,
+    "check": "A HTTPS during cut",
+    "observed": {
+      "zone": "A",
+      "isolation_start_utc": 1798314951.0,
+      "scheduled": 3000,
+      "rate_per_second": 10,
+      "window_seconds": 300,
+      "deadline_seconds": 5,
+      "successes": 3000,
+      "first_failures": 0,
+      "required_successes": 2997,
+      "https_threshold_met": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315252.1911244,
+    "check": "A impaired zone excluded and 2/3 surviving votes",
+    "observed": {
+      "samples": 29,
+      "matching": 22,
+      "first": 1798315026.760536
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315252.1916769,
+    "check": "A zonal workload waiting",
+    "observed": {
+      "samples": 22,
+      "states": [
+        "degraded"
+      ],
+      "original_zone": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315285.7459722,
+    "check": "A m4 effective local cut",
+    "observed": {
+      "start": 1798314948.097704,
+      "restore": 1798315281.5163434,
+      "tested_window_start": 1798314951,
+      "outbound_probes_blocked": 37,
+      "packet_drop_count": 4167
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315286.271878,
+    "check": "A m7 effective local cut",
+    "observed": {
+      "start": 1798314948.0474098,
+      "restore": 1798315281.4505599,
+      "tested_window_start": 1798314951,
+      "outbound_probes_blocked": 37,
+      "packet_drop_count": 6117
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315287.0402188,
+    "check": "A restored ingress and egress",
+    "observed": {
+      "ingress": true,
+      "signed_sts_from_instance": true,
+      "zone": "us-east-1a",
+      "observed_utc": 1798315287.040216
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315327.9716325,
+    "check": "A automatic spread restored and excess drained",
+    "observed": {
+      "seconds": 40.931,
+      "ready": 9,
+      "running_containers_by_zone": {
+        "us-east-1b": 3,
+        "us-east-1c": 3,
+        "us-east-1a": 3
+      },
+      "fixed_worker_limit": 3
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315327.9725008,
+    "check": "A cluster and real EC2 fleet remained within worker limit",
+    "observed": {
+      "samples": 35,
+      "peak_workers_and_joining": 3,
+      "ec2_host_counts": [
+        7
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315329.0195339,
+    "check": "A no double or cross-zone attachment and original bytes restored",
+    "observed": {
+      "sample_count": 29,
+      "writer_hashes_during_cut": [
+        "095e42dde4979ea6"
+      ],
+      "heartbeat_count": 166,
+      "heartbeats_before": 219,
+      "heartbeats_after": 23,
+      "other_zone_writer_count_peak": 0,
+      "writers_after": 1,
+      "same_identity": true,
+      "sha256": "aacdaec005172b4ff5592a2b1012ce782655a499b7e1ae2567d6fd431c9d78dd",
+      "expected_sha256": "aacdaec005172b4ff5592a2b1012ce782655a499b7e1ae2567d6fd431c9d78dd"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315331.0694635,
+    "check": "B six separate replicas and nine primary slots verified by API, Docker and TLS routes",
+    "observed": {
+      "slot_zones": {
+        "pair-b-0:0": "us-east-1c",
+        "pair-b-0:1": "us-east-1a",
+        "pair-b-1:0": "us-east-1c",
+        "pair-b-1:1": "us-east-1a",
+        "pair-b-2:0": "us-east-1c",
+        "pair-b-2:1": "us-east-1a",
+        "web:0": "us-east-1c",
+        "web:1": "us-east-1b",
+        "web:2": "us-east-1c",
+        "web:3": "us-east-1c",
+        "web:4": "us-east-1b",
+        "web:5": "us-east-1b",
+        "web:6": "us-east-1a",
+        "web:7": "us-east-1a",
+        "web:8": "us-east-1a"
+      },
+      "routes": [
+        "https://pair-b-0.vrlt009.test/",
+        "https://pair-b-1.vrlt009.test/",
+        "https://pair-b-2.vrlt009.test/"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315633.7731621,
+    "check": "B six ready on both eventual survivors handle 10 GET/s for 300s",
+    "observed": {
+      "final_slot_zones": {
+        "pair-b-0:0": "us-east-1c",
+        "pair-b-0:1": "us-east-1a",
+        "pair-b-1:0": "us-east-1c",
+        "pair-b-1:1": "us-east-1a",
+        "pair-b-2:0": "us-east-1c",
+        "pair-b-2:1": "us-east-1a",
+        "web:0": "us-east-1c",
+        "web:1": "us-east-1b",
+        "web:2": "us-east-1c",
+        "web:3": "us-east-1c",
+        "web:4": "us-east-1b",
+        "web:5": "us-east-1b",
+        "web:6": "us-east-1a",
+        "web:7": "us-east-1a",
+        "web:8": "us-east-1a"
+      },
+      "requests_per_route": 1000,
+      "served": {
+        "pair-b-0:1": 500,
+        "pair-b-1:0": 500,
+        "pair-b-2:1": 500,
+        "pair-b-0:0": 500,
+        "pair-b-1:1": 500,
+        "pair-b-2:0": 500
+      },
+      "success": 3000,
+      "scheduled": 3000,
+      "first_failures": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315637.1737995,
+    "check": "B nine ready before cut and capacity copies removed",
+    "observed": {
+      "ready": {
+        "us-east-1a": 3,
+        "us-east-1b": 3,
+        "us-east-1c": 3
+      },
+      "spread": "covered",
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "workers": 3,
+      "joining": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315639.572486,
+    "check": "B all ingress and egress healthy before cut",
+    "observed": {
+      "m5": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1b"
+      },
+      "m6": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1c"
+      },
+      "m7": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1a"
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315639.8397188,
+    "check": "B disk ready with original bytes before cut",
+    "observed": {
+      "sha256": "168aae17bc3e3e05fb26b3dea7d516b42789066576152ab915b80e151929ac8c",
+      "node": "m5",
+      "same_identity": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315669.6934948,
+    "check": "B both cut hosts unreachable",
+    "observed": {
+      "m2": {
+        "22": false,
+        "7400": false
+      },
+      "m5": {
+        "22": false,
+        "7400": false,
+        "443": false
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315977.0095875,
+    "check": "B deploy within 120s during loss",
+    "observed": {
+      "start_utc": 1798315709.792863,
+      "seconds": 11.049,
+      "zone": "us-east-1c"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315977.0105994,
+    "check": "B live survivor ingress and outbound",
+    "observed": {
+      "at": 1798315689.704672,
+      "hosts": {
+        "m6": {
+          "ingress": true,
+          "signed_sts_from_instance": true,
+          "zone": "us-east-1c"
+        },
+        "m7": {
+          "ingress": true,
+          "signed_sts_from_instance": true,
+          "zone": "us-east-1a"
+        }
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315977.0130093,
+    "check": "B HTTPS during cut",
+    "observed": {
+      "zone": "B",
+      "isolation_start_utc": 1798315667.0,
+      "scheduled": 3000,
+      "rate_per_second": 10,
+      "window_seconds": 300,
+      "deadline_seconds": 5,
+      "successes": 3000,
+      "first_failures": 0,
+      "required_successes": 2997,
+      "https_threshold_met": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315977.0364902,
+    "check": "B impaired zone excluded and 2/3 surviving votes",
+    "observed": {
+      "samples": 30,
+      "matching": 24,
+      "first": 1798315732.1938531
+    },
+    "pass": true
+  },
+  {
+    "at": 1798315977.037246,
+    "check": "B zonal workload waiting",
+    "observed": {
+      "samples": 24,
+      "states": [
+        "degraded"
+      ],
+      "original_zone": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316001.6098204,
+    "check": "B m2 effective local cut",
+    "observed": {
+      "start": 1798315664.0758922,
+      "restore": 1798315997.4990168,
+      "tested_window_start": 1798315667,
+      "outbound_probes_blocked": 37,
+      "packet_drop_count": 5608
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316002.1456378,
+    "check": "B m5 effective local cut",
+    "observed": {
+      "start": 1798315664.0928483,
+      "restore": 1798315997.501457,
+      "tested_window_start": 1798315667,
+      "outbound_probes_blocked": 37,
+      "packet_drop_count": 6147
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316002.9185786,
+    "check": "B restored ingress and egress",
+    "observed": {
+      "ingress": true,
+      "signed_sts_from_instance": true,
+      "zone": "us-east-1b",
+      "observed_utc": 1798316002.9185762
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316044.5795097,
+    "check": "B automatic spread restored and excess drained",
+    "observed": {
+      "seconds": 41.661,
+      "ready": 9,
+      "running_containers_by_zone": {
+        "us-east-1b": 3,
+        "us-east-1c": 3,
+        "us-east-1a": 3
+      },
+      "fixed_worker_limit": 3
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316044.5805607,
+    "check": "B cluster and real EC2 fleet remained within worker limit",
+    "observed": {
+      "samples": 36,
+      "peak_workers_and_joining": 3,
+      "ec2_host_counts": [
+        7
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316045.6446424,
+    "check": "B no double or cross-zone attachment and original bytes restored",
+    "observed": {
+      "sample_count": 30,
+      "writer_hashes_during_cut": [
+        "d3d05f0b1f21c8e7"
+      ],
+      "heartbeat_count": 167,
+      "heartbeats_before": 555,
+      "heartbeats_after": 23,
+      "other_zone_writer_count_peak": 0,
+      "writers_after": 1,
+      "same_identity": true,
+      "sha256": "168aae17bc3e3e05fb26b3dea7d516b42789066576152ab915b80e151929ac8c",
+      "expected_sha256": "168aae17bc3e3e05fb26b3dea7d516b42789066576152ab915b80e151929ac8c"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316047.6952658,
+    "check": "C six separate replicas and nine primary slots verified by API, Docker and TLS routes",
+    "observed": {
+      "slot_zones": {
+        "pair-c-0:0": "us-east-1b",
+        "pair-c-0:1": "us-east-1a",
+        "pair-c-1:0": "us-east-1b",
+        "pair-c-1:1": "us-east-1a",
+        "pair-c-2:0": "us-east-1b",
+        "pair-c-2:1": "us-east-1a",
+        "web:0": "us-east-1c",
+        "web:1": "us-east-1c",
+        "web:2": "us-east-1c",
+        "web:3": "us-east-1b",
+        "web:4": "us-east-1a",
+        "web:5": "us-east-1b",
+        "web:6": "us-east-1a",
+        "web:7": "us-east-1a",
+        "web:8": "us-east-1b"
+      },
+      "routes": [
+        "https://pair-c-0.vrlt009.test/",
+        "https://pair-c-1.vrlt009.test/",
+        "https://pair-c-2.vrlt009.test/"
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316350.4423373,
+    "check": "C six ready on both eventual survivors handle 10 GET/s for 300s",
+    "observed": {
+      "final_slot_zones": {
+        "pair-c-0:0": "us-east-1b",
+        "pair-c-0:1": "us-east-1a",
+        "pair-c-1:0": "us-east-1b",
+        "pair-c-1:1": "us-east-1a",
+        "pair-c-2:0": "us-east-1b",
+        "pair-c-2:1": "us-east-1a",
+        "web:0": "us-east-1c",
+        "web:1": "us-east-1c",
+        "web:2": "us-east-1c",
+        "web:3": "us-east-1b",
+        "web:4": "us-east-1a",
+        "web:5": "us-east-1b",
+        "web:6": "us-east-1a",
+        "web:7": "us-east-1a",
+        "web:8": "us-east-1b"
+      },
+      "requests_per_route": 1000,
+      "served": {
+        "pair-c-0:1": 500,
+        "pair-c-1:1": 500,
+        "pair-c-2:0": 500,
+        "pair-c-0:0": 500,
+        "pair-c-1:0": 500,
+        "pair-c-2:1": 500
+      },
+      "success": 3000,
+      "scheduled": 3000,
+      "first_failures": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316353.5705693,
+    "check": "C nine ready before cut and capacity copies removed",
+    "observed": {
+      "ready": {
+        "us-east-1a": 3,
+        "us-east-1b": 3,
+        "us-east-1c": 3
+      },
+      "spread": "covered",
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "workers": 3,
+      "joining": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316356.0124905,
+    "check": "C all ingress and egress healthy before cut",
+    "observed": {
+      "m5": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1b"
+      },
+      "m6": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1c"
+      },
+      "m7": {
+        "ingress": true,
+        "signed_sts_from_instance": true,
+        "zone": "us-east-1a"
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316356.2794037,
+    "check": "C disk ready with original bytes before cut",
+    "observed": {
+      "sha256": "d165a034e35580af3f1afc9b263efae6d394a7b6953f5d2c95859b243b067a46",
+      "node": "m6",
+      "same_identity": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316386.6216295,
+    "check": "C both cut hosts unreachable",
+    "observed": {
+      "m3": {
+        "22": false,
+        "7400": false
+      },
+      "m6": {
+        "22": false,
+        "7400": false,
+        "443": false
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316684.634167,
+    "check": "C deploy within 120s during loss",
+    "observed": {
+      "start_utc": 1798316426.7224169,
+      "seconds": 11.103,
+      "zone": "us-east-1b"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316684.6353796,
+    "check": "C live survivor ingress and outbound",
+    "observed": {
+      "at": 1798316406.6287043,
+      "hosts": {
+        "m5": {
+          "ingress": true,
+          "signed_sts_from_instance": true,
+          "zone": "us-east-1b"
+        },
+        "m7": {
+          "ingress": true,
+          "signed_sts_from_instance": true,
+          "zone": "us-east-1a"
+        }
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316684.6373224,
+    "check": "C HTTPS during cut",
+    "observed": {
+      "zone": "C",
+      "isolation_start_utc": 1798316384.0,
+      "scheduled": 3000,
+      "rate_per_second": 10,
+      "window_seconds": 300,
+      "deadline_seconds": 5,
+      "successes": 3000,
+      "first_failures": 0,
+      "required_successes": 2997,
+      "https_threshold_met": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316684.6615891,
+    "check": "C impaired zone excluded and 2/3 surviving votes",
+    "observed": {
+      "samples": 29,
+      "matching": 22,
+      "first": 1798316459.1784472
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316684.6625023,
+    "check": "C zonal workload waiting",
+    "observed": {
+      "samples": 22,
+      "states": [
+        "degraded"
+      ],
+      "original_zone": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316719.2178223,
+    "check": "C m3 effective local cut",
+    "observed": {
+      "start": 1798316381.0433722,
+      "restore": 1798316714.4571471,
+      "tested_window_start": 1798316384,
+      "outbound_probes_blocked": 37,
+      "packet_drop_count": 4282
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316719.7856793,
+    "check": "C m6 effective local cut",
+    "observed": {
+      "start": 1798316381.0363317,
+      "restore": 1798316714.4649012,
+      "tested_window_start": 1798316384,
+      "outbound_probes_blocked": 37,
+      "packet_drop_count": 6148
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316720.607296,
+    "check": "C restored ingress and egress",
+    "observed": {
+      "ingress": true,
+      "signed_sts_from_instance": true,
+      "zone": "us-east-1c",
+      "observed_utc": 1798316720.6072934
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316761.5984921,
+    "check": "C automatic spread restored and excess drained",
+    "observed": {
+      "seconds": 40.991,
+      "ready": 9,
+      "running_containers_by_zone": {
+        "us-east-1b": 3,
+        "us-east-1c": 3,
+        "us-east-1a": 3
+      },
+      "fixed_worker_limit": 3
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316761.5997412,
+    "check": "C cluster and real EC2 fleet remained within worker limit",
+    "observed": {
+      "samples": 35,
+      "peak_workers_and_joining": 3,
+      "ec2_host_counts": [
+        7
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316762.678725,
+    "check": "C no double or cross-zone attachment and original bytes restored",
+    "observed": {
+      "sample_count": 29,
+      "writer_hashes_during_cut": [
+        "41828b780a41063b"
+      ],
+      "heartbeat_count": 166,
+      "heartbeats_before": 893,
+      "heartbeats_after": 23,
+      "other_zone_writer_count_peak": 0,
+      "writers_after": 1,
+      "same_identity": true,
+      "sha256": "d165a034e35580af3f1afc9b263efae6d394a7b6953f5d2c95859b243b067a46",
+      "expected_sha256": "d165a034e35580af3f1afc9b263efae6d394a7b6953f5d2c95859b243b067a46"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316762.7035587,
+    "check": "fixed fleet had no capacity helper runs",
+    "observed": {
+      "runs": 0
+    },
+    "pass": true
+  },
+  {
+    "at": 1798316834.41511,
+    "check": "test EBS cleanup confirmed absent after deletion",
+    "observed": {
+      "created": 3,
+      "deleted": 3
+    },
+    "pass": true
+  }
+]

@@ -1,0 +1,15 @@
+{"event": "instance_role_credentials", "observed": true}
+{"count": 3, "event": "read", "operation": "describe_subnets"}
+{"delegated_subnets": 3, "distinct_zones": 3, "event": "fixture", "valid": true}
+{"count": 0, "event": "read", "operation": "describe_instances"}
+{"count": 0, "event": "nat_pool_inventory", "phase": "before"}
+{"error": "UnauthorizedOperation", "event": "read", "operation": "describe_route_tables"}
+{"error": "UnauthorizedOperation", "event": "read", "operation": "describe_nat_gateways"}
+{"error": "UnauthorizedOperation", "event": "read", "operation": "describe_vpc_endpoints"}
+{"count": 3, "event": "read", "operation": "describe_subnets"}
+{"error": "UnauthorizedOperation", "event": "validator_initialization"}
+{"default_target": "unavailable", "error": "UnauthorizedOperation", "event": "delegated_subnet", "result": "unavailable", "zone": "us-east-1a"}
+{"default_target": "unavailable", "error": "UnauthorizedOperation", "event": "delegated_subnet", "result": "unavailable", "zone": "us-east-1b"}
+{"default_target": "unavailable", "error": "UnauthorizedOperation", "event": "delegated_subnet", "result": "unavailable", "zone": "us-east-1c"}
+{"count": 0, "event": "read", "operation": "describe_instances"}
+{"count": 0, "event": "nat_pool_inventory", "phase": "after"}

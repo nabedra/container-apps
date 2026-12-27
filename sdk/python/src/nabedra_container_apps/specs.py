@@ -2050,30 +2050,49 @@ class MachineScale(_Resource):
     ``0 <= min <= max``, ``max >= 1``. Below ``min`` the cluster emits ``capacity.needed`` with
     ``reason: "min"``; at ``max`` it emits none. ``min == max`` is a fixed fleet. A responder for
     ``capacity.needed`` requires one. Wire form: ``{"min": 2, "max": 20}``.
+
+    Set ``zones`` to three or more distinct zone names to spread replicated apps. The
+    cluster verifies them against the worker subnets. An omitted or empty sequence
+    changes only the bounds, preserving any deployed zone policy.
     """
 
     min: int
     max: int
+    zones: tuple[str, ...]
 
-    def __init__(self, *, min: int = 0, max: int) -> None:
+    def __init__(self, *, min: int = 0, max: int, zones: Sequence[str] | None = None) -> None:
         lowest = _check_int(_now(min), "min", minimum=0)
         highest = _check_int(_now(max), "max", minimum=1)
         if lowest > highest:
             raise invalid("min", "must be at most max")
-        self._set(min=lowest, max=highest)
+        names = _sequence(_now(zones), "zones", "zone names")
+        seen: set[str] = set()
+        for i, name in enumerate(names):
+            if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", name):
+                raise invalid(_index("zones", i), 'must be a zone name such as "eu-west-1a"')
+            if name in seen:
+                raise invalid(_index("zones", i), "listed twice")
+            seen.add(name)
+        if names and len(names) < 3:
+            raise invalid("zones", "must name at least three distinct zones")
+        self._set(min=lowest, max=highest, zones=tuple(names))
 
     def to_dict(self) -> JSON:
-        return {"min": self.min, "max": self.max}
+        data: JSON = {"min": self.min, "max": self.max}
+        if self.zones:
+            data["zones"] = list(self.zones)
+        return data
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("min", "max"))
+        fields = _Fields(data, path, ("min", "max", "zones"))
         lowest = fields.optional("min")
         highest = fields.need("max")
-        return fields.build(path, lambda: cls(min=0 if lowest is None else lowest, max=highest))
+        zones = fields.optional("zones")
+        return fields.build(path, lambda: cls(min=0 if lowest is None else lowest, max=highest, zones=zones))
 
     def __repr__(self) -> str:
-        return _call("MachineScale", [], [("min", self.min, 0), ("max", self.max, object())])
+        return _call("MachineScale", [], [("min", self.min, 0), ("max", self.max, object()), ("zones", self.zones, ())])
 
 
 # ── updates ────────────────────────────────────────────────────────────────────────────────

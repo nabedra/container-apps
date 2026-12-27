@@ -1,6 +1,6 @@
 # AWS deployments from one machine to three zones
 
-Proposal based on [NCA 1.2.8](https://github.com/nabedra/container-apps/pull/879). No release assigned.
+Design based on [NCA 1.2.8](https://github.com/nabedra/container-apps/pull/879). The 1.2.9 working branch includes [optional installers](../aws-handler/stacks/README.md). [Live AWS verification](../docs/testing/1.2.9/README.md) remains open.
 
 [Review the proposed commands, code changes and ten acceptance criteria](aws-cluster-rollout.md).
 

@@ -1,0 +1,19 @@
+              - Effect: Allow
+                Action: ['secretsmanager:CreateSecret', 'secretsmanager:DescribeSecret', 'secretsmanager:TagResource', 'secretsmanager:DeleteSecret']
+                Resource: @JOIN_SECRET@
+              - Effect: Allow
+                Action: 'ec2:TerminateInstances'
+                Resource: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*'
+                Condition:
+                  StringEquals:
+                    'aws:ResourceTag/nca-installation': @OWNER@
+                  StringLike: {'aws:ResourceTag/nca-cluster': '?*', 'aws:ResourceTag/nca-shortage': '?*'}
+              - Effect: Allow
+                Action: ['elasticloadbalancing:DescribeTargetGroups', 'elasticloadbalancing:DescribeTargetGroupAttributes', 'elasticloadbalancing:DescribeLoadBalancers', 'elasticloadbalancing:DescribeListeners', 'elasticloadbalancing:DescribeTargetHealth']
+                Resource: '*'
+              - Effect: Allow
+                Action: ['elasticloadbalancing:RegisterTargets', 'elasticloadbalancing:DeregisterTargets']
+                Resource:
+                  - !Ref ApiTargets
+                  - !If [New, !Ref HttpsTargets, !Ref IngressTargetGroup]
+                  - !If [New, !Ref HttpTargets, !If [WithHttp, !Ref HttpTargetGroup, !Ref 'AWS::NoValue']]

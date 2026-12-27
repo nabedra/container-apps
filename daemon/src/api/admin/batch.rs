@@ -145,11 +145,16 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
             (DeclKind::Webhook, spec.name, normalized)
         }
-        "machine_scale" => (
-            DeclKind::MachineScale,
-            "machine_scale".into(),
-            normalize::machine_scale(&wire::from_value(&internal)?)?,
-        ),
+        "machine_scale" => (DeclKind::MachineScale, "machine_scale".into(), {
+            let spec: wire::MachineScale = wire::from_value(&internal)?;
+            if internal.get("zones").is_some() && spec.zones.is_empty() {
+                return Err(Error::invalid_at(
+                    "zones",
+                    "supply three or more distinct AWS availability zones",
+                ));
+            }
+            normalize::machine_scale(&spec)?
+        }),
         "usage_webhook" => {
             let spec: wire::UsageWebhook = wire::from_value(&internal)?;
             let normalized = normalize::usage_webhook(&spec)?;
@@ -374,6 +379,7 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         adopt: req.adopt,
         expected: None,
         measured: Vec::new(),
+        zone_check: None,
     };
     batch.adopt.sort();
     if direct {
@@ -399,6 +405,16 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         return http::ok(&deploy::outcome_value(outcome?)?);
     }
     // Before the preview of a dry run too, so that it answers as the commit would.
+    if let Some(check) = state.zone_check(&batch)? {
+        if !state.settled()? {
+            return Err(Error::conflict(
+                "wait for every participant to finish updating before enabling zones",
+            )
+            .into());
+        }
+        crate::ecr::verify_subnets(r.ctx.cfg.metadata_url.as_deref(), &check).await?;
+        batch.zone_check = Some(check);
+    }
     measure_growth(&r, &mut batch).await?;
     let request = || {
         let hashes: Vec<_> = batch

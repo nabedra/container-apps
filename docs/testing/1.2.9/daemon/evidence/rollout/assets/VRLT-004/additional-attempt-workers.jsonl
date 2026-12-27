@@ -1,0 +1,18 @@
+{"event": "private-worker-inventory", "machine": "m2", "public_ipv4_present": false, "type": "m7i.xlarge", "zone": "us-east-1a"}
+{"event": "private-worker-inventory", "machine": "m3", "public_ipv4_present": false, "type": "m7i.xlarge", "zone": "us-east-1b"}
+{"event": "private-worker-inventory", "machine": "m4", "public_ipv4_present": false, "type": "m7i.xlarge", "zone": "us-east-1c"}
+{"binary_sha256": "00b3dc7af9b0b39e0d60c14136837ceddf4f016c4cdc385c42fa7bbdf95371f7", "event": "installation", "hashes_match": true, "machine_count": 4}
+{"event": "active-worker", "instance_identity_matches": true, "machine": "m2", "role": "worker", "state": "active", "zone": "us-east-1a"}
+{"event": "active-worker", "instance_identity_matches": true, "machine": "m3", "role": "worker", "state": "active", "zone": "us-east-1b"}
+{"event": "active-worker", "instance_identity_matches": true, "machine": "m4", "role": "worker", "state": "active", "zone": "us-east-1c"}
+{"digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662", "event": "workload-image", "machine": "m2", "pulled": true}
+{"digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662", "event": "workload-image", "machine": "m3", "pulled": true}
+{"digest": "sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662", "event": "workload-image", "machine": "m4", "pulled": true}
+{"docker_running": true, "event": "pinned-pod", "execution_marker_matches": true, "machine": "m2", "machine_id_matches": true, "pin_label_matches": true, "ready": true, "zone": "us-east-1a"}
+{"docker_running": true, "event": "pinned-pod", "execution_marker_matches": true, "machine": "m3", "machine_id_matches": true, "pin_label_matches": true, "ready": true, "zone": "us-east-1b"}
+{"docker_running": true, "event": "pinned-pod", "execution_marker_matches": true, "machine": "m4", "machine_id_matches": true, "pin_label_matches": true, "ready": true, "zone": "us-east-1c"}
+{"event": "nca-teardown", "machine": "m2", "purged": true}
+{"event": "nca-teardown", "machine": "m3", "purged": true}
+{"event": "nca-teardown", "machine": "m4", "purged": true}
+{"event": "nca-teardown", "machine": "m1", "purged": true}
+{"event": "remote-summary", "installed_workers": 3, "nca_teardown_complete": true, "pinned_executed_pods": 3}

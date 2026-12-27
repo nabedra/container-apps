@@ -184,9 +184,9 @@ pub struct SetupArgs {
     /// the address of this machine's default route, port 7400).
     #[arg(long)]
     pub advertise: Option<SocketAddr>,
-    /// Extra DNS name or IP for the admin certificate of every controller (repeatable).
-    #[arg(long = "admin-san", value_name = "NAME_OR_IP")]
-    pub admin_san: Vec<String>,
+    /// Include this name or IP on every controller's NCA API certificate (repeatable).
+    #[arg(long, alias = "admin-san", value_name = "NAME_OR_IP")]
+    pub api_name: Vec<String>,
     /// Addresses of the pods (default: 100.64.0.0/10).
     #[arg(long)]
     pub pod_cidr: Option<String>,
@@ -220,12 +220,15 @@ pub struct JoinArgs {
     /// Serve ingress routes on this machine.
     #[arg(long)]
     pub ingress: bool,
+    /// Serve HTTP GET /ready for the local ingress proxy on a private address.
+    #[arg(long, requires = "ingress", value_name = "PRIVATE_IP:PORT")]
+    pub ingress_ready: Option<SocketAddr>,
     /// Address other machines dial (default: the source address toward --peer, port 7400).
     #[arg(long)]
     pub advertise: Option<SocketAddr>,
-    /// Extra DNS name or IP for this controller's admin certificate (repeatable).
-    #[arg(long = "admin-san", value_name = "NAME_OR_IP")]
-    pub admin_san: Vec<String>,
+    /// Include this name or IP on this controller's NCA API certificate (repeatable).
+    #[arg(long, alias = "admin-san", value_name = "NAME_OR_IP")]
+    pub api_name: Vec<String>,
     #[command(flatten)]
     pub reserve: ReserveArgs,
 }

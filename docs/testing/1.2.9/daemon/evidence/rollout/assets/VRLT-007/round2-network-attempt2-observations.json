@@ -1,0 +1,686 @@
+[
+  {
+    "at": 1798303942.3153205,
+    "check": "ten real EC2 instances in three ordered zones and private inside SG",
+    "observed": {
+      "m1": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m2": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m3": {
+        "zone": "us-east-1b",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m4": {
+        "zone": "us-east-1c",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m5": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m6": {
+        "zone": "us-east-1b",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m7": {
+        "zone": "us-east-1c",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m8": {
+        "zone": "us-east-1a",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m9": {
+        "zone": "us-east-1b",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      },
+      "m10": {
+        "zone": "us-east-1c",
+        "type": "m7i.xlarge",
+        "public_ipv4": true
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798303946.5575538,
+    "check": "same product binary and pinned workload image on nine NCA hosts",
+    "observed": {
+      "hosts": 9,
+      "all_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798303958.8324933,
+    "check": "all three actual controllers have same quorum and membership",
+    "observed": {
+      "m2": 3,
+      "m3": 3,
+      "m4": 3
+    },
+    "pass": true
+  },
+  {
+    "at": 1798303968.4838564,
+    "check": "actual NCA inventory and app-independent private readiness before any app",
+    "observed": [
+      {
+        "host": 5,
+        "GET": [
+          200,
+          0
+        ],
+        "POST": [
+          404,
+          0
+        ],
+        "root": [
+          404,
+          0
+        ],
+        "bound_only_private": true
+      },
+      {
+        "host": 6,
+        "GET": [
+          200,
+          0
+        ],
+        "POST": [
+          404,
+          0
+        ],
+        "root": [
+          404,
+          0
+        ],
+        "bound_only_private": true
+      },
+      {
+        "host": 7,
+        "GET": [
+          200,
+          0
+        ],
+        "POST": [
+          404,
+          0
+        ],
+        "root": [
+          404,
+          0
+        ],
+        "bound_only_private": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "at": 1798303975.238374,
+    "check": "provider readiness completed on m5",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304011.9943576,
+    "check": "provider readiness completed on m6",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304049.4177196,
+    "check": "provider readiness completed on m7",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304084.798152,
+    "check": "resilient app deployed before replacements",
+    "observed": {
+      "replicas": 3,
+      "deployment": "ready"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304084.8108368,
+    "check": "trusted certificate serial 1 through serving paths",
+    "observed": {
+      "regional": [
+        200,
+        true,
+        1
+      ],
+      "A": [
+        200,
+        true,
+        1
+      ],
+      "B": [
+        200,
+        true,
+        1
+      ],
+      "C": [
+        200,
+        true,
+        1
+      ],
+      "m5": [
+        200,
+        true,
+        1
+      ],
+      "m6": [
+        200,
+        true,
+        1
+      ],
+      "m7": [
+        200,
+        true,
+        1
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304106.761955,
+    "check": "replacement m8 has real AWS worker identity",
+    "observed": {
+      "role": "member",
+      "zone": "us-east-1a",
+      "ingress": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304109.0038533,
+    "check": "negative replacement proxy deliberately unready",
+    "observed": {
+      "host": 8,
+      "readiness": [
+        -1,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304293.3261,
+    "check": "actual provider readiness refused the stopped proxy",
+    "observed": {
+      "host": 8,
+      "returncode": 1,
+      "private_probe": [
+        -1,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304300.0103016,
+    "check": "same replacement identity recovered and proxy ready",
+    "observed": {
+      "host": 8,
+      "probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304304.0641816,
+    "check": "provider readiness completed on m8",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304351.6292334,
+    "check": "trusted certificate serial 2 through serving paths",
+    "observed": {
+      "regional": [
+        200,
+        true,
+        2
+      ],
+      "A": [
+        200,
+        true,
+        2
+      ],
+      "B": [
+        200,
+        true,
+        2
+      ],
+      "C": [
+        200,
+        true,
+        2
+      ],
+      "m5": [
+        200,
+        true,
+        2
+      ],
+      "m6": [
+        200,
+        true,
+        2
+      ],
+      "m7": [
+        200,
+        true,
+        2
+      ],
+      "m8": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304358.22519,
+    "check": "provider readiness completed on m8",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304450.2162683,
+    "check": "old worker m5 drain completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304460.8030329,
+    "check": "old worker m5 remove completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304486.4373865,
+    "check": "trusted certificate serial 2 through serving paths",
+    "observed": {
+      "regional": [
+        200,
+        true,
+        2
+      ],
+      "A": [
+        200,
+        true,
+        2
+      ],
+      "B": [
+        200,
+        true,
+        2
+      ],
+      "C": [
+        200,
+        true,
+        2
+      ],
+      "m8": [
+        200,
+        true,
+        2
+      ],
+      "m6": [
+        200,
+        true,
+        2
+      ],
+      "m7": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304486.437852,
+    "check": "completed rotation wA and retained every HTTPS path",
+    "observed": {
+      "serving_hosts": [
+        8,
+        6,
+        7
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304505.9330776,
+    "check": "replacement m9 has real AWS worker identity",
+    "observed": {
+      "role": "member",
+      "zone": "us-east-1b",
+      "ingress": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304510.1298208,
+    "check": "provider readiness completed on m9",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304650.6563156,
+    "check": "old worker m6 drain completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304656.834809,
+    "check": "old worker m6 remove completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304684.5246937,
+    "check": "trusted certificate serial 2 through serving paths",
+    "observed": {
+      "regional": [
+        200,
+        true,
+        2
+      ],
+      "A": [
+        200,
+        true,
+        2
+      ],
+      "B": [
+        200,
+        true,
+        2
+      ],
+      "C": [
+        200,
+        true,
+        2
+      ],
+      "m8": [
+        200,
+        true,
+        2
+      ],
+      "m9": [
+        200,
+        true,
+        2
+      ],
+      "m7": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304684.5252068,
+    "check": "completed rotation wB and retained every HTTPS path",
+    "observed": {
+      "serving_hosts": [
+        8,
+        9,
+        7
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304699.6169465,
+    "check": "replacement m10 has real AWS worker identity",
+    "observed": {
+      "role": "member",
+      "zone": "us-east-1c",
+      "ingress": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304701.6946015,
+    "check": "provider readiness completed on m10",
+    "observed": {
+      "private_probe": [
+        200,
+        0
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304842.0903726,
+    "check": "old worker m7 drain completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304848.312556,
+    "check": "old worker m7 remove completed",
+    "observed": {
+      "voter": 2
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304876.1409051,
+    "check": "trusted certificate serial 2 through serving paths",
+    "observed": {
+      "regional": [
+        200,
+        true,
+        2
+      ],
+      "A": [
+        200,
+        true,
+        2
+      ],
+      "B": [
+        200,
+        true,
+        2
+      ],
+      "C": [
+        200,
+        true,
+        2
+      ],
+      "m8": [
+        200,
+        true,
+        2
+      ],
+      "m9": [
+        200,
+        true,
+        2
+      ],
+      "m10": [
+        200,
+        true,
+        2
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304876.1414492,
+    "check": "completed rotation wC and retained every HTTPS path",
+    "observed": {
+      "serving_hosts": [
+        8,
+        9,
+        10
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304880.7286344,
+    "check": "real three-zone provider sequencing and interruption verdict",
+    "observed": {
+      "three_replacements": true,
+      "ordering": true,
+      "one_registration_enrollment_deregistration_stop_per_slot": true,
+      "interruption_and_resume": true,
+      "negative_unready": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304880.7292266,
+    "check": "exactly three old ingress members drained and removed and replacements enrolled",
+    "observed": {
+      "drained": [
+        5,
+        6,
+        7
+      ],
+      "old": [
+        5,
+        6,
+        7
+      ],
+      "new": [
+        8,
+        9,
+        10
+      ]
+    },
+    "pass": true
+  },
+  {
+    "at": 1798304880.7305365,
+    "check": "continuous HTTPS zero failures through every regional and zonal NLB path",
+    "observed": {
+      "regional": {
+        "attempts": 3810,
+        "failures": 0,
+        "max_gap_s": 0.22226452827453613,
+        "phases": [
+          "before replacement",
+          "certificate renewal during interrupted rotation-A",
+          "certificate renewed",
+          "negative unready",
+          "rotation-A resumed",
+          "rotation-us-east-1a",
+          "rotation-us-east-1b",
+          "rotation-us-east-1c"
+        ]
+      },
+      "A": {
+        "attempts": 3810,
+        "failures": 0,
+        "max_gap_s": 0.22621417045593262,
+        "phases": [
+          "before replacement",
+          "certificate renewal during interrupted rotation-A",
+          "certificate renewed",
+          "negative unready",
+          "rotation-A resumed",
+          "rotation-us-east-1a",
+          "rotation-us-east-1b",
+          "rotation-us-east-1c"
+        ]
+      },
+      "B": {
+        "attempts": 3791,
+        "failures": 0,
+        "max_gap_s": 0.2273876667022705,
+        "phases": [
+          "before replacement",
+          "certificate renewal during interrupted rotation-A",
+          "certificate renewed",
+          "negative unready",
+          "rotation-A resumed",
+          "rotation-us-east-1a",
+          "rotation-us-east-1b",
+          "rotation-us-east-1c"
+        ]
+      },
+      "C": {
+        "attempts": 3787,
+        "failures": 0,
+        "max_gap_s": 0.22699260711669922,
+        "phases": [
+          "before replacement",
+          "certificate renewal during interrupted rotation-A",
+          "certificate renewed",
+          "negative unready",
+          "rotation-A resumed",
+          "rotation-us-east-1a",
+          "rotation-us-east-1b",
+          "rotation-us-east-1c"
+        ]
+      }
+    },
+    "pass": true
+  }
+]

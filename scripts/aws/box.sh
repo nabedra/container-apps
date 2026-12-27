@@ -9,6 +9,7 @@
 #   CHECK         path of the record's aws.sh in that commit, or empty: then RECORD_COMMAND, or the command
 #                 that scripts/run/command.py derives from the record's note
 #   MACHINES      private addresses of the machines m1, m2, ... of a real cluster, or empty
+#   PRIVATE_PEERS number of peers at the end of MACHINES for m1 to prepare offline
 #   ROLE          `peer`: prepare the host and stop there; the check runs on m1
 #   BOX_USER      who runs the check (default ubuntu)
 #   MARK          set when NCA may start EC2 workers from here (`role: helpers`): the nca-run tag of what it makes.
@@ -133,6 +134,45 @@ prepare() {
   fi
 }
 
+private_ssh() {
+  timeout 240 sudo -u "$user" -H ssh -o BatchMode=yes -o ConnectTimeout=5 "$@"
+}
+
+prepare_private() (
+  set -e
+  packages=(docker.io jq git wireguard-tools python3 unzip)
+  cache=$(mktemp -d)
+  trap 'rm -rf "$cache"' EXIT
+  mkdir "$cache/archives"
+  # Every peer boots the same image. Resolve once against an untouched peer, since m1
+  # already has Docker and its dependencies. Use m1's signed Ubuntu indexes and an empty cache.
+  for peer in "$@"; do
+    timeout 180 sudo -u "$user" -H bash -c '
+      until ssh -n -o BatchMode=yes -o ConnectTimeout=5 "$1" test -f /run/nca-private-ready; do sleep 3; done
+    ' _ "$peer"
+  done
+  private_ssh "$1" cat /var/lib/dpkg/status >"$cache/status"
+  if ! private_ssh "$1" sudo modprobe -a wireguard vxlan br_netfilter; then
+    packages+=("linux-modules-extra-$(uname -r)")
+  fi
+  timeout 240 apt-get -o Dir::State::status="$cache/status" -o Dir::Cache::archives="$cache/archives" \
+    -o Dir::Cache::pkgcache="" -o Acquire::Retries=3 --download-only --no-install-recommends install -y -q "${packages[@]}"
+  cd "$cache/archives"
+  for peer in "$@"; do
+    tar cf - ./*.deb | private_ssh "$peer" '
+      set -e
+      cache=$(mktemp -d)
+      cd "$cache"
+      tar xf -
+      sudo env DEBIAN_FRONTEND=noninteractive dpkg -i ./*.deb
+      sudo usermod -aG docker "$(id -un)"
+      rm -rf "$cache"
+    '
+    # A new login picks up the docker group.
+    private_ssh "$peer" bash -s <"$here/scripts/run/host.sh"
+  done
+)
+
 fetch() {
   set -e
   install -d -o "$user" -g "$user" "$dir" "$home/bin"
@@ -197,6 +237,13 @@ for pair in $BINARIES; do # a control that is the product would say nothing, and
 done
 
 if [ -n "$MACHINES" ]; then
+  if [ "${PRIVATE_PEERS:-0}" -gt 0 ]; then
+    read -ra hosts <<<"$MACHINES"
+    peers=()
+    for ((n = ${#hosts[@]} - PRIVATE_PEERS + 1; n <= ${#hosts[@]}; ++n)); do peers+=("m$n"); done
+    prepare_private "${peers[@]}"
+    if [ "$?" -ne 0 ]; then finish machine "could not prepare private peers"; exit 1; fi
+  fi
   n=0
   for ip in $MACHINES; do
     n=$((n + 1))

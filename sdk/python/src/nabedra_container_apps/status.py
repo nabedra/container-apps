@@ -48,6 +48,7 @@ __all__ = [
     "Delivery",
     "SecretInfo",
     "MachineScaleStatus",
+    "ZoneSpread",
     "UpdateStatus",
     "UpdateCheck",
     "MachineUpdate",
@@ -1000,12 +1001,29 @@ class SecretInfo:
 
 
 @dataclass(frozen=True)
+class ZoneSpread:
+    """Ready copies per zone and the observed spread for one workload."""
+
+    ready: Mapping[str, int] = field(hash=False)
+    spread: str
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str) -> Self:
+        wire = _Wire(data, path, "ZoneSpread")
+        return cls(ready=MappingProxyType(wire.integer_map("ready")), spread=wire.text("spread"))
+
+
+@dataclass(frozen=True)
 class MachineScaleStatus:
     """The deployed :class:`~nabedra_container_apps.MachineScale` and the worker count it bounds:
     ``workers`` enrolled workers (controllers are never counted) and ``joining`` workers that
     have not finished joining. ``problem``: why the machines the cluster asked for don't come, in
     the words of the responder (the newest one, such as a limit of the AWS account); ``None`` when
-    nothing is wrong. ``version`` is the declaration's version."""
+    nothing is wrong. ``version`` is the declaration's version.
+
+    With a zone policy, ``zones`` includes empty zones and ``impaired_zones`` names those
+    currently excluded. ``apps[app_id][pod_id]`` gives per-workload coverage. Observed
+    ``spread`` alone makes no guarantee about surviving ``capacity``."""
 
     min: int
     max: int
@@ -1013,10 +1031,24 @@ class MachineScaleStatus:
     joining: int
     version: int | None = None
     problem: str | None = None
+    zones: tuple[str, ...] = ()
+    impaired_zones: tuple[str, ...] = ()
+    capacity: str | None = None
+    spread: str | None = None
+    apps: Mapping[str, Mapping[str, ZoneSpread]] = field(default_factory=lambda: MappingProxyType({}), hash=False)
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "MachineScaleStatus")
+        apps: dict[str, Mapping[str, ZoneSpread]] = {}
+        if wire.raw("apps") is not None:
+            reports = wire.obj("apps")
+            workloads = _Wire(reports, wire.at("apps"), wire.what)
+            for app in reports:
+                apps[app] = MappingProxyType({
+                    pod: ZoneSpread._from_wire(report, path=f"{workloads.at(app)}.{pod}")
+                    for pod, report in workloads.obj(app).items()
+                })
         return cls(
             min=wire.integer("min"),
             max=wire.integer("max"),
@@ -1024,6 +1056,11 @@ class MachineScaleStatus:
             joining=wire.integer("joining"),
             version=wire.opt_integer("version"),
             problem=wire.opt_text("problem"),
+            zones=tuple(wire.texts("zones")) if wire.raw("zones") is not None else (),
+            impaired_zones=tuple(wire.texts("impaired_zones")) if wire.raw("impaired_zones") is not None else (),
+            capacity=wire.opt_text("capacity"),
+            spread=wire.opt_text("spread"),
+            apps=MappingProxyType(apps),
         )
 
 

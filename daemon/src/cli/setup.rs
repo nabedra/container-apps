@@ -543,6 +543,7 @@ async fn create(
     if let Some(name) = &a.name {
         nonempty(name, "--name")?;
     }
+    let names = admin_sans(&a.api_name)?;
     let advertise = match a.advertise {
         Some(address) => address,
         None => own_address(&install::node_config()?)?,
@@ -601,7 +602,7 @@ async fn create(
         "machine_prefix": machine_prefix,
         "restore": restore,
         "restore_authority": restore_authority,
-        "admin_sans": admin_sans(&a.admin_san)?,
+        "admin_sans": names,
     });
     if let Some(r) = reserve_json(&a.reserve)? {
         body["reserve"] = r;
@@ -742,17 +743,24 @@ pub async fn join(g: &Global, a: JoinArgs) -> Result<()> {
             "pass --token-stdin and the join token on stdin (tokens never go on the command line)",
         ));
     }
+    let names = admin_sans(&a.api_name)?;
+    if let Some(addr) = a.ingress_ready {
+        crate::cluster::validate_ready_address(addr)?;
+    }
     let token = read_stdin("join token")?.trim().to_string();
     let reserve = reserve_json(&a.reserve)?
         .unwrap_or_else(|| json!({ "cpu": null, "memory": null, "disk": null }));
-    let body = json!({
+    let mut body = json!({
         "peer": a.peer,
         "token": token,
         "ingress": a.ingress,
         "advertise": a.advertise,
         "reserve": reserve,
-        "admin_sans": admin_sans(&a.admin_san)?,
+        "admin_sans": names,
     });
+    if let Some(addr) = a.ingress_ready {
+        body["ingress_ready"] = json!(addr);
+    }
     let found = Found::look().await?;
     found.refuse(join_refused)?;
     // Text that is no join token is refused before anything is installed for it.

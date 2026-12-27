@@ -679,8 +679,7 @@ pub(crate) struct AwsInstance {
     pub role: crate::Result<RoleKeys>,
 }
 
-/// `None` when nothing answers like the metadata service of AWS at `url`.
-pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
+async fn aws_session(url: Option<&str>) -> Option<(Base, String)> {
     let base = Base::parse(url.unwrap_or(DEFAULT_METADATA_URL))?;
     let token = match request(
         &base,
@@ -693,6 +692,23 @@ pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
         Ok(a) if a.status == 200 => clean(&a.body)?,
         _ => return None,
     };
+    Some((base, token))
+}
+
+/// Read the region without requesting any role credentials on a worker.
+pub(crate) async fn aws_region(url: Option<&str>) -> Option<String> {
+    let (base, token) = aws_session(url).await?;
+    get_text(
+        &base,
+        "/latest/meta-data/placement/region",
+        &[("X-aws-ec2-metadata-token", token.as_str())],
+    )
+    .await
+}
+
+/// `None` when nothing answers like the metadata service of AWS at `url`.
+pub(crate) async fn aws_instance(url: Option<&str>) -> Option<AwsInstance> {
+    let (base, token) = aws_session(url).await?;
     let h = [("X-aws-ec2-metadata-token", token.as_str())];
     Some(AwsInstance {
         region: get_text(&base, "/latest/meta-data/placement/region", &h).await,

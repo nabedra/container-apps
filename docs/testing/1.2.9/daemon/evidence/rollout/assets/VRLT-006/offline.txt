@@ -1,0 +1,12 @@
+Small 28445 bytes
+Resilient 47080 bytes
+aws-handler/stacks/small.yaml: sha256 0e1fd4e6689bf628466e278ba130b2b088222bd7e3580f07141add13af7a1c3c; reproducible
+aws-handler/stacks/resilient.yaml: sha256 7b5a34bb6d83a71364d8e0b3293d585b39eda0b985ed6f9cdc10aa869b2d2d0e; reproducible
+fixture-a: PrivateA -> PrivateLinkA -> OutboundA -> GatewayA -> AddressA; public subnet PublicA
+fixture-b: PrivateB -> PrivateLinkB -> OutboundB -> GatewayB -> AddressB; public subnet PublicB
+fixture-c: PrivateC -> PrivateLinkC -> OutboundC -> GatewayC -> AddressC; public subnet PublicC
+model: complete network deletion covers 29 owned network resources; all 3 NATs and 3 EIPs removed
+model: denial of CreateNatGateway at GatewayB; created 13 resources, including 4 NATs/EIPs; reverse cleanup covers all
+model rollback order: AddressB, AddressC, GatewayA, PublicLinkB, AddressA, PublicB, PublicLinkA, PublicRoute, Attach, PublicA, PublicTable, Internet, Network
+existing inputs: zero installer EC2 network topology resources
+AWS calls: 0. No live egress, cleanup, permission-denial rollback or billing observation.

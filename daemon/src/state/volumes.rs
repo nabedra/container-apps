@@ -451,6 +451,14 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
     let p: RequestPayload = serde_json::from_value(payload.clone())
         .map_err(|e| Error::invalid(format!("bad volume request payload: {e}")))?;
     let row = load(ctx.c, volume_id)?;
+    if op == VolumeOp::Detach
+        && (p.force || row.as_ref().is_some_and(|r| r.force && p.repeat))
+        && let Some(machine) = row.as_ref().and_then(|r| r.machine)
+        && !super::zones::configured(ctx.c)?.is_empty()
+        && db::get_machine(ctx.c, machine)?.is_some()
+    {
+        return ignored();
+    }
     if p.repeat {
         let Some(mut row) = row else {
             return ignored();
@@ -478,6 +486,13 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
             let Some(target) = db::get_machine(ctx.c, m)? else {
                 return ignored();
             };
+            let policy = super::zones::Policy::current(ctx.c)?;
+            if policy.enabled()
+                && (!target.reachable
+                    || !policy.allows(&target, super::machines::is_controller(ctx.c, m)?))
+            {
+                return ignored();
+            }
             let Some(instance) = row.instance() else {
                 return ignored();
             };

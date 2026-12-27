@@ -996,8 +996,14 @@ async fn ingress_report(
     let reason = report
         .reason
         .map(|reason| reason.chars().take(1_000).collect::<String>());
-    if state.ingress_problem(machine)? != reason {
-        let command = Command::ReportIngress { machine, reason };
+    if state.ingress_problem(machine)? != reason
+        || report.probe.is_some() && state.zone_probe(machine)? != report.probe
+    {
+        let command = Command::ReportIngress {
+            machine,
+            reason,
+            probe: report.probe,
+        };
         raft.propose_no_read(command, None).await??;
     }
     ok(&serde_json::json!({}))

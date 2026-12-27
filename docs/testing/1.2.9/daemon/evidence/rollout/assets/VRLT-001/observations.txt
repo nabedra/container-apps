@@ -1,0 +1,20 @@
+commit bca08aca0e4f384064b692ba3a15221f516e986f
+binary nca 1.2.9 sha256 f1f48ab06ec97b6d1875b0c966ada6ae8ceac64b0c750485e4279fe7ef0523eb
+Linux 7.0.0-1024-azure; Docker 29.4.2; one systemd machine at 172.31.183.11
+pinned image 172.31.183.29:5000/vrlt001/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+setup exit=0
+certificate upload exit=0
+deploy version 1 exit=0
+HTTPS version 1: code=200 body=version 1 TLS verification=ok
+machines=1 controller=0000000000000001 ingress=True voter=leader quorum=true ready_workloads=1 workload_machine=0000000000000001 generation=1 image=172.31.183.29:5000/vrlt001/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+nca-ingress@1.service loaded active running Nabedra Container Apps ingress, process 1
+LISTEN 0      4096               *:443              *:*    users:(("nca",pid=640,fd=4),("systemd",pid=1,fd=115))
+172.31.183.29:5000/vrlt001/busybox nca-single-main-0-g1
+deploy version 2 exit=0
+HTTPS version 2: code=200 body=version 2 TLS verification=ok
+machines=1 controller=0000000000000001 ingress=True voter=leader quorum=true ready_workloads=1 workload_machine=0000000000000001 generation=2 image=172.31.183.29:5000/vrlt001/busybox@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+nca-ingress@1.service loaded active running Nabedra Container Apps ingress, process 1
+LISTEN 0      4096               *:443              *:*    users:(("nca",pid=640,fd=4),("systemd",pid=1,fd=115))
+172.31.183.29:5000/vrlt001/busybox nca-single-main-0-g2
+negative control: host running=false HTTPS code=000 curl exit=28
+PASS all VRLT-001 observations

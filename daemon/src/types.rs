@@ -661,6 +661,8 @@ pub enum Command {
     ReportIngress {
         machine: MachineId,
         reason: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        probe: Option<(LogIndex, bool)>,
     },
     /// The key of the cluster's account at the authority `directory`, and its address once the
     /// authority told it. Answers [`Outcome::Applied`]: `false` when another key was first.
@@ -878,6 +880,15 @@ pub struct DeploymentBatch {
     /// beyond them; a machine missing here is held to its accounted disk only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub measured: Vec<MeasuredVolume>,
+    /// The exact provider inputs checked against EC2 before proposing a zone policy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone_check: Option<ZoneCheck>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZoneCheck {
+    pub zones: Vec<String>,
+    pub subnets: Vec<String>,
 }
 
 /// EDGE-024: what one machine reported (`GET /peer/v1/volumes/usage`) of a `local` persistent

@@ -57,6 +57,9 @@ enum Table {
     RolloutState,
     ImagePlatform,
     Trial,
+    ZoneProbe,
+    Updating,
+    IngressProblem,
 }
 
 struct Source {
@@ -98,7 +101,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 21] = [
+const SOURCES: [Source; 24] = [
     source(
         Table::Resource,
         "resource",
@@ -143,6 +146,9 @@ const SOURCES: [Source; 21] = [
     whole(Table::RolloutState, "rollout_state"),
     whole(Table::ImagePlatform, "image_platform"),
     source(Table::Trial, "rollout_trial", "app || char(1) || pod"),
+    whole(Table::ZoneProbe, "zone_probe"),
+    whole(Table::Updating, "update_machine"),
+    whole(Table::IngressProblem, "ingress_problem"),
 ];
 
 const _: () = {
@@ -567,6 +573,21 @@ impl Copy {
             let controllers = super::machines::controllers(c)?;
             all_rooms |= controllers != snap.controllers;
             snap.controllers = controllers;
+        }
+        if [
+            Table::Machine,
+            Table::Identity,
+            Table::Decl,
+            Table::ZoneProbe,
+            Table::Updating,
+            Table::IngressProblem,
+        ]
+        .into_iter()
+        .any(|table| t.any(table))
+        {
+            let zones = super::zones::Policy::read(c, &snap.machines, &snap.controllers)?;
+            changed |= zones != snap.zones;
+            snap.zones = zones;
         }
 
         let homes: BTreeSet<&str> = t.keys(Table::VolumeHome).map(app_of).collect();

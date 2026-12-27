@@ -1,0 +1,359 @@
+[
+  {
+    "at": 1798298997.1120512,
+    "check": "actual AWS inventory",
+    "observed": {
+      "hosts": [
+        {
+          "host": "m1",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m2",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m3",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m4",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "type": "m7i.2xlarge",
+          "state": "running"
+        }
+      ],
+      "zones": {
+        "A": "us-east-1a",
+        "B": "us-east-1b",
+        "C": "us-east-1c"
+      },
+      "az_ids": {
+        "us-east-1b": "use1-az2",
+        "us-east-1c": "use1-az4",
+        "us-east-1a": "use1-az1"
+      }
+    },
+    "pass": true
+  },
+  {
+    "at": 1798298999.4438694,
+    "check": "product binary installed",
+    "observed": {
+      "count": 6,
+      "all_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798299009.127837,
+    "check": "dormant helper digest verified",
+    "observed": "sha256:26542596c7ac75578db4308185f1e5c58703f6550465fef873d8b8428bb45d1e",
+    "pass": true
+  },
+  {
+    "at": 1798299025.9339857,
+    "check": "three real voters and ingress workers",
+    "observed": {
+      "voters": 3,
+      "ingress_workers": 3,
+      "zones_match": true
+    },
+    "pass": true
+  },
+  {
+    "at": 1798299031.4185224,
+    "check": "zone policy and private paths before initial app",
+    "observed": {
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired": [],
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "spread": "covered",
+      "apps": {},
+      "workers": 3,
+      "joining": 0,
+      "health": [
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798299033.5454247,
+    "check": "initial nine-replica zone placement",
+    "observed": {
+      "ready": {
+        "us-east-1a": 3,
+        "us-east-1b": 3,
+        "us-east-1c": 3
+      },
+      "spread": "covered"
+    },
+    "pass": true
+  },
+  {
+    "at": 1798299034.355615,
+    "check": "initial nine-replica scale and private paths",
+    "observed": {
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired": [],
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "spread": "covered",
+      "apps": {
+        "web": {
+          "main": {
+            "ready": {
+              "us-east-1a": 3,
+              "us-east-1b": 3,
+              "us-east-1c": 3
+            },
+            "spread": "covered"
+          }
+        }
+      },
+      "workers": 3,
+      "joining": 0,
+      "health": [
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798299034.3822212,
+    "check": "initial normal TLS verification through m1",
+    "observed": 200,
+    "pass": true
+  },
+  {
+    "at": 1798299034.8548186,
+    "check": "signed volume event",
+    "observed": {
+      "disk": "A",
+      "op": "create",
+      "target": "m7",
+      "zone": "us-east-1a",
+      "force": false
+    }
+  },
+  {
+    "at": 1798299040.7417574,
+    "check": "real EC2 attach API",
+    "observed": {
+      "host": "m7",
+      "az": "us-east-1a"
+    }
+  },
+  {
+    "at": 1798299042.96276,
+    "check": "provider operation could not complete",
+    "observed": {
+      "event": "volume.create",
+      "error": "RuntimeError"
+    }
+  },
+  {
+    "at": 1798299275.3051383,
+    "check": "check interrupted",
+    "observed": {
+      "error": "TimeoutError",
+      "function": "wait_for",
+      "line": 89
+    },
+    "pass": false
+  },
+  {
+    "at": 1798299277.0195758,
+    "check": "last live scale and private paths",
+    "observed": {
+      "zones": [
+        "us-east-1a",
+        "us-east-1b",
+        "us-east-1c"
+      ],
+      "impaired": [],
+      "votes": {
+        "available": 3,
+        "total": 3
+      },
+      "spread": "covered",
+      "apps": {
+        "disk-a": {
+          "main": {
+            "ready": {
+              "us-east-1a": 0,
+              "us-east-1b": 0,
+              "us-east-1c": 0
+            },
+            "spread": "disk"
+          }
+        },
+        "web": {
+          "main": {
+            "ready": {
+              "us-east-1a": 3,
+              "us-east-1b": 3,
+              "us-east-1c": 3
+            },
+            "spread": "covered"
+          }
+        }
+      },
+      "workers": 3,
+      "joining": 0,
+      "health": [
+        {
+          "host": "m5",
+          "zone": "us-east-1b",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m6",
+          "zone": "us-east-1c",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        },
+        {
+          "host": "m7",
+          "zone": "us-east-1a",
+          "private_ready": {
+            "status": "200",
+            "exit": 0
+          },
+          "ssm_tls": {
+            "status": "400",
+            "exit": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "at": 1798299325.1456416,
+    "check": "test EBS cleanup confirmed absent after deletion",
+    "observed": {
+      "created": 1,
+      "deleted": 1
+    },
+    "pass": true
+  }
+]

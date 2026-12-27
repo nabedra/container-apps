@@ -21,6 +21,7 @@ pub mod args;
 mod cert;
 pub mod main;
 mod quota; // 1.2.3
+mod readiness;
 mod setup; // 1.2.5
 
 pub use cert::cert;
@@ -760,11 +761,12 @@ fn reserve_json(r: &ReserveArgs) -> Result<Option<Value>> {
 }
 
 fn admin_sans(sans: &[String]) -> Result<Vec<String>> {
+    // Validate before installation, keeping the local request identical for older daemons.
     sans.iter()
         .map(|s| {
-            let s = s.trim().to_ascii_lowercase();
-            nonempty(&s, "--admin-san")?;
-            Ok(s)
+            crate::auth::admin_cert::normalize_san(s)
+                .map_err(|e| Error::invalid_at("--api-name", e.message))?;
+            Ok(s.trim().to_ascii_lowercase())
         })
         .collect()
 }
@@ -991,7 +993,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
         tokio::spawn(async move { docker.provide_pod_runtime(&cfg).await });
     }
     let net: Arc<dyn crate::HostNet> = Arc::new(crate::net::LinuxNet::new(shared.clone()));
-    let proxy: Arc<dyn crate::Proxy> = Arc::new(crate::proxy::Edge::new(shared));
+    let proxy = Arc::new(crate::proxy::Edge::new(shared));
     use tokio::signal::unix::{SignalKind, signal};
     let mut term = signal(SignalKind::terminate())?;
     let mut int = signal(SignalKind::interrupt())?;
@@ -1000,7 +1002,9 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
     let mut node = crate::Node::start(cfg.clone(), rt.clone(), net.clone(), proxy.clone()).await?;
     tracing::info!("nca daemon started");
     loop {
+        let address = readiness::address(&node)?;
         let next = tokio::select! {
+            _ = readiness::serve(address, proxy.clone()) => unreachable!(),
             _ = term.recv() => None,
             _ = int.recv() => None,
             l = node.wait_lifecycle() => Some(l),
