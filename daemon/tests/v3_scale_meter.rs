@@ -307,8 +307,8 @@ async fn utilization_examples(fixture: &Fixture) {
     let mut resources = Vec::new();
     for (app_id, rule) in [("cpu-vpod", "cpu"), ("memory-vpod", "memory")] {
         let slot = format!("{app_id}/main/0");
-        fixture.0.world.set_cpu(&slot, 400);
-        fixture.0.world.set_memory(&slot, 384 * MIB);
+        fixture.0.world.set_cpu(&slot, 1400);
+        fixture.0.world.set_memory(&slot, 768 * MIB);
         resources.push(app(
             app_id,
             policy(1, 2, 60 * SECOND, json!({"type":rule,"target":70})),
@@ -331,8 +331,8 @@ async fn utilization_examples(fixture: &Fixture) {
         assert!(rejected.to_string().contains("scale.min"), "{rejected:?}");
     }
     fixture.deploy(leader, resources).await;
-    for (id, used, reserved) in [("cpu-vpod", 400u32, 500u32), ("memory-vpod", 384, 512)] {
-        let wanted = (used * 100).div_ceil(reserved * 70);
+    for (id, used, maximum) in [("cpu-vpod", 1400u32, 2000u32), ("memory-vpod", 768, 1024)] {
+        let wanted = used * 100 / (maximum * 70) + 1;
         let limit = Duration::from_secs(14);
         let started = Instant::now();
         loop {
@@ -340,14 +340,14 @@ async fn utilization_examples(fixture: &Fixture) {
             if status["desired_pods"] == wanted {
                 trace(
                     "utilization oracle",
-                    json!({"app":id,"used":used,"reserved":reserved,
-                    "percent":used*100/reserved,"target_percent":70,"count":wanted,"status":status}),
+                    json!({"app":id,"used":used,"maximum":maximum,
+                    "percent":used*100/maximum,"target_percent":70,"count":wanted,"status":status}),
                 );
                 break;
             }
             assert!(
                 started.elapsed() < limit,
-                "{id}: reservation ratio must reach {wanted}, observed {status}"
+                "{id}: maximum utilization must reach {wanted}, observed {status}"
             );
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
@@ -366,8 +366,8 @@ async fn utilization_examples(fixture: &Fixture) {
         assert_eq!(measured["reserved_memory"], 512 * MIB);
         assert_eq!(measured["max_cpu"], 2.0);
         assert_eq!(measured["max_memory"], 1024 * MIB);
-        assert_eq!(measured["cpu_usage"], 0.4);
-        assert_eq!(measured["memory_usage"], 384 * MIB);
+        assert_eq!(measured["cpu_usage"], 1.4);
+        assert_eq!(measured["memory_usage"], 768 * MIB);
         trace("positive pod reads", json!({"app":id,"pods":pods}));
     }
     assert_eq!(fixture.scale_history(leader, before).len(), 2);

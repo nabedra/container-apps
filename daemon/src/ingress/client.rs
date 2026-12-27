@@ -228,6 +228,15 @@ impl Client {
         }
     }
 
+    /// Older processes can report domains only.
+    pub async fn app_activity(&self) -> Result<Option<BTreeMap<String, Activity>>> {
+        match self.ask(Request::AppActivity).await? {
+            Answer::AppActivity(activity) => Ok(Some(activity)),
+            Answer::Unknown(_) => Ok(None),
+            other => Err(unexpected("AppActivity", &other)),
+        }
+    }
+
     /// Returns when the process accepts nothing more. Then it finishes what is open, still takes
     /// tables and ends by itself.
     pub async fn finish(&self) -> Result<()> {

@@ -1542,23 +1542,34 @@ fn probes(spec: &wire::PodSpec) -> (HealthCheck, HealthCheck, HealthCheck) {
 }
 
 /// `Autoscale` -> the internal pod autoscaling policy (P9, `scaling`): `min`/`max`, the
-/// rules (CPU and memory targets turned from percent into a fraction of the reservation;
+/// rules (CPU and memory targets turned from percent into a fraction of the pod maximum;
 /// custom rules with their aggregation, source and `max_age`, defaults filled in),
 /// the scale-down cooldown (`cooldown`) and the scale-up cooldown, both in ms.
-pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
-    let metrics = a
-        .rules
-        .iter()
-        .map(|m| match m.kind {
+pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Result<Autoscaling> {
+    let mut metrics = Vec::with_capacity(a.rules.len());
+    for m in &a.rules {
+        let target = || {
+            m.target
+                .as_f64()
+                .ok_or_else(|| Error::invalid("invalid scaling target"))
+        };
+        metrics.push(match m.kind {
             wire::MetricType::Cpu => Metric::Cpu {
-                target: m.target / 100.0,
+                target: target()? / 100.0,
             },
             wire::MetricType::Memory => Metric::Memory {
-                target: m.target / 100.0,
+                target: target()? / 100.0,
             },
+            wire::MetricType::Requests => {
+                Metric::Requests {
+                    target: m.target.as_u64().filter(|&n| n > 0).ok_or_else(|| {
+                        Error::invalid("requests target must be a positive integer")
+                    })?,
+                }
+            }
             wire::MetricType::Custom => Metric::Custom {
                 name: m.name.clone().unwrap_or_default(),
-                target: m.target,
+                target: target()?,
                 aggregation: match m.aggregation {
                     Some(wire::Aggregation::Mean) => ScaleAggregation::Mean,
                     Some(wire::Aggregation::Total) | None => ScaleAggregation::Total,
@@ -1572,17 +1583,17 @@ pub(crate) fn materialize_autoscale(a: &wire::Autoscale) -> Autoscaling {
                         .map_or(60_000, |ms| Millis::try_from(ms).unwrap_or(Millis::MAX)),
                 ),
             },
-        })
-        .collect();
-    Autoscaling {
+        });
+    }
+    Ok(Autoscaling {
         min_replicas: a.min,
-        max_replicas: a.max,
+        max_replicas: a.max.unwrap_or(u32::MAX),
         metrics,
         cooldown: format!("{}ms", a.scale_down_cooldown),
         scale_up_cooldown: Some(format!("{}ms", a.scale_up_cooldown)),
         idle_timeout: None,
         paused: false,
-    }
+    })
 }
 
 /// The replica count to commit: a fixed `scale`, or for `Autoscale` the current (autoscaled)
@@ -1591,7 +1602,7 @@ fn replicas(scale: Option<&wire::Scale>, current: Option<u32>) -> u32 {
     match scale {
         Some(wire::Scale::Fixed(n)) => *n,
         Some(wire::Scale::Autoscale(a)) => match current {
-            Some(n) => n.clamp(a.min, a.max.max(a.min)),
+            Some(n) => n.clamp(a.min, a.max.unwrap_or(u32::MAX).max(a.min)),
             None => a.min,
         },
         None => 0,
@@ -1773,7 +1784,7 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                     ..Default::default()
                 }),
                 autoscaling: match &app.scale {
-                    Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)),
+                    Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)?),
                     _ => None,
                 },
             };

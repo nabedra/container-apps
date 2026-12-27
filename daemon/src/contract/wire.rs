@@ -189,7 +189,7 @@ fn default_min() -> u32 {
 fn default_rules() -> Vec<Metric> {
     vec![Metric {
         kind: MetricType::Cpu,
-        target: 70.0,
+        target: 70.into(),
         name: None,
         aggregation: None,
         source: None,
@@ -395,7 +395,9 @@ impl<'de> Deserialize<'de> for Scale {
 pub struct Autoscale {
     #[serde(default = "default_min")]
     pub min: u32,
-    pub max: u32,
+    /// Omitted for an open upper bound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<u32>,
     #[serde(default = "default_rules")]
     pub rules: Vec<Metric>,
     /// Milliseconds (a duration string such as `"30s"` is accepted too).
@@ -411,14 +413,15 @@ pub struct Autoscale {
     pub scale_down_cooldown: u64,
 }
 
-/// One autoscaling rule. One flat object for all three types so a bad field keeps its path;
+/// One autoscaling rule. One flat object for all types so a bad field keeps its path;
 /// the fields a type does not use must be absent or `null` (checked by validation).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Metric {
     #[serde(rename = "type")]
     pub kind: MetricType,
-    pub target: f64,
+    /// Keep request counts as integers throughout parsing and normalization.
+    pub target: serde_json::Number,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -439,6 +442,7 @@ pub struct Metric {
 pub enum MetricType {
     Cpu,
     Memory,
+    Requests,
     Custom,
 }
 

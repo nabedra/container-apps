@@ -425,32 +425,70 @@ impl Ours {
         self.trials.sum.subscribe()
     }
 
-    /// Of every domain, all processes together. An error when one that lives doesn't answer: an
-    /// app could be put to sleep under a request.
-    pub(super) async fn activity(&self) -> Result<BTreeMap<String, Activity>> {
+    /// One report from each serving or draining process. During an upgrade a process
+    /// may only know domains. In that case the caller can still ask for sleep times.
+    pub(super) async fn activity(
+        &self,
+        by_app: bool,
+    ) -> Result<Option<BTreeMap<String, Activity>>> {
         self.connect().await;
-        if self.serving().is_none() {
+        let clients = self.clients();
+        if !clients.iter().any(|c| c.hello().state == State::Serving) {
             return Err(Error::unavailable("no ingress process answers the daemon"));
         }
-        let asked = self.clients().into_iter().map(|client| async move {
-            match tokio::time::timeout(ACTIVITY, client.activity()).await {
-                Ok(Ok(activity)) => Ok(activity),
-                // It ended meanwhile: it had nothing open any more.
-                _ if client.has_closed() => Ok(BTreeMap::new()),
-                Ok(Err(e)) => Err(e),
-                Err(_) => Err(Error::unavailable("an ingress process does not answer")),
-            }
+        let asked = clients.iter().map(|client| async move {
+            let ask = async {
+                if by_app {
+                    client.app_activity().await
+                } else {
+                    client.activity().await.map(Some)
+                }
+            };
+            tokio::time::timeout(ACTIVITY, ask)
+                .await
+                .map_err(|_| Error::unavailable("an ingress process does not answer"))?
         });
-        let mut all: BTreeMap<String, Activity> = BTreeMap::new();
+        let mut all: Option<BTreeMap<String, Activity>> = None;
         for counted in futures_util::future::join_all(asked).await {
-            for (domain, one) in counted? {
-                let sum = all.entry(domain).or_default();
-                sum.open += one.open;
+            let Some(counted) = counted? else {
+                return Ok(None);
+            };
+            let Some(all) = &mut all else {
+                all = Some(counted);
+                continue;
+            };
+            // A process without this app's route hasn't reported a zero.
+            if by_app {
+                all.retain(|app, _| counted.contains_key(app));
+            }
+            for (key, one) in counted {
+                if by_app && !all.contains_key(&key) {
+                    continue;
+                }
+                let sum = all.entry(key).or_default();
+                sum.open = sum.open.saturating_add(one.open);
                 sum.idle_ms = match (sum.idle_ms, one.idle_ms) {
                     (Some(a), Some(b)) => Some(a.min(b)),
                     (a, b) => a.or(b),
                 };
             }
+        }
+        // connect() also tolerates sockets left behind by a killed process. A
+        // live process absent from our snapshot makes the whole sample unsafe.
+        let seen: BTreeSet<_> = clients.iter().map(|c| c.hello().number).collect();
+        for &number in client::processes()
+            .map_err(Error::internal)?
+            .difference(&seen)
+        {
+            if let Err(e) = tokio::net::UnixStream::connect(protocol::control_socket(number)).await
+                && matches!(
+                    e.kind(),
+                    std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound
+                )
+            {
+                continue;
+            }
+            return Err(Error::unavailable("missing ingress activity"));
         }
         Ok(all)
     }

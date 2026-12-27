@@ -101,6 +101,41 @@ pub(super) fn authorize(c: &Db, batch: &DeploymentBatch, now: Millis) -> Result<
     Ok(())
 }
 
+// A historical declaration can be restored by rollback after the app has changed again.
+// Keep the reader floor in replicated metadata once the new format is committed.
+const SCALING_FORMAT: &str = "scaling_format_1_2_11";
+
+pub(super) fn check_scaling_reader(c: &Db, info: &MachineInfo) -> Result<()> {
+    if !crate::update::release::compare(&info.daemon_version, "1.2.11").is_some_and(|v| v.is_ge())
+        && db::meta_get(c, SCALING_FORMAT)? != 0
+    {
+        return Err(Error::conflict(
+            "this cluster's scaling policies require nca 1.2.11 or later",
+        ));
+    }
+    Ok(())
+}
+
+/// Check both proposal paths and apply. A mixed cluster can still deploy every old policy.
+fn check_compatibility(c: &Db, batch: &DeploymentBatch) -> Result<bool> {
+    super::wake::check_private_deploy(c, batch)?;
+    let new_format = batch.resources.iter().any(|(kind, d)| {
+        let scale = &d.declared["scale"];
+        *kind == DeclKind::App
+            && scale.is_object()
+            && (scale["max"].is_null()
+                || scale["rules"]
+                    .as_array()
+                    .is_some_and(|rules| rules.iter().any(|r| r["type"] == "requests")))
+    });
+    if new_format && !super::update::supports(c, "1.2.11")? {
+        return Err(Error::conflict(
+            "requests and scaling without a maximum require a completed cluster update to 1.2.11 or later",
+        ));
+    }
+    Ok(new_format)
+}
+
 /// Only a hint for choosing the direct proposal path. No pin leaves the
 /// replica here. Apply resolves every Reuse instruction in committed state.
 pub(crate) fn reusable_apps(state: &StateReader, batch: &DeploymentBatch) -> Result<bool> {
@@ -121,7 +156,7 @@ pub(crate) fn reusable_apps(state: &StateReader, batch: &DeploymentBatch) -> Res
                 return Ok(false);
             }
         }
-        super::wake::check_private_deploy(c, batch)?;
+        check_compatibility(c, batch)?;
         Ok(true)
     })
 }
@@ -129,7 +164,7 @@ pub(crate) fn reusable_apps(state: &StateReader, batch: &DeploymentBatch) -> Res
 pub(crate) fn preflight(state: &StateReader, batch: &DeploymentBatch) -> Result<()> {
     state.read(|c| {
         authorize(c, batch, now_ms())?;
-        super::wake::check_private_deploy(c, batch)
+        check_compatibility(c, batch).map(|_| ())
     })
 }
 
@@ -223,10 +258,12 @@ fn adoption_changes(c: &Db, batch: &DeploymentBatch) -> Result<Vec<wire::Change>
             }
             let matches = volumes::entry(c, &d.id, &volume.name)?
                 .is_some_and(|e| e.volume.kind == volume.kind && e.volume.size == volume.size);
-            let max_slots = d.declared["scale"]
-                .as_u64()
-                .or_else(|| d.declared["scale"]["max"].as_u64())
-                .unwrap_or(1);
+            let scale = &d.declared["scale"];
+            let max_slots = if scale.is_object() {
+                scale["max"].as_u64().unwrap_or(u64::from(u32::MAX))
+            } else {
+                scale.as_u64().unwrap_or(1)
+            };
             let requires = d
                 .declared
                 .pointer("/pod_spec/requires")
@@ -418,7 +455,9 @@ pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
 fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
     let c = outer.c;
     authorize(c, batch, outer.at)?;
-    super::wake::check_private_deploy(c, batch)?;
+    if check_compatibility(c, batch)? && db::meta_get(c, SCALING_FORMAT)? == 0 {
+        db::meta_set(c, SCALING_FORMAT, 1)?;
+    }
     super::zones::check_batch(c, batch)?;
     if let Some(expected) = &batch.expected {
         let now = dependencies(c, batch)?;

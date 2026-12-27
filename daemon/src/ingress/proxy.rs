@@ -217,8 +217,8 @@ async fn routed(
     {
         return answer;
     }
-    *open = Some(Open::new(&domain.count));
-    let way = domain.way(visitor.https, request.uri().path(), false);
+    let (guard, way) = domain.begin(visitor.https, request.uri().path());
+    *open = Some(guard);
     if let Way::Nowhere = way {
         if visitor.https || !domain.only_https() {
             return status(StatusCode::NOT_FOUND);

@@ -271,7 +271,7 @@ async fn take_over(ingress: &Ingress) -> Result<Option<client::Client>> {
             .await
             .map_err(|_| Error::unavailable("ingress handover timed out"))??;
         ingress.tickets.take_over(&taken.ticket_keys);
-        ingress.tables.take_over(taken.activity);
+        ingress.tables.take_over(taken.activity, taken.apps);
         ingress.tables.trials.take_over(taken.trials, taken.history);
         return Ok(Some(client));
     }
