@@ -122,6 +122,7 @@ pub(crate) fn register(
     if invitation.expires_at.is_none_or(|at| at <= ctx.at) {
         return Err(Error::unauthenticated("the join token expired"));
     }
+    super::batch::check_scaling_reader(ctx.c, info)?;
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
     }
@@ -290,6 +291,7 @@ pub(crate) fn set_state(
             return Err(Error::invalid("a joined machine cannot be un-joined"));
         }
         if j && !m.joined {
+            super::batch::check_scaling_reader(ctx.c, &m.info)?;
             ctx.event(
                 event_type::MACHINE_JOINED,
                 joined_data(id, &m.info, is_controller(ctx.c, id)?),

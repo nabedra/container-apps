@@ -1,10 +1,11 @@
 //! (1.2.2) Route activity of an ingress machine, the input of the sleep rule
 //! (`scaling::sleep`).
 //!
-//! Report the latest request per app across every serving and draining process.
-//! Missing reports keep apps awake when the ingress cannot be reached.
+//! Report open requests and the latest activity per app across every serving and
+//! draining process. During an upgrade, domain activity still supplies sleep times.
 
 use super::MachineContext;
+use crate::ingress::protocol::Activity;
 use crate::types::*;
 use std::collections::{BTreeMap, HashMap};
 
@@ -15,21 +16,31 @@ struct Tracker {
 }
 
 impl Tracker {
-    /// The apps of `routes` with their last request: the newest of what was known and what `last`
-    /// says of each domain.
+    /// Keep the newest activity across process restarts and route changes.
     fn report(
         &mut self,
         routes: &[ResolvedRoute],
         now: Millis,
-        last_of: impl Fn(&str) -> Option<Millis>,
+        counted: &BTreeMap<String, Activity>,
+        by_app: bool,
     ) -> Vec<(String, Millis)> {
         let mut out: BTreeMap<String, Millis> = BTreeMap::new();
         for r in routes.iter().filter(|r| !r.domain.is_empty()) {
+            let key = if by_app { &r.app } else { &r.domain };
+            let one = counted.get(key);
+            if by_app && one.is_none() {
+                continue;
+            }
             let last = out
                 .entry(r.app.clone())
                 .or_insert_with(|| self.last_request.get(&r.app).copied().unwrap_or(0));
-            if let Some(at) = last_of(&r.domain) {
-                *last = (*last).max(at.min(now));
+            if let Some(one) = one {
+                if one.open > 0 {
+                    *last = (*last).max(now);
+                } else if let Some(idle) = one.idle_ms {
+                    let idle = i64::try_from(idle).unwrap_or(i64::MAX);
+                    *last = (*last).max(now.saturating_sub(idle));
+                }
             }
         }
         self.last_request = out.iter().map(|(a, t)| (a.clone(), *t)).collect();
@@ -60,36 +71,41 @@ pub(super) async fn run(ctx: MachineContext, mut shutdown: tokio::sync::watch::R
         if routes.is_empty() {
             continue;
         }
-        let counted = match ctx.proxy.activity().await {
-            Ok(counted) => counted,
-            Err(e) => {
-                tracing::debug!(error = %e, "the ingress does not say what it counted; no route activity reported");
-                continue;
-            }
+        let activity = match ctx.proxy.app_activity().await {
+            Ok(Some(apps)) => Ok((apps, true)),
+            Ok(None) => ctx.proxy.activity().await.map(|domains| (domains, false)),
+            Err(e) => Err(e),
         };
         let now = now_ms();
-        let activity = tracker.report(&routes, now, |domain| {
-            let one = counted.get(domain)?;
-            match one.idle_ms {
-                _ if one.open > 0 => Some(now),
-                Some(idle) => Some(now.saturating_sub(i64::try_from(idle).unwrap_or(i64::MAX))),
-                None => None,
+        let mut requests = RequestCounts {
+            at: now,
+            ..Default::default()
+        };
+        let route_activity = match activity {
+            Ok((counted, by_app)) => {
+                let times = tracker.report(&routes, now, &counted, by_app);
+                if by_app {
+                    requests.open = counted
+                        .into_iter()
+                        .map(|(app, one)| (app, one.open))
+                        .collect();
+                }
+                times
             }
-        });
-        send(&ctx, activity).await;
+            Err(e) => {
+                tracing::debug!(error = %e, "the ingress does not say what it counted; no route activity reported");
+                // Invalidate the previous sample immediately. An empty snapshot
+                // has no explicit zero for any app.
+                Vec::new()
+            }
+        };
+        let report = StatusReport {
+            route_activity,
+            requests: Some(requests),
+            ..StatusReport::of(ctx.me)
+        };
+        tell_voters(&ctx, &report).await;
     }
-}
-
-/// Sends the report to every voter.
-async fn send(ctx: &MachineContext, activity: Vec<(String, Millis)>) {
-    if activity.is_empty() {
-        return;
-    }
-    let report = StatusReport {
-        route_activity: activity,
-        ..StatusReport::of(ctx.me)
-    };
-    tell_voters(ctx, &report).await;
 }
 
 /// Sends what needs no answer to every voter.

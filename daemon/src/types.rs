@@ -2239,7 +2239,7 @@ pub struct Webhook {
 }
 
 /// One autoscaling rule (P9: materialized from the `Metric`, `state::deploy`).
-/// `Cpu`/`Memory` targets are a fraction of the reservation (`0.7`); a value above 1 is read
+/// `Cpu`/`Memory` targets are a fraction of the pod maximum (`0.7`); a value above 1 is read
 /// as a percent.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -2249,6 +2249,10 @@ pub enum Metric {
     },
     Memory {
         target: f64,
+    },
+    Requests {
+        /// Simultaneous HTTP requests served per pod.
+        target: u64,
     },
     Custom {
         name: String,
@@ -3122,6 +3126,14 @@ pub struct VolumeReceipt {
     pub effect: VolumeEffect,
 }
 
+/// Public HTTP requests still in progress at one ingress machine. A missing app
+/// is unknown. A routed app with no open requests has an explicit zero.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RequestCounts {
+    pub at: Millis,
+    pub open: BTreeMap<String, u64>,
+}
+
 /// `POST /peer/v1/status`. Names the machine (rule "Status reports"). `resync` marks the
 /// jittered 60 s full report.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -3143,10 +3155,13 @@ pub struct StatusReport {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scraped: Vec<ScrapedSample>,
     /// (1.2.2) Ingress machines only: (app, last_request) for every app with a route, the
-    /// time this machine last saw a request on one of the app's route domains (`0`: none
+    /// time this machine last saw a request for the app (`0`: none
     /// since the daemon started). Sent to every voter; nothing is proposed for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub route_activity: Vec<(String, Millis)>,
+    /// (1.2.11) Full snapshot across serving and finishing public ingress processes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requests: Option<RequestCounts>,
     /// (1.2.10) Private TCP callers by target app. Last close time, now while a call is
     /// open, or zero when this machine has callers but has seen no call.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -3172,6 +3187,7 @@ impl StatusReport {
             facts: None,
             scraped: Vec::new(),
             route_activity: Vec::new(),
+            requests: None,
             private_activity: Vec::new(),
             private_open: Vec::new(),
             trials: Vec::new(),

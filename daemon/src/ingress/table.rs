@@ -3,7 +3,7 @@
 //! A request reads the table without waiting for anybody: each thread keeps the current one and
 //! compares a number. A request in progress keeps what it found, so nothing ends with a table. What
 //! has to outlive one hangs on a pod's address (kept connections, its last failure) or on a
-//! domain's name (its count of requests) and is taken over by the next.
+//! domain or app (its count of requests) and is taken over by the next.
 
 use super::clock;
 use super::disk::{Certain, Disk};
@@ -40,6 +40,7 @@ pub struct Domain {
 
 pub struct Route {
     app: Arc<str>,
+    count: Arc<Count>,
     /// Without a `/` at its end: `""` is everything.
     path: Box<str>,
     pods: Box<[Arc<Pod>]>,
@@ -71,7 +72,7 @@ pub struct Challenge {
     fingerprint: Arc<str>,
 }
 
-/// The requests of one domain.
+/// The requests of one domain or one app.
 #[derive(Default)]
 pub struct Count {
     open: AtomicU64,
@@ -80,20 +81,31 @@ pub struct Count {
 }
 
 /// One request in progress, a held one and a WebSocket included. It ends when this is dropped.
-pub struct Open(Arc<Count>);
+pub struct Open {
+    domain: Arc<Count>,
+    app: Option<Arc<Count>>,
+}
 
-impl Open {
-    pub fn new(count: &Arc<Count>) -> Self {
-        count.open.fetch_add(1, Ordering::Relaxed);
-        count.last.fetch_max(clock::now(), Ordering::Relaxed);
-        Open(count.clone())
+impl Count {
+    fn begin(self: &Arc<Self>, now: u64) -> Arc<Self> {
+        self.open.fetch_add(1, Ordering::Relaxed);
+        self.last.fetch_max(now, Ordering::Relaxed);
+        self.clone()
+    }
+
+    fn end(&self, now: u64) {
+        self.last.fetch_max(now, Ordering::Relaxed);
+        self.open.fetch_sub(1, Ordering::Release);
     }
 }
 
 impl Drop for Open {
     fn drop(&mut self) {
-        self.0.last.fetch_max(clock::now(), Ordering::Relaxed);
-        self.0.open.fetch_sub(1, Ordering::Relaxed);
+        let now = clock::now();
+        self.domain.end(now);
+        if let Some(app) = &self.app {
+            app.end(now);
+        }
     }
 }
 
@@ -127,6 +139,7 @@ impl Domain {
 impl Route {
     fn new(
         route: &protocol::Route,
+        count: Arc<Count>,
         trials: &Trials,
         mut pods: impl FnMut(&[SocketAddr]) -> Box<[Arc<Pod>]>,
     ) -> Self {
@@ -146,6 +159,7 @@ impl Route {
         });
         Route {
             app: route.app.as_str().into(),
+            count,
             path: path(&route.path).into(),
             pods: pods(&route.pods),
             trial,
@@ -229,21 +243,35 @@ pub enum Way {
 /// A pod that failed is passed over for so long (ms).
 const PASSED_OVER: u64 = 10_000;
 
-impl Domain {
+impl Route {
     /// `old`: not to a version on trial, because the request failed there.
-    pub fn way(&self, https: bool, path: &str, old: bool) -> Way {
-        let Some(route) = self.route(https, path) else {
-            return Way::Nowhere;
-        };
-        let now = clock::now();
-        let new = route.trial.as_ref().filter(|t| !t.pods.is_empty());
+    fn way(&self, old: bool, now: u64) -> Way {
+        let new = self.trial.as_ref().filter(|t| !t.pods.is_empty());
         let new = new.filter(|t| {
-            !old && (route.pods.is_empty() || t.trial.takes(t.pods.len() as u64, t.of.into(), now))
+            !old && (self.pods.is_empty() || t.trial.takes(t.pods.len() as u64, t.of.into(), now))
         });
-        if new.is_none() && route.pods.is_empty() || route.over() {
-            return Way::Empty(route.when_empty(), route.app.clone());
+        if new.is_none() && self.pods.is_empty() || self.over() {
+            return Way::Empty(self.when_empty(), self.app.clone());
         }
-        route.pod(new, now)
+        self.pod(new, now)
+    }
+}
+
+impl Domain {
+    /// Count once on the selected route, before waiting for a pod. Retries reuse this guard.
+    pub fn begin(&self, https: bool, path: &str) -> (Open, Way) {
+        let route = self.route(https, path);
+        let now = clock::now();
+        let open = Open {
+            domain: self.count.begin(now),
+            app: route.map(|r| r.count.begin(now)),
+        };
+        (open, route.map_or(Way::Nowhere, |r| r.way(false, now)))
+    }
+
+    pub fn way(&self, https: bool, path: &str, old: bool) -> Way {
+        self.route(https, path)
+            .map_or(Way::Nowhere, |r| r.way(old, clock::now()))
     }
 
     /// Re-resolution may narrow the destination of a request, never change its owner.
@@ -354,6 +382,8 @@ struct Now {
     certificates: HashMap<CertificateId, Result<Arc<Served>, String>>,
     /// By domain. One that left the table stays while it has open requests: it may come back.
     counts: HashMap<Box<str>, Arc<Count>>,
+    /// Shared by every route of an app, including while its pods change.
+    apps: HashMap<Box<str>, Arc<Count>>,
     pods: HashMap<SocketAddr, Arc<Pod>>,
     /// The pods of each version on trial.
     trials: HashMap<String, Vec<SocketAddr>>,
@@ -539,7 +569,8 @@ impl Tables {
                                 })
                                 .clone()
                         };
-                        Route::new(route, &self.trials, |addresses| {
+                        let count = now.apps.entry(route.app.as_str().into()).or_default();
+                        Route::new(route, count.clone(), &self.trials, |addresses| {
                             addresses.iter().map(&mut pod).collect()
                         })
                     })
@@ -623,6 +654,9 @@ impl Tables {
         now.counts.retain(|domain, count| {
             live.domains.contains_key(domain) || count.open.load(Ordering::Relaxed) > 0
         });
+        now.apps.retain(|app, count| {
+            apps.contains(app.as_ref()) || count.open.load(Ordering::Relaxed) > 0
+        });
         now.pods = pods;
         now.live = live;
         now.missing = loaded.missing.clone();
@@ -635,7 +669,7 @@ impl Tables {
         self.now().pods.values().cloned().collect()
     }
 
-    pub fn activity(&self) -> BTreeMap<String, protocol::Activity> {
+    pub fn activity(&self, by_app: bool) -> BTreeMap<String, protocol::Activity> {
         let now = self.now();
         let at = clock::now();
         let of = |count: &Count| protocol::Activity {
@@ -646,6 +680,13 @@ impl Tables {
                 last => Some(at.saturating_sub(last)),
             },
         };
+        if by_app {
+            return now
+                .apps
+                .iter()
+                .map(|(app, count)| (app.to_string(), of(count)))
+                .collect();
+        }
         now.live
             .domains
             .iter()
@@ -654,17 +695,26 @@ impl Tables {
     }
 
     /// What the process before this one had seen. Its open requests it still counts itself.
-    pub fn take_over(&self, activity: BTreeMap<String, protocol::Activity>) {
+    pub fn take_over(
+        &self,
+        activity: BTreeMap<String, protocol::Activity>,
+        apps: BTreeMap<String, protocol::Activity>,
+    ) {
         let mut now = self.now();
         let at = clock::now();
-        for (domain, seen) in activity {
+        let resume = |count: &Count, seen: protocol::Activity| {
             let idle = if seen.open > 0 { Some(0) } else { seen.idle_ms };
             if let Some(idle) = idle {
-                let count = now.counts.entry(name(&domain).into()).or_default();
                 count
                     .last
                     .fetch_max(at.saturating_sub(idle).max(1), Ordering::Relaxed);
             }
+        };
+        for (domain, seen) in activity {
+            resume(now.counts.entry(name(&domain).into()).or_default(), seen);
+        }
+        for (app, seen) in apps {
+            resume(now.apps.entry(app.into()).or_default(), seen);
         }
     }
 

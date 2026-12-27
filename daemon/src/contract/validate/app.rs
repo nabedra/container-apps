@@ -8,7 +8,7 @@
 //!    `max_memory`, `env` (by name), `command`, `health`, `metrics_port`.
 //! 3. `scale`: on a handler-only app, any value but absent/`null`; `null` on an app with a
 //!    `pod_spec`; else for an Autoscale: `max` (`>= 1`), then `min <= max` (reported at
-//!    `scale.min`, decision 63), `rules` (empty), then each `rules[i]` (for cpu/memory:
+//!    `scale.min`, decision 63), `rules` (empty), then each `rules[i]` (for cpu/memory/requests:
 //!    duplicate `type`, `target` finite and in range, stray
 //!    `name`/`aggregation`/`source`/`max_age`; for custom: `name` present, format, duplicate,
 //!    then `target`, `source: "app"` without `metrics_port`, `max_age`), then the `min = 0`
@@ -78,7 +78,9 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
                 ));
             }
             Some(Scale::Fixed(n)) => Value::from(*n),
-            Some(Scale::Autoscale(a)) => autoscale(a, spec.pod_spec.as_ref())?,
+            Some(Scale::Autoscale(a)) => {
+                autoscale(a, spec.pod_spec.as_ref(), !spec.routes.is_empty())?
+            }
         }
     };
 
@@ -219,14 +221,14 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
 /// Default `max_age` of a custom rule (plan `scaling.md`: `"60s"`).
 const DEFAULT_MAX_AGE_MS: u64 = 60_000;
 
-fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> {
+fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>, routed: bool) -> Result<Value> {
     // Decision 63: `min`'s own rule (`>= 0`, the type), then `max`'s (`>= 1`), then the rule
     // relating them, reported at the earlier field.
-    if a.max < 1 {
+    if a.max == Some(0) {
         return Err(bad("scale.max", "must be at least 1"));
     }
-    if a.min > a.max {
-        return Err(bad("scale.min", format!("must be at most max ({})", a.max)));
+    if let Some(max) = a.max.filter(|&max| a.min > max) {
+        return Err(bad("scale.min", format!("must be at most max ({max})")));
     }
     if a.rules.is_empty() {
         return Err(bad(
@@ -237,28 +239,29 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
     let mut rules = Vec::with_capacity(a.rules.len());
     let mut seen_cpu = None;
     let mut seen_memory = None;
+    let mut seen_requests = None;
     let mut custom_names = BTreeMap::new();
     let mut wakes_from_zero = pod.is_some_and(|p| p.port != 0);
     for (i, r) in a.rules.iter().enumerate() {
         let at = index("scale.rules", i);
-        let finite_target = || -> Result<()> {
-            if r.target.is_finite() {
-                Ok(())
-            } else {
-                Err(bad(field(&at, "target"), "must be a finite number"))
-            }
+        let finite_target = || {
+            r.target
+                .as_f64()
+                .filter(|t| t.is_finite())
+                .ok_or_else(|| bad(field(&at, "target"), "must be a finite number"))
         };
         let mut m = Map::new();
         // Document order of a rule (`Metric`): `type`, then `name` (custom),
-        // `target`, `aggregation`, `source`, `max_age`. A duplicate `type` (cpu, memory) or
+        // `target`, `aggregation`, `source`, `max_age`. A duplicate built-in `type` or
         // `name` (custom) is reported at that field, before the rule's later fields, as the
         // SDK does.
         match r.kind {
-            MetricType::Cpu | MetricType::Memory => {
-                let (word, seen) = if r.kind == MetricType::Cpu {
-                    ("cpu", &mut seen_cpu)
-                } else {
-                    ("memory", &mut seen_memory)
+            MetricType::Cpu | MetricType::Memory | MetricType::Requests => {
+                let (word, seen) = match r.kind {
+                    MetricType::Cpu => ("cpu", &mut seen_cpu),
+                    MetricType::Memory => ("memory", &mut seen_memory),
+                    MetricType::Requests => ("requests", &mut seen_requests),
+                    MetricType::Custom => unreachable!(),
                 };
                 if let Some(first) = seen.replace(i) {
                     return Err(bad(
@@ -269,15 +272,29 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                         ),
                     ));
                 }
-                finite_target()?;
-                if !(r.target > 0.0 && r.target <= 100.0) {
-                    return Err(bad(
-                        field(&at, "target"),
-                        format!(
-                            "a {word} target is a percentage of the reservation: greater than 0 and at most 100"
-                        ),
-                    ));
-                }
+                let target = if r.kind == MetricType::Requests {
+                    if !routed {
+                        return Err(bad(field(&at, "type"), "requests requires a public route"));
+                    }
+                    let count = r.target.as_u64().filter(|&n| n > 0).ok_or_else(|| {
+                        bad(
+                            field(&at, "target"),
+                            "requests target must be a positive integer",
+                        )
+                    })?;
+                    Value::from(count)
+                } else {
+                    let percent = finite_target()?;
+                    if !(percent > 0.0 && percent <= 100.0) {
+                        return Err(bad(
+                            field(&at, "target"),
+                            format!(
+                                "a {word} target is a percentage of the pod maximum: greater than 0 and at most 100"
+                            ),
+                        ));
+                    }
+                    Value::from(percent)
+                };
                 for (f, set) in [
                     ("name", r.name.is_some()),
                     ("aggregation", r.aggregation.is_some()),
@@ -292,7 +309,7 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                     }
                 }
                 m.insert("type".into(), Value::String(word.into()));
-                m.insert("target".into(), Value::from(r.target));
+                m.insert("target".into(), target);
             }
             MetricType::Custom => {
                 let name = match &r.name {
@@ -318,8 +335,8 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                         ),
                     ));
                 }
-                finite_target()?;
-                if !(r.target > 0.0) {
+                let target = finite_target()?;
+                if target <= 0.0 {
                     return Err(bad(field(&at, "target"), "must be greater than 0"));
                 }
                 let aggregation = r.aggregation.unwrap_or(Aggregation::Total);
@@ -339,7 +356,7 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
                 }
                 m.insert("type".into(), Value::String("custom".into()));
                 m.insert("name".into(), Value::String(name.clone()));
-                m.insert("target".into(), Value::from(r.target));
+                m.insert("target".into(), Value::from(target));
                 m.insert(
                     "aggregation".into(),
                     Value::String(
@@ -381,7 +398,9 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> 
     rules.sort_by_cached_key(crate::contract::normalize::canonical_bytes);
     let mut m = Map::new();
     m.insert("min".into(), Value::from(a.min));
-    m.insert("max".into(), Value::from(a.max));
+    if let Some(max) = a.max {
+        m.insert("max".into(), Value::from(max));
+    }
     m.insert("rules".into(), Value::Array(rules));
     m.insert("scale_up_cooldown".into(), Value::from(a.scale_up_cooldown));
     m.insert(

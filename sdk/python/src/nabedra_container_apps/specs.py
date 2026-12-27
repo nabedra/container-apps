@@ -566,7 +566,7 @@ class _Later:
 
 def _now(value: Any, *context: Any) -> Any:
     """``value``, or what it reads now when it is a :class:`_Later` (``context`` goes to the
-    reader: an app's scale is read knowing whether its pod spec has a ``metrics_port``)."""
+    reader, such as whether an app has a metrics port and public routes)."""
     return value(*context) if isinstance(value, _Later) else value
 
 
@@ -740,7 +740,7 @@ class _Spec:
             object.__setattr__(self, name, value)
 
     def to_dict(self) -> JSON:
-        """The wire JSON of admin API v3: every field, defaults filled, ``None`` as ``null``."""
+        """The wire JSON of admin API v3, with defaults filled and optional fields omitted where appropriate."""
         raise NotImplementedError
 
     @classmethod
@@ -816,16 +816,18 @@ def _read_env_value(value: object, path: str) -> Any:
 
 class Metric(_Spec):
     """An app autoscaling rule (plan: ``app/scaling.md``). Build it with :meth:`cpu`,
-    :meth:`memory` or :meth:`custom`.
+    :meth:`memory`, :meth:`requests` or :meth:`custom`.
 
-    ``cpu``/``memory``: ``target`` is the percentage of the reservation, ``0 < target <= 100``.
+    CPU and memory targets are percentages of each pod's maximum (``0 < target <= 100``).
+    Reaching the target calls for another pod. The maximum defaults to the reservation.
+    A requests target counts simultaneous HTTP requests per pod on public routes.
     ``custom``: a named metric with a positive per-pod ``target``, ``aggregation`` ``"total"``
     (``ceil(total / target)``) or ``"mean"``, ``source`` ``"app"`` (scraped from
     ``metrics_port``) or ``"external"`` (``apps.metrics_push``), and ``max_age`` after which a
     sample is stale. Only custom rules have ``name``, ``aggregation``, ``source`` and ``max_age``.
     """
 
-    type: Literal["cpu", "memory", "custom"]
+    type: Literal["cpu", "memory", "requests", "custom"]
     target: float
     name: str | None
     aggregation: Literal["total", "mean"] | None
@@ -834,7 +836,7 @@ class Metric(_Spec):
 
     def __init__(
         self,
-        type: Literal["cpu", "memory", "custom"],
+        type: Literal["cpu", "memory", "requests", "custom"],
         *,
         target: float,
         name: str | None = None,
@@ -843,7 +845,7 @@ class Metric(_Spec):
         max_age: Duration | None = None,
     ) -> None:
         # Document order (admin API v3): type, then name, target, aggregation, source, max_age.
-        kind = _check_choice(_now(type), "type", ("cpu", "memory", "custom"))
+        kind = _check_choice(_now(type), "type", ("cpu", "memory", "requests", "custom"))
         if kind == "custom":
             _check_metric_name(name, "name")
             value = _check_number(_now(target), "target")
@@ -859,9 +861,12 @@ class Metric(_Spec):
             self._set(type=kind, target=value, name=name, aggregation=aggregation, source=source,
                       max_age=format_duration(age))
             return
-        value = _check_number(_now(target), "target")
-        if not 0 < value <= 100:
-            raise invalid("target", "must be a percentage greater than 0 and at most 100")
+        if kind == "requests":
+            value = _check_int(_now(target), "target", minimum=1, maximum=2**64 - 1)
+        else:
+            value = _check_number(_now(target), "target")
+            if not 0 < value <= 100:
+                raise invalid("target", "must be a percentage greater than 0 and at most 100")
         for field_name, given in (("name", name), ("aggregation", aggregation), ("source", source), ("max_age", max_age)):
             if given is not None:
                 raise invalid(field_name, f"only custom rules take {field_name}")
@@ -869,13 +874,18 @@ class Metric(_Spec):
 
     @classmethod
     def cpu(cls, *, target: float) -> Self:
-        """Scale on CPU use as a percentage of the pods' reserved ``cpu`` (``0 < target <= 100``)."""
+        """Scale when CPU use reaches ``target`` percent of each pod's ``max_cpu``."""
         return cls("cpu", target=target)
 
     @classmethod
     def memory(cls, *, target: float) -> Self:
-        """Scale on memory use as a percentage of the pods' reserved ``memory``."""
+        """Scale when memory use reaches ``target`` percent of each pod's ``max_memory``."""
         return cls("memory", target=target)
+
+    @classmethod
+    def requests(cls, *, concurrent: int) -> Self:
+        """Allow for ``concurrent`` simultaneous public HTTP requests per pod, including waiting requests."""
+        return cls("requests", target=concurrent)
 
     @classmethod
     def custom(
@@ -906,12 +916,13 @@ class Metric(_Spec):
     _FIELDS: ClassVar[tuple[str, ...]] = ("type", "name", "target", "aggregation", "source", "max_age")
 
     @classmethod
-    def _read(cls, data: object, path: str, scrapes: bool | None = None) -> Self:
-        """``scrapes``: whether the app this rule belongs to has a ``metrics_port``
-        (``None``: read outside an app). Without one, a custom rule's ``source="app"`` is
-        refused at its own ``source`` field, in document order."""
+    def _read(cls, data: object, path: str, scrapes: bool | None = None, routed: bool | None = None) -> Self:
+        """Check the app's metrics port and public routes in field order. Outside an app
+        both flags are unknown and these checks wait until the rule is attached to one."""
         fields = _Fields(data, path, cls._FIELDS)
         kind = fields.need("type")
+        if routed is False and kind == "requests":
+            kind = _refused("type", _NEEDS_ROUTE)
         target = fields.need("target")
         name = fields.get("name")
         aggregation = fields.get("aggregation")
@@ -925,6 +936,8 @@ class Metric(_Spec):
         )
 
     def __repr__(self) -> str:
+        if self.type == "requests":
+            return f"Metric.requests(concurrent={self.target!r})"
         if self.type != "custom":
             return f"Metric.{self.type}(target={self.target!r})"
         return _call(
@@ -940,6 +953,7 @@ class Metric(_Spec):
 
 
 _NEEDS_METRICS_PORT = "a rule with source=\"app\" needs metrics_port"
+_NEEDS_ROUTE = "a requests rule needs a public route"
 
 
 def _unscraped_source(value: object, *_: Any) -> Any:
@@ -959,7 +973,7 @@ def _metric_lead(item: object) -> tuple[str, str | None] | None:
     if data is None:
         return None
     kind = data.get("type")
-    if kind in ("cpu", "memory"):
+    if kind in ("cpu", "memory", "requests"):
         return (kind, None)
     name = data.get("name")
     if kind == "custom" and _passes(_check_metric_name, name):
@@ -970,14 +984,15 @@ def _metric_lead(item: object) -> tuple[str, str | None] | None:
 class Autoscale(_Spec):
     """App autoscaling policy for ``App(scale=...)`` (plan: ``app/scaling.md``).
 
-    ``0 <= min <= max``, ``max >= 1``. ``rules`` defaults to ``[Metric.cpu(target=70)]`` and is
-    stored explicitly. At most one CPU and one memory rule; custom names are unique.
+    Omit ``max`` for no pod ceiling. When set, ``max`` must be positive and at least ``min``.
+    The default rule is ``Metric.cpu(target=70)``. The largest recommendation wins.
+    Supply at most one rule each for CPU, memory and requests. Custom names are unique.
     With ``min=0``, an authorized TCP connection to the primary port or a request on a route
     can wake the app. A portless app needs an ``external``, ``total`` custom rule to wake it.
     """
 
     min: int
-    max: int
+    max: int | None
     rules: tuple[Metric, ...]
     scale_up_cooldown: Duration
     scale_down_cooldown: Duration
@@ -986,14 +1001,14 @@ class Autoscale(_Spec):
         self,
         *,
         min: int = 1,
-        max: int,
+        max: int | None = None,
         rules: Sequence[Metric] | None = None,
         scale_up_cooldown: Duration = "30s",
         scale_down_cooldown: Duration = "5m",
     ) -> None:
         lowest = _check_int(min, "min", minimum=0)
-        highest = _check_int(_now(max), "max", minimum=1)
-        if lowest > highest:
+        highest = None if max is None else _check_int(max, "max", minimum=1)
+        if highest is not None and lowest > highest:
             raise invalid("min", "must be at most max")
         if rules is None:
             policy: list[Metric] = [Metric.cpu(target=70)]
@@ -1005,7 +1020,7 @@ class Autoscale(_Spec):
         seen_names: set[str] = set()
 
         def claim(at: str, kind: str, name: str | None) -> None:
-            # At most one cpu and one memory rule; custom names unique (at the later rule).
+            # Report a duplicate type or custom name at the later rule.
             if kind == "custom":
                 if name in seen_names:
                     raise invalid(_field(at, "name"), "two custom rules have this name")
@@ -1019,13 +1034,13 @@ class Autoscale(_Spec):
                 claim(at, *lead)
             rule = policy[index] = _now(item)
             if not isinstance(rule, Metric):
-                raise invalid(at, "must be a Metric (Metric.cpu, Metric.memory or Metric.custom)")
+                raise invalid(at, "must be a Metric (Metric.cpu, Metric.memory, Metric.requests or Metric.custom)")
             claim(at, rule.type, rule.name)
             if rule.type == "custom":
                 assert rule.name is not None
                 seen_names.add(rule.name)
             seen_types.add(rule.type)
-        up =_check_duration(_now(scale_up_cooldown), "scale_up_cooldown")
+        up = _check_duration(_now(scale_up_cooldown), "scale_up_cooldown")
         down = _check_duration(_now(scale_down_cooldown), "scale_down_cooldown")
         self._set(
             min=lowest,
@@ -1038,7 +1053,7 @@ class Autoscale(_Spec):
     def to_dict(self) -> JSON:
         return {
             "min": self.min,
-            "max": self.max,
+            **({"max": self.max} if self.max is not None else {}),
             "rules": [rule.to_dict() for rule in self.rules],
             "scale_up_cooldown": parse_duration_ms(self.scale_up_cooldown),
             "scale_down_cooldown": parse_duration_ms(self.scale_down_cooldown),
@@ -1050,12 +1065,12 @@ class Autoscale(_Spec):
         return data
 
     @classmethod
-    def _read(cls, data: object, path: str, scrapes: bool | None = None) -> Self:
-        """``scrapes``: see :meth:`Metric._read`."""
+    def _read(cls, data: object, path: str, scrapes: bool | None = None, routed: bool | None = None) -> Self:
+        """Pass the app's metrics port and route availability through to :meth:`Metric._read`."""
         fields = _Fields(data, path, ("min", "max", "rules", "scale_up_cooldown", "scale_down_cooldown"))
         lowest = fields.get("min", 1)
-        highest = fields.need("max")
-        rules = _read_list(fields.optional("rules"), "rules", partial(Metric._read, scrapes=scrapes))
+        highest = fields.get("max")
+        rules = _read_list(fields.optional("rules"), "rules", partial(Metric._read, scrapes=scrapes, routed=routed))
         up = _duration_in(fields.get("scale_up_cooldown", 30_000), "scale_up_cooldown")
         down = _duration_in(fields.get("scale_down_cooldown", 300_000), "scale_down_cooldown")
         return fields.build(
@@ -1070,7 +1085,7 @@ class Autoscale(_Spec):
             [],
             [
                 ("min", self.min, 1),
-                ("max", self.max, object()),
+                ("max", self.max, None),
                 ("rules", self.rules, default_rules),
                 ("scale_up_cooldown", self.scale_up_cooldown, "30s"),
                 ("scale_down_cooldown", self.scale_down_cooldown, "5m"),
@@ -1709,9 +1724,11 @@ class App(_Workload):
             for file in self.files:
                 _check_path(file, _key("files", file), paths)
 
-        scale = _now(scale, metrics_port is not None)
+        scale = _now(scale, metrics_port is not None, bool(ingress))
         if isinstance(scale, Autoscale):
             for i, rule in enumerate(scale.rules):
+                if rule.type == "requests" and not ingress:
+                    raise invalid(f"scale.rules[{i}].type", _NEEDS_ROUTE)
                 if rule.source == "app" and metrics_port is None:
                     raise invalid(f"scale.rules[{i}].source", _NEEDS_METRICS_PORT)
             # Callers can be deployed later, so a primary port is enough to wake the app.
@@ -1761,7 +1778,7 @@ class App(_Workload):
             "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime",
         ))
         given = fields.get("scale", 1)
-        scale: Any = _Later(lambda scrapes: Autoscale._read(given, "scale", scrapes)) if isinstance(given, Mapping) else given
+        scale: Any = _Later(partial(Autoscale._read, given, "scale")) if isinstance(given, Mapping) else given
         return fields.build(path, lambda: cls(
             **cls._template(fields), port=fields.get("port", 8080), health=fields.get("health"),
             metrics_port=fields.get("metrics_port"), routes=_read_list(fields.optional("routes"), "routes", _read_route),

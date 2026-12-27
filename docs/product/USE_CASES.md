@@ -16,7 +16,7 @@ I run my own apps on Linux machines I control.
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
-- 🟢 My app grows and shrinks with demand, between a minimum and a maximum I set. [COR-301]
+- 🟢 My app grows and shrinks with CPU use, memory use or simultaneous requests, and I can set a minimum or maximum pod count. [VSC-001], [VSC-002], [PYSC-001]
 - 🟢 My public app can sleep at zero pods and answer the first request to its web address. [VZERO-001], [VZERO-002]
 - 🟢 My private app can sleep at zero pods and answer the first request from an app I allow. [VZERO-003]
 - 🟢 My app is ready within 1 second of the deploy when a machine has room and already holds the image. [VSTART-001]
@@ -56,7 +56,9 @@ I use NCA to host apps for many customers.
 [VNET-003]: ../testing/1.2.0/daemon/evidence/networking/VNET-003.md
 [FT-022]: ../testing/1.2.2-backlog/evidence/FT-022.md
 [FT-028]: ../testing/1.2.2-backlog/evidence/FT-028.md
-[COR-301]: ../testing/daemon/evidence/correctness/COR-301.md
+[VSC-001]: ../testing/1.2.11/daemon/evidence/scaling/VSC-001.md
+[VSC-002]: ../testing/1.2.11/daemon/evidence/scaling/VSC-002.md
+[PYSC-001]: ../testing/1.2.11/sdk/python/evidence/scaling/PYSC-001.md
 [VZERO-001]: ../testing/1.2.5/daemon/evidence/recheck/VZERO-001.md
 [VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
 [VZERO-003]: ../testing/1.2.10/daemon/evidence/sleep_and_wake/VZERO-003.md
