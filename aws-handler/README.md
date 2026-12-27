@@ -59,6 +59,22 @@ the required 23.0. Custom images need kernel support for WireGuard and bridge fi
 A failed script or an eight-minute timeout shuts down the worker
 and asks EC2 to terminate it. Keep combined user data within EC2's 16 KiB limit.
 
+### Delayed worker events
+
+The handler uses worker-only invitations. It reads the event's machine before and
+after a drain and checks the EC2 ownership tags again before termination. The
+machine must still be the same drained worker on that instance. A controller,
+a host eligible for promotion or an ingress host stays in place. A lost worker
+must still be unreachable when its removal is requested.
+
+The earlier [COR-326 redelivery check](tests/test_cor326_idle.py) expects another
+terminate and remove after a drain returns HTTP 404. The
+[1.2.10 safety rules](../docs/testing/1.2.10/daemon/rubrics/controllers.csv)
+in VCTL-006 and VCTL-007 require rejecting stale removal after a promotion
+reservation. A 404 cannot establish who owns the instance now. The handler
+therefore leaves it running and skips removal. Check the current enrollment
+and instance ownership before retiring a host left behind this way.
+
 ## Private workers
 
 ### Use existing routes

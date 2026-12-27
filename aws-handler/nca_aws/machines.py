@@ -20,6 +20,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from nabedra_container_apps import Cluster, Event
 from nabedra_container_apps import errors as nca
+from nabedra_container_apps.status import Machine
 
 from . import userdata
 from .aws import Aws, log, tag_list
@@ -62,7 +63,7 @@ def run(event: Event, cluster: Cluster, environment: dict[str, str]) -> None:
         if private and not LABELS.items() <= (event.data.get("labels") or {}).items():
             log(f"event {event.id}: keeping a worker outside the private autoscaling pool")
             return
-        _idle(event, cluster)
+        _idle(event, cluster, private)
     elif event.type == "machine.lost":
         _lost(event, cluster, private)
 
@@ -324,6 +325,15 @@ class _Capacity:
                 "its system never ran the start script; the image needs cloud-init, and the subnet a way to the metadata "
                 "service")
             try:
+                # The first inventory preceded the console lookup. A late
+                # registration (of any role) must cancel cleanup.
+                raw = _instance(self.aws, instance.id)
+                if raw is None or not is_ours(raw, self.event.cluster_id):
+                    continue
+                if any(not m.instance_id or m.instance_id == instance.id
+                       or m.address.rsplit(":", 1)[0] == raw.get("PrivateIpAddress")
+                       for m in self.cluster.machines.list()):
+                    continue
                 # The reason first: a run that is killed between the two still finds it.
                 self.aws.ec2.create_tags(Resources=[instance.id], Tags=tag_list({"nca-failed": reason[:256]}))
                 self.aws.ec2.terminate_instances(InstanceIds=[instance.id])
@@ -365,10 +375,30 @@ def _instance(aws: Aws, instance_id: str) -> dict[str, Any] | None:
         if code_of(error).startswith("InvalidInstanceID"):
             return None
         raise
-    return found[0]["Instances"][0] if found else None
+    instances = [raw for group in found for raw in group["Instances"]]
+    if instances and (len(instances) != 1 or instances[0]["InstanceId"] != instance_id):
+        raise Refused("ambiguous EC2 instance identity")
+    return instances[0] if instances else None
 
 
-def _idle(event: Event, cluster: Cluster) -> None:
+def _worker(event: Event, cluster: Cluster, private: bool) -> Machine | None:
+    """The event permits reading just its machine. Only worker-only hosts can leave this pool."""
+    machine_id = event.data["machine_id"]
+    try:
+        machine = cluster.machines.get(machine_id)
+    except nca.NotFoundError:
+        return None
+    if (machine.id != machine_id or not machine.instance_id or machine.role != "worker"
+            or machine.cloud not in ("aws", None)
+            or machine.constraint != "worker" or machine.voter or machine.raft_role is not None
+            or machine.ingress or machine.labels.get("ingress") == "true"
+            or (private and not LABELS.items() <= machine.labels.items())):
+        log(f"event {event.id}: leaving {machine_id}: outside the worker pool")
+        return None
+    return machine
+
+
+def _idle(event: Event, cluster: Cluster, private: bool = False) -> None:
     machine, instance = event.data["machine_id"], event.data.get("instance_id")
     if not instance:
         log(f"event {event.id}: keeping {machine}: it isn't an EC2 instance")
@@ -378,32 +408,35 @@ def _idle(event: Event, cluster: Cluster) -> None:
     if raw is None or not is_ours(raw, event.cluster_id):
         log(f"event {event.id}: keeping {machine}: aws.Machines didn't start its instance")
         return
+    current = _worker(event, cluster, private)
+    if current is None or current.instance_id != instance:
+        return
     try:
         # The cluster refuses a drain that would leave fewer workers than its minimum.
         cluster.machines.drain(machine, timeout="10m")
     except nca.NotFoundError:
-        # Removed by an earlier run of this event, or by the owner. The instance is ours and nothing
-        # else would end it.
         log(f"event {event.id}: {machine} is no longer in the cluster")
+        return
     except (nca.ConflictError, nca.WaitTimeoutError) as error:
         log(f"event {event.id}: keeping {machine}: {error}")
         return
-    aws.ec2.terminate_instances(InstanceIds=[instance])  # nothing happens to one that has ended
+    # A drain can wait ten minutes. Neither its receipt nor tags alone
+    # authorize termination of a host whose enrollment has changed.
+    raw = _instance(aws, instance)
+    current = _worker(event, cluster, private)
+    if (raw is None or not is_ours(raw, event.cluster_id) or current is None
+            or current.instance_id != instance or current.state != "draining"):
+        log(f"event {event.id}: keeping {machine}: cannot verify the drained worker")
+        return
+    aws.ec2.terminate_instances(InstanceIds=[instance])
     cluster.machines.remove(machine)
     log(f"event {event.id}: drained {machine}, ended {instance} and removed the machine")
 
 
 def _lost(event: Event, cluster: Cluster, private: bool) -> None:
     machine_id = event.data["machine_id"]
-    try:
-        machine = cluster.machines.get(machine_id)
-    except nca.NotFoundError:
-        return
-    if machine.role != "worker" or not machine.instance_id:
-        log(f"event {event.id}: leaving {machine_id}: it is no worker on EC2")
-        return
-    if private and (machine.ingress or not LABELS.items() <= machine.labels.items()):
-        log(f"event {event.id}: leaving {machine_id}: outside the private autoscaling pool")
+    machine = _worker(event, cluster, private)
+    if machine is None or not machine.instance_id or machine.state != "unreachable":
         return
     aws = Aws()
     # A machine goes quiet seconds before AWS says that it is ending, so one look is not enough.
@@ -419,6 +452,9 @@ def _lost(event: Event, cluster: Cluster, private: bool) -> None:
             return
         state = raw["State"]["Name"] if raw else "terminated"
         if state == "terminated":
+            current = _worker(event, cluster, private)
+            if current is None or current.instance_id != machine.instance_id or current.state != "unreachable":
+                return
             try:
                 # force frees its pods and disks at once. That is safe only now: while the instance is
                 # shutting down, a pod on it can still write.
