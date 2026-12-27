@@ -1,0 +1,795 @@
+{
+  "verdict": "FAIL",
+  "round": "Additional full installer attempts",
+  "attempt": 1,
+  "exit": 1,
+  "local_pull": {
+    "platform": "linux/amd64",
+    "package": "Ubuntu 24.04 docker.io 29.1.3-0ubuntu3~24.04.2",
+    "isolated": "WSL Linux network, mount and PID namespaces with fresh Docker data per run",
+    "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+    "binary_sha256": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+    "original": {
+      "bundle_sha256": "a1df89a391d938eed5b2dc97575ade55c883b26c06d8e2b4b1935577849d07d5",
+      "result": "tls: first record does not look like a TLS handshake",
+      "requests": [
+        "HTTPS HEAD /v2/nca-aws/manifests/<digest>",
+        "HTTPS HEAD /v2/nca-aws/blobs/<digest>"
+      ]
+    },
+    "corrected": {
+      "bundle_sha256": "cd0220e2dc327e18e2b6716623751d085546e90a658e847fe1ac9d2930ef73fd",
+      "layers_pulled": 5,
+      "repo_digests": [
+        "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5"
+      ]
+    }
+  },
+  "runner": {
+    "record": "VRLT-010",
+    "commit": "a5fc167d661ebc092553147d7678bd881ff4fbe9",
+    "phases": [
+      {
+        "phase": "expiry",
+        "booked_usd": 0.15,
+        "spent_usd": 84.5946
+      },
+      {
+        "phase": "image",
+        "booked_usd": 0.5,
+        "spent_usd": 85.0946
+      },
+      {
+        "phase": "small",
+        "booked_usd": 2.17,
+        "spent_usd": 87.2646
+      }
+    ],
+    "mode": "full",
+    "reserved_usd": 14.0,
+    "stacks": {
+      "e": {
+        "lifetime_minutes": 216,
+        "expected_resources": 7,
+        "status": "CREATE_IN_PROGRESS",
+        "timer_armed": true,
+        "cleanup": "DELETE_COMPLETE",
+        "deleted_resources": 7
+      },
+      "s": {
+        "lifetime_minutes": 45,
+        "expected_resources": 3,
+        "status": "CREATE_IN_PROGRESS",
+        "timer_armed": true,
+        "cleanup": "DELETE_FAILED",
+        "failures": [
+          {
+            "resource": "AWS::CloudFormation::Stack",
+            "state": "DELETE_FAILED"
+          },
+          {
+            "resource": "AWS::CloudFormation::Stack",
+            "state": "DELETE_FAILED"
+          }
+        ]
+      }
+    },
+    "layouts": {
+      "small": {
+        "template_sha256": "0e1fd4e6689bf628466e278ba130b2b088222bd7e3580f07141add13af7a1c3c",
+        "installer": "CREATE_COMPLETE",
+        "zones": 1,
+        "slots": [
+          "cA"
+        ],
+        "encrypted_roots": 1,
+        "selected_network": true,
+        "endpoint_matches": true,
+        "resources": 16,
+        "healthy": {},
+        "repeat": "no changes to inputs, outputs, physical IDs, EC2 or registrations",
+        "sdk": {
+          "checks": [
+            {
+              "check": "before EC2 session",
+              "passed": true,
+              "role_session_sha256": "090d5767a3a96d44091c38263889f0b7fb0c3c307a810dc17db60539bc5c848a"
+            },
+            {
+              "check": "before DescribeStacks denied",
+              "passed": true
+            },
+            {
+              "check": "SDK endpoint and ID",
+              "passed": true,
+              "cluster_sha256": "cf92103d812b991021b662906ec6b407229dd0753e964f542102e94c5eac04e3",
+              "endpoint_sha256": "ce5638c6b9fab45108b5cdba6f3954e111ecb9fcb9a8bf4ea8ad4603a3ad17ac"
+            },
+            {
+              "check": "voters and machines",
+              "passed": true,
+              "voters": 1,
+              "machines": 1,
+              "workers": 0
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cA",
+              "zone": "us-east-1a",
+              "ingress": true,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "deployment ready",
+              "passed": true,
+              "requested": 1
+            },
+            {
+              "check": "stored app",
+              "passed": true,
+              "requested": 1,
+              "scale": 1,
+              "image_matches": true,
+              "port": 8080
+            },
+            {
+              "check": "live app and ready pods",
+              "passed": true,
+              "desired": 1,
+              "ready": 1,
+              "running": 1,
+              "pending": 0,
+              "ready_pods": 1
+            },
+            {
+              "check": "ready pod",
+              "passed": true,
+              "host": "cA",
+              "app_matches": true,
+              "digest_matches": true,
+              "requested": 1
+            },
+            {
+              "check": "verified HTTPS via installer ingress",
+              "passed": true,
+              "replicas": 1,
+              "attempts": 1,
+              "tls": "TLSv1.3",
+              "status": 200,
+              "body_matches": true
+            },
+            {
+              "check": "same cluster after deployments",
+              "passed": true
+            },
+            {
+              "check": "after EC2 session",
+              "passed": true,
+              "role_session_sha256": "090d5767a3a96d44091c38263889f0b7fb0c3c307a810dc17db60539bc5c848a"
+            },
+            {
+              "check": "after DescribeStacks denied",
+              "passed": true
+            }
+          ],
+          "passed": true,
+          "stage": "complete",
+          "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+          "verified_ec2_sessions": true,
+          "placement_verified": true,
+          "cleanup": {
+            "stack": "DELETE_COMPLETE",
+            "active": 0,
+            "volumes": 0,
+            "interfaces": 0,
+            "deleted_physical_ids_matched": [
+              "Client",
+              "Profile",
+              "Role"
+            ],
+            "iam_inventory": "ListStackResources and runner IAM reads where authorized",
+            "runner_iam_reads_denied": [],
+            "client_objects": 0
+          }
+        }
+      }
+    },
+    "capacity": {
+      "vpcs": 4,
+      "addresses": 0,
+      "address_limit": 5,
+      "nlb": 0,
+      "targets": 0,
+      "limits": {
+        "target-groups": 3000,
+        "network-load-balancers": 50
+      }
+    },
+    "build": {
+      "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+      "nca": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+      "trees": {
+        ".cargo": "dab44523791c6a970bb76e83a971af89b93cfa59",
+        "aws-handler": "73a6a6acbe0d4595c3276bd77f0af205e086c51f",
+        "daemon": "26f1423e09f2ccb0e3b8764b4752f463cd78f9ca",
+        "rust-toolchain.toml": "ef402737b75d97eca395717d86723679c3ec1496",
+        "sdk/python/src/nabedra_container_apps": "4cc78831471c6d858df8538509d0bf2b477b661f"
+      },
+      "version": "1.2.9",
+      "bundle_sha256": "cd0220e2dc327e18e2b6716623751d085546e90a658e847fe1ac9d2930ef73fd"
+    },
+    "image": {
+      "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+      "nca": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+      "trees": {
+        ".cargo": "dab44523791c6a970bb76e83a971af89b93cfa59",
+        "aws-handler": "73a6a6acbe0d4595c3276bd77f0af205e086c51f",
+        "daemon": "26f1423e09f2ccb0e3b8764b4752f463cd78f9ca",
+        "rust-toolchain.toml": "ef402737b75d97eca395717d86723679c3ec1496",
+        "sdk/python/src/nabedra_container_apps": "4cc78831471c6d858df8538509d0bf2b477b661f"
+      },
+      "version": "1.2.9",
+      "bundle_sha256": "cd0220e2dc327e18e2b6716623751d085546e90a658e847fe1ac9d2930ef73fd",
+      "private": true,
+      "offline_root": true,
+      "first_boot": true,
+      "handler_pull_by_digest": true,
+      "installed_sha256": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+      "installed_version": "1.2.9",
+      "single_encrypted_root": true,
+      "elapsed_seconds": 836,
+      "cleanup_verified": true
+    },
+    "error": "installer deletion incomplete",
+    "prior_errors": [
+      "stack removal failed"
+    ],
+    "seconds": 1764
+  },
+  "screened_log": [
+    "Matching owner fields, intended STS IAM user, account, us-east-1 and $100 cap verified",
+    "22:02:56 VRLT-010 expiry booked $0.15 (month $84.59)",
+    "22:02:57 VRLT-010 creating fixture-e with independent rollback",
+    "22:05:30 VRLT-010 fixture-e ready",
+    "22:05:35 VRLT-010 image booked $0.50 (month $85.09)",
+    "22:05:58 VRLT-010: waiting for image builder",
+    "22:08:30 VRLT-010: waiting for the offline image snapshot",
+    "22:16:56 VRLT-010: waiting for image probe",
+    "22:19:32 VRLT-010: isolated first boot verified version, binary, helper, host prerequisites and clean state",
+    "22:19:36 VRLT-010 small booked $2.17 (month $87.26)",
+    "22:19:38 VRLT-010 creating fixture-s with independent rollback",
+    "22:24:23 VRLT-010 fixture-s ready",
+    "22:30:16 SDK client cleanup {\"stack\": \"DELETE_COMPLETE\", \"active\": 0, \"volumes\": 0, \"interfaces\": 0, \"deleted_physical_ids_matched\": [\"Client\", \"Profile\", \"Role\"], \"iam_inventory\": \"ListStackResources and runner IAM reads where authorized\", \"runner_iam_reads_denied\": []}",
+    "22:31:00 VRLT-010 {\"resource\": \"AWS::CloudFormation::Stack\", \"state\": \"DELETE_FAILED\"}",
+    "22:31:03 VRLT-010 waiting for image deregistration",
+    "22:31:13 VRLT-010 waiting for image snapshot deletion",
+    "22:31:23 VRLT-010 waiting for image bundle removal",
+    "22:32:08 VRLT-010 fixture-e removed",
+    "22:32:08 VRLT-010 prior error \"stack removal failed\"",
+    "check: installer deletion incomplete",
+    "runner exit 1"
+  ],
+  "preparation": [
+    {
+      "utc": "2026-12-26T22:06:40Z",
+      "machines": [
+        {
+          "role": "builder",
+          "state": "running",
+          "type": "t3.medium",
+          "launched": "22:05:57",
+          "markers": []
+        }
+      ],
+      "snapshots": [],
+      "images": [],
+      "disks": [
+        [
+          "in-use",
+          20,
+          1
+        ],
+        [
+          "in-use",
+          20,
+          1
+        ]
+      ]
+    },
+    {
+      "utc": "2026-12-26T22:07:56Z",
+      "machines": [
+        {
+          "role": "builder",
+          "state": "running",
+          "type": "t3.medium",
+          "launched": "22:05:57",
+          "markers": []
+        }
+      ],
+      "snapshots": [],
+      "images": [],
+      "disks": [
+        [
+          "in-use",
+          20,
+          1
+        ],
+        [
+          "in-use",
+          20,
+          1
+        ]
+      ]
+    },
+    {
+      "utc": "2026-12-26T22:11:19Z",
+      "machines": [
+        {
+          "role": "builder",
+          "state": "running",
+          "type": "t3.medium",
+          "launched": "22:05:57",
+          "markers": [
+            "NCA-IMAGE-OFFLINE"
+          ]
+        }
+      ],
+      "snapshots": [
+        [
+          "pending",
+          "0%"
+        ]
+      ],
+      "images": [],
+      "disks": [
+        [
+          "in-use",
+          20,
+          1
+        ],
+        [
+          "in-use",
+          20,
+          1
+        ]
+      ]
+    },
+    {
+      "utc": "2026-12-26T22:15:33Z",
+      "machines": [
+        {
+          "role": "builder",
+          "state": "running",
+          "type": "t3.medium",
+          "launched": "22:05:57",
+          "markers": [
+            "NCA-IMAGE-OFFLINE"
+          ]
+        }
+      ],
+      "snapshots": [
+        [
+          "pending",
+          "53%"
+        ]
+      ],
+      "images": [],
+      "disks": [
+        [
+          "in-use",
+          20,
+          1
+        ],
+        [
+          "in-use",
+          20,
+          1
+        ]
+      ]
+    },
+    {
+      "utc": "2026-12-26T22:17:48Z",
+      "machines": [
+        {
+          "role": "probe",
+          "state": "running",
+          "type": "t3.medium",
+          "launched": "22:16:55",
+          "markers": []
+        },
+        {
+          "role": "builder",
+          "state": "terminated",
+          "type": "t3.medium",
+          "launched": "22:05:57"
+        }
+      ],
+      "snapshots": [
+        [
+          "completed",
+          "100%"
+        ]
+      ],
+      "images": [
+        "available"
+      ],
+      "disks": [
+        [
+          "in-use",
+          20,
+          1
+        ]
+      ]
+    },
+    {
+      "utc": "2026-12-26T22:19:03Z",
+      "machines": [
+        {
+          "role": "probe",
+          "state": "running",
+          "type": "t3.medium",
+          "launched": "22:16:55",
+          "markers": [
+            "NCA-IMAGE-PROBE"
+          ]
+        },
+        {
+          "role": "builder",
+          "state": "terminated",
+          "type": "t3.medium",
+          "launched": "22:05:57"
+        }
+      ],
+      "snapshots": [
+        [
+          "completed",
+          "100%"
+        ]
+      ],
+      "images": [
+        "available"
+      ],
+      "disks": [
+        [
+          "in-use",
+          20,
+          1
+        ]
+      ]
+    }
+  ],
+  "failure_and_cleanup": [
+    {
+      "fixture": "child",
+      "resource": "Cluster",
+      "state": "DELETE_FAILED",
+      "when": "22:30:47",
+      "actions": [],
+      "verified_caller": false,
+      "cancelled": false,
+      "categories": [
+        "status",
+        "terminating baseline"
+      ],
+      "codes": [
+        "KeyError"
+      ]
+    },
+    {
+      "utc": "2026-12-26T22:33:04Z",
+      "fixture": "s",
+      "operation": "standard parent DeleteStack after run",
+      "tags_and_child_verified": true,
+      "initial": "DELETE_FAILED",
+      "child_reason": "terminating baseline machines - KeyError",
+      "active_hosts": 0,
+      "disks": 0,
+      "interfaces": 0
+    },
+    {
+      "utc": "2026-12-26T22:33:13Z",
+      "fixture": "s",
+      "cleanup": "DELETE_IN_PROGRESS"
+    },
+    {
+      "utc": "2026-12-26T22:33:55Z",
+      "fixture": "s",
+      "cleanup": "DELETE_COMPLETE"
+    }
+  ],
+  "inventory": {
+    "utc": "2026-12-26T22:34:18Z",
+    "stacks": [
+      {
+        "fixture": "s-client",
+        "created": "22:24:30",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 5
+        },
+        "deletion_requested": "22:28:27"
+      },
+      {
+        "fixture": "s",
+        "created": "22:19:37",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 3
+        },
+        "deletion_requested": "22:33:03"
+      },
+      {
+        "fixture": "s-child",
+        "created": "22:19:41",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 16
+        },
+        "deletion_requested": "22:33:06"
+      },
+      {
+        "fixture": "e",
+        "created": "22:02:57",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 7
+        },
+        "deletion_requested": "22:31:43"
+      }
+    ],
+    "machines": [
+      {
+        "role": "probe",
+        "state": "terminated",
+        "type": "t3.medium",
+        "launched": "22:16:55"
+      },
+      {
+        "role": "builder",
+        "state": "terminated",
+        "type": "t3.medium",
+        "launched": "22:05:57"
+      },
+      {
+        "role": "client",
+        "state": "terminated",
+        "type": "t3.small",
+        "launched": "22:27:05"
+      }
+    ],
+    "remaining": {
+      "active_hosts": 0,
+      "images": 0,
+      "snapshots": 0,
+      "volumes": 0,
+      "interfaces": 0,
+      "addresses": 0,
+      "vpcs": 0,
+      "s3_objects": 0,
+      "owned_Vpcs": 0,
+      "owned_Networks": 0,
+      "owned_Subnets": 0,
+      "owned_SecurityGroups": 0,
+      "owned_RouteTables": 0,
+      "nat_gateways": 0,
+      "nca-stack_active_hosts": 0,
+      "nca-stack_disks": 0,
+      "nca-stack_interfaces": 0,
+      "nca-installation_active_hosts": 0,
+      "nca-installation_disks": 0,
+      "nca-installation_interfaces": 0
+    },
+    "events": [
+      {
+        "fixture": "e",
+        "resource": "Handle",
+        "state": "CREATE_COMPLETE",
+        "when": "22:03:01"
+      },
+      {
+        "fixture": "e",
+        "resource": "Admin",
+        "state": "CREATE_COMPLETE",
+        "when": "22:03:04"
+      },
+      {
+        "fixture": "e",
+        "resource": "GuardRole",
+        "state": "CREATE_COMPLETE",
+        "when": "22:03:17"
+      },
+      {
+        "fixture": "e",
+        "resource": "Guard",
+        "state": "CREATE_COMPLETE",
+        "when": "22:03:27"
+      },
+      {
+        "fixture": "e",
+        "resource": "Expiry",
+        "state": "CREATE_COMPLETE",
+        "when": "22:03:32"
+      },
+      {
+        "fixture": "e",
+        "resource": "Profile",
+        "state": "CREATE_COMPLETE",
+        "when": "22:05:29"
+      },
+      {
+        "fixture": "s-child",
+        "resource": "Cluster",
+        "state": "CREATE_COMPLETE",
+        "when": "22:24:00"
+      },
+      {
+        "fixture": "s-child",
+        "resource": "parent",
+        "state": "CREATE_COMPLETE",
+        "when": "22:24:01"
+      },
+      {
+        "fixture": "s",
+        "resource": "I",
+        "state": "CREATE_COMPLETE",
+        "when": "22:24:16"
+      },
+      {
+        "fixture": "s-client",
+        "resource": "Client",
+        "state": "CREATE_COMPLETE",
+        "when": "22:27:17"
+      },
+      {
+        "fixture": "s-client",
+        "resource": "Expiry",
+        "state": "CREATE_FAILED",
+        "when": "22:28:26",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": true
+      },
+      {
+        "fixture": "s-client",
+        "resource": "Client",
+        "state": "DELETE_COMPLETE",
+        "when": "22:28:58"
+      },
+      {
+        "fixture": "s-client",
+        "resource": "parent",
+        "state": "DELETE_COMPLETE",
+        "when": "22:29:11"
+      },
+      {
+        "fixture": "s",
+        "resource": "Timer",
+        "state": "CREATE_FAILED",
+        "when": "22:30:17",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": true
+      },
+      {
+        "fixture": "s-child",
+        "resource": "parent",
+        "state": "DELETE_FAILED",
+        "when": "22:30:47",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": false
+      },
+      {
+        "fixture": "s-child",
+        "resource": "Cluster",
+        "state": "DELETE_FAILED",
+        "when": "22:30:47",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": false
+      },
+      {
+        "fixture": "s",
+        "resource": "parent",
+        "state": "DELETE_FAILED",
+        "when": "22:30:56",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": false
+      },
+      {
+        "fixture": "s",
+        "resource": "I",
+        "state": "DELETE_FAILED",
+        "when": "22:30:56",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": false
+      },
+      {
+        "fixture": "e",
+        "resource": "Timer",
+        "state": "CREATE_FAILED",
+        "when": "22:31:42",
+        "actions": [],
+        "verified_caller": false,
+        "cancelled": true
+      },
+      {
+        "fixture": "e",
+        "resource": "Timer",
+        "state": "DELETE_COMPLETE",
+        "when": "22:31:45"
+      },
+      {
+        "fixture": "e",
+        "resource": "Profile",
+        "state": "DELETE_COMPLETE",
+        "when": "22:31:46"
+      },
+      {
+        "fixture": "e",
+        "resource": "Handle",
+        "state": "DELETE_COMPLETE",
+        "when": "22:31:46"
+      },
+      {
+        "fixture": "e",
+        "resource": "Expiry",
+        "state": "DELETE_COMPLETE",
+        "when": "22:31:50"
+      },
+      {
+        "fixture": "e",
+        "resource": "Guard",
+        "state": "DELETE_COMPLETE",
+        "when": "22:31:54"
+      },
+      {
+        "fixture": "e",
+        "resource": "Admin",
+        "state": "DELETE_COMPLETE",
+        "when": "22:31:57"
+      },
+      {
+        "fixture": "e",
+        "resource": "GuardRole",
+        "state": "DELETE_COMPLETE",
+        "when": "22:32:06"
+      },
+      {
+        "fixture": "e",
+        "resource": "parent",
+        "state": "DELETE_COMPLETE",
+        "when": "22:32:07"
+      },
+      {
+        "fixture": "s-child",
+        "resource": "Cluster",
+        "state": "DELETE_COMPLETE",
+        "when": "22:33:11"
+      },
+      {
+        "fixture": "s-child",
+        "resource": "parent",
+        "state": "DELETE_COMPLETE",
+        "when": "22:33:45"
+      },
+      {
+        "fixture": "s",
+        "resource": "parent",
+        "state": "DELETE_COMPLETE",
+        "when": "22:33:53"
+      },
+      {
+        "fixture": "s",
+        "resource": "I",
+        "state": "DELETE_COMPLETE",
+        "when": "22:33:53"
+      }
+    ]
+  }
+}
