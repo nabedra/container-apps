@@ -1,0 +1,355 @@
+{
+  "record": "VRLT-010",
+  "commit": "1c164891f8639b912a0698e23fb21c70daeba5a8",
+  "phases": [
+    {
+      "phase": "expiry",
+      "booked_usd": 0.15,
+      "spent_usd": 83.9446
+    },
+    {
+      "phase": "image",
+      "booked_usd": 0.5,
+      "spent_usd": 84.4446
+    }
+  ],
+  "mode": "full",
+  "reserved_usd": 14.0,
+  "stacks": {
+    "e": {
+      "lifetime_minutes": 216,
+      "expected_resources": 7,
+      "status": "CREATE_IN_PROGRESS",
+      "timer_armed": true,
+      "cleanup": "DELETE_FAILED",
+      "failures": [
+        {
+          "resource": "AWS::CloudFormation::Stack",
+          "state": "DELETE_FAILED"
+        },
+        {
+          "resource": "Custom::Expire",
+          "state": "DELETE_FAILED"
+        }
+      ]
+    }
+  },
+  "layouts": {},
+  "capacity": {
+    "vpcs": 4,
+    "addresses": 0,
+    "address_limit": 5,
+    "nlb": 0,
+    "targets": 0,
+    "limits": {
+      "target-groups": 3000,
+      "network-load-balancers": 50
+    }
+  },
+  "build": {
+    "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+    "nca": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+    "trees": {
+      ".cargo": "dab44523791c6a970bb76e83a971af89b93cfa59",
+      "aws-handler": "73a6a6acbe0d4595c3276bd77f0af205e086c51f",
+      "daemon": "26f1423e09f2ccb0e3b8764b4752f463cd78f9ca",
+      "rust-toolchain.toml": "ef402737b75d97eca395717d86723679c3ec1496",
+      "sdk/python/src/nabedra_container_apps": "4cc78831471c6d858df8538509d0bf2b477b661f"
+    },
+    "version": "1.2.9",
+    "bundle_sha256": "a1df89a391d938eed5b2dc97575ade55c883b26c06d8e2b4b1935577849d07d5"
+  },
+  "error": "stack removal failed",
+  "seconds": 2141,
+  "region": "us-east-1",
+  "exit": 1,
+  "hosts": {
+    "builder": {
+      "start": "2026-12-26T21:06:09+00:00",
+      "termination": [
+        "2026-12-26 21:08:28 GMT"
+      ],
+      "state": "terminated",
+      "type": "t3.medium"
+    },
+    "probe": {
+      "start": "2026-12-26T21:16:41+00:00",
+      "termination": [
+        "2026-12-26 21:18:52 GMT"
+      ],
+      "state": "terminated",
+      "type": "t3.medium"
+    }
+  },
+  "observations": [
+    {
+      "event": "expiry armed",
+      "time_utc": "21:05:46"
+    },
+    {
+      "event": "offline disk prepared",
+      "marker_prefix": "NCA-IMAGE-OFFLINE",
+      "boot": "Ubuntu 26.04",
+      "disk": "Ubuntu 24.04"
+    },
+    {
+      "event": "waiting for encrypted snapshot",
+      "time_utc": "21:09:00"
+    },
+    {
+      "event": "private AMI registered",
+      "shared_launch_permissions": 0,
+      "shared_snapshot_permissions": 0
+    },
+    {
+      "event": "waiting for isolated Ubuntu 24.04 first boot",
+      "time_utc": "21:16:42"
+    },
+    {
+      "event": "live console marker",
+      "marker": "NCA-IMAGE-FAILED-31",
+      "source": "image/probe.sh",
+      "line": 31,
+      "command": "docker pull '127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5'",
+      "cli_stderr": "redirected to /dev/null",
+      "cause": "unobserved"
+    },
+    {
+      "event": "cleanup waiting on detached 20 GiB builder disk",
+      "time_utc": "21:22:13",
+      "state": "deleting"
+    },
+    {
+      "event": "Expiry DELETE_IN_PROGRESS",
+      "time_utc": "21:24:03"
+    },
+    {
+      "event": "Expiry DELETE_FAILED",
+      "time_utc": "21:38:38",
+      "reason": "cleanup verification failed"
+    },
+    {
+      "event": "original runner exit",
+      "time_utc": "21:38:40",
+      "exit": 1
+    },
+    {
+      "event": "cleanup-only helper",
+      "commit": "e9b46e0307f99f78b8673e416659907fe36e8748",
+      "time_checked_utc": "21:39:49",
+      "image_count": 0,
+      "snapshot_count": 0,
+      "bundle_count": 0,
+      "active_hosts": 0,
+      "network_interfaces": 0,
+      "detached_deleting_disks": 1
+    }
+  ],
+  "events": [
+    {
+      "resource": "parent",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Handle",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "Admin",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "GuardRole",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "Handle",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Handle",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Timer",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "GuardRole",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Timer",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Admin",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Admin",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "GuardRole",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Profile",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "Guard",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "Profile",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Guard",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Guard",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Expiry",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": false
+    },
+    {
+      "resource": "Expiry",
+      "state": "CREATE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Expiry",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Profile",
+      "state": "CREATE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "parent",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Timer",
+      "state": "CREATE_FAILED",
+      "physical_id_assigned": true,
+      "actions": [],
+      "verified_caller": false,
+      "cancelled": true
+    },
+    {
+      "resource": "Expiry",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Profile",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Admin",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Timer",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Timer",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Handle",
+      "state": "DELETE_IN_PROGRESS",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Handle",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Profile",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Admin",
+      "state": "DELETE_COMPLETE",
+      "physical_id_assigned": true
+    },
+    {
+      "resource": "Expiry",
+      "state": "DELETE_FAILED",
+      "physical_id_assigned": true,
+      "actions": [],
+      "verified_caller": false,
+      "cancelled": false
+    },
+    {
+      "resource": "parent",
+      "state": "DELETE_FAILED",
+      "physical_id_assigned": true,
+      "actions": [],
+      "verified_caller": false,
+      "cancelled": false
+    }
+  ],
+  "pending_cleanup": {
+    "resources": {
+      "Vpcs": 0,
+      "Addresses": 0,
+      "SecurityGroups": 0,
+      "NetworkInterfaces": 0,
+      "Subnets": 0,
+      "RouteTables": 0,
+      "Volumes": 1,
+      "Images": 0,
+      "Snapshots": 0,
+      "InternetGateways": 0,
+      "NatGateways": 0,
+      "active_instances": 0,
+      "S3Objects": 0
+    },
+    "stack": "DELETE_FAILED",
+    "checked_at": "2026-12-26T21:57:39+00:00",
+    "disks": [
+      {
+        "state": "deleting",
+        "attachments": 0,
+        "size_gib": 20
+      }
+    ]
+  }
+}

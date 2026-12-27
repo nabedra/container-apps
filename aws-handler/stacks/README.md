@@ -16,7 +16,7 @@ three zonal NAT gateways and their addresses, public addresses on the applicatio
 NLB, data transfer, and installation services. The defaults select x86-64 Ubuntu
 24.04, t3.large and a root disk of at least 32 GiB. See [the layout and tradeoffs](../../plans/aws-deployment-architectures.md).
 
-**Release prerequisite.** Stock machines fetch and verify the signed 1.2.9 release
+**Release prerequisite.** Stock machines fetch and verify the signed 1.2.10 release
 from GitHub. Until that release is published, supply a trusted, clean `PreparedAmi`
 built from the matching revision. Include cloud-init, a running SSM Agent, Python
 3.11+ with boto3, curl, Docker, the [host prerequisites](../../README.md#requirements-and-limits)
@@ -84,10 +84,19 @@ Never echo the value. After onboarding, issue scoped credentials for normal
 CloudFormation access. Direct app DNS to `Ingress`, the Small public IP or shared
 NLB DNS name. Supply your own DNS and domain ownership.
 
-The provider uses SSM Run Command with fixed scripts. Setup output remains private,
-and a short-lived, single-use invitation is readable only by the intended EC2 instance
-role session. The node passes it on stdin. The provider deletes that secret after
-joining. DynamoDB stores progress, cluster and machine IDs, and target ownership.
+After setup, the provider asks NCA for the missing machines. Small authorizes no
+additional hosts. Resilient authorizes five, two controllers in the remaining
+zones and one separate ingress worker in each zone. NCA returns a reservation,
+zone and launch profile for each. The provider uses the profile to choose permissions,
+network groups and load balancer targets. It records the plan before launch and
+uses the reservation ID as the EC2 client token so retries reuse the same instance.
+
+The provider uses SSM Run Command with fixed scripts. A voter claims each reservation
+for its EC2 instance and writes a single-use invitation straight to Secrets Manager.
+Only that instance's role session can read it. The node passes it on stdin and the
+provider deletes the secret after joining. Setup output and invitations stay out
+of command results and DynamoDB. The table stores progress, placement details,
+cluster and machine IDs, and target ownership.
 Protect the provider function, table, tags, IAM roles, Run Command permissions and
 stack updates as installation administrator access.
 
@@ -105,7 +114,10 @@ workers and excludes controllers. Use `Replace=cA-001` to replace the first vote
 or `wA-001` for its zone's ingress worker. Use a fresh suffix for the next operation.
 Rotate one slot at a time. Leave at least one unused worker slot for ingress overlap,
 and room for app pods to move. A full cluster waits for capacity or a higher limit.
-The stack owns the baseline hosts. NCA manages extra workers only.
+The stack owns the baseline hosts. NCA manages extra workers only. A replacement
+reserves one launch against the old machine ID. On a retry after the reservation
+expires, the installer checks for a completed join before requesting a fresh claim
+for the same EC2 instance. It stops if it cannot verify that instance.
 
 A voter joins with a healthy majority. The provider waits for catch-up, starts the
 old voter's drain, and requires all three intended voters to agree before removal.
@@ -138,11 +150,20 @@ or its table first. Keep app-owned persistent data and backups under a separate 
 ## Without CloudFormation
 
 Use the same [setup and join workflow](../../README.md#quickstart) on your own hosts.
-For Resilient, pass `--api-name` for your private controller endpoint at setup. Join
-two controllers using `nca machine invite --role controller`, then one worker in
-each zone with `nca join --peer "$PEER" --token-stdin --ingress --ingress-ready "$IP:7401"`.
-Issue a separate invitation for every join, deliver it privately and protect setup
-output. Register only proxy-ready ingress workers in the designated target groups.
+For Resilient, pass `--api-name` for your private controller endpoint at setup.
+From a private administrator session on the first machine, request the layout.
+
+```sh
+sudo nca --json machine plan --layout resilient --zones "$ZONES_CSV" --budget 5
+```
+
+For each placement, launch one instance in the indicated zone using the requested
+profile. Claim its invitation on a voter with `sudo nca --json machine claim
+--reservation "$RESERVATION" --instance-id "$INSTANCE"`. Capture the result
+privately. Deliver only its `value` to that instance, then pipe it into `sudo nca join`.
+For an ingress placement add `--ingress --ingress-ready "$IP:7401"`. Verify all
+three votes before routing API traffic. Register only proxy-ready ingress workers
+in the designated target groups.
 Use private, health-checked routing to the three controllers and the
 [controller role permissions](../policies/machines.json) for the AWS handler.
 Deploy the bounds and private worker responder before any app.

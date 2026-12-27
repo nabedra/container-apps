@@ -1,0 +1,855 @@
+{
+  "verdict": "PASS",
+  "round": "Resilient installer follow-up",
+  "attempt": 1,
+  "exit": 0,
+  "runner": {
+    "record": "VRLT-010",
+    "commit": "64dc5400f4a8c34c57bec1f1ee6e78a7329d9302",
+    "phases": [
+      {
+        "phase": "expiry",
+        "booked_usd": 0.15,
+        "spent_usd": 94.8246
+      },
+      {
+        "phase": "image",
+        "booked_usd": 0.5,
+        "spent_usd": 95.3246
+      },
+      {
+        "phase": "resilient",
+        "booked_usd": 2.24,
+        "spent_usd": 97.5646
+      },
+      {
+        "phase": "customer",
+        "booked_usd": 2.24,
+        "spent_usd": 99.8046
+      }
+    ],
+    "mode": "resilient-only",
+    "instance_type": "c6a.large",
+    "reserved_usd": 5.13,
+    "stacks": {
+      "e": {
+        "lifetime_minutes": 216,
+        "expected_resources": 7,
+        "status": "CREATE_IN_PROGRESS",
+        "timer_armed": true,
+        "cleanup": "DELETE_COMPLETE",
+        "deleted_resources": 7
+      },
+      "r": {
+        "lifetime_minutes": 45,
+        "expected_resources": 3,
+        "status": "CREATE_IN_PROGRESS",
+        "timer_armed": true,
+        "cleanup": "DELETE_COMPLETE",
+        "deleted_resources": 3
+      },
+      "n": {
+        "lifetime_minutes": 61,
+        "expected_resources": 36,
+        "status": "CREATE_IN_PROGRESS",
+        "timer_armed": true,
+        "cleanup": "DELETE_COMPLETE",
+        "deleted_resources": 36
+      },
+      "c": {
+        "lifetime_minutes": 45,
+        "expected_resources": 3,
+        "status": "CREATE_IN_PROGRESS",
+        "timer_armed": true,
+        "cleanup": "DELETE_COMPLETE",
+        "deleted_resources": 3
+      }
+    },
+    "layouts": {
+      "resilient": {
+        "template_sha256": "49b4d815e6e5af10940b549fb0054043425efa3d781d2d6a2ee443268f7c4617",
+        "installer": "CREATE_COMPLETE",
+        "zones": 3,
+        "slots": [
+          "cA",
+          "cB",
+          "cC",
+          "wA",
+          "wB",
+          "wC"
+        ],
+        "encrypted_roots": 6,
+        "selected_network": true,
+        "endpoint_matches": true,
+        "resources": 59,
+        "healthy": {
+          "7400": 3,
+          "443": 3,
+          "80": 3
+        },
+        "repeat": "no changes to inputs, outputs, physical IDs, EC2 or registrations",
+        "sdk": {
+          "checks": [
+            {
+              "check": "before EC2 session",
+              "passed": true,
+              "role_session_sha256": "c91f87ccb4e5fd4c0b4a7898409227864af94a628ebb36bf9e3d6f12afe5d68d"
+            },
+            {
+              "check": "before DescribeStacks denied",
+              "passed": true
+            },
+            {
+              "check": "SDK endpoint and ID",
+              "passed": true,
+              "cluster_sha256": "d59cfd3764986e377411c9d0c16b467a4b421dfbfd089585efd26667142a8277",
+              "endpoint_sha256": "822c5334fae76519521b6fe7a9702f0d49a8dd85227295641e0a67030d5fa296"
+            },
+            {
+              "check": "voters and machines",
+              "passed": true,
+              "voters": 3,
+              "machines": 6,
+              "workers": 3
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cA",
+              "zone": "us-east-1a",
+              "ingress": true,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cB",
+              "zone": "us-east-1b",
+              "ingress": false,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cC",
+              "zone": "us-east-1c",
+              "ingress": false,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "wA",
+              "zone": "us-east-1a",
+              "ingress": true,
+              "role": "worker",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "wB",
+              "zone": "us-east-1b",
+              "ingress": true,
+              "role": "worker",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "wC",
+              "zone": "us-east-1c",
+              "ingress": true,
+              "role": "worker",
+              "active": true
+            },
+            {
+              "check": "baseline worker count and zone policy",
+              "passed": true,
+              "workers": 3,
+              "joining": 0,
+              "minimum": 3,
+              "maximum": 3,
+              "policy_zones": [
+                "us-east-1a",
+                "us-east-1b",
+                "us-east-1c"
+              ],
+              "ingress_zones": [
+                "us-east-1a",
+                "us-east-1b",
+                "us-east-1c"
+              ]
+            },
+            {
+              "check": "deployment ready",
+              "passed": true,
+              "requested": 1
+            },
+            {
+              "check": "stored app",
+              "passed": true,
+              "requested": 1,
+              "scale": 1,
+              "image_matches": true,
+              "port": 8080
+            },
+            {
+              "check": "live app and ready pods",
+              "passed": true,
+              "desired": 1,
+              "ready": 1,
+              "running": 1,
+              "pending": 0,
+              "ready_pods": 1
+            },
+            {
+              "check": "ready pod",
+              "passed": true,
+              "host": "wC",
+              "app_matches": true,
+              "digest_matches": true,
+              "requested": 1
+            },
+            {
+              "check": "verified HTTPS via installer ingress",
+              "passed": true,
+              "replicas": 1,
+              "attempts": 1,
+              "tls": "TLSv1.3",
+              "status": 200,
+              "body_matches": true
+            },
+            {
+              "check": "same cluster after deployments",
+              "passed": true
+            },
+            {
+              "check": "after EC2 session",
+              "passed": true,
+              "role_session_sha256": "c91f87ccb4e5fd4c0b4a7898409227864af94a628ebb36bf9e3d6f12afe5d68d"
+            },
+            {
+              "check": "after DescribeStacks denied",
+              "passed": true
+            }
+          ],
+          "passed": true,
+          "stage": "complete",
+          "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+          "verified_ec2_sessions": true,
+          "placement_verified": true,
+          "cleanup": {
+            "stack": "DELETE_COMPLETE",
+            "active": 0,
+            "volumes": 0,
+            "interfaces": 0,
+            "deleted_physical_ids_matched": [
+              "Client",
+              "Profile",
+              "Role"
+            ],
+            "iam_inventory": "ListStackResources and runner IAM reads where authorized",
+            "runner_iam_reads_denied": [],
+            "client_objects": 0
+          }
+        },
+        "deleted": {
+          "confirmed_by_stack": [
+            "AddressA",
+            "AddressB",
+            "AddressC",
+            "Admin",
+            "AdminClients",
+            "AllowApi",
+            "Api",
+            "ApiListener",
+            "ApiSource",
+            "ApiTargets",
+            "AppGroup",
+            "Attach",
+            "Cluster",
+            "ClusterGroup",
+            "ClusterTcp",
+            "ClusterTcpOut",
+            "ClusterUdp",
+            "ClusterUdpOut",
+            "ControllerOutbound",
+            "ControllerProfile",
+            "ControllerRole",
+            "Front",
+            "GatewayA",
+            "GatewayB",
+            "GatewayC",
+            "HttpListener",
+            "HttpTargets",
+            "HttpsListener",
+            "HttpsTargets",
+            "Internet",
+            "Network",
+            "OutboundA",
+            "OutboundB",
+            "OutboundC",
+            "PrivateA",
+            "PrivateB",
+            "PrivateC",
+            "PrivateLinkA",
+            "PrivateLinkB",
+            "PrivateLinkC",
+            "PrivateTableA",
+            "PrivateTableB",
+            "PrivateTableC",
+            "Provider",
+            "Provisioner",
+            "PublicA",
+            "PublicB",
+            "PublicC",
+            "PublicClients",
+            "PublicLinkA",
+            "PublicLinkB",
+            "PublicLinkC",
+            "PublicRoute",
+            "PublicTable",
+            "Record",
+            "WireGuard",
+            "WireGuardOut",
+            "WorkerProfile",
+            "WorkerRole"
+          ],
+          "active_hosts": 0,
+          "interfaces": 0,
+          "volumes": 0,
+          "owned_load_balancers": 0,
+          "owned_target_groups": 0
+        }
+      },
+      "customer": {
+        "template_sha256": "49b4d815e6e5af10940b549fb0054043425efa3d781d2d6a2ee443268f7c4617",
+        "installer": "CREATE_COMPLETE",
+        "zones": 3,
+        "slots": [
+          "cA",
+          "cB",
+          "cC",
+          "wA",
+          "wB",
+          "wC"
+        ],
+        "encrypted_roots": 6,
+        "selected_network": true,
+        "endpoint_matches": true,
+        "resources": 23,
+        "healthy": {
+          "7400": 3,
+          "443": 3
+        },
+        "repeat": "no changes to inputs, outputs, physical IDs, EC2 or registrations",
+        "sdk": {
+          "checks": [
+            {
+              "check": "before EC2 session",
+              "passed": true,
+              "role_session_sha256": "8fa8e8e4a0823cc949800506ce207843c8ab4275657179ab0ce5f684e77f7427"
+            },
+            {
+              "check": "before DescribeStacks denied",
+              "passed": true
+            },
+            {
+              "check": "SDK endpoint and ID",
+              "passed": true,
+              "cluster_sha256": "d2c0b05840d1a25e6225c046d98e39a57fb69af5270a70ff776c0f1a00e3e4a2",
+              "endpoint_sha256": "baa2563446241eb21986b0e040d09872e9d6d2751269bf2aceac339d740c0fe0"
+            },
+            {
+              "check": "voters and machines",
+              "passed": true,
+              "voters": 3,
+              "machines": 6,
+              "workers": 3
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cA",
+              "zone": "us-east-1a",
+              "ingress": true,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cB",
+              "zone": "us-east-1b",
+              "ingress": false,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "cC",
+              "zone": "us-east-1c",
+              "ingress": false,
+              "role": "controller",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "wA",
+              "zone": "us-east-1a",
+              "ingress": true,
+              "role": "worker",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "wB",
+              "zone": "us-east-1b",
+              "ingress": true,
+              "role": "worker",
+              "active": true
+            },
+            {
+              "check": "enrolled EC2 host",
+              "passed": true,
+              "slot": "wC",
+              "zone": "us-east-1c",
+              "ingress": true,
+              "role": "worker",
+              "active": true
+            },
+            {
+              "check": "baseline worker count and zone policy",
+              "passed": true,
+              "workers": 3,
+              "joining": 0,
+              "minimum": 3,
+              "maximum": 3,
+              "policy_zones": [
+                "us-east-1a",
+                "us-east-1b",
+                "us-east-1c"
+              ],
+              "ingress_zones": [
+                "us-east-1a",
+                "us-east-1b",
+                "us-east-1c"
+              ]
+            },
+            {
+              "check": "deployment ready",
+              "passed": true,
+              "requested": 1
+            },
+            {
+              "check": "stored app",
+              "passed": true,
+              "requested": 1,
+              "scale": 1,
+              "image_matches": true,
+              "port": 8080
+            },
+            {
+              "check": "live app and ready pods",
+              "passed": true,
+              "desired": 1,
+              "ready": 1,
+              "running": 1,
+              "pending": 0,
+              "ready_pods": 1
+            },
+            {
+              "check": "ready pod",
+              "passed": true,
+              "host": "wB",
+              "app_matches": true,
+              "digest_matches": true,
+              "requested": 1
+            },
+            {
+              "check": "verified HTTPS via installer ingress",
+              "passed": true,
+              "replicas": 1,
+              "attempts": 1,
+              "tls": "TLSv1.3",
+              "status": 200,
+              "body_matches": true
+            },
+            {
+              "check": "deployment ready",
+              "passed": true,
+              "requested": 3
+            },
+            {
+              "check": "stored app",
+              "passed": true,
+              "requested": 3,
+              "scale": 3,
+              "image_matches": true,
+              "port": 8080
+            },
+            {
+              "check": "live app and ready pods",
+              "passed": true,
+              "desired": 3,
+              "ready": 3,
+              "running": 3,
+              "pending": 0,
+              "ready_pods": 3
+            },
+            {
+              "check": "ready pod",
+              "passed": true,
+              "host": "wB",
+              "app_matches": true,
+              "digest_matches": true,
+              "requested": 3
+            },
+            {
+              "check": "ready pod",
+              "passed": true,
+              "host": "wC",
+              "app_matches": true,
+              "digest_matches": true,
+              "requested": 3
+            },
+            {
+              "check": "ready pod",
+              "passed": true,
+              "host": "wA",
+              "app_matches": true,
+              "digest_matches": true,
+              "requested": 3
+            },
+            {
+              "check": "verified HTTPS via installer ingress",
+              "passed": true,
+              "replicas": 3,
+              "attempts": 1,
+              "tls": "TLSv1.3",
+              "status": 200,
+              "body_matches": true
+            },
+            {
+              "check": "same cluster after deployments",
+              "passed": true
+            },
+            {
+              "check": "after EC2 session",
+              "passed": true,
+              "role_session_sha256": "8fa8e8e4a0823cc949800506ce207843c8ab4275657179ab0ce5f684e77f7427"
+            },
+            {
+              "check": "after DescribeStacks denied",
+              "passed": true
+            }
+          ],
+          "passed": true,
+          "stage": "complete",
+          "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+          "verified_ec2_sessions": true,
+          "placement_verified": true,
+          "cleanup": {
+            "stack": "DELETE_COMPLETE",
+            "active": 0,
+            "volumes": 0,
+            "interfaces": 0,
+            "deleted_physical_ids_matched": [
+              "Client",
+              "Profile",
+              "Role"
+            ],
+            "iam_inventory": "ListStackResources and runner IAM reads where authorized",
+            "runner_iam_reads_denied": [],
+            "client_objects": 0
+          }
+        },
+        "deleted": {
+          "confirmed_by_stack": [
+            "Admin",
+            "AdminClients",
+            "AllowApi",
+            "Api",
+            "ApiListener",
+            "ApiSource",
+            "ApiTargets",
+            "Cluster",
+            "ClusterGroup",
+            "ClusterTcp",
+            "ClusterTcpOut",
+            "ClusterUdp",
+            "ClusterUdpOut",
+            "ControllerOutbound",
+            "ControllerProfile",
+            "ControllerRole",
+            "Provider",
+            "Provisioner",
+            "Record",
+            "WireGuard",
+            "WireGuardOut",
+            "WorkerProfile",
+            "WorkerRole"
+          ],
+          "active_hosts": 0,
+          "interfaces": 0,
+          "volumes": 0,
+          "owned_load_balancers": 0,
+          "owned_target_groups": 0
+        },
+        "customer_unchanged": true
+      }
+    },
+    "capacity": {
+      "vpcs": 4,
+      "addresses": 0,
+      "address_limit": 5,
+      "nlb": 0,
+      "targets": 0,
+      "limits": {
+        "target-groups": 3000,
+        "network-load-balancers": 50
+      }
+    },
+    "build": {
+      "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+      "nca": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+      "trees": {
+        ".cargo": "dab44523791c6a970bb76e83a971af89b93cfa59",
+        "aws-handler": "f24d86af48441f05a130f6430817bb9d2aee8129",
+        "daemon": "26f1423e09f2ccb0e3b8764b4752f463cd78f9ca",
+        "rust-toolchain.toml": "ef402737b75d97eca395717d86723679c3ec1496",
+        "sdk/python/src/nabedra_container_apps": "4cc78831471c6d858df8538509d0bf2b477b661f"
+      },
+      "version": "1.2.9",
+      "bundle_sha256": "1a89128d5ce0dea0a94ea8546f339f4ffb7ba6caf588e9d4b1d7ce2b98591d59"
+    },
+    "image": {
+      "helper": "127.0.0.1:39101/nca-aws@sha256:1f45eaf991a4fb16374af569f967d48d94fc229cfbaa2506b17d41ceffe7c0e5",
+      "nca": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+      "trees": {
+        ".cargo": "dab44523791c6a970bb76e83a971af89b93cfa59",
+        "aws-handler": "f24d86af48441f05a130f6430817bb9d2aee8129",
+        "daemon": "26f1423e09f2ccb0e3b8764b4752f463cd78f9ca",
+        "rust-toolchain.toml": "ef402737b75d97eca395717d86723679c3ec1496",
+        "sdk/python/src/nabedra_container_apps": "4cc78831471c6d858df8538509d0bf2b477b661f"
+      },
+      "version": "1.2.9",
+      "bundle_sha256": "1a89128d5ce0dea0a94ea8546f339f4ffb7ba6caf588e9d4b1d7ce2b98591d59",
+      "private": true,
+      "offline_root": true,
+      "first_boot": true,
+      "handler_pull_by_digest": true,
+      "installed_sha256": "a07c1efb34818ae0371bb5edfaae6f91fb4625b65605c4ddf22680824afdca65",
+      "installed_version": "1.2.9",
+      "single_encrypted_root": true,
+      "elapsed_seconds": 812,
+      "cleanup_verified": true
+    },
+    "complete": true,
+    "seconds": 3255
+  },
+  "inventory": {
+    "utc": "2026-12-27T00:22:49.914402+00:00",
+    "stacks": [
+      {
+        "label": "c-client",
+        "created": "2026-12-27T00:10:42.250000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 5
+        },
+        "deletion_requested": "2026-12-27T00:14:14.190000+00:00",
+        "latest_resource_change": "2026-12-27T00:15:02.084000+00:00"
+      },
+      {
+        "label": "c-child",
+        "created": "2026-12-27T00:04:38.338000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 23
+        },
+        "deletion_requested": "2026-12-27T00:15:13.389000+00:00",
+        "latest_resource_change": "2026-12-27T00:18:45.638000+00:00"
+      },
+      {
+        "label": "c",
+        "created": "2026-12-27T00:04:34.929000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 3
+        },
+        "deletion_requested": "2026-12-27T00:15:10.070000+00:00",
+        "latest_resource_change": "2026-12-27T00:19:14.627000+00:00"
+      },
+      {
+        "label": "n",
+        "created": "2026-12-27T00:01:15.744000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 36
+        },
+        "deletion_requested": "2026-12-27T00:19:25.695000+00:00",
+        "latest_resource_change": "2026-12-27T00:21:12.474000+00:00"
+      },
+      {
+        "label": "r-client",
+        "created": "2026-12-26T23:52:34.414000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 5
+        },
+        "deletion_requested": "2026-12-26T23:55:49.694000+00:00",
+        "latest_resource_change": "2026-12-26T23:56:41.117000+00:00"
+      },
+      {
+        "label": "r-child",
+        "created": "2026-12-26T23:44:47.627000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 59
+        },
+        "deletion_requested": "2026-12-26T23:56:56.996000+00:00",
+        "latest_resource_change": "2026-12-27T00:00:44.334000+00:00"
+      },
+      {
+        "label": "r",
+        "created": "2026-12-26T23:44:44.427000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 3
+        },
+        "deletion_requested": "2026-12-26T23:56:51.551000+00:00",
+        "latest_resource_change": "2026-12-27T00:00:58.086000+00:00"
+      },
+      {
+        "label": "e",
+        "created": "2026-12-26T23:28:27.623000+00:00",
+        "state": "DELETE_COMPLETE",
+        "resources": {
+          "DELETE_COMPLETE": 7
+        },
+        "deletion_requested": "2026-12-27T00:22:03.263000+00:00",
+        "latest_resource_change": "2026-12-27T00:22:25.389000+00:00"
+      }
+    ],
+    "machines": [
+      {
+        "state": "terminated",
+        "type": "t3.small",
+        "zone": "us-east-1a",
+        "launched": "2026-12-26T23:55:08+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "t3.medium",
+        "zone": "us-east-1a",
+        "launched": "2026-12-26T23:31:29+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "t3.small",
+        "zone": "us-east-1a",
+        "launched": "2026-12-27T00:13:16+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "t3.medium",
+        "zone": "us-east-1a",
+        "launched": "2026-12-26T23:42:11+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1c",
+        "launched": "2026-12-26T23:48:00+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1c",
+        "launched": "2026-12-27T00:07:30+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1c",
+        "launched": "2026-12-27T00:07:26+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1b",
+        "launched": "2026-12-26T23:47:59+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1b",
+        "launched": "2026-12-27T00:07:25+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1b",
+        "launched": "2026-12-27T00:07:28+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1b",
+        "launched": "2026-12-26T23:47:55+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1a",
+        "launched": "2026-12-26T23:47:54+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1a",
+        "launched": "2026-12-26T23:47:58+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1c",
+        "launched": "2026-12-26T23:47:57+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1a",
+        "launched": "2026-12-27T00:07:27+00:00"
+      },
+      {
+        "state": "terminated",
+        "type": "c6a.large",
+        "zone": "us-east-1a",
+        "launched": "2026-12-27T00:07:23+00:00"
+      }
+    ],
+    "active": 0,
+    "volumes": [],
+    "interfaces": 0,
+    "images": 0,
+    "snapshots": 0,
+    "vpcs": 0,
+    "addresses": 0,
+    "objects": 0,
+    "installer_networks": {
+      "subnets": 0,
+      "interfaces": 0,
+      "groups": 0,
+      "gateways": 0
+    }
+  }
+}
