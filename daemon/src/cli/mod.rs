@@ -473,6 +473,36 @@ fn kv(v: &Value) {
 /// [`kv`] of the cluster status, with the voters' addresses as `nca setup` prints one.
 fn cluster_kv(v: &Value) {
     let mut v = v.clone();
+    if v.get("voters_target").is_some() {
+        let accepting = if v["quorum_available"] == true {
+            "accepting changes"
+        } else {
+            "changes paused"
+        };
+        let detail = v["voter_blocker"]
+            .as_str()
+            .map_or_else(String::new, |s| format!("   {s}"));
+        println!(
+            "Voters      {}/{} ready   target {}   {accepting}   {} zones   {}{detail}",
+            v["voters_ready"],
+            v["voters_current"],
+            v["voters_target"],
+            v["voter_zones"],
+            v["voter_action"].as_str().unwrap_or("-")
+        );
+        if let Some(fields) = v.as_object_mut() {
+            for name in [
+                "voters_ready",
+                "voters_current",
+                "voters_target",
+                "voter_zones",
+                "voter_action",
+                "voter_blocker",
+            ] {
+                fields.remove(name);
+            }
+        }
+    }
     if let Some(Value::Object(addresses)) = v.get("voter_addresses") {
         let lines: Vec<String> = addresses
             .iter()
