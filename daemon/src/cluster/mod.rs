@@ -658,6 +658,15 @@ pub async fn init(node: &crate::Node, opts: InitOptions) -> Result<InitResult> {
                 },
             )
             .await?;
+            // Older setup logs replay without this entry. Restores keep the original policy.
+            commit(
+                &raft,
+                Command::SetClusterConfig {
+                    key: crate::state::cluster_config::AUTO_INVITES.to_owned(),
+                    value: serde_json::Value::Bool(true),
+                },
+            )
+            .await?;
         }
         if settings.is_some() && raft.membership_index().is_none() {
             return Err(Error::unavailable("new Raft group has no membership index"));
@@ -912,7 +921,7 @@ impl std::fmt::Debug for JoinResponse {
 /// the token, retries until it has an identity, then stores it in `local.db`. The first
 /// peer call with the machine certificate marks it joined (`SetMachineState { joined }`).
 pub async fn join(node: &crate::Node, opts: JoinOptions) -> Result<MachineId> {
-    join_local(node, opts, None).await
+    join_local(node, opts, None, None).await
 }
 
 pub(crate) fn validate_ready_address(addr: SocketAddr) -> Result<()> {
@@ -932,6 +941,7 @@ pub(crate) async fn join_local(
     node: &crate::Node,
     opts: JoinOptions,
     ingress_ready: Option<SocketAddr>,
+    expected_role: Option<crate::contract::wire::MachineRole>,
 ) -> Result<MachineId> {
     let local = &node.local;
     if let Some(id) = get_str(local, keys::MACHINE_ID)? {
@@ -985,7 +995,10 @@ pub(crate) async fn join_local(
         info: measured_info(&cfg, local, advertise, &opts.reserve).await?,
         csr_pem: auth::machine_csr(&private_key)?,
     };
-    let body = serde_json::to_value(&req)?;
+    let mut body = serde_json::to_value(&req)?;
+    if let Some(role) = expected_role {
+        body["expected_role"] = serde_json::to_value(role)?;
+    }
 
     // Retry-safe (rule "Join"): the same install_id always maps to the same identity.
     const ATTEMPTS: u32 = 20;
@@ -1162,7 +1175,7 @@ pub(crate) async fn handle_join_for_role(
     let row = auth::keys::lookup_join(state, token_bearer)?;
     let token_id = row.id;
     let token_role = match row.scope {
-        Scope::JoinAsWorker => MachineRole::Worker,
+        Scope::JoinAsWorker | Scope::JoinAuto => MachineRole::Worker,
         Scope::JoinAsController => MachineRole::Controller,
         _ => return Err(Error::forbidden("only a join token may enrol a machine")),
     };
@@ -1198,17 +1211,23 @@ pub(crate) async fn handle_join_for_role(
             if row.uses_left == Some(0) {
                 return Err(Error::unauthenticated("join token has no uses left"));
             }
-            match commit(
-                raft,
+            let registration = if row.scope == Scope::JoinAuto && expected_role.is_none() {
+                state.read(crate::state::tokens::require_automatic)?;
+                Command::RegisterAutomaticMachine {
+                    install_id: req.install_id,
+                    token: token_id.clone(),
+                    info: req.info.clone(),
+                    recipient_key: recipient_key.clone(),
+                }
+            } else {
                 Command::RegisterMachine {
                     install_id: req.install_id,
                     token: token_id.clone(),
                     info: req.info.clone(),
                     recipient_key: recipient_key.clone(),
-                },
-            )
-            .await?
-            {
+                }
+            };
+            match commit(raft, registration).await? {
                 Outcome::Machine { id, block } => {
                     registered = Some(token_id.clone());
                     (id, block)
@@ -1230,6 +1249,17 @@ pub(crate) async fn handle_join_for_role(
     if committed_key != recipient_key {
         return Err(Error::conflict(
             "this installation is bound to another recipient key",
+        ));
+    }
+    // A racing retry cannot turn a worker-only decision into an automatic one, or
+    // report a successful narrowing after an automatic decision was committed.
+    if control != (token_role == MachineRole::Controller)
+        || (expected_role == Some(MachineRole::Worker)
+            && row.scope == Scope::JoinAuto
+            && state.is_automatic(id)?)
+    {
+        return Err(Error::conflict(
+            "this installation already has a different role grant",
         ));
     }
     let mut sans = req.info.addresses.clone();

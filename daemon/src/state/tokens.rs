@@ -87,13 +87,58 @@ pub fn parse_scope(s: &str) -> Option<Scope> {
         "infrastructure" => Scope::Infrastructure,
         "join-as-worker" => Scope::JoinAsWorker,
         "join-as-controller" => Scope::JoinAsController,
+        "join-auto" => Scope::JoinAuto,
         "billing" => Scope::Billing,
         _ => return None,
     })
 }
 
-fn is_join(scope: Scope) -> bool {
-    matches!(scope, Scope::JoinAsWorker | Scope::JoinAsController)
+/// Every state reader, including an enrolled controller still booting, must understand
+/// the scope before it enters the log. Check again in apply against committed state.
+pub(crate) fn automatic_ready(c: &Connection) -> Result<bool> {
+    if c.query_row("SELECT EXISTS(SELECT 1 FROM update_target)", [], |r| {
+        r.get::<_, bool>(0)
+    })? {
+        return Ok(false);
+    }
+    let mut st = c.prepare_cached(
+        "SELECT DISTINCT json_extract(m.info, '$.daemon_version')
+         FROM machine m JOIN machine_identity i ON i.machine=m.id
+         WHERE m.joined OR i.control_plane",
+    )?;
+    for version in st.query_map([], |r| r.get::<_, Option<String>>(0))? {
+        if !version?.is_some_and(|v| {
+            crate::update::release::compare(&v, "1.2.10").is_some_and(|o| o.is_ge())
+        }) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+pub(crate) fn require_automatic(c: &Connection) -> Result<()> {
+    if !automatic_ready(c)? {
+        return Err(Error::conflict(
+            "automatic invitations require a completed cluster update to 1.2.10 or later",
+        ));
+    }
+    Ok(())
+}
+
+fn check_auto_owner(ctx: &Ctx<'_>, owner: Option<&TokenId>) -> Result<()> {
+    require_automatic(ctx.c)?;
+    if let Some(id) = owner
+        && (id.0 == "local"
+            || (!id.0.starts_with(super::links::ID_PREFIX)
+                && get_record(ctx.c, id)?.is_some_and(|t| {
+                    t.scope == Scope::Admin && t.run.is_none() && t.usable(ctx.at)
+                })))
+    {
+        return Ok(());
+    }
+    Err(Error::forbidden(
+        "only an administrator can issue automatic invitations",
+    ))
 }
 
 const RECORD_COLUMNS: &str =
@@ -163,7 +208,15 @@ pub(crate) fn put_token(
         return Err(Error::invalid("bad token"));
     }
     let scope = grant.scope;
-    if is_join(scope) {
+    if scope == Scope::JoinAuto {
+        check_auto_owner(ctx, grant.created_by.as_ref())?;
+        if uses_left != Some(1) || grant.state != TokenState::Inactive {
+            return Err(Error::invalid(
+                "automatic invitations require one confirmed use",
+            ));
+        }
+    }
+    if scope.is_join() {
         if expires_at.is_none() || uses_left.is_none() {
             return Err(Error::invalid(
                 "a join token needs an expiry and a use limit",
@@ -190,8 +243,8 @@ pub(crate) fn put_token(
     if get_record(ctx.c, id)?.is_some() {
         return Err(Error::conflict(format!("token {id} exists")));
     }
-    if scope == Scope::JoinAsWorker && grant.state == TokenState::Active {
-        super::zones::check_room(ctx, u64::from(uses_left.unwrap_or_default()))?;
+    if scope.reserves_worker() && grant.state == TokenState::Active {
+        super::zones::check_room(ctx, u64::from(uses_left.unwrap_or_default()), false)?;
     }
     insert(
         ctx.c,
@@ -278,8 +331,15 @@ pub(crate) fn confirm_token(ctx: &Ctx<'_>, id: &TokenId, by: &TokenId) -> Respon
     }
     let applied = record.state == TokenState::Inactive;
     if applied {
-        if record.scope == Scope::JoinAsWorker {
-            super::zones::check_room(ctx, u64::from(record.uses_left.unwrap_or_default()))?;
+        if record.scope == Scope::JoinAuto {
+            check_auto_owner(ctx, Some(by))?;
+        }
+        if record.scope.reserves_worker() {
+            super::zones::check_room(
+                ctx,
+                u64::from(record.uses_left.unwrap_or_default()),
+                record.scope == Scope::JoinAuto,
+            )?;
         }
         ctx.c
             .execute("UPDATE token SET state = 'active' WHERE id = ?1", [&id.0])?;

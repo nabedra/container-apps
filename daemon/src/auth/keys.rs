@@ -15,7 +15,6 @@
 //! No value issued here reaches a log line, an event, an error message or a `Debug` output.
 
 use super::{Ca, DataKey, JoinToken, Principal, ct_eq, random_bytes};
-use crate::contract::wire::Scope;
 use crate::types::*;
 use crate::{Error, Result};
 use base64::Engine;
@@ -272,7 +271,7 @@ pub(crate) fn lookup_join(
     let id = join_id(bearer)?;
     let record = state.token_record(&id)?.ok_or_else(invalid)?;
     if record.state != TokenState::Active
-        || !matches!(record.scope, Scope::JoinAsWorker | Scope::JoinAsController)
+        || !record.scope.is_join()
         || !ct_eq(&record.hash, &hash_secret(bearer.as_bytes()))
     {
         return Err(invalid());

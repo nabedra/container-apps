@@ -53,7 +53,11 @@ pub trait Enrol: Send + Sync + 'static {
         &self,
         opts: crate::cluster::JoinOptions,
         ingress_ready: Option<std::net::SocketAddr>,
+        expected_role: Option<crate::contract::wire::MachineRole>,
     ) -> Result<MachineId> {
+        if expected_role.is_some() {
+            return Err(crate::Error::invalid("this daemon does not support --role"));
+        }
         if ingress_ready.is_some() {
             return Err(crate::Error::invalid(
                 "this daemon does not support --ingress-ready",

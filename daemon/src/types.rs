@@ -708,6 +708,14 @@ pub enum Command {
     Batch {
         commands: Vec<Command>,
     },
+    /// Retain the single-use automatic invitation's eligibility. A worker-only
+    /// narrowing uses the original RegisterMachine command.
+    RegisterAutomaticMachine {
+        install_id: Uuid,
+        token: TokenId,
+        info: MachineInfo,
+        recipient_key: String,
+    },
 }
 
 /// The authority granted by a token. Only setup and cluster links issue active grants.

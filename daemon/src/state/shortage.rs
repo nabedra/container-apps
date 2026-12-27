@@ -416,12 +416,11 @@ fn worker_count<'a>(
         .count() as u64
 }
 
-/// `joining`: the uses left on active, unexpired `join-as-worker` tokens (invites that
-/// machines may still be booting with).
+/// Each unexpired worker or automatic use reserves a worker until registration.
 fn joining_invites(c: &Connection, now: Millis) -> Result<u64> {
     let n: i64 = c.query_row(
         "SELECT COALESCE(SUM(uses_left), 0) FROM token
-         WHERE scope = 'join-as-worker' AND state = 'active' AND uses_left > 0
+         WHERE scope IN ('join-as-worker', 'join-auto') AND state = 'active' AND uses_left > 0
            AND (expires_at IS NULL OR expires_at > ?1)",
         [now],
         |r| r.get(0),

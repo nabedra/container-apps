@@ -485,8 +485,7 @@ pub async fn list(r: Req) -> ApiResult {
 /// `POST /v3/machines:invite` (owner of this function: P1). `201` Token (inactive, `value` +
 /// `bootstrap`), confirmed by the SDK through `POST /v3/tokens/{id}:confirm`.
 pub async fn invite(r: Req) -> ApiResult {
-    let req: crate::contract::wire::InviteRequest = r.json()?;
-    super::tokens::invite(&r, req).await
+    super::tokens::invite(&r, r.json()?).await
 }
 
 /// `GET /v3/machines/{id}`.

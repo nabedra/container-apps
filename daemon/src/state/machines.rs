@@ -60,6 +60,7 @@ pub(crate) fn register(
     token: &TokenId,
     info: &MachineInfo,
     recipient_key: &str,
+    automatic: bool,
 ) -> Response {
     // RemovedStaysRemoved: a removed identity never comes back.
     if removed_install(ctx.c, install_id)? {
@@ -97,8 +98,21 @@ pub(crate) fn register(
         .filter(|t| t.state == TokenState::Active)
         .ok_or_else(|| Error::unauthenticated("unknown or revoked join token"))?;
     let control_plane = match invitation.scope {
-        Scope::JoinAsController => true,
-        Scope::JoinAsWorker if !first => false,
+        Scope::JoinAsController if !automatic => true,
+        Scope::JoinAsWorker if !first && !automatic => false,
+        Scope::JoinAuto if !first => {
+            if automatic {
+                super::tokens::require_automatic(ctx.c)?;
+                if !crate::update::release::compare(&info.daemon_version, "1.2.10")
+                    .is_some_and(|o| o.is_ge())
+                {
+                    return Err(Error::conflict(
+                        "automatic enrollment requires nca 1.2.10 or later",
+                    ));
+                }
+            }
+            false
+        }
         _ => {
             return Err(Error::unauthenticated(
                 "invalid invitation for this machine",
@@ -110,9 +124,9 @@ pub(crate) fn register(
     }
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
-        if !control_plane {
-            super::zones::check_room(ctx, 0)?;
-        }
+    }
+    if !control_plane {
+        super::zones::check_room(ctx, 0, invitation.scope == Scope::JoinAuto)?;
     }
     // Charge once per install_id, inside the registration transaction.
     let remaining = invitation
@@ -186,6 +200,12 @@ pub(crate) fn register(
         "INSERT INTO machine_identity (machine, recipient_key, control_plane) VALUES (?1, ?2, ?3)",
         params![id.to_string(), recipient_key, control_plane],
     )?;
+    if automatic {
+        ctx.c.execute(
+            "INSERT INTO machine_automatic (machine) VALUES (?1)",
+            [id.to_string()],
+        )?;
+    }
     if first {
         let data = machine_data(id);
         ctx.event(
@@ -712,7 +732,29 @@ pub(super) fn overcommitted(
     Ok(Some(slots))
 }
 
-/// Whether `id` joined as a controller (`machine_identity.control_plane`).
+impl super::StateReader {
+    /// The original grant persists through promotion and ends with this enrollment.
+    pub fn automatic_machines(&self) -> Result<BTreeSet<MachineId>> {
+        self.read(|c| {
+            let mut st = c.prepare_cached("SELECT machine FROM machine_automatic")?;
+            st.query_map([], |r| r.get::<_, String>(0))?
+                .map(|m| m?.parse())
+                .collect()
+        })
+    }
+
+    pub(crate) fn is_automatic(&self, id: MachineId) -> Result<bool> {
+        self.read(|c| {
+            Ok(c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM machine_automatic WHERE machine=?1)",
+                [id.to_string()],
+                |r| r.get(0),
+            )?)
+        })
+    }
+}
+
+/// Whether `id` is a controller (`machine_identity.control_plane`).
 pub(crate) fn is_controller(c: &Connection, id: MachineId) -> Result<bool> {
     Ok(c.query_row(
         "SELECT control_plane FROM machine_identity WHERE machine = ?1",

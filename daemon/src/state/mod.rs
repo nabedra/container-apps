@@ -188,6 +188,7 @@ impl StateStore {
             )));
         }
         tx.execute_batch(schema::ZONE_PROBE)?;
+        tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -433,6 +434,12 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
+                // Pre-1.2.10 snapshots have no automatic grants. Never inherit a local
+                // decision or infer eligibility from a worker's labels or its token.
+                if name == "machine_automatic" {
+                    tx.execute("DELETE FROM machine_automatic", [])?;
+                    continue;
+                }
                 // A 1.2.8 leader can still send a snapshot during the update.
                 // It could never have enabled zones, so it has no path evidence.
                 if name == "zone_probe"

@@ -91,7 +91,7 @@ pub(crate) fn put(ctx: &Ctx<'_>, link: &NewLink<'_>) -> Response {
         return Ok(Outcome::Applied { applied: false });
     }
     let scope = tokens::parse_scope(link.scope)
-        .filter(|s| !matches!(s, Scope::JoinAsWorker | Scope::JoinAsController))
+        .filter(|s| !s.is_join())
         .ok_or_else(|| Error::invalid(format!("a link cannot have scope {:?}", link.scope)))?;
     let labels = if scope == Scope::Deploy {
         crate::contract::declarations::deployment_grants(ctx.c, link.workloads)?

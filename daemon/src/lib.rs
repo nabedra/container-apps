@@ -736,16 +736,17 @@ impl api::Enrol for NodeEnrol {
         Ok(r)
     }
     async fn join(&self, opts: cluster::JoinOptions) -> Result<MachineId> {
-        self.join_local(opts, None).await
+        self.join_local(opts, None, None).await
     }
     async fn join_local(
         &self,
         opts: cluster::JoinOptions,
         ingress_ready: Option<std::net::SocketAddr>,
+        expected_role: Option<crate::contract::wire::MachineRole>,
     ) -> Result<MachineId> {
         let _g = self.busy.lock().await;
         check_host(self.rt.as_ref(), self.net.as_ref(), true).await?;
-        let id = cluster::join_local(&self.view(), opts, ingress_ready).await?;
+        let id = cluster::join_local(&self.view(), opts, ingress_ready, expected_role).await?;
         self.enrolled();
         Ok(id)
     }

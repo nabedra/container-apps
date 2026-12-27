@@ -221,7 +221,13 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             token,
             info,
             recipient_key,
-        } => machines::register(ctx, *install_id, token, info, recipient_key),
+        } => machines::register(ctx, *install_id, token, info, recipient_key, false),
+        Command::RegisterAutomaticMachine {
+            install_id,
+            token,
+            info,
+            recipient_key,
+        } => machines::register(ctx, *install_id, token, info, recipient_key, true),
         Command::SetMachineState {
             id,
             state,
