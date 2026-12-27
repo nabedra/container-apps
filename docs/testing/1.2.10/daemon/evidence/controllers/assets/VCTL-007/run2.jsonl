@@ -1,0 +1,7 @@
+{"binary_sha256": "037b43fba29886fd032efb5bf7fd10e621919975d67ced71240a69ce9fdd99fc", "case": "environment", "commit": "4015c102416c5cc1b84ea86316e865ac8e1e5979", "docker": "29.1.3", "kernel": "6.18.58.1-microsoft-standard-WSL2", "python": "3.14.4"}
+{"case": "handler", "delayed_rechecks": 2, "invitations": ["worker"], "protected_events": 4, "removals": 0, "terminations": 0, "trusted_runs": 0, "worker_runs": 1}
+{"case": "infrastructure", "code": "forbidden", "placements": 0, "status": 403}
+{"budget": 2, "case": "external", "launches": 0, "reservations": 0, "role": "helper", "shortage": "need 2 trusted machines", "target": 3, "voters": 1, "workers": 500}
+{"budget": 2, "case": "external", "requested": 2, "role": "local", "workers": 500, "zones": ["us-east-1b", "us-east-1c"]}
+{"case": "cli-error", "code": "unavailable", "exit": 1, "operation": "machine"}
+{"case": "external-error", "error": "CalledProcessError", "frames": ["check.py 279", "check.py 174", "cloud.py 46", "subprocess.py 509"]}
