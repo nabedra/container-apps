@@ -10,7 +10,22 @@ use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::Arc;
 
 pub(crate) const KEY: &str = "private_services";
-pub(super) const RANGE: &str = "240.0.0.0/5";
+
+/// All hosts choose the same service space from immutable cluster settings.
+/// Prefer reserved unicast space, then benchmarking or shared space if a
+/// custom pod CIDR already covers the entire reserved block.
+pub(super) fn range(cidr: Ipv4Net) -> Ipv4Net {
+    let primary = Ipv4Net::new_assert(Ipv4Addr::new(240, 0, 0, 0), 5);
+    [
+        primary,
+        Ipv4Net::new_assert(Ipv4Addr::new(248, 0, 0, 0), 6),
+        Ipv4Net::new_assert(Ipv4Addr::new(198, 18, 0, 0), 15),
+        Ipv4Net::new_assert(Ipv4Addr::new(100, 64, 0, 0), 10),
+    ]
+    .into_iter()
+    .find(|r| !cidr.contains(&r.network()) && !r.contains(&cidr.network()))
+    .unwrap_or(primary)
+}
 
 // Gateway traffic is otherwise external ingress. Identify a relay's SYN
 // across WireGuard by its DSCP, then both directions by the grant's mark.
@@ -37,8 +52,10 @@ pub(crate) struct Service {
 }
 
 impl Service {
-    fn address(self) -> Ipv4Addr {
-        Ipv4Addr::from(0xf000_0000 | (self.incarnation as u32 & 0x07ff_ffff))
+    fn address(self, pool: Ipv4Net) -> Ipv4Addr {
+        let hosts = u32::from(pool.hostmask()) - 1;
+        let offset = self.incarnation.saturating_sub(1) % u64::from(hosts);
+        Ipv4Addr::from(u32::from(pool.network()) + 1 + offset as u32)
     }
 }
 
@@ -121,6 +138,7 @@ impl Policy {
         let expires =
             |app: &str| crate::machine::view::app_runtime(view, app).and_then(|run| run.expires_at);
         let mut collisions = BTreeSet::new();
+        let pool = range(view.settings.pod_cidr);
         for c in &view.connections {
             let Some(service) = services.get(&c.target) else {
                 continue;
@@ -131,7 +149,7 @@ impl Policy {
             if !permits(c, &c.source, &c.target, service.port) {
                 continue;
             }
-            let vip = service.address();
+            let vip = service.address(pool);
             if view.settings.pod_cidr.contains(&vip) {
                 continue;
             }
