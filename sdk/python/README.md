@@ -113,9 +113,30 @@ with Cluster.from_env() as cluster:
 
 `MachineScale(min=..., max=...)` is one declaration per cluster, with `0 <= min <= max` and `max >= 1`; `min` defaults to 0. `cluster.machine_scale.get()` raises `NotFoundError` when none is deployed. Its `problem` says why machines the cluster asked for don't come, or is `None`. Below `min` workers the cluster emits `capacity.needed` with `reason="min"` and `needed`; at `max` it emits none, and a pod pending for room says the cluster is at its maximum. `machine.idle` is never emitted for a machine the floor needs, and `cluster.machines.drain()` with an infrastructure key raises `ConflictError` when it would go below `min`. A deploy with a responder for `capacity.needed` and no `MachineScale` raises `ValidationError`; `cluster.machine_scale.remove()` raises `ConflictError` while that responder exists.
 
-`Autoscale(min=0)` needs a route or a custom rule with `source="external"` and `aggregation="total"`; otherwise `App()` raises `ValidationError` at `scale.min`. After `scale_down_cooldown` with no request the last pod stops, and `cluster.apps.status("web")` reports `sleeping: no request since <time>`. A request at zero pods starts one pod and is served by it. If the pod is not ready within 30 seconds the request gets `503` with `Retry-After: 5`. Another app cannot `connects_to` a request-woken app.
+After `scale_down_cooldown` with no request, the last pod stops and `cluster.apps.status("web")` reports `sleeping: no request since <time>`. The next request to `example.com` starts one pod. If the pod is not ready within 30 seconds the public route returns `503` with `Retry-After: 5`.
 
 `image` is a string or a `PrivateImage(ref, credentials=...)`. `Login(username=..., password=Secret("name"))` works with any registry; `aws.IAM` works with ECR hosts only, with keys or, as `IAM()`, with each machine's instance role (the controller that takes the deploy resolves the tag with its own role). `password` and `secret_key` must be `Secret("name")`: a literal raises `ValidationError` at `image.credentials.password` or `image.credentials.secret_key`. Pulls use the secret's current value, so `cluster.secrets.set()` rotates a key with no deploy and no restart. `cluster.registries` is gone.
+
+## Wake a private app
+
+```python
+from nabedra_container_apps import App, Autoscale, Cluster
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(App(
+        "reports", image="ghcr.io/acme/reports:3", port=8080,
+        scale=Autoscale(min=0, max=3, scale_down_cooldown="30s"),
+    ))
+    cluster.deploy(App("api", image="ghcr.io/acme/api:2", connects_to=["reports"]))
+```
+
+`reports` starts one pod on deploy and can sleep after 30 seconds of inactivity. It needs only its primary port (default 8080). You can deploy the caller later, without adding a public route or a metric to `reports`.
+
+From `api`, call `http://reports.internal:8080` as usual. Looking up the name leaves the app asleep. The first TCP connection waits for a ready pod, so the caller can send its request once. Concurrent calls share the start and an open connection keeps the app awake. The same private call works if `reports` also has a public route.
+
+With `port=None` and `min=0`, supply a custom rule with `source="external"` and `aggregation="total"`. Otherwise `App()` raises `ValidationError` at `scale.min`.
+
+An app with that external rule and no public route still starts at zero. An allowed TCP connection can wake it if it has a primary port. UDP datagrams cannot wake it.
 
 ## Machines and disks on AWS
 

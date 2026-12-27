@@ -500,7 +500,11 @@ impl Copy {
                         read::children(c, Kind::Cron, one)?,
                     )
                 }
-                Kind::Cell | Kind::Connection | Kind::Webhook | Kind::Cluster => false,
+                Kind::Connection => snap.connections.put(
+                    |(a, g)| (a.as_str(), g.name.as_deref().unwrap_or_default()).cmp(&(app, name)),
+                    read::children(c, Kind::Connection, one)?,
+                ),
+                Kind::Cell | Kind::Webhook | Kind::Cluster => false,
             };
         }
         for key in t.keys(Table::CronState).chain(t.keys(Table::Occurrence)) {

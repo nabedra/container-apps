@@ -12,7 +12,7 @@
 //!    duplicate `type`, `target` finite and in range, stray
 //!    `name`/`aggregation`/`source`/`max_age`; for custom: `name` present, format, duplicate,
 //!    then `target`, `source: "app"` without `metrics_port`, `max_age`), then the `min = 0`
-//!    rule (a route or an external total rule; reported at `scale.min`), then
+//!    rule (primary port or external total rule, reported at `scale.min`), then
 //!    `scale_up_cooldown`, `scale_down_cooldown`.
 //! 4. `routes`: non-empty on a handler-only app; else each `routes[i]` (`domain`, `path`,
 //!    then a duplicate `(domain, path)`).
@@ -78,9 +78,7 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
                 ));
             }
             Some(Scale::Fixed(n)) => Value::from(*n),
-            Some(Scale::Autoscale(a)) => {
-                autoscale(a, spec.pod_spec.as_ref(), !spec.routes.is_empty())?
-            }
+            Some(Scale::Autoscale(a)) => autoscale(a, spec.pod_spec.as_ref())?,
         }
     };
 
@@ -221,8 +219,7 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
 /// Default `max_age` of a custom rule (plan `scaling.md`: `"60s"`).
 const DEFAULT_MAX_AGE_MS: u64 = 60_000;
 
-/// `routed`: the app declares at least one route, so a request can wake it from zero pods.
-fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>, routed: bool) -> Result<Value> {
+fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>) -> Result<Value> {
     // Decision 63: `min`'s own rule (`>= 0`, the type), then `max`'s (`>= 1`), then the rule
     // relating them, reported at the earlier field.
     if a.max < 1 {
@@ -241,7 +238,7 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>, routed: bool) -> 
     let mut seen_cpu = None;
     let mut seen_memory = None;
     let mut custom_names = BTreeMap::new();
-    let mut wakes_from_zero = false;
+    let mut wakes_from_zero = pod.is_some_and(|p| p.port != 0);
     for (i, r) in a.rules.iter().enumerate() {
         let at = index("scale.rules", i);
         let finite_target = || -> Result<()> {
@@ -368,10 +365,10 @@ fn autoscale(a: &wire::Autoscale, pod: Option<&wire::PodSpec>, routed: bool) -> 
         }
         rules.push(Value::Object(m));
     }
-    if a.min == 0 && !wakes_from_zero && !routed {
+    if a.min == 0 && !wakes_from_zero {
         return Err(bad(
             "scale.min",
-            "min 0 needs at least one route (a request wakes the app) or a custom rule with source \"external\" and aggregation \"total\" (the only kind observed at zero pods); CPU and memory rules cannot wake an app from zero",
+            "min=0 needs a primary port or a custom rule with source=\"external\" and aggregation=\"total\"",
         ));
     }
     if a.scale_up_cooldown == 0 {
