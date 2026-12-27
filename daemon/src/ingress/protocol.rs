@@ -210,6 +210,8 @@ pub enum Request {
     Load(Table),
     /// When each domain last had a request. [`Answer::Activity`].
     Activity,
+    /// One count per routed app across all paths and domains. [`Answer::AppActivity`].
+    AppActivity,
     /// Accept nothing more. What is open goes on for up to 24 hours, and then the process ends with
     /// 0. A kept HTTP/1.1 connection ends with its next answer and never while it is idle, because a
     /// request may be on its way; an HTTP/2 one ends by `GOAWAY`. [`Answer::Done`] when it has
@@ -237,6 +239,7 @@ pub enum Answer {
     Loaded(Loaded),
     /// Every domain of the table, by name.
     Activity(BTreeMap<String, Activity>),
+    AppActivity(BTreeMap<String, Activity>),
     TakenOver(TakenOver),
     /// What went wrong, for the log. Never holds a key.
     Failed(String),
@@ -260,6 +263,8 @@ pub struct Loaded {
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct TakenOver {
     pub activity: BTreeMap<String, Activity>,
+    #[serde(default)]
+    pub apps: BTreeMap<String, Activity>,
     /// The keys of the TLS session tickets, newest first, so that a client that comes back
     /// resumes its session. Never on disk.
     #[serde(default)]

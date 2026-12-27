@@ -278,9 +278,12 @@ async fn answer(ingress: &Arc<Ingress>, request: Request) -> Answer {
             }
             loaded.map(Answer::Loaded)
         }
-        Request::Activity => away(ingress, |i| i.tables.activity())
+        Request::Activity => away(ingress, |i| i.tables.activity(false))
             .await
             .map(Answer::Activity),
+        Request::AppActivity => away(ingress, |i| i.tables.activity(true))
+            .await
+            .map(Answer::AppActivity),
         Request::Finish => {
             ingress.finish().await;
             Some(Answer::Done)
@@ -288,7 +291,8 @@ async fn answer(ingress: &Arc<Ingress>, request: Request) -> Answer {
         Request::TakeOver => {
             away(ingress, |i| {
                 Answer::TakenOver(TakenOver {
-                    activity: i.tables.activity(),
+                    activity: i.tables.activity(false),
+                    apps: i.tables.activity(true),
                     ticket_keys: i.tickets.hand_over(),
                     trials: i.tables.trials.hand_over(),
                     history: i.tables.trials.history(),

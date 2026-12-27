@@ -1,0 +1,67 @@
+32231e557e8c4e2507317541f38491f4d2b40d1e
+rustc 1.94.1 (e408947bf 2026-03-25)
+Linux x86_64
+daemon library SHA256 9ed01b3e1718e4e81567b9d52e852275a3fd19b07ae375502299b0c5052ab69f  -
+33c1e201b8c3bac77349042e641f5e910a48d9e4ddbb44628711a4aea8383361  check
+VSC-001 sample and evaluation time 1800000000000 ms
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.001,"memory":"128Mi","max_cpu":2,"max_memory":"1Gi"},
+        "scale":{"min":1,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"cpu","target":70}]}
+    }
+current=1 samples=1 total_mCPU=50 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=1 expected=1
+reservation control at 50 mCPU / (1 mCPU x 70%) = 72 pods
+current=1 samples=1 total_mCPU=1399 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=1 expected=1
+current=1 samples=1 total_mCPU=1400 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=2 expected=2
+current=2 samples=2 total_mCPU=2800 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=3 expected=3
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.25,"memory":"128Mi","max_cpu":2,"max_memory":"1Gi"},
+        "scale":{"min":1,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"cpu","target":70}]}
+    }
+current=1 samples=1 total_mCPU=50 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=1 expected=1
+current=1 samples=1 total_mCPU=1399 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=1 expected=1
+current=1 samples=1 total_mCPU=1400 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=2 expected=2
+current=2 samples=2 total_mCPU=2800 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=3 expected=3
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.25,"memory":"128Mi","max_cpu":2,"max_memory":"1Gi"},
+        "scale":{"min":1,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"memory","target":50}]}
+    }
+current=1 samples=1 total_mCPU=0 MiB_per_sample=511 ingress=[] elapsed_ms=None desired=1 expected=1
+current=1 samples=1 total_mCPU=0 MiB_per_sample=512 ingress=[] elapsed_ms=None desired=2 expected=2
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.25,"memory":"128Mi"},
+        "scale":{"min":1,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"cpu","target":70}]}
+    }
+current=1 samples=1 total_mCPU=174 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=1 expected=1
+current=1 samples=1 total_mCPU=175 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=2 expected=2
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.25,"memory":"128Mi","max_cpu":2,"max_memory":"1Gi"},
+        "scale":{"min":1,"max":2,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"cpu","target":70}]}
+    }
+current=2 samples=2 total_mCPU=2800 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=2 expected=2
+current=1 samples=1 total_mCPU=1400 MiB_per_sample=0 ingress=[] elapsed_ms=Some(4999) desired=1 expected=1
+current=1 samples=1 total_mCPU=1400 MiB_per_sample=0 ingress=[] elapsed_ms=Some(5000) desired=2 expected=2
+current=2 samples=1 total_mCPU=50 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=2 expected=2
+current=2 samples=2 total_mCPU=100 MiB_per_sample=0 ingress=[] elapsed_ms=Some(9999) desired=2 expected=2
+current=2 samples=2 total_mCPU=100 MiB_per_sample=0 ingress=[] elapsed_ms=Some(10000) desired=1 expected=1
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.25,"memory":"128Mi","max_cpu":2,"max_memory":"1Gi"},
+        "scale":{"min":1,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"cpu","target":70}]}
+    }
+current=100 samples=100 total_mCPU=140000 MiB_per_sample=0 ingress=[] elapsed_ms=None desired=101 expected=101
+VSC-001 PASS
+VSC-002 two joined ingress machines
+policy {
+        "id":"web","routes":[{"domain":"web.example.test","https":false}],
+        "pod_spec":{"image":"example.test/web:v1","port":8080,"cpu":0.25,"memory":"128Mi","max_cpu":2,"max_memory":"1Gi"},
+        "scale":{"min":1,"scale_up_cooldown":5000,"scale_down_cooldown":10000,"rules":[{"type":"cpu","target":70},{"type":"requests","target":2}]}
+    }
+current=3 samples=3 total_mCPU=150 MiB_per_sample=0 ingress=[0] elapsed_ms=None desired=3 expected=3
+current=3 samples=3 total_mCPU=150 MiB_per_sample=0 ingress=[0, 0] elapsed_ms=None desired=1 expected=1
+current=2 samples=2 total_mCPU=2800 MiB_per_sample=0 ingress=[1, 1] elapsed_ms=None desired=3 expected=3
+VSC-002 missing ingress and larger CPU clauses PASS

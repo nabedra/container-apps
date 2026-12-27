@@ -350,6 +350,12 @@ pub trait Proxy: Send + Sync + 'static {
     ) -> Result<std::collections::BTreeMap<String, ingress::protocol::Activity>> {
         Ok(Default::default())
     }
+    /// Count each app separately when every ingress process supports it.
+    async fn app_activity(
+        &self,
+    ) -> Result<Option<std::collections::BTreeMap<String, ingress::protocol::Activity>>> {
+        Ok(None)
+    }
     /// (1.2.6) What the ingress counts in the trials of new versions. `None`: it has none.
     fn trials(&self) -> Option<tokio::sync::watch::Receiver<Vec<TrialCount>>> {
         None

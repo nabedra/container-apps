@@ -400,7 +400,14 @@ impl Proxy for Edge {
     }
 
     async fn activity(&self) -> Result<BTreeMap<String, Activity>> {
-        self.ours.activity().await
+        self.ours
+            .activity(false)
+            .await?
+            .ok_or_else(|| Error::unavailable("ingress has no domain activity"))
+    }
+
+    async fn app_activity(&self) -> Result<Option<BTreeMap<String, Activity>>> {
+        self.ours.activity(true).await
     }
 
     fn trials(&self) -> Option<tokio::sync::watch::Receiver<Vec<TrialCount>>> {

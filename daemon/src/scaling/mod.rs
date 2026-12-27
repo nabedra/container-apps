@@ -15,17 +15,14 @@
 //! **Autoscaler** (the leader, every `autoscale_interval` and when a full wave of usage
 //! samples arrived). For each autoscaled pod set of a running app, each rule recommends a
 //! count (plan `scaling.md`):
-//! - `Metric.cpu`/`Metric.memory` (target = percent of the reservation) and custom `mean`
-//!   rules: `desired = ceil(current_pods * observed_mean / target)`. For CPU/memory the mean is
-//!   summed usage over summed reservation of the pods with a fresh sample (60 s), and only
-//!   those pods are multiplied by it: a pod without a sample (a new one, for a sampling
-//!   interval) counts as using nothing, so it never raises the count by itself. For a custom
-//!   mean, the mean of the fresh per-pod samples (or the app-wide sample when no pod has one).
-//! - Custom `total` rules: `desired = ceil(observed_total / target)`, the total being the
-//!   app-wide sample plus one sample per pod (never a pod twice).
-//! - Rounding: the ceiling of the exact quotient (a quotient within 1e-9 above an integer is
-//!   that integer). There is no tolerance band and no step limit (the plan has neither); the
-//!   cooldowns are the only damping.
+//! - CPU and memory: sum fresh usage (60 s) and divide by the target fraction of one pod's
+//!   maximum. Positive usage at an exact multiple asks for the next pod. A missing sample
+//!   adds no demand and prevents ordinary scale-down.
+//! - Requests: divide concurrent public HTTP requests across ingress machines by the
+//!   per-pod target, rounding up. At zero pods, WakeApp performs the quota-checked start.
+//! - Custom rules: the ceiling of the total (or the mean times the current count) divided by
+//!   the target, retaining the 1e-9 rounding tolerance. An app-wide sample takes precedence
+//!   over per-pod samples.
 //! - The maximum recommendation of the valid rules wins, clamped to `[min, max]`. A rule with
 //!   missing or stale data (older than its `max_age`; 60 s for usage), or with data for only
 //!   some of the pods, is not valid for a scale-down: the count may then rise on the other
@@ -45,6 +42,7 @@
 //!   them as `capacity.needed`).
 
 pub mod api;
+pub mod requests;
 pub mod sleep; // 1.2.2 sleep and wake
 
 use crate::leader::{LeaderContext, LeaderTask};
@@ -91,6 +89,8 @@ pub struct Metrics {
     pub scraped: BTreeMap<(String, String, String), (f64, Millis, MachineId)>,
     /// (1.2.2) Ingress reports: (machine, app) -> its latest activity ([`sleep`]).
     pub route_activity: BTreeMap<(MachineId, String), sleep::RouteActivity>,
+    /// Latest concurrent HTTP request counts from each public ingress.
+    pub requests: BTreeMap<MachineId, requests::Sample>,
     /// Private calls by target and source machine, separate from ingress on the same host.
     private_activity: BTreeMap<String, BTreeMap<MachineId, sleep::PrivateActivity>>,
     /// (1.2.6) What each ingress machine counted last in the trials of new versions, and when it
@@ -198,6 +198,7 @@ impl Metrics {
         self.custom.retain(|_, (_, at)| keep(*at));
         self.scraped.retain(|_, (_, at, _)| keep(*at));
         self.route_activity.retain(|_, a| keep(a.sampled_at));
+        self.requests.retain(|_, s| keep(s.at));
         self.private_activity.retain(|_, machines| {
             machines.retain(|_, a| keep(a.activity.sampled_at));
             !machines.is_empty()
@@ -511,6 +512,25 @@ fn ceil_count(x: f64) -> u32 {
     }
 }
 
+/// A positive exact multiple crosses the threshold. Compute whole percentages with integer
+/// arithmetic, including byte counts too large for a double to represent exactly.
+fn resource_count(used: u128, maximum: u64, target: f64) -> u32 {
+    if used == 0 {
+        return 0;
+    }
+    let percent = (target * 100.0).round();
+    let full = if percent > 0.0 && target == percent / 100.0 {
+        // At most u32::MAX samples, each at most u64::MAX.
+        let quotient = used * 100 / (u128::from(maximum) * percent as u128);
+        u32::try_from(quotient).unwrap_or(u32::MAX)
+    } else {
+        let quotient = used as f64 / maximum as f64 / target;
+        // A decimal fraction can land immediately below an exact multiple.
+        (quotient + 2.0 * f64::EPSILON * quotient).floor() as u32
+    };
+    full.saturating_add(1)
+}
+
 /// What one rule recommends.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Recommendation {
@@ -520,17 +540,18 @@ struct Recommendation {
     complete: bool,
 }
 
-/// One rule's recommendation for a pod set of `current` pods whose active allocations are
+/// One rule's recommendation for a pod set whose active allocations are
 /// `allocs`; `None` without fresh data (the rule is then not valid).
 fn recommend(
     metrics: &Metrics,
     app: &str,
-    pod: &str,
-    current: u32,
+    pod: &Pod,
     allocs: &[&AllocationRecord],
     metric: &Metric,
     now: Millis,
+    demand: Option<(u64, bool)>,
 ) -> Option<Recommendation> {
+    let current = pod.replicas;
     // The pods the count names; a surge copy of a slot is the same pod for the formula.
     let counted = |a: &&&AllocationRecord| a.instance.ordinal < current;
     match metric {
@@ -548,7 +569,7 @@ fn recommend(
                 .filter(|a| ready(a))
                 .map(|a| a.instance.ordinal)
                 .collect();
-            let mut slots: BTreeMap<u32, (u64, u64)> = BTreeMap::new();
+            let mut slots = BTreeMap::new();
             for a in allocs.iter().filter(counted) {
                 if !ready(a) && served.contains(&a.instance.ordinal) {
                     continue;
@@ -556,23 +577,49 @@ fn recommend(
                 let Some(u) = metrics.allocation_usage(a, now) else {
                     continue;
                 };
-                let sample = if cpu {
-                    (u.cpu_milli, a.cpu_milli)
-                } else {
-                    (u.memory_bytes, a.memory_bytes)
-                };
+                let sample = if cpu { u.cpu_milli } else { u.memory_bytes };
                 slots.insert(a.instance.ordinal, sample);
             }
-            let used: u64 = slots.values().map(|(u, _)| *u).fold(0, u64::saturating_add);
-            let reserved: u64 = slots.values().map(|(_, r)| *r).fold(0, u64::saturating_add);
-            if slots.is_empty() || reserved == 0 {
+            // The deployed template supplies both limits, defaulting to the reservation.
+            // Older templates can have just a simple capacity or allocation records.
+            let resources = pod.resources.as_ref();
+            let cap = crate::contract::wire::PodResources::from_template(resources);
+            let first = allocs.first()?;
+            let maximum = if cpu {
+                if cap.max_cpu > 0.0 {
+                    cpu_milli(cap.max_cpu)
+                } else {
+                    resources
+                        .and_then(|r| r.cpu)
+                        .map(cpu_milli)
+                        .unwrap_or(first.cpu_milli)
+                }
+            } else if cap.max_memory > 0 {
+                cap.max_memory
+            } else {
+                resources
+                    .and_then(|r| r.memory.as_deref())
+                    .and_then(|v| parse_bytes(v).ok())
+                    .unwrap_or(first.memory_bytes)
+            };
+            if slots.is_empty() || maximum == 0 {
                 return None;
             }
-            let mean = used as f64 / reserved as f64;
-            // Times the pods sampled, not `current`: a pod without a sample adds no demand.
+            let used = slots.values().copied().map(u128::from).sum();
             Some(Recommendation {
-                desired: ceil_count(slots.len() as f64 * mean / t),
+                desired: resource_count(used, maximum, t),
                 complete: slots.len() >= current as usize,
+            })
+        }
+        Metric::Requests { target } => {
+            // Only WakeApp can admit the first pod on behalf of an HTTP caller.
+            if current == 0 || *target == 0 {
+                return None;
+            }
+            let (total, complete) = demand?;
+            Some(Recommendation {
+                desired: u32::try_from(total.div_ceil(*target)).unwrap_or(u32::MAX),
+                complete,
             })
         }
         Metric::Custom {
@@ -610,7 +657,7 @@ fn recommend(
             let global = match source {
                 ScaleSource::External => metrics
                     .custom
-                    .get(&(app.to_string(), pod.to_string(), name.clone()))
+                    .get(&(app.to_string(), pod.name.clone(), name.clone()))
                     .filter(|(v, at)| v.is_finite() && fresh(*at))
                     .map(|(v, _)| *v),
                 ScaleSource::App => None,
@@ -661,17 +708,16 @@ fn recommend(
 fn decide(
     policy: &Autoscaling,
     metrics: &Metrics,
-    app: &str,
-    pod: &Pod,
-    generation: u64,
+    (app, pod, generation): &(String, Pod, u64),
     allocs: &[&AllocationRecord],
     now: Millis,
+    demand: Option<(u64, bool)>,
 ) -> u32 {
     let current = pod.replicas;
     let mut best: Option<u32> = None;
     let mut hold_down = false;
     for m in &policy.metrics {
-        match recommend(metrics, app, &pod.name, current, allocs, m, now) {
+        match recommend(metrics, app, pod, allocs, m, now, demand) {
             Some(r) => {
                 best = best.max(Some(r.desired));
                 hold_down |= !r.complete;
@@ -680,7 +726,7 @@ fn decide(
         }
     }
     // A rollout in progress keeps the pods it counts on.
-    if allocs.iter().any(|a| a.generation != generation) {
+    if allocs.iter().any(|a| a.generation != *generation) {
         hold_down = true;
     }
     let mut desired = best.unwrap_or(current);
@@ -724,7 +770,7 @@ fn evaluate_pods(
         .filter(|a| a.stopped)
         .map(|a| a.name.as_str())
         .collect();
-    for (app, pod, generation) in &snap.pods {
+    for entry @ (app, pod, generation) in &snap.pods {
         if sampled_pods.is_some_and(|sampled| !sampled.contains(&(app.as_str(), pod.name.as_str())))
         {
             continue;
@@ -740,13 +786,23 @@ fn evaluate_pods(
             .get(&(app.as_str(), pod.name.as_str()))
             .map(Vec::as_slice)
             .unwrap_or_default();
-        let mut desired = decide(policy, metrics, app, pod, *generation, mine, now);
+        let demand = if policy
+            .metrics
+            .iter()
+            .any(|m| matches!(m, Metric::Requests { .. }))
+        {
+            requests::demand(snap, metrics, app, now)
+        } else {
+            Some((0, true))
+        };
+        let mut desired = decide(policy, metrics, entry, mine, now, demand);
         let down = millis(&policy.cooldown, 300_000);
         let key = (app.clone(), pod.name.clone());
         let last_change = memory.last_change.get(&key).copied();
         if policy.min_replicas == 0 && current > 0 {
             // A rollout in progress keeps the pods it counts on.
-            let idle = mine.iter().all(|a| a.generation == *generation)
+            let idle = demand == Some((0, true))
+                && mine.iter().all(|a| a.generation == *generation)
                 && requests.idle(policy, metrics, app, pod, mine, last_change, down, now);
             desired = if idle { 0 } else { desired.max(1) };
         }
