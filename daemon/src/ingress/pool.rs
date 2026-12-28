@@ -173,7 +173,7 @@ impl Pod {
             Ok(Err(e)) if e.kind() == io::ErrorKind::AddrNotAvailable => {
                 return Err(NoConnection::Ports(e));
             }
-            Ok(Err(e)) if !is_silence(&e) => {
+            Ok(Err(e)) if is_refusal(&e) => {
                 self.has_replied();
                 return Err(NoConnection::Pod(e.to_string()));
             }
@@ -300,13 +300,11 @@ pub fn patience(keep_alive: Option<&hyper::header::HeaderValue>) -> u64 {
     }
 }
 
-/// Errors of `connect` that come from the way there: nobody has answered.
-fn is_silence(e: &io::Error) -> bool {
+/// Errors of `connect` that are an answer of the other side. The rest comes from the way there.
+fn is_refusal(e: &io::Error) -> bool {
     matches!(
         e.kind(),
-        io::ErrorKind::TimedOut
-            | io::ErrorKind::HostUnreachable
-            | io::ErrorKind::NetworkUnreachable
+        io::ErrorKind::ConnectionRefused | io::ErrorKind::ConnectionReset
     )
 }
 
