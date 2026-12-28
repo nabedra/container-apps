@@ -31,6 +31,7 @@ __all__ = [
     "check_flag",
     "check_limit",
     "check_opaque_id",
+    "check_share",
     "check_text",
     "duration_ms",
     "items_of",
@@ -154,6 +155,13 @@ def check_limit(value: object, path: str = "limit") -> int | None:
         return None
     if not isinstance(value, int) or isinstance(value, bool) or value < 1:
         raise invalid(path, "must be a positive integer or None")
+    return value
+
+
+def check_share(value: object, path: str) -> int:
+    """A percentage of visitors: a whole number from 0 to 100."""
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 100:
+        raise invalid(path, "must be a whole percentage from 0 to 100")
     return value
 
 

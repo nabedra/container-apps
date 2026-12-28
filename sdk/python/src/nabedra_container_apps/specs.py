@@ -30,6 +30,7 @@ __all__ = [
     "Autoscale",
     "Route",
     "Volume",
+    "Rollout",
     "Login",
     "PrivateImage",
     "App",
@@ -71,7 +72,7 @@ _IMAGE = re.compile(
 # is never committed, so nothing can subscribe to it.
 _EVENT_TYPES = frozenset(
     {
-        "app.created", "app.updated", "app.ready", "app.degraded", "app.stopped", "app.deleted",
+        "app.created", "app.updated", "app.ready", "app.degraded", "app.rollout", "app.stopped", "app.deleted",
         "pod.scheduled", "pod.started", "pod.ready", "pod.draining", "pod.stopped", "pod.failed",
         "machine.joined", "machine.ready", "machine.suspected", "machine.lost", "machine.drained",
         "machine.left", "machine.idle",
@@ -599,12 +600,12 @@ def _bytes_to_size(value: object, path: str) -> Any:
     return format_size(value)
 
 
-def _ms_to_duration(value: object, path: str) -> Any:
+def _ms_to_duration(value: object, path: str, zero: bool = False) -> Any:
     """A wire duration (integer milliseconds) as its ``Duration`` string."""
     if not _is_int(value):
         raise invalid(path, "must be an integer number of milliseconds")
     assert isinstance(value, int)
-    if value <= 0:
+    if value < 0 or (value == 0 and not zero):
         raise invalid(path, "must be positive")
     if value >= 1 << 63:
         raise invalid(path, "is too large")
@@ -1205,6 +1206,128 @@ class Volume(_Spec):
         )
 
 
+# ── rollouts ───────────────────────────────────────────────────────────────────────────────
+
+_MAX_STEPS = 20
+_WAIT_MS = (10_000, 30 * 86_400_000)
+_MAX_KEEP_MS = 7 * 86_400_000
+_HEADER_NAME = re.compile(r"[A-Za-z0-9!#$%&'*+.^_`|~-]+")
+# Headers that never say who the user is: the ingress writes them itself, or they are of one connection.
+_NOT_A_USER = frozenset(
+    {
+        "cookie", "host", "x-forwarded-for", "x-forwarded-proto", "x-forwarded-host",
+        "connection", "content-length", "te", "transfer-encoding", "upgrade",
+    }
+)  # fmt: skip
+
+
+class Rollout(_Spec):
+    """How the new versions of an app reach its visitors, for ``App(rollout=...)``.
+
+    ``steps``: the percentages of visitors that get a new version, one after another. Everybody
+    follows after the last one, so 100 is not a step. With a first step of 0 nobody gets it yet,
+    and the link in ``apps.status(id).rollout.preview`` opens it. ``wait``: how long each step
+    lasts, from 10 seconds to 30 days. ``None`` holds each step until ``apps.promote``. ``keep``:
+    how long the version before stays ready once everybody has the new one, so that
+    ``apps.rollback`` takes a second, at most 7 days. ``user_header``: the request header that
+    says who the user is, for clients that keep no cookies.
+
+    A visitor who has the new version keeps it while the share grows. When it breaks, everybody
+    goes back to the version before and the deployment fails. The app needs a route and no
+    ``local`` or ``persistent`` volume. Without a ``Rollout`` everybody gets a new version within
+    seconds.
+    """
+
+    steps: tuple[int, ...]
+    wait: Duration | None
+    keep: Duration
+    user_header: str | None
+
+    _FIELDS: ClassVar[tuple[str, ...]] = ("steps", "wait", "keep", "user_header")
+
+    def __init__(
+        self,
+        steps: Sequence[int],
+        *,
+        wait: Duration | None = "10m",
+        keep: Duration = "10m",
+        user_header: str | None = None,
+    ) -> None:
+        shares = _sequence(_now(steps), "steps", "percentages")
+        if not shares:
+            raise invalid("steps", "must have at least one percentage")
+        if len(shares) > _MAX_STEPS:
+            raise invalid("steps", f"must have at most {_MAX_STEPS} percentages")
+        for i, share in enumerate(shares):
+            at = _index("steps", i)
+            _check_int(share, at, minimum=0)
+            if share > 99:
+                raise invalid(at, "must be at most 99: everybody follows by itself after the last step")
+            if i and share <= shares[i - 1]:
+                raise invalid(at, "must be larger than the step before")
+        wait = _now(wait)
+        if wait is not None:
+            pause = _check_duration(wait, "wait")
+            if not _WAIT_MS[0] <= pause <= _WAIT_MS[1]:
+                raise invalid("wait", "must be from 10 seconds to 30 days, or None to wait for promote")
+            wait = format_duration(pause)
+        kept = parse_duration_ms(_now(keep), path="keep", zero=True)
+        if kept > _MAX_KEEP_MS:
+            raise invalid("keep", "must be at most 7 days")
+        if user_header is not None:
+            _check_string(user_header, "user_header")
+            if _HEADER_NAME.fullmatch(user_header) is None:
+                raise invalid("user_header", "must be the name of a request header, such as \"X-User-Id\"")
+            if user_header.lower() in _NOT_A_USER:
+                raise invalid("user_header", f"{user_header} cannot say who the user is")
+        self._set(steps=tuple(shares), wait=wait, keep=format_duration(kept), user_header=user_header)
+
+    @classmethod
+    def canary(
+        cls,
+        share: int = 10,
+        *,
+        wait: Duration | None = "10m",
+        keep: Duration = "10m",
+        user_header: str | None = None,
+    ) -> Self:
+        """``share`` percent of the visitors for ``wait``, then everybody: ``Rollout([share], ...)``."""
+        return cls([share], wait=wait, keep=keep, user_header=user_header)
+
+    @classmethod
+    def blue_green(cls, *, keep: Duration = "1h", user_header: str | None = None) -> Self:
+        """Nobody until ``apps.promote``, then everybody at once: ``Rollout([0], wait=None, ...)``."""
+        return cls([0], wait=None, keep=keep, user_header=user_header)
+
+    def to_dict(self) -> JSON:
+        return {
+            "steps": list(self.steps),
+            "wait": None if self.wait is None else parse_duration_ms(self.wait),
+            "keep": parse_duration_ms(self.keep, zero=True),
+            "user_header": self.user_header,
+        }
+
+    def _canonical(self) -> Any:
+        # The names of headers have no case.
+        return {**self.to_dict(), "user_header": self.user_header and self.user_header.lower()}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, cls._FIELDS)
+        steps = fields.need("steps")
+        wait = _duration_in(fields.get("wait", 600_000), "wait")  # null: until promote
+        keep = _converted(partial(_ms_to_duration, zero=True), fields.get("keep", 600_000), "keep")
+        user_header = fields.get("user_header")
+        return fields.build(path, lambda: cls(steps, wait=wait, keep=keep, user_header=user_header))
+
+    def __repr__(self) -> str:
+        return _call(
+            "Rollout",
+            [self.steps],
+            [("wait", self.wait, "10m"), ("keep", self.keep, "10m"), ("user_header", self.user_header, None)],
+        )
+
+
 def _route_lead(item: object) -> tuple[str, str] | None:
     """``(domain, path)`` of a route not read yet whose two leading fields are valid."""
     data = _ahead(item, Route._FIELDS)
@@ -1633,10 +1756,15 @@ class _AppChanges(TypedDict, total=False):
     volumes: Mapping[str, Volume] | None
     scale: int | Autoscale
     max_runtime: Duration | None
+    rollout: Rollout | None
 
 
 class App(_Workload):
-    """A service or portless worker with an optional runtime limit per activation."""
+    """A service or portless worker with an optional runtime limit per activation.
+
+    ``rollout``: how new versions reach the visitors of its routes, a :class:`Rollout`. ``None``:
+    everybody gets one within seconds, and it goes back by itself if it breaks in the first ten.
+    """
 
     port: int | None
     health: str | None
@@ -1645,6 +1773,7 @@ class App(_Workload):
     volumes: Mapping[str, Volume]
     scale: int | Autoscale
     max_runtime: Duration | None
+    rollout: Rollout | None
 
     def __init__(
         self,
@@ -1669,6 +1798,7 @@ class App(_Workload):
         volumes: Mapping[str, Volume] | None = None,
         scale: int | Autoscale = 1,
         max_runtime: Duration | None = None,
+        rollout: Rollout | None = None,
     ) -> None:
         super().__init__(
             id, image=image, command=command, env=env, reserved_cpu=reserved_cpu, max_cpu=max_cpu,
@@ -1743,8 +1873,21 @@ class App(_Workload):
             _check_int(scale, "scale", minimum=0)
         if max_runtime is not None:
             max_runtime = format_duration(_check_duration(_now(max_runtime), "max_runtime"))
+        rollout = _now(rollout)
+        if rollout is not None:
+            if not isinstance(rollout, Rollout):
+                raise invalid("rollout", "must be a Rollout")
+            if not ingress:
+                raise invalid("rollout", "needs a route: its steps are shares of the visitors")
+            for mount in _string_keys(mounts, "volumes", "keys must be container paths"):
+                if mounts[mount].type in ("local", "persistent"):
+                    raise invalid(
+                        "rollout",
+                        f"does not work with the {mounts[mount].type} volume at {mount}: "
+                        "both versions would need the same disk",
+                    )
         self._set(port=port, health=health, metrics_port=metrics_port, routes=tuple(ingress),
-                  volumes=MappingProxyType(mounts), scale=scale, max_runtime=max_runtime)
+                  volumes=MappingProxyType(mounts), scale=scale, max_runtime=max_runtime, rollout=rollout)
 
     def replace(self, **changes: Unpack[_AppChanges]) -> App:
         """Return a new, validated declaration without contacting the cluster.
@@ -1763,21 +1906,26 @@ class App(_Workload):
             "volumes": {path: volume.to_dict() for path, volume in self.volumes.items()},
             "scale": self.scale.to_dict() if isinstance(self.scale, Autoscale) else self.scale,
             "max_runtime": None if self.max_runtime is None else parse_duration_ms(self.max_runtime),
+            # Left out, so that a cluster that does not know it yet takes the app.
+            **({} if self.rollout is None else {"rollout": self.rollout.to_dict()}),
         }
 
     def _canonical(self) -> JSON:
         data = super()._canonical()
         if isinstance(self.scale, Autoscale):
             data["scale"] = self.scale._canonical()
+        if self.rollout is not None:
+            data["rollout"] = self.rollout._canonical()
         data["routes"] = [r.to_dict() for r in sorted(self.routes, key=lambda route: route.id)]
         return data
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
         fields = _Fields(data, path, cls._FIELDS + (
-            "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime",
+            "port", "health", "metrics_port", "routes", "volumes", "scale", "max_runtime", "rollout",
         ))
         given = fields.get("scale", 1)
+        rollout = fields.get("rollout")
         scale: Any = _Later(partial(Autoscale._read, given, "scale")) if isinstance(given, Mapping) else given
         return fields.build(path, lambda: cls(
             **cls._template(fields), port=fields.get("port", 8080), health=fields.get("health"),
@@ -1785,6 +1933,7 @@ class App(_Workload):
             volumes=_read_map(fields.optional("volumes"), "volumes", Volume._read),
             scale=scale,
             max_runtime=_duration_in(fields.get("max_runtime"), "max_runtime"),
+            rollout=None if rollout is None else cast(Any, _nested(Rollout._read, rollout, "rollout")),
         ))
 
 

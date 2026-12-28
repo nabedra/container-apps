@@ -33,6 +33,7 @@ use crate::{Error, ErrorCode, Result};
 use args::*;
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -513,15 +514,77 @@ fn cluster_kv(v: &Value) {
     kv(&v);
 }
 
-/// [`kv`] of an app's status, each certificate on a line of its own with what to do about it.
+/// How far the new version of `app` is on its way to all visitors, in one sentence.
+fn rollout_text(app: &str, rollout: &Value) -> String {
+    if str_of(rollout, "/state") == Some("starting") {
+        return "the pods of this step are not ready yet".to_string();
+    }
+    let time = |key: &str| rollout.get(key).and_then(Value::as_i64).map(fmt_time);
+    let share = &rollout["share"];
+    let mut text = if *share == 100 {
+        "everybody has the new version".to_string()
+    } else {
+        format!("{}% of visitors have the new version", short(share, 10))
+    };
+    if let Some(next) = field(rollout, "/next") {
+        let next = if *next == 100 {
+            "everybody".to_string()
+        } else {
+            format!("{}%", short(next, 10))
+        };
+        text += &match time("next_at") {
+            Some(at) => format!(", {next} at {at}"),
+            None => format!(", {next} with `nca app promote {app}`"),
+        };
+    }
+    if let Some(until) = time("kept_until") {
+        text += &format!(", the version before stays ready until {until}");
+    }
+    text
+}
+
+/// The `rollout` of an app's status, while there is one: how far it is, how both versions do and
+/// the link to the new one.
+fn print_rollout(app: &str, rollout: &Value) {
+    println!("rollout: {}", rollout_text(app, rollout));
+    for (name, key) in [("new version", "/new"), ("version before", "/old")] {
+        let Some(version) = field(rollout, key) else {
+            continue;
+        };
+        let images: Vec<&str> = version["images"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        println!(
+            "  {name:<14}  revision {}, {} of {} pods ready, {} of {} requests broke, {}",
+            col(version, "/revision"),
+            col(version, "/ready_pods"),
+            col(version, "/pods"),
+            col(version, "/errors"),
+            col(version, "/requests"),
+            images.join(", ")
+        );
+    }
+    if let Some(link) = str_of(rollout, "/preview") {
+        println!("  {:<14}  {link}", "try it");
+    }
+}
+
+/// [`kv`] of an app's status, then its rollout, then each certificate on a line of its own with
+/// what to do about it.
 fn app_status_kv(v: &Value) {
     let mut v = v.clone();
-    let certificates = v
-        .as_object_mut()
-        .and_then(|m| m.remove("certificates"))
+    let mut take = |key: &str| v.as_object_mut().and_then(|m| m.remove(key));
+    let certificates = take("certificates")
         .and_then(|c| c.as_array().cloned())
         .unwrap_or_default();
+    let rollout = take("rollout").filter(|r| !r.is_null());
     kv(&v);
+    if let Some(rollout) = &rollout {
+        print_rollout(str_of(&v, "/app_id").unwrap_or("ID"), rollout);
+    }
     for certificate in &certificates {
         let text = |key: &str| certificate.get(key).and_then(Value::as_str).unwrap_or("-");
         print!(
@@ -2394,11 +2457,34 @@ fn print_review(v: &Value) {
     );
 }
 
-/// Polls `GET /v3/deployments/{id}` every second until `ready` (Ok), `failed`, `superseded`
-/// or `stopped` (errors), or `deadline_ms` passes.
+/// How long the first step of a rollout has to go well before `--wait` is over, as in the SDK.
+const FIRST_STEP_HOLDS: Duration = Duration::from_secs(10);
+
+/// Whether an app of a deployment is as far as `--wait` waits for: ready, or with a rollout in
+/// steps once its share has been in effect for [`FIRST_STEP_HOLDS`]. `since` has when each app
+/// was first seen like that.
+fn app_settled(app: &Value, since: &mut BTreeMap<String, tokio::time::Instant>) -> bool {
+    let id = str_of(app, "/app_id").unwrap_or_default();
+    let state = str_of(app, "/rollout/state");
+    if matches!(state, None | Some("kept")) {
+        return matches!(str_of(app, "/state"), Some("ready" | "degraded"));
+    }
+    // The cluster says itself when a version that everybody has is through.
+    if state == Some("starting") || app["rollout"]["share"] == 100 {
+        since.remove(id);
+        return false;
+    }
+    let now = tokio::time::Instant::now();
+    now - *since.entry(id.to_string()).or_insert(now) >= FIRST_STEP_HOLDS
+}
+
+/// Polls `GET /v3/deployments/{id}` every second until `ready` or, for a rollout in steps, until
+/// the first one went well (Ok), `failed`, `superseded` or `stopped` (errors), or `deadline_ms`
+/// passes.
 async fn wait_deployment(cl: &Client, id: &str, deadline_ms: u64) -> Result<Value> {
     let path = format!("/v3/deployments/{}", encode(id));
     let deadline = tokio::time::Instant::now() + Duration::from_millis(deadline_ms);
+    let mut since = BTreeMap::new();
     loop {
         let status = get(cl, &path).await?;
         let msg = || col(&status, "/message");
@@ -2422,6 +2508,16 @@ async fn wait_deployment(cl: &Client, id: &str, deadline_ms: u64) -> Result<Valu
                 )));
             }
             _ => {}
+        }
+        let apps = status["apps"].as_array().map_or(&[][..], Vec::as_slice);
+        let mut steps = false;
+        let mut settled = true;
+        for app in apps {
+            steps |= field(app, "/rollout").is_some();
+            settled &= app_settled(app, &mut since);
+        }
+        if steps && settled {
+            return Ok(status);
         }
         if tokio::time::Instant::now() >= deadline {
             return Err(Error::unavailable(format!(
@@ -2450,10 +2546,33 @@ async fn finish_deployment(g: &Global, cl: &Client, d: Value, wait: Option<&str>
     let status = wait_deployment(cl, &id, deadline).await?;
     if g.json {
         print_json(&json!({ "deployment": d, "status": status }));
-    } else {
+    } else if str_of(&status, "/state") == Some("ready") {
         println!("deployment {id}: ready");
+    } else {
+        for app in status["apps"].as_array().into_iter().flatten() {
+            let name = col(app, "/app_id");
+            match field(app, "/rollout") {
+                Some(rollout) => println!("app {name}: {}", rollout_text(&name, rollout)),
+                None => println!("app {name}: ready"),
+            }
+        }
     }
     Ok(())
+}
+
+/// After a deploy that changed nothing: how to get the newest image behind a tag. A deploy pins a
+/// tag to the image behind it, so the same declaration means the same image.
+fn print_unchanged_tags(resources: &Value) {
+    for resource in resources.as_array().into_iter().flatten() {
+        let image = str_of(resource, "/spec/image/ref|/spec/image").unwrap_or("@");
+        if resource["kind"] == "app" && !image.contains('@') {
+            let id = col(resource, "/spec/id");
+            println!(
+                "app {id} keeps the image it was deployed with. For the newest behind {image}: \
+                 nca app redeploy {id}"
+            );
+        }
+    }
 }
 
 pub async fn apps(g: &Global, a: LabelArgs) -> Result<()> {
@@ -2590,6 +2709,12 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
                 }),
             );
         }
+        AppCmd::Promote { id, to } => {
+            let path = format!("{}:promote", app_path(&id)?);
+            let body = to.map_or(json!({}), |to| json!({ "to": to }));
+            let v = write(&cl, "POST", &path, Some(&body), &[]).await?;
+            show(g, &v, |v| println!("app {id}: {}", rollout_text(&id, v)));
+        }
         AppCmd::Rollback {
             id,
             revision,
@@ -2597,14 +2722,19 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
         } => {
             let rev = if_version.map(|r| r.to_string());
             let path = format!("{}:rollback", app_path(&id)?);
-            let d = write(
-                &cl,
-                "POST",
-                &path,
-                Some(&json!({ "revision": revision })),
-                &if_match(&rev),
-            )
-            .await?;
+            let body = revision.map_or(json!({}), |revision| json!({ "revision": revision }));
+            let d = write(&cl, "POST", &path, Some(&body), &if_match(&rev)).await?;
+            show(g, &d, print_deployment);
+        }
+        AppCmd::Redeploy {
+            id,
+            image,
+            if_version,
+        } => {
+            let rev = if_version.map(|r| r.to_string());
+            let path = format!("{}:redeploy", app_path(&id)?);
+            let body = image.map_or(json!({}), |image| json!({ "image": image }));
+            let d = write(&cl, "POST", &path, Some(&body), &if_match(&rev)).await?;
             show(g, &d, print_deployment);
         }
         AppCmd::SetMaxRuntime { id, duration } => {
@@ -2922,12 +3052,16 @@ pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
     body["adopt"] = json!(args.adopt);
     let cl = admin_client(g).await?;
     let reply = write(&cl, "POST", "/v3/deploy", Some(&body), &[]).await?;
+    let unchanged = reply["changes"].as_array().is_some_and(Vec::is_empty);
     if args.dry_run {
         show(g, &reply, print_review);
-        Ok(())
     } else {
-        finish_deployment(g, &cl, reply, args.wait.as_deref()).await
+        finish_deployment(g, &cl, reply, args.wait.as_deref()).await?;
     }
+    if unchanged && !args.refresh_images && !g.json {
+        print_unchanged_tags(&body["resources"]);
+    }
+    Ok(())
 }
 
 // ───────────────────────────── volumes ─────────────────────────────
