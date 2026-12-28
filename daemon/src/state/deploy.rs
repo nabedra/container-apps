@@ -452,9 +452,13 @@ pub(crate) fn target_status(
         a.state == AllocationState::Active && !unreachable.contains(&a.machine)
     };
     let versions = steps::of(c, &t.app, MAIN_POD)?;
+    // Of a rollout that passed, only the pods that are kept for a rollback are left.
     let kept = versions
         .as_ref()
-        .filter(|v| v.stage(generation) == steps::Stage::Kept)
+        .filter(|v| {
+            let step = v.step.as_ref();
+            step.is_some_and(|s| s.passed.is_some() && s.generation == generation)
+        })
         .map_or(0, |v| v.trial.reserve);
     let running = allocs.iter().filter(counted).count();
     let serving = allocs

@@ -150,16 +150,29 @@ pub(crate) fn of(c: &Connection, app: &str, pod: &str) -> Result<Option<Trial>> 
 
 /// The oldest version below `below` that has a pod which is not stopping.
 pub(super) fn oldest(c: &Connection, app: &str, pod: &str, below: u64) -> Result<Option<u64>> {
+    oldest_of(c, app, pod, below, false)
+}
+
+/// [`oldest`], or with `stopping` of all pods that are still there.
+fn oldest_of(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    below: u64,
+    stopping: bool,
+) -> Result<Option<u64>> {
     let g: Option<i64> = c
         .prepare_cached(
             "SELECT MIN(generation) FROM allocation
-             WHERE instance >= ?1 AND instance < ?2 AND generation < ?3 AND state = 'active'",
+             WHERE instance >= ?1 AND instance < ?2 AND generation < ?3
+               AND (state = 'active' OR ?4)",
         )?
         .query_row(
             params![
                 format!("{app}/{pod}/"),
                 format!("{app}/{pod}0"),
-                db::i(below)
+                db::i(below),
+                stopping
             ],
             |r| r.get(0),
         )?;
@@ -359,13 +372,15 @@ pub(super) fn withdrawn(c: &Connection, a: &AllocationRecord) -> Result<()> {
     settle(c, &a.instance.app, &a.instance.pod)
 }
 
-/// The rows of a pod that has no version before any more go.
+/// The rows of a pod that has no version before any more go. A deployment that had passed stays
+/// ready while the pods that were only kept stop, so its rows go with the last of them.
 pub(super) fn settle(c: &Connection, app: &str, pod: &str) -> Result<()> {
     let Some(trial) = row(c, app, pod)? else {
         return Ok(());
     };
     let current = db::get_resource(c, Kind::Pod, app, pod)?.map_or(u64::MAX, |r| r.generation);
-    if oldest(c, app, pod, current.max(trial.generation))?.is_none()
+    let passed = steps::load(c, app, pod)?.is_some_and(|s| s.passed.is_some());
+    if oldest_of(c, app, pod, current.max(trial.generation), passed)?.is_none()
         && !steps::comes_back(c, app, pod)?
     {
         steps::forget(c, app, pod)?;

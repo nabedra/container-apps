@@ -43,7 +43,7 @@ pub struct Step {
     pub policy: wire::Rollout,
     /// When its last 10 seconds were over: from then on the version before is only kept.
     pub passed: Option<Millis>,
-    /// The version before goes, slot by slot, and none of its pods comes back.
+    /// The version before goes, slot by slot or once it was kept, and none of its pods comes back.
     pub ending: bool,
     /// How often containers of both versions exited since the rollout began.
     pub exits_new: u32,
@@ -460,6 +460,32 @@ pub(super) fn forget(c: &Connection, app: &str, pod: &str) -> Result<()> {
     Ok(())
 }
 
+/// A backup is restored, and no pod is left. An app comes back with one version for everybody: the
+/// one it declares, or the version before when the rollout had failed, for that one served then.
+/// `pods` had a copy in the backup.
+pub(crate) fn restored(c: &Connection, pods: impl Iterator<Item = TrialKey>) -> Result<()> {
+    let mut had: BTreeSet<TrialKey> = {
+        let mut st = c.prepare("SELECT DISTINCT app, pod FROM generation_template")?;
+        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    had.extend(pods);
+    c.execute("DELETE FROM rollout_step", [])?;
+    for ((app, pod), trial) in trial::trials(c, None)? {
+        let stage = match db::get_resource(c, Kind::Pod, &app, &pod)? {
+            Some(row) => beside(c, &(app.clone(), pod.clone()), trial)?.stage(row.generation),
+            None => Stage::Replaced,
+        };
+        if stage != Stage::Failed {
+            forget(c, &app, &pod)?;
+        }
+    }
+    for (app, pod) in had {
+        db::gc_generation_rows(c, &app, &pod)?;
+    }
+    Ok(())
+}
+
 /// The last pod of the version before is gone: whether the next one is placed all the same.
 pub(super) fn comes_back(c: &Connection, app: &str, pod: &str) -> Result<bool> {
     let Some(v) = of(c, app, pod)? else {
@@ -482,12 +508,17 @@ pub(super) fn only_kept(c: &Connection, a: &AllocationRecord) -> Result<bool> {
 
 /// A version that was only kept is not needed any more: its pods stop.
 fn end(ctx: &Ctx<'_>, app: &str, pod: &str, reserve: u64) -> Result<()> {
+    stop(ctx, app, pod, reserve)?;
+    forget(ctx.c, app, pod)
+}
+
+fn stop(ctx: &Ctx<'_>, app: &str, pod: &str, reserve: u64) -> Result<()> {
     for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
         if a.generation <= reserve && a.state == AllocationState::Active {
             super::alloc::stop_intent(ctx, &a)?;
         }
     }
-    forget(ctx.c, app, pod)
+    Ok(())
 }
 
 fn forget_step(c: &Connection, app: &str, pod: &str) -> Result<()> {
@@ -525,7 +556,7 @@ pub(super) fn replaced(ctx: &Ctx<'_>, decl: &AppDeclRow, pod: &str, why: Why) ->
     let (Some(step), Some(trial)) = (step, trial) else {
         return Ok(());
     };
-    if passed && why != Why::Back {
+    if passed && (why != Why::Back || step.ending) {
         return end(ctx, app, pod, trial.reserve);
     }
     forget_step(ctx.c, app, pod)?;
@@ -825,10 +856,18 @@ pub(super) fn end_kept(ctx: &Ctx<'_>, app: &str, pod: &str, at: LogIndex) -> Res
     let (Some(step), Some(trial)) = (step, trial) else {
         return Ok(Outcome::Ignored);
     };
-    if step.at != at || step.kept_until().is_none_or(|until| ctx.at < until) {
+    if step.at != at || step.ending || step.kept_until().is_none_or(|until| ctx.at < until) {
         return Ok(Outcome::Ignored);
     }
-    end(ctx, app, pod, trial.reserve)?;
+    ctx.c.execute(
+        "UPDATE rollout_step SET ending = 1 WHERE app = ?1 AND pod = ?2",
+        params![app, pod],
+    )?;
+    stop(ctx, app, pod, trial.reserve)?;
+    if trial::oldest(ctx.c, app, pod, step.generation)?.is_some() {
+        // A zone still needs one of them: it is replaced like any older pod.
+        forget(ctx.c, app, pod)?;
+    }
     Ok(Outcome::Done)
 }
 
@@ -1003,7 +1042,8 @@ pub(crate) fn status(
     let Some((pod, current)) = db::get_typed::<Pod>(c, Kind::Pod, app, deploy::MAIN_POD)? else {
         return Ok(None);
     };
-    let Some(step) = v.step.as_ref().filter(|s| s.generation == current) else {
+    let step = v.step.as_ref().filter(|s| s.generation == current);
+    let Some(step) = step.filter(|s| !(s.ending && s.passed.is_some())) else {
         return Ok(None);
     };
     let decl = deploy::load_decl(c, app)?;

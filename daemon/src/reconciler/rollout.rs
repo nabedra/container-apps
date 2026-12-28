@@ -633,7 +633,7 @@ impl TrialTask {
                 .and_then(|v| v.step.as_ref())
                 .filter(|s| s.generation == trial.generation);
             if let Some(kept) = step.filter(|s| s.passed.is_some()) {
-                if kept.kept_until().is_some_and(|until| now >= until) {
+                if !kept.ending && kept.kept_until().is_some_and(|until| now >= until) {
                     let end = Command::EndKept {
                         app: app.clone(),
                         pod: pod.clone(),
