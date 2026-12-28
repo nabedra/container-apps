@@ -8,6 +8,7 @@ use super::control::Woken;
 use super::head::{self, Link, Refused};
 use super::pool::{self, NoConnection, Pod};
 use super::protocol::WhenEmpty;
+use super::steps::{self, Who};
 use super::table::{self, Domain, Open, Way};
 use super::trial::Broke;
 use super::{Stage, clock};
@@ -76,6 +77,11 @@ fn status(status: StatusCode) -> Plain {
 fn refused(Refused(status, text): Refused) -> Plain {
     let status = StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST);
     plain(status, text)
+}
+
+/// Whether a pod gave it, and not this process.
+fn is_a_pods(answer: &Plain) -> bool {
+    matches!(answer.body(), Kind::Pods(_)) || answer.status() == StatusCode::SWITCHING_PROTOCOLS
 }
 
 fn unavailable(text: &'static str) -> Plain {
@@ -183,7 +189,7 @@ fn host(request: &Request<()>) -> Result<HeaderValue, Box<Plain>> {
 
 async fn routed(
     visitor: &Arc<Visitor>,
-    request: Request<()>,
+    mut request: Request<()>,
     body: &mut Option<Incoming>,
     upgrade: bool,
     open: &mut Option<Open>,
@@ -217,7 +223,7 @@ async fn routed(
     {
         return answer;
     }
-    let (guard, way) = domain.begin(visitor.https, request.uri().path());
+    let (guard, way, who) = domain.begin(visitor.https, &request);
     *open = Some(guard);
     if let Way::Nowhere = way {
         if visitor.https || !domain.only_https() {
@@ -232,15 +238,49 @@ async fn routed(
         }
         return answer;
     }
+    if let Way::Link(pass) = way {
+        return opened(request.uri(), pass);
+    }
+    if let Some(Who::Preview(_)) = who {
+        steps::hide_token(request.headers_mut());
+    }
+    let number = who.as_ref().and_then(|who| who.number(visitor.https));
     let trip = Trip {
         visitor,
         name: name.to_string(),
         path: request.uri().path().to_string(),
         domain,
+        who,
     };
     let whole = body.as_ref().is_none_or(Body::is_end_stream);
     let request = prepare(visitor, request, whole, &sent_host, upgrade);
-    trip.send(request, body, way, open).await
+    let mut answer = trip.send(request, body, way, open).await;
+    if let Some(number) = number
+        && is_a_pods(&answer)
+        && !steps::is_shared(answer.headers())
+    {
+        // Beside those that the app sets.
+        answer.headers_mut().append(header::SET_COOKIE, number);
+    }
+    answer
+}
+
+/// Sends who opens the link of a rollout to the same address without the token. No cache keeps
+/// this, and the next page doesn't hear where its visitor comes from.
+fn opened(uri: &Uri, pass: Option<HeaderValue>) -> Plain {
+    let mut answer = status(StatusCode::SEE_OTHER);
+    let headers = answer.headers_mut();
+    if let Ok(to) = HeaderValue::from_str(&steps::without_token(uri)) {
+        headers.insert(header::LOCATION, to);
+    }
+    if let Some(pass) = pass {
+        headers.insert(header::SET_COOKIE, pass);
+    }
+    let no_store = HeaderValue::from_static("no-store");
+    headers.insert(header::CACHE_CONTROL, no_store);
+    let nowhere = HeaderValue::from_static("no-referrer");
+    headers.insert(header::REFERRER_POLICY, nowhere);
+    answer
 }
 
 /// The certificate authority's check on port 80 (RFC 8555, section 8.3).
@@ -417,6 +457,8 @@ struct Trip<'a> {
     name: String,
     path: String,
     domain: Arc<Domain>,
+    /// (1.2.12) In a rollout with steps.
+    who: Option<Who>,
 }
 
 impl Trip<'_> {
@@ -452,7 +494,8 @@ impl Trip<'_> {
                     }
                     Err(answer) => return answer,
                 },
-                Way::Nowhere => return status(StatusCode::NOT_FOUND),
+                Way::NoPreview => return unavailable("no ready pod of the new version"),
+                Way::Nowhere | Way::Link(_) => return status(StatusCode::NOT_FOUND),
             };
             let connection = if upgrades.is_some() {
                 pod.connect(true).await
@@ -477,7 +520,7 @@ impl Trip<'_> {
                     let sent = tokio::select! {
                         biased;
                         sent = &mut sent => sent,
-                        () = asked.silence(|| whole.or_else(|| gate.sent())) => {
+                        () = asked.silence(again, || whole.or_else(|| gate.sent())) => {
                             asked.broke(Broke::Silent);
                             if again && let Some(next) = self.retry(true) {
                                 way = next;
@@ -590,7 +633,11 @@ impl Trip<'_> {
             return None;
         }
         self.domain = domain;
-        Some(self.domain.way(self.visitor.https, &self.path, reserve))
+        let who = self.who.as_ref();
+        Some(
+            self.domain
+                .way(self.visitor.https, &self.path, who, reserve),
+        )
     }
 
     /// The visitor broke off, or broke the rules in the middle of the body.
