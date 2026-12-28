@@ -43,12 +43,17 @@ pub fn is_ingress(record: &MachineRecord) -> bool {
 /// The pods of a route the ingress is given: those outside `unreachable`, or all of them when
 /// none would be left.
 fn reachable(pods: &[SocketAddr], unreachable: &BTreeSet<Ipv4Net>) -> Vec<SocketAddr> {
+    let kept = outside(pods, unreachable);
+    if kept.is_empty() { pods.to_vec() } else { kept }
+}
+
+/// The pods that are not in `unreachable`.
+fn outside(pods: &[SocketAddr], unreachable: &BTreeSet<Ipv4Net>) -> Vec<SocketAddr> {
     let left_out = |pod: &&SocketAddr| match pod.ip() {
         IpAddr::V4(ip) => unreachable.iter().any(|block| block.contains(&ip)),
         IpAddr::V6(_) => false,
     };
-    let kept: Vec<SocketAddr> = pods.iter().filter(|p| !left_out(p)).copied().collect();
-    if kept.is_empty() { pods.to_vec() } else { kept }
+    pods.iter().filter(|p| !left_out(p)).copied().collect()
 }
 
 // ───────────────────────────── what the cluster says ─────────────────────────────

@@ -111,6 +111,8 @@ The 1.2.6 rule asks at every broken request whether chance explains it less than
 
 What counts as broken stays: no connection, a connection that ends before an answer, 500 to 599. **An answer that has not begun after 3 seconds counts as broken at both versions**, and unlike in the 10-second trial the request is *not* cut off: a report that takes 5 seconds must survive a rollout of a day. A `GET` or `HEAD` that broke at the new version is still sent once more, to the version before.
 
+**A machine that dies** says nothing about a version: what breaks at a pod that neither takes nor refuses a connection does not count for the first 10 seconds, at both versions alike. By then its machine is out of the table of the ingress machine, which takes 2 to 4 seconds, also with the only pod of the new version, so a dead machine can stop a good version only if the daemon of an ingress machine is down for more than about 8 seconds at the same moment.
+
 **Exits.** During the first 10 seconds of the first step one exit of a new container fails it, as in 1.2.6. After that the rollout fails at the third exit, and only if the new pods exited more than twice as often per pod as the ones before since the rollout began.
 
 **At 100 %** nobody is left to compare with. The 1.2.6 rule applies for its 10 seconds, with its cut at 3 seconds. After that the rollout has passed, and going back is the owner's decision for as long as the version before is kept.
