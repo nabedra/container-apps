@@ -16,6 +16,7 @@ from ._common import (
     check_flag,
     check_limit,
     check_opaque_id,
+    check_share,
     items_of,
     label_query,
     masked,
@@ -26,8 +27,8 @@ from ._common import (
 from ._deployment import Deployment
 from ._transport import QueryValue, Transport, seg
 from ._units import Duration, invalid
-from .specs import App
-from .status import AppStatus, Change, Metrics, Pod, Revision, Source, _Wire
+from .specs import App, _check_image
+from .status import AppStatus, Change, Metrics, Pod, Revision, RolloutStatus, Source, _Wire
 
 __all__ = ["AppCollection"]
 
@@ -101,19 +102,59 @@ class AppCollection:
         data = self._transport.request("POST", _path(app_id, ":restart"), {}, write="non_repeatable")
         return written_result(lambda: Deployment._from_wire(data, self._transport))
 
-    def rollback(self, app_id: str, revision: int, *, if_version: int | None = None) -> Deployment:
-        """Deploys the app's declaration and pinned images of ``revision`` (from
-        :meth:`history`) as a new revision.
+    def promote(self, app_id: str, to: int | None = None) -> RolloutStatus:
+        """Gives the new version to more visitors now: those of the next step, or exactly ``to`` percent.
+
+        A share given with ``to`` stays until the next ``promote``. It may be lower than now, and
+        100 is everybody. Returns the rollout as it is afterwards. Raises ``ConflictError`` when
+        no rollout with steps is in progress or everybody has the new version already.
+
+        Not repeatable: if the outcome is unknown after the retries it raises
+        ``UnknownOutcomeError``; check ``apps.status(app_id).rollout`` before calling again.
+        """
+        body = {} if to is None else {"to": check_share(to, "to")}
+        data = self._transport.request("POST", _path(app_id, ":promote"), body, write="non_repeatable")
+        return written_result(lambda: RolloutStatus._from_wire(data))
+
+    def rollback(
+        self, app_id: str, revision: int | None = None, *, if_version: int | None = None,
+    ) -> Deployment:
+        """Goes back to the version before: within a second while its pods are there, else by deploying it.
+
+        With ``revision`` (from :meth:`history`) it deploys the declaration and the pinned images
+        of that revision. Either way they become a new revision, and nothing goes through the
+        steps of a :class:`Rollout`. Raises ``ConflictError`` when there is no version to go back to.
 
         Not repeatable: if the outcome is unknown after the retries it raises
         ``UnknownOutcomeError``; check :meth:`history` before calling again.
         """
-        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 0:
+        if revision is not None and (not isinstance(revision, int) or isinstance(revision, bool) or revision < 0):
             raise invalid("revision", "must be a nonnegative integer revision")
         data = self._transport.request(
             "POST",
             _path(app_id, ":rollback"),
-            {"revision": revision},
+            {} if revision is None else {"revision": revision},
+            write="non_repeatable",
+            if_match=if_version,
+        )
+        return written_result(lambda: Deployment._from_wire(data, self._transport))
+
+    def redeploy(self, app_id: str, *, image: str | None = None, if_version: int | None = None) -> Deployment:
+        """Deploys the app's stored declaration with the newest image behind its tag, or with ``image``.
+
+        A deploy pins a tag to the image behind it, so deploying the same declaration again
+        changes nothing. This looks the tag up again and always starts a rollout, through the
+        steps of a :class:`Rollout`, also when the image is the same. Everything else stays as
+        declared, the credentials of a private image included, so ``image`` has to be on the same
+        registry then.
+
+        Not repeatable: if the outcome is unknown after the retries it raises
+        ``UnknownOutcomeError``; check :meth:`history` before calling again.
+        """
+        data = self._transport.request(
+            "POST",
+            _path(app_id, ":redeploy"),
+            {} if image is None else {"image": _check_image(image, "image")},
             write="non_repeatable",
             if_match=if_version,
         )
