@@ -1,0 +1,512 @@
+{
+ "build": "nca 1.2.11",
+ "deploy_state": "ready",
+ "first_answer_of_2_after_deploy_s": 2.59,
+ "visitors_with_2_in_the_first_60_s": 1.0,
+ "sentence_1_wants": [
+  0.03,
+  0.07
+ ],
+ "last_request_answered_by_1_after_first_of_2_s": 1.99,
+ "share_of_requests_with_2_by_second": [
+  0.104,
+  0.101,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "visitors_who_went_back_to_1": 0,
+ "requests": 18983,
+ "failed": 0,
+ "load": {
+  "requests": 18983,
+  "seconds": 94.91,
+  "rate": 200.0,
+  "asked": 200.0,
+  "late_p50": 0.0007,
+  "late_p99": 0.0043,
+  "late_max": 0.0832,
+  "core": 0.097
+ },
+ "containers_before": [
+  {
+   "machine": "m1",
+   "id": "a4afccc693cf04c921b5054f7260f6554764ec3cb7c1870ebc0e9d6a7239e0b6",
+   "alloc": "web/main/0",
+   "slot": 0,
+   "generation": 1,
+   "image": "1",
+   "version": "1",
+   "color": null,
+   "running": true,
+   "started": 1798486709.5058653,
+   "restarts": 0,
+   "exit_code": 0
+  },
+  {
+   "machine": "m2",
+   "id": "eee0653fb60bae86e605b34e226fdca8e652eb8e2c48145ac2b8813b04427124",
+   "alloc": "web/main/1",
+   "slot": 1,
+   "generation": 1,
+   "image": "1",
+   "version": "1",
+   "color": null,
+   "running": true,
+   "started": 1798486709.5470645,
+   "restarts": 0,
+   "exit_code": 0
+  },
+  {
+   "machine": "m3",
+   "id": "f6a24c4c3919253c418ee7d72d331524da4fedb1c198bb7c60af51a4b269df68",
+   "alloc": "web/main/2",
+   "slot": 2,
+   "generation": 1,
+   "image": "1",
+   "version": "1",
+   "color": null,
+   "running": true,
+   "started": 1798486709.4598298,
+   "restarts": 0,
+   "exit_code": 0
+  },
+  {
+   "machine": "m1",
+   "id": "7cb51cfc9499befa5a27ab379c5cca39a75628c15477d61d46bf39c9c100d63b",
+   "alloc": "web/main/3",
+   "slot": 3,
+   "generation": 1,
+   "image": "1",
+   "version": "1",
+   "color": null,
+   "running": true,
+   "started": 1798486709.7327402,
+   "restarts": 0,
+   "exit_code": 0
+  }
+ ],
+ "containers_after": [
+  {
+   "machine": "m2",
+   "id": "eff3a750cb44f00a39bdf4aff55a046b0b97b20b0a28920cea5307990d6bd975",
+   "alloc": "web/main/0",
+   "slot": 0,
+   "generation": 2,
+   "image": "2",
+   "version": "2",
+   "color": null,
+   "running": true,
+   "started": 1798486732.4905953,
+   "restarts": 0,
+   "exit_code": 0
+  },
+  {
+   "machine": "m3",
+   "id": "1f4adc8a8ea39255d4f3aaf474c95e51cd69453cd3b74797629ccbd43a99453a",
+   "alloc": "web/main/1",
+   "slot": 1,
+   "generation": 2,
+   "image": "2",
+   "version": "2",
+   "color": null,
+   "running": true,
+   "started": 1798486732.4870853,
+   "restarts": 0,
+   "exit_code": 0
+  },
+  {
+   "machine": "m1",
+   "id": "0ef6e83f2fe905009eae7821800411d943315ba5cca558ee61a54baab9eac381",
+   "alloc": "web/main/2",
+   "slot": 2,
+   "generation": 2,
+   "image": "2",
+   "version": "2",
+   "color": null,
+   "running": true,
+   "started": 1798486732.4736738,
+   "restarts": 0,
+   "exit_code": 0
+  },
+  {
+   "machine": "m2",
+   "id": "cb6257341d364e025513e3bfc6d9724734663aff29dc232d6e3c741ef553fa0b",
+   "alloc": "web/main/3",
+   "slot": 3,
+   "generation": 2,
+   "image": "2",
+   "version": "2",
+   "color": null,
+   "running": true,
+   "started": 1798486732.50824,
+   "restarts": 0,
+   "exit_code": 0
+  }
+ ],
+ "events": [
+  {
+   "type": "app.created",
+   "timestamp": 1798486708776,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "revision": 1
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486708798,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:0:34"
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486708798,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:1:34"
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486708798,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:2:34"
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486708798,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:3:34"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486709489,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:2:34"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486709586,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:1:34"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486709588,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:0:34"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486709761,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:3:34"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486710972,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:0:34"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486711014,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:2:34"
+   }
+  },
+  {
+   "type": "route.ready",
+   "timestamp": 1798486711018,
+   "data": {
+    "app_id": "web",
+    "domain": "web.test",
+    "path": "/",
+    "route_id": "r-ee4dcbc96475"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486711107,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:3:34"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486711136,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:1:34"
+   }
+  },
+  {
+   "type": "app.ready",
+   "timestamp": 1798486711136,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "ready_pods": 4
+   }
+  },
+  {
+   "type": "app.updated",
+   "timestamp": 1798486731416,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "requires_rollout": true,
+    "revision": 2
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486731438,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:0:53"
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486731438,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:1:53"
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486731438,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:2:53"
+   }
+  },
+  {
+   "type": "pod.scheduled",
+   "timestamp": 1798486731438,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:3:53"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486732493,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:2:53"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486732540,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:0:53"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486732540,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:3:53"
+   }
+  },
+  {
+   "type": "pod.started",
+   "timestamp": 1798486732544,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:1:53"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486733912,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:0:53"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486733943,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:1:53"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486733969,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:2:53"
+   }
+  },
+  {
+   "type": "pod.ready",
+   "timestamp": 1798486734053,
+   "data": {
+    "app_id": "web",
+    "generation": 2,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:3:53"
+   }
+  },
+  {
+   "type": "pod.draining",
+   "timestamp": 1798486744571,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:0:34"
+   }
+  },
+  {
+   "type": "pod.draining",
+   "timestamp": 1798486744571,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:1:34"
+   }
+  },
+  {
+   "type": "pod.draining",
+   "timestamp": 1798486744571,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:2:34"
+   }
+  },
+  {
+   "type": "pod.draining",
+   "timestamp": 1798486744571,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:3:34"
+   }
+  },
+  {
+   "type": "pod.stopped",
+   "timestamp": 1798486753852,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:3:34"
+   }
+  },
+  {
+   "type": "pod.stopped",
+   "timestamp": 1798486753852,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000003",
+    "pod_id": "web:2:34"
+   }
+  },
+  {
+   "type": "pod.stopped",
+   "timestamp": 1798486753857,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000002",
+    "pod_id": "web:1:34"
+   }
+  },
+  {
+   "type": "pod.stopped",
+   "timestamp": 1798486753873,
+   "data": {
+    "app_id": "web",
+    "generation": 1,
+    "machine_id": "0000000000000001",
+    "pod_id": "web:0:34"
+   }
+  }
+ ],
+ "revision_before_deploy": 1,
+ "control_fails_sentence_1": true
+}
