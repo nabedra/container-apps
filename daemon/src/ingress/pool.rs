@@ -14,6 +14,11 @@ use tokio::net::TcpStream;
 
 /// For a pod to take a connection.
 const CONNECT: Duration = Duration::from_secs(1);
+/// (1.2.12) Who wants to know whether a pod takes connections waits so long, for more who do and
+/// until the last process of a pod that just went down is gone.
+const TOGETHER: Duration = Duration::from_millis(100);
+/// How often a request that waits long asks whether its pod is still there.
+const STILL_THERE: Duration = Duration::from_secs(3);
 /// How long a connection is kept for the next request (ms), unless the pod says less.
 const KEPT: u64 = 60_000;
 /// Of the head of an answer. Chrome takes no more either.
@@ -25,6 +30,9 @@ pub struct Pod {
     failed: AtomicU64,
     /// When an answer of it was last no HTTP.
     unread: AtomicU64,
+    /// (1.2.12) When it was last asked for a connection only to know whether it takes one, and
+    /// whether it did.
+    asked: tokio::sync::Mutex<(u64, bool)>,
     /// In no table any more: nothing is kept.
     gone: AtomicBool,
     /// The one used last is used next, so that the others grow old.
@@ -71,6 +79,7 @@ impl Pod {
             address,
             failed: AtomicU64::new(0),
             unread: AtomicU64::new(0),
+            asked: tokio::sync::Mutex::default(),
             gone: AtomicBool::new(false),
             kept: Mutex::default(),
         }
@@ -108,6 +117,39 @@ impl Pod {
         self.failed.load(Ordering::Relaxed) > when
     }
 
+    /// (1.2.12) Whether it takes a connection [`TOGETHER`] from now. One try is the answer for all
+    /// who ask meanwhile.
+    pub async fn takes_connections(&self) -> bool {
+        let from = clock::now() + TOGETHER.as_millis() as u64;
+        let mut asked = self.asked.lock().await;
+        if asked.0 < from {
+            tokio::time::sleep(TOGETHER).await;
+            let now = clock::now();
+            *asked = (now, self.open().await.is_ok());
+        }
+        asked.1
+    }
+
+    /// (1.2.12) Returns once it takes no connection any more. One that it doesn't take is not enough:
+    /// a single lost packet does that.
+    pub async fn has_gone(&self) {
+        while self.takes_connections().await || self.takes_connections().await {
+            tokio::time::sleep(STILL_THERE).await;
+        }
+    }
+
+    async fn open(&self) -> Result<TcpStream, NoConnection> {
+        match tokio::time::timeout(CONNECT, TcpStream::connect(self.address)).await {
+            Ok(Ok(stream)) => Ok(stream),
+            Ok(Err(e)) if is_ours(&e) => Err(NoConnection::Machine(e)),
+            Ok(Err(e)) if e.kind() == io::ErrorKind::AddrNotAvailable => {
+                Err(NoConnection::Ports(e))
+            }
+            Ok(Err(e)) => Err(NoConnection::Pod(e.to_string())),
+            Err(_) => Err(NoConnection::Pod("no connection within 1 s".into())),
+        }
+    }
+
     /// A kept connection, or a new one.
     pub async fn connection(&self) -> Result<Connection, NoConnection> {
         loop {
@@ -126,15 +168,7 @@ impl Pod {
 
     /// `upgrade`: it is for one request that may go over to another protocol.
     pub async fn connect(&self, upgrade: bool) -> Result<Connection, NoConnection> {
-        let stream = match tokio::time::timeout(CONNECT, TcpStream::connect(self.address)).await {
-            Ok(Ok(stream)) => stream,
-            Ok(Err(e)) if is_ours(&e) => return Err(NoConnection::Machine(e)),
-            Ok(Err(e)) if e.kind() == io::ErrorKind::AddrNotAvailable => {
-                return Err(NoConnection::Ports(e));
-            }
-            Ok(Err(e)) => return Err(NoConnection::Pod(e.to_string())),
-            Err(_) => return Err(NoConnection::Pod("no connection within 1 s".into())),
-        };
+        let stream = self.open().await?;
         let pod = |e: &dyn std::fmt::Display| NoConnection::Pod(e.to_string());
         let gate = Arc::<Gate>::default();
         let wire = Wire::new(stream, gate.clone(), upgrade).map_err(|e| pod(&e))?;

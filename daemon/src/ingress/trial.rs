@@ -11,6 +11,7 @@
 //! goes on. Once everybody has the new version, the trial above judges it for its ten seconds.
 
 use super::clock;
+use super::pool::Pod;
 use super::protocol::{History, TakenStep, TakenTrial, TrialCount, TrialWave};
 use super::rule::{Rule, ln_factorial};
 use super::steps::Split;
@@ -376,10 +377,9 @@ impl Trial {
     }
 
     /// (1.2.12) One of the requests of a rollout with steps that the trial of ten seconds doesn't
-    /// judge. `fair`: it is one that either version could have got. `held`: a handover waits for it.
-    fn passed_by(&self, new: bool, broke: Option<Broke>, split: Split, fair: bool, held: bool) {
+    /// judge. `split`: the rule does. `held`: a handover waits for it.
+    fn passed_by(&self, new: bool, broke: Option<Broke>, split: Option<Split>, held: bool) {
         let mut tally = lock(&self.tally);
-        let now = clock::now();
         let broken = u64::from(broke.is_some());
         // The next process goes on from the numbers it was given. What is counted here after that
         // would be missing there, and the sum would go down.
@@ -394,7 +394,16 @@ impl Trial {
                 self.old_broken.fetch_add(broken, Relaxed);
             }
         }
-        if !fair || tally.split != Some(split) {
+        if let Some(split) = split {
+            self.judge(tally, new, broke, split);
+        }
+    }
+
+    /// (1.2.12) By the rule for hours.
+    fn judge(&self, tally: MutexGuard<Tally>, new: bool, broke: Option<Broke>, split: Split) {
+        let mut tally = tally;
+        let now = clock::now();
+        if tally.split != Some(split) {
             return;
         }
         if tally.rule.is_some()
@@ -526,6 +535,8 @@ pub struct Asked {
     told: bool,
     /// (1.2.12) It has counted as broken after 3 s, and goes on.
     late: bool,
+    /// (1.2.12) Where it goes, in a step.
+    pod: Option<Arc<Pod>>,
     /// The cutoff at admission, independent of later waves. Zero once released.
     until: u64,
 }
@@ -553,8 +564,15 @@ impl Asked {
             at: now,
             told: false,
             late: false,
+            pod: None,
             until,
         }
+    }
+
+    pub fn at(mut self, pod: &Arc<Pod>) -> Self {
+        let in_a_step = self.split.is_some_and(|split| !split.over);
+        self.pod = in_a_step.then(|| pod.clone());
+        self
     }
 
     /// The same request broke at the new version.
@@ -599,12 +617,33 @@ impl Asked {
         if votes {
             trial.counted(broke);
         } else if let Some(split) = self.split {
-            trial.passed_by(self.new, broke, split, self.fair, self.until != 0);
+            self.count_in_step(trial, broke, split);
         } else if !self.new {
             trial.old_asked.fetch_add(1, Relaxed);
             trial
                 .old_broken
                 .fetch_add(u64::from(broke.is_some()), Relaxed);
+        }
+    }
+
+    /// (1.2.12) A machine that goes down breaks what its pods had, and that says nothing about
+    /// their version. So the rule never counts that there was no connection, and a closed one or
+    /// silence only at a pod that takes a new one. Visitors of a pod that takes none are served by
+    /// the version before, and its ready check holds the rollout.
+    fn count_in_step(&self, trial: &Arc<Trial>, broke: Option<Broke>, split: Split) {
+        let (judged, unsure) = match broke {
+            None | Some(Broke::Answer(_)) => (self.fair, None),
+            Some(Broke::NoConnection) => (false, None),
+            Some(Broke::Closed | Broke::Silent) => (false, self.pod.clone()),
+        };
+        trial.passed_by(self.new, broke, judged.then_some(split), self.until != 0);
+        if let Some(pod) = unsure.filter(|_| self.fair) {
+            let (trial, new) = (trial.clone(), self.new);
+            tokio::spawn(async move {
+                if pod.takes_connections().await {
+                    trial.judge(lock(&trial.tally), new, broke, split);
+                }
+            });
         }
     }
 
@@ -667,7 +706,8 @@ impl Asked {
 
     /// (1.2.12) In a step a request without an answer after 3 s counts as broken, at both versions
     /// alike, and goes on: a report that takes long has to survive a rollout of a day. This returns
-    /// only when the new version has failed, for a request that the version before can still answer.
+    /// only for a request that the version before can still answer, when the new version has failed
+    /// or its pod takes no connection any more.
     async fn slow(&mut self, again: bool, ended: impl Fn() -> Option<u64>) {
         loop {
             let now = clock::now();
@@ -690,9 +730,12 @@ impl Asked {
         self.late = true;
         self.count(Some(Broke::Silent));
         self.release();
-        match &self.trial {
-            Some(trial) if self.new && again => trial.has_stopped().await,
-            _ => std::future::pending().await,
+        let (true, Some(trial), Some(pod)) = (again && self.new, &self.trial, &self.pod) else {
+            return std::future::pending().await;
+        };
+        tokio::select! {
+            () = trial.has_stopped() => {}
+            () = pod.has_gone() => {}
         }
     }
 

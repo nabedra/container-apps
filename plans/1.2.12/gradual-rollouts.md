@@ -109,7 +109,9 @@ The 1.2.6 rule asks at every broken request whether chance explains it less than
 | Good for an hour, then everything breaks | 2.1 s, 3.9 s | |
 | Everything breaks, 1 request/s | 2 min, 4.5 min | 6 |
 
-What counts as broken stays: no connection, a connection that ends before an answer, 500 to 599. **An answer that has not begun after 3 seconds counts as broken at both versions**, and unlike in the 10-second trial the request is *not* cut off: a report that takes 5 seconds must survive a rollout of a day. A `GET` or `HEAD` that broke at the new version is still sent once more, to the version before.
+What counts as broken: a connection that ends before an answer, 500 to 599. **An answer that has not begun after 3 seconds counts as broken at both versions**, and unlike in the 10-second trial the request is *not* cut off: a report that takes 5 seconds must survive a rollout of a day. A `GET` or `HEAD` that broke at the new version is still sent once more, to the version before.
+
+**No connection does not count**, and a closed one or silence only at a pod that takes a new connection afterwards, at both versions alike: a machine that goes down breaks its pods' requests in just these ways, and that says nothing about a version. Whoever gets no connection to the new version is served by the version before, and a pod that takes none fails its ready check, which holds the rollout, and its restarts end it.
 
 **Exits.** During the first 10 seconds of the first step one exit of a new container fails it, as in 1.2.6. After that the rollout fails at the third exit, and only if the new pods exited more than twice as often per pod as the ones before since the rollout began.
 
