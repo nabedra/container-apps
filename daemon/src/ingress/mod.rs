@@ -23,6 +23,7 @@ mod proxy;
 pub mod rule;
 mod serve;
 mod sockets;
+mod steps;
 mod table;
 mod tls;
 mod trial;

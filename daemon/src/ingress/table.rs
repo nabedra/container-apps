@@ -10,8 +10,11 @@ use super::disk::{Certain, Disk};
 use super::pool::Pod;
 use super::protocol::TrialWave;
 use super::protocol::{self, Certificate, CertificateId, Loaded, WhenEmpty};
+use super::steps::{Share, Who};
 use super::tls;
 use super::trial::{Asked, Past, Trial, Trials};
+use hyper::Request;
+use hyper::header::HeaderValue;
 use rustls::sign::CertifiedKey;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -57,6 +60,8 @@ struct OnTrial {
     trial: Arc<Trial>,
     pods: Box<[Arc<Pod>]>,
     of: u32,
+    /// (1.2.12) Which visitors get it, in a rollout with steps.
+    share: Option<Share>,
 }
 
 /// A certificate that can be served.
@@ -144,18 +149,23 @@ impl Route {
         mut pods: impl FnMut(&[SocketAddr]) -> Box<[Arc<Pod>]>,
     ) -> Self {
         let past = trials.past(&route.app);
-        let trial = route.trial.as_ref().map(|t| OnTrial {
-            trial: trials.trial(
-                &route.app,
-                &t.id,
-                TrialWave {
-                    ready: t.pods.len() as u64,
-                    ..t.wave
-                },
-                t.verdict.as_ref(),
-            ),
-            pods: pods(&t.pods),
-            of: t.of,
+        let trial = route.trial.as_ref().map(|t| {
+            let share = (t.steps.as_ref()).map(|s| Share::new(s, &t.id, t.pods.len(), t.of));
+            OnTrial {
+                trial: trials.trial(
+                    &route.app,
+                    &t.id,
+                    TrialWave {
+                        ready: t.pods.len() as u64,
+                        ..t.wave
+                    },
+                    share.as_ref().map(Share::split),
+                    t.verdict.as_ref(),
+                ),
+                pods: pods(&t.pods),
+                of: t.of,
+                share,
+            }
         });
         Route {
             app: route.app.as_str().into(),
@@ -191,7 +201,10 @@ impl Route {
         };
         let trial = match (&self.trial, &other.trial) {
             (Some(a), Some(b)) => {
-                Arc::ptr_eq(&a.trial, &b.trial) && a.of == b.of && pods(&a.pods, &b.pods)
+                Arc::ptr_eq(&a.trial, &b.trial)
+                    && a.of == b.of
+                    && a.share == b.share
+                    && pods(&a.pods, &b.pods)
             }
             (a, b) => a.is_none() && b.is_none(),
         };
@@ -204,13 +217,20 @@ impl Route {
             && Arc::ptr_eq(&self.past, &other.past)
     }
 
-    /// The pod whose turn it is, of the new version if `new`.
-    fn pod(&self, new: Option<&OnTrial>, now: u64) -> Way {
+    /// The pod whose turn it is, of the new version if `new`. `again`: the request broke there.
+    fn pod(&self, new: Option<&OnTrial>, again: bool, now: u64) -> Way {
         let trial = self.trial.as_ref().map(|t| &t.trial);
-        let asked = Asked::new(&self.past, trial, new.is_some(), !self.pods.is_empty(), now);
+        let split = self.trial.as_ref().and_then(|t| t.share.as_ref());
+        let split = split.map(Share::split);
+        let reserve = !self.pods.is_empty();
+        let asked = Asked::new(&self.past, trial, split, new.is_some(), reserve, now);
         let pods = new
             .filter(|_| asked.is_new())
             .map_or(&self.pods, |t| &t.pods);
+        self.next(pods, if again { asked.again() } else { asked }, now)
+    }
+
+    fn next(&self, pods: &[Arc<Pod>], asked: Asked, now: u64) -> Way {
         let count = pods.len();
         // In turn, past the ones that failed; if all did, in turn among all.
         let turn = self.turn.fetch_add(1, Ordering::Relaxed);
@@ -236,6 +256,10 @@ pub enum Way {
     },
     /// No pod: what the request finds instead, and the app to wake.
     Empty(WhenEmpty, Arc<str>),
+    /// (1.2.12) It opens the link of a rollout: the cookie to keep.
+    Link(Option<HeaderValue>),
+    /// (1.2.12) It has the link open, and no pod of the new version is ready.
+    NoPreview,
     /// The domain has no such path.
     Nowhere,
 }
@@ -244,34 +268,62 @@ pub enum Way {
 const PASSED_OVER: u64 = 10_000;
 
 impl Route {
-    /// `old`: not to a version on trial, because the request failed there.
-    fn way(&self, old: bool, now: u64) -> Way {
+    /// `old`: not to a version on trial, because the request failed there. `who`: in a rollout
+    /// with steps.
+    fn way(&self, who: Option<&Who>, old: bool, now: u64) -> Way {
+        if who.is_some()
+            && let Some(t) = &self.trial
+            && t.share.as_ref().is_some_and(|share| share.is_open_to(who))
+            && !t.trial.has_failed()
+            && !self.over()
+        {
+            if t.pods.is_empty() {
+                return Way::NoPreview;
+            }
+            return self.next(&t.pods, Asked::preview(&self.past, now), now);
+        }
         let new = self.trial.as_ref().filter(|t| !t.pods.is_empty());
         let new = new.filter(|t| {
-            !old && (self.pods.is_empty() || t.trial.takes(t.pods.len() as u64, t.of.into(), now))
+            let takes = || match &t.share {
+                Some(share) => !t.trial.has_failed() && share.covers(who),
+                None => t.trial.takes(t.pods.len() as u64, t.of.into(), now),
+            };
+            !old && (self.pods.is_empty() || takes())
         });
         if new.is_none() && self.pods.is_empty() || self.over() {
             return Way::Empty(self.when_empty(), self.app.clone());
         }
-        self.pod(new, now)
+        self.pod(new, old, now)
     }
 }
 
 impl Domain {
     /// Count once on the selected route, before waiting for a pod. Retries reuse this guard.
-    pub fn begin(&self, https: bool, path: &str) -> (Open, Way) {
-        let route = self.route(https, path);
+    /// The last is for the retries: who asks, in a rollout with steps.
+    pub fn begin(&self, https: bool, request: &Request<()>) -> (Open, Way, Option<Who>) {
+        let route = self.route(https, request.uri().path());
         let now = clock::now();
         let open = Open {
             domain: self.count.begin(now),
             app: route.map(|r| r.count.begin(now)),
         };
-        (open, route.map_or(Way::Nowhere, |r| r.way(false, now)))
+        let Some(route) = route else {
+            return (open, Way::Nowhere, None);
+        };
+        let Some(share) = route.trial.as_ref().and_then(|t| t.share.as_ref()) else {
+            return (open, route.way(None, false, now), None);
+        };
+        if share.opens(request.uri().query()) {
+            return (open, Way::Link(share.pass(&route.path, https)), None);
+        }
+        let who = share.who(request.headers());
+        let way = route.way(Some(&who), false, now);
+        (open, way, Some(who))
     }
 
-    pub fn way(&self, https: bool, path: &str, old: bool) -> Way {
+    pub fn way(&self, https: bool, path: &str, who: Option<&Who>, old: bool) -> Way {
         self.route(https, path)
-            .map_or(Way::Nowhere, |r| r.way(old, clock::now()))
+            .map_or(Way::Nowhere, |r| r.way(who, old, clock::now()))
     }
 
     /// Re-resolution may narrow the destination of a request, never change its owner.
