@@ -159,7 +159,9 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
             let body: wire::RollbackRequest = r.json()?;
             Command::RollbackApp {
                 app: id,
-                revision: body.revision,
+                revision: body
+                    .revision
+                    .ok_or_else(|| Error::invalid_at("revision", "required"))?,
                 expected_revision: http::if_match(&r.headers)?,
             }
         }

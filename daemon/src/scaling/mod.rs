@@ -290,6 +290,8 @@ impl Metrics {
             });
             sum.asked += count.asked;
             sum.broken += count.broken;
+            sum.old_asked += count.old_asked;
+            sum.old_broken += count.old_broken;
             sum.failed |= count.failed;
             if count.broken > most {
                 most = count.broken;

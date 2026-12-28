@@ -91,6 +91,7 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
             "volumes",
             "scale",
             "max_runtime",
+            "rollout",
         ]
     } else {
         &[

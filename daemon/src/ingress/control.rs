@@ -253,6 +253,7 @@ async fn hello(ingress: &Arc<Ingress>) -> Hello {
         ports: ingress.ports.clone(),
         table: *ingress.tables.number().borrow(),
         certificates: certificates.unwrap_or_default(),
+        steps: true,
     }
 }
 
