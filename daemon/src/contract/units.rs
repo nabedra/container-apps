@@ -188,6 +188,38 @@ impl<'de, V: de::Visitor<'de, Value = u64> + Copy> de::Visitor<'de> for OptionOf
     }
 }
 
+/// One step of a rollout, a percentage of the visitors. Validation checks its range.
+struct Step(u32);
+
+impl<'de> de::Deserialize<'de> for Step {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct V;
+        impl de::Visitor<'_> for V {
+            type Value = Step;
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("a whole number of percent")
+            }
+            fn visit_u64<E: de::Error>(self, v: u64) -> std::result::Result<Step, E> {
+                u32::try_from(v)
+                    .map(Step)
+                    .map_err(|_| E::custom("must be from 0 to 99"))
+            }
+            fn visit_i64<E: de::Error>(self, v: i64) -> std::result::Result<Step, E> {
+                u64::try_from(v)
+                    .map_err(|_| E::custom("must be from 0 to 99"))
+                    .and_then(|v| self.visit_u64(v))
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+
+/// `#[serde(deserialize_with)]` for the steps of a rollout: whole numbers of percent.
+pub fn de_steps<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Vec<u32>, D::Error> {
+    let steps: Vec<Step> = de::Deserialize::deserialize(d)?;
+    Ok(steps.into_iter().map(|Step(s)| s).collect())
+}
+
 /// `#[serde(deserialize_with)]` for a size in bytes: an integer or a size string.
 pub fn de_size<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<u64, D::Error> {
     d.deserialize_any(SizeVisitor)

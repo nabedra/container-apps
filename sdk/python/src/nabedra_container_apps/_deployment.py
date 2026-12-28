@@ -1,4 +1,4 @@
-"""``Deployment``: the receipt of a deploy, rollback or restart (plan: ``cluster/deployments.md``;
+"""``Deployment``: the receipt of a deploy, redeploy, rollback or restart (plan: ``cluster/deployments.md``;
 wire: ``docs/api/v3.md``)."""
 
 from __future__ import annotations
@@ -9,12 +9,16 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from . import errors
-from ._common import timeout_seconds, wait_until
+from ._common import check_share, timeout_seconds, wait_until
 from ._transport import Transport, seg
 from ._units import JSON, Timeout
-from .status import Change, DeploymentAction, DeploymentStatus, _Wire
+from .status import AppStatus, Change, DeploymentAction, DeploymentStatus, _Wire
 
 __all__ = ["Deployment", "Preview"]
+
+# How long a share has to go well before ``wait_ready`` counts it as reached: in this time one
+# exit of a new container fails the rollout.
+_SHARE_HOLDS_SECONDS = 10.0
 
 
 @dataclass(frozen=True)
@@ -92,16 +96,35 @@ class Deployment:
         data = self._transport.request("GET", f"/v3/deployments/{seg(self.id)}", budget=budget)
         return DeploymentStatus._from_wire(data)
 
-    def wait_ready(self, *, timeout: Timeout | None = "5m") -> DeploymentStatus:
+    def wait_ready(self, *, timeout: Timeout | None = "5m", share: int | None = None) -> DeploymentStatus:
         """Waits until the committed generation is ready and returns its status.
+
+        For an app that goes through the steps of a ``Rollout`` it waits until the first step is
+        in effect and has gone well for 10 seconds, and the cluster runs the other steps by
+        itself. ``share=50`` waits until at least 50 percent of the visitors have the new version
+        in the same way, and ``share=100`` until everybody has it. Give those a ``timeout`` that is
+        longer than the steps. An app without steps has no shares, so it only has to be ready.
 
         Polls the deployment ID every half second, including unchanged targets still rolling.
         DeploymentError carries the terminal state and targets. A caller timeout
         leaves the rollout running.
         """
         seconds = timeout_seconds(timeout)
+        wanted = 0 if share is None else check_share(share, "share")
         deadline = None if seconds is None else time.monotonic() + seconds
         seen: list[DeploymentStatus] = []
+        since: dict[str, float] = {}  # when each app was first seen with the wanted share
+
+        def reached(app: AppStatus) -> bool:
+            rollout = app.rollout
+            if rollout is None or rollout.state == "kept":
+                return app.state in ("ready", "degraded")
+            # The cluster says itself when a version that everybody has is through.
+            if rollout.state == "starting" or rollout.share == 100 or rollout.share < wanted:
+                since.pop(app.id, None)
+                return False
+            now = time.monotonic()
+            return now - since.setdefault(app.id, now) >= _SHARE_HOLDS_SECONDS
 
         def poll(budget: float | None) -> DeploymentStatus | None:
             status = self._status(budget)
@@ -114,14 +137,17 @@ class Deployment:
                 raise errors.DeploymentError(
                     f"deployment {self.id} {state}{detail}", state, self.id, tuple(status.apps),
                 )
+            if any(app.rollout for app in status.apps) and all([reached(app) for app in status.apps]):
+                return status
             return None
 
         def expired() -> errors.ContainerAppsError:
             targets = tuple(seen[0].apps) if seen else ()
             detail = f": {seen[0].message}" if seen and seen[0].message else ""
             last = f"its last state is {seen[0].state}{detail}" if seen else "its state could not be read"
+            goal = "was not ready" if share is None else f"did not reach {share}% of the visitors"
             return errors.DeploymentError(
-                f"deployment {self.id} was not ready within {timeout}; {last}", "timeout", self.id, targets,
+                f"deployment {self.id} {goal} within {timeout}; {last}", "timeout", self.id, targets,
             )
 
         return wait_until(self._transport, poll, deadline=deadline, expired=expired)

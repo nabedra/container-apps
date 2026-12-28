@@ -27,7 +27,7 @@
 //! Nothing here may be logged with `{:?}` but what has a `Debug` written for it: tables hold no
 //! secret, certificates do.
 
-pub use crate::types::{TrialCount, TrialWave};
+pub use crate::types::{Steps, TrialCount, TrialWave};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -127,6 +127,10 @@ pub struct Trial {
     /// verdict holds for as long as a table names the trial.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verdict: Option<TrialCount>,
+    /// (1.2.12) Which visitors get it. Only for a process whose [`Hello::steps`] is true: another
+    /// one would not know the share. `None`: the trial of ten seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<Steps>,
 }
 
 /// A daemon that is not sure says [`WhenEmpty::Ask`].
@@ -363,6 +367,9 @@ pub struct Hello {
     /// The certificates it holds.
     #[serde(default)]
     pub certificates: BTreeSet<CertificateId>,
+    /// (1.2.12) It knows [`Trial::steps`].
+    #[serde(default)]
+    pub steps: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

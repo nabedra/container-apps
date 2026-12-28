@@ -92,6 +92,50 @@ Create secrets with `cluster.secrets.set(name, value)`. An equal value leaves th
 
 Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
 
+## Release to a few visitors first
+
+```python
+from nabedra_container_apps import App, Cluster, Rollout
+
+web = App("web", image="nginx:latest", port=80, routes=["web.example.com"], scale=4,
+          rollout=Rollout([5, 20, 50], wait="10m"))
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(web).wait_ready()
+    status = cluster.apps.status("web")
+    print(status.message)                      # 5% of visitors have the new version, 20% at 14:20 UTC
+    if status.rollout:                         # None on the first deploy: there is no version before it
+        print(status.rollout.share, status.rollout.next_at, status.rollout.new.errors)
+        print(status.rollout.preview)          # opens the new version, whatever the share is
+```
+
+Each new version goes to 5% of the visitors, ten minutes later to 20%, then to 50%, then to everybody. The cluster runs the steps by itself. A visitor who has the new version keeps it. If it breaks clearly more requests than the version before, everybody goes back within a second and the deployment fails with the reason.
+
+| I want | I write |
+|---|---|
+| 5%, 20%, 50%, then everybody, ten minutes each | `Rollout([5, 20, 50], wait="10m")` |
+| 10% for ten minutes, then everybody | `Rollout.canary(10, wait="10m")` |
+| Nobody until I say so, then everybody at once | `Rollout.blue_green()` |
+| 5%, and from there only when I say so | `Rollout([5, 20, 50], wait=None)` |
+
+The version before stays ready for `keep` after everybody has the new one: 10 minutes, or an hour with `blue_green()`. Visitors are told apart by a cookie. For clients without cookies, name the request header that says who the user is, such as `user_header="X-User-Id"`. The app needs a route, and no `local` or `persistent` volume. Without a `Rollout` everybody gets a new version within seconds, as before.
+
+You can also move a running app by hand:
+
+```python
+with Cluster.from_env() as cluster:
+    cluster.apps.promote("web")                # the next step now
+    cluster.apps.promote("web", to=100)        # everybody. Any other share stays until the next promote
+    cluster.apps.rollback("web")               # back to the version before
+    cluster.apps.redeploy("web")               # the newest image behind the tag, through the steps
+```
+
+A deploy pins a tag to the image behind it, so deploying the same declaration again changes nothing. `redeploy` looks the tag up again. `redeploy("web", image="ghcr.io/acme/web:a1b2c3")` changes only the image.
+
+`wait_ready()` returns when the first step has gone well for 10 seconds, which is what a pipeline waits for. `wait_ready(timeout="2h", share=100)` waits until everybody has the new version. Both raise `DeploymentError` with the reason when it fails before that. `promote` raises `ConflictError` when no rollout is in progress, and `rollback` when there is no version to go back to.
+
+Steps, `promote` and `redeploy` need a cluster that has finished updating to 1.2.12.
+
 ## Scale pods with CPU, memory and requests
 
 ```python

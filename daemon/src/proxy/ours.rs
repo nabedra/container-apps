@@ -187,6 +187,7 @@ fn table(
                 pods: super::reachable(pods, unreachable),
                 of: trial.of,
                 wave: trial.wave,
+                steps: trial.steps.clone(),
                 verdict: verdicts.get(&trial.id).cloned().or_else(|| {
                     trial.failed.then(|| TrialCount {
                         id: trial.id.clone(),

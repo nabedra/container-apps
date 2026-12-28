@@ -2868,6 +2868,9 @@ pub struct Endpoint {
 pub struct TrialWave {
     pub latest: LogIndex,
     pub ready: u64,
+    /// (1.2.12) [`Steps::at`], 0 without steps: a new share gets an observation of its own.
+    #[serde(default)]
+    pub step: LogIndex,
 }
 
 impl TrialWave {
@@ -2898,6 +2901,34 @@ pub struct OnTrial {
     /// It gets no requests any more: a pod of it exited.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub failed: bool,
+    /// (1.2.12) The rollout has steps. `None`: the trial of ten seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<Steps>,
+}
+
+/// (1.2.12) Which visitors get the new version during a rollout with steps.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Steps {
+    /// In percent. 100: everybody, and the trial of ten seconds judges it once more.
+    pub share: u32,
+    /// The entry that set the share.
+    pub at: LogIndex,
+    /// The request header that says who the user is, in small letters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_header: Option<String>,
+    /// Opens the new version to whoever has it (`nca-preview`).
+    pub token: String,
+}
+
+/// The token lets its holder in: never printed.
+impl fmt::Debug for Steps {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Steps")
+            .field("share", &self.share)
+            .field("at", &self.at)
+            .field("user_header", &self.user_header)
+            .finish_non_exhaustive()
+    }
 }
 
 /// (1.2.6) What one ingress machine counted in a trial.
@@ -2910,6 +2941,11 @@ pub struct TrialCount {
     /// Requests the new version got, and how many of them broke.
     pub asked: u64,
     pub broken: u64,
+    /// (1.2.12) Requests the version before got, and how many of them broke.
+    #[serde(default)]
+    pub old_asked: u64,
+    #[serde(default)]
+    pub old_broken: u64,
     /// This machine sends the new version nothing more: too many broke.
     #[serde(default)]
     pub failed: bool,
@@ -2964,6 +3000,17 @@ impl Endpoint {
             eat(&trial.wave.latest.to_le_bytes());
             eat(&trial.wave.ready.to_le_bytes());
             eat(&[u8::from(trial.failed)]);
+            // Only when there are steps: without them a machine of 1.2.11 has the same digest.
+            if trial.wave.step != 0 {
+                eat(&trial.wave.step.to_le_bytes());
+            }
+            if let Some(steps) = &trial.steps {
+                eat(&steps.share.to_le_bytes());
+                eat(&steps.at.to_le_bytes());
+                eat(steps.user_header.as_deref().unwrap_or_default().as_bytes());
+                eat(&[0]);
+                eat(steps.token.as_bytes());
+            }
         }
         // Spread the sum: two endpoints differing in one bit must not cancel out.
         h ^= h >> 33;

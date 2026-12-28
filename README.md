@@ -155,6 +155,27 @@ report = Job("report", image="ghcr.io/acme/report:2", schedule="0 3 * * *")
 
 Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 GiB. A rollout starts a new replica beside every old one, as far as there is room, so for a moment it uses up to twice that. Room for one more is enough: then the replicas are replaced in turn. A missing maximum caps that resource at the reservation. A portless worker becomes ready when its process runs. Its two-hour budget starts when the first replica runs. After expiration the cluster suspends the app and gives its processes five minutes to shut down.
 
+### Release to a few visitors first
+
+```python
+from nabedra_container_apps import App, Cluster, Rollout
+
+with Cluster.from_env() as cluster:
+    cluster.deploy(App("web", image="ghcr.io/acme/web:latest", routes=["web.example.com"], scale=4,
+                       rollout=Rollout([5, 20, 50], wait="10m")))
+```
+
+A new version goes to 5% of the visitors, ten minutes later to 20%, then to 50%, then to everybody. A visitor who has it keeps it. If it breaks, everybody goes back within a second and the deploy fails with the reason. `Rollout.blue_green()` gives it to nobody until you say so, and the status has a link to try it.
+
+```sh
+nca app status web         # the share, the next step, both versions and the link
+nca app promote web        # the next step now
+nca app rollback web       # back to the version before
+nca app redeploy web       # the newest image behind latest, through the same steps
+```
+
+Without a `rollout` everybody gets a new version within seconds, and it goes back by itself if it breaks in the first ten. See [rollouts with steps](docs/api/v3.md#rollouts-with-steps).
+
 ### Scaling and private images
 
 Scaling happens at two levels. An app scales its pods with `scale=` or `Autoscale`. The cluster bounds its workers with one `MachineScale`, and an infrastructure responder boots and terminates hosts when the cluster asks through `capacity.needed` and `machine.idle`.
