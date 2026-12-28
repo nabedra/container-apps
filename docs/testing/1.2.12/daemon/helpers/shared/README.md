@@ -33,7 +33,7 @@ with Cluster("vstep001", sys.argv[1], Path(sys.argv[2])) as cluster:   # binary,
 | `push(number, "web:latest", private=False)`, `login()` | An open registry and one with a login |
 
 - All times are seconds since 1970 on one clock. A request belongs to the moment at which it began.
-- While others build, a container can take 10 s to stop instead of 0.3 s, because all machines share one disk.
+- While others build, a container took 9 to 14 s to stop instead of 0.3 s. Look at the load before blaming the product.
 - `with timed():` around what is timed waits until the laptop's load is below 8 and no other check times something.
 - `load.sum` says how late the load sent: `late_p99` is 0.002 s on a quiet laptop, and above 0.1 s the laptop was slow.
 - Forming a cluster takes 15 s on a quiet laptop. `python3 selftest.py NCA OUT` uses every part once.
