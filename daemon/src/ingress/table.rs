@@ -241,7 +241,7 @@ impl Route {
         Way::Pod {
             pod: pod.clone(),
             tries: if count > 1 { 5 } else { 3 },
-            asked,
+            asked: asked.at(pod),
         }
     }
 }

@@ -184,7 +184,12 @@ fn table(
             pods: super::reachable(&r.upstreams, unreachable),
             trial: r.trial.as_ref().map(|(trial, pods)| protocol::Trial {
                 id: trial.id.clone(),
-                pods: super::reachable(pods, unreachable),
+                // (1.2.12) In a rollout with steps the version before has all its pods: nobody has
+                // to try one that doesn't answer.
+                pods: match trial.steps {
+                    Some(_) => super::outside(pods, unreachable),
+                    None => super::reachable(pods, unreachable),
+                },
                 of: trial.of,
                 wave: trial.wave,
                 steps: trial.steps.clone(),
