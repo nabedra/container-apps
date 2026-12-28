@@ -751,7 +751,7 @@ pub(super) fn set_share(ctx: &Ctx<'_>, app: &str, pod: &str, change: &ShareChang
                 return Ok(Outcome::Ignored);
             }
             let seen = trial::observed(ctx, app, pod, generation)?;
-            let enough = seen.held >= u64::from(step.needed(spec.replicas));
+            let enough = seen.whole && seen.held >= u64::from(step.needed(spec.replicas));
             let same = TrialWave {
                 step: step.at,
                 ..seen.wave
@@ -899,7 +899,8 @@ pub(super) fn failed(ctx: &Ctx<'_>, app: &str, pod: &str, generation: u64) -> Re
 /// A container of `a` exited, which had been ready, or `hangs` and is started again. Whether that
 /// ends the rollout with `trial`: one exit does in the first 10 seconds and once everybody has the
 /// new version. In between, which may be days, the third does, when the pods of the new version
-/// exited more than twice as often as those of the version before.
+/// exited more than twice as often as those of the version before. The clock of the step starts
+/// again after each of the two before it.
 pub(super) fn exited(
     ctx: &Ctx<'_>,
     trial: &Trial,
@@ -922,6 +923,7 @@ pub(super) fn exited(
         return Ok(false);
     }
     let early = step.at == trial.started
+        && step.exits_new == 0
         && step
             .since
             .is_none_or(|at| ctx.at.saturating_sub(at) < rollout::HEALTHY_HOLD_MS);
@@ -936,8 +938,14 @@ pub(super) fn exited(
         }
     }
     let new_exits = u64::from(step.exits_new) + 1;
-    Ok(new_exits >= 3
-        && new_exits * old_pods.max(1) > 2 * u64::from(step.exits_old) * new_pods.max(1))
+    let more = new_exits * old_pods.max(1) > 2 * u64::from(step.exits_old) * new_pods.max(1);
+    if more {
+        ctx.c.execute(
+            "UPDATE rollout_step SET since = NULL WHERE app = ?1 AND pod = ?2",
+            params![app, pod],
+        )?;
+    }
+    Ok(more && new_exits >= 3)
 }
 
 // ───────────────────────────── the version before ─────────────────────────────
@@ -1128,12 +1136,14 @@ pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Optio
     Ok(Some((v.id(app, deploy::MAIN_POD), link)))
 }
 
-/// What a rollout whose time has come still waits for, but for the second that the leader takes.
+/// The leader takes a second or two to move a rollout on. Later than this it waits for something.
+const LATE_MS: Millis = 5_000;
+
+/// What a rollout whose time has come still waits for.
 pub(super) fn waits_for(
     c: &Connection,
     v: &Versions,
     rollout: &wire::RolloutStatus,
-    replicas: u32,
     now: Millis,
 ) -> Result<Option<String>> {
     let step = v.step.as_ref().filter(|s| s.passed.is_none());
@@ -1141,16 +1151,20 @@ pub(super) fn waits_for(
     else {
         return Ok(None);
     };
-    if step.share < 100 && rollout.new.ready_pods < step.needed(replicas) {
-        return Ok(Some("its pods are ready again".into()));
+    if step.share < 100 && rollout.new.ready_pods < rollout.new.pods {
+        return Ok(Some("its pods are all ready".into()));
     }
     let machines = db::all_machines(c)?;
     let policy = super::zones::Policy::current(c)?;
     let silent = |m: &&MachineRecord| policy.trial_member(m) && !m.reachable;
     let silent = trial::participants(machines.iter().filter(silent));
-    Ok(silent.first().map(|m| {
-        format!("ingress machine {m} answers: remove that machine from the cluster if it is gone")
-    }))
+    if let Some(m) = silent.first() {
+        return Ok(Some(format!(
+            "ingress machine {m} answers: remove that machine from the cluster if it is gone"
+        )));
+    }
+    let late = step.next_at().is_some_and(|at| now >= at + LATE_MS);
+    Ok(late.then(|| "its pods pass their checks and every ingress machine has reported".into()))
 }
 
 /// `AppStatus.message` of an app with `rollout`, read at `now`. See [`waits_for`].

@@ -398,6 +398,8 @@ pub(super) struct Seen {
     pub wave: TrialWave,
     /// How many slots had a ready pod without a break for the hold.
     pub held: u64,
+    /// Whether that is every slot that has a pod.
+    pub whole: bool,
     pub ingress: Vec<MachineId>,
 }
 
@@ -410,13 +412,16 @@ pub(super) fn observed(ctx: &Ctx<'_>, app: &str, pod: &str, generation: u64) -> 
         .map(|m| m.id)
         .collect();
     let mut wave = TrialWave::default();
-    let mut held = BTreeSet::new();
+    let (mut placed, mut held) = (BTreeSet::new(), BTreeSet::new());
     for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
         if a.generation != generation
             || a.state != AllocationState::Active
-            || a.status != CommittedStatus::Ready
             || !up.contains(&a.machine)
         {
+            continue;
+        }
+        placed.insert(a.instance.ordinal);
+        if a.status != CommittedStatus::Ready {
             continue;
         }
         wave.include(&a);
@@ -428,6 +433,7 @@ pub(super) fn observed(ctx: &Ctx<'_>, app: &str, pod: &str, generation: u64) -> 
     Ok(Seen {
         wave,
         held: held.len() as u64,
+        whole: placed == held,
         ingress: participants(machines.iter().filter(|m| policy.trial_member(m))),
     })
 }

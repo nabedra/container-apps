@@ -529,7 +529,7 @@ pub(crate) fn target_status(
     };
     let sentence = match (&status.rollout, &versions) {
         (Some(rollout), Some(v)) => {
-            let waits_for = steps::waits_for(c, v, rollout, replicas, now)?;
+            let waits_for = steps::waits_for(c, v, rollout, now)?;
             Some(steps::sentence(rollout, waits_for, now))
         }
         _ => None,

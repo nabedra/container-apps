@@ -503,6 +503,60 @@ async fn watch(
     }
 }
 
+/// `POST /peer/v1/pods-pass`: pods of this machine.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PodsPass {
+    pub pods: Vec<crate::state::rollout::DetailKey>,
+}
+
+/// (1.2.12) Whether each of `pods` runs here and passes its readiness and its liveness check at this
+/// moment. A pod that hangs stays ready until a check has failed as often as it may.
+pub(crate) async fn pass_now(
+    ctx: &super::MachineContext,
+    pods: Vec<crate::state::rollout::DetailKey>,
+) -> crate::Result<bool> {
+    use super::reconciler::AllocKey;
+    let view = (ctx.view.current())
+        .ok_or_else(|| crate::Error::unavailable("this machine has no view of the cluster yet"))?;
+    let containers = ctx.runtime.list().await?;
+    let answers = pods
+        .into_iter()
+        .map(|(instance, generation, allocated_at)| {
+            let key = AllocKey {
+                instance,
+                generation,
+                allocated_at,
+            };
+            let alloc = super::reconciler::row(&view, &key);
+            let running = containers.iter().find(|c| {
+                c.state == ContainerState::Running
+                    && AllocKey::of_container(c).as_ref() == Some(&key)
+            });
+            async move {
+                let (Some(alloc), Some(container)) = (alloc, running) else {
+                    return false;
+                };
+                let pod = &alloc.pod;
+                let readiness = pod.readiness.as_ref();
+                // Most apps have one check for both.
+                let liveness = (pod.liveness.as_ref())
+                    .filter(|l| readiness.is_none_or(|r| r.probe != l.probe));
+                let checks =
+                    (readiness.into_iter().chain(liveness)).filter_map(|c| with_port(c, pod));
+                let results = checks.map(|check| async move {
+                    probe(ctx.runtime.as_ref(), &container.id, alloc.record.ip, &check).await
+                });
+                (futures_util::future::join_all(results).await)
+                    .iter()
+                    .all(|r| *r == ProbeResult::Success)
+            }
+        });
+    Ok((futures_util::future::join_all(answers).await)
+        .into_iter()
+        .all(|passes| passes))
+}
+
 /// Supervises one watcher per running container of a listed active allocation. Watchers are
 /// keyed by the allocation (instance, generation, `allocated_at`, A16) and the container, so
 /// two generations of one instance on this machine are probed independently.

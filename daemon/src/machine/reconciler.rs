@@ -2049,7 +2049,11 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         }
                     }
                 }
-                Err(e) => tracing::warn!("listing containers failed: {e}"),
+                Err(e) => {
+                    // Docker may be restarting, and its containers with it.
+                    watched = false;
+                    tracing::warn!("listing containers failed: {e}");
+                }
             }
         }
         if again {
