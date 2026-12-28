@@ -14,11 +14,8 @@ use tokio::net::TcpStream;
 
 /// For a pod to take a connection.
 const CONNECT: Duration = Duration::from_secs(1);
-/// (1.2.12) How long a pod without reply may be one whose machine died (ms). The daemon needs 2 to
-/// 4 s to see that and to take it out of the table. One that is still there hangs, and is judged
-/// before its ready check takes it out.
-const LOST: u64 = 10_000;
-/// Who wants to know whether a pod replies waits so long for more who do.
+/// (1.2.12) Who wants to know whether a pod takes connections waits so long, for more who do and
+/// until the last process of a pod that just went down is gone.
 const TOGETHER: Duration = Duration::from_millis(100);
 /// How often a request that waits long asks whether its pod is still there.
 const STILL_THERE: Duration = Duration::from_secs(3);
@@ -33,12 +30,9 @@ pub struct Pod {
     failed: AtomicU64,
     /// When an answer of it was last no HTTP.
     unread: AtomicU64,
-    /// (1.2.12) When it last took or refused a connection or, in a step, answered a request, and
-    /// when the first connection since then got no answer at all; zero for never.
-    replied: AtomicU64,
-    quiet: AtomicU64,
-    /// When it was last asked for a connection only to know whether it replies.
-    asked: tokio::sync::Mutex<u64>,
+    /// (1.2.12) When it was last asked for a connection only to know whether it takes one, and
+    /// whether it did.
+    asked: tokio::sync::Mutex<(u64, bool)>,
     /// In no table any more: nothing is kept.
     gone: AtomicBool,
     /// The one used last is used next, so that the others grow old.
@@ -85,8 +79,6 @@ impl Pod {
             address,
             failed: AtomicU64::new(0),
             unread: AtomicU64::new(0),
-            replied: AtomicU64::new(0),
-            quiet: AtomicU64::new(0),
             asked: tokio::sync::Mutex::default(),
             gone: AtomicBool::new(false),
             kept: Mutex::default(),
@@ -125,69 +117,37 @@ impl Pod {
         self.failed.load(Ordering::Relaxed) > when
     }
 
-    /// (1.2.12) Whether what broke there without an answer says nothing about the app: the pod has
-    /// replied to nobody from `since` on, and not for long yet. So it is when its machine died.
-    /// `None`: that shows when it is asked.
-    pub fn is_lost(&self, since: u64) -> Option<bool> {
-        if self.replied.load(Ordering::Relaxed) >= since {
-            return Some(false);
-        }
-        match self.quiet.load(Ordering::Relaxed) {
-            0 => None,
-            at => Some(clock::now().saturating_sub(at) < LOST),
-        }
-    }
-
-    /// Finds out whether it replies now, once for all who ask meanwhile.
-    pub async fn ask(&self) {
-        let now = clock::now();
+    /// (1.2.12) Whether it takes a connection [`TOGETHER`] from now. One try is the answer for all
+    /// who ask meanwhile.
+    pub async fn takes_connections(&self) -> bool {
+        let from = clock::now() + TOGETHER.as_millis() as u64;
         let mut asked = self.asked.lock().await;
-        if *asked > now || self.replied.load(Ordering::Relaxed) > now {
-            return;
+        if asked.0 < from {
+            tokio::time::sleep(TOGETHER).await;
+            let now = clock::now();
+            *asked = (now, self.open().await.is_ok());
         }
-        tokio::time::sleep(TOGETHER).await;
-        *asked = clock::now();
-        let _ = self.open().await;
+        asked.1
     }
 
-    /// Returns once it is without reply. One lost packet is not enough: the kernel sends the first
-    /// one again only after a second.
-    pub async fn has_gone_quiet(&self) {
-        loop {
-            self.ask().await;
-            match self.quiet.load(Ordering::Relaxed) {
-                0 => tokio::time::sleep(STILL_THERE).await,
-                at if clock::now().saturating_sub(at) >= CONNECT.as_millis() as u64 => return,
-                _ => {}
-            }
+    /// (1.2.12) Returns once it takes no connection any more. One that it doesn't take is not enough:
+    /// a single lost packet does that.
+    pub async fn has_gone(&self) {
+        while self.takes_connections().await || self.takes_connections().await {
+            tokio::time::sleep(STILL_THERE).await;
         }
     }
 
     async fn open(&self) -> Result<TcpStream, NoConnection> {
-        let why = match tokio::time::timeout(CONNECT, TcpStream::connect(self.address)).await {
-            Ok(Ok(stream)) => {
-                self.has_replied();
-                return Ok(stream);
-            }
-            Ok(Err(e)) if is_ours(&e) => return Err(NoConnection::Machine(e)),
+        match tokio::time::timeout(CONNECT, TcpStream::connect(self.address)).await {
+            Ok(Ok(stream)) => Ok(stream),
+            Ok(Err(e)) if is_ours(&e) => Err(NoConnection::Machine(e)),
             Ok(Err(e)) if e.kind() == io::ErrorKind::AddrNotAvailable => {
-                return Err(NoConnection::Ports(e));
+                Err(NoConnection::Ports(e))
             }
-            Ok(Err(e)) if is_refusal(&e) => {
-                self.has_replied();
-                return Err(NoConnection::Pod(e.to_string()));
-            }
-            Ok(Err(e)) => e.to_string(),
-            Err(_) => "no connection within 1 s".into(),
-        };
-        let (never, now) = (0, clock::now());
-        let _ = (self.quiet).compare_exchange(never, now, Ordering::Relaxed, Ordering::Relaxed);
-        Err(NoConnection::Pod(why))
-    }
-
-    pub fn has_replied(&self) {
-        self.replied.store(clock::now(), Ordering::Relaxed);
-        self.quiet.store(0, Ordering::Relaxed);
+            Ok(Err(e)) => Err(NoConnection::Pod(e.to_string())),
+            Err(_) => Err(NoConnection::Pod("no connection within 1 s".into())),
+        }
     }
 
     /// A kept connection, or a new one.
@@ -298,14 +258,6 @@ pub fn patience(keep_alive: Option<&hyper::header::HeaderValue>) -> u64 {
         }
         None => KEPT,
     }
-}
-
-/// Errors of `connect` that are an answer of the other side. The rest comes from the way there.
-fn is_refusal(e: &io::Error) -> bool {
-    matches!(
-        e.kind(),
-        io::ErrorKind::ConnectionRefused | io::ErrorKind::ConnectionReset
-    )
 }
 
 /// Errors of `connect` that say nothing about the pod.

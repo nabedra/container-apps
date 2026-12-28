@@ -44,12 +44,6 @@ const REMEMBERED: u64 = 60_000;
 const BUCKET: u64 = 10_000;
 /// One slot of [`Tally`] (ms). Together they are the last two seconds.
 const SLOT: u64 = 100;
-/// (1.2.12) A pod that replied to somebody so shortly before a request had waited [`SILENT`] was
-/// there while it waited (ms).
-const SHORTLY: u64 = 1_000;
-/// (1.2.12) And one that did so long after a connection was asked for was there to take it (ms).
-/// What was on its way when a machine died has come by then.
-const MOMENT: u64 = 100;
 /// (1.2.12) In a step a way to break counts half after so long (ms): the reason is what breaks
 /// now, not what always did.
 const FADES: u64 = 60_000;
@@ -632,33 +626,21 @@ impl Asked {
         }
     }
 
-    /// (1.2.12) A machine that dies breaks what its pods had, and that says nothing about their
-    /// version. The rule leaves it out, as long as the daemon may not have seen it yet.
+    /// (1.2.12) A machine that goes down breaks what its pods had, and that says nothing about
+    /// their version. So the rule never counts that there was no connection, and a closed one or
+    /// silence only at a pod that takes a new one. Visitors of a pod that takes none are served by
+    /// the version before, and its ready check holds the rollout.
     fn count_in_step(&self, trial: &Arc<Trial>, broke: Option<Broke>, split: Split) {
-        let now = clock::now();
-        // From when on a reply of the pod to somebody shows that it was there.
-        let since = match broke {
-            None | Some(Broke::Answer(_)) => None,
-            Some(Broke::NoConnection) => Some(self.at + MOMENT),
-            Some(Broke::Silent) => Some(now - SHORTLY),
-            // It may have answered others in the moment before it died.
-            Some(Broke::Closed) => Some(now + 1),
+        let (judged, unsure) = match broke {
+            None | Some(Broke::Answer(_)) => (self.fair, None),
+            Some(Broke::NoConnection) => (false, None),
+            Some(Broke::Closed | Broke::Silent) => (false, self.pod.clone()),
         };
-        let there = self.pod.as_ref().zip(since).filter(|_| self.fair);
-        let lost = there.map_or(Some(false), |(pod, since)| {
-            // One that got no answer leaves a pod without reply. So this one was refused.
-            let refused = matches!(broke, Some(Broke::NoConnection)).then_some(false);
-            pod.is_lost(since).or(refused)
-        });
-        let judged = self.fair && lost == Some(false);
         trial.passed_by(self.new, broke, judged.then_some(split), self.until != 0);
-        if lost.is_none()
-            && let Some((pod, since)) = there
-        {
-            let (trial, pod, new) = (trial.clone(), pod.clone(), self.new);
+        if let Some(pod) = unsure.filter(|_| self.fair) {
+            let (trial, new) = (trial.clone(), self.new);
             tokio::spawn(async move {
-                pod.ask().await;
-                if pod.is_lost(since) != Some(true) {
+                if pod.takes_connections().await {
                     trial.judge(lock(&trial.tally), new, broke, split);
                 }
             });
@@ -672,9 +654,6 @@ impl Asked {
     /// The head of the answer is here. Whether the request broke at a new version.
     pub fn answered(&mut self, status: StatusCode) -> bool {
         let broke = status.is_server_error();
-        if let Some(pod) = &self.pod {
-            pod.has_replied();
-        }
         self.tell(broke.then_some(Broke::Answer(status)));
         broke && self.new
     }
@@ -728,7 +707,7 @@ impl Asked {
     /// (1.2.12) In a step a request without an answer after 3 s counts as broken, at both versions
     /// alike, and goes on: a report that takes long has to survive a rollout of a day. This returns
     /// only for a request that the version before can still answer, when the new version has failed
-    /// or its pod is without reply.
+    /// or its pod takes no connection any more.
     async fn slow(&mut self, again: bool, ended: impl Fn() -> Option<u64>) {
         loop {
             let now = clock::now();
@@ -756,7 +735,7 @@ impl Asked {
         };
         tokio::select! {
             () = trial.has_stopped() => {}
-            () = pod.has_gone_quiet() => {}
+            () = pod.has_gone() => {}
         }
     }
 
