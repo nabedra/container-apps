@@ -20,6 +20,7 @@ mod path;
 mod pool;
 pub mod protocol;
 mod proxy;
+pub mod rule;
 mod serve;
 mod sockets;
 mod table;
