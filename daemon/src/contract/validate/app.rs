@@ -20,6 +20,8 @@
 //!    (format, then duplicates), `size`.
 //! 6. `labels` (by key).
 //! 7. `handlers[i]`: `event` (format, then duplicates), `pod_spec` (as in 2), `timeout`.
+//! 8. `rollout`: `steps` (how many, then each one), `wait`, `keep`, `user_header`, then at
+//!    `rollout` itself an app without a route or with a volume that two versions can't share.
 
 use super::{
     Pinned, bad, diff_into, diff_pins, dns_label, event_pattern, field, index, key, labels,
@@ -211,11 +213,124 @@ pub fn normalized_ordered(spec: &wire::App) -> Result<(Value, RequestOrder)> {
         "connects_to".into(),
         serde_json::to_value(&spec.connects_to)?,
     );
+    if let Some(r) = &spec.rollout {
+        out.insert("rollout".into(), rollout(r, spec)?);
+    }
     let order = RequestOrder {
         handlers: handler_order,
         routes: route_order,
     };
     Ok((Value::Object(out), order))
+}
+
+const MAX_STEPS: usize = 20;
+/// 10 seconds: a version is observed for that long before the next step.
+const MIN_WAIT_MS: u64 = 10_000;
+/// 30 days.
+const MAX_WAIT_MS: u64 = 2_592_000_000;
+/// 7 days.
+const MAX_KEEP_MS: u64 = 604_800_000;
+/// Headers that the ingress writes itself (`ingress::proxy::prepare`), so what a visitor sends
+/// in them says nothing about a user.
+const NOT_A_USER: &[&str] = &[
+    "connection",
+    "content-length",
+    "cookie",
+    "host",
+    "te",
+    "transfer-encoding",
+    "upgrade",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-forwarded-proto",
+];
+
+fn rollout(r: &wire::Rollout, spec: &wire::App) -> Result<Value> {
+    if r.steps.is_empty() {
+        return Err(bad(
+            "rollout.steps",
+            "must have at least one step (e.g. [5, 20, 50]); omit rollout for none",
+        ));
+    }
+    if r.steps.len() > MAX_STEPS {
+        return Err(bad(
+            "rollout.steps",
+            format!("must have at most {MAX_STEPS} steps"),
+        ));
+    }
+    let mut before = None;
+    for (i, &share) in r.steps.iter().enumerate() {
+        let at = index("rollout.steps", i);
+        if share > 99 {
+            return Err(bad(
+                at,
+                "must be from 0 to 99: everybody comes by itself after the last step",
+            ));
+        }
+        if let Some(before) = before.filter(|&before| share <= before) {
+            return Err(bad(
+                at,
+                format!("must be larger than the step before it ({before})"),
+            ));
+        }
+        before = Some(share);
+    }
+    if r.wait
+        .is_some_and(|ms| !(MIN_WAIT_MS..=MAX_WAIT_MS).contains(&ms))
+    {
+        return Err(bad(
+            "rollout.wait",
+            "must be from 10 s to 30 days, or null to wait for a promote",
+        ));
+    }
+    if r.keep > MAX_KEEP_MS {
+        return Err(bad("rollout.keep", "must be at most 7 days"));
+    }
+    let user_header = match &r.user_header {
+        None => None,
+        Some(name) => {
+            // Header names are the same in small and capital letters.
+            let name = hyper::header::HeaderName::from_bytes(name.as_bytes()).map_err(|_| {
+                bad(
+                    "rollout.user_header",
+                    "must be the name of a request header: letters, digits and '-' (e.g. \"X-User-Id\")",
+                )
+            })?;
+            if NOT_A_USER.contains(&name.as_str()) {
+                return Err(bad(
+                    "rollout.user_header",
+                    format!("cannot be {name:?}: name a header that only says who the user is"),
+                ));
+            }
+            Some(name.as_str().to_string())
+        }
+    };
+    if spec.routes.is_empty() {
+        return Err(bad(
+            "rollout",
+            "requires a public route: without one there are no visitors to split",
+        ));
+    }
+    if let Some((path, v)) = spec
+        .volumes
+        .iter()
+        .find(|(_, v)| matches!(v.kind, VolumeType::Local | VolumeType::Persistent))
+    {
+        return Err(bad(
+            "rollout",
+            format!(
+                "cannot be used with a {} volume ({}): both versions would need the same disk",
+                volume_type(v.kind),
+                key("volumes", path)
+            ),
+        ));
+    }
+    let mut m = Map::new();
+    m.insert("steps".into(), Value::from(r.steps.clone()));
+    m.insert("wait".into(), Value::from(r.wait));
+    m.insert("keep".into(), Value::from(r.keep));
+    m.insert("user_header".into(), Value::from(user_header));
+    Ok(Value::Object(m))
 }
 
 /// Default `max_age` of a custom rule (plan `scaling.md`: `"60s"`).

@@ -317,6 +317,7 @@ impl Trial {
             broken: tally.broken,
             failed: self.failed.load(Relaxed),
             why: tally.why(),
+            ..TrialCount::default()
         }
     }
 

@@ -395,6 +395,7 @@ impl Trials {
                 of: one.of.replicas,
                 wave: one.wave,
                 failed,
+                steps: None,
             },
         )
     }
