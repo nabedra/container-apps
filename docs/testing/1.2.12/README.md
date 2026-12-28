@@ -15,8 +15,9 @@ touched by the code and get one new run each:
 | [VROLL-001, VROLL-002](../1.2.6-rollouts/daemon/rubrics/) | The trial shares its code with the steps |
 | [VSC-002](../1.2.11/daemon/rubrics/scaling.csv) | Scaling counts the pods of two versions |
 | [VNET-003](../1.2.0/daemon/STATUS.md) | The last healthy version keeps serving after a failed update |
+| [COR-081, COR-082](../1.2.6/daemon/RECHECK.md) | A crash loop and a pod that never gets ready still fail the rollout, and the old pods stay |
 
-COR-081, COR-082 and CON-019 are in the repository suites, which run once on the final commit.
+The repository suites run once on the final commit. They cover rollouts only in passing.
 VUPD-001 is not repeated. VSTEP-010 covers the move from 1.2.11 with load.
 
 One sentence of VROLL-002 gets a better product than it asks for: after a failed trial a lost pod of the
