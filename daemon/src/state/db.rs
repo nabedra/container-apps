@@ -284,9 +284,10 @@ pub(super) fn pod_allocation_deleted(
     Ok(retired != 0 && generation <= retired)
 }
 
-/// Drops the `generation_digest` and `pinned_secret` rows of a pod that no allocation row
-/// holds any more: every generation of a deleted pod, and the generations below the current
-/// one of a live pod. A generation still held (a row still stopping) keeps its rows.
+/// Drops the `generation_digest`, `pinned_secret` and `generation_template` rows of a pod that no
+/// allocation row holds any more: every generation of a deleted pod, and the generations below the
+/// current one of a live pod. A generation still held (a row still stopping) keeps its rows, and
+/// so does the version before while a pod of it can come back.
 pub(crate) fn gc_generation_rows(c: &Connection, app: &str, pod: &str) -> Result<()> {
     let current: Option<i64> = c
         .query_row(
@@ -302,23 +303,23 @@ pub(crate) fn gc_generation_rows(c: &Connection, app: &str, pod: &str) -> Result
     let gens: Vec<i64> = {
         let mut st = c.prepare_cached(
             "SELECT generation FROM generation_digest WHERE app = ?1 AND pod = ?2
-             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2",
+             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2
+             UNION SELECT generation FROM generation_template WHERE app = ?1 AND pod = ?2",
         )?;
         let rows = st.query_map(params![app, pod], |r| r.get(0))?;
         rows.collect::<rusqlite::Result<Vec<i64>>>()?
     };
+    let before = super::steps::before(c, app, pod)?;
     for g in gens {
-        if held.contains(&u(g)) || current.is_some_and(|cur| g >= cur) {
+        if held.contains(&u(g)) || current.is_some_and(|cur| g >= cur) || before == Some(u(g)) {
             continue;
         }
-        c.execute(
-            "DELETE FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-            params![app, pod, g],
-        )?;
-        c.execute(
-            "DELETE FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-            params![app, pod, g],
-        )?;
+        for table in ["generation_digest", "pinned_secret", "generation_template"] {
+            c.prepare_cached(&format!(
+                "DELETE FROM {table} WHERE app = ?1 AND pod = ?2 AND generation = ?3"
+            ))?
+            .execute(params![app, pod, g])?;
+        }
     }
     Ok(())
 }

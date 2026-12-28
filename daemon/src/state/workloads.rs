@@ -7,7 +7,6 @@ use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, params};
 use serde_json::Value;
-use std::collections::BTreeSet;
 
 pub(crate) type Key = (Kind, String, String);
 
@@ -41,31 +40,7 @@ pub(crate) fn pin_generation(c: &Connection, app: &App, pod: &str, generation: u
             )?;
         }
     }
-    let held: BTreeSet<u64> = db::allocs_with_prefix(c, &format!("{}/{}/", app.name, pod))?
-        .into_iter()
-        .map(|a| a.generation)
-        .collect();
-    let old: Vec<i64> = {
-        let mut st = c.prepare_cached(
-            "SELECT generation FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation < ?3
-             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation < ?3",
-        )?;
-        let rows = st.query_map(params![app.name, pod, db::i(generation)], |r| r.get(0))?;
-        rows.collect::<rusqlite::Result<Vec<i64>>>()?
-    };
-    for g in old {
-        if !held.contains(&db::u(g)) {
-            c.execute(
-                "DELETE FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-                params![app.name, pod, g],
-            )?;
-            c.execute(
-                "DELETE FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-                params![app.name, pod, g],
-            )?;
-        }
-    }
-    Ok(())
+    db::gc_generation_rows(c, &app.name, pod)
 }
 
 pub(super) fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
@@ -75,6 +50,9 @@ pub(super) fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
 /// A new generation of one pod (restart, secret rotation, app env change).
 pub(super) fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
     let generation = row.generation + 1;
+    if let Some(decl) = super::deploy::load_decl(ctx.c, &app.name)? {
+        super::steps::keep_template(ctx, app, row, &decl)?;
+    }
     db::write_resource(
         ctx.c,
         Kind::Pod,
@@ -108,6 +86,7 @@ pub(super) fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             for alloc in db::allocs_with_prefix(ctx.c, &format!("{app}/{name}/"))? {
                 super::alloc::stop_intent(ctx, &alloc)?;
             }
+            super::steps::forget(ctx.c, app, name)?;
             db::gc_generation_rows(ctx.c, app, name)?;
             ctx.c.execute(
                 "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
@@ -223,6 +202,7 @@ pub(crate) fn release_dropped_slots(
             super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
         }
     }
+    super::trial::settle(ctx.c, app, pod)?;
     super::lifecycle::slots_dropped(ctx.c, app, pod, replicas)
 }
 
@@ -282,7 +262,7 @@ fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
             continue;
         };
         if let Some(row) = db::get_resource(ctx.c, Kind::Pod, &app, super::deploy::MAIN_POD)? {
-            bump_pod(ctx, &a, &row)?;
+            super::steps::restart(ctx, &a, &row)?;
         }
     }
     Ok(())
@@ -355,6 +335,9 @@ pub(crate) fn set_stopped(
             row.generation,
         )?;
         super::activation::suspension(ctx, app, stopped)?;
+        if stopped {
+            super::steps::stopped(ctx.c, app, super::deploy::MAIN_POD)?;
+        }
     }
     Ok(Outcome::Done)
 }

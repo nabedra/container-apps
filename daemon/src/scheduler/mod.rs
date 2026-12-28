@@ -318,7 +318,7 @@ impl<'a> Index<'a> {
                 continue;
             };
             let (q, iso, cpu) = model
-                .pod_of(&r.instance)
+                .version_of(r)
                 .map(|p| {
                     // Existing unversioned commands retain their committed charge.
                     // For a current pod generation, placement can also account for
@@ -565,10 +565,10 @@ impl<'s> Placer<'s, '_> {
     }
 }
 
-/// The slots of one pod that need a copy, with its generation.
+/// The slots of one version of a pod that need a copy, with its generation.
 struct Wanted<'s> {
     p: &'s PodModel<'s>,
-    /// Slots without any copy.
+    /// Slots without any copy, or without one of the version before that has slots of its own.
     empty: Vec<(InstanceId, u64)>,
     /// Slots whose copy is replaced: by a rollout, or by a drain that moves it.
     replaced: Vec<(InstanceId, u64)>,
@@ -587,7 +587,7 @@ fn pass<'s>(
     // Among pods that admit as many machines, an `app`- or `pod`-isolated one goes first
     // (G06). Ties keep app, pod order.
     let mut pods: Vec<((usize, bool), &PodModel<'_>)> = model
-        .all_pods()
+        .versions()
         .filter(|p| model.waits(p))
         .map(|p| {
             let admitted = index.slots.iter().filter(|s| s.admits(p)).count();
@@ -605,11 +605,13 @@ fn pass<'s>(
             continue; // no digest to run: no shortage either
         }
         let (mut empty, mut replaced) = (Vec::new(), Vec::new());
-        for ordinal in 0..p.replicas {
+        // The version before serves: a slot that lost its pod is as good as empty.
+        let serves = |r: &&AllocationRecord| p.reserve != Some(p.generation) || p.fills(r);
+        for ordinal in 0..p.slots {
             let i = InstanceId::new(app, pod, ordinal);
             // The pod's generation, or an older one a drain moves under a halted rollout.
-            if let Some(generation) = model.alloc_generation(&i) {
-                if model.rows_of(&i).is_empty() {
+            if let Some(generation) = model.alloc_generation(p, &i) {
+                if !model.rows_of(&i).iter().any(serves) {
                     empty.push((i, generation));
                 } else {
                     replaced.push((i, generation));
@@ -643,7 +645,7 @@ fn pass<'s>(
     // finds room, only the first counts as unplaced, not one per replica.
     let mut more = Vec::new();
     for w in wanted {
-        let mut under_way = w.replaced.is_empty() || model.surging(w.p.app, w.p.pod.name.as_str());
+        let mut under_way = w.replaced.is_empty() || model.surging(w.p);
         let mut rest = Vec::new();
         let mut no_room = None;
         for (i, generation) in w.replaced {
@@ -664,6 +666,9 @@ fn pass<'s>(
         }
         // A rollout replaces the others beside it. A drain moves one at a time.
         rest.retain(|(i, generation)| {
+            if w.p.reserve.is_some() {
+                return !model.rows_of(i).iter().any(|r| w.p.owns(r.generation));
+            }
             let mut rows = model.rows_of(i).iter().filter(|r| !model.cut_short(r));
             let old = rows.next().is_some_and(|old| old.generation < *generation);
             old && rows.next().is_none()
@@ -773,7 +778,7 @@ pub fn lacks_room_reason(request: &Quantity, architectures: &[String]) -> String
 /// The same pass as [`schedule`], dry: every image counts as resolved.
 pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
     let model = Model::build(snap);
-    if !model.all_pods().any(|p| model.waits(p)) {
+    if !model.versions().any(|p| model.waits(p)) {
         return Vec::new();
     }
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
@@ -811,7 +816,7 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
 pub struct Unplaced {
     pub resources: crate::contract::wire::PodResources,
     pub instance: InstanceId,
-    /// The pod's current generation.
+    /// The generation it will be of.
     pub generation: u64,
     /// The pinned image it will run.
     pub image: String,
@@ -827,8 +832,9 @@ const AWAITING_PLACEMENT: &str = "waiting to be placed on a machine";
 /// (`state::deploy::target_status`): every wanted slot with no allocation at all, plus,
 /// during a rollout while no surge pod is placed, the one surge pod the rollout waits for
 /// (the lowest slot still on an older generation; a slot with a persistent volume is replaced
-/// in place and waits for its old copy to be gone, after which it is an empty slot). A stopped
-/// app wants no pod. Read-only: one dry scheduling pass over `snap` (every image resolved).
+/// in place and waits for its old copy to be gone, after which it is an empty slot). While the
+/// version before has slots of its own (1.2.12), every slot of either version with no copy of it.
+/// A stopped app wants no pod. Read-only: one dry scheduling pass over `snap` (every image resolved).
 /// A pod short of room also says what `no_new_machine` knows: the cluster is at the maximum of
 /// its `MachineScale`, or why no machine was added.
 pub fn unplaced(
@@ -841,24 +847,29 @@ pub fn unplaced(
     let Some(p) = model.pod(app, pod) else {
         return Vec::new();
     };
-    let mut wanted: Vec<InstanceId> = Vec::new();
+    let mut wanted: Vec<(InstanceId, &PodModel<'_>)> = Vec::new();
     let mut surge: Option<InstanceId> = None;
-    for ordinal in 0..p.replicas {
-        let i = InstanceId::new(app, pod, ordinal);
-        let rows = model.rows_of(&i);
-        if rows.is_empty() {
-            wanted.push(i);
-        } else if !p.stateful && !rows.iter().any(|r| r.generation == p.generation) {
-            surge.get_or_insert(i);
+    for p in p.before.as_deref().into_iter().chain([p]) {
+        for ordinal in 0..p.slots {
+            let i = InstanceId::new(app, pod, ordinal);
+            let mut rows = model.rows_of(&i).iter().filter(|r| p.fills(r));
+            if rows.clone().next().is_none() {
+                wanted.push((i, p));
+            } else if !p.stateful
+                && p.reserve.is_none()
+                && !rows.any(|r| r.generation == p.generation)
+            {
+                surge.get_or_insert(i);
+            }
         }
     }
-    if !model.surging(app, pod) {
-        wanted.extend(surge);
+    if !model.surging(p) {
+        wanted.extend(surge.map(|i| (i, p)));
     }
     if wanted.is_empty() {
         return Vec::new();
     }
-    wanted.sort();
+    wanted.sort_by(|(a, p), (b, q)| (a, p.generation).cmp(&(b, q.generation)));
     // The reasons name the committed eligible machines; the dry pass places like the
     // scheduler, on the machines known alive (decision 56).
     let index = Index::build(snap, &model, MachineRecord::eligible);
@@ -868,7 +879,7 @@ pub fn unplaced(
     let over_quota = dry.over_quota;
     wanted
         .into_iter()
-        .map(|i| Unplaced {
+        .map(|(i, p)| Unplaced {
             resources: crate::contract::wire::PodResources::from_template(p.pod.resources.as_ref()),
             reason: {
                 let mut reason = unplaced_reason(
@@ -1070,9 +1081,15 @@ impl<'a> Fit<'a> {
         Fit { model, index }
     }
 
-    /// Whether `instance` (of a pod that exists) could go on `machine` now (rules 1-3).
-    pub fn fits(&self, instance: &InstanceId, machine: MachineId) -> bool {
-        let Some(p) = self.model.pod_of(instance) else {
+    /// The generation whose slot copy `r` takes ([`Model::version_of`]).
+    pub fn version(&self, r: &AllocationRecord) -> Option<u64> {
+        self.model.version_of(r).map(|p| p.generation)
+    }
+
+    /// Whether `instance` (of a pod that exists), at `generation`, could go on `machine` now
+    /// (rules 1-3).
+    pub fn fits(&self, instance: &InstanceId, generation: u64, machine: MachineId) -> bool {
+        let Some(p) = self.model.version(instance, generation) else {
             return false;
         };
         self.index
@@ -1081,10 +1098,10 @@ impl<'a> Fit<'a> {
             .is_some_and(|s| s.fits(instance, p))
     }
 
-    /// Places `instance` on the best candidate under the scheduling rules and reserves its
-    /// room there; `None` when no candidate fits.
-    pub fn place(&mut self, instance: &InstanceId) -> Option<MachineId> {
-        let p: &PodModel<'_> = self.model.pod_of(instance)?;
+    /// Places `instance` at `generation` on the best candidate under the scheduling rules and
+    /// reserves its room there; `None` when no candidate fits.
+    pub fn place(&mut self, instance: &InstanceId, generation: u64) -> Option<MachineId> {
+        let p: &PodModel<'_> = self.model.version(instance, generation)?;
         let n = match self.model.home(instance) {
             Some(home) => self.index.slot_of(home).filter(|n| {
                 self.index
@@ -1130,22 +1147,24 @@ impl<'a> Fit<'a> {
 /// set. Cost per candidate: a total-room check, then one fit index and placing the set's pods.
 pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeSet<MachineId> {
     let model = Model::build(snap);
-    let mut copies: BTreeMap<&InstanceId, BTreeSet<MachineId>> = BTreeMap::new();
-    let mut on: BTreeMap<MachineId, Vec<&InstanceId>> = BTreeMap::new();
+    // A slot of each version, by the version's generation.
+    let mut copies: BTreeMap<(&InstanceId, u64), BTreeSet<MachineId>> = BTreeMap::new();
+    let mut on: BTreeMap<MachineId, Vec<(&InstanceId, u64)>> = BTreeMap::new();
     let mut busy: BTreeSet<MachineId> = BTreeSet::new();
     for r in &snap.allocations {
         if r.state != AllocationState::Active {
             continue;
         }
-        if model.pod_of(&r.instance).is_none() {
+        let Some(p) = model.version_of(r) else {
             busy.insert(r.machine);
             continue;
-        }
+        };
         if !model.desired(&r.instance) {
             continue;
         }
-        copies.entry(&r.instance).or_default().insert(r.machine);
-        on.entry(r.machine).or_default().push(&r.instance);
+        let slot = (&r.instance, p.generation);
+        copies.entry(slot).or_default().insert(r.machine);
+        on.entry(r.machine).or_default().push(slot);
     }
     // CPU and memory left on every eligible machine, for the total-room check.
     let all = Index::build(snap, &model, MachineRecord::eligible);
@@ -1166,20 +1185,20 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
         (a.0.saturating_add(f.0), a.1.saturating_add(f.1))
     });
     // The pods of `set` that need a new home, largest first (first-fit decreasing).
-    let homeless = |set: &BTreeSet<MachineId>| -> Vec<(&InstanceId, Quantity)> {
-        let mut out: Vec<(&InstanceId, Quantity)> = Vec::new();
+    let homeless = |set: &BTreeSet<MachineId>| -> Vec<((&InstanceId, u64), Quantity)> {
+        let mut out: Vec<((&InstanceId, u64), Quantity)> = Vec::new();
         let mut seen = BTreeSet::new();
         for m in set {
             for &i in on.get(m).map(Vec::as_slice).unwrap_or(&[]) {
                 // A copy on a machine being vacated is leaving too (decision 24: the copy a
                 // drain placed elsewhere is the one that stays).
                 let stays = copies
-                    .get(i)
+                    .get(&i)
                     .is_some_and(|c| c.iter().any(|x| !set.contains(x) && model.keeps(*x)));
                 if stays || !seen.insert(i) {
                     continue;
                 }
-                if let Some(p) = model.pod_of(i) {
+                if let Some(p) = model.version(i.0, i.1) {
                     out.push((i, p.request));
                 }
             }
@@ -1187,7 +1206,7 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
         out.sort_by(|a, b| {
             (b.1.cpu_milli, b.1.memory_bytes, b.1.disk_bytes)
                 .cmp(&(a.1.cpu_milli, a.1.memory_bytes, a.1.disk_bytes))
-                .then_with(|| a.0.cmp(b.0))
+                .then_with(|| a.0.cmp(&b.0))
         });
         out
     };
@@ -1217,7 +1236,10 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
         }
         if !pods.is_empty() {
             let mut rest = Fit::new(snap, &trial, &none);
-            if !pods.iter().all(|(i, _)| rest.place(i).is_some()) {
+            if !pods
+                .iter()
+                .all(|&((i, generation), _)| rest.place(i, generation).is_some())
+            {
                 continue;
             }
         }
@@ -1258,7 +1280,7 @@ fn digests(
         map.entry((r.instance.app.clone(), r.instance.pod.clone(), r.generation))
             .or_insert_with(|| r.digest.clone());
     }
-    for p in model.all_pods() {
+    for p in model.versions() {
         let (app, pod) = (p.app, p.pod.name.as_str());
         if !model.waits(p) {
             continue;
@@ -1313,7 +1335,7 @@ impl LeaderTask for SchedulerTask {
             let model = Model::build(&snap)
                 .with_failed_rollouts(rollouts.failed)
                 .with_trials(trials);
-            let commands = if model.all_pods().any(|p| model.waits(p)) {
+            let commands = if model.versions().any(|p| model.waits(p)) {
                 let digests = digests(&state, &snap, &model)?;
                 schedule_with(&snap, &model, &digests)
             } else {

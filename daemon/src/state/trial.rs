@@ -8,9 +8,9 @@
 //! route. A trial that failed is a `rollout_state` row `failed`, like a crash loop.
 
 use super::apply::Ctx;
-use super::db;
 use super::rollout::exit_code;
 use super::rows::Rows;
+use super::{db, steps};
 use crate::Result;
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -125,7 +125,7 @@ pub(super) fn trials(c: &Connection, one: Option<(&str, &str)>) -> Result<Vec<(T
 }
 
 /// The trial of one pod, whether or not its app has a route.
-fn row(c: &Connection, app: &str, pod: &str) -> Result<Option<Trial>> {
+pub(super) fn row(c: &Connection, app: &str, pod: &str) -> Result<Option<Trial>> {
     Ok(trials(c, Some((app, pod)))?.pop().map(|(_, t)| t))
 }
 
@@ -148,8 +148,8 @@ pub(crate) fn of(c: &Connection, app: &str, pod: &str) -> Result<Option<Trial>> 
     }
 }
 
-/// The oldest version up to `below` that has a pod which is not stopping.
-fn oldest(c: &Connection, app: &str, pod: &str, below: u64) -> Result<Option<u64>> {
+/// The oldest version below `below` that has a pod which is not stopping.
+pub(super) fn oldest(c: &Connection, app: &str, pod: &str, below: u64) -> Result<Option<u64>> {
     let g: Option<i64> = c
         .prepare_cached(
             "SELECT MIN(generation) FROM allocation
@@ -178,7 +178,23 @@ pub(super) fn placed(ctx: &Ctx<'_>, instance: &InstanceId, generation: u64) -> R
         return Ok(());
     };
     // The version before stays the reserve when another deploy cuts a trial short.
-    let reserve = before.map_or(oldest, |t| t.reserve);
+    start(
+        ctx,
+        app,
+        pod,
+        generation,
+        before.map_or(oldest, |t| t.reserve),
+    )
+}
+
+/// The trial of `generation` begins with this entry, beside the pods of `reserve`.
+pub(super) fn start(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: &str,
+    generation: u64,
+    reserve: u64,
+) -> Result<()> {
     ctx.c.execute(
         "INSERT INTO rollout_trial (app, pod, generation, started, reserve)
          VALUES (?1, ?2, ?3, ?4, ?5)
@@ -190,10 +206,18 @@ pub(super) fn placed(ctx: &Ctx<'_>, instance: &InstanceId, generation: u64) -> R
 }
 
 /// A container of `a` exited, which had been ready before. Such an exit ends the trial of its
-/// version; one that never got ready counts for the crash loop alone.
+/// version, in a rollout with steps as [`steps::exited`] says; one that never got ready counts for
+/// the crash loop alone.
 pub(super) fn exited(ctx: &Ctx<'_>, a: &AllocationRecord, message: &str) -> Result<()> {
     let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
-    if of(ctx.c, app, pod)?.is_none_or(|t| t.generation != a.generation || t.exited.is_some()) {
+    let Some(trial) = of(ctx.c, app, pod)?.filter(|t| t.exited.is_none()) else {
+        return Ok(());
+    };
+    let ends = match steps::load(ctx.c, app, pod)? {
+        Some(step) => steps::exited(ctx, &trial, &step, a)?,
+        None => trial.generation == a.generation,
+    };
+    if !ends {
         return Ok(());
     }
     ctx.c.execute(
@@ -211,6 +235,15 @@ pub(super) fn failed(
     generation: u64,
     message: Option<&str>,
 ) -> Result<bool> {
+    if row(ctx.c, app, pod)?.is_none()
+        && let Some(before) = oldest(ctx.c, app, pod, generation)?
+        && steps::template(ctx.c, app, pod, before)?.is_some()
+        && let Some((spec, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, app, pod)?
+        && !super::alloc::is_stateful(ctx.c, app, &spec)?
+    {
+        // None of its pods found room: the version before is the one to keep all the same.
+        start(ctx, app, pod, generation, before)?;
+    }
     ctx.c.execute(
         "UPDATE rollout_trial SET failed = ?3 WHERE app = ?1 AND pod = ?2 AND reserve < ?3",
         params![app, pod, db::i(generation)],
@@ -259,10 +292,20 @@ pub(super) fn judge(
         .filter(|m| m.joined && m.reachable)
         .map(|m| m.id)
         .collect();
+    let step = steps::load(ctx.c, app, pod)?;
+    if step
+        .as_ref()
+        .is_some_and(|s| s.share < 100 || s.passed.is_some())
+    {
+        return Ok(Outcome::Ignored);
+    }
     let rows = db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))?;
     let active = || rows.iter().filter(|a| a.state == AllocationState::Active);
     let mut ready = BTreeSet::new();
-    let mut observed = TrialWave::default();
+    let mut observed = TrialWave {
+        step: step.as_ref().map_or(0, |s| s.at),
+        ..TrialWave::default()
+    };
     for a in active().filter(|a| a.generation == generation) {
         if a.status != CommittedStatus::Ready || !up.contains(&a.machine) {
             return Ok(Outcome::Ignored);
@@ -276,6 +319,14 @@ pub(super) fn judge(
     }
     if observed != *wave {
         return Ok(Outcome::Ignored);
+    }
+    if let Some(step) = &step {
+        let wanted =
+            db::get_typed::<Pod>(ctx.c, Kind::Pod, app, pod)?.map_or(0, |(p, _)| p.replicas);
+        let all = (0..wanted).all(|n| ready.contains(&n));
+        if steps::passed(ctx, app, pod, step, all)? {
+            return Ok(Outcome::Done);
+        }
     }
     // A constrained cluster may have placed just the first few slots. Only those
     // reserves can go. The next placements get another observation window.
@@ -301,23 +352,71 @@ pub(crate) fn participants<'a>(
 /// Keep the exclusion of every failed or superseded generation, even for
 /// ordinals added during the trial, until the last such copy has gone.
 pub(super) fn withdrawn(c: &Connection, a: &AllocationRecord) -> Result<()> {
-    let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
+    settle(c, &a.instance.app, &a.instance.pod)
+}
+
+/// The rows of a pod that has no version before any more go.
+pub(super) fn settle(c: &Connection, app: &str, pod: &str) -> Result<()> {
     let Some(trial) = row(c, app, pod)? else {
         return Ok(());
     };
     let current = db::get_resource(c, Kind::Pod, app, pod)?.map_or(u64::MAX, |r| r.generation);
-    if oldest(c, app, pod, current.max(trial.generation))?.is_none() {
-        c.execute(
-            "DELETE FROM rollout_trial WHERE app = ?1 AND pod = ?2",
-            params![app, pod],
-        )?;
+    if oldest(c, app, pod, current.max(trial.generation))?.is_none()
+        && !steps::comes_back(c, app, pod)?
+    {
+        steps::forget(c, app, pod)?;
     }
     Ok(())
 }
 
-/// Whether the app has a pod of the version before that serves: ready, not stopping, and
-/// on a machine that is reachable.
+/// Who watches a rollout with steps, and what they see of the wanted version.
+pub(super) struct Seen {
+    /// Its ready pods, as the ingress machines have them in their tables.
+    pub wave: TrialWave,
+    /// How many slots had a ready pod without a break for the hold.
+    pub held: u64,
+    pub ingress: Vec<MachineId>,
+}
+
+pub(super) fn observed(ctx: &Ctx<'_>, app: &str, pod: &str, generation: u64) -> Result<Seen> {
+    let machines = db::all_machines(ctx.c)?;
+    let policy = super::zones::Policy::current(ctx.c)?;
+    let up: BTreeSet<_> = machines
+        .iter()
+        .filter(|m| m.joined && m.reachable)
+        .map(|m| m.id)
+        .collect();
+    let mut wave = TrialWave::default();
+    let mut held = BTreeSet::new();
+    for a in db::allocs_with_prefix(ctx.c, &format!("{app}/{pod}/"))? {
+        if a.generation != generation
+            || a.state != AllocationState::Active
+            || a.status != CommittedStatus::Ready
+            || !up.contains(&a.machine)
+        {
+            continue;
+        }
+        wave.include(&a);
+        let d = super::rollout::detail_at(ctx.c, &a.instance, generation, a.allocated_at)?;
+        if super::rollout::PodDetail::held(d.as_ref(), ctx.at) {
+            held.insert(a.instance.ordinal);
+        }
+    }
+    Ok(Seen {
+        wave,
+        held: held.len() as u64,
+        ingress: participants(machines.iter().filter(|m| policy.trial_member(m))),
+    })
+}
+
+/// Whether the app has a pod of the version before that serves.
 pub(super) fn reserve_serves(c: &Connection, instance: &InstanceId, trial: &Trial) -> Result<bool> {
+    serves(c, &instance.app, &instance.pod, trial.reserve)
+}
+
+/// Whether a pod of version `generation` or an older one serves: ready, not stopping, and on a
+/// machine that is reachable.
+pub(super) fn serves(c: &Connection, app: &str, pod: &str, generation: u64) -> Result<bool> {
     Ok(c.prepare_cached(
         "SELECT 1 FROM allocation a JOIN machine m ON m.id = a.machine
          WHERE a.instance >= ?1 AND a.instance < ?3 AND a.generation <= ?2 AND a.state = 'active'
@@ -325,9 +424,9 @@ pub(super) fn reserve_serves(c: &Connection, instance: &InstanceId, trial: &Tria
     )?
     .query_row(
         params![
-            format!("{}/{}/", instance.app, instance.pod),
-            db::i(trial.reserve),
-            format!("{}/{}0", instance.app, instance.pod)
+            format!("{app}/{pod}/"),
+            db::i(generation),
+            format!("{app}/{pod}0")
         ],
         |_| Ok(()),
     )

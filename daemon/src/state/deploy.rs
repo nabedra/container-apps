@@ -28,8 +28,8 @@
 
 use super::ResourceRow;
 use super::apply::Ctx;
-use super::db;
 use super::workloads;
+use super::{db, steps};
 use crate::contract::normalize::RequestOrder;
 use crate::contract::wire;
 use crate::error::{Error, Result};
@@ -701,13 +701,18 @@ struct Candidate {
     stored: Option<AppDeclRow>,
     /// The request's index of each sorted `handlers` / `routes` entry (empty: a rollback).
     order: RequestOrder,
+    why: steps::Why,
+    /// A new version whether or not anything differs.
+    forced: bool,
 }
 
 impl Candidate {
     fn changed(&self) -> bool {
-        self.stored
-            .as_ref()
-            .is_none_or(|s| s.normalized_hash != self.hash)
+        self.forced
+            || self
+                .stored
+                .as_ref()
+                .is_none_or(|s| s.normalized_hash != self.hash)
     }
     /// The path of an error about this app: the batch prefix, and the request's own index
     /// in place of a normalized (sorted) `handlers[n]` or `routes[n]`.
@@ -785,6 +790,8 @@ pub(super) fn deploy_apps(ctx: &Ctx<'_>, apps: &[&AppDecl]) -> Response {
             hash,
             stored,
             order: d.order.clone(),
+            why: steps::Why::Deploy,
+            forced: ctx.batch.as_ref().is_some_and(|b| b.redeploy),
         });
     }
     commit(ctx, "batch", current, candidates)
@@ -823,7 +830,10 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
         }
         let incarnation = match &cand.stored {
             Some(s) => s.incarnation,
-            None => next_meta(ctx.c, "incarnation_seq")?,
+            None => {
+                steps::created(ctx, &cand.id)?;
+                next_meta(ctx.c, "incarnation_seq")?
+            }
         };
         // (1.2.3) A relabel cuts the app's usage records here.
         if let Some(s) = &cand.stored {
@@ -1610,6 +1620,57 @@ fn replicas(scale: Option<&wire::Scale>, current: Option<u32>) -> u32 {
     }
 }
 
+/// What the pods of `app` run, without their number.
+fn pod_template(app: &wire::App, spec: &wire::PodSpec, pins: &StoredPins) -> Pod {
+    let (startup, readiness, liveness) = probes(spec);
+    let mounts = app.volumes.iter().map(|(path, v)| Mount {
+        volume: v.name.clone(),
+        path: path.clone(),
+        read_only: false,
+    });
+    Pod {
+        files: spec.files.clone(),
+        name: MAIN_POD.into(),
+        image: pinned(pins, &spec.image),
+        image_credentials: spec.image_credentials.clone(),
+        replicas: 0,
+        resources: Some(resources(spec, 0)),
+        placement: (!spec.requires.is_empty()).then(|| Placement {
+            selector: Some(MachineSelector {
+                labels: spec.requires.clone(),
+                architecture: None,
+            }),
+            ..Default::default()
+        }),
+        command: spec.command.clone().unwrap_or_default(),
+        args: Vec::new(),
+        env: plain_env(spec, true),
+        ports: (spec.port != 0).then_some(spec.port).into_iter().collect(),
+        mounts: mounts.collect(),
+        startup: (spec.port != 0).then_some(startup),
+        readiness: (spec.port != 0).then_some(readiness),
+        liveness: (spec.port != 0).then_some(liveness),
+        lifecycle: Some(Lifecycle {
+            grace_period: format!("{}ms", spec.stop_timeout),
+            ..Default::default()
+        }),
+        autoscaling: None,
+    }
+}
+
+/// The containers that a declaration asks for: two that differ here are two versions. `None`: the
+/// declaration has no pods, or this daemon cannot read it.
+pub(super) fn containers(declared: &Value, pins: &StoredPins) -> Option<Value> {
+    let app = parse_declared("", declared).ok()?;
+    let spec = app.pod_spec.as_ref()?;
+    containers_of(&pod_template(&app, spec, pins), &secret_env(spec)).ok()
+}
+
+/// See [`containers`].
+pub(super) fn containers_of(pod: &Pod, secrets: &BTreeMap<String, String>) -> Result<Value> {
+    Ok(json!({"pod": workloads::container_view(pod)?, "secrets": secrets}))
+}
+
 /// Writes one resource row with the generation rule for non-pod rows (+1 on change).
 fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) -> Result<()> {
     let generation = match db::get_resource(ctx.c, kind, app, name)? {
@@ -1659,7 +1720,6 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
 
     // ── (volume, X, <name>)
     let mut wanted_volumes = BTreeSet::new();
-    let mut mounts = Vec::new();
     for (path, v) in &app.volumes {
         wanted_volumes.insert(v.name.clone());
         let (kind, scope, driver) = match v.kind {
@@ -1696,11 +1756,6 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                 params![id, v.name],
             )?;
         }
-        mounts.push(Mount {
-            volume: v.name.clone(),
-            path: path.clone(),
-            read_only: false,
-        });
     }
     for row in db::list_kind_app(c, Kind::Volume, id)? {
         if wanted_volumes.contains(&row.name) {
@@ -1757,42 +1812,20 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
     match &app.pod_spec {
         Some(spec) => {
             let old_pod: Option<Pod> = pod_row.as_ref().map(db::typed).transpose()?;
-            let (startup, readiness, liveness) = probes(spec);
             let mut pod = Pod {
-                files: spec.files.clone(),
-                name: MAIN_POD.into(),
-                image: pinned(pins, &spec.image),
-                image_credentials: spec.image_credentials.clone(),
                 replicas: replicas(app.scale.as_ref(), old_pod.as_ref().map(|p| p.replicas)),
-                resources: Some(resources(spec, 0)),
-                placement: (!spec.requires.is_empty()).then(|| Placement {
-                    selector: Some(MachineSelector {
-                        labels: spec.requires.clone(),
-                        architecture: None,
-                    }),
-                    ..Default::default()
-                }),
-                command: spec.command.clone().unwrap_or_default(),
-                args: Vec::new(),
-                env: plain_env(spec, true),
-                ports: (spec.port != 0).then_some(spec.port).into_iter().collect(),
-                mounts,
-                startup: (spec.port != 0).then_some(startup),
-                readiness: (spec.port != 0).then_some(readiness),
-                liveness: (spec.port != 0).then_some(liveness),
-                lifecycle: Some(Lifecycle {
-                    grace_period: format!("{}ms", spec.stop_timeout),
-                    ..Default::default()
-                }),
                 autoscaling: match &app.scale {
                     Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)?),
                     _ => None,
                 },
+                ..pod_template(app, spec, pins)
             };
             check_replica_names(MAIN_POD, pod.replicas)?;
             let (g, bumped) = match (&pod_row, &old_pod) {
                 (Some(row), Some(old)) => {
-                    if workloads::container_view(old)? != workloads::container_view(&pod)? {
+                    if cand.forced
+                        || workloads::container_view(old)? != workloads::container_view(&pod)?
+                    {
                         (row.generation + 1, true)
                     } else {
                         (row.generation, false)
@@ -1812,6 +1845,12 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                     .autoscaling
                     .as_ref()
                     .map_or(1, |p| p.min_replicas.max(1));
+            }
+            if let (Some(row), Some(old), Some(decl)) = (&pod_row, &old_app, &cand.stored)
+                && (bumped || secrets_changed)
+            {
+                steps::keep_template(ctx, old, row, decl)?;
+                steps::replaced(ctx, decl, MAIN_POD, cand.why)?;
             }
             if let Some(p) = &mut pod.autoscaling {
                 p.paused = old_pod
@@ -1852,6 +1891,15 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                     .ok_or_else(|| Error::internal("materialized pod vanished"))?;
                 generation = workloads::bump_pod(ctx, &a, &row)?;
                 requires_rollout = true;
+            }
+            if !requires_rollout {
+                let routed = !app.routes.is_empty();
+                steps::declared(ctx, id, MAIN_POD, app.rollout.as_ref(), routed)?;
+            } else if let Some(policy) = &app.rollout
+                && let Some(token) = ctx.batch.as_ref().and_then(|b| b.tokens.get(id))
+                && !a.stopped
+            {
+                steps::begin(ctx, id, &pod, generation, policy, token)?;
             }
         }
         None => {
@@ -1978,6 +2026,14 @@ pub(crate) fn rollback_app(
     super::batch::validate_incoming(ctx.c, app, &old.spec)?;
     super::batch::replace_grants(ctx.c, "app", app, &old.spec)?;
     let hash = effective_hash(&old.spec, &old.resolved_images);
+    let (mut why, mut forced) = (steps::Why::Rollback, false);
+    if let Some(v) = steps::of(ctx.c, app, MAIN_POD)?
+        && let Some(before) = &v.before
+        && Some(before.containers()?) == containers(&old.spec, &old.resolved_images)
+    {
+        why = steps::Why::Back;
+        forced = v.stage(pod_generation(ctx.c, app)?) != steps::Stage::Replaced;
+    }
     let result = commit(
         ctx,
         "app",
@@ -1991,6 +2047,8 @@ pub(crate) fn rollback_app(
             hash,
             stored: Some(stored),
             order: RequestOrder::default(),
+            why,
+            forced,
         }],
     )?;
     super::responders::validate(ctx.c)?;
@@ -2156,6 +2214,7 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
         .execute("DELETE FROM app_decl WHERE app = ?1", [app])?;
     ctx.c
         .execute("DELETE FROM app_activation WHERE app = ?1", [app])?;
+    steps::removed(ctx.c, app)?;
     let revision = bump_cluster_revision(ctx)?;
     ctx.event(
         event_type::APP_DELETED,
@@ -2190,7 +2249,7 @@ pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, observed_at: Option<LogIndex>) -
     {
         return Err(Error::not_found(format!("pod {app}/{MAIN_POD}")));
     }
-    let generation = workloads::bump_pod(ctx, &spec, &pod_row)?;
+    let generation = steps::restart(ctx, &spec, &pod_row)?;
     let revision = cluster_revision(ctx.c)?;
     let target = DeploymentTarget {
         app: app.to_string(),

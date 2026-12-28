@@ -123,6 +123,7 @@ pub(crate) fn register(
         return Err(Error::unauthenticated("the join token expired"));
     }
     super::batch::check_scaling_reader(ctx.c, info)?;
+    super::steps::check_reader(ctx.c, info, control_plane)?;
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
     }
@@ -292,6 +293,7 @@ pub(crate) fn set_state(
         }
         if j && !m.joined {
             super::batch::check_scaling_reader(ctx.c, &m.info)?;
+            super::steps::check_reader(ctx.c, &m.info, is_controller(ctx.c, id)?)?;
             ctx.event(
                 event_type::MACHINE_JOINED,
                 joined_data(id, &m.info, is_controller(ctx.c, id)?),

@@ -17,6 +17,10 @@ pub(super) struct Writes {
     pub targets: RefCell<Vec<DeploymentTarget>>,
     /// EDGE-024: [`DeploymentBatch::measured`].
     pub measured: Vec<MeasuredVolume>,
+    /// (1.2.12) [`DeploymentBatch::tokens`].
+    pub tokens: BTreeMap<String, PreviewToken>,
+    /// (1.2.12) `Redeploy`: its app gets a new version even when nothing differs.
+    pub redeploy: bool,
 }
 
 fn public(kind: DeclKind) -> &'static str {
@@ -133,7 +137,17 @@ fn check_compatibility(c: &Db, batch: &DeploymentBatch) -> Result<bool> {
             "requests and scaling without a maximum require a completed cluster update to 1.2.11 or later",
         ));
     }
+    if has_steps(batch) {
+        super::steps::require(c, "a deploy with `rollout`")?;
+    }
     Ok(new_format)
+}
+
+fn has_steps(batch: &DeploymentBatch) -> bool {
+    let app = |(kind, d): &(DeclKind, AppDecl)| {
+        *kind == DeclKind::App && !d.declared["rollout"].is_null()
+    };
+    batch.resources.iter().any(app)
 }
 
 /// Only a hint for choosing the direct proposal path. No pin leaves the
@@ -428,7 +442,7 @@ pub(crate) fn preview(
         allocations: Default::default(),
     };
     let fingerprint = dependencies(&tx, batch)?;
-    let outcome = run(&ctx, batch)?;
+    let outcome = run(&ctx, batch, false)?;
     let mut pins = Vec::new();
     for (kind, d) in &batch.resources {
         pins.push(
@@ -446,17 +460,38 @@ pub(crate) fn preview(
 }
 
 pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
-    let deployment = run(ctx, batch)?;
+    let deployment = run(ctx, batch, false)?;
     Ok(Outcome::Deployment {
         deployment: serde_json::to_value(deployment)?,
     })
 }
 
-fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
+/// `Redeploy` (1.2.12): the declaration of one app as it is, with the images it names now.
+pub(super) fn redeploy(ctx: &Ctx<'_>, batch: &DeploymentBatch, revision: u64) -> Response {
+    super::steps::commit_format(ctx.c, "a redeploy")?;
+    let [(DeclKind::App, app)] = batch.resources.as_slice() else {
+        return Err(Error::invalid("a redeploy is about one app"));
+    };
+    deploy::check_version(ctx.c, "app", &app.id, Some(revision))?;
+    let deployment = run(ctx, batch, true)?;
+    Ok(Outcome::Deployment {
+        deployment: serde_json::to_value(wire::Deployment {
+            kind: wire::DeploymentKind::App,
+            resource_id: app.id.clone(),
+            app_id: Some(app.id.clone()),
+            ..deployment
+        })?,
+    })
+}
+
+fn run(outer: &Ctx<'_>, batch: &DeploymentBatch, redeploy: bool) -> Result<wire::Deployment> {
     let c = outer.c;
     authorize(c, batch, outer.at)?;
     if check_compatibility(c, batch)? && db::meta_get(c, SCALING_FORMAT)? == 0 {
         db::meta_set(c, SCALING_FORMAT, 1)?;
+    }
+    if has_steps(batch) {
+        super::steps::commit_format(c, "a deploy with `rollout`")?;
     }
     super::zones::check_batch(c, batch)?;
     if let Some(expected) = &batch.expected {
@@ -481,6 +516,8 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
             base,
             targets: RefCell::default(),
             measured: batch.measured.clone(),
+            tokens: batch.tokens.clone(),
+            redeploy,
         }),
         allocations: Default::default(),
     };
@@ -545,7 +582,12 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
         .ok_or_else(|| Error::internal("missing deployment batch"))?
         .targets
         .into_inner();
-    let id = deploy::record_deployment(outer, "batch", &resource_id, revision, &targets)?;
+    let id = if redeploy {
+        let app = targets.first().map_or("", |t| t.app.as_str());
+        deploy::record_deployment(outer, "app", app, revision, &targets)?
+    } else {
+        deploy::record_deployment(outer, "batch", &resource_id, revision, &targets)?
+    };
     Ok(wire::Deployment {
         id,
         kind: wire::DeploymentKind::Batch,

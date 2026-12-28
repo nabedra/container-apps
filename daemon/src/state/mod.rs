@@ -60,6 +60,7 @@ pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 mod rows; // 1.2.5
 pub mod shortage; // P6
+pub mod steps; // 1.2.12 rollouts with steps
 pub mod tokens; // P1
 pub mod trial; // 1.2.6 the trial of a new version
 pub(crate) mod update; // 1.2.4
@@ -193,6 +194,7 @@ impl StateStore {
         tx.execute_batch(schema::ZONE_PROBE)?;
         tx.execute_batch(schema::MACHINE_PLACEMENT)?;
         tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
+        tx.execute_batch(schema::ROLLOUT_STEPS)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -453,6 +455,14 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
                     tx.execute("DELETE FROM machine_promotion", [])?;
                     continue;
                 }
+                // A leader before 1.2.12 has no rows for them.
+                if matches!(
+                    name.as_str(),
+                    "rollout_step" | "generation_template" | "withdrawn_revision"
+                ) {
+                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
+                    continue;
+                }
                 // A 1.2.8 leader can still send a snapshot during the update.
                 // It could never have enabled zones, so it has no path evidence.
                 if name == "zone_probe"
@@ -596,6 +606,8 @@ pub struct ClusterSnapshot {
     pub content: u64,
     pub machines: Rows<MachineRecord>,
     pub allocations: Rows<AllocationRecord>,
+    /// (1.2.12) The versions of pods whose version before has slots of its own ([`steps`]).
+    pub versions: Rows<(trial::TrialKey, steps::Versions)>,
     /// Apps without their children.
     pub apps: Rows<App>,
     /// (app, pod spec, generation).

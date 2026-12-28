@@ -2028,6 +2028,7 @@ impl ContainerRuntime for Docker {
             memory_bytes,
             rx_bytes: rx,
             tx_bytes: tx,
+            pod: 0,
         })
     }
 

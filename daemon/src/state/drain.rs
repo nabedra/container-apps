@@ -412,7 +412,8 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
         {
             continue;
         }
-        if !seen.insert(r.instance.clone()) {
+        let version = elsewhere.version(r);
+        if !seen.insert((r.instance.clone(), version)) {
             continue;
         }
         // An instance already running on a machine that keeps it (a surge or move copy)
@@ -431,10 +432,11 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
                 && o.machine != machine
                 && o.state == AllocationState::Active
                 && keeps(o.machine)
+                && elsewhere.version(o) == version
         }) {
             continue;
         }
-        if elsewhere.place(&r.instance).is_none() {
+        if elsewhere.place(&r.instance, r.generation).is_none() {
             return Some(format!(
                 "pod {} has no room on any other machine",
                 r.instance.name()
@@ -443,7 +445,7 @@ pub fn evacuation_unsafe(snap: &ClusterSnapshot, machine: MachineId) -> Option<S
     }
     let here = crate::scheduler::Fit::new(snap, &none, &this);
     for p in crate::scheduler::pending_for_room(snap) {
-        if here.fits(&p.instance, machine) {
+        if here.fits(&p.instance, p.generation, machine) {
             return Some(format!(
                 "pod {} is waiting for room that only this machine has",
                 p.instance.name()

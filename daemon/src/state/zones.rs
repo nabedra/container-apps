@@ -322,6 +322,7 @@ pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> 
     };
     if i.ordinal >= pod.replicas
         || super::alloc::is_stateful(c, &i.app, &pod)?
+        || super::steps::only_kept(c, old)?
         || db::get_typed::<App>(c, Kind::App, "", &i.app)?.is_none_or(|(a, _)| a.stopped)
     {
         return Ok(true);

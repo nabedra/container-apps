@@ -765,6 +765,54 @@ pub enum Command {
         recipient_key: String,
         generation: LogIndex,
     },
+    /// 1.2.12: another share of the visitors gets the new version, in a rollout with steps
+    /// (`state/steps.rs`). A promote answers [`Outcome::Rollout`].
+    SetShare {
+        app: String,
+        pod: String,
+        change: ShareChange,
+    },
+    /// 1.2.12: the version before was kept long enough after everybody got the new one: its pods
+    /// stop. `at` names the rollout's last change of the share. Proposed by the leader only.
+    EndKept {
+        app: String,
+        pod: String,
+        at: LogIndex,
+    },
+    /// 1.2.12: deploys the app of `batch` as a new version, even when it differs in nothing from
+    /// revision `revision`, which the app must still have.
+    Redeploy {
+        batch: DeploymentBatch,
+        revision: u64,
+    },
+}
+
+/// (1.2.12) Why the share of a rollout with steps changes ([`Command::SetShare`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "by", rename_all = "snake_case")]
+pub enum ShareChange {
+    /// Somebody said so: to the next step, whose clock then runs, or to a share that stays until
+    /// the next promote. `from`: the share the caller saw.
+    Promote { to: Option<u32>, from: Option<u32> },
+    /// The step that began at entry `at` is over. The leader saw every ingress machine in
+    /// `ingress` finish observing `wave`; apply checks everything else again.
+    Time {
+        at: LogIndex,
+        wave: TrialWave,
+        ingress: Vec<MachineId>,
+    },
+}
+
+/// (1.2.12) Opens the new version of an app to whoever has it (`nca-preview`), 128 random bits in
+/// hex: never printed.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct PreviewToken(pub String);
+
+impl fmt::Debug for PreviewToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PreviewToken")
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -975,6 +1023,10 @@ pub struct DeploymentBatch {
     /// The exact provider inputs checked against EC2 before proposing a zone policy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zone_check: Option<ZoneCheck>,
+    /// (1.2.12) By app: the token of the rollout that its new version starts, for an app that
+    /// declares `rollout`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tokens: BTreeMap<String, PreviewToken>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1696,6 +1748,11 @@ pub enum Outcome {
     /// Deployment or rollback result.
     Deployment {
         deployment: Value,
+    },
+    /// (1.2.12) `SetShare` by a promote: the rollout as it is after this entry
+    /// (`wire::RolloutStatus`).
+    Rollout {
+        rollout: Value,
     },
     /// `RemoveDecl`.
     Removed {
@@ -2445,7 +2502,8 @@ pub mod event_type {
             MACHINE_DRAINED = "machine.drained",
             MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
             APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
-            APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
+            APP_DEGRADED = "app.degraded", APP_ROLLOUT = "app.rollout",
+            APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
             POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
             POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
             CAPACITY_NEEDED = "capacity.needed", CAPACITY_FAILED = "capacity.failed",
@@ -2610,6 +2668,12 @@ impl ContainerStatus {
             .get(labels::GENERATION)
             .and_then(|s| s.parse().ok())
     }
+    /// Which placement of its slot it is, on its labels (`nca.allocated_at`).
+    pub fn allocated_at(&self) -> Option<LogIndex> {
+        self.labels
+            .get(labels::ALLOCATED_AT)
+            .and_then(|s| s.parse().ok())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2682,6 +2746,10 @@ pub struct Usage {
     pub memory_bytes: u64,
     pub rx_bytes: u64,
     pub tx_bytes: u64,
+    /// (1.2.12) The `allocated_at` of the pod that was measured: a slot has two of them while two
+    /// versions run. 0: an older daemon measured it.
+    #[serde(default)]
+    pub pod: LogIndex,
 }
 
 // ───────────────────────────── host network (trait HostNet) and proxy ─────────────────────────────

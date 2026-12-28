@@ -381,6 +381,7 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         expected: None,
         measured: Vec::new(),
         zone_check: None,
+        tokens: Default::default(),
     };
     batch.adopt.sort();
     if direct {

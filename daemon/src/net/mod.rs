@@ -1039,8 +1039,16 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
         let mut upstreams = addresses(None);
         let mut trial = of_pod()
             .find_map(|e| e.trial.as_ref())
-            .map(|t| (t.clone(), addresses(Some(t))));
-        if upstreams.is_empty() {
+            .map(|t| (t.clone(), addresses(Some(t))))
+            // (1.2.12) A rollout with steps is one before a pod of it is ready, too.
+            .or_else(|| {
+                Some((
+                    crate::machine::view::rollout_of(view, app, pod)?,
+                    Vec::new(),
+                ))
+            });
+        let steps = trial.as_ref().is_some_and(|(t, _)| t.steps.is_some());
+        if upstreams.is_empty() && !steps {
             // Nobody to turn back to.
             upstreams = trial.take().map(|(_, pods)| pods).unwrap_or_default();
         }

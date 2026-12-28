@@ -449,7 +449,7 @@ impl Dirty {
             return;
         }
         match command {
-            Command::DeployResources { batch } => {
+            Command::DeployResources { batch } | Command::Redeploy { batch, .. } => {
                 for (kind, d) in &batch.resources {
                     if *kind == crate::types::DeclKind::App {
                         self.apps.insert(d.id.clone());
@@ -470,6 +470,8 @@ impl Dirty {
             | Command::SetMaxRuntime { app, .. }
             | Command::ExpireApp { app, .. }
             | Command::JudgeTrial { app, .. }
+            | Command::SetShare { app, .. }
+            | Command::EndKept { app, .. }
             | Command::Restart { app, .. } => {
                 self.apps.insert(app.clone());
             }
@@ -532,6 +534,7 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
         if let Some((stopped, pods)) = desired(ctx.c, app)? {
             let seen = actual(ctx.c, app, &pods)?;
             observe_app(ctx, app, stopped, &pods, &seen)?;
+            super::steps::observe(ctx, app, MAIN_POD)?;
         } else {
             ctx.c
                 .prepare_cached("DELETE FROM lifecycle_app WHERE app = ?1")?

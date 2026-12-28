@@ -192,7 +192,7 @@ impl<'a> Inputs<'a> {
         // A private app may sleep even before its first caller is deployed.
         (routed || private || totals.peek().is_some())
             && totals.all(|metric| {
-                recommend(metrics, app, pod, allocs, metric, now, None)
+                recommend(metrics, app, pod, allocs, None, metric, now, None)
                     .is_some_and(|r| r.complete && r.desired == 0)
             })
     }

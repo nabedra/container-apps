@@ -633,7 +633,10 @@ pub async fn metrics(ctx: &MachineContext) -> Result<Vec<(InstanceId, Usage)>> {
         }
         let Some(instance) = c.alloc() else { continue };
         match tokio::time::timeout(Duration::from_secs(10), ctx.runtime.stats(&c.id)).await {
-            Ok(Ok(u)) => out.push((instance, u)),
+            Ok(Ok(mut u)) => {
+                u.pod = c.allocated_at().unwrap_or_default();
+                out.push((instance, u));
+            }
             Ok(Err(e)) => tracing::debug!(container = %c.name, "stats failed: {e}"),
             Err(_) => tracing::debug!(container = %c.name, "stats timed out"),
         }

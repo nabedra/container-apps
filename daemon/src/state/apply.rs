@@ -305,6 +305,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             generation,
             verdict,
         } => super::trial::judge(ctx, app, pod, *started, *generation, verdict),
+        Command::SetShare { app, pod, change } => super::steps::set_share(ctx, app, pod, change),
+        Command::EndKept { app, pod, at } => super::steps::end_kept(ctx, app, pod, *at),
+        Command::Redeploy { batch, revision } => super::batch::redeploy(ctx, batch, *revision),
         Command::ReleaseUnacknowledged {
             instance,
             generation,

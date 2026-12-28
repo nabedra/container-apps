@@ -105,7 +105,7 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
             // not support: a machine read the image's platform after it was placed there
             // (`RecordImagePlatform`). It goes; the scheduler places it where the image runs,
             // or it stays pending.
-            let misplaced = p.is_some_and(|p| {
+            let misplaced = model.version_of(r).is_some_and(|p| {
                 r.generation == p.generation && machine.is_some_and(|m| !p.runs_on(m))
             });
             let ready = ready_in_pod
@@ -116,6 +116,9 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
                 // stop, then start (its volume moves with it). Or misplaced (above).
                 true
+            } else if let Some(p) = p.filter(|p| p.reserve.is_some()) {
+                // 1.2.12: the version before has slots of its own.
+                rollout::retire_beside(&model, p, rows, r, ready, inputs, now)
             } else if !stateful && rollout::retire_after_trial(&model, r, inputs) {
                 // The version before serves the slot.
                 true

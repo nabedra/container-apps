@@ -243,7 +243,7 @@ pub(super) fn pin_allocation(
     let template = if let Some((job, run)) = instance.pod.split_once('.') {
         super::jobs::attempt_job(c, &instance.app, job, run)?.and_then(|j| j.resources)
     } else {
-        let pod = db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)?.map(|(p, _)| p);
+        let pod = super::steps::runs(c, &instance.app, &instance.pod, generation)?;
         if let Some(p) = &pod {
             c.execute(
                 "INSERT OR REPLACE INTO allocation_ports VALUES (?1,?2,?3,?4)",
@@ -409,7 +409,9 @@ pub(crate) fn set_state(
                     |r| r.get(0),
                 )
                 .optional()?;
-            if current.as_deref() == Some("failed") {
+            if current.as_deref() == Some("failed")
+                || !super::steps::failed(ctx, app, pod, generation)?
+            {
                 return Ok(Outcome::Ignored);
             }
             ctx.c.execute(
@@ -574,8 +576,8 @@ fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
             .unwrap_or_default());
     }
     Ok(
-        match db::get_typed::<Pod>(c, Kind::Pod, &a.instance.app, &a.instance.pod)? {
-            Some((pod, _)) => format!("{}@{digest}", crate::docker::repository(&pod.image)),
+        match super::steps::runs(c, &a.instance.app, &a.instance.pod, a.generation)? {
+            Some(pod) => format!("{}@{digest}", crate::docker::repository(&pod.image)),
             None => digest.clone(),
         },
     )
