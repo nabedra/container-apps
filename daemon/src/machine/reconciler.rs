@@ -942,21 +942,26 @@ fn start_failed(
 
 /// Reports one exit of a pod's container (`Failed`, its exit code and how often it exited
 /// since its allocation was listed here). Each exit is a distinct report, so a crash loop is
-/// visible to the rollout ([`crate::state::rollout::exit_message`]).
+/// visible to the rollout ([`crate::state::rollout::exit_message`]). `watched`: this daemon listed
+/// the containers before, so the container exited by itself.
 fn report_exit(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
     key: &AllocKey,
     c: &ContainerStatus,
+    watched: bool,
 ) {
     let seen = c.started_at.unwrap_or(0);
     let entry = memory.exits.entry(key.clone()).or_insert((0, 0));
     if entry.1 == seen {
         return; // this exit was reported already
     }
-    *entry = (entry.0.saturating_add(1), seen);
+    *entry = (entry.0.saturating_add(u32::from(watched)), seen);
     let mut r = report(key, InstanceStatus::Failed);
-    r.message = Some(exit_report(c, entry.0));
+    r.message = Some(match watched {
+        true => exit_report(c, entry.0),
+        false => crate::state::rollout::unwatched_message(&exit_report(c, 1)),
+    });
     send(ctx, memory, r);
 }
 
@@ -1907,6 +1912,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut ended = ctx.ended.subscribe();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
+    // The last pass could list the containers: what has exited since then did so by itself.
+    let mut watched = false;
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -1980,9 +1987,10 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                             a.job.is_none() && a.record.state == AllocationState::Active
                         }) && c.started_at.is_some()
                         {
-                            report_exit(&ctx, &mut memory, &k, c);
+                            report_exit(&ctx, &mut memory, &k, c, watched);
                         }
                     }
+                    watched = true;
                     memory.backoff.retain(|k, _| listed.contains_key(k));
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));

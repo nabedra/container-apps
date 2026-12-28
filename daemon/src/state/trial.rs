@@ -220,15 +220,19 @@ pub(super) fn start(
 
 /// A container of `a` exited, which had been ready before. Such an exit ends the trial of its
 /// version, in a rollout with steps as [`steps::exited`] says; one that never got ready counts for
-/// the crash loop alone.
+/// the crash loop alone. A container that hangs and is started again ([`rollout::HANGS`]) counts as
+/// one more exit in a rollout with steps. The trial of ten seconds is over before that shows.
+///
+/// [`rollout::HANGS`]: super::rollout::HANGS
 pub(super) fn exited(ctx: &Ctx<'_>, a: &AllocationRecord, message: &str) -> Result<()> {
     let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
     let Some(trial) = of(ctx.c, app, pod)?.filter(|t| t.exited.is_none()) else {
         return Ok(());
     };
+    let hangs = message == super::rollout::HANGS;
     let ends = match steps::load(ctx.c, app, pod)? {
-        Some(step) => steps::exited(ctx, &trial, &step, a)?,
-        None => trial.generation == a.generation,
+        Some(step) => steps::exited(ctx, &trial, &step, a, hangs)?,
+        None => !hangs && trial.generation == a.generation,
     };
     if !ends {
         return Ok(());

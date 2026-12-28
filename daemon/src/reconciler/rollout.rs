@@ -392,10 +392,23 @@ pub(crate) fn plan_stateful_update(
         .map(|(_, i)| i)
 }
 
+/// (1.2.12) Whether a pod of the version before of `p` is ready.
+fn version_before_serves(model: &Model<'_>, p: &PodModel<'_>) -> bool {
+    (0..p.replicas)
+        .flat_map(|n| model.rows_of(&InstanceId::new(p.app, p.pod.name.as_str(), n)))
+        .any(|q| {
+            p.reserve.is_some_and(|reserve| q.generation <= reserve)
+                && q.state == AllocationState::Active
+                && q.status == CommittedStatus::Ready
+                && (model.machines.get(&q.machine)).is_some_and(|m| m.reachable)
+        })
+}
+
 /// The rollout task's commands for one pass: `SetRolloutState` `failed` for each current
 /// generation with a new pod that is placed, not ready, never was healthy for the hold, and
 /// either crash loops ([`CRASH_LOOP_AFTER_MS`] after its placement or later) or was placed
-/// [`PROGRESS_DEADLINE_MS`] ago; `cleared` for the row of a pod that is gone. Pods without an
+/// [`PROGRESS_DEADLINE_MS`] ago (1.2.12: at a step also one that was healthy and has not been ready
+/// for as long); `cleared` for the row of a pod that is gone. Pods without an
 /// allocation (no room) count for nothing (DECISIONS 12). With them, when to look again: the
 /// earliest time from which the exits of a pod that has some count.
 pub fn plan(
@@ -435,24 +448,36 @@ pub fn plan(
         let Some(d) = inputs.details.get(&detail_key(a)) else {
             continue; // No placement time to judge yet.
         };
-        if d.settled || p.stage == Stage::Kept {
+        let steps = p.stage == Stage::Steps;
+        if (d.settled && !steps) || p.stage == Stage::Kept {
             continue; // it was healthy: a later failure is the pod's, not the rollout's
         }
-        // At a step, the exits of a pod that has served are counted against those of the version
-        // before (`state::steps::exited`).
-        let counted = p.stage == Stage::Steps && d.waiting_since != d.created_at;
         let id = pod_id(i, a.allocated_at);
         let reason = d.message.as_deref().unwrap_or("not ready");
-        let counts_from = d.created_at.saturating_add(CRASH_LOOP_AFTER_MS);
-        if d.exits > 0 && now < counts_from && !counted {
-            next = Some(next.map_or(counts_from, |n| n.min(counts_from)));
-        }
-        let message = if d.exits >= CRASH_LOOP_EXITS && now >= counts_from && !counted {
-            format!("pod {id} is crash-looping: {reason}")
-        } else if now.saturating_sub(d.created_at) >= PROGRESS_DEADLINE_MS {
-            format!("pod {id} did not become healthy within 10 minutes: {reason}")
+        let message = if steps && !(model.machines.get(&a.machine)).is_some_and(|m| m.reachable) {
+            continue; // the machine is lost, not the pod: it is placed again
+        } else if steps && (d.settled || d.waiting_since != d.created_at) {
+            // A step waits for its pods. The exits of one that has served are counted against
+            // those of the version before (`state::steps::exited`). This is for one that is up and
+            // does not get ready any more, while the version before does.
+            if now.saturating_sub(d.waiting_since) < PROGRESS_DEADLINE_MS
+                || !version_before_serves(&model, p)
+            {
+                continue;
+            }
+            format!("pod {id} has not been ready for 10 minutes: {reason}")
         } else {
-            continue;
+            let counts_from = d.created_at.saturating_add(CRASH_LOOP_AFTER_MS);
+            if d.exits > 0 && now < counts_from {
+                next = Some(next.map_or(counts_from, |n| n.min(counts_from)));
+            }
+            if d.exits >= CRASH_LOOP_EXITS && now >= counts_from {
+                format!("pod {id} is crash-looping: {reason}")
+            } else if now.saturating_sub(d.created_at) >= PROGRESS_DEADLINE_MS {
+                format!("pod {id} did not become healthy within 10 minutes: {reason}")
+            } else {
+                continue;
+            }
         };
         done.insert((i.app.as_str(), i.pod.as_str()));
         out.push(Command::SetRolloutState {
@@ -669,11 +694,12 @@ impl TrialTask {
                     let counted = counted.map_or(String::new(), |c| {
                         format!(" ({} of {} requests failed)", c.broken, c.asked)
                     });
-                    let exits = step.map_or(1, |s| s.exits_new);
-                    TrialVerdict::Failed(if exits > 1 {
-                        format!("exited {exits} times, last with code {code}{counted}")
-                    } else {
-                        format!("exited with code {code}{counted}")
+                    let (exits, hung) = step.map_or((1, 0), |s| (s.exits_new, s.hung));
+                    TrialVerdict::Failed(match (exits, hung) {
+                        (0 | 1, 0) => format!("exited with code {code}{counted}"),
+                        (_, 0) => format!("exited {exits} times, last with code {code}{counted}"),
+                        (1, _) => format!("hung: its liveness check failed{counted}"),
+                        _ => format!("exited or hung {exits} times{counted}"),
                     })
                 }
                 (None, Some(c), _) if c.failed => TrialVerdict::Failed(format!(

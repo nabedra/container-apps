@@ -496,7 +496,7 @@ async fn watch(
             ctx.status.report(report(
                 &alloc,
                 InstanceStatus::Starting,
-                Some("liveness check failed: restarting".into()),
+                Some(crate::state::rollout::HANGS.into()),
             ));
             restart_detached(&ctx, &restarts, &alloc, &id).await;
         }

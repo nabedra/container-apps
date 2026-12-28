@@ -365,10 +365,11 @@ fn stopped_flag(row: &ResourceRow) -> bool {
 /// `AppStatus.pending_pods`: the pods of the app's current generation `generation` that are
 /// wanted now and have no allocation. While the version before has slots of its own (1.2.12,
 /// `versions`), these are the slots of either version that have none. Else a slot with no
-/// allocation at all is wanted now. A slot that still runs only an older generation waits for the rollout's replacement, which is placed
-/// when there is room, so the slots waiting for one add one pending pod while no replacement is
-/// under way, and none while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
-/// copy to be gone, after which it has no allocation and counts like any empty slot.
+/// allocation at all is wanted now. A slot that still runs only an older generation waits for the
+/// rollout's replacement, which is placed when there is room, so the slots waiting for one add one
+/// pending pod while no replacement is under way, and none while one is; a stateful slot is
+/// replaced in place (stop, then start) and waits for its old copy to be gone, after which it has
+/// no allocation and counts like any empty slot.
 pub(super) fn pending_pods(
     allocs: &[AllocationRecord],
     generation: u64,
@@ -526,7 +527,13 @@ pub(crate) fn target_status(
             false => None,
         },
     };
-    let sentence = status.rollout.as_ref().map(|r| steps::sentence(r, now));
+    let sentence = match (&status.rollout, &versions) {
+        (Some(rollout), Some(v)) => {
+            let waits_for = steps::waits_for(c, v, rollout, replicas, now)?;
+            Some(steps::sentence(rollout, waits_for, now))
+        }
+        _ => None,
+    };
     let failed: Option<(String, Option<String>)> = c
         .query_row(
             "SELECT state, message FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation = ?3",

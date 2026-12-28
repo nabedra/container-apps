@@ -39,6 +39,16 @@ pub fn exit_message(code: Option<i64>, times: u32) -> String {
     }
 }
 
+/// The message of a container that had exited when the machine, its Docker or its nca came back.
+/// Nobody saw why, and most often the machine took it along, so it is no [`exit_message`]: it says
+/// nothing about the version of the pod and counts for no rollout.
+pub fn unwatched_message(exit: &str) -> String {
+    format!("the machine, its Docker or its nca restarted: {exit}")
+}
+
+/// The message of a pod whose container hangs and is started again (`Starting`).
+pub const HANGS: &str = "liveness check failed: restarting";
+
 /// The exit code in an [`exit_message`].
 pub fn exit_code(message: &str) -> Option<i64> {
     let rest = message.strip_prefix(EXIT_PREFIX)?;
@@ -350,9 +360,12 @@ pub(crate) fn record_detail(
     if served
         && let Some(message) = next.message.as_deref()
         && (next.exits > old.exits
-            || (status == InstanceStatus::Failed
-                && next.message != old.message
-                && unknown_exit(message)))
+            || (next.message != old.message
+                && match status {
+                    InstanceStatus::Failed => unknown_exit(message),
+                    InstanceStatus::Starting => message == HANGS,
+                    _ => false,
+                }))
     {
         super::trial::exited(ctx, &a, message)?;
     }

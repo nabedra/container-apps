@@ -48,6 +48,8 @@ pub struct Step {
     /// How often containers of both versions exited since the rollout began.
     pub exits_new: u32,
     pub exits_old: u32,
+    /// How many of `exits_new` were containers that hung and were started again.
+    pub hung: u32,
     /// What both versions were asked until it passed.
     pub requests: RolloutRequests,
 }
@@ -307,7 +309,7 @@ pub(super) fn load(c: &Connection, app: &str, pod: &str) -> Result<Option<Step>>
     let row = c
         .prepare_cached(
             "SELECT generation, share, at, since, held, token, policy, passed, ending, exits_new,
-                    exits_old, requests
+                    exits_old, requests, hung
              FROM rollout_step WHERE app = ?1 AND pod = ?2",
         )?
         .query_row([app, pod], |r| {
@@ -326,6 +328,7 @@ pub(super) fn load(c: &Connection, app: &str, pod: &str) -> Result<Option<Step>>
                     ending: r.get(8)?,
                     exits_new: count(r.get(9)?),
                     exits_old: count(r.get(10)?),
+                    hung: count(r.get(12)?),
                     requests: RolloutRequests::default(),
                 },
             ))
@@ -893,25 +896,27 @@ pub(super) fn failed(ctx: &Ctx<'_>, app: &str, pod: &str, generation: u64) -> Re
     Ok(true)
 }
 
-/// A container of `a` exited, which had been ready. Whether that ends the rollout with `trial`: one
-/// exit does in the first 10 seconds and once everybody has the new version. In between, which may
-/// be days, the third does, when the pods of the new version exited more than twice as often as
-/// those of the version before.
+/// A container of `a` exited, which had been ready, or `hangs` and is started again. Whether that
+/// ends the rollout with `trial`: one exit does in the first 10 seconds and once everybody has the
+/// new version. In between, which may be days, the third does, when the pods of the new version
+/// exited more than twice as often as those of the version before.
 pub(super) fn exited(
     ctx: &Ctx<'_>,
     trial: &Trial,
     step: &Step,
     a: &AllocationRecord,
+    hangs: bool,
 ) -> Result<bool> {
     let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
     let new = a.generation == trial.generation;
     if step.passed.is_some() || (!new && a.generation > trial.reserve) {
         return Ok(false);
     }
-    let count = if new { "exits_new" } else { "exits_old" };
     ctx.c.execute(
-        &format!("UPDATE rollout_step SET {count} = {count} + 1 WHERE app = ?1 AND pod = ?2"),
-        params![app, pod],
+        "UPDATE rollout_step SET exits_new = exits_new + ?3, exits_old = exits_old + ?4,
+                hung = hung + ?5
+         WHERE app = ?1 AND pod = ?2",
+        params![app, pod, new, !new, new && hangs],
     )?;
     if !new {
         return Ok(false);
@@ -1123,16 +1128,48 @@ pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Optio
     Ok(Some((v.id(app, deploy::MAIN_POD), link)))
 }
 
-/// `AppStatus.message` of an app with `rollout`, read at `now`.
-pub(crate) fn sentence(rollout: &wire::RolloutStatus, now: Millis) -> String {
+/// What a rollout whose time has come still waits for, but for the second that the leader takes.
+pub(super) fn waits_for(
+    c: &Connection,
+    v: &Versions,
+    rollout: &wire::RolloutStatus,
+    replicas: u32,
+    now: Millis,
+) -> Result<Option<String>> {
+    let step = v.step.as_ref().filter(|s| s.passed.is_none());
+    let Some(step) = step.filter(|s| s.share == 100 || s.next_at().is_some_and(|at| at <= now))
+    else {
+        return Ok(None);
+    };
+    if step.share < 100 && rollout.new.ready_pods < step.needed(replicas) {
+        return Ok(Some("its pods are ready again".into()));
+    }
+    let machines = db::all_machines(c)?;
+    let policy = super::zones::Policy::current(c)?;
+    let silent = |m: &&MachineRecord| policy.trial_member(m) && !m.reachable;
+    let silent = trial::participants(machines.iter().filter(silent));
+    Ok(silent.first().map(|m| {
+        format!("ingress machine {m} answers: remove that machine from the cluster if it is gone")
+    }))
+}
+
+/// `AppStatus.message` of an app with `rollout`, read at `now`. See [`waits_for`].
+pub(crate) fn sentence(
+    rollout: &wire::RolloutStatus,
+    waits_for: Option<String>,
+    now: Millis,
+) -> String {
     use wire::RolloutState as S;
     if rollout.share == 100 {
-        return match (rollout.state, rollout.kept_until) {
-            (S::Kept, Some(until)) => format!(
+        return match (rollout.state, rollout.kept_until, waits_for) {
+            (S::Kept, Some(until), _) => format!(
                 "everybody has the new version, the version before stays ready until {}",
                 clock(until, now)
             ),
-            (S::Starting, _) => "everybody gets the new version as its pods get ready".into(),
+            (S::Starting, ..) => "everybody gets the new version as its pods get ready".into(),
+            (_, _, Some(what)) => {
+                format!("everybody has the new version, which is judged once {what}")
+            }
             _ => "everybody has the new version, which is judged for 10 more seconds".into(),
         };
     }
@@ -1147,13 +1184,12 @@ pub(crate) fn sentence(rollout: &wire::RolloutStatus, now: Millis) -> String {
         Some(100) | None => "everybody".to_string(),
         Some(next) => format!("{next}%"),
     };
-    match rollout.next_at {
-        Some(at) => format!(
-            "{share}% of visitors have the new version, {next} at {}",
-            clock(at, now)
-        ),
-        None => format!("{share}% of visitors have the new version, {next} with the next promote"),
-    }
+    let when = match (rollout.next_at, waits_for) {
+        (Some(_), Some(what)) => format!("once {what}"),
+        (Some(at), None) => format!("at {}", clock(at, now)),
+        (None, _) => "with the next promote".into(),
+    };
+    format!("{share}% of visitors have the new version, {next} {when}")
 }
 
 /// `14:20 UTC`, with the day when it is not today.
