@@ -182,6 +182,49 @@ pub(crate) fn preflight(state: &StateReader, batch: &DeploymentBatch) -> Result<
     })
 }
 
+/// (1.2.12) What `:redeploy` of `batch` must pass before the API node asks a registry.
+pub(crate) fn preflight_redeploy(state: &StateReader, batch: &DeploymentBatch) -> Result<()> {
+    state.read(|c| {
+        authorize(c, batch, now_ms())?;
+        super::steps::require(c, "a redeploy")
+    })
+}
+
+/// (1.2.12) The revision that `:rollback` of `app` goes back to: `to`, or the version before. A
+/// deploy key may go back to what it may deploy. That was checked against the app's version at
+/// this moment, which is then the `expected` one of the commit.
+pub(crate) fn rollback_target(
+    state: &StateReader,
+    app: &str,
+    to: Option<u64>,
+    actor: &TokenId,
+    expected: Option<u64>,
+) -> Result<(u64, Option<u64>)> {
+    state.read(|c| {
+        let scope = deploy_scope(c, actor, false, now_ms())?;
+        let decl = deploy::load_decl(c, app)?
+            .ok_or_else(|| Error::not_found(format!("app {app:?} not found")))?;
+        deploy::check_version(c, "app", app, expected)?;
+        let revision = match to {
+            Some(revision) => revision,
+            None => super::steps::version_before(c, app)?.ok_or_else(|| {
+                Error::conflict(format!(
+                    "app {app:?} has no earlier version to go back to: every other one failed, \
+                     was rolled back or is too old to be kept"
+                ))
+            })?,
+        };
+        let Some(labels) = scope else {
+            return Ok((revision, expected));
+        };
+        let old = deploy::revision_row(c, "app", app, revision)?.ok_or_else(|| {
+            Error::not_found(format!("revision {revision} of app {app:?} not found"))
+        })?;
+        crate::contract::declarations::authorize_deploy(c, &labels, "app", app, &old.spec)?;
+        Ok((revision, Some(decl.revision)))
+    })
+}
+
 /// EDGE-024: the `local` persistent volumes the apps of `batch` grow, with the machines that
 /// store their slots, for the API node to measure before it proposes the batch. No state is
 /// read when no app of the batch declares a `local` volume.

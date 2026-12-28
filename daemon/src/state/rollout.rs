@@ -654,7 +654,8 @@ pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
         .iter()
         .filter(|a| listed_by_app_pods(&a.instance))
         .count() as u64;
-    if wanted == 0 || placed == 0 {
+    let versions = super::steps::of(c, app, MAIN_POD)?;
+    if wanted == 0 || (placed == 0 && versions.is_none()) {
         return Ok(placed + u64::from(wanted));
     }
     allocs.retain(|a| a.instance.pod == MAIN_POD);
@@ -666,7 +667,8 @@ pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
     } else {
         false
     };
-    let pending = super::deploy::pending_pods(&allocs, generation, wanted, stateful);
+    let pending =
+        super::deploy::pending_pods(&allocs, generation, wanted, stateful, versions.as_ref());
     Ok(placed.saturating_add(u64::from(pending)))
 }
 

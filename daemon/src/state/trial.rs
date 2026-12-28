@@ -274,11 +274,15 @@ pub(super) fn judge(
     {
         return Ok(Outcome::Ignored);
     }
-    let (wave, ingress) = match verdict {
+    let (wave, ingress, requests) = match verdict {
         TrialVerdict::Failed(message) => {
             return super::rollout::set_state(ctx, app, pod, generation, "failed", Some(message));
         }
-        TrialVerdict::Passed { wave, ingress } => (wave, ingress),
+        TrialVerdict::Passed {
+            wave,
+            ingress,
+            requests,
+        } => (wave, ingress, requests),
     };
     let machines = db::all_machines(ctx.c)?;
     let policy = super::zones::Policy::current(ctx.c)?;
@@ -324,7 +328,7 @@ pub(super) fn judge(
         let wanted =
             db::get_typed::<Pod>(ctx.c, Kind::Pod, app, pod)?.map_or(0, |(p, _)| p.replicas);
         let all = (0..wanted).all(|n| ready.contains(&n));
-        if steps::passed(ctx, app, pod, step, all)? {
+        if steps::passed(ctx, app, pod, step, all, requests.unwrap_or_default())? {
             return Ok(Outcome::Done);
         }
     }

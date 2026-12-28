@@ -176,20 +176,32 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
         }
         _ => return Err(Error::invalid_at("kind", "unknown deployment resource")),
     };
-    Ok((
-        kind,
-        AppDecl {
-            id,
-            declared: n.declared,
-            normalized_hash: n.hash.to_vec(),
-            images: n
-                .images
-                .into_iter()
-                .map(|name| (name, ImagePin::Reuse))
-                .collect(),
-            order: n.order,
-        },
-    ))
+    Ok((kind, app_decl(id, n)))
+}
+
+fn app_decl(id: String, n: normalize::Normalized) -> AppDecl {
+    AppDecl {
+        id,
+        declared: n.declared,
+        normalized_hash: n.hash.to_vec(),
+        images: n
+            .images
+            .into_iter()
+            .map(|name| (name, ImagePin::Reuse))
+            .collect(),
+        order: n.order,
+    }
+}
+
+/// (1.2.12) What opens the new version of each app that rolls out in steps. Apply reads no
+/// randomness, so the proposal brings it.
+fn preview_tokens(resources: &[(DeclKind, AppDecl)]) -> BTreeMap<String, PreviewToken> {
+    let steps = |(kind, d): &&(DeclKind, AppDecl)| {
+        *kind == DeclKind::App && !d.declared["rollout"].is_null()
+    };
+    let token = || PreviewToken(uuid::Uuid::new_v4().simple().to_string());
+    let apps = resources.iter().filter(steps);
+    apps.map(|(_, d)| (d.id.clone(), token())).collect()
 }
 
 /// Lookups at once in one registry.
@@ -372,16 +384,17 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         resources.push((kind, decl, i));
     }
     resources.sort_by(|(ka, a, _), (kb, b, _)| (ka, &a.id).cmp(&(kb, &b.id)));
-    let (resources, positions) = resources.into_iter().map(|(k, d, i)| ((k, d), i)).unzip();
+    let (resources, positions): (Vec<_>, Vec<_>) =
+        resources.into_iter().map(|(k, d, i)| ((k, d), i)).unzip();
     let mut batch = DeploymentBatch {
         actor,
+        tokens: preview_tokens(&resources),
         resources,
         positions,
         adopt: req.adopt,
         expected: None,
         measured: Vec::new(),
         zone_check: None,
-        tokens: Default::default(),
     };
     batch.adopt.sort();
     if direct {
@@ -491,4 +504,81 @@ pub async fn deploy(uri: Uri, r: Req) -> ApiResult {
         }
     }
     http::ok(&deploy::propose(&r, &uri, Command::DeployResources { batch }).await?)
+}
+
+/// (1.2.12) `POST /v3/apps/{app_id}:redeploy`: a new version of what the app declares, with every
+/// tag looked up again, or with another image.
+pub(super) async fn redeploy(uri: &Uri, r: &Req, id: &str) -> ApiResult {
+    let body: wire::RedeployRequest = r.json_or_default()?;
+    let expected = http::if_match(&r.headers)?;
+    deploy::read_barrier(r).await?;
+    let (_, state) = voter(&r.ctx)?;
+    let stored = state.app_decl(id)?;
+    if let Some(saved) = deploy::receipt(r, uri)? {
+        let outcome: Response = serde_json::from_value(saved).map_err(Error::internal)?;
+        return http::ok(&deploy::outcome_value(outcome.map_err(own)?)?);
+    }
+    let mut stored = stored.ok_or_else(|| Error::not_found(format!("app {id:?} not found")))?;
+    if expected.is_some_and(|revision| revision != stored.revision) {
+        return Err(Error::conflict(format!("stale app version for {id}")).into());
+    }
+    if let Some(image) = &body.image {
+        with_image(&mut stored.declared, image)?;
+    }
+    let app = app_decl(id.to_string(), normalize::stored(stored.declared));
+    let resources = vec![(DeclKind::App, app)];
+    let mut batch = DeploymentBatch {
+        actor: r.caller.token_id(),
+        tokens: preview_tokens(&resources),
+        resources,
+        positions: vec![0],
+        adopt: Vec::new(),
+        expected: None,
+        measured: Vec::new(),
+        zone_check: None,
+    };
+    batch::preflight_redeploy(state, &batch)?;
+    resolve(r, &mut batch, true).await.map_err(own)?;
+    let cmd = Command::Redeploy {
+        batch,
+        revision: stored.revision,
+    };
+    http::ok(&deploy::propose(r, uri, cmd).await.map_err(own)?)
+}
+
+/// `declared` with `image` as the one that its pods run, pulled with the same login.
+fn with_image(declared: &mut Value, image: &str) -> Result<()> {
+    crate::contract::declarations::check_reference("image", image)?;
+    let image = crate::contract::validate::normalize_image(image)
+        .map_err(|why| Error::invalid_at("image", why))?;
+    let pod = declared
+        .get_mut("pod_spec")
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| Error::invalid_at("image", "this app runs no image of its own"))?;
+    let before = pod.get("image").and_then(Value::as_str).unwrap_or_default();
+    if pod.get("image_credentials").is_some_and(|c| !c.is_null())
+        && image_host(before) != image_host(&image)
+    {
+        return Err(Error::invalid_at(
+            "image",
+            format!(
+                "the app declares credentials for {}, not for {}: deploy it with the image and \
+                 its credentials",
+                image_host(before),
+                image_host(&image)
+            ),
+        ));
+    }
+    pod.insert("image".into(), Value::String(image));
+    Ok(())
+}
+
+/// An error of the only resource of a redeploy, whose body names no `resources`.
+fn own(mut e: Error) -> Error {
+    const ITEM: &str = "resources[0].";
+    if let Some(field) = e.path.as_deref().and_then(|p| p.strip_prefix(ITEM)) {
+        e.message = e.message.replacen(ITEM, "", 1);
+        e.path = Some(field.to_string());
+    }
+    e
 }

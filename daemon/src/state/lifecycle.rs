@@ -1,6 +1,6 @@
 //! Committed application edges. The markers share the transaction with the cause and event.
 
-use super::{apply::Ctx, db, deploy::MAIN_POD};
+use super::{apply::Ctx, db, deploy::MAIN_POD, steps::Stage};
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -96,7 +96,42 @@ impl Observed {
     }
 }
 
-fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
+/// Which copies serve while a rollout with steps is not over (1.2.12): the version before has all
+/// its pods for the visitors it still has, and serves nobody once it is only kept.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Serves {
+    Every,
+    UpTo(u64),
+    After(u64),
+}
+
+impl Serves {
+    fn now(c: &Connection, app: &str, desired: &Pods) -> Result<Self> {
+        let current = desired.get(MAIN_POD).map_or(0, |p| p.generation);
+        let versions = super::steps::of(c, app, MAIN_POD)?;
+        Ok(
+            match versions.map(|v| (v.stage(current), v.trial.reserve)) {
+                Some((Stage::Steps, reserve)) => Serves::UpTo(reserve),
+                Some((Stage::Kept, reserve)) => Serves::After(reserve),
+                _ => Serves::Every,
+            },
+        )
+    }
+
+    fn includes(self, generation: u64) -> bool {
+        match self {
+            Serves::Every => true,
+            Serves::UpTo(last) => generation <= last,
+            Serves::After(last) => generation > last,
+        }
+    }
+
+    fn at_a_step(self) -> bool {
+        matches!(self, Serves::UpTo(_))
+    }
+}
+
+fn actual(c: &Connection, app: &str, desired: &Pods, serves: Serves) -> Result<Observed> {
     let prefix = format!("{app}/{MAIN_POD}/");
     let end = format!("{app}/{MAIN_POD}0");
     let mut stmt = c.prepare_cached(
@@ -129,10 +164,11 @@ fn actual(c: &Connection, app: &str, desired: &Pods) -> Result<Observed> {
             p.reported.insert(ordinal);
         }
         let ready = status == "ready" && row.get::<_, bool>(4)?;
-        if ready {
+        let generation = db::u(row.get(1)?);
+        if ready && serves.includes(generation) {
             p.serving.insert(ordinal);
         }
-        if ready && db::u(row.get(1)?) == target.generation {
+        if ready && generation == target.generation {
             p.ready.insert(ordinal);
         }
     }
@@ -174,8 +210,10 @@ fn observe_app(
     stopped: bool,
     pods: &Pods,
     seen: &Observed,
+    serves: Serves,
 ) -> Result<()> {
     let prior = phase(ctx.c, app)?;
+    let was_degraded = matches!(prior.as_deref(), Some(DEGRADED | SHORT));
     let desired_replicas = pods.values().any(|pod| pod.replicas > 0);
     // A stopped app is `stopped` once every pod has its committed stop intent (no `active`
     // row left), the moment `apps.status` reports no running pod. Waiting for the machines
@@ -212,17 +250,21 @@ fn observe_app(
     } else if stopped || !desired_replicas {
         ("pending", None)
     } else if seen.ready(pods)
-        && !(prior.as_deref() == Some(DEGRADED) && failed_trial(ctx.c, app, pods)?)
+        && !(was_degraded && (serves.at_a_step() || failed_trial(ctx.c, app, pods)?))
     {
+        ("ready", Some(event_type::APP_READY))
+    } else if prior.as_deref() == Some(SHORT) && serves.at_a_step() && seen.serving(pods, &fresh) {
         ("ready", Some(event_type::APP_READY))
     } else if prior.as_deref() == Some("ready") {
         if seen.serving(pods, &fresh) {
             ("ready", None)
+        } else if serves.at_a_step() {
+            (SHORT, Some(event_type::APP_DEGRADED))
         } else {
             (DEGRADED, Some(event_type::APP_DEGRADED))
         }
-    } else if prior.as_deref() == Some(DEGRADED) {
-        (DEGRADED, None)
+    } else if let Some(phase) = prior.as_deref().filter(|_| was_degraded) {
+        (phase, None)
     } else {
         ("pending", None)
     };
@@ -230,7 +272,8 @@ fn observe_app(
         save_phase(ctx.c, app, next)?;
         if let Some(event) = event {
             // Reuse the slot counts above. A moving slot may have two ready copies.
-            let data = app_event(ctx.c, app, event, pods, seen, None)?;
+            let current = event == event_type::APP_READY && !serves.at_a_step();
+            let data = app_event(ctx.c, app, event, pods, seen.slots(pods, current), None)?;
             ctx.event(event, data)?;
         }
     }
@@ -242,8 +285,9 @@ fn observe_app(
 pub(super) fn trial_failed(ctx: &Ctx<'_>, app: &str, message: &str) -> Result<()> {
     let event = event_type::APP_DEGRADED;
     let (_, pods) = desired(ctx.c, app)?.unwrap_or_default();
-    let seen = actual(ctx.c, app, &pods)?;
-    let data = app_event(ctx.c, app, event, &pods, &seen, Some(message))?;
+    let seen = actual(ctx.c, app, &pods, Serves::now(ctx.c, app, &pods)?)?;
+    let ready = seen.slots(&pods, false);
+    let data = app_event(ctx.c, app, event, &pods, ready, Some(message))?;
     save_phase(ctx.c, app, DEGRADED)?;
     ctx.event(event, data)?;
     Ok(())
@@ -254,14 +298,13 @@ fn app_event(
     app: &str,
     event: &str,
     pods: &Pods,
-    seen: &Observed,
+    ready: u64,
     failure: Option<&str>,
 ) -> Result<serde_json::Value> {
     if event == event_type::APP_STOPPED {
         return Ok(serde_json::json!({ "app_id": app }));
     }
     let generation = pods.get(MAIN_POD).map_or(0, |p| p.generation);
-    let ready = seen.slots(pods, event == event_type::APP_READY);
     let mut data = serde_json::json!({
         "app_id": app, "generation": generation, "ready_pods": ready
     });
@@ -289,6 +332,10 @@ fn failed_trial(c: &Connection, app: &str, pods: &Pods) -> Result<bool> {
 
 /// The committed phase of an app that emitted `app.degraded` and not yet `app.ready`.
 const DEGRADED: &str = "degraded";
+
+/// (1.2.12) The same, when the version before lost a pod at a step of a rollout: the app is ready
+/// again with that pod, days before the rollout may be over.
+const SHORT: &str = "degraded at a step";
 
 /// Pod name -> the new slots of that pod (ordinal -> added by the autoscaler).
 type NewSlots = BTreeMap<String, BTreeMap<u32, bool>>;
@@ -367,7 +414,7 @@ pub(super) fn autoscaled_new_slots(c: &Connection, app: &str, pod: &str) -> Resu
 /// has not had a ready pod of its desired generation on a reachable machine in every slot
 /// since.
 pub(super) fn degraded(c: &Connection, app: &str) -> Result<bool> {
-    Ok(phase(c, app)?.as_deref() == Some(DEGRADED))
+    Ok(matches!(phase(c, app)?.as_deref(), Some(DEGRADED | SHORT)))
 }
 
 /// The `message` of a degraded app (`apps.status` and `app.degraded`, decision 47): how many
@@ -532,8 +579,9 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
     }
     for app in &dirty.apps {
         if let Some((stopped, pods)) = desired(ctx.c, app)? {
-            let seen = actual(ctx.c, app, &pods)?;
-            observe_app(ctx, app, stopped, &pods, &seen)?;
+            let serves = Serves::now(ctx.c, app, &pods)?;
+            let seen = actual(ctx.c, app, &pods, serves)?;
+            observe_app(ctx, app, stopped, &pods, &seen, serves)?;
             super::steps::observe(ctx, app, MAIN_POD)?;
         } else {
             ctx.c

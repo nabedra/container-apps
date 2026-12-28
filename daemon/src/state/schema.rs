@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS rollout_step (                    -- beside its rollo
     passed INTEGER,                                          -- ms, everybody had it for the hold
     ending INTEGER NOT NULL DEFAULT 0,                       -- the version before goes, slot by slot
     exits_new INTEGER NOT NULL DEFAULT 0, exits_old INTEGER NOT NULL DEFAULT 0,
+    requests TEXT,                                           -- counted until it passed
     PRIMARY KEY (app, pod)
 );
 -- What the pods of an older version run, until the last one is gone and none can come back.

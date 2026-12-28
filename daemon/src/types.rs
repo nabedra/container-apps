@@ -2954,7 +2954,19 @@ pub enum TrialVerdict {
     Passed {
         wave: TrialWave,
         ingress: Vec<MachineId>,
+        /// (1.2.12) Of a rollout with steps: the ingress machines forget them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        requests: Option<RolloutRequests>,
     },
+}
+
+/// (1.2.12) What the two versions of a rollout with steps were asked since it began.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RolloutRequests {
+    pub new: u64,
+    pub new_broken: u64,
+    pub old: u64,
+    pub old_broken: u64,
 }
 
 /// (1.2.6) What an ingress machine needs to know of the trial of a new version.
@@ -3020,6 +3032,17 @@ pub struct TrialCount {
     /// How the requests broke, the most frequent way first.
     #[serde(default)]
     pub why: String,
+}
+
+impl TrialCount {
+    pub(crate) fn requests(&self) -> RolloutRequests {
+        RolloutRequests {
+            new: self.asked,
+            new_broken: self.broken,
+            old: self.old_asked,
+            old_broken: self.old_broken,
+        }
+    }
 }
 
 /// (D) Names one endpoint in a view: one allocation's address on one machine. A view lists

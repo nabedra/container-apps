@@ -260,13 +260,12 @@ impl Normalized {
 /// sorts.
 pub fn app(spec: &wire::App) -> Result<Normalized, Error> {
     let (declared, order) = validate::app::normalized_ordered(spec)?;
-    if spec.rollout.is_some() {
-        return Err(Error::invalid_at(
-            "rollout",
-            "this build of nca cannot roll out in steps; omit it",
-        ));
-    }
     Ok(Normalized::ordered(declared, order))
+}
+
+/// (1.2.12) A declaration as the cluster has it: it was normalized when it was deployed.
+pub fn stored(declared: Value) -> Normalized {
+    Normalized::new(declared)
 }
 
 /// Validates and normalizes a `Cron`.

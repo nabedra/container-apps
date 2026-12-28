@@ -743,15 +743,14 @@ impl TrialTask {
                             continue;
                         }
                     }
-                    if ctx
-                        .metrics
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .finished(&id, wave, &ingress, now)
-                    {
+                    let metrics = ctx.metrics.lock().unwrap_or_else(|e| e.into_inner());
+                    if metrics.finished(&id, wave, &ingress, now) {
                         TrialVerdict::Passed {
                             wave,
                             ingress: ingress.clone(),
+                            requests: step
+                                .and_then(|_| metrics.trial(&id))
+                                .map(|count| count.requests()),
                         }
                     } else if step.is_none()
                         && now.saturating_sub(latest) >= HEALTHY_HOLD_MS + REPORT_GRACE_MS

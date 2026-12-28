@@ -231,7 +231,7 @@ pub(crate) fn history(
     Ok(out)
 }
 
-fn revision_row(
+pub(super) fn revision_row(
     c: &Connection,
     kind: &str,
     id: &str,
@@ -363,8 +363,9 @@ fn stopped_flag(row: &ResourceRow) -> bool {
 }
 
 /// `AppStatus.pending_pods`: the pods of the app's current generation `generation` that are
-/// wanted now and have no allocation. A slot with no allocation at all is wanted now. A slot
-/// that still runs only an older generation waits for the rollout's replacement, which is placed
+/// wanted now and have no allocation. While the version before has slots of its own (1.2.12,
+/// `versions`), these are the slots of either version that have none. Else a slot with no
+/// allocation at all is wanted now. A slot that still runs only an older generation waits for the rollout's replacement, which is placed
 /// when there is room, so the slots waiting for one add one pending pod while no replacement is
 /// under way, and none while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
 /// copy to be gone, after which it has no allocation and counts like any empty slot.
@@ -373,7 +374,26 @@ pub(super) fn pending_pods(
     generation: u64,
     wanted: u32,
     stateful: bool,
+    versions: Option<&steps::Versions>,
 ) -> u32 {
+    if let Some(v) = versions
+        && let Some(new) = v.new_pods(generation, wanted)
+    {
+        let works = |a: &AllocationRecord| {
+            a.state == AllocationState::Active && a.status == CommittedStatus::Ready
+        };
+        let failed = v.stage(generation) == steps::Stage::Failed;
+        let missing = |slots: u32, new: bool| {
+            let has = |n: &u32| {
+                allocs.iter().any(|a| {
+                    let its = (a.generation == generation) == new;
+                    a.instance.ordinal == *n && (its || (failed && works(a)))
+                })
+            };
+            u32::try_from((0..slots).filter(|n| !has(n)).count()).unwrap_or(u32::MAX)
+        };
+        return missing(new, true).saturating_add(missing(wanted, false));
+    }
     let mut rows: BTreeMap<u32, Vec<&AllocationRecord>> = BTreeMap::new();
     for a in allocs {
         rows.entry(a.instance.ordinal).or_default().push(a);
@@ -396,7 +416,8 @@ pub(super) fn pending_pods(
 /// The `AppStatus` counts describe the app as it runs now: `desired_pods` is the
 /// declared (or autoscaled) count, also while the app is stopped; `ready_pods` and
 /// `running_pods` count every pod of the app that serves or runs, an older generation's pod
-/// included until it is retired; `pending_pods` is [`pending_pods`]. The deployment state
+/// included until it is retired (one that is only kept for a rollback runs and does not serve);
+/// `pending_pods` is [`pending_pods`]. The deployment state
 /// keeps its own stricter rule, about the target's generation only: `ready` once every
 /// desired slot runs a ready pod of that generation and no older pod is left.
 pub(crate) fn target_status(
@@ -430,11 +451,16 @@ pub(crate) fn target_status(
     let counted = |a: &&AllocationRecord| {
         a.state == AllocationState::Active && !unreachable.contains(&a.machine)
     };
+    let versions = steps::of(c, &t.app, MAIN_POD)?;
+    let kept = versions
+        .as_ref()
+        .filter(|v| v.stage(generation) == steps::Stage::Kept)
+        .map_or(0, |v| v.trial.reserve);
     let running = allocs.iter().filter(counted).count();
     let serving = allocs
         .iter()
         .filter(counted)
-        .filter(|a| a.status == CommittedStatus::Ready)
+        .filter(|a| a.status == CommittedStatus::Ready && a.generation > kept)
         .count();
     // Portless replicas have no probe to distinguish a running worker from a
     // crash loop between exits. Keep the process visible as running, but wait
@@ -447,7 +473,7 @@ pub(crate) fn target_status(
     // generation and of any generation.
     let mut live_slots = BTreeSet::new();
     let mut live_any = BTreeSet::new();
-    for a in &allocs {
+    for a in allocs.iter().filter(|a| a.generation > kept) {
         if a.generation < t.generation {
             older_left = true;
         }
@@ -486,13 +512,17 @@ pub(crate) fn target_status(
         desired_pods: replicas,
         ready_pods: count(serving),
         running_pods: count(running),
-        pending_pods: pending_pods(&allocs, generation, wanted, stateful),
+        pending_pods: pending_pods(&allocs, generation, wanted, stateful, versions.as_ref()),
         stopped,
         state: S::Pending,
         message: None,
         certificates: Vec::new(),
-        rollout: None,
+        rollout: match generation == t.generation {
+            true => steps::status(c, &t.app, versions.as_ref())?,
+            false => None,
+        },
     };
+    let sentence = status.rollout.as_ref().map(|r| steps::sentence(r, now));
     let failed: Option<(String, Option<String>)> = c
         .query_row(
             "SELECT state, message FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation = ?3",
@@ -524,10 +554,9 @@ pub(crate) fn target_status(
         (S::Ready, None)
     } else if !placed_slots.is_empty() {
         // (P3) Why it is not ready yet: a new pod's reported reason (a pull failure, an exit).
-        (
-            S::RollingOut,
-            super::rollout::problem(c, &t.app, MAIN_POD, t.generation)?,
-        )
+        let problem = super::rollout::problem(c, &t.app, MAIN_POD, t.generation)?;
+        let both = sentence.iter().cloned().chain(problem).collect::<Vec<_>>();
+        (S::RollingOut, (!both.is_empty()).then(|| both.join("; ")))
     } else {
         (S::Pending, None)
     };
@@ -580,6 +609,8 @@ pub(crate) fn target_status(
                 u64::from(wanted),
             )?),
         )
+    } else if base_state == S::Ready {
+        (S::Ready, base_message.or(sentence))
     } else {
         (base_state, base_message)
     };

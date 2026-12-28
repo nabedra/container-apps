@@ -48,6 +48,8 @@ pub struct Step {
     /// How often containers of both versions exited since the rollout began.
     pub exits_new: u32,
     pub exits_old: u32,
+    /// What both versions were asked until it passed.
+    pub requests: RolloutRequests,
 }
 
 impl Step {
@@ -238,7 +240,7 @@ fn known(c: &Connection) -> Result<bool> {
 }
 
 /// A declaration with `rollout`, or `what` else needs every machine on 1.2.12.
-pub(super) fn require(c: &Connection, what: &str) -> Result<()> {
+pub(crate) fn require(c: &Connection, what: &str) -> Result<()> {
     if db::meta_get(c, FORMAT)? < 2 && !super::update::supports(c, FIRST)? {
         return Err(Error::conflict(format!(
             "{what} needs nca {FIRST} on every machine: try again once the update of the cluster \
@@ -305,12 +307,13 @@ pub(super) fn load(c: &Connection, app: &str, pod: &str) -> Result<Option<Step>>
     let row = c
         .prepare_cached(
             "SELECT generation, share, at, since, held, token, policy, passed, ending, exits_new,
-                    exits_old
+                    exits_old, requests
              FROM rollout_step WHERE app = ?1 AND pod = ?2",
         )?
         .query_row([app, pod], |r| {
             Ok((
                 r.get::<_, String>(6)?,
+                r.get::<_, Option<String>>(11)?,
                 Step {
                     generation: db::u(r.get(0)?),
                     share: count(r.get(1)?),
@@ -323,13 +326,18 @@ pub(super) fn load(c: &Connection, app: &str, pod: &str) -> Result<Option<Step>>
                     ending: r.get(8)?,
                     exits_new: count(r.get(9)?),
                     exits_old: count(r.get(10)?),
+                    requests: RolloutRequests::default(),
                 },
             ))
         })
         .optional()?;
-    row.map(|(policy, step)| {
+    row.map(|(policy, requests, step)| {
         Ok(Step {
             policy: serde_json::from_str(&policy)?,
+            requests: match requests {
+                Some(requests) => serde_json::from_str(&requests)?,
+                None => step.requests,
+            },
             ..step
         })
     })
@@ -647,6 +655,38 @@ fn changed(ctx: &Ctx<'_>, app: &str, from: u32, to: u32, by: &str) -> Result<()>
     Ok(())
 }
 
+/// The step that a promote of `app` ends, and the share that it goes to: `to`, or the next one.
+/// `from` is the share that the caller saw.
+pub(crate) fn promote(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    to: Option<u32>,
+    from: Option<u32>,
+) -> Result<(Step, u32)> {
+    if to.is_some_and(|to| to > 100) {
+        return Err(Error::invalid_at("to", "must be from 0 to 100"));
+    }
+    let Some(step) = load(c, app, pod)?.filter(|s| !s.ending) else {
+        return Err(Error::conflict(format!(
+            "app {app:?} has no rollout with steps in progress, so there is nothing to promote"
+        )));
+    };
+    let Some(next) = step.next() else {
+        return Err(Error::conflict(format!(
+            "everybody has the new version of app {app:?} already"
+        )));
+    };
+    if from.is_some_and(|from| from != step.share) {
+        return Err(Error::conflict(format!(
+            "{}% of the visitors of app {app:?} have the new version by now: look at the rollout \
+             again before you change it",
+            step.share
+        )));
+    }
+    Ok((step, to.unwrap_or(next)))
+}
+
 /// `SetShare`.
 pub(super) fn set_share(ctx: &Ctx<'_>, app: &str, pod: &str, change: &ShareChange) -> Response {
     let current = db::get_typed::<Pod>(ctx.c, Kind::Pod, app, pod)?;
@@ -654,38 +694,10 @@ pub(super) fn set_share(ctx: &Ctx<'_>, app: &str, pod: &str, change: &ShareChang
     let step = versions.as_ref().and_then(|v| v.step.as_ref());
     match change {
         ShareChange::Promote { to, from } => {
-            if to.is_some_and(|to| to > 100) {
-                return Err(Error::invalid_at("to", "must be from 0 to 100"));
-            }
-            let Some(step) = step.filter(|s| !s.ending) else {
-                return Err(Error::conflict(format!(
-                    "app {app:?} has no rollout with steps in progress, so there is nothing to \
-                     promote"
-                )));
-            };
-            let Some(next) = step.next() else {
-                return Err(Error::conflict(format!(
-                    "everybody has the new version of app {app:?} already"
-                )));
-            };
-            if from.is_some_and(|from| from != step.share) {
-                return Err(Error::conflict(format!(
-                    "{}% of the visitors of app {app:?} have the new version by now: look at the \
-                     rollout again before you change it",
-                    step.share
-                )));
-            }
-            let share = to.unwrap_or(next);
-            put_share(
-                ctx,
-                app,
-                pod,
-                step,
-                share,
-                to.is_some_and(|to| to < 100),
-                "promote",
-            )?;
-            let rollout = status(ctx.c, app)?
+            let (step, share) = promote(ctx.c, app, pod, *to, *from)?;
+            let held = to.is_some_and(|to| to < 100);
+            put_share(ctx, app, pod, &step, share, held, "promote")?;
+            let rollout = status(ctx.c, app, of(ctx.c, app, pod)?.as_ref())?
                 .ok_or_else(|| Error::internal("the rollout ended with its promote"))?;
             Ok(Outcome::Rollout {
                 rollout: serde_json::to_value(rollout)?,
@@ -783,12 +795,19 @@ pub(super) fn observe(ctx: &Ctx<'_>, app: &str, pod: &str) -> Result<()> {
 /// Everybody has the new version, and its pods stayed healthy for the hold. Whether the version
 /// before is kept now. Else it goes: at once, or slot by slot when not `all` new pods are there,
 /// because the machines have no room for both versions.
-pub(super) fn passed(ctx: &Ctx<'_>, app: &str, pod: &str, step: &Step, all: bool) -> Result<bool> {
+pub(super) fn passed(
+    ctx: &Ctx<'_>,
+    app: &str,
+    pod: &str,
+    step: &Step,
+    all: bool,
+    requests: RolloutRequests,
+) -> Result<bool> {
     let keep = all && step.policy.keep > 0 && !step.ending;
     if keep {
         ctx.c.execute(
-            "UPDATE rollout_step SET passed = ?3 WHERE app = ?1 AND pod = ?2",
-            params![app, pod, ctx.at],
+            "UPDATE rollout_step SET passed = ?3, requests = ?4 WHERE app = ?1 AND pod = ?2",
+            params![app, pod, ctx.at, serde_json::to_string(&requests)?],
         )?;
     } else {
         ctx.c.execute(
@@ -942,7 +961,7 @@ pub(super) fn removed(c: &Connection, app: &str) -> Result<()> {
 /// The revision that `:rollback` without one goes back to: what the version before was declared
 /// by while a rollout is not over or failed or the version is kept, else the newest earlier
 /// revision with other containers that nothing speaks against.
-pub(super) fn version_before(c: &Connection, app: &str) -> Result<Option<u64>> {
+pub(crate) fn version_before(c: &Connection, app: &str) -> Result<Option<u64>> {
     let Some(decl) = deploy::load_decl(c, app)? else {
         return Err(Error::not_found(format!("app {app:?} not found")));
     };
@@ -971,10 +990,14 @@ pub(super) fn version_before(c: &Connection, app: &str) -> Result<Option<u64>> {
 
 // ───────────────────────────── status ─────────────────────────────
 
-/// `AppStatus.rollout` without its `preview` link ([`preview`]), and without what the ingress
-/// machines counted (`requests` and `errors` are 0).
-pub(crate) fn status(c: &Connection, app: &str) -> Result<Option<wire::RolloutStatus>> {
-    let Some(v) = of(c, app, deploy::MAIN_POD)? else {
+/// `AppStatus.rollout` without its `preview` link and what the ingress machines counted so far, which
+/// are no part of the state: the machine that answers adds them ([`counted`]).
+pub(crate) fn status(
+    c: &Connection,
+    app: &str,
+    versions: Option<&Versions>,
+) -> Result<Option<wire::RolloutStatus>> {
+    let Some(v) = versions.filter(|v| v.step.is_some()) else {
         return Ok(None);
     };
     let Some((pod, current)) = db::get_typed::<Pod>(c, Kind::Pod, app, deploy::MAIN_POD)? else {
@@ -988,11 +1011,15 @@ pub(crate) fn status(c: &Connection, app: &str) -> Result<Option<wire::RolloutSt
         wire::RolloutVersion {
             revision: decl.map_or(0, |d| d.revision),
             images: vec![pod.image],
+            requests: step.requests.new,
+            errors: step.requests.new_broken,
             ..Default::default()
         },
         wire::RolloutVersion {
             revision: v.before.as_ref().map_or(0, |b| b.revision),
             images: v.before.iter().map(|b| b.pod.image.clone()).collect(),
+            requests: step.requests.old,
+            errors: step.requests.old_broken,
             ..Default::default()
         },
     );
@@ -1014,7 +1041,7 @@ pub(crate) fn status(c: &Connection, app: &str) -> Result<Option<wire::RolloutSt
     }
     let state = if step.passed.is_some() {
         wire::RolloutState::Kept
-    } else if step.since.is_none() {
+    } else if step.since.is_none() || step.ending {
         wire::RolloutState::Starting
     } else {
         wire::RolloutState::Waiting
@@ -1031,11 +1058,14 @@ pub(crate) fn status(c: &Connection, app: &str) -> Result<Option<wire::RolloutSt
     }))
 }
 
-/// The link that opens the new version of an app with a rollout, until everybody has it, at its
-/// first route with a plain domain.
-pub(crate) fn preview(c: &Connection, app: &str) -> Result<Option<String>> {
-    let step = load(c, app, deploy::MAIN_POD)?;
-    let Some(Step { token, .. }) = step.filter(|s| s.passed.is_none()) else {
+/// Until everybody has the new version of an app with a rollout: the name under which the ingress
+/// machines count, and the link that opens the new version, at the app's first route with a plain
+/// domain.
+pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Option<String>)>> {
+    let Some(v) = of(c, app, deploy::MAIN_POD)? else {
+        return Ok(None);
+    };
+    let Some(step) = v.step.as_ref().filter(|s| s.passed.is_none()) else {
         return Ok(None);
     };
     let mut routes = Vec::new();
@@ -1046,10 +1076,11 @@ pub(crate) fn preview(c: &Connection, app: &str) -> Result<Option<String>> {
         }
     }
     let first = routes.into_iter().min();
-    Ok(first.map(|(domain, path, https)| {
+    let link = first.map(|(domain, path, https)| {
         let scheme = if https { "https" } else { "http" };
-        format!("{scheme}://{domain}{path}?nca-preview={}", token.0)
-    }))
+        format!("{scheme}://{domain}{path}?nca-preview={}", step.token.0)
+    });
+    Ok(Some((v.id(app, deploy::MAIN_POD), link)))
 }
 
 /// `AppStatus.message` of an app with `rollout`, read at `now`.
