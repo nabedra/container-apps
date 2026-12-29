@@ -536,12 +536,12 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
 
 /// FT-304 (plan `cluster/app/volumes.md`, Types: "if the machine is gone the slot stays
 /// pending rather than starting with empty data"): the local persistent data that lived on
-/// the removed `machine` is gone with it, but a slot of a volume that is still declared keeps
-/// its `volume_home` row naming the machine. A removed machine never comes back (its ID is
-/// never reused), so the scheduler and the placement check (G14) keep that slot pending, and
-/// its volume status says why. It starts again, with an empty volume, only once the volume
+/// the removed `machine` is gone with it, but a slot of a volume that is still declared, or that
+/// only the version before has (`held`), keeps its `volume_home` row naming the machine. A
+/// removed machine never comes back (its ID is never reused), so the scheduler and the placement
+/// check (G14) keep that slot pending, and its volume status says why. It starts again, with an empty volume, only once the volume
 /// (or its app) is removed and declared again (`volumes::volume_removed` drops the rows of
-/// machines that are gone). The rows of volumes no app declares any more (`retained` or
+/// machines that are gone). The rows of volumes no version has any more (`retained` or
 /// `deleting`) pin nothing and hold nothing to clean up: they go now, charged up to here.
 fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
     let rows: Vec<(String, String)> = {
@@ -563,7 +563,7 @@ fn forget_volume_homes(ctx: &Ctx<'_>, machine: MachineId) -> Result<()> {
                     })
                 })
         });
-        if !declared {
+        if !declared && !super::held::is_held(ctx.c, &scope, Kind::Volume, &volume)? {
             super::usage::settle_volume(ctx, &scope, &volume)?;
             super::volumes::forget_gone_disks(ctx, &scope, &volume)?;
             super::volumes::clear_unbacked_resource(ctx, &scope, &volume)?;
