@@ -1,0 +1,14 @@
+15:32:21 nca-vol-v005c: nca 1.2.11 (admin API v3), sha256 ec294cb5c638, load 0.3
+15:32:35 ready {'stored': 2.9046876430511475, 'web': 3.4706552028656006}
+15:32:48 (2) ok   stop 1: ready after the answer: 1.5 s
+15:32:49 (1) FAIL stop 1: on its volumes with everything: nca-stored-main-0-g1 /data is on overlay overlay; nca-stored-main-0-g1 /shared is on overlay overlay
+15:32:57 (5) FAIL every start of the run on its volume: 3 of 6 wrong ['nca-web-main-0-g1 /shared on overlay', 'nca-stored-main-0-g1 /data on overlay', 'nca-stored-main-0-g1 /shared on overlay']
+15:32:57 (5) FAIL files under the mounts: 6
+(1) FAIL         0/1 After 3 stops and 2 kills `stored` starts on the disk and the folder with everything
+(2) PASS         1/1 Ready at most 60 s after the machine answers
+(3) NOT OBSERVED 0/0 A restart of the daemon touches nothing, and after a stop with the volumes gone (1) and (2) hold
+(4) NOT OBSERVED 0/0 A failed health check: restarted within 90 s with the folder and every line
+(5) FAIL         0/2 No start on the machine's own disk, no file under a mount
+(6) NOT OBSERVED 0/0 The run of a job whose container was not started yet succeeds, once
+CONTROL failed as it must: (1) FAIL, (5) FAIL
+took 38 s, load up to 1.7, half of the time over 1.3
