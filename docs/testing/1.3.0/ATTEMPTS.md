@@ -101,3 +101,9 @@ publish the initial capacity and reserve over a newer report.
 Limit the repair to preserving the current machine report when writing
 the sandbox field. Leave all eligibility decisions and quota and usage
 semantics intact. Compile only. Neither record will be run again.
+
+The change at `cb7325567` updates only the sandbox field in the current
+report, in one SQLite statement. The library passed an offline, locked
+Linux compile. The code review established that later status writes could
+overwrite capacity. No repeat check established that this explains the
+two timeouts or confirmed the behavior of the repair at runtime.
