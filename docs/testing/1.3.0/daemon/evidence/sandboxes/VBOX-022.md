@@ -16,7 +16,10 @@ The [release workflow](https://github.com/nabedra/container-apps/actions/runs/52
 failed and GitHub listed no release for the tag. This rehearsal used
 the tagged source and its Python SDK. The local 1.2.12 executable had
 SHA-256 `10b0ec1fb9f14eea6e1b19dbde9be4deac66545691faa14aa03d77b70a569f83`.
-Verification against a published 1.2 binary remains open.
+The [subsequent workflow](https://github.com/nabedra/container-apps/actions/runs/52620898294)
+published [1.2.12](https://github.com/nabedra/container-apps/releases/tag/v1.2.12)
+at 22:03 UTC. The [published binary](../../../README.md#how-to-read-the-checks)
+was not used for this rehearsal. The owner excluded repeat tests.
 
 Both targets used `b27530db2a0130605189015a0d8b33f5cb67a6ba`. The higher
 fixture changed the version to 1.3.1. All three builds trusted a local

@@ -73,6 +73,14 @@ jobs:
             echo "tag $TAG does not match daemon/Cargo.toml version $version" >&2
             exit 1
           fi
+      # By hand for an existing tag: the script of the branch that the workflow runs from, so a fault in the
+      # tag's own copy doesn't need another tag. On a tag's push it is the same file.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          path: .workflow
+          sparse-checkout: scripts/release
+          persist-credentials: false
       - name: Publish the image of the AWS helpers
         id: publish
         env:
@@ -82,7 +90,7 @@ jobs:
             echo "$TAG is older than the AWS helpers: its binaries hold no image"
             exit 0
           fi
-          bash scripts/release/aws_image.sh "${TAG#v}"
+          bash .workflow/scripts/release/aws_image.sh "${TAG#v}"
 
   sandbox:
     needs: signing-key

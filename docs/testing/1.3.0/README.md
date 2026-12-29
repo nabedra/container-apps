@@ -71,7 +71,11 @@ visible. No test ran again and no attempt was restored.
   continues. When the rubric was frozen, GitHub had no 1.2 tag. By the time of the
   [upgrade check](daemon/evidence/sandboxes/VBOX-022.md), the tag `v1.2.12` existed
   but its release workflow had failed. The rehearsal used a signed build from that
-  exact tag. Verification of a published binary remains open.
+  exact tag. The [published release](https://github.com/nabedra/container-apps/releases/tag/v1.2.12)
+  became available at 22:03 UTC, after the rehearsal. Its Linux amd64 executable
+  is 37,240,856 bytes with SHA-256
+  `fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928`.
+  No repeat was requested, so verification against that binary remains open.
 - The plans exclude GPU, ARM and Windows guests, public IPs, inbound UDP, SSH without
   the client, app-initiated guest connections, AWS volumes inside guests and streams
   over cluster links. Windows client support is included.
