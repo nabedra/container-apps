@@ -1,0 +1,14 @@
+[Unit]
+Description=Shared sandbox X display
+
+[Service]
+User=dev
+Environment=DISPLAY=:0
+# Both X clients (including the root SDK) and VNC clients are guest-local.
+ExecStart=/usr/bin/Xtigervnc :0 -geometry 1280x800 -depth 24 -noreset -nolisten tcp -ac -localhost -interface 127.0.0.1 -rfbport 5900 -SecurityTypes None -AlwaysShared
+ExecStartPost=/bin/sh -c 'until xdpyinfo >/dev/null 2>&1; do sleep .05; done'
+TimeoutStartSec=30
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
