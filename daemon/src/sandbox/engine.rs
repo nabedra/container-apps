@@ -254,6 +254,9 @@ impl Vm {
         if peer.uid() == 0 {
             return Err(invalid("sandbox engine may not run as root"));
         }
+        if options.network.is_some() {
+            crate::net::sandboxes::attach_tap(spec, peer.uid()).await?;
+        }
         std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
         std::os::unix::fs::chown(&snapshots, Some(peer.uid()), None)?;
         if use_fault {
@@ -292,7 +295,7 @@ impl Vm {
         });
         if let Some(net) = &options.network {
             let mac = net.mac.map(|b| format!("{b:02x}")).join(":");
-            config["net"] = json!([{"id":"eth0","tap":"tap0","mac":mac}]);
+            config["net"] = json!([{"id":"eth0","tap":"tap0","mac":mac,"num_queues":2}]);
         }
         self.request("PUT", "vm.create", Some(&config)).await?;
         self.request("PUT", "vm.boot", None).await?;

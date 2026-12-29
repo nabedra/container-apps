@@ -5,6 +5,7 @@ use crate::auth::DataKey;
 use crate::state::secrets::{self, EcrKeysRequest, ImagePull, WorkerSecrets};
 use crate::types::*;
 use crate::{Error, Result};
+use aws_lc_rs::hmac;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -111,6 +112,31 @@ pub(crate) struct Permit {
     pub record: SandboxRecord,
     pub values: WorkerSecrets,
     pub image_auth: Option<ImageAuth>,
+    #[serde(default)]
+    pub proxy: ProxySecrets,
+}
+
+// Only the proxy reads this part of the authenticated assignment. It never
+// enters WorkerSecrets, the guest configuration, the setup cache or a saved view.
+#[derive(Default, Serialize, Deserialize)]
+pub(crate) struct ProxySecrets {
+    pub root_seed: Option<[u8; 32]>,
+    pub bindings: BTreeMap<String, Binding>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(crate) struct Binding {
+    pub hosts: Vec<String>,
+    pub value: String,
+}
+
+fn derive(key: &DataKey, purpose: &[u8], context: &[u8]) -> [u8; 32] {
+    let master = hmac::Key::new(hmac::HMAC_SHA256, &key.0);
+    let derived = hmac::sign(&master, purpose);
+    let subkey = hmac::Key::new(hmac::HMAC_SHA256, derived.as_ref());
+    let mut output = [0; 32];
+    output.copy_from_slice(hmac::sign(&subkey, context).as_ref());
+    output
 }
 
 fn current(
@@ -163,32 +189,76 @@ impl StateReader {
                 record,
                 values: WorkerSecrets::default(),
                 image_auth: None,
+                proxy: ProxySecrets::default(),
             };
-            if permit.record.state != SandboxState::Starting {
+            let starting = permit.record.state == SandboxState::Starting;
+            // Reattaching the proxy after a daemon restart needs the bindings.
+            // Sleep, save, resize and removal never open the sandbox's secrets.
+            if !starting
+                && (permit.record.state != SandboxState::Running || permit.record.task.is_some())
+            {
                 return Ok((Some(permit), None));
             }
             let spec = &permit.record.spec;
             let granted = &permit.record.requires;
-            let open = |v: &SandboxValue| match v {
-                SandboxValue::Plain(value) => Ok(value.clone()),
-                SandboxValue::Secret {
-                    secret,
-                    only_for: None,
-                } if granted.secrets.contains(secret) => secrets::open_current(c, key, secret)
-                    .map_err(|_| Error::invalid("sandbox secret unavailable")),
-                // WP6 will deliver a stand-in and a separate proxy-only binding.
-                _ => Err(Error::invalid(
-                    "sandbox secret requires an authorized destination proxy",
-                )),
-            };
-            for (name, value) in &spec.env {
-                permit.values.environment.insert(name.clone(), open(value)?);
+            for (inputs, output) in [
+                (&spec.env, &mut permit.values.environment),
+                (&spec.files, &mut permit.values.files),
+            ] {
+                for (name, input) in inputs {
+                    let value = match input {
+                        SandboxValue::Plain(value) if starting => value.clone(),
+                        SandboxValue::Secret { secret, only_for }
+                            if starting || only_for.is_some() =>
+                        {
+                            if !granted.secrets.contains(secret) {
+                                return Err(Error::invalid("sandbox secret unavailable"));
+                            }
+                            let value = secrets::open_current(c, key, secret)
+                                .map_err(|_| Error::invalid("sandbox secret unavailable"))?;
+                            if let Some(hosts) = only_for {
+                                // A process restored from a fork still has its original
+                                // stand-in. Bind it to the authorized reference, never
+                                // to the current value or the VM incarnation.
+                                let id = derive(
+                                    key,
+                                    b"nca/sandbox-stand-in/v1",
+                                    &serde_json::to_vec(&(secret, hosts))?,
+                                );
+                                let token = format!("nca-secret-{}", hex::encode(id));
+                                permit.proxy.bindings.insert(
+                                    token.clone(),
+                                    Binding {
+                                        hosts: hosts.clone(),
+                                        value,
+                                    },
+                                );
+                                token
+                            } else {
+                                value
+                            }
+                        }
+                        _ => continue,
+                    };
+                    if starting {
+                        output.insert(name.clone(), value);
+                    }
+                }
             }
-            for (path, value) in &spec.files {
-                permit.values.files.insert(path.clone(), open(value)?);
+            if !permit.proxy.bindings.is_empty()
+                || matches!(spec.internet, SandboxInternet::Allow(_))
+            {
+                // Stable through wake, failover and daemon restart. A fork has
+                // a new immutable id, hence a different certificate authority.
+                permit.proxy.root_seed = Some(derive(
+                    key,
+                    b"nca/sandbox-ca/v1",
+                    permit.record.id.as_bytes(),
+                ));
             }
             // Cloning a disk or restoring memory never requires a registry login.
-            if permit.record.incarnation != 1
+            if !starting
+                || permit.record.incarnation != 1
                 || permit.record.fork_of.is_some()
                 || permit.record.snapshot_id.is_some()
             {

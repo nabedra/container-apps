@@ -35,6 +35,10 @@ pub enum Request {
     Freeze {
         v: u8,
     },
+    Trust {
+        v: u8,
+        pem: String,
+    },
     Setup {
         v: u8,
     },
