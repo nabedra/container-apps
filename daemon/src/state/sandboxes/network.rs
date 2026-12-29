@@ -30,7 +30,8 @@ pub(crate) fn project(
             let id: String = row.get(1)?;
             let ip = row.get::<_, String>(2)?.parse()
                 .map_err(|_| Error::internal("invalid sandbox address"))?;
-            let incarnation = row.get(3)?;
+            let incarnation = u64::try_from(row.get::<_, i64>(3)?)
+                .map_err(|_| Error::internal("invalid sandbox incarnation"))?;
             let mut apps: BTreeSet<String> = serde_json::from_str(&row.get::<_, String>(4)?)?;
             if owner == machine {
                 let s = super::by_id(c, &id)?.ok_or_else(|| Error::internal("missing sandbox"))?;

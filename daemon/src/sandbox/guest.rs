@@ -176,6 +176,18 @@ pub(super) async fn configure(vm: &Vm, hostname: &str, options: &BootOptions) ->
 }
 
 impl Vm {
+    pub(crate) async fn trust_root(&self, pem: &str) -> Result<()> {
+        timeout(CONTROL, async {
+            let mut s = connect(self).await?;
+            send(&mut s, json!({"v":1,"op":"trust","pem":pem})).await?;
+            match receive(&mut s).await? {
+                Reply::Done { v: 1 } => Ok(()),
+                _ => Err(invalid("guest did not confirm proxy trust")),
+            }
+        })
+        .await?
+    }
+
     pub async fn activity(&self) -> Result<(u64, u64)> {
         timeout(Duration::from_secs(1), async {
             let mut s = connect(self).await?;
