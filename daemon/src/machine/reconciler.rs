@@ -70,6 +70,8 @@ pub fn row<'a>(view: &'a View, key: &AllocKey) -> Option<&'a ViewAllocation> {
 pub struct LocalMemory {
     /// Start failures: allocation -> (attempts, next attempt at).
     pub backoff: BTreeMap<AllocKey, (u32, Millis)>,
+    /// While a volume cannot be mounted: the attempts in `backoff` from before that.
+    before_volume: BTreeMap<AllocKey, u32>,
     /// Last status reported per allocation.
     pub reported: BTreeMap<AllocKey, InstanceStatus>,
     /// Just-prepared images, consumed at the next start of their exact allocation.
@@ -922,6 +924,14 @@ fn set_backoff(ctx: &super::MachineContext, memory: &mut LocalMemory, k: &AllocK
     memory.backoff.insert(k.clone(), (attempts, now + delay));
 }
 
+/// Its container started, so its volumes are mounted: the attempts they cost count no more,
+/// and those of a container that crashes in a loop go on from where they were.
+fn volumes_mounted(memory: &mut LocalMemory, k: &AllocKey) {
+    if let (Some(n), Some(b)) = (memory.before_volume.remove(k), memory.backoff.get_mut(k)) {
+        b.0 = n;
+    }
+}
+
 fn send(ctx: &super::MachineContext, memory: &mut LocalMemory, r: InstanceReport) {
     let k = AllocKey {
         instance: r.instance.clone(),
@@ -1237,6 +1247,10 @@ fn record_start_error(
         || super::facts::PlatformMismatch::parse(&e.message).is_some())
         && !super::joblogs::is_job(&key.instance)
     {
+        if super::volumes::mount_failed(&e.message) {
+            let attempts = memory.backoff.get(key).map_or(0, |(n, _)| *n);
+            (memory.before_volume.entry(key.clone())).or_insert(attempts);
+        }
         set_backoff(ctx, memory, key);
         let said = memory.reported.get(key) == Some(&InstanceStatus::Scheduled)
             && memory
@@ -1281,8 +1295,10 @@ async fn start_cached_wave(
         }
     }
     for (key, result) in futures_util::future::join_all(starts).await {
-        if let Err(e) = result {
-            record_start_error(ctx, memory, &key, e);
+        match result {
+            Ok(Some(_)) => volumes_mounted(memory, &key),
+            Ok(None) => {}
+            Err(e) => record_start_error(ctx, memory, &key, e),
         }
     }
 }
@@ -1752,6 +1768,7 @@ async fn execute(
                 let restarting = existing.is_some();
                 match create_and_start(ctx, &key, &image, existing, false).await {
                     Ok(Some(id)) => {
+                        volumes_mounted(memory, &key);
                         // An adopted container that exits again is restarted under backoff.
                         if restarting {
                             set_backoff(ctx, memory, &key);
@@ -2019,6 +2036,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         }
                     }
                     memory.backoff.retain(|k, _| listed.contains_key(k));
+                    memory.before_volume.retain(|k, _| listed.contains_key(k));
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     memory.exits.retain(|k, _| listed.contains_key(k));
