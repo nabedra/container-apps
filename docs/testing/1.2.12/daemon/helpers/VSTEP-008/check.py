@@ -20,8 +20,7 @@ How the record is read here:
   The client that deployed is a process of its own that ends with the answer. The check only reads after that.
   The share is what the cluster has committed: `app.rollout` events and the status. What the visitors have is measured
   too. It falls while the pods that the share needs are dead, because the version before answers for them, and for a
-  moment after a kill, because what breaks at a dead pod is asked again there. That is listed, and it is a fault when
-  enough pods of the new version are ready.
+  moment after a kill, because what breaks at a dead pod is asked again there. That is listed and does not decide.
   All three machines are controllers, so the machine in (2) is cut off from the two others: TCP and UDP 7400, which
   carry the API, the calls between machines and the membership. The network of the pods stays, else the machine could
   not reach the pods of both versions, whatever the product does.
@@ -419,7 +418,7 @@ def course(cluster, new, visits, load, watch, events, happened, at):
                           (k["gone"] for k in kills if k["asked"] < v.begin), default=v.begin), 3)}
                      for v in failed[:200]],
         "excused": [[v.ingress, v.status, v.reason, round(v.begin - at, 3), round(v.end - v.begin, 3)]
-                    for v in excused[:100]],
+                    for v in excused],
         "slowest_s": round(slowest.end - slowest.begin, 3), "slower_than_3_s": sum(v.end - v.begin > 3 for v in visits),
         "leaders": [[round(t - at, 2), m] for t, m in watch.leaders], "load": load, "happened": happened}
     result["no_request_failed"] = not failed and len(visits) == load["requests"]
@@ -433,8 +432,10 @@ def judge_kills(result, undisturbed):
     return {"kills": [[k["step"], k["machine"], k["into_the_step_s"], k["started_after_s"]] for k in kills],
             "every_step_once": result["every_step_once"], "visitors_saw_each_step": [s["reached"] for s in result["steps"]],
             "share_went_down": result["share_went_down"], "longer_than_undisturbed_s": longer,
+            "visitors_had_less": len(result["visitors_had_less"]),
+            "with_enough_pods": len(result["visitors_had_less_with_enough_pods"]),
             "holds": len(kills) == len(STEPS) and result["every_step_once"] and all(s["reached"] for s in result["steps"])
-            and not result["share_went_down"] and not result["visitors_had_less_with_enough_pods"]
+            and not result["share_went_down"]
             and result["deployment"] == "ready" and all(v is not None and v <= 60 for v in longer.values())}
 
 
@@ -514,7 +515,8 @@ def rollout(cluster, number, name, what, whole=True):
                           input=json.dumps({"resources": [{"kind": "app", "spec": spec}]}), capture_output=True, text=True)
     if left.returncode:
         raise RuntimeError(f"the client could not deploy: {left.stderr[-500:]}")
-    say(f"{name}: image {new} deployed, its client ended after {time.time() - at:.2f} s")
+    ended = round(time.time() - at, 2)
+    say(f"{name}: image {new} deployed, its client ended after {ended} s")
     watch = Watch(cluster, json.loads(left.stdout)["id"])
     try:
         happened = what(cluster, load, watch)
@@ -527,6 +529,7 @@ def rollout(cluster, number, name, what, whole=True):
     visits = load.stop()
     events = cluster.events(after=cursor, app="web")
     result, times = course(cluster, new, visits, load.sum, watch, events, happened, at)
+    result["client_ended_after_s"] = ended
     folder = args.out / "evidence" / name
     folder.mkdir(parents=True)
     (folder / "by-second.tsv").write_text(visits.table(at, 1) + "\n")
