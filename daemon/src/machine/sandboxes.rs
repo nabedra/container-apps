@@ -337,10 +337,11 @@ async fn start(
     })
 }
 
-async fn seed(_vm: &Vm, files: BTreeMap<String, String>) -> std::result::Result<(), &'static str> {
-    // WP3 delivers these bytes through the guest file protocol.
-    if !files.is_empty() {
-        return Err("sandbox file delivery is unavailable on this machine");
+async fn seed(vm: &Vm, files: BTreeMap<String, String>) -> std::result::Result<(), &'static str> {
+    for (path, value) in files {
+        vm.put_file(&path, value.as_bytes())
+            .await
+            .map_err(|_| "sandbox file delivery failed, check the guest paths and disk space")?;
     }
     Ok(())
 }

@@ -26,6 +26,7 @@ use crate::types::Millis;
 use axum::body::{Body, Bytes};
 use axum::http::uri::PathAndQuery;
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, Response, StatusCode, Uri, header};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use http_body_util::{BodyExt, LengthLimitError, Limited};
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -118,10 +119,10 @@ impl Request {
                 "a cluster link cannot carry a sandbox tunnel",
             ));
         }
-        if http::query_pairs(uri.query())
-            .iter()
-            .any(|(name, _)| name == "follow")
-        {
+        if http::query_pairs(uri.query()).iter().any(|(name, value)| {
+            name == "follow"
+                && (value != "false" || !crate::api::sandbox::is_stream_route(uri.path()))
+        }) {
             return Err(Error::invalid_at(
                 "follow",
                 "a cluster link carries no streams; read a log again with tail, and events from \
@@ -129,8 +130,24 @@ impl Request {
             ));
         }
         let mut headers = read_headers(value.get("headers"))?;
+        // A link has a JSON envelope. These operations have a raw body on
+        // the HTTP side. A string is literal UTF-8, an object carries bytes.
+        let raw = crate::api::sandbox::is_stream_route(uri.path())
+            && ((method == Method::PUT && uri.path().ends_with("/files"))
+                || (method == Method::POST && uri.path().ends_with("/input")));
         let body = match value.get("body") {
             None | Some(Value::Null) => Bytes::new(),
+            Some(Value::String(text)) if raw => Bytes::copy_from_slice(text.as_bytes()),
+            Some(value) if raw => {
+                let bytes = value
+                    .as_object()
+                    .filter(|o| o.len() == 1)
+                    .and_then(|o| o.get("base64"))
+                    .and_then(Value::as_str)
+                    .and_then(|s| STANDARD.decode(s).ok())
+                    .ok_or_else(|| Error::invalid_at("body", "supply text or a base64 field"))?;
+                Bytes::from(bytes)
+            }
             Some(body) => {
                 headers
                     .entry(header::CONTENT_TYPE)
@@ -331,7 +348,12 @@ pub(super) async fn carry_out(
             };
             (e.code.http_status(), Answer::error(id, &e, None))
         });
-        if request.key.is_none() || Instant::now() >= settle_until {
+        // Guest writes have a durable dispatch claim, but only the guest
+        // knows the outcome. A repeat cannot settle it.
+        if request.key.is_none()
+            || crate::api::sandbox::is_stream_route(request.uri.path())
+            || Instant::now() >= settle_until
+        {
             return answer;
         }
         match status {
@@ -395,6 +417,15 @@ async fn serve(api: &axum::Router, link: &str, request: &Request) -> (u16, Answe
             .or_insert_with(|| value.to_string());
     }
     let status = parts.status.as_u16();
+    if crate::api::sandbox::is_stream_route(request.uri.path())
+        && std::str::from_utf8(&body).is_err()
+    {
+        headers.insert("content-transfer-encoding", "base64".to_string());
+        return (
+            status,
+            Answer::new(id, status, headers, &STANDARD.encode(body)),
+        );
+    }
     let answer = Answer::new(id, status, headers, &String::from_utf8_lossy(&body));
     (status, answer)
 }

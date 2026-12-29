@@ -49,6 +49,10 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(SANDBOX_ASSIGNMENT, post(sandbox_assignment))
         .route(SANDBOX_REPORT, post(sandbox_report))
         .route(
+            "/peer/v1/sandboxes/{id}/{incarnation}/{*action}",
+            axum::routing::any(super::sandbox::worker),
+        )
+        .route(
             INGRESS_CERTIFICATE_KEYS_PATH,
             post(ingress_certificate_keys),
         )
@@ -154,6 +158,16 @@ async fn peer_auth(
             }
             return ApiError(e).into_response();
         }
+    }
+    // A worker has no local Raft membership table. Bind the controller
+    // certificate to its enrolled key before it can request guest access.
+    if path.starts_with("/peer/v1/sandboxes/")
+        && !ctx
+            .machine
+            .as_ref()
+            .is_some_and(|m| m.authorization.allowed(machine, &key_id, None))
+    {
+        return ApiError(Error::forbidden("unrecognized sandbox controller")).into_response();
     }
     let worker_auth = if !control && !renewal {
         match ctx.machine.as_ref().map(|ctx| ctx.authorization.clone()) {

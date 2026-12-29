@@ -126,7 +126,7 @@ fn is_peer_log_path(path: &str) -> bool {
 /// identity; always well formed. A client never chooses its request id.
 fn relayed_request_id(req: &Request<Body>) -> Option<String> {
     let path = req.uri().path();
-    let admin = path.starts_with("/peer/v1/admin/");
+    let admin = path.starts_with("/peer/v1/admin/") || path.starts_with("/peer/v1/sandboxes/");
     if !admin && !is_peer_log_path(path) {
         return None;
     }
@@ -979,7 +979,8 @@ pub fn relay(resp: Response<hyper::body::Incoming>) -> Response<Body> {
     *r.status_mut() = parts.status;
     // (1.1.0, P5) A relayed `GET /v3/events?follow=true` keeps the cursor it starts after.
     let event_cursor = header::HeaderName::from_static(crate::contract::EVENT_CURSOR_HEADER);
-    for name in [header::CONTENT_TYPE, header::ETAG, event_cursor] {
+    let command_id = header::HeaderName::from_static("x-nca-command-id");
+    for name in [header::CONTENT_TYPE, header::ETAG, event_cursor, command_id] {
         if let Some(v) = parts.headers.get(&name) {
             r.headers_mut().insert(name, v.clone());
         }

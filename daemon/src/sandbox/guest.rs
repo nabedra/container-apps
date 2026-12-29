@@ -9,7 +9,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
 use tokio::time::{sleep, timeout};
 
-const FRAME: usize = 65536;
+pub(crate) const FRAME: usize = 65536;
+pub(crate) const CHUNK: usize = 32768;
 const OUTPUT: usize = 16 << 20;
 const CONTROL: Duration = Duration::from_secs(30);
 
@@ -17,6 +18,14 @@ const CONTROL: Duration = Duration::from_secs(30);
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Reply {
     Ready {
+        v: u8,
+    },
+    Active {
+        v: u8,
+        commands: u64,
+        connections: u64,
+    },
+    Done {
         v: u8,
     },
     Synced {
@@ -50,7 +59,7 @@ pub struct Output {
     pub code: i32,
 }
 
-async fn connect(vm: &Vm) -> Result<UnixStream> {
+pub(crate) async fn connect(vm: &Vm) -> Result<UnixStream> {
     let mut stream = vm.socket("guest.sock").await?;
     stream.write_all(b"CONNECT 7401\n").await?;
     let mut line = [0; 14];
@@ -70,7 +79,7 @@ async fn connect(vm: &Vm) -> Result<UnixStream> {
     Err(invalid("invalid vsock greeting"))
 }
 
-async fn send(stream: &mut UnixStream, message: Value) -> Result<()> {
+pub(crate) async fn send(stream: &mut UnixStream, message: Value) -> Result<()> {
     let body = serde_json::to_vec(&message)?;
     if body.len() > FRAME {
         return Err(invalid("guest request exceeds frame limit"));
@@ -79,15 +88,37 @@ async fn send(stream: &mut UnixStream, message: Value) -> Result<()> {
     stream.write_all(&body).await
 }
 
-async fn receive(stream: &mut UnixStream) -> Result<Reply> {
-    let len = stream.read_u32().await? as usize;
-    if !(1..=FRAME).contains(&len) {
-        return Err(invalid("invalid guest frame length"));
+pub(crate) async fn data(stream: &mut UnixStream, bytes: &[u8]) -> Result<()> {
+    for chunk in bytes.chunks(CHUNK) {
+        send(
+            stream,
+            json!({"v":1,"op":"data","data":STANDARD.encode(chunk)}),
+        )
+        .await?;
     }
-    let mut bytes = vec![0; len];
-    stream.read_exact(&mut bytes).await?;
-    let reply: Reply =
-        serde_json::from_slice(&bytes).map_err(|_| invalid("invalid guest reply"))?;
+    Ok(())
+}
+
+pub(crate) async fn frame<T: serde::de::DeserializeOwned>(stream: &mut UnixStream) -> Result<T> {
+    // A followed command can be silent indefinitely. A partial reply
+    // must finish in bounded time once its first byte has arrived.
+    let mut header = [0; 4];
+    header[0] = stream.read_u8().await?;
+    timeout(CONTROL, async {
+        stream.read_exact(&mut header[1..]).await?;
+        let len = u32::from_be_bytes(header) as usize;
+        if !(1..=FRAME).contains(&len) {
+            return Err(invalid("invalid guest frame length"));
+        }
+        let mut bytes = vec![0; len];
+        stream.read_exact(&mut bytes).await?;
+        serde_json::from_slice(&bytes).map_err(|_| invalid("invalid guest reply"))
+    })
+    .await?
+}
+
+async fn receive(stream: &mut UnixStream) -> Result<Reply> {
+    let reply: Reply = frame(stream).await?;
     if let Reply::Error { v: 1, .. } = &reply {
         // Never reflect guest-controlled content in daemon logs or client errors.
         return Err(io::Error::other("guest refused request"));
@@ -138,6 +169,36 @@ pub(super) async fn configure(vm: &Vm, hostname: &str, options: &BootOptions) ->
 }
 
 impl Vm {
+    pub async fn activity(&self) -> Result<(u64, u64)> {
+        timeout(Duration::from_secs(1), async {
+            let mut s = connect(self).await?;
+            send(&mut s, json!({"v":1,"op":"activity"})).await?;
+            match receive(&mut s).await? {
+                Reply::Active {
+                    v: 1,
+                    commands,
+                    connections,
+                } => Ok((commands, connections)),
+                _ => Err(invalid("invalid guest activity")),
+            }
+        })
+        .await?
+    }
+
+    pub async fn put_file(&self, path: &str, bytes: &[u8]) -> Result<()> {
+        timeout(CONTROL, async {
+            let mut s = connect(self).await?;
+            send(&mut s, json!({"v":1,"op":"put","path":path})).await?;
+            data(&mut s, bytes).await?;
+            send(&mut s, json!({"v":1,"op":"done"})).await?;
+            match receive(&mut s).await? {
+                Reply::Done { v: 1 } => Ok(()),
+                _ => Err(invalid("guest did not confirm file delivery")),
+            }
+        })
+        .await?
+    }
+
     /// Ask the kernel to online the devices just grown by the hypervisor.
     pub async fn online_resources(&self) -> Result<()> {
         timeout(CONTROL, async {

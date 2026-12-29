@@ -153,10 +153,9 @@ impl Activity {
     }
 }
 
-async fn activity(_vm: &Vm) -> Option<bool> {
-    // WP3 adds detached commands. Until then only relay sessions count.
+async fn activity(vm: &Vm) -> Option<bool> {
     // Unknown guest activity always prevents automatic sleep.
-    None
+    vm.activity().await.ok().map(|counts| counts != (0, 0))
 }
 
 async fn control_group(id: &str) -> Option<PathBuf> {
