@@ -6,6 +6,7 @@ and count a diagnostic rerun against the same allowance.
 | Record | Before first run | Before second run |
 | --- | --- | --- |
 | VBOX-024 | 2 left on the host runtime at `5aec70129` | 1 left before the converter fix. Both filesystems reached image conversion. The service manager rejected its settings. Rerun only the two failed boots. |
+| VBOX-017 | 2 left at `1765534d9` | 1 left before the CLI fix. The table cut off the device path at `/dev/k…`. Check only the KVM refusal again. |
 
 ## Host conversion fix
 
