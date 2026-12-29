@@ -770,11 +770,13 @@ pub(super) fn declared(
     if spec.replicas == 0 {
         return halted(ctx, app, pod, Halt::ScaleToZero);
     }
+    // Without a policy the rollout finishes, also one that stays at a share set by hand.
+    let held = step.held && policy.is_some();
     let policy = policy.cloned().unwrap_or_else(ended_policy);
-    if policy != step.policy {
+    if policy != step.policy || held != step.held {
         ctx.c.execute(
-            "UPDATE rollout_step SET policy = ?3 WHERE app = ?1 AND pod = ?2",
-            params![app, pod, serde_json::to_string(&policy)?],
+            "UPDATE rollout_step SET policy = ?3, held = ?4 WHERE app = ?1 AND pod = ?2",
+            params![app, pod, serde_json::to_string(&policy)?, held],
         )?;
     }
     Ok(())
