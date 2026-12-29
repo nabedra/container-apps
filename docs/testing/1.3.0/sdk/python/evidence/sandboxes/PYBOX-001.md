@@ -17,7 +17,7 @@ The test build lacked the AWS helper image. No rerun was made.
 Both deployments used `MachineScale(min=1, max=20)` and the two published
 EC2 types. The second added the sandbox domain and bucket. Both returned
 `400 invalid`. The log omitted the message. The compiler recorded an unset
-`NCA_AWS_IMAGE` for the controller build. The [release workflow](../../../../../../../.github/workflows/release.yml#L156)
+`NCA_AWS_IMAGE` for the controller build. The [release workflow](../../../../../../../.github/workflows/release.yml#L164)
 supplies this value. Both calls require the built-in AWS image, and
 [deployment](../../../../../../../daemon/src/api/admin/batch.rs#L241)
 [rejects a missing image](../../../../../../../daemon/src/builtin.rs#L76)

@@ -4,11 +4,16 @@
 `GET /v3/events` listing returned HTTP 200 and seven events, zero for
 sandboxes. The same controller's committed log held 49 sandbox events.
 Their IDs, states, labels, machines and sizes matched the observed
-transitions. The public event catalog omits the `sandbox.*` types.
+transitions. The tested event catalog omitted the `sandbox.*` types.
 We read “Compare lifecycle events to actual transitions” as requiring
 events visible to an API client because the record covers the Sandbox API.
 The next check is to compare the public event page to the transitions
 after a catalog correction. This run used no retry.
+
+Commit `584a1c5ca` adds all 22 sandbox event types to the public catalog,
+aligns Python filters and requires 1.3.0 support before subscribing to
+sandbox events. The daemon and Python module compiled. Live delivery
+remains unverified under the owner's instruction to skip repeat tests.
 
 [Output and hashes](assets/VBOX-020/run.txt) ·
 [Fixture and commands](../../helpers/VBOX-020/README.md)
