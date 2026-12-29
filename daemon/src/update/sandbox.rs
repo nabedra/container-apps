@@ -331,7 +331,11 @@ pub(crate) async fn run(
                     publish(&report);
                 }
             };
-            let result = match facts::sandbox_host() {
+            // Host group lookups can block on a directory service.
+            let host = crate::probe::blocking(facts::sandbox_host)
+                .await
+                .unwrap_or(Err("check the machine log for a failed sandbox host probe"));
+            let result = match host {
                 Err(why) => {
                     if let Ok(mut map) = READY.lock() {
                         map.remove(&cfg.data_dir);
