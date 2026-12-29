@@ -25,7 +25,7 @@ from nabedra_container_apps.status import Machine
 from . import userdata
 from .aws import Aws, log, tag_list
 from .capacity import Disk, MachineType, Need, choose, describe_types, machines_for
-from .fleet import Fleet, Instance, is_ours
+from .fleet import COMING, Fleet, Instance, is_ours
 from .launch import POLICY, Launcher
 from .refusals import Later, Refused, code_of, explain
 from .settings import MachineSettings, SettingError
@@ -40,7 +40,7 @@ INVITE = "570s"
 PAUSE = timedelta(minutes=30)
 
 # Even an owner's script can write to the console. Only relay known markers, never command output.
-_STEPS = (r"running start_script|installing Docker(?: and network tools)?|installing the NFS client|"
+_STEPS = (r"running start_script|installing Docker(?: and network tools)?|installing the NFS client|installing sandbox tools|"
           r"starting Docker|joining the cluster|starting the system")
 _FAILED = re.compile(rf"nca-aws: failed: (start_script ended with exit code [0-9]{{1,3}}|"
                      r"no apt-get or dnf; include Docker, nft, ip, curl, bridge filtering and WireGuard in the image|"
@@ -85,6 +85,9 @@ class _Capacity:
         self.settings = settings
         self.shortage = str(event.data["shortage_id"])
         self.floor = event.data.get("reason") == "min"
+        self.sandbox = event.data.get("sandbox", False)
+        if not isinstance(self.sandbox, bool):
+            raise Refused("capacity.needed: invalid sandbox flag")
         self.pod = Need.of(event.data.get("largest_pod"))
         self.requested = Need.of(event.data.get("requested"))
         self.types: list[MachineType] = []
@@ -115,7 +118,7 @@ class _Capacity:
                           f"add such a machine yourself, or take the label out of requires")
 
         launcher = Launcher(self.aws, self.settings, self.event.cluster_id)
-        self.types = describe_types(self.aws, self.settings.types, fleet, POLICY)
+        self.types = describe_types(self.aws, self.settings.types, fleet, POLICY, sandbox=self.sandbox)
         runnable = launcher.runnable(self.types)
         image = launcher.image_for(runnable[0])
         disk = Disk(launcher.fixed_disk(image), image.root_gib, fleet.disk_share)
@@ -183,7 +186,15 @@ class _Capacity:
             others = max(0, joining - len(coming) - late - dead)
             # A worker joining in another zone consumes room but cannot fill this shortage.
             arrived = late + others
-            if required:
+            if self.sandbox:
+                # All invites consume room, but an untyped invite or a late app worker cannot
+                # cover sandbox demand. A worker may join before its signed runtime is ready.
+                arrived = min(late, sum(i.machine is not None and i.machine.sandboxes == "ready"
+                                        and (not required or i.zone == required) and i.launched >= self.event.timestamp
+                                        for i in fleet.instances))
+                helps.extend(i for i in fleet.instances if self._preparing(fleet, i)
+                             and (not required or i.zone == required) and self._fits(i, itype, disk))
+            elif required:
                 arrived = min(late, sum(i.machine is not None and i.zone == required and i.launched >= self.event.timestamp
                                         for i in fleet.instances))
             count = machines_for(self.requested, itype, disk) - len(helps) - arrived
@@ -216,6 +227,8 @@ class _Capacity:
 
     def _fits(self, instance: Instance, itype: MachineType, disk: Disk) -> bool:
         """Whether a machine on its way can hold the largest waiting pod."""
+        if self.sandbox and not instance.nested_virtualization:
+            return False
         size = instance.tags.get("nca-disk", "")
         if size.isdecimal() and disk.offers(int(size)) < self.pod.disk:
             return False
@@ -223,6 +236,12 @@ class _Capacity:
             return True
         listed = [t for t in self.types if t.name == instance.type]
         return not listed or listed[0].holds(self.pod)
+
+    def _preparing(self, fleet: Fleet, instance: Instance) -> bool:
+        machine = instance.machine
+        return (self.sandbox and machine is not None and machine.state in ("joining", "active")
+                and instance.nested_virtualization and fleet.age(instance) < COMING
+                and (machine.sandboxes is None or machine.sandboxes.startswith("preparing ")))
 
     def _unfit(self, fleet: Fleet, late: int) -> set[str]:
         """Types of which a machine joined for this need, is empty, and should hold the pod by its own
@@ -233,6 +252,8 @@ class _Capacity:
         # A machine that joined after the cluster asked may get the pod in this moment.
         if late == 0:
             for instance in fleet.instances:
+                if self._preparing(fleet, instance):
+                    continue
                 seen = instance.measured
                 if instance.shortage == self.shortage and instance.empty and seen is not None and \
                         seen.cpu >= self.pod.cpu and seen.memory >= self.pod.memory and seen.disk >= self.pod.disk:
@@ -443,14 +464,11 @@ def _lost(event: Event, cluster: Cluster, private: bool) -> None:
     for pause in (0, 5, 10, 15, 30, 30, 30):
         time.sleep(pause)
         raw = _instance(aws, machine.instance_id)
-        if private and (raw is None or not is_ours(raw, event.cluster_id)):
-            # A missing result is not proof that a writer has stopped.
+        # A tag on a lost worker is no proof that a writer has stopped.
+        if raw is None or (private and not is_ours(raw, event.cluster_id)):
             log(f"event {event.id}: leaving {machine_id}: cannot verify its instance and ownership")
             return
-        if raw is None and machine.labels.get("nca-launched-by") != LABELS["nca-launched-by"]:
-            log(f"event {event.id}: leaving {machine_id}: AWS doesn't show {machine.instance_id} to this account")
-            return
-        state = raw["State"]["Name"] if raw else "terminated"
+        state = raw["State"]["Name"]
         if state == "terminated":
             current = _worker(event, cluster, private)
             if current is None or current.instance_id != machine.instance_id or current.state != "unreachable":
