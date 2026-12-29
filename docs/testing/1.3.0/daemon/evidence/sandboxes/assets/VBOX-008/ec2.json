@@ -1,0 +1,41 @@
+{
+  "base": "e9b95e0fa4ac0880a7ac067fa891820c386ecef6",
+  "region": "us-east-1",
+  "boto3": "1.45.8",
+  "type": "m8i.xlarge",
+  "disk_gib": 80,
+  "maximum_usd": 0.706,
+  "stage_sha256": "3e8c2bcca5ade99e39abe65277d7b7db3ae414cc0406371409035e9d29fe8a40",
+  "minutes": 45,
+  "cpus": [
+    {
+      "CoreCount": 2,
+      "ThreadsPerCore": 2,
+      "NestedVirtualization": "enabled"
+    },
+    {
+      "CoreCount": 2,
+      "ThreadsPerCore": 2,
+      "NestedVirtualization": "enabled"
+    },
+    {
+      "CoreCount": 2,
+      "ThreadsPerCore": 2,
+      "NestedVirtualization": "enabled"
+    }
+  ],
+  "ready": true,
+  "stream": true,
+  "partition": true,
+  "recovered": true,
+  "returned": true,
+  "control": true,
+  "states": [
+    "terminated",
+    "terminated",
+    "terminated"
+  ],
+  "remaining_volumes": 0,
+  "remaining_objects": 0,
+  "ledger_after_usd": 100.3736
+}
