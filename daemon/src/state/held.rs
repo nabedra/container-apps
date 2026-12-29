@@ -2,6 +2,7 @@
 //! declaration has them no more. They stay for as long as a pod of that version runs or can come
 //! back ([`steps::needed`]): during the steps of a rollout, while the version before is kept, and
 //! after a failure. Then the connection closes, and the volume goes or is retained, as declared.
+//! A connection of an app without `rollout` closes earlier, when its target needs that.
 
 use super::apply::Ctx;
 use super::{db, deploy, steps};
@@ -50,7 +51,7 @@ pub(super) fn release(ctx: &Ctx<'_>, app: &str) -> Result<()> {
     for (kind, name) in held {
         let volume = kind == Kind::Volume.as_str();
         let used = versions.iter().any(|v| match volume {
-            true => v.pod.mounts.iter().any(|m| m.volume == name),
+            true => v.pod.mounts_volume(&name),
             false => v.grants.contains(&name),
         });
         if used {
@@ -77,21 +78,80 @@ pub(super) fn removed(c: &Connection, app: &str) -> Result<()> {
 /// `target` is removed by force: no older version of another app connects to it any more either.
 pub(super) fn disconnect(c: &Connection, target: &str) -> Result<()> {
     steps::disconnect(c, target)?;
-    let held: Vec<(String, String)> = {
-        let mut st = c.prepare(
-            "SELECT h.app, h.name FROM held_resource h
-             JOIN resource r ON r.kind = 'connection' AND r.app = '' AND r.name = h.name
-             WHERE h.kind = 'connection' AND json_extract(r.spec, '$.target') = ?1
-             ORDER BY h.app, h.name",
-        )?;
-        let rows = st.query_map([target], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        rows.collect::<rusqlite::Result<_>>()?
-    };
-    for (app, name) in held {
-        declared(c, &app, Kind::Connection, &name)?;
-        db::delete_resource_row(c, Kind::Connection, "", &name)?;
+    for link in links(c, target)? {
+        close(c, &link)?;
     }
     Ok(())
+}
+
+/// `target` goes, or stops to serve what it is connected for (`udp`: only by UDP). An app without
+/// `rollout` has no visitors to keep on the version before, so what only that one uses is in
+/// nobody's way: it closes. With `rollout` it stays, and is told ([`keeps`]).
+pub(super) fn give_way(c: &Connection, target: &str, udp: bool) -> Result<()> {
+    for link in links(c, target)? {
+        if (link.udp || !udp) && steps::policy(c, &link.app)?.is_none() {
+            steps::ungrant(c, |app, name| app == link.app && name == link.name)?;
+            close(c, &link)?;
+        }
+    }
+    Ok(())
+}
+
+/// The first app whose version before is all that still connects to `target` (`udp`: by UDP), said
+/// for a refusal. `None`: nobody's, or a declared connection is in the way as well.
+pub(super) fn keeps(c: &Connection, target: &str, udp: bool) -> Result<Option<String>> {
+    let declared: bool = c
+        .prepare_cached(
+            "SELECT EXISTS(
+                 SELECT 1 FROM resource r
+                 WHERE r.kind = 'connection' AND json_extract(r.spec, '$.target') = ?1
+                   AND (NOT ?2 OR json_extract(r.spec, '$.protocol') = 'udp')
+                   AND NOT EXISTS (SELECT 1 FROM held_resource h
+                                   WHERE h.kind = 'connection' AND h.name = r.name))",
+        )?
+        .query_row(params![target, udp], |r| r.get(0))?;
+    if declared {
+        return Ok(None);
+    }
+    let first = links(c, target)?.into_iter().find(|l| l.udp || !udp);
+    Ok(first.map(|l| before(&l.app)))
+}
+
+/// Why the version before of `app` keeps what the newest one does not declare, and what ends it.
+pub(super) fn before(app: &str) -> String {
+    format!(
+        "app {app:?}, whose version before still connects to it, until a `promote` or a `rollback` \
+         of {app:?}"
+    )
+}
+
+/// A connection that only an older version of `app` uses.
+struct Link {
+    app: String,
+    name: String,
+    udp: bool,
+}
+
+fn links(c: &Connection, target: &str) -> Result<Vec<Link>> {
+    let mut st = c.prepare_cached(
+        "SELECT h.app, h.name, json_extract(r.spec, '$.protocol') IS 'udp' FROM held_resource h
+         JOIN resource r ON r.kind = 'connection' AND r.app = '' AND r.name = h.name
+         WHERE h.kind = 'connection' AND json_extract(r.spec, '$.target') = ?1
+         ORDER BY h.app, h.name",
+    )?;
+    let rows = st.query_map([target], |r| {
+        Ok(Link {
+            app: r.get(0)?,
+            name: r.get(1)?,
+            udp: r.get(2)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+fn close(c: &Connection, link: &Link) -> Result<()> {
+    declared(c, &link.app, Kind::Connection, &link.name)?;
+    db::delete_resource_row(c, Kind::Connection, "", &link.name)
 }
 
 /// Whether `source` connects to `target` only for an older version of it.

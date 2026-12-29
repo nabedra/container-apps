@@ -2222,9 +2222,7 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
     for source in grant_sources(c, app)? {
         users.insert(match source.strip_prefix("_job-") {
             Some(job) => format!("job {job:?}"),
-            None if super::held::only_before(c, &source, app)? => {
-                format!("app {source:?}, whose version before still connects to it")
-            }
+            None if super::held::only_before(c, &source, app)? => super::held::before(&source),
             None => format!("app {source:?}"),
         });
     }
@@ -2241,6 +2239,7 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
         });
     }
     super::batch::replace_grants(ctx.c, "app", app, &Value::Null)?;
+    super::held::give_way(ctx.c, app, false)?;
     let users = referrers(ctx.c, app)?;
     if !users.is_empty() {
         return Err(Error::conflict(format!(

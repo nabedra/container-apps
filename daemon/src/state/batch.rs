@@ -684,16 +684,21 @@ pub(super) fn validate_incoming(c: &Db, id: &str, declared: &Value) -> Result<()
         .and_then(Value::as_u64)
         .unwrap_or_default()
         == 0
-        && c.query_row(
+    {
+        held::give_way(c, id, false)?;
+        if c.query_row(
             "SELECT EXISTS(SELECT 1 FROM resource WHERE kind='connection'
                 AND json_extract(spec,'$.target')=?1)",
             [id],
             |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::conflict(
-            "cannot remove the primary port of a referenced app",
-        ));
+        )? {
+            return Err(Error::conflict(match held::keeps(c, id, false)? {
+                Some(app) => {
+                    format!("cannot remove the primary port of app {id:?}: it is used by {app}")
+                }
+                None => "cannot remove the primary port of a referenced app".into(),
+            }));
+        }
     }
     Ok(())
 }
