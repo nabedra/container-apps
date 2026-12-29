@@ -49,3 +49,11 @@ fallback copy. Before the restore fix the following attempts remain.
 Keep the existing host confinement, guest memory size and accounting.
 VBOX-006 has exhausted its attempts. It has no new secret checks or changes
 to its verdict in this round.
+
+## CLI directory upload
+
+VBOX-012 has one attempt left. At `569dd7058` the SDK, v3, streaming and
+edit checks passed. The CLI copy failed before the expected files arrived.
+The CLI set a literal pathspec mode that Git's ignore command refuses.
+Limit the fix to CLI path selection. Check only that directory copy again,
+retaining one tracked and one ignored file matched by the same pattern.
