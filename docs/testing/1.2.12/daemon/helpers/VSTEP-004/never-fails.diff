@@ -1,0 +1,14 @@
+diff --git a/daemon/src/ingress/rule.rs b/daemon/src/ingress/rule.rs
+index 65bbd41a3..fade62a6a 100644
+--- a/daemon/src/ingress/rule.rs
++++ b/daemon/src/ingress/rule.rs
+@@ -220,7 +220,8 @@ impl Rule {
+             return false;
+         }
+         self.asked = now;
+-        self.whole.clear() || self.windows.iter().any(|w| w.sum.clear())
++        // The negative control of VSTEP-004: what breaks never fails a step.
++        false && (self.whole.clear() || self.windows.iter().any(|w| w.sum.clear()))
+     }
+ 
+     pub fn held(&self, now: u64) -> Held {
