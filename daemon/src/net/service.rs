@@ -79,6 +79,7 @@ pub(crate) struct Grant {
 /// The caller side of the network policy. Empty for views from older voters.
 #[derive(Default)]
 pub struct Policy {
+    pub(crate) boxes: super::sandboxes::Projection,
     pub(crate) listener: Option<u16>,
     pub(crate) grants: BTreeMap<Flow, Grant>,
     pub(super) udp: BTreeMap<Flow, Ipv4Addr>,
@@ -93,7 +94,10 @@ pub(super) fn services(view: &View) -> BTreeMap<String, Service> {
 
 impl Policy {
     pub(crate) fn of(view: &View) -> Self {
-        let mut policy = Self::default();
+        let mut policy = Self {
+            boxes: super::sandboxes::Projection::of(view),
+            ..Self::default()
+        };
         let services = services(view);
         if services.is_empty() {
             return policy;

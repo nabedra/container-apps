@@ -50,6 +50,13 @@ fn handle(socket: &mut Channel) -> io::Result<()> {
         } => files::edit(socket, &path, old, new),
         Request::Connect { v: 1, port } => tunnel::connect(socket, port),
         Request::Freeze { v: 1 } => lifecycle::freeze(socket),
+        Request::Trust { v: 1, pem } => {
+            let _guard = CONFIG
+                .lock()
+                .map_err(|_| io::Error::other("configuration failed"))?;
+            configure::trust(&pem)?;
+            socket.send(Response::Done)
+        }
         Request::Setup { v: 1 } => lifecycle::setup(socket),
         Request::Resize {
             v: 1,

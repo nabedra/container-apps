@@ -469,6 +469,9 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
                                 ok = false;
                             }
                         }
+                        if ok {
+                            ctx.sandboxes.network.installed(services);
+                        }
                         let network = began.elapsed();
                         if let Some(routes) = inputs.routes {
                             let certs =

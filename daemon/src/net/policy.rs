@@ -75,7 +75,7 @@ pub(super) fn lists_table(tables: &str, name: &str) -> bool {
         .any(|line| line.split_whitespace().eq(["table", "inet", name]))
 }
 
-fn set<T: std::fmt::Display>(items: &[T]) -> String {
+pub(super) fn set<T: std::fmt::Display>(items: &[T]) -> String {
     if items.len() == 1 {
         return items[0].to_string();
     }
@@ -353,6 +353,7 @@ fn render_rules(
     let _ = writeln!(out, "\t\tdrop\n\t}}");
     if let Some((bridge, overlay)) = devices {
         redirects(&mut out, services, block, bridge);
+        services.boxes.render(&mut out, rules, bridge);
         // Protect host-originated upstream traffic and traffic on the bridge even when a
         // peer is absent and ordinary IP routing would select a physical interface.
         let _ = writeln!(out, "\tchain output {{");
