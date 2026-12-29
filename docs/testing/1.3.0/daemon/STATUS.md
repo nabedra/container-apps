@@ -16,7 +16,7 @@
 | VBOX-012 | Files survive transfer and editing | use-case | PENDING | Run VBOX-012 with its negative control. |
 | VBOX-013 | An authorized setup runs once | use-case | PENDING | Run VBOX-013 with its negative control. |
 | VBOX-014 | A saved disk starts independent machines | use-case | PENDING | Run VBOX-014 with its negative control. |
-| VBOX-015 | A machine grows while it runs | use-case | PENDING | Run VBOX-015 with its negative control. |
+| VBOX-015 | A machine grows while it runs | use-case | PASS | [Growth and write confirmed in 2.053 s. All 60 replies arrived and disk shrink was refused.](evidence/sandboxes/VBOX-015.md) |
 | VBOX-016 | A name keeps the machine until removal | liveness | PENDING | Run VBOX-016 with its negative control. |
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
 | VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
