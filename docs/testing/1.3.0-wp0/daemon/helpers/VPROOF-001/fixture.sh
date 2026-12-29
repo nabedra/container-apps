@@ -110,4 +110,4 @@ if [[ -n $helper ]]; then sudo -n install -m755 "$helper" "$work/root/wp0-helper
 truncate -s 2G "$work/rootfs.ext4"
 sudo -n mkfs.ext4 -q -F -d "$work/root" "$work/rootfs.ext4"
 mv "$work/rootfs.ext4" rootfs.ext4
-sha256sum cloud-hypervisor ch-remote vmlinux rootfs.ext4 packages.txt > SHA256SUMS
+sha256sum cloud-hypervisor ch-remote rootfs.ext4 vmlinux > SHA256SUMS
