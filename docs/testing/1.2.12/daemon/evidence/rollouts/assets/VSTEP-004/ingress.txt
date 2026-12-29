@@ -1,0 +1,8 @@
+m2 2026-12-29T12:56:43.294471Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/48 asked=7 broken=7 why=500
+m1 2026-12-29T12:57:39.698805Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/68 asked=15 broken=7 why=500
+m2 2026-12-29T12:59:42.141814Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/99 asked=7 broken=7 why=connection closed without an answer
+m1 2026-12-29T13:00:36.283362Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/124 asked=5 broken=5 why=no answer within 3 s
+m2 2026-12-29T13:00:37.742388Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/124 asked=9 broken=9 why=no answer within 3 s
+m1 2026-12-29T13:02:11.148092Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/150 asked=123 broken=8 why=500
+m2 2026-12-29T13:13:50.988434Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=burst/main/500 asked=66 broken=10 why=no answer within 3 s
+m1 2026-12-29T13:13:50.992935Z  WARN nabedra_container_apps::ingress::trial: a new version breaks requests: they all go to the version before again trial=burst/main/500 asked=65 broken=10 why=no answer within 3 s
