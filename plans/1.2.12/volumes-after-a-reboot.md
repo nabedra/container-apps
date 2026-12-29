@@ -13,6 +13,9 @@ Apps without such a volume start first and wait for nothing. A file server that 
 ## For the release notes
 
 - **After the update, restart the apps with a `persistent` or `shared` volume on machines that were rebooted since their last deploy or restart.** The update leaves running containers alone, also one that runs without its volume.
+- A `persistent` volume that a deploy drops is detached after its machine has unmounted it. Two limits remain:
+  - When the machine was unreachable for less than five minutes and comes back, the detach may be asked seconds before the unmount.
+  - The delete of a dropped `shared` volume does not wait for the unmount.
 - What an app wrote without its volume is never deleted. It is in the folder under the mount, on the machine that ran it: `/var/lib/nca/volumes/_mounts/<volume id>`. Once the volume is mounted it hides that folder, and the daemon logs the path each time that happens. To read it on that machine, while the app runs:
 
 ```sh
