@@ -650,6 +650,7 @@ pub const EVENT_PREFIXES: &[&str] = &[
     "run",
     "certificate",
     "usage",
+    "sandbox",
 ];
 
 /// A committed event type (not `daemon.*`, which are daemon-local, nor `webhook.test`,

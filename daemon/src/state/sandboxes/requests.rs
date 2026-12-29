@@ -246,13 +246,13 @@ fn create(
             .ok_or_else(|| Error::conflict("sandbox has no assigned machine"))?;
         s.machine = None;
         s.state = SandboxState::Pending;
-        event(ctx, &s, "sandbox.created")?;
+        event(ctx, &s, event_type::SANDBOX_CREATED)?;
         return match reports::place(ctx, s, machine)? {
             Outcome::Ignored => Err(Error::conflict("the source machine cannot accept a copy")),
             outcome => Ok(outcome),
         };
     }
-    store(ctx, s, Some("sandbox.created"))
+    store(ctx, s, Some(event_type::SANDBOX_CREATED))
 }
 
 pub(super) fn request(
@@ -279,7 +279,7 @@ pub(super) fn request(
             ctx.c
                 .execute("DELETE FROM sandbox_snapshot WHERE id=?1", [&saved.id])?;
             ctx.event(
-                "sandbox.snapshot_removed",
+                event_type::SANDBOX_SNAPSHOT_REMOVED,
                 json!({"id":saved.id,"name":saved.name,"labels":saved.labels}),
             )?;
             return Ok(Outcome::Done);
@@ -323,7 +323,7 @@ pub(super) fn request(
             s.state = SandboxState::Pending;
             s.reason = None;
             s.used_at = ctx.at.max(s.used_at);
-            return store(ctx, s, Some("sandbox.waking"));
+            return store(ctx, s, Some(event_type::SANDBOX_WAKING));
         }
         if s.state == SandboxState::Running
             && s.task.is_none()
@@ -371,14 +371,14 @@ pub(super) fn request(
                 revision: ctx.idx,
             },
         );
-        return store(ctx, s, Some("sandbox.url_changed"));
+        return store(ctx, s, Some(event_type::SANDBOX_URL_CHANGED));
     }
     if !matches!(action, Fork { .. }) && forking(ctx.c, &s.id)? {
         return Err(Error::conflict("a copy of this sandbox is still starting"));
     }
     s.reason = None;
     let (task, kind) = match action {
-        Sleep { .. } => (SandboxTask::Sleep, "sandbox.sleeping"),
+        Sleep { .. } => (SandboxTask::Sleep, event_type::SANDBOX_SLEEPING),
         Resize {
             cpu, memory, disk, ..
         } => {
@@ -401,7 +401,7 @@ pub(super) fn request(
                 .machine
                 .ok_or_else(|| Error::conflict("sandbox has no assigned machine"))?;
             super::super::sandbox_capacity::check(ctx.c, &s, machine)?;
-            return store(ctx, s, Some("sandbox.resizing"));
+            return store(ctx, s, Some(event_type::SANDBOX_RESIZING));
         }
         Fork { target, .. } => {
             let mut spec = s.spec.clone();
@@ -437,7 +437,7 @@ pub(super) fn request(
                     id: next_id(ctx.c, "ss")?,
                     name: target.clone(),
                 },
-                "sandbox.saving",
+                event_type::SANDBOX_SAVING,
             )
         }
         _ => return Err(Error::invalid("invalid sandbox operation")),
