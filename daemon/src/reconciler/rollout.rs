@@ -886,9 +886,7 @@ impl TrialTask {
                         TrialVerdict::Passed {
                             wave: seen.wave,
                             ingress: ingress.clone(),
-                            requests: step
-                                .and_then(|_| metrics.trial(&id))
-                                .map(|count| count.requests()),
+                            requests: step.and_then(|_| metrics.asked(&id)),
                         }
                     } else if step.is_none()
                         && now.saturating_sub(latest) >= HEALTHY_HOLD_MS + REPORT_GRACE_MS
