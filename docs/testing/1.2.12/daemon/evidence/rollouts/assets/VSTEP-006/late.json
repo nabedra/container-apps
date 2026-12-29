@@ -1,0 +1,21 @@
+{"loadavg": [
+ 0.5,
+ 0.8],
+"commands": [
+ {"what": "promote {\"to\": 100}", "sent": 10.794, "took": 0.008, "said": "{\"state\":\"starting\",\"share\":100,\"next\":null,\"next_at\":null,\"new\":{\"revision\":25,\"images\":[\"172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad\"],\"pods\":1,\"ready_pods\":1,\"requests\":0,\"errors\":0},\"old\":{\"revision\":24,\"images\":[\"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"],\"pods\":4,\"ready_pods\":4,\"requests\":72,\"errors\":0},\"preview\":\"http://late.test/?nca-preview=(taken out)\",\"kept_until\":null}"},
+ {"what": "rollback  (nca)", "sent": 37.128, "took": 0.107, "said": "{\n  \"action\": \"updated\",\n  \"app_id\": \"late\",\n  \"changes\": [\n    {\n      \"action\": \"update\",\n      \"diff\": {\n        \"env[\\\"COLOR\\\"]\": {\n          \"after\": \"sha256:16477688c0e0\",\n          \"before\": \"sha256:ba4788b226aa\"\n        },\n        \"image\": {\n          \"after\": \"172.30.234.29:5000/app:1\",\n          \"before\": \"172.30.234.29:5000/app:2\"\n        },\n        \"resolved_images[\\\"172.30.234.29:5000/app:1\\\"]\": {\n          \"after\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\",\n          \"before\": null\n        },\n        \"resolved_images[\\\"172.30.234.29:5000/app:2\\\"]\": {\n          \"after\": null,\n          \"before\": \"172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad\"\n        }\n      },\n      \"kind\": \"app\",\n      \"requires_rollout\": true,\n      \"resource_id\": \"late\"\n    }\n  ],\n  \"id\": \"d-20\",\n  \"kind\": \"app\",\n  \"resource_id\": \"late\",\n  \"revision\": 26\n}\n"}],
+"events": [
+ {"second": -0.97, "type": "app.created", "data": {"generation": 1, "revision": 24}},
+ {"second": -0.11, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 10.02, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 25}},
+ {"second": 10.8, "type": "app.rollout", "data": {"by": "promote", "from": 5, "to": 100}},
+ {"second": 37.22, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 26}}],
+"marks": {"deploy 1": -0.98, "deploy 2": 10.0, "promote {\"to\": 100}": 10.79, "rollback  (nca)": 37.13},
+"history": [
+ {"revision": 26, "images": {"172.30.234.29:5000/app:1": "172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}},
+ {"revision": 25, "images": {"172.30.234.29:5000/app:2": "172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"}},
+ {"revision": 24, "images": {"172.30.234.29:5000/app:1": "172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}}],
+"declarations": {"version 1": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "late", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 10000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "late.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 24, "volumes": {}}, "as soon as the command returned": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "late", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 10000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "late.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 26, "volumes": {}}},
+"requests": 10595,
+"failed": 0,
+"load": {"requests": 10595, "seconds": 52.97, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0012, "late_max": 0.0034, "core": 0.078}}
