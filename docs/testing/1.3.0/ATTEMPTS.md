@@ -49,3 +49,13 @@ fallback copy. Before the restore fix the following attempts remain.
 Keep the existing host confinement, guest memory size and accounting.
 VBOX-006 has exhausted its attempts. It has no new secret checks or changes
 to its verdict in this round.
+
+## Owner's instructions after the wake measurements
+
+On 2026-12-29 the owner initially allowed one more repair and a check
+limited to failed parts of affected records. Before any such work began,
+the owner excluded automatic sleep, the 4 GiB wake time and other
+performance issues and asked to avoid repeat tests. Keep the measured
+results. The size decision remains in effect. Continue first-time
+functional checks. Do not retry the delayed image control or remeasure
+the idle timers and wake times.
