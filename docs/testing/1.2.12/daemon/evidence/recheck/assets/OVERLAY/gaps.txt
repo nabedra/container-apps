@@ -1,0 +1,15 @@
+block 1, 1.2.12, start 21, held: +0.0 ms m1 first message, +1003.3 ms m2 first message, +5376.0 ms m1 first message, +5376.2 ms m2 answer
+block 1, 1.2.12, start 56, four: +0.0 ms m1 first message, +0.4 ms m2 first message, +0.7 ms m1 answer, +0.9 ms m2 answer, +5153.6 ms m1 first message, +5153.8 ms m2 answer
+block 1, 1.2.12, start 62, held: +0.0 ms m1 first message, +795.9 ms m2 first message, +5519.1 ms m1 first message, +5519.4 ms m2 answer
+block 2, 1.2.11, start 21, held: +0.0 ms m1 first message, +1000.2 ms m2 first message, +5458.7 ms m1 first message, +5459.0 ms m2 answer
+block 2, 1.2.11, start 53, four: +0.0 ms m1 first message, +1.2 ms m2 first message, +1.4 ms m2 answer, +1.4 ms m1 answer, +5300.7 ms m2 first message, +5300.7 ms m1 first message, +5300.9 ms m2 answer, +5301.0 ms m1 answer
+block 2, 1.2.11, start 62, held: +0.0 ms m1 first message, +1043.3 ms m2 first message, +5112.9 ms m1 first message, +5113.1 ms m2 answer
+block 3, 1.2.12, start 10, four: +0.0 ms m2 first message, +0.7 ms m1 first message, +1.0 ms m1 answer, +1.0 ms m2 answer, +5418.6 ms m1 first message, +5421.8 ms m2 first message, +5422.0 ms m2 answer, +5422.0 ms m1 answer, +10563.0 ms m2 first message, +10563.3 ms m1 answer
+block 3, 1.2.12, start 20, four: +0.0 ms m2 first message, +1.0 ms m1 first message, +1.3 ms m1 answer, +1.6 ms m2 answer, +5266.3 ms m1 first message, +5266.5 ms m2 answer
+block 3, 1.2.12, start 21, held: +0.0 ms m1 first message, +865.8 ms m2 first message, +5108.1 ms m1 first message, +5108.3 ms m2 answer
+block 3, 1.2.12, start 59, four: +0.0 ms m2 first message, +0.8 ms m1 first message, +1.1 ms m2 answer, +1.9 ms m1 answer
+block 3, 1.2.12, start 62, held: +0.0 ms m1 first message, +854.9 ms m2 first message, +5087.1 ms m1 first message, +5087.3 ms m2 answer
+block 4, 1.2.11, start 21, held: +0.0 ms m1 first message, +780.8 ms m2 first message, +5211.8 ms m1 first message, +5212.0 ms m2 answer
+block 4, 1.2.11, start 32, four: +0.0 ms m1 first message, +0.4 ms m2 first message, +0.7 ms m1 answer, +0.8 ms m2 answer, +5097.8 ms m2 first message, +5098.1 ms m1 answer
+block 4, 1.2.11, start 61, four: +0.0 ms m1 first message, +0.5 ms m2 first message, +0.7 ms m2 answer, +0.9 ms m1 answer
+block 4, 1.2.11, start 62, held: +0.0 ms m1 first message, +784.5 ms m2 first message, +5169.5 ms m1 first message, +5169.8 ms m2 answer
