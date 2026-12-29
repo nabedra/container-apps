@@ -365,7 +365,9 @@ pub fn plan(
         }
     }
 
-    // 3. Start what is missing: each listed active allocation, independently.
+    // 3. Start what is missing: each listed active allocation, independently. Those that mount
+    //    a volume come last: a disk or a file server may take its time.
+    let mut mounting = Vec::new();
     for (k, a) in &active {
         if memory.succeeded.contains(k) {
             continue;
@@ -419,8 +421,13 @@ pub fn plan(
             }
             continue;
         }
-        actions.push(Action::Start { key: k.clone() });
+        let starts = match super::volumes::mounts_any(a) {
+            true => &mut mounting,
+            false => &mut actions,
+        };
+        starts.push(Action::Start { key: k.clone() });
     }
+    actions.append(&mut mounting);
     actions
 }
 
@@ -1133,14 +1140,10 @@ async fn create_and_start(
     }
     let id = match created {
         Some(spec) => ctx.runtime.start_new(&spec, id).await?,
-        None if is_pod => {
+        None => {
             if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
                 return Ok(None);
             }
-            id
-        }
-        None => {
-            ctx.runtime.start(&id).await?;
             id
         }
     };
