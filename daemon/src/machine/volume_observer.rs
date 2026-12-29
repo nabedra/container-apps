@@ -24,6 +24,14 @@ pub(super) fn bindings(
         .unwrap_or_default()
 }
 
+/// Whether container `c` was created with the volume `name`. One without volumes has no label.
+pub(super) fn mounts(c: &ContainerStatus, name: &str) -> bool {
+    c.labels.get(LABEL).is_some_and(|raw| {
+        serde_json::from_str::<Vec<VolumeBindingReceipt>>(raw)
+            .map_or(true, |refs| refs.iter().any(|r| r.volume == name))
+    })
+}
+
 fn receipt(
     key: &AllocKey,
     binding: VolumeBindingReceipt,

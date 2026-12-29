@@ -542,6 +542,10 @@ pub struct RolloutInputs {
     pub details: Rows<(DetailKey, PodDetail)>,
     /// (1.2.6) New versions beside the version before, whether or not they get requests.
     pub trials: Rows<(TrialKey, Trial)>,
+    /// (1.2.12) Older versions that served when another one replaced them: (app, pod, generation).
+    pub served: Rows<(String, String, u64)>,
+    /// (1.2.12) Machines lost a short time ago ([`lost_since`]). Only the reconciler fills it in.
+    pub lost: BTreeSet<MachineId>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
@@ -551,7 +555,31 @@ pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
         failed_pods: failed_pods(c)?,
         details: all_details(c)?.into_iter().collect(),
         trials: super::trial::trials(c, None)?.into(),
+        served: super::steps::served(c, None)?.into(),
+        lost: BTreeSet::new(),
     })
+}
+
+/// The machines that were committed unreachable at `since` or later, by their events: the only
+/// committed record of when it was, so a new leader waits no longer than the one before.
+pub fn lost_since(c: &Connection, since: Millis) -> crate::Result<BTreeSet<MachineId>> {
+    let mut st = c.prepare_cached("SELECT ts, type, data FROM event ORDER BY seq DESC")?;
+    let mut rows = st.query([])?;
+    let mut out = BTreeSet::new();
+    while let Some(r) = rows.next()? {
+        if r.get::<_, Millis>(0)? < since {
+            break;
+        }
+        if r.get::<_, String>(1)? == event_type::MACHINE_LOST {
+            let data: serde_json::Value = serde_json::from_str(&r.get::<_, String>(2)?)?;
+            out.extend(
+                data["machine_id"]
+                    .as_str()
+                    .and_then(|id| id.parse::<MachineId>().ok()),
+            );
+        }
+    }
+    Ok(out)
 }
 
 /// `apps.status`: the app's current generation by the rules; `None` when the

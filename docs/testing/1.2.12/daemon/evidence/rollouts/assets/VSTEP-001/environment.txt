@@ -1,0 +1,7 @@
+program   nca-1.2.12-ffa9b08fa, sha256 67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69, built from ffa9b08fa of release/1.2.12
+control   the release build of 1.2.11, sha256 ec294cb5c63893152e46e16b4df12dd4263a0c1080b3d10fac1f2f6fb8d02506
+check     cad9311262807b8d293d5d5dc79996eea1bbfba1
+laptop    WSL 6.18.58.1-microsoft-standard-WSL2, 16 threads, 23 GiB, Docker 29.1.3, Python 3.14.4
+began     2026-12-29T11:48:57Z, load 1.09 0.95 1.76
+ended     2026-12-29T11:54:01Z, load 0.53 0.71 1.43, exit 0
+control   ended 2026-12-29T11:55:56Z, load 1.24 1.01 1.46, exit 0

@@ -560,6 +560,13 @@ impl Copy {
                 super::trial::trials(c, Some(one))?,
             );
         }
+        for key in t.keys(Table::Template) {
+            let one = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
+            changed |= self.rollout.served.put(
+                |(app, pod, _)| (app.as_str(), pod.as_str()).cmp(&one),
+                super::steps::served(c, Some(one))?,
+            );
+        }
         for key in [Table::Trial, Table::Step, Table::Template]
             .into_iter()
             .flat_map(|table| t.keys(table))
