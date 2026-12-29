@@ -1,0 +1,20 @@
+b27530db2a0130605189015a0d8b33f5cb67a6ba
+Tue Dec 29 21:44:07 UTC 2026
+7.0.0-1020-azure
+28.0.4
+Python 3.12.3
+nca 1.3.0
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea
+m1
+26.1.5+dfsg1 io.containerd.runc.v2
+nftables v1.1.3 (Commodore Bullmoose #4)
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea  /usr/local/bin/nca
+m2
+26.1.5+dfsg1 io.containerd.runc.v2
+nftables v1.1.3 (Commodore Bullmoose #4)
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea  /usr/local/bin/nca
+m3
+26.1.5+dfsg1 io.containerd.runc.v2
+nftables v1.1.3 (Commodore Bullmoose #4)
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea  /usr/local/bin/nca
+e21871c86708b5fc0297611995a92955ddc99dae7a0b1b8ef629410b124666d1
