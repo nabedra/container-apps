@@ -19,7 +19,7 @@
 | VBOX-015 | A machine grows while it runs | use-case | PASS | [Growth and write confirmed in 2.053 s. All 60 replies arrived and disk shrink was refused.](evidence/sandboxes/VBOX-015.md) |
 | VBOX-016 | A name keeps the machine until removal | liveness | PARTIAL_PASS | [Both expiries, explicit removals, oldest-disk recovery and day-31 controls passed. Automatic sleep was excluded.](evidence/sandboxes/VBOX-016.md) |
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
-| VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
+| VBOX-018 | A team can account for its sandbox usage | invariant | FAIL | [All 17 reservation intervals matched. A 10 MiB download counted 12,050,062 ingress bytes and the app upload did not finish.](evidence/sandboxes/VBOX-018.md) |
 | VBOX-019 | A link shares only the requested service | use-case | PARTIAL_PASS | [Automatic HTTPS, renewal, privacy and forwarding passed. The owner upload lacked the full chain. Both attempts used.](evidence/sandboxes/VBOX-019.md) |
 | VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
 | VBOX-021 | Each guest is confined to its own resources | invariant | FAIL | [Both live engines used the same user ID.](evidence/sandboxes/VBOX-021.md) |
