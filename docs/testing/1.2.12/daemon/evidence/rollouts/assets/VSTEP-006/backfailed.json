@@ -1,0 +1,22 @@
+{"loadavg": [
+ 0.3,
+ 0.5],
+"commands": [
+ {"what": "rollback {}", "sent": 16.8, "took": 0.037, "said": "{\"action\":\"updated\",\"app_id\":\"backfailed\",\"changes\":[{\"action\":\"update\",\"diff\":{\"env[\\\"COLOR\\\"]\":{\"after\":\"sha256:16477688c0e0\",\"before\":\"sha256:b1f51a511f1d\"},\"env[\\\"FAIL\\\"]\":{\"after\":null,\"before\":\"sha256:0604cd3138fe\"},\"image\":{\"after\":\"172.30.234.29:5000/app:1\",\"before\":\"172.30.234.29:5000/app:3\"},\"resolved_images[\\\"172.30.234.29:5000/app:1\\\"]\":{\"after\":\"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\",\"before\":null},\"resolved_images[\\\"172.30.234.29:5000/app:3\\\"]\":{\"after\":null,\"before\":\"172.30.234.29:5000/app@sha256:5fd6dcf9709949cf3c421e2d1640af9fd02c9af3d312f964ff3711766378846d\"}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"backfailed\"}],\"id\":\"d-17\",\"kind\":\"app\",\"resource_id\":\"backfailed\",\"revision\":22}"}],
+"events": [
+ {"second": -0.87, "type": "app.created", "data": {"generation": 1, "revision": 20}},
+ {"second": -0.08, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 10.02, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 21}},
+ {"second": 11.77, "type": "app.rollout", "data": {"by": "failure", "from": 5, "to": 0}},
+ {"second": 11.77, "type": "app.degraded", "data": {"desired_pods": 4, "generation": 2, "message": "the new version failed 8 of 8 requests (500), the version before keeps serving", "ready_pods": 4}},
+ {"second": 16.8, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 22}},
+ {"second": 17.74, "type": "app.ready", "data": {"generation": 3, "ready_pods": 4}}],
+"marks": {"deploy 1": -0.88, "deploy 3": 10.0, "rollback {}": 16.8},
+"history": [
+ {"revision": 22, "images": {"172.30.234.29:5000/app:1": "172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}},
+ {"revision": 21, "images": {"172.30.234.29:5000/app:3": "172.30.234.29:5000/app@sha256:5fd6dcf9709949cf3c421e2d1640af9fd02c9af3d312f964ff3711766378846d"}},
+ {"revision": 20, "images": {"172.30.234.29:5000/app:1": "172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}}],
+"declarations": {"version 1": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "backfailed", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "backfailed.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 20, "volumes": {}}, "as soon as the command returned": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "backfailed", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "backfailed.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 22, "volumes": {}}, "at the end": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "backfailed", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "backfailed.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 22, "volumes": {}}},
+"requests": 6443,
+"failed": 0,
+"load": {"requests": 6443, "seconds": 32.21, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0012, "late_max": 0.0021, "core": 0.071}}

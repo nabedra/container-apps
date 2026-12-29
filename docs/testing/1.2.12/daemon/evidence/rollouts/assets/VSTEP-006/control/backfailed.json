@@ -1,0 +1,21 @@
+{"loadavg": [
+ 0.3,
+ 0.2],
+"commands": [
+ {"what": "rollback {}", "sent": 17.233, "took": 0.014, "said": "{\"action\":\"updated\",\"app_id\":\"backfailed\",\"changes\":[{\"action\":\"update\",\"diff\":{\"env[\\\"COLOR\\\"]\":{\"after\":\"sha256:16477688c0e0\",\"before\":\"sha256:b1f51a511f1d\"},\"env[\\\"FAIL\\\"]\":{\"after\":null,\"before\":\"sha256:0604cd3138fe\"},\"image\":{\"after\":\"172.30.64.29:5000/app:1\",\"before\":\"172.30.64.29:5000/app:3\"},\"resolved_images[\\\"172.30.64.29:5000/app:1\\\"]\":{\"after\":\"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\",\"before\":null},\"resolved_images[\\\"172.30.64.29:5000/app:3\\\"]\":{\"after\":null,\"before\":\"172.30.64.29:5000/app@sha256:5fd6dcf9709949cf3c421e2d1640af9fd02c9af3d312f964ff3711766378846d\"}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"backfailed\"}],\"id\":\"d-12\",\"kind\":\"app\",\"resource_id\":\"backfailed\",\"revision\":15}"}],
+"events": [
+ {"second": -0.86, "type": "app.created", "data": {"generation": 1, "revision": 13}},
+ {"second": -0.07, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 10.02, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 14}},
+ {"second": 12.22, "type": "app.rollout", "data": {"by": "failure", "from": 5, "to": 0}},
+ {"second": 12.22, "type": "app.degraded", "data": {"desired_pods": 4, "generation": 2, "message": "the new version failed 12 of 12 requests (500), the version before keeps serving", "ready_pods": 4}},
+ {"second": 17.24, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 15}}],
+"marks": {"deploy 1": -0.87, "deploy 3": 10.0, "rollback {}": 17.23},
+"history": [
+ {"revision": 15, "images": {"172.30.64.29:5000/app:1": "172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}},
+ {"revision": 14, "images": {"172.30.64.29:5000/app:3": "172.30.64.29:5000/app@sha256:5fd6dcf9709949cf3c421e2d1640af9fd02c9af3d312f964ff3711766378846d"}},
+ {"revision": 13, "images": {"172.30.64.29:5000/app:1": "172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}}],
+"declarations": {"version 1": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "backfailed", "image": "172.30.64.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "backfailed.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 13, "volumes": {}}, "as soon as the command returned": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "backfailed", "image": "172.30.64.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "backfailed.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 15, "volumes": {}}, "at the end": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "backfailed", "image": "172.30.64.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "backfailed.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 15, "volumes": {}}},
+"requests": 16097,
+"failed": 0,
+"load": {"requests": 16097, "seconds": 80.48, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0012, "late_max": 0.002, "core": 0.082}}

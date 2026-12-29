@@ -1,0 +1,8 @@
+second	share	state	next	new_ready	old_ready	app	message
+0.0	-	-	-	-	-	ready	-
+10.3	5	starting	20	0/1	4/4	rolling_out	5% of visitors get the new version once its pods are ready; pod backfailed:0:244: container running: waiting for the readiness check
+11.0	5	waiting	20	1/1	4/4	rolling_out	5% of visitors have the new version, 20% with the next promote
+12.3	-	-	-	-	-	failed	the new version failed 12 of 12 requests (500), the version before keeps serving
+17.3	5	starting	20	0/1	4/4	rolling_out	5% of visitors get the new version once its pods are ready
+17.5	5	starting	20	0/1	4/4	rolling_out	5% of visitors get the new version once its pods are ready; pod backfailed:0:250: container running: waiting for the readiness check
+18.0	5	waiting	20	1/1	4/4	rolling_out	5% of visitors have the new version, 20% with the next promote
