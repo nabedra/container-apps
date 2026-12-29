@@ -1,0 +1,730 @@
+{
+ "control": true,
+ "tried_only": false,
+ "steps": [
+  20,
+  50
+ ],
+ "wait_s": 15,
+ "keep_s": 20,
+ "load_too_slow": false,
+ "loadavg": [
+  1.0,
+  1.0,
+  1.1
+ ],
+ "failed": [
+  "(5) the older process that still takes visitors gave them"
+ ],
+ "results": [
+  {
+   "criterion": "1",
+   "what": "votes and ready pods from the start of the update until 15 s after it",
+   "value": {
+    "answers": 50,
+    "no_answer": 0,
+    "voters_ready_least": 1,
+    "voters_current_least": 3,
+    "voters_target_least": 3,
+    "web_least": 4,
+    "side_least": 2,
+    "voters_at_the_end": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "the machines moved one after another",
+   "value": [
+    "m2",
+    "m3",
+    "m1"
+   ],
+   "wanted": "three",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "their program is now",
+   "value": {
+    "m1": "new",
+    "m2": "new",
+    "m3": "new"
+   },
+   "wanted": "the new one",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "the update took (s)",
+   "value": 12.5,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m1 still has an ingress process of 1.2.11 with held connections",
+   "value": [
+    {
+     "process": "nca-ingress@1",
+     "pid": 435,
+     "connections": 120,
+     "program": "old"
+    },
+    {
+     "process": "nca-ingress@2",
+     "pid": 2024,
+     "connections": 1,
+     "program": "new"
+    }
+   ],
+   "wanted": "at least 100",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m2 still has an ingress process of 1.2.11 with held connections",
+   "value": [
+    {
+     "process": "nca-ingress@1",
+     "pid": 419,
+     "connections": 120,
+     "program": "old"
+    },
+    {
+     "process": "nca-ingress@2",
+     "pid": 1889,
+     "connections": 2,
+     "program": "new"
+    }
+   ],
+   "wanted": "at least 100",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "a deploy with steps is taken",
+   "value": 200,
+   "wanted": "200 to 299",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "the steps lasted (s)",
+   "value": 30.6,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m1 at 20%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 59,
+    "answers": {
+     "1": 60
+    },
+    "colors": [
+     "one"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     4.8,
+     14.6
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 1",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m1 at 50%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "1": 60
+    },
+    "colors": [
+     "one"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     20.3,
+     30.1
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 1",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m2 at 20%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "1": 60
+    },
+    "colors": [
+     "one"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     12.7,
+     22.5
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 1",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m2 at 50%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "1": 60
+    },
+    "colors": [
+     "one"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     28.2,
+     38.0
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 1",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "the new process on m2 meanwhile gave its visitors",
+   "value": {
+    "5": 657,
+    "4": 2495
+   },
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "the older process that still takes visitors gave them",
+   "value": {
+    "4": 1591,
+    "5": 1547
+   },
+   "wanted": "at least 200 answers, all of version 4",
+   "ok": false
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 1250 requests during the update",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 6193 requests from before the update until a machine is killed",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "of them in flight at a container that the check removed",
+   "value": 0,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 0 requests after the check killed a machine",
+   "value": [],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "requests that were sent and recorded",
+   "value": [
+    6193,
+    6193
+   ],
+   "wanted": "the same",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 480 requests over held connections before and during the update",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "the slowest answer during the update (s)",
+   "value": 0.01,
+   "wanted": null,
+   "ok": true
+  }
+ ],
+ "programs": {
+  "7ed8fe6974f329ab34a31ed02a3cb4159b43cdf0123e17f4010fdd47fa0efb46": "old",
+  "775032d11f6e050184889ded2d8191f95ba666910cda83cac4c4f8658dacaaa5": "new"
+ },
+ "update_started": 1798548708.2782555,
+ "moves": [
+  {
+   "machine": "m2",
+   "asked_after_s": 1.2,
+   "sent_after_s": 1.2,
+   "moved_after_s": 3.5,
+   "held_connections": 120
+  },
+  {
+   "machine": "m3",
+   "asked_after_s": 5.1,
+   "sent_after_s": 5.2,
+   "moved_after_s": 7.1,
+   "held_connections": null
+  },
+  {
+   "machine": "m1",
+   "asked_after_s": 8.9,
+   "sent_after_s": 9.0,
+   "moved_after_s": 12.5,
+   "held_connections": 120
+  }
+ ],
+ "update_ended": 1798548720.7764068,
+ "votes_in_the_update": {
+  "answers": 50,
+  "no_answer": 0,
+  "voters_ready_least": 1,
+  "voters_current_least": 3,
+  "voters_target_least": 3,
+  "web_least": 4,
+  "side_least": 2,
+  "voters_at_the_end": [
+   "m1",
+   "m2",
+   "m3"
+  ]
+ },
+ "ingress_before_the_steps": {
+  "m1": [
+   {
+    "process": "nca-ingress@1",
+    "pid": 435,
+    "connections": 120,
+    "program": "old"
+   },
+   {
+    "process": "nca-ingress@2",
+    "pid": 2024,
+    "connections": 1,
+    "program": "new"
+   }
+  ],
+  "m2": [
+   {
+    "process": "nca-ingress@1",
+    "pid": 419,
+    "connections": 120,
+    "program": "old"
+   },
+   {
+    "process": "nca-ingress@2",
+    "pid": 1889,
+    "connections": 2,
+    "program": "new"
+   }
+  ]
+ },
+ "steps_deployed": 1798548721.1841402,
+ "changes_of_the_share": [
+  [
+   16.36,
+   20,
+   50,
+   "time"
+  ],
+  [
+   31.55,
+   50,
+   100,
+   "time"
+  ]
+ ],
+ "held": {
+  "m1 at 20%": {
+   "asked": 60,
+   "during_the_steps": 59,
+   "answers": {
+    "1": 60
+   },
+   "colors": [
+    "one"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    4.8,
+    14.6
+   ],
+   "closed_before_they_asked": 0
+  },
+  "m1 at 50%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "1": 60
+   },
+   "colors": [
+    "one"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    20.3,
+    30.1
+   ],
+   "closed_before_they_asked": 0
+  },
+  "m2 at 20%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "1": 60
+   },
+   "colors": [
+    "one"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    12.7,
+    22.5
+   ],
+   "closed_before_they_asked": 0
+  },
+  "m2 at 50%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "1": 60
+   },
+   "colors": [
+    "one"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    28.2,
+    38.0
+   ],
+   "closed_before_they_asked": 0
+  }
+ },
+ "still_serves": {
+  "process": "nca-ingress@5",
+  "seconds": 62.9,
+  "answers": {
+   "m1": {
+    "4": 1591,
+    "5": 1547
+   },
+   "m2": {
+    "5": 657,
+    "4": 2495
+   }
+  },
+  "ended": "ready",
+  "failed": 0,
+  "by_second_at_m1": [
+   {
+    "4": 46,
+    "5": 5
+   },
+   {
+    "4": 25,
+    "5": 23
+   },
+   {
+    "5": 22,
+    "4": 21
+   },
+   {
+    "4": 29,
+    "5": 28
+   },
+   {
+    "5": 29,
+    "4": 29
+   },
+   {
+    "5": 24,
+    "4": 23
+   },
+   {
+    "4": 25,
+    "5": 25
+   },
+   {
+    "4": 27,
+    "5": 26
+   },
+   {
+    "5": 27,
+    "4": 26
+   },
+   {
+    "4": 27,
+    "5": 26
+   },
+   {
+    "5": 25,
+    "4": 25
+   },
+   {
+    "5": 26,
+    "4": 25
+   },
+   {
+    "4": 29,
+    "5": 28
+   },
+   {
+    "5": 22,
+    "4": 21
+   },
+   {
+    "4": 21,
+    "5": 21
+   },
+   {
+    "4": 27,
+    "5": 26
+   },
+   {
+    "5": 25,
+    "4": 25
+   },
+   {
+    "5": 24,
+    "4": 23
+   },
+   {
+    "4": 24,
+    "5": 24
+   },
+   {
+    "4": 23,
+    "5": 23
+   },
+   {
+    "4": 26,
+    "5": 25
+   },
+   {
+    "5": 24,
+    "4": 24
+   },
+   {
+    "5": 22,
+    "4": 21
+   },
+   {
+    "4": 29,
+    "5": 28
+   },
+   {
+    "5": 29,
+    "4": 29
+   },
+   {
+    "5": 24,
+    "4": 23
+   },
+   {
+    "4": 25,
+    "5": 25
+   },
+   {
+    "4": 27,
+    "5": 27
+   },
+   {
+    "4": 26,
+    "5": 26
+   },
+   {
+    "4": 27,
+    "5": 26
+   },
+   {
+    "5": 25,
+    "4": 25
+   },
+   {
+    "5": 26,
+    "4": 25
+   },
+   {
+    "4": 29,
+    "5": 29
+   },
+   {
+    "4": 21,
+    "5": 21
+   },
+   {
+    "4": 22,
+    "5": 21
+   },
+   {
+    "5": 27,
+    "4": 26
+   },
+   {
+    "4": 25,
+    "5": 24
+   },
+   {
+    "5": 24,
+    "4": 23
+   },
+   {
+    "4": 24,
+    "5": 24
+   },
+   {
+    "4": 23,
+    "5": 23
+   },
+   {
+    "4": 26,
+    "5": 25
+   },
+   {
+    "5": 24,
+    "4": 24
+   },
+   {
+    "5": 22,
+    "4": 21
+   },
+   {
+    "4": 29,
+    "5": 28
+   },
+   {
+    "5": 29,
+    "4": 29
+   },
+   {
+    "5": 24,
+    "4": 23
+   },
+   {
+    "4": 26,
+    "5": 25
+   },
+   {
+    "5": 27,
+    "4": 26
+   },
+   {
+    "4": 26,
+    "5": 25
+   },
+   {
+    "5": 27,
+    "4": 27
+   },
+   {
+    "5": 25,
+    "4": 25
+   },
+   {
+    "5": 26,
+    "4": 25
+   },
+   {
+    "4": 29,
+    "5": 28
+   },
+   {
+    "5": 22,
+    "4": 21
+   },
+   {
+    "4": 22,
+    "5": 21
+   },
+   {
+    "5": 27,
+    "4": 26
+   },
+   {
+    "4": 25,
+    "5": 24
+   },
+   {
+    "5": 24,
+    "4": 23
+   },
+   {
+    "4": 24,
+    "5": 24
+   },
+   {
+    "4": 23,
+    "5": 23
+   },
+   {
+    "4": 25,
+    "5": 25
+   },
+   {
+    "4": 25,
+    "5": 24
+   }
+  ]
+ },
+ "load": {
+  "requests": 6193,
+  "seconds": 61.92,
+  "rate": 100.0,
+  "asked": 100.0,
+  "late_p50": 0.0008,
+  "late_p99": 0.0022,
+  "late_max": 0.0026,
+  "core": 0.056
+ }
+}
