@@ -1,0 +1,247 @@
+//! A snapshot belongs to exactly one disk generation. The engine may write
+//! only its scratch directory. Seal the three files through pinned descriptors
+//! into host-owned storage before exposing them read-only to a new engine.
+use super::{BootOptions, Phase, Record, Spec, Vm, disk, guest, invalid, validate};
+use crate::update::sandbox::Runtime;
+use serde_json::{Value, json};
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Read, Result};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
+
+const PARTS: [&str; 3] = ["config.json", "state.json", "memory-ranges"];
+
+fn model() -> Result<String> {
+    let text = fs::read_to_string("/proc/cpuinfo")?;
+    let cpu = text.split("\n\n").next().unwrap_or_default();
+    let mut fields = Vec::new();
+    for field in ["vendor_id", "cpu family", "model", "model name", "stepping"] {
+        let value = cpu
+            .lines()
+            .filter_map(|line| line.split_once(':'))
+            .find_map(|(k, v)| (k.trim() == field).then_some(v.trim()))
+            .ok_or_else(|| invalid("missing CPU model"))?;
+        fields.push(value);
+    }
+    Ok(fields.join("\n"))
+}
+
+fn clear(dir: &Path) -> Result<()> {
+    for name in PARTS {
+        match fs::remove_file(dir.join(name)) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn seal(scratch: &Path, checkpoint: &Path, spec: &Spec) -> Result<()> {
+    if checkpoint.try_exists()? {
+        fs::remove_dir_all(checkpoint)?;
+    }
+    disk::private(checkpoint)?;
+    for (name, limit) in PARTS
+        .into_iter()
+        .zip([1 << 20, 128 << 20, spec.memory_bytes])
+    {
+        let source = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(scratch.join(name))?;
+        let meta = source.metadata()?;
+        if !meta.is_file() || meta.len() == 0 || meta.len() > limit {
+            return Err(invalid("invalid snapshot component"));
+        }
+        let target = checkpoint.join(name);
+        disk::clone_from(&source, &target, meta.len())?;
+        fs::set_permissions(target, fs::Permissions::from_mode(0o444))?;
+    }
+    let path = checkpoint.join("cpu");
+    fs::write(&path, model()?)?;
+    File::open(path)?.sync_all()?;
+    fs::set_permissions(checkpoint, fs::Permissions::from_mode(0o555))?;
+    File::open(checkpoint)?.sync_all()?;
+    File::open(checkpoint.parent().unwrap())?.sync_all()
+}
+
+impl Vm {
+    fn checkpoint(&self) -> PathBuf {
+        self.disk.with_file_name("checkpoint")
+    }
+
+    async fn pause_and_snapshot(&self, copy: Option<(&Vm, u64)>) -> Result<()> {
+        clear(&self.snapshot_dir())?;
+        self.sync().await?;
+        let result = async {
+            self.request("PUT", "vm.pause", None).await?;
+            self.request(
+                "PUT",
+                "vm.snapshot",
+                Some(&json!({
+                    "destination_url": "file:///snapshots"
+                })),
+            )
+            .await?;
+            if let Some((child, size)) = copy {
+                child.clone_root(&self.disk, size).await?;
+            }
+            Ok(())
+        }
+        .await;
+        // Never hold the source paused for the memory fsync or child boot.
+        // On an ambiguous pause failure running() also probes and resumes.
+        if (copy.is_some() || result.is_err())
+            && self.request("PUT", "vm.resume", None).await.is_err()
+            && !self.running().await?
+        {
+            return Err(invalid("could not resume source VM"));
+        }
+        result
+    }
+
+    async fn seal_for(&self, target: &Vm, spec: &Spec) -> Result<()> {
+        let scratch = self.snapshot_dir();
+        let checkpoint = target.checkpoint();
+        let disk = target.disk.clone();
+        let spec = spec.clone();
+        tokio::task::spawn_blocking(move || {
+            let result = seal(&scratch, &checkpoint, &spec);
+            clear(&scratch)?;
+            result?;
+            File::open(disk)?.sync_all()
+        })
+        .await?
+    }
+
+    pub(super) async fn fork_from(&self, root: &Path, id: &str, spec: &Spec) -> Result<()> {
+        validate(id, 1)?;
+        if id == self.id {
+            return Err(invalid("cannot fork onto the same disk"));
+        }
+        let _guard = disk::lock(root, id).await?;
+        let mut source = Vm::new(root, id, 1);
+        let old = source
+            .read()?
+            .ok_or_else(|| invalid("missing fork source"))?;
+        source.incarnation = old.spec.incarnation;
+        if old.phase != Phase::Running
+            || spec.disk_bytes != old.spec.disk_bytes
+            || spec.cpu != old.spec.cpu
+            || spec.memory_bytes != old.spec.memory_bytes
+            || !source.running().await?
+        {
+            return Err(invalid("fork source changed"));
+        }
+        source
+            .pause_and_snapshot(Some((self, spec.disk_bytes)))
+            .await?;
+        source.seal_for(self, spec).await
+    }
+
+    pub(super) async fn sleep(&self, record: &mut Record) -> Result<()> {
+        if record.phase != Phase::Sleeping {
+            self.pause_and_snapshot(None).await?;
+            let saved = async {
+                self.seal_for(self, &record.spec).await?;
+                record.phase = Phase::Sleeping;
+                self.persist(record).await
+            }
+            .await;
+            if let Err(e) = saved {
+                record.phase = Phase::Running;
+                self.request("PUT", "vm.resume", None).await?;
+                return Err(e);
+            }
+        }
+        // Persist Sleeping before halt. If the machine agent exits here,
+        // the next attempt finishes the stop without resuming the guest.
+        self.halt().await
+    }
+
+    fn prepare_restore(&self, options: &BootOptions) -> Result<bool> {
+        let checkpoint = self.checkpoint();
+        let restore = self.disk.with_file_name("restore");
+        if restore.try_exists()? {
+            fs::remove_dir_all(&restore)?;
+        }
+        if !checkpoint.is_dir() {
+            return Err(invalid("missing memory checkpoint"));
+        }
+        fs::rename(&checkpoint, &restore)?;
+        File::open(restore.parent().unwrap())?.sync_all()?;
+        if fs::read_to_string(restore.join("cpu"))? != model()? {
+            return Err(invalid("incompatible CPU model"));
+        }
+        let path = restore.join("config.json");
+        let mut data = Vec::new();
+        File::open(&path)?
+            .take((1 << 20) + 1)
+            .read_to_end(&mut data)?;
+        let mut cfg: Value = serde_json::from_slice(&data)?;
+        if cfg["disks"][0]["path"] != "/root.ext4"
+            || cfg["disks"][1]["path"] != "/tools.ext4"
+            || cfg["vsock"]["cid"] != 3
+            || !cfg["vsock"].is_object()
+        {
+            return Err(invalid("incompatible VM checkpoint"));
+        }
+        cfg["vsock"]["socket"] = json!(self.socket_path("guest.sock"));
+        if let Some(net) = &options.network {
+            if cfg["net"][0]["tap"] != "tap0" {
+                return Err(invalid("missing saved network device"));
+            }
+            cfg["net"][0]["mac"] = json!(net.mac.map(|b| format!("{b:02x}")).join(":"));
+        } else if cfg["net"].as_array().is_some_and(|n| !n.is_empty()) {
+            return Err(invalid("missing network policy"));
+        }
+        fs::write(path, serde_json::to_vec(&cfg)?)?;
+        Ok(cfg["memory"]["hotplug_size"].as_u64().unwrap_or(0) > 0)
+    }
+
+    pub(super) async fn restore(
+        &self,
+        spec: &Spec,
+        runtime: &Runtime,
+        options: &BootOptions,
+        fork: bool,
+    ) -> Result<bool> {
+        // CopyOnWrite falls back to copying all RAM with virtio-mem. Prefer
+        // demand paging there, falling back only while still *paused*.
+        if let Ok(resizable) = self.prepare_restore(options) {
+            let modes: &[&str] = if fork && !resizable {
+                &["CopyOnWrite"]
+            } else {
+                &["OnDemand", "CopyOnWrite"]
+            };
+            for mode in modes {
+                let restored = async {
+                    self.engine(spec, runtime, options, Some(mode)).await?;
+                    self.request(
+                        "PUT",
+                        "vm.restore",
+                        Some(&json!({
+                            "source_url": "file:///restore",
+                            "memory_restore_mode": mode,
+                            "resume": false
+                        })),
+                    )
+                    .await
+                }
+                .await;
+                if restored.is_ok() {
+                    self.request("PUT", "vm.resume", None).await?;
+                    guest::configure(self, &spec.hostname, options).await?;
+                    return Ok(false);
+                }
+                self.halt().await?;
+            }
+        }
+        if fork {
+            return Err(invalid("cannot restore programs in the fork"));
+        }
+        // No vCPU executed. Only a wake may fall back to the synced disk.
+        self.boot(spec, runtime, options).await?;
+        Ok(true)
+    }
+}

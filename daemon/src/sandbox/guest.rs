@@ -149,10 +149,17 @@ pub(super) async fn configure(vm: &Vm, hostname: &str, options: &BootOptions) ->
             }
         };
         let mut config = json!({"v":1,"op":"configure","id":vm.id,"hostname":hostname});
+        let mut entropy = [0u8; 32];
+        aws_lc_rs::rand::fill(&mut entropy).map_err(|_| invalid("guest entropy unavailable"))?;
+        config["entropy"] = json!(STANDARD.encode(entropy));
+        if vm.incarnation() == 1 {
+            config["renew"] = json!(true);
+        }
         if !options.env.is_empty() {
             config["env"] = json!(options.env);
         }
         if let Some(net) = &options.network {
+            config["mac"] = json!(net.mac.map(|b| format!("{b:02x}")).join(":"));
             config["ip"] = json!(net.ip);
             config["prefix"] = json!(net.prefix);
             config["gateway"] = json!(net.gateway);

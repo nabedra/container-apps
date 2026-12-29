@@ -16,7 +16,7 @@ use tokio::time::{sleep, timeout};
 const CMDLINE: &str = "root=/dev/vdb ro rootfstype=ext4 rootwait init=/nca-guest quiet loglevel=0 tsc=reliable i8042.noaux i8042.nomux i8042.nopnp i8042.nokbd net.ifnames=0 systemd.show_status=false";
 
 impl Vm {
-    fn unit(&self) -> String {
+    pub(super) fn unit(&self) -> String {
         format!("nca-sandbox@{}.service", self.id)
     }
 
@@ -29,7 +29,7 @@ impl Vm {
         self.disk.with_file_name("snapshots")
     }
 
-    fn socket_path(&self, name: &str) -> PathBuf {
+    pub(super) fn socket_path(&self, name: &str) -> PathBuf {
         Path::new("/run").join(self.runtime()).join(name)
     }
 
@@ -70,6 +70,12 @@ impl Vm {
             return Ok(false);
         }
         let info = timeout(Duration::from_secs(5), self.request("GET", "vm.info", None)).await??;
+        if info["state"] == "Paused" {
+            // Only called with the lifecycle lock held and a Running
+            // identity. A daemon can exit between pause and resume.
+            self.request("PUT", "vm.resume", None).await?;
+            return Ok(true);
+        }
         Ok(info["state"] == "Running")
     }
 
@@ -92,11 +98,12 @@ impl Vm {
         .await?
     }
 
-    pub(super) async fn boot(
+    pub(super) async fn engine(
         &self,
         spec: &Spec,
         runtime: &Runtime,
         options: &BootOptions,
+        restore: Option<&str>,
     ) -> Result<()> {
         let dir = self.disk.parent().unwrap();
         let jail = dir.join("jail");
@@ -171,6 +178,17 @@ impl Vm {
             property_path(&self.disk)?,
             property_path(&snapshots)?
         );
+        let fault = &self.fault_device;
+        let use_fault = restore == Some("OnDemand") && private_fault_device(fault).is_ok();
+        if use_fault {
+            binds.push_str(&format!(" {}:/dev/userfaultfd", property_path(fault)?));
+            unit.args(["-p", "DeviceAllow=/dev/userfaultfd rw"]);
+        }
+        let restore_bind = if restore.is_some() {
+            format!(" {}:/restore", property_path(&dir.join("restore"))?)
+        } else {
+            String::new()
+        };
         if options.network.is_some() {
             let ns = spec.network_namespace()?;
             if !ns.try_exists()?
@@ -198,7 +216,7 @@ impl Vm {
         for prop in [
             format!("RootDirectory={}", property_path(&jail)?),
             format!(
-                "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4",
+                "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4{restore_bind}",
                 property_path(&runtime.engine)?,
                 property_path(&runtime.kernel)?,
                 property_path(&runtime.tools)?
@@ -238,6 +256,21 @@ impl Vm {
         }
         std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
         std::os::unix::fs::chown(&snapshots, Some(peer.uid()), None)?;
+        if use_fault {
+            std::os::unix::fs::chown(fault, Some(peer.uid()), None)?;
+            // Only the engine's private bind mount needs to survive.
+            fs::remove_file(fault)?;
+        }
+        Ok(())
+    }
+
+    pub(super) async fn boot(
+        &self,
+        spec: &Spec,
+        runtime: &Runtime,
+        options: &BootOptions,
+    ) -> Result<()> {
+        self.engine(spec, runtime, options, None).await?;
         let max_cpu = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or_default()
@@ -281,4 +314,25 @@ fn host_memory() -> u64 {
         })
         .unwrap_or_default()
         .saturating_mul(1024)
+}
+
+// The unprivileged engine can fault in snapshot pages without changing
+// vm.unprivileged_userfaultfd or granting a capability to any process.
+fn private_fault_device(path: &Path) -> Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let node = fs::metadata("/dev/userfaultfd")?;
+    disk::private(path.parent().unwrap())?;
+    if !node.file_type().is_char_device() {
+        return Err(invalid("expected a userfaultfd device"));
+    }
+    if path.try_exists()? {
+        fs::remove_file(path)?;
+    }
+    let name = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    // SAFETY: name is a valid C string in a host-only directory and
+    // the device number is from the kernel's own userfaultfd node.
+    if unsafe { libc::mknod(name.as_ptr(), libc::S_IFCHR | 0o600, node.rdev()) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }

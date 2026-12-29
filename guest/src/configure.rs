@@ -38,6 +38,9 @@ pub fn apply(request: Request) -> io::Result<()> {
         dns,
         mtu,
         env,
+        entropy,
+        mac,
+        renew,
     } = request
     else {
         return Err(io::Error::other("configure v1 required"));
@@ -57,11 +60,22 @@ pub fn apply(request: Request) -> io::Result<()> {
     {
         return Err(io::Error::other("invalid guest environment"));
     }
+    let new_identity = renew || fs::read_to_string("/etc/.nca-id").ok().as_deref() != Some(&id);
+    if let Some(entropy) = entropy {
+        crate::lifecycle::reseed(&entropy)?;
+    }
+    if new_identity || !Path::new("/run/nca/ssh_host_ed25519_key").exists() {
+        crate::lifecycle::renew_keys()?;
+    }
     if let Some(ip) = ip {
         let prefix = prefix
             .filter(|v| *v <= 32)
             .ok_or_else(|| io::Error::other("invalid prefix"))?;
         let mtu = mtu.unwrap_or(1500);
+        if let Some(mac) = mac {
+            init::ip(&["link", "set", "eth0", "down"])?;
+            init::ip(&["link", "set", "eth0", "address", &mac])?;
+        }
         init::ip(&["link", "set", "eth0", "mtu", &mtu.to_string(), "up"])?;
         init::ip(&["-4", "addr", "flush", "dev", "eth0"])?;
         init::ip(&["addr", "add", &format!("{ip}/{prefix}"), "dev", "eth0"])?;
@@ -98,9 +112,7 @@ pub fn apply(request: Request) -> io::Result<()> {
     }
     hosts.push_str(&format!("{addr} {hostname} # nca\n"));
     replace("/etc/hosts", &hosts)?;
-    if fs::read_to_string("/etc/.nca-id").ok().as_deref() != Some(&id)
-        || !Path::new("/etc/machine-id").exists()
-    {
+    if new_identity || !Path::new("/etc/machine-id").exists() {
         let uuid = fs::read_to_string("/proc/sys/kernel/random/uuid")?.replace('-', "");
         replace("/etc/machine-id", &uuid)?;
         replace("/etc/.nca-id", &id)?;
