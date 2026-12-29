@@ -1,0 +1,3 @@
+(5) in 60 s of real time: 1200000 broken requests (600000 new, 600000 old, 0 times stopped), 0.094423 s of a core, 79 ns each, 0.1574% of one core (less than 1%): PASS
+  longest batch 102.5 us. The whole thread with its 1 ms sleeps: 0.914 s, 1.524% of a core
+(5) with a simulated clock: 1200000 broken requests (600000 new, 600000 old, 0 times stopped), 0.007872 s of a core, 7 ns each, 0.0131% of one core (less than 1%): PASS

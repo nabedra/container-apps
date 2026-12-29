@@ -6,7 +6,7 @@
 | VSTEP-002 | A visitor keeps one version | invariant | PENDING | Not run yet |
 | VSTEP-003 | I try a new version before anybody sees it | use-case | PENDING | Not run yet |
 | VSTEP-004 | A version that breaks during a long rollout goes back | invariant | PENDING | Not run yet |
-| VSTEP-005 | A good version survives a rollout of a day | invariant | PENDING | Not run yet |
+| VSTEP-005 | A good version survives a rollout of a day | invariant | PASS | [0 of 600 good versions stopped in 24 hours, 300 of 600 by the rule of 1.2.6, every broken one in time](evidence/rollouts/VSTEP-005.md) |
 | VSTEP-006 | I move a rollout or go back by hand at any moment | use-case | PENDING | Not run yet |
 | VSTEP-007 | The version before stays whole for as long as it is needed | invariant | PENDING | Not run yet |
 | VSTEP-008 | A rollout goes on whatever happens around it | liveness | PENDING | Not run yet |
