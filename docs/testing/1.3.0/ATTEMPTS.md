@@ -31,3 +31,21 @@ VBOX-005 has one attempt left. Both guests landed on the same host in the
 first fixture. It had enough memory for both. No destination probes ran.
 On the remaining attempt give that worker 1.5 GiB and check placement
 before the probes. This changes only the VBOX-005 fixture.
+
+## Memory restore on the same host
+
+The first VBOX-003 wake lost the program and changed the boot ID. The
+engine could not enable demand paging. The memory controller killed the
+fallback copy. Before the restore fix the following attempts remain.
+
+| Record | Left | Reason |
+| --- | ---: | --- |
+| VBOX-003 | 1 | Failed wake. Preserve the observed sleep, reads and lists |
+| VBOX-004 | 2 | A live fork also restores memory |
+| VBOX-022 | 2 | The second scheduled update checks continuity of a compatible wake |
+| VBOX-021 | 1 | The unit must retain isolation and enforce the guest allocation |
+| PYBOX-001, TSBOX-001 | 1 and 2 | Both clients exercise live copies |
+
+Keep the existing host confinement, guest memory size and accounting.
+VBOX-006 has exhausted its attempts. It has no new secret checks or changes
+to its verdict in this round.
