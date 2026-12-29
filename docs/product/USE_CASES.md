@@ -38,7 +38,7 @@ I use NCA to host apps for many customers.
 - 🟢 I can link a private cluster to my platform and control it from there. [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
 - 🟡 I can cap CPU, memory and pod count per customer across all their apps. *The live cluster enforced the tested limits. The in-process cluster never reported its expected size, so the remaining cases and control could not run.* [VQUO-001]
-- 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
+- 🟡 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. *The live cluster delivered 20 verified batches with the expected total. The in-process checks and control stopped during setup.* [VUSE-001], [VUSE-002]
 - 🟢 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
 - 🟡 My private workers can reach the internet through a shared pool of EC2 machines that grows with traffic, without an AWS NAT Gateway. *The controller and Linux forwarding ran locally. EC2 was simulated, so a live deployment and its permissions remain unverified.* [PYNAT-001], [VNAT-001], [VNAT-002]
 
@@ -109,7 +109,7 @@ I give my agents computers of their own inside my cluster.
 [VLINK-007]: ../testing/1.2.5/daemon/evidence/performance/VLINK-007.md
 [VNET-001]: ../testing/1.3.0/daemon/evidence/networking/VNET-001.md
 [VQUO-001]: ../testing/1.3.0/daemon/evidence/quota/VQUO-001.md
-[VUSE-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-001.md
+[VUSE-001]: ../testing/1.3.0/daemon/evidence/usage_webhook/VUSE-001.md
 [VUSE-002]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-002.md
 [VAWS-001]: ../testing/1.2.6-aws/daemon/STATUS.md
 [VAWS-002]: ../testing/1.2.6-aws/daemon/STATUS.md
