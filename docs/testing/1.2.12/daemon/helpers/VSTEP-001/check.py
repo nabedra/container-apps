@@ -1,6 +1,6 @@
 """VSTEP-001: a new version reaches the visitors step by step.
 
-    python3 check.py NCA OUT              the record: 5, 20 and 50 %, 60 s each, keep 60 s. About 7 minutes
+    python3 check.py NCA OUT              the record: 5, 20 and 50 %, 60 s each, keep 60 s. About 6 minutes
     python3 check.py NCA OUT --control    the negative control: NCA is the release build of 1.2.11, and the same app has
                                           no declaration. The same measurement of (1) has to fail. About 3 minutes
     python3 check.py NCA OUT --steps 50 --wait 10 --keep 10 --visitors 500       a short try, no verdict on the record
@@ -266,13 +266,23 @@ def judge(visits, load, rows, errors, events, pods, dead, left, final, at):
     one = shares(visits, times, STEPS)
     result["1"] = {"steps": one, "holds": whole and all(s["holds"] for s in one)}
 
-    # (2) A share lasts from its first effect to its last instant. Both ends are what the visitors saw. The events are
-    # beside it: the API's clock of the same changes.
+    # (2) A share lasts from its first effect to its last instant, as the visitors saw both. They see a change a little
+    # late: at 5 % a new visitor comes every 0.1 s, by chance 0.5 s after the last. So each moment also has the
+    # earliest at which it can have been: the event of the change, and for the first share the last answer of the API
+    # that did not have it in effect yet. Too short is what is too short from the earliest on, and that is at most a
+    # second before the visitors saw it, so that a wrong event excuses nothing.
     lasted = [round(b - a, 2) for a, b in zip(times, times[1:])]
-    result["2"] = {"seconds": lasted, "wanted": [WAIT, WAIT + 15],
+    before = [row["asked"] for row in rows if times and row["asked"] < times[0]
+              and not (row["rollout"] and row["rollout"]["state"] == "waiting")]
+    earliest = [before[-1] if before else None, *(committed.get(change) for change in zip(STEPS, after))]
+    late = [round(t - e, 2) if e else None for t, e in zip(times, earliest)]
+    known = whole and all(e is not None and -0.2 <= e <= 1 for e in late)
+    longest = [round(b - e, 2) for e, b in zip(earliest, times[1:])] if known else None
+    result["2"] = {"seconds": lasted, "seconds_at_most": longest, "visitors_saw_it_after_the_earliest_s": late,
+                   "wanted": [WAIT, WAIT + 15],
                    "event_after_visitors_saw_it_s": [round(committed[(s, n)] - t, 3) if (s, n) in committed else None
                                                      for s, n, t in zip(STEPS, after, times[1:])],
-                   "holds": whole and all(WAIT <= s <= WAIT + 15 for s in lasted)}
+                   "holds": bool(known and all(s <= WAIT + 15 for s in lasted) and all(s >= WAIT for s in longest))}
 
     # (3) The pods that the next share needs, counted by the pods' own logs, and by the status in (6).
     three = []
