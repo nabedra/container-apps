@@ -18,7 +18,7 @@
 use super::reconciler::{AllocKey, row};
 use crate::types::*;
 use crate::{Error, Result};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// `View::extra` key: every committed volume as `app/name` (`/name` for a top-level one).
@@ -372,8 +372,18 @@ fn provisioned<'a>(view: &'a View, alloc: &ViewAllocation, vol: &Volume) -> Opti
         .find(|v| v.app == alloc.record.instance.app && v.name == vol.name && v.slot == slot)
 }
 
+/// Whether the version of `alloc` mounts the provisioned volume `v` of its app.
+fn mounts(alloc: &ViewAllocation, v: &ViewVolume) -> bool {
+    (alloc.volumes.iter()).any(|x| x.name == v.name && is_provisioned(x))
+}
+
 fn is_provisioned(vol: &Volume) -> bool {
     matches!(vol.driver.name.as_str(), "external" | "nfs")
+}
+
+/// Whether the start of `alloc` may have to mount something.
+pub fn mounts_any(alloc: &ViewAllocation) -> bool {
+    alloc.volumes.iter().any(is_provisioned)
 }
 
 /// Why `alloc` cannot start yet: a provisioned volume it mounts is not ready on this
@@ -440,7 +450,9 @@ pub fn mount_failed(message: &str) -> bool {
 }
 
 /// Mounts the provisioned volumes `alloc` needs (formatting a blank disk first), off the
-/// async workers. Done before its container is created.
+/// async workers. Done before its container is created and before each later start: a machine
+/// that was off has its containers and none of their mounts. `Err`: one is not mounted, and the
+/// container would write to this machine's own disk.
 pub async fn prepare(
     ctx: &super::MachineContext,
     view: &View,
@@ -451,11 +463,16 @@ pub async fn prepare(
         let Some(vol) = alloc.volumes.iter().find(|v| v.name == m.volume) else {
             continue;
         };
-        if let Some(v) = provisioned(view, alloc, vol) {
-            if v.mountable_on(view.machine) {
-                wanted.push(v.clone());
-            }
+        if !is_provisioned(vol) {
+            continue;
         }
+        let v = provisioned(view, alloc, vol)
+            .filter(|v| v.mountable_on(view.machine))
+            .ok_or_else(|| {
+                let name = &vol.name;
+                Error::unavailable(format!("{MOUNT_FAILED_PREFIX}{name}: it is not ready here"))
+            })?;
+        wanted.push(v.clone());
     }
     if wanted.is_empty() {
         return Ok(());
@@ -506,10 +523,10 @@ impl UnmountFailure {
     }
 }
 
-/// Unmounts the persistent disks of `instance` once no active allocation of it is listed
-/// here any more (its container was just removed): the leader detaches a disk only after
-/// the slot's allocation left this machine. `Err`: a disk is still mounted (the first
-/// failure; every disk was tried).
+/// Unmounts the persistent disks of `instance` that no other active allocation of it here
+/// mounts, by its own version (its container was just removed): the leader detaches a disk only
+/// after the last allocation that mounts it left this machine. `Err`: a disk is still mounted
+/// (the first failure; every disk was tried).
 pub async fn release(
     cfg: &std::sync::Arc<crate::NodeConfig>,
     view: Option<&View>,
@@ -519,18 +536,19 @@ pub async fn release(
         return Ok(());
     };
     let i = &key.instance;
-    let still_here = view.allocations.iter().any(|a| {
-        a.record.instance == *i
-            && a.record.state == AllocationState::Active
-            && AllocKey::of(a) != *key
-    });
-    if still_here {
-        return Ok(());
-    }
+    let still_here = |v: &ViewVolume| {
+        view.allocations.iter().any(|a| {
+            a.record.instance == *i
+                && a.record.state == AllocationState::Active
+                && AllocKey::of(a) != *key
+                && mounts(a, v)
+        })
+    };
     let disks: Vec<ViewVolume> = view
         .provisioned_volumes
         .iter()
         .filter(|v| v.app == i.app && v.slot == Some(i.ordinal) && i.pod == "main")
+        .filter(|v| !still_here(v))
         .cloned()
         .collect();
     if disks.is_empty() {
@@ -601,6 +619,9 @@ struct Marker {
     device: Option<PathBuf>,
     #[serde(default)]
     size_bytes: Option<u64>,
+    /// The boot in which its unmount began: until the marker is gone, something may still use it.
+    #[serde(default)]
+    unmount_boot: Option<String>,
 }
 
 fn marker_path(cfg: &crate::NodeConfig, volume_id: &str) -> Result<PathBuf> {
@@ -670,7 +691,10 @@ fn run(cmd: &str, args: &[&str]) -> Result<std::process::Output> {
 }
 
 fn run_ok(cmd: &str, args: &[&str]) -> Result<()> {
-    let out = run(cmd, args)?;
+    succeeded(cmd, &run(cmd, args)?)
+}
+
+fn succeeded(cmd: &str, out: &std::process::Output) -> Result<()> {
     if out.status.success() {
         return Ok(());
     }
@@ -973,6 +997,7 @@ fn mount_ebs(
                     path: target.clone(),
                     device: Some(dev.clone()),
                     size_bytes: None,
+                    unmount_boot: None,
                 },
             )?;
             disk.grow_ext4(&target, want)?;
@@ -1128,12 +1153,30 @@ fn ensure_mounted(ctx: &super::MachineContext, v: &ViewVolume) -> Result<PathBuf
                 path: path.clone(),
                 device,
                 size_bytes: v.size_bytes,
+                unmount_boot: None,
             },
         )?;
         return Ok(path);
     }
     let target = mounts_root(cfg).join(component(&v.volume_id)?);
     std::fs::create_dir_all(&target)?;
+    // Before 1.2.12 a container could start without its volume and write here.
+    let hides = !is_mountpoint(&target) && std::fs::read_dir(&target)?.next().is_some();
+    let path = mount(ctx, v, ext, target)?;
+    if hides {
+        tracing::warn!(volume = %v.volume_id, path = %path.display(),
+            "this folder has files from before its volume was mounted: hidden by it, not deleted");
+    }
+    Ok(path)
+}
+
+fn mount(
+    ctx: &super::MachineContext,
+    v: &ViewVolume,
+    ext: &str,
+    target: PathBuf,
+) -> Result<PathBuf> {
+    let cfg = &ctx.cfg;
     let t = target.to_string_lossy().into_owned();
     let device = match &v.nfs {
         Some(nfs) => {
@@ -1174,14 +1217,49 @@ fn record_mount(
             path: target.clone(),
             device,
             size_bytes: v.size_bytes,
+            unmount_boot: None,
         },
     )?;
     Ok(target)
 }
 
+/// `mount` waits three minutes for a server that does not answer, and the other starts and stops
+/// of this machine wait with it.
+const NFS_SECONDS: &str = "15";
+/// How long such a server is not asked again, for any of its folders.
+const NFS_SILENCE: std::time::Duration = std::time::Duration::from_secs(60);
+
 fn mount_nfs(nfs: &str, target: &Path) -> Result<()> {
+    use std::time::Instant;
+    static SILENT: std::sync::Mutex<BTreeMap<String, Instant>> =
+        std::sync::Mutex::new(BTreeMap::new());
+    let silent = || {
+        SILENT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    let server = nfs.split(":/").next().unwrap_or(nfs);
+    let no_answer = || {
+        Error::unavailable(format!(
+            "file server {server} did not answer in {NFS_SECONDS} s"
+        ))
+    };
+    if (silent().get(server)).is_some_and(|since| since.elapsed() < NFS_SILENCE) {
+        return Err(no_answer());
+    }
     let t = target.to_string_lossy();
-    run_ok("mount", &["-t", "nfs4", "-o", "hard,noatime", nfs, &t])
+    let mount = ["mount", "-t", "nfs4", "-o", "hard,noatime", nfs, &t];
+    let out = run("timeout", &[&[NFS_SECONDS], &mount[..]].concat())?;
+    // Stopped as it ended, `mount` may have done its work.
+    if out.status.code() == Some(124) && !is_mountpoint(target) {
+        silent().insert(server.to_string(), Instant::now());
+        return Err(no_answer());
+    }
+    silent().remove(server);
+    if out.status.code() == Some(124) {
+        return Ok(());
+    }
+    succeeded("mount", &out)
 }
 
 /// Whether [`mount_nfs`] failed because the server has no such folder. Only the server's own
@@ -1293,16 +1371,53 @@ fn grow_if_needed(cfg: &crate::NodeConfig, v: &ViewVolume) -> Result<()> {
     write_marker(cfg, &v.volume_id, &m)
 }
 
-/// Unmounts volume `volume_id` if it is mounted here.
+/// Whether the disk `device` is still mounted somewhere, such as in another container. The last
+/// mounts of a container that was just removed may take a moment to go.
+fn claimed(device: &Path) -> bool {
+    use std::os::unix::fs::OpenOptionsExt;
+    let busy = || {
+        let open = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_EXCL)
+            .open(device);
+        open.is_err_and(|e| e.raw_os_error() == Some(libc::EBUSY))
+    };
+    (0..10).all(|n| {
+        std::thread::sleep(std::time::Duration::from_millis(if n == 0 {
+            0
+        } else {
+            100
+        }));
+        busy()
+    })
+}
+
+/// Unmounts volume `volume_id` if it is mounted here. `Err`: it is still in use.
 fn unmount(cfg: &crate::NodeConfig, volume_id: &str) -> Result<()> {
-    let Some(m) = read_marker(cfg, volume_id) else {
+    // One at a time: the task that stopped the container and the pass after it may both be here.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(mut m) = read_marker(cfg, volume_id) else {
         return Ok(());
     };
     if let Some(root) = fake_root(cfg) {
         journal(&root, &format!("unmount {volume_id}"));
     } else {
+        let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")?;
         if is_mountpoint(&m.path) {
+            if m.unmount_boot.as_ref() != Some(&boot) {
+                m.unmount_boot = Some(boot.clone());
+                write_marker(cfg, volume_id, &m)?;
+            }
             run_ok("umount", &[&m.path.to_string_lossy()])?;
+        }
+        // A marker from before a reboot says nothing: its device may be another disk now.
+        if m.unmount_boot == Some(boot) && m.device.as_deref().is_some_and(claimed) {
+            return Err(Error::unavailable(
+                "another container or program on this machine still has it mounted",
+            ));
         }
         let _ = std::fs::remove_dir(&m.path);
         tracing::info!(volume = %volume_id, "unmounted a provisioned volume");
@@ -1330,15 +1445,13 @@ fn sweep_mounts(cfg: &crate::NodeConfig, view: &View, observed: &[ContainerStatu
             let uses = |i: &InstanceId| {
                 i.app == v.app && v.slot.is_none_or(|s| i.pod == "main" && i.ordinal == s)
             };
-            let mounts = |a: &ViewAllocation| {
-                a.volumes
-                    .iter()
-                    .any(|x| x.name == v.name && is_provisioned(x))
-            };
             view.allocations
                 .iter()
-                .any(|a| uses(&a.record.instance) && mounts(a))
-                || observed.iter().any(|c| c.alloc().is_some_and(|i| uses(&i)))
+                .any(|a| uses(&a.record.instance) && mounts(a, v))
+                || observed.iter().any(|c| {
+                    c.alloc().is_some_and(|i| uses(&i))
+                        && super::volume_observer::mounts(c, &v.name)
+                })
         });
         match (used, v) {
             (true, Some(v)) => {

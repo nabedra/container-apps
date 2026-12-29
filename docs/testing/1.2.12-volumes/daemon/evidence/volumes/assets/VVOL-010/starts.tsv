@@ -1,0 +1,23 @@
+UTC	machine	container	line
+11:26:28.2	w1	nca-stored-main-0-g1	START v1 /data ext4 /proc/3376/fd/28 0 whole none 324.06 by=
+11:26:28.2	w1	nca-stored-main-0-g1	START v1 /shared nfs4 file-system.efs.us-east-1.amazonaws.com:/nca/cluster/volume-stored-shared 0 whole none 324.08 by=
+11:27:04.8	w1	nca-stored-main-0-g1	MADE v1 /data 5fba3fb5fcd7ff67121e02db8c3b2062f29198641953107f7c120d21ae317792
+11:27:41.4	w1	nca-stored-main-0-g1	MADE v1 /shared 62359b1b8e8281e4f1d3e7b75d7568476f5a157ea93121f657c342dc36572e6b
+11:29:13.6	w1	nca-stored-main-0-g1	START v1 /data ext4 /proc/1140/fd/26 26 whole 5fba3fb5fcd7ff67121e02db8c3b2062f29198641953107f7c120d21ae317792 39.43 by=v1,
+11:29:40.3	w1	nca-stored-main-0-g1	START v1 /shared nfs4 file-system.efs.us-east-1.amazonaws.com:/nca/cluster/volume-stored-shared 26 whole 62359b1b8e8281e4f1d3e7b75d7568476f5a157ea93121f657c342dc36572e6b 66.13 by=v1,
+11:31:28.9	w1	nca-stored-main-0-g1	START v1 /data ext4 /proc/1141/fd/26 45 whole 5fba3fb5fcd7ff67121e02db8c3b2062f29198641953107f7c120d21ae317792 40.56 by=v1,
+11:31:55.0	w1	nca-stored-main-0-g1	START v1 /shared nfs4 file-system.efs.us-east-1.amazonaws.com:/nca/cluster/volume-stored-shared 44 whole 62359b1b8e8281e4f1d3e7b75d7568476f5a157ea93121f657c342dc36572e6b 66.65 by=v1,
+11:32:25.4	w1	nca-a-main-0-g1	START v1 /files ext4 /proc/1141/fd/24 0 whole none 97.00 by=
+11:32:25.6	w1	nca-a-main-0-g1	MADE v1 /files fff19b6da3dd64caacfbfa69a6fc57f9452d635234aa431527a99b5d9858f413
+11:32:29.1	w1	nca-b-main-0-g1	START v1 /files ext4 /proc/1141/fd/24 0 whole none 100.68 by=
+11:32:29.3	w1	nca-b-main-0-g1	MADE v1 /files 3907bfbc6bdebacf5bd7858563ec0cb832f0de8c487bf37667f9cc59d848bb8b
+11:32:33.8	w1	nca-f-main-0-g1	START v1 /files ext4 /proc/1141/fd/24 0 whole none 105.44 by=
+11:32:34.1	w1	nca-f-main-0-g1	MADE v1 /files 75bf4c317050b6a822d43c90d2de10947a8d5df4288baa29529b76cdd9791924
+11:40:41.8	w1	nca-a-main-0-g3	START v3 /files ext4 /proc/1141/fd/24 49 whole fff19b6da3dd64caacfbfa69a6fc57f9452d635234aa431527a99b5d9858f413 593.41 by=v1,
+11:41:11.5	w2	nca-move-main-0-g1	START v1 /files ext4 /proc/3564/fd/36 0 whole none 1207.16 by=
+11:41:43.6	w2	nca-move-main-0-g1	MADE v1 /files 572bbee8c72bd4c7fc8a3eebe185f198f36ced5a8f937d88e6998a4242ccc34d
+11:42:24.7	w1	nca-move-main-0-g1	START v1 /files ext4 /proc/1141/fd/24 6 whole 572bbee8c72bd4c7fc8a3eebe185f198f36ced5a8f937d88e6998a4242ccc34d 696.26 by=v1,
+11:43:04.1	w1	nca-gone1-main-0-g1	START v1 /files ext4 /proc/1141/fd/24 0 whole none 735.72 by=
+11:43:04.1	w1	nca-gone1-main-0-g1	MADE v1 /files 19c0210219db07a7307b4c64d0bc82371488c12d381e9c1e2b1588673984e7b6
+11:43:09.2	w1	nca-gone2-main-0-g1	START v1 /files ext4 /proc/1141/fd/24 0 whole none 740.83 by=
+11:43:09.3	w1	nca-gone2-main-0-g1	MADE v1 /files e62c78a762cd6ef4e03267a82696f4b0070e46ae5b05f677185bdb10a674ecae
