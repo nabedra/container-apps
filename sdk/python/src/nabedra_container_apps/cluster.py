@@ -22,6 +22,7 @@ from ._links import LinkCollection
 from ._machine_scale import MachineScaleCollection
 from ._machines import MachineCollection
 from ._quotas import QuotaCollection
+from ._sandboxes import SandboxCollection
 from ._secrets import SecretCollection
 from ._tokens import TokenCollection
 from ._transport import Transport, parse_endpoint
@@ -95,7 +96,7 @@ class Cluster:
 
     Each collection is an attribute: ``apps``, ``machines``, ``machine_scale``, ``secrets``,
     ``certificates``, ``volumes``, ``jobs`` (with ``jobs.runs``), ``tokens``,
-    ``usage``, ``quotas``, ``updates``, ``links`` and ``webhooks``. Use the client as a context
+    ``usage``, ``quotas``, ``sandboxes``, ``updates``, ``links`` and ``webhooks``. Use the client as a context
     manager, or call :meth:`close`; afterwards every call raises ``TransportError``.
     """
 
@@ -109,6 +110,7 @@ class Cluster:
     tokens: TokenCollection
     usage: UsageCollection
     quotas: QuotaCollection
+    sandboxes: SandboxCollection
     updates: UpdateCollection
     links: LinkCollection
     webhooks: WebhookCollection
@@ -135,6 +137,7 @@ class Cluster:
         self.tokens = TokenCollection(transport)
         self.usage = UsageCollection(transport)
         self.quotas = QuotaCollection(transport)
+        self.sandboxes = SandboxCollection(transport)
         self.updates = UpdateCollection(transport)
         self.links = LinkCollection(transport)
         self.webhooks = WebhookCollection(transport)

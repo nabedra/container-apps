@@ -109,10 +109,12 @@ class CommandStream(Iterator[CommandOutput]):
         while True:
             # Result frames are a separate JSON document, always replayed from its start.
             result = bytearray()
-            query: JSON = {"follow": follow, "from": self.next} if tail is None else {"follow": follow, "tail": tail}
+            query: JSON = {"from": self.next} if tail is None else {"tail": tail}
+            if follow:
+                query["follow"] = True
             stream = None
             try:
-                with transport.stream(command._path + "/output", query=query, idle_timeout=None) as stream:
+                with transport.stream(command._path + "/output", query=query) as stream:
                     for raw in stream:
                         frame = _Wire(raw, "", "command output")
                         if frame.text("id") != self.id:

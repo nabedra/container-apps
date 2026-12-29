@@ -1216,7 +1216,8 @@ class Transport:
                              self._closed_event.is_set)
                 payload = data if isinstance(data, bytes) else None
                 chunked = data is not None and payload is None
-                head = self._head(method, target, payload, None, None, True, content_type=content_type,
+                key = uuid.uuid4().hex if method != "GET" else None
+                head = self._head(method, target, payload, key, None, True, content_type=content_type,
                                   chunked=chunked, upgrade=upgrade)
                 conn.send_all(head, payload, deadline)
                 if data is not None and not isinstance(data, bytes):

@@ -74,6 +74,7 @@ class Bucket(_Spec):
     def __repr__(self) -> str:
         return f"aws.Bucket({self.name!r})"
 
+
 _REGION = re.compile(r"[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+")
 
 
