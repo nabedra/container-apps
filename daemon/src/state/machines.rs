@@ -257,6 +257,14 @@ pub(crate) fn set_state(
     let before = m.clone();
     let data = machine_data(id);
     if let Some(s) = state {
+        if s == OperationalState::Leaving
+            && before.state != s
+            && super::sandbox_capacity::pinned(ctx.c, id)?
+        {
+            return Err(Error::conflict(
+                "move or remove local sandbox disks before leaving this machine",
+            ));
+        }
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
             return Err(Error::conflict(format!("machine {id} is leaving")));
         }

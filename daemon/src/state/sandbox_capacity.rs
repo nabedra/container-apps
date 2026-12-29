@@ -23,6 +23,14 @@ pub(super) fn include(c: &Connection, machine: MachineId, used: &mut Quantity) -
         )?
         .query_row([machine.to_string()], |r| r.get(0))?;
     used.disk_bytes = used.disk_bytes.saturating_add(db::u(snapshots));
+    let saves: i64 = c
+        .prepare_cached(
+            "SELECT COALESCE(SUM(h.disk_bytes),0)
+        FROM sandbox_holding h JOIN sandbox s USING(id)
+        WHERE h.machine=?1 AND json_extract(s.record,'$.task.kind')='save'",
+        )?
+        .query_row([machine.to_string()], |r| r.get(0))?;
+    used.disk_bytes = used.disk_bytes.saturating_add(db::u(saves));
     Ok(())
 }
 

@@ -236,8 +236,16 @@ fn create(
         if let Some(why) = super::super::quota::sandbox_blocked(ctx.c, &s, None)? {
             return Err(Error::conflict(why));
         }
+        let machine = parent
+            .machine
+            .ok_or_else(|| Error::conflict("sandbox has no assigned machine"))?;
         s.machine = None;
         s.state = SandboxState::Pending;
+        event(ctx, &s, "sandbox.created")?;
+        return match reports::place(ctx, s, machine)? {
+            Outcome::Ignored => Err(Error::conflict("the source machine cannot accept a copy")),
+            outcome => Ok(outcome),
+        };
     }
     store(ctx, s, Some("sandbox.created"))
 }
@@ -354,6 +362,22 @@ pub(super) fn request(
                  UNION ALL SELECT json_extract(record,'$.spec.labels') FROM sandbox WHERE json_extract(record,'$.task.name')=?1",target)? {
                 return Err(if matches(&owner,&labels){Error::conflict("snapshot name already in use")}
                     else{Error::not_found("sandbox snapshot")});
+            }
+            let machine = s
+                .machine
+                .ok_or_else(|| Error::conflict("sandbox has no assigned machine"))?;
+            let host = super::super::alloc::eligible_machine(ctx.c, machine)?;
+            let available = super::super::machines::machine_resources(
+                ctx.c,
+                &host,
+                super::super::machines::Volumes::Declared,
+            )?
+            .available()
+            .2;
+            if available < i128::from(s.spec.disk) {
+                return Err(Error::conflict(
+                    "not enough room on this machine for a saved disk",
+                ));
             }
             (
                 SandboxTask::Save {

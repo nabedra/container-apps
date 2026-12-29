@@ -162,7 +162,7 @@ const SOURCES: [Source; 29] = [
     ),
     source(Table::Sandbox, "sandbox", "id"),
     source(Table::Snapshot, "sandbox_snapshot", "id"),
-    whole(Table::SandboxHolding, "sandbox_holding"),
+    source(Table::SandboxHolding, "sandbox_holding", "machine"),
 ];
 
 const _: () = {
@@ -473,6 +473,9 @@ impl Copy {
         let mut rooms: BTreeSet<MachineId> = BTreeSet::new();
         let mut all_rooms = false;
         for id in t.keys(Table::Sandbox) {
+            if let Some(machine) = super::sandboxes::by_id(c, id)?.and_then(|s| s.machine) {
+                rooms.insert(machine);
+            }
             changed |= snap
                 .sandboxes
                 .put(|s| s.id.as_str().cmp(id), super::sandboxes::by_id(c, id)?);
@@ -483,8 +486,9 @@ impl Copy {
                 super::sandboxes::snapshot_by_id(c, id)?,
             );
         }
-        if t.any(Table::SandboxHolding) {
-            all_rooms = true;
+        all_rooms |= t.any(Table::Snapshot);
+        for machine in t.keys(Table::SandboxHolding) {
+            rooms.insert(machine.parse()?);
         }
 
         for key in t.keys(Table::Resource) {
@@ -752,7 +756,7 @@ impl Copy {
                 .chain(t.keys(Table::AppDecl))
                 .collect();
             changed |= self.quota.refresh(c, apps, t.keys(Table::Decl))?;
-            if t.any(Table::SandboxHolding) {
+            if t.any(Table::SandboxHolding) && t.any(Table::Sandbox) {
                 self.quota.refresh_sandboxes(c)?;
             }
         }

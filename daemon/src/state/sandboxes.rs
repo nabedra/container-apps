@@ -201,6 +201,10 @@ fn snapshot(c: &Connection, name: &str, labels: &Labels) -> Result<SandboxSnapsh
 }
 
 impl StateReader {
+    pub(crate) fn sandbox_format_active(&self) -> Result<bool> {
+        self.read(|c| Ok(db::meta_get(c, FORMAT)? != 0))
+    }
+
     pub fn ensure_sandbox_support(&self) -> Result<()> {
         self.read(require)
     }
@@ -344,9 +348,59 @@ pub(super) fn apply(ctx: &Ctx<'_>, op: &SandboxOp) -> Response {
             let Some(s) = by_id(ctx.c, id)?.filter(|s| s.version == *version) else {
                 return Ok(Outcome::Ignored);
             };
-            reports::apply(ctx, s, op)
+            // Acknowledgements do not echo user input across the peer API.
+            reports::apply(ctx, s, op).map(|result| match result {
+                Outcome::Sandbox { .. } => Outcome::Done,
+                other => other,
+            })
         }
     }
 }
 
 pub(super) use reports::machine_removed;
+
+/// Backup recovery replaces the machine group. No assignment, memory image
+/// or address of a former member may be sent to a new one.
+pub(crate) fn restored(c: &Connection) -> Result<()> {
+    c.execute_batch(super::schema::SANDBOXES)?;
+    c.execute("DELETE FROM sandbox_holding", [])?;
+    for mut saved in snapshots(c)? {
+        if !saved.stored {
+            c.execute("DELETE FROM sandbox_snapshot WHERE id=?1", [&saved.id])?;
+        } else {
+            saved.machines.clear();
+            c.execute(
+                "UPDATE sandbox_snapshot SET record=?2 WHERE id=?1",
+                params![saved.id, serde_json::to_string(&saved)?],
+            )?;
+        }
+    }
+    for mut s in all(c)? {
+        if s.state == SandboxState::Removing {
+            c.execute("DELETE FROM sandbox WHERE id=?1", [&s.id])?;
+            continue;
+        }
+        let lost_source = s.fork_of.is_some()
+            || match &s.snapshot_id {
+                Some(id) => snapshot_by_id(c, id)?.is_none(),
+                None => false,
+            };
+        if lost_source || (s.machine.is_some() && s.copied_at.is_none()) {
+            s.state = SandboxState::Failed;
+            s.reason = Some("the disk was on a machine outside the restored cluster".into());
+            s.fork_of = None;
+            s.snapshot_id = None;
+        } else if s.state != SandboxState::Asleep && s.state != SandboxState::Failed {
+            s.state = SandboxState::Pending;
+        }
+        s.machine = None;
+        s.ip = None;
+        s.task = None;
+        s.version = 0;
+        c.execute(
+            "UPDATE sandbox SET record=?2 WHERE id=?1",
+            params![s.id, serde_json::to_string(&s)?],
+        )?;
+    }
+    Ok(())
+}

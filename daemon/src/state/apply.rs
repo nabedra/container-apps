@@ -47,6 +47,11 @@ pub(crate) fn run(
     membership_idx: Option<LogIndex>,
     entry: &Entry,
 ) -> Response {
+    // Even a rejected write has put the new representation in the replicated log.
+    // Keep its reader floor across savepoint rollback and idempotent retries.
+    if super::sandboxes::needs_support(&entry.command) {
+        super::sandboxes::activate(c)?;
+    }
     // Authorization must precede even a replay of a sealed issuance response.
     if let Command::InfrastructureAction { caller, command } = &entry.command {
         super::handlers::check_action(c, caller, term, entry.at, command)?;
@@ -154,9 +159,6 @@ pub(crate) fn run(
 
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
     super::volumes::authorize(ctx.c, ctx.term, ctx.at, command)?;
-    if super::sandboxes::needs_support(command) {
-        super::sandboxes::activate(ctx.c)?;
-    }
     match command {
         Command::Sandbox { op } => super::sandboxes::apply(ctx, op),
         Command::InfrastructureAction { .. } => {

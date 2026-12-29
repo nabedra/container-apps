@@ -14,6 +14,9 @@ pub(super) fn account<'a>(
         };
         let slot = &mut slots[*n];
         let q = s.reservation();
+        if matches!(s.task, Some(SandboxTask::Save { .. })) {
+            slot.disk = slot.disk.saturating_add(q.disk_bytes);
+        }
         if s.holds_cpu() {
             slot.add(
                 "@sandbox",

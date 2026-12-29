@@ -129,6 +129,10 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.state = Asleep;
                     s.ip = None;
                     s.task = None;
+                    // A periodic copy taken while the VM ran never proves that
+                    // the final writes are durable. A final Copied acknowledgement
+                    // must name the new sleeping version before it can leave.
+                    s.copied_at = None;
                     "sandbox.asleep"
                 }
                 SandboxReport::Resized if s.state == Running => {
