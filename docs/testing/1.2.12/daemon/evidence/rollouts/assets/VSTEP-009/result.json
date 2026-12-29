@@ -1,0 +1,1267 @@
+[
+ {
+  "criterion": "-",
+  "part": "latest",
+  "what": "the push gave latest another digest",
+  "value": [
+   "b4e2241939a4",
+   "1e61bf29cd57"
+  ],
+  "wanted": "two",
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "latest",
+  "what": "the same declaration after a push: its exit code, and the pods started within 30 s",
+  "value": [
+   0,
+   0
+  ],
+  "wanted": [
+   0,
+   0
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "latest",
+  "what": "the same declaration after a push: what else it changed",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "latest",
+  "what": "the command that the command line names",
+  "value": "nca app redeploy latest",
+  "wanted": "nca app redeploy latest",
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "latest",
+  "what": "the images that answered in that time",
+  "value": [
+   "11"
+  ],
+  "wanted": [
+   "11"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "latest",
+  "what": "failed requests of 2998 from `app restart latest` on",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "holds: the deployment ended (wanted ready)",
+  "value": "ready",
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "fails: changes of the share (wanted [(10, 50, 'time'), (50, 100, 'time')])",
+  "value": [],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "fails: the step of 10%: the visitors with a new pod, and its seconds (wanted 7% to 13%, at least 20)",
+  "value": "none",
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "fails: the step of 50%: the visitors with a new pod, and its seconds (wanted 46% to 54%, at least 20)",
+  "value": "none",
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "fails: the number baked into the image that answered from the new pods (wanted ['12'])",
+  "value": [
+   "11"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "fails: the digests of the pods at the end (wanted ['1e61bf29cd57', '1e61bf29cd57', '1e61bf29cd57', '1e61bf29cd57'])",
+  "value": [
+   "b4e2241939a4",
+   "b4e2241939a4",
+   "b4e2241939a4",
+   "b4e2241939a4"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "holds: pods from before that are left (wanted 0)",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "fails: new revisions in the history, with their digests (wanted one, with 1e61bf29cd57)",
+  "value": [],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "control",
+  "part": "latest",
+  "what": "a restart after the push: the pods from before that are left, and the digests, so the measurement of (2) fails",
+  "value": [
+   0,
+   [
+    "b4e2241939a4",
+    "b4e2241939a4",
+    "b4e2241939a4",
+    "b4e2241939a4"
+   ]
+  ],
+  "wanted": [
+   0,
+   [
+    "b4e2241939a4",
+    "b4e2241939a4",
+    "b4e2241939a4",
+    "b4e2241939a4"
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "latest",
+  "what": "failed requests of 13351 from `app redeploy latest` on",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the deployment ended",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "changes of the share",
+  "value": [
+   [
+    10,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": [
+   [
+    10,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the step of 10%: the visitors with a new pod, and its seconds",
+  "value": [
+   0.0975,
+   20.7
+  ],
+  "wanted": "7% to 13%, at least 20",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the step of 50%: the visitors with a new pod, and its seconds",
+  "value": [
+   0.4795,
+   20.0
+  ],
+  "wanted": "46% to 54%, at least 20",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the number baked into the image that answered from the new pods",
+  "value": [
+   "12"
+  ],
+  "wanted": [
+   "12"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the digests of the pods at the end",
+  "value": [
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57"
+  ],
+  "wanted": [
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "pods from before that are left",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "new revisions in the history, with their digests",
+  "value": [
+   [
+    2,
+    [
+     "1e61bf29cd57"
+    ]
+   ]
+  ],
+  "wanted": "one, with 1e61bf29cd57",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the same declaration after the command: its exit code, and the pods started within 30 s",
+  "value": [
+   0,
+   0
+  ],
+  "wanted": [
+   0,
+   0
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "latest",
+  "what": "the same declaration after the command: what else it changed",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "latest",
+  "what": "failed requests of 13345 from `app redeploy latest` on",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "the deployment ended",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "changes of the share",
+  "value": [
+   [
+    10,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": [
+   [
+    10,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "the step of 10%: the visitors with a new pod, and its seconds",
+  "value": [
+   0.0975,
+   20.8
+  ],
+  "wanted": "7% to 13%, at least 20",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "the step of 50%: the visitors with a new pod, and its seconds",
+  "value": [
+   0.5005,
+   20.2
+  ],
+  "wanted": "46% to 54%, at least 20",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "the number baked into the image that answered from the new pods",
+  "value": [
+   "12"
+  ],
+  "wanted": [
+   "12"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "the digests of the pods at the end",
+  "value": [
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57"
+  ],
+  "wanted": [
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57",
+   "1e61bf29cd57"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "pods from before that are left",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "latest",
+  "what": "new revisions in the history, with their digests",
+  "value": [
+   [
+    3,
+    [
+     "1e61bf29cd57"
+    ]
+   ]
+  ],
+  "wanted": "one, with 1e61bf29cd57",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "latest",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "latest",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the rollout failed by itself in its second step",
+  "value": [
+   "failed",
+   [
+    [
+     10,
+     50,
+     "time"
+    ],
+    [
+     50,
+     0,
+     "failure"
+    ]
+   ]
+  ],
+  "wanted": "failed, from 50 by failure",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "how long after its pods broke (s), and why",
+  "value": [
+   0.8,
+   "the new version failed 54 of 790 requests (500), the version before keeps serving"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the same declaration after the failure: its exit code, and the pods started within 30 s",
+  "value": [
+   0,
+   0
+  ],
+  "wanted": [
+   0,
+   0
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the same declaration after the failure: what else it changed",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "what the command line says to the same declaration then",
+  "value": "batch app/again: unchanged (revision 6, deployment d-9)\napp again keeps the image it was deployed with. For the newest behind 172.30.198.29:5000/again:latest: nca app redeploy again",
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "again",
+  "what": "failed requests of 13363 from `app redeploy again` on",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the deployment ended",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "changes of the share",
+  "value": [
+   [
+    10,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": [
+   [
+    10,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the step of 10%: the visitors with a new pod, and its seconds",
+  "value": [
+   0.0945,
+   20.4
+  ],
+  "wanted": "7% to 13%, at least 20",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the step of 50%: the visitors with a new pod, and its seconds",
+  "value": [
+   0.515,
+   20.4
+  ],
+  "wanted": "46% to 54%, at least 20",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the number baked into the image that answered from the new pods",
+  "value": [
+   "22"
+  ],
+  "wanted": [
+   "22"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the digests of the pods at the end",
+  "value": [
+   "13bae7e7498b",
+   "13bae7e7498b",
+   "13bae7e7498b",
+   "13bae7e7498b"
+  ],
+  "wanted": [
+   "13bae7e7498b",
+   "13bae7e7498b",
+   "13bae7e7498b",
+   "13bae7e7498b"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "pods from before that are left",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "new revisions in the history, with their digests",
+  "value": [
+   [
+    7,
+    [
+     "13bae7e7498b"
+    ]
+   ]
+  ],
+  "wanted": "one, with 13bae7e7498b",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "again",
+  "what": "the shares in the status after the command",
+  "value": [
+   10,
+   50,
+   100
+  ],
+  "wanted": [
+   10,
+   50,
+   100
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "again",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "again",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "other",
+  "what": "the command with another image: exit code",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "other",
+  "what": "at the end only new pods of the other image",
+  "value": true,
+  "wanted": true,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "other",
+  "what": "what differs in the 21 fields of the declaration as soon as the command returned",
+  "value": {
+   "image": [
+    "172.30.198.29:5000/other:latest",
+    "172.30.198.29:5000/other:v2"
+   ]
+  },
+  "wanted": {
+   "image": [
+    "172.30.198.29:5000/other:latest",
+    "172.30.198.29:5000/other:v2"
+   ]
+  },
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "other",
+  "what": "`version`, the revision that a read adds to them, as soon as the command returned",
+  "value": [
+   10,
+   11
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "other",
+  "what": "what differs in the 21 fields of the declaration at the end",
+  "value": {
+   "image": [
+    "172.30.198.29:5000/other:latest",
+    "172.30.198.29:5000/other:v2"
+   ]
+  },
+  "wanted": {
+   "image": [
+    "172.30.198.29:5000/other:latest",
+    "172.30.198.29:5000/other:v2"
+   ]
+  },
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "other",
+  "what": "`version`, the revision that a read adds to them, at the end",
+  "value": [
+   10,
+   11
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "a pull from the registry without a login",
+  "value": [
+   1,
+   "Error response from daemon: Head \"http://172.30.198.28:5000/v2/private/manifests/latest\": no basic auth credentials"
+  ],
+  "wanted": "refused",
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "a push to latest, without credentials in the command: exit code",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "a push to latest: at the end only new pods of its digest",
+  "value": true,
+  "wanted": true,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "a push to latest: the declared image is that one, with the credentials from before",
+  "value": [
+   true,
+   true
+  ],
+  "wanted": [
+   true,
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "another tag of the same registry, without credentials in the command: exit code",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "another tag of the same registry: at the end only new pods of its digest",
+  "value": true,
+  "wanted": true,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "another tag of the same registry: the declared image is that one, with the credentials from before",
+  "value": [
+   true,
+   true
+  ],
+  "wanted": [
+   true,
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "another registry: the exit code, and the answer of the API",
+  "value": [
+   1,
+   400,
+   "invalid"
+  ],
+  "wanted": "not 0, and 4xx",
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "what the command line says",
+  "value": "error: invalid: image: the app declares credentials for 172.30.198.28:5000, not for 172.30.198.29:5000: deploy it with the image and its credentials (request req_ab702e38cfe64aa4a79a3f6bb85b5049)",
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "private",
+  "what": "another registry: the pods started, and what changed",
+  "value": [
+   0,
+   0
+  ],
+  "wanted": [
+   0,
+   0
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the deploy key, before a rollout: redeploy {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the deploy key, before a rollout: redeploy {\"image\": \"172.30.198.29:5000/theirs:v3\"",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the read key, before a rollout: redeploy {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the read key, before a rollout: redeploy {\"image\": \"172.30.198.29:5000/theirs:v3\"",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the read key, before a rollout: redeploy {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the read key, before a rollout: redeploy {\"image\": \"172.30.198.29:5000/theirs:v3\"",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "both",
+  "what": "what the refused calls changed, before a rollout",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the deploy key redeploys its app",
+  "value": [
+   200,
+   null
+  ],
+  "wanted": [
+   200,
+   null
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the pods that it started",
+  "value": [
+   "a1f441fdead4",
+   "a1f441fdead4"
+  ],
+  "wanted": [
+   "a1f441fdead4",
+   "a1f441fdead4"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the deploy key, at 10%: promote {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the deploy key, at 10%: promote {\"to\": 50}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the deploy key, at 10%: rollback {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the read key, at 10%: promote {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the read key, at 10%: promote {\"to\": 50}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the read key, at 10%: rollback {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the read key, at 10%: promote {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the read key, at 10%: promote {\"to\": 50}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "the read key, at 10%: rollback {}",
+  "value": [
+   403,
+   "forbidden"
+  ],
+  "wanted": [
+   403,
+   "forbidden"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "both",
+  "what": "what the refused calls changed, at 10%",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the deploy key moves its app",
+  "value": [
+   200,
+   null,
+   [
+    [
+     10,
+     50,
+     "promote"
+    ]
+   ]
+  ],
+  "wanted": [
+   200,
+   null,
+   [
+    [
+     10,
+     50,
+     "promote"
+    ]
+   ]
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the deploy key rolls its app back: at the end only pods of the first digest",
+  "value": [
+   200,
+   null,
+   true
+  ],
+  "wanted": [
+   200,
+   null,
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the changes of the share",
+  "value": [
+   [
+    10,
+    50,
+    "promote"
+   ],
+   [
+    50,
+    0,
+    "rollback"
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "mine",
+  "what": "the fields of the declaration that differ from the first one then",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "an admin key after that: promote",
+  "value": [
+   200,
+   null
+  ],
+  "wanted": [
+   200,
+   null
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "an admin key after that: rollback",
+  "value": [
+   200,
+   null
+  ],
+  "wanted": [
+   200,
+   null
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "theirs",
+  "what": "an admin key after that: redeploy",
+  "value": [
+   200,
+   null
+  ],
+  "wanted": [
+   200,
+   null
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "once",
+  "what": "the different answers to 5 calls with one key",
+  "value": [
+   [
+    200,
+    "d-25"
+   ]
+  ],
+  "wanted": "one, 200",
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "once",
+  "what": "what they did together",
+  "value": {
+   "revisions": 1,
+   "app.updated": 1,
+   "generations": 1,
+   "pods started": 4,
+   "changes of the share": [
+    [
+     10,
+     50,
+     "time"
+    ],
+    [
+     50,
+     100,
+     "time"
+    ]
+   ]
+  },
+  "wanted": {
+   "revisions": 1,
+   "app.updated": 1,
+   "generations": 1,
+   "pods started": 4,
+   "changes of the share": [
+    [
+     10,
+     50,
+     "time"
+    ],
+    [
+     50,
+     100,
+     "time"
+    ]
+   ]
+  },
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "once",
+  "what": "the same count after a call with another key",
+  "value": {
+   "revisions": 2,
+   "app.updated": 2,
+   "generations": 2
+  },
+  "wanted": "2 of each",
+  "ok": true
+ }
+]
