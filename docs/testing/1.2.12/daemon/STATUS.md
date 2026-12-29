@@ -3,7 +3,7 @@
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
 | VSTEP-001 | A new version reaches the visitors step by step | use-case | PASS | [4.5, 18.8 and 49.3% of the visitors, each share for 60 s, and 0 of 56,677 requests failed](evidence/rollouts/VSTEP-001.md) |
-| VSTEP-002 | A visitor keeps one version | invariant | PENDING | Not run yet |
+| VSTEP-002 | A visitor keeps one version | invariant | PASS | [None of 2,000 visitors went back and none of 1,000 users got two versions at the two ingress machines. Without the cookie and the header 1,954 went back](evidence/rollouts/VSTEP-002.md) |
 | VSTEP-003 | I try a new version before anybody sees it | use-case | PENDING | Not run yet |
 | VSTEP-004 | A version that breaks during a long rollout goes back | invariant | PENDING | Not run yet |
 | VSTEP-005 | A good version survives a rollout of a day | invariant | PASS | [0 of 600 good versions stopped in 24 hours, 300 of 600 by the rule of 1.2.6, every broken one in time](evidence/rollouts/VSTEP-005.md) |

@@ -1,0 +1,12 @@
+check of commit 07643e3d6f88417020e536aecda8dea8d89df186
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+model name	: AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+16 threads
+Docker 29.1.3
+Python 3.14.4
+short try began 2026-12-29T12:16:01Z, load 0.22 0.62 0.99 1/455 571565
+official run began 2026-12-29T12:17:49Z, load 2.38 1.43 1.25 1/455 578332
+official run: exit 0
+control began 2026-12-29T12:22:57Z, load 1.76 1.40 1.28 1/455 585679
+control: exit 0
+ended 2026-12-29T12:28:07Z, load 1.74 1.46 1.34 1/442 593150
