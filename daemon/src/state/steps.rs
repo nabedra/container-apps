@@ -122,6 +122,27 @@ impl Template {
     pub(super) fn containers(&self) -> Result<Value> {
         deploy::containers_of(&self.pod, &self.secrets)
     }
+
+    /// Whether a variable or a file of its containers is the secret `name`.
+    pub(super) fn reads(&self, name: &str) -> bool {
+        let files = self.pod.files.values().filter_map(|v| match v {
+            wire::EnvValue::Secret(file) => Some(&file.secret),
+            wire::EnvValue::Plain(_) => None,
+        });
+        self.secrets.values().chain(files).any(|s| s == name)
+    }
+
+    /// Whether its image is pulled with the secret `name`.
+    pub(super) fn pulls_with(&self, name: &str) -> bool {
+        use wire::ImageCredentials as C;
+        match &self.pod.image_credentials {
+            Some(C::Login { password, .. }) => password.secret == name,
+            Some(C::AwsIam { secret_key, .. }) => {
+                secret_key.as_ref().is_some_and(|s| s.secret == name)
+            }
+            None => false,
+        }
+    }
 }
 
 /// What the version before is there for.
@@ -418,6 +439,42 @@ pub(super) fn needed(c: &Connection, app: &str) -> Result<Vec<Template>> {
         let generation = db::u(generation);
         if runs || (before(c, app, &pod)? == Some(generation) && comes_back(c, app, &pod)?) {
             out.extend(template(c, app, &pod, generation)?);
+        }
+    }
+    Ok(out)
+}
+
+/// The apps whose version before is there for visitors, at a step or after a failure, with a value
+/// of the secret `name` that is older than `version`. Its pods keep that one.
+pub(super) fn old_value_in(c: &Connection, name: &str, version: u64) -> Result<Vec<String>> {
+    let mut out = Vec::new();
+    for app in template_apps(c)? {
+        let wanted = db::get_resource(c, Kind::Pod, &app, deploy::MAIN_POD)?;
+        let (Some(v), Some(wanted)) = (of(c, &app, deploy::MAIN_POD)?, wanted) else {
+            continue;
+        };
+        let visited = matches!(v.stage(wanted.generation), Stage::Steps | Stage::Failed);
+        let Some(before) = v.before.filter(|b| visited && b.reads(name)) else {
+            continue;
+        };
+        let older: bool = c
+            .prepare_cached(
+                "SELECT EXISTS(SELECT 1 FROM pinned_secret
+                               WHERE app = ?1 AND pod = ?2 AND generation = ?3 AND secret = ?4
+                                 AND version < ?5)",
+            )?
+            .query_row(
+                params![
+                    app,
+                    deploy::MAIN_POD,
+                    db::i(before.generation),
+                    name,
+                    db::i(version)
+                ],
+                |r| r.get(0),
+            )?;
+        if older {
+            out.push(app);
         }
     }
     Ok(out)

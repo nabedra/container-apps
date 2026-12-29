@@ -1246,6 +1246,10 @@ pub struct SecretInfo {
     pub name: String,
     pub version: u64,
     pub updated_at: Millis,
+    /// (1.2.12) In the answer of a write: the apps whose version before goes on with an older
+    /// value until their rollout is over or they are rolled back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub old_value_in: Vec<String>,
 }
 
 /// A volume of an app, declared or retained.

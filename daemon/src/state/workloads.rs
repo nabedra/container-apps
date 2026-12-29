@@ -294,14 +294,19 @@ pub(crate) fn put_secret(
             version: current.version,
             updated_at: current.updated_at,
             changed: false,
+            old_value_in: super::steps::old_value_in(ctx.c, name, current.version)?,
         });
     }
     let version = s::write_version(ctx.c, name, ciphertext, digest, ctx.at)?;
+    // Before the restarts: after a failure the version before stays at least until the new pods
+    // have passed, with or without steps.
+    let old_value_in = super::steps::old_value_in(ctx.c, name, version)?;
     roll_out_secret(ctx, name, token)?;
     Ok(Outcome::Secret {
         version,
         updated_at: ctx.at,
         changed: true,
+        old_value_in,
     })
 }
 

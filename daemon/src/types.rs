@@ -1785,6 +1785,9 @@ pub enum Outcome {
         version: u64,
         updated_at: Millis,
         changed: bool,
+        /// (1.2.12) The apps whose version before goes on with an older value.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        old_value_in: Vec<String>,
     },
     // end of 1.1.0 outcomes
     /// (1.2.1) `PutCertificate`: the stored ID, whether this entry stored it (`false`: the
