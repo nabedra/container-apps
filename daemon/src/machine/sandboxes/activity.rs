@@ -36,34 +36,50 @@ impl Drop for Session {
 /// until the entire stream or request finishes, including a half-close.
 pub async fn session(ctx: &MachineContext, id: &str, incarnation: u64) -> Result<(Vm, Session)> {
     let absent = || Error::not_found("sandbox");
-    if *ctx.sandboxes.fenced.read().await {
-        return Err(absent());
-    }
-    let (view, _) = ctx
-        .view
-        .current_confirmed()
-        .filter(|(v, ok)| *ok && v.machine == ctx.me)
-        .ok_or_else(absent)?;
-    if !crate::state::sandboxes::worker::assignments(&view)?
-        .iter()
-        .any(|a| {
-            a.target.id == id
-                && a.target.incarnation == incarnation
-                && a.state == SandboxState::Running
-                && !matches!(a.task, Some(SandboxTask::Sleep))
-        })
-    {
-        return Err(absent());
-    }
-    let activity = ctx
-        .sandboxes
-        .active
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .get(id)
-        .filter(|a| a.incarnation == incarnation)
-        .cloned()
-        .ok_or_else(|| Error::unavailable("waiting for the sandbox worker"))?;
+    // The controller can route the first command as soon as Running
+    // commits, ahead of the watch that delivers it here. Wait only for
+    // this incarnation, before sending a single byte to the guest.
+    let activity = tokio::time::timeout(Duration::from_secs(5), async {
+        let mut views = ctx.view.subscribe();
+        loop {
+            views.borrow_and_update();
+            if *ctx.sandboxes.fenced.read().await {
+                return Err(absent());
+            }
+            let (view, _) = ctx
+                .view
+                .current_confirmed()
+                .filter(|(v, ok)| *ok && v.machine == ctx.me)
+                .ok_or_else(absent)?;
+            let row = crate::state::sandboxes::worker::assignments(&view)?
+                .into_iter()
+                .find(|a| a.target.id == id && a.target.incarnation == incarnation)
+                .ok_or_else(absent)?;
+            if row.state == SandboxState::Starting {
+                views.changed().await.map_err(|_| absent())?;
+                continue;
+            }
+            if row.state != SandboxState::Running || matches!(row.task, Some(SandboxTask::Sleep)) {
+                return Err(absent());
+            }
+            if let Some(activity) = ctx
+                .sandboxes
+                .active
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(id)
+                .filter(|a| a.incarnation == incarnation)
+                .cloned()
+            {
+                return Ok(activity);
+            }
+            // On a daemon restart the confirmed view and this worker's
+            // local session table become ready on separate tasks.
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .map_err(|_| Error::unavailable("waiting for the sandbox worker"))??;
     {
         let mut state = activity.state.lock().unwrap_or_else(|e| e.into_inner());
         state.sessions += 1;
