@@ -1,0 +1,5 @@
+ daemon/src/machine/usage.rs                                | 4 ++--
+ docs/testing/1.2.5/daemon/helpers/VUSE-001/final/run.sh    | 2 +-
+ docs/testing/1.2.5/daemon/helpers/VUSE-001/final/runner.sh | 5 ++---
+ 3 files changed, 5 insertions(+), 6 deletions(-)
+after revert, changed files under daemon/: 0
