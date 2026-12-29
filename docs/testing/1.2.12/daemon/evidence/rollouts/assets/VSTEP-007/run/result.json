@@ -1,0 +1,1111 @@
+[
+ {
+  "criterion": "-",
+  "part": "kill",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   11818
+  ],
+  "wanted": [
+   100,
+   11818
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "kill",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0024,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "the share all the time",
+  "value": [
+   "5"
+  ],
+  "wanted": [
+   "5"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "pods of version 1 that were ready, by seconds after the kill",
+  "value": [
+   [
+    0.0,
+    3
+   ],
+   [
+    66.52,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "4 pods of version 1 are ready again, and stay, after (s), counted from the kill of m4",
+  "value": 66.52,
+  "wanted": "at most 120",
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "pods of version 1 that came back",
+  "value": [
+   "image 1 blue, slot 3 on m3 after 66.5 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "after it: what each of the 4 pods answered",
+  "value": [
+   "488 times image 1 blue",
+   "486 times image 1 blue",
+   "485 times image 1 blue",
+   "489 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "what the status says of version 1 at the end",
+  "value": {
+   "revision": 1,
+   "images": [
+    "172.30.176.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"
+   ],
+   "pods": 4,
+   "ready_pods": 4,
+   "requests": 9754,
+   "errors": 25
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "what the status says of version 2 at the end",
+  "value": {
+   "revision": 2,
+   "images": [
+    "172.30.176.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"
+   ],
+   "pods": 2,
+   "ready_pods": 2,
+   "requests": 552,
+   "errors": 0
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "kill",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 11264,
+   "image 2 green": 554
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "kill",
+  "what": "the slowest answer around the kill (s)",
+  "value": 1.01,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "kill",
+  "what": "failed requests that had begun when the machine was gone, so in flight there",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "kill",
+  "what": "other failed requests of 11818",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "scale",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   11177
+  ],
+  "wanted": [
+   100,
+   11177
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "scale",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0025,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 8: ready pods of version 1, by seconds after it",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    1.7,
+    5
+   ],
+   [
+    1.73,
+    6
+   ],
+   [
+    1.91,
+    7
+   ],
+   [
+    1.91,
+    8
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 8: 8 pods of version 1 are ready, and stay, after (s)",
+  "value": 1.91,
+  "wanted": "at most 60",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 8: ready pods of version 2, by seconds after it",
+  "value": [
+   [
+    0.0,
+    2
+   ],
+   [
+    1.7,
+    3
+   ],
+   [
+    1.77,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 8: 4 pods of version 2 are ready, and stay, after (s)",
+  "value": 1.77,
+  "wanted": "at most 60",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 8: what each of the 8 pods answered",
+  "value": [
+   "1408 times image 1 blue",
+   "1452 times image 1 blue",
+   "1420 times image 1 blue",
+   "1441 times image 1 blue",
+   "431 times image 1 blue",
+   "441 times image 1 blue",
+   "433 times image 1 blue",
+   "447 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: ready pods of version 1, by seconds after it",
+  "value": [
+   [
+    0.0,
+    8
+   ],
+   [
+    0.08,
+    7
+   ],
+   [
+    0.08,
+    6
+   ],
+   [
+    0.09,
+    5
+   ],
+   [
+    0.09,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: 4 pods of version 1 are ready, and stay, after (s)",
+  "value": 0.09,
+  "wanted": "at most 60",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: ready pods of version 2, by seconds after it",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    0.09,
+    3
+   ],
+   [
+    0.09,
+    2
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: 2 pods of version 2 are ready, and stay, after (s)",
+  "value": 0.09,
+  "wanted": "at most 60",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: the containers that remain",
+  "value": {
+   "image 1 blue": 4,
+   "image 2 green": 2
+  },
+  "wanted": {
+   "image 1 blue": 4,
+   "image 2 green": 2
+  },
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: those of them that are new or started again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 8: ready pods of version 1 and 2 in the status",
+  "value": [
+   8,
+   4
+  ],
+  "wanted": [
+   8,
+   4
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "scaled to 4: ready pods of version 1 and 2 in the status",
+  "value": [
+   4,
+   2
+  ],
+  "wanted": [
+   4,
+   2
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "the share all the time",
+  "value": [
+   "5"
+  ],
+  "wanted": [
+   "5"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "scale",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 10511,
+   "image 2 green": 666
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "scale",
+  "what": "other failed requests of 11177",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "memory",
+  "what": "the memory of the app's pods before the rollout",
+  "value": {
+   "timestamp": 1798550598003,
+   "cpu_usage": 0.042,
+   "memory_usage": 257863680,
+   "custom": {}
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "requests",
+  "what": "what the status says at 5%",
+  "value": {
+   "old": 4,
+   "new": 2
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "memory",
+  "what": "what the status says at 5%",
+  "value": {
+   "old": 4,
+   "new": 2
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "requests",
+  "what": "what the status says at 50%",
+  "value": {
+   "old": 4,
+   "new": 4
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "memory",
+  "what": "what the status says at 50%",
+  "value": {
+   "old": 4,
+   "new": 4
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "sleepy",
+  "what": "without a request for 181 s, with a cooldown of 30 s: the fewest pods wanted in 725 reads",
+  "value": 1,
+  "wanted": 1,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "sleepy",
+  "what": "the fewest ready pods of both versions",
+  "value": 2,
+  "wanted": 2,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "sleepy",
+  "what": "its containers are those of before",
+  "value": [
+   [
+    "1",
+    "blue",
+    0
+   ],
+   [
+    "2",
+    "green",
+    0
+   ]
+  ],
+  "wanted": "one of each version, never stopped",
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "twin",
+  "what": "the same app without a rollout slept after (s)",
+  "value": [
+   [
+    28.8,
+    "sleeping: no request since 2026-12-29T13:24:50Z"
+   ]
+  ],
+  "wanted": "within the same time",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "requests",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   22.0,
+   9212
+  ],
+  "wanted": [
+   22,
+   9212
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "requests",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0023,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "requests",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   22.0,
+   9231
+  ],
+  "wanted": [
+   22,
+   9231
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "requests",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0022,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "memory",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   20.0,
+   8415
+  ],
+  "wanted": [
+   20,
+   8415
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "memory",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0023,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "requests",
+  "what": "the numbers of pods wanted in 1585 reads of the status",
+  "value": {
+   "before, 92 s": [
+    4
+   ],
+   "until 5%, 1 s": [
+    4
+   ],
+   "at 5%, 90 s": [
+    4
+   ],
+   "at 50%, 90 s": [
+    4
+   ],
+   "at 100%, 33 s": [
+    4
+   ],
+   "after, 90 s": [
+    4
+   ]
+  },
+  "wanted": "only 4",
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "requests",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 10852,
+   "image 2 green": 7591
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "requests",
+  "what": "other failed requests of 18443",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "memory",
+  "what": "the numbers of pods wanted in 1585 reads of the status",
+  "value": {
+   "before, 92 s": [
+    4
+   ],
+   "until 5%, 1 s": [
+    4
+   ],
+   "at 5%, 90 s": [
+    4
+   ],
+   "at 50%, 90 s": [
+    4
+   ],
+   "at 100%, 33 s": [
+    4
+   ],
+   "after, 90 s": [
+    4
+   ]
+  },
+  "wanted": "only 4",
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "memory",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 4943,
+   "image 2 green": 3472
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "memory",
+  "what": "other failed requests of 8415",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "requests",
+  "what": "requests under way at once at m1",
+  "value": {
+   "fewest": 17,
+   "most": 18,
+   "not 16 to 20 for s": 0,
+   "of s": 396,
+   "in the seconds": []
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "requests",
+  "what": "requests under way at once at m2",
+  "value": {
+   "fewest": 17,
+   "most": 18,
+   "not 16 to 20 for s": 0,
+   "of s": 396,
+   "in the seconds": []
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "memory",
+  "what": "the memory of the app's pods after the rollout",
+  "value": {
+   "timestamp": 1798550997409,
+   "cpu_usage": 0.035,
+   "memory_usage": 257028096,
+   "custom": {}
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "drain",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   7350
+  ],
+  "wanted": [
+   100,
+   7350
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "drain",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0024,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "the share all the time",
+  "value": [
+   "5"
+  ],
+  "wanted": [
+   "5"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "the fewest pods of version 1 that were ready at any moment, by their own logs",
+  "value": 4,
+  "wanted": 4,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "pods of version 1 that were ready, by seconds from 1 s before the drain on",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    1.69,
+    5
+   ],
+   [
+    11.77,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "the same in 174 reads of the status",
+  "value": 4,
+  "wanted": 4,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "pods of version 1 that moved",
+  "value": [
+   "image 1 blue, slot 3 to m3 after 0.7 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "after the drain, those that moved: what each of the 1 pods answered",
+  "value": [
+   "766 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "drain",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 7136,
+   "image 2 green": 214
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "drain",
+  "what": "other failed requests of 7350",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "version 2 failed by itself",
+  "value": [
+   "failed",
+   "the new version failed 10 of 10 requests (500), the version before keeps serving"
+  ],
+  "wanted": "failed",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "failed",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   17620
+  ],
+  "wanted": [
+   100,
+   17620
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "failed",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0024,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "pods of version 1 that were ready, by seconds after the kill",
+  "value": [
+   [
+    0.0,
+    3
+   ],
+   [
+    64.93,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "4 pods of version 1 are ready again, and stay, after (s), counted from the kill of m4",
+  "value": 64.93,
+  "wanted": "at most 120",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "pods of version 1 that came back",
+  "value": [
+   "image 1 blue, slot 3 on m2 after 64.9 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "after it: what each of the 4 pods answered",
+  "value": [
+   "1458 times image 1 blue",
+   "1458 times image 1 blue",
+   "1459 times image 1 blue",
+   "1457 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "scaled to 8: ready pods of version 1, by seconds after it",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    0.84,
+    6
+   ],
+   [
+    0.85,
+    7
+   ],
+   [
+    0.85,
+    8
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "scaled to 8: 8 pods of version 1 are ready, and stay, after (s)",
+  "value": 0.85,
+  "wanted": "at most 60",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "scaled to 8: ready pods of version 2, by seconds after it",
+  "value": [
+   [
+    0.0,
+    1
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "scaled to 8: what each of the 8 pods answered",
+  "value": [
+   "514 times image 1 blue",
+   "514 times image 1 blue",
+   "513 times image 1 blue",
+   "513 times image 1 blue",
+   "490 times image 1 blue",
+   "490 times image 1 blue",
+   "491 times image 1 blue",
+   "490 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "the state of the app at the end, and the share",
+  "value": [
+   "failed",
+   null
+  ],
+  "wanted": [
+   "failed",
+   null
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "failed",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 17620
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "failed",
+  "what": "the slowest answer around the kill (s)",
+  "value": 1.0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "failed",
+  "what": "failed requests that had begun when the machine was gone, so in flight there",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "failed",
+  "what": "other failed requests of 17620",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "faileddrain",
+  "what": "version 2 failed by itself",
+  "value": [
+   "failed",
+   "the new version failed 9 of 9 requests (500), the version before keeps serving"
+  ],
+  "wanted": "failed",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "faileddrain",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   7599
+  ],
+  "wanted": [
+   100,
+   7599
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "faileddrain",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0024,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "the fewest pods of version 1 that were ready at any moment, by their own logs",
+  "value": 4,
+  "wanted": 4,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "pods of version 1 that were ready, by seconds from 1 s before the drain on",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    1.8,
+    5
+   ],
+   [
+    11.88,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "pods of version 1 that moved",
+  "value": [
+   "image 1 blue, slot 3 to m2 after 0.8 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "after the drain, those that moved: what each of the 1 pods answered",
+  "value": [
+   "790 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 7599
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "faileddrain",
+  "what": "other failed requests of 7599",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ }
+]

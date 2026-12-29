@@ -1,0 +1,103 @@
+[
+ {
+  "criterion": "4",
+  "part": "faileddrain",
+  "what": "version 2 failed by itself",
+  "value": [
+   "failed",
+   "the new version failed 5 of 5 requests (500), the version before keeps serving"
+  ],
+  "wanted": "failed",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "faileddrain",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   7399
+  ],
+  "wanted": [
+   100,
+   7399
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "faileddrain",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0024,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "the fewest pods of version 1 that were ready at any moment, by their own logs",
+  "value": 4,
+  "wanted": 4,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "pods of version 1 that were ready, by seconds from 1 s before the drain on",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    1.72,
+    5
+   ],
+   [
+    11.8,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "pods of version 1 that moved",
+  "value": [
+   "image 1 green, slot 3 to m2 after 0.7 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "after the drain, those that moved: what each of the 1 pods answered",
+  "value": [
+   "792 times image 1 green"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": false
+ },
+ {
+  "criterion": "spec",
+  "part": "faileddrain",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 6607,
+   "image 1 green": 792
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": false
+ },
+ {
+  "criterion": "7",
+  "part": "faileddrain",
+  "what": "other failed requests of 7399",
+  "value": 792,
+  "wanted": 0,
+  "ok": false
+ }
+]
