@@ -40,9 +40,9 @@ ROOT = HERE.parents[6]
 sys.path[:0] = [str(ROOT / "docs/testing/1.2.12/daemon/helpers/shared"), str(ROOT / "sdk/python/tests")]
 from harness import Cluster, say, timed, until  # noqa: E402
 
-RATE, VISITORS, PODS, WAIT = 200, 1000, 2, 30
+RATE, VISITORS, PODS, WAIT = 400, 2000, 2, 30
 ROUND = VISITORS / RATE  # seconds in which every visitor asks once
-NEAR = {10: (.07, .13), 20: (.16, .24), 50: (.45, .55)}  # of 1,000 visitors: three standard deviations
+NEAR = {10: (.07, .13), 20: (.16, .24), 50: (.45, .55)}  # of 2,000 visitors: chance alone stays four deviations inside
 results = []
 
 
@@ -86,7 +86,7 @@ def client():
 
 def web(app, image, **more):
     """The app of the check, declared as a user of the SDK does it."""
-    return App(app, **{"image": image, "port": 8080, "health": "/health", "scale": PODS, "reserved_cpu": 0.05,
+    return App(app, **{"image": image, "port": 8080, "health": "/health", "scale": PODS, "reserved_cpu": 0.05, "max_cpu": 1,
                        "reserved_memory": "64Mi", "max_memory": "128Mi", "stop_timeout": "5s",
                        "routes": [Route(f"{app}.test", https=False)], **more})
 
