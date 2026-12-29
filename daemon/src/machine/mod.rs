@@ -21,6 +21,7 @@ mod private;
 mod reach; // 1.2.2 unreachable upstreams
 pub mod reconciler;
 mod route_activity; // 1.2.2 sleep and wake
+pub mod sandboxes;
 pub mod scrape; // 1.1.0: P9
 pub(crate) mod secrets;
 pub(crate) mod start_occurrences;
@@ -83,6 +84,7 @@ pub struct MachineContext {
     pub ended: Arc<tokio::sync::watch::Sender<u64>>,
     /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
     pub images: images::ImageLocks,
+    pub(crate) sandboxes: Arc<sandboxes::Worker>,
 }
 
 /// The voters to call: the known ones without those the gossip holds suspect, dead or left, so
@@ -176,6 +178,7 @@ pub async fn start(
     tasks.push(tokio::spawn(publish_overlay(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(view::sync(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(reconciler::run(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(sandboxes::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(events::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(status::send_loop(
         ctx.clone(),
