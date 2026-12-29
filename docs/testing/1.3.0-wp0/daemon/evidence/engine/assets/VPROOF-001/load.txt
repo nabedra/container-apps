@@ -1,0 +1,22 @@
+WSL samples during the first 4 GiB cycle, 2026-12-29 UTC.
+
+17:43:46 /proc/loadavg
+25.46 8.38 3.51 2/1024 2025146
+
+17:44:08 /proc/loadavg
+21.68 8.62 3.69 5/1105 2025494
+
+17:44:08 /proc/pressure/cpu
+some avg10=1.16 avg60=1.13 avg300=1.52 total=5107283420
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+
+17:44:08 /proc/pressure/io
+some avg10=72.74 avg60=66.79 avg300=28.06 total=3611094152
+full avg10=70.65 avg60=63.41 avg300=26.40 total=3004890889
+
+17:44:08 /proc/pressure/memory
+some avg10=9.86 avg60=28.87 avg300=12.97 total=506819885
+full avg10=9.39 avg60=27.89 avg300=12.62 total=409379929
+
+17:48:54 /proc/loadavg, first three fields, cycle 20
+1.37 4.37 3.22
