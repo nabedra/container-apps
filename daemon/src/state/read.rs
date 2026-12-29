@@ -757,6 +757,11 @@ impl StateReader {
         self.copied(|copy| copy.rollout.clone())
     }
 
+    /// (1.2.12) The machines that were committed unreachable at `since` or later.
+    pub fn lost_since(&self, since: Millis) -> Result<BTreeSet<MachineId>> {
+        self.read(|c| super::rollout::lost_since(c, since))
+    }
+
     /// (P3) `apps.status`; `None` when the app is not declared.
     pub fn app_status(&self, app: &str) -> Result<Option<crate::contract::wire::AppStatus>> {
         self.read(|c| super::rollout::app_status(c, app))
