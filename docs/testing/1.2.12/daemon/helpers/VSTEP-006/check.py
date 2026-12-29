@@ -1,6 +1,6 @@
 """VSTEP-006: a rollout is moved, and a version is taken back, by hand at any moment.
 
-    python3 check.py NCA OUT                      the whole record, about 20 minutes
+    flock -o ~/nca1212.lock python3 check.py NCA OUT      the whole record, about 20 minutes
     python3 check.py NCA OUT --only back5 late    some of its parts
     python3 check.py NCA OUT --try                all of it with short waits and no wait for a quiet laptop
 
@@ -13,6 +13,7 @@ Each part has an app, 2,000 visitors and a history of its own, so nothing that g
   between     (5) back over a revision that failed
   race        (6) two commands at the same time, ten times
   nothing     (7) nothing to move and nothing to go back to
+  more        (8) not judged: a list at 20% whose next share, 60%, needs more pods than there are
 
 Version 1 is image 1 and blue, version 2 image 2 and green, version 3 image 3, red, and answers 500 to everything.
 All of them declare the same steps, so a way back that took steps would have some to take.
@@ -509,7 +510,34 @@ def nothing():
             expect("7", "nothing", f"what `{action}` changed", other or 0, 0, not other)
 
 
-PARTS = {f.__name__: f for f in (steps, shares, back5, back50, backkept, backfailed, late, between, race, nothing)}
+def more():
+    with Part("more") as part:
+        part.deploy("2")
+        part.at(5)
+        part.command("promote", {})
+        part.at(20)
+        time.sleep(3)
+        listed = time.time()
+        part.deploy("2", Rollout([60], wait=None, keep="10m"))
+        until("a third pod of version 2", 60, lambda: (part.status().get("new") or {}).get("ready_pods") == 3)
+        ready = time.time()
+        time.sleep(ROUND + 1)
+        to60 = part.command("promote", {})
+        at60 = part.at(60)
+        time.sleep(ROUND + 2)
+        started = [round(x["t"] - listed, 2) for x in cluster.pods_log.find(by="docker", e="start")
+                   if x["alloc"].startswith("more/") and listed < x["t"] < to60[0]]
+        part.stop()
+        note("8", "more", "pods that started after the list with 60%, before the command (s)", started)
+        note("8", "more", "the third pod of version 2 was ready after (s)", round(ready - listed, 2))
+        note("8", "more", "the share in the status until the command", sorted(set(map(str, part.watch.shares(listed, to60[0])))))
+        note("8", "more", "visitors with version 2 until the command, each 10 s", part.shares(listed, to60[0]))
+        note("8", "more", "the command was in effect after (s)", round(at60 - to60[0], 2))
+        note("8", "more", "visitors with version 2 from then on, each 10 s", part.shares(at60 + 1, at60 + 1 + ROUND))
+        note("8", "more", f"failed requests of {len(part.visits)}", len(part.visits.failed()))
+
+
+PARTS = {f.__name__: f for f in (steps, shares, back5, back50, backkept, backfailed, late, between, race, nothing, more)}
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("binary")
