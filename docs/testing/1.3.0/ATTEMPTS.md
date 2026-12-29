@@ -24,3 +24,10 @@ has zero attempts left.
 At `87bfea54a` the KVM refusal showed the full device path in both the
 CLI and the API. All other observations stand from `1765534d9`.
 [VBOX-017](daemon/evidence/sandboxes/VBOX-017.md) has zero attempts left.
+
+## Two-machine network check
+
+VBOX-005 has one attempt left. Both guests landed on the same host in the
+first fixture. It had enough memory for both. No destination probes ran.
+On the remaining attempt give that worker 1.5 GiB and check placement
+before the probes. This changes only the VBOX-005 fixture.

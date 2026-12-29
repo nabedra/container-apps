@@ -35,7 +35,7 @@ in VBOX-022 cover different transitions.
 | [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic |
 | [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits |
 | [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate |
-| [PERF-001](../daemon/rubrics/performance.csv) | Installation footprint and release binary limits still hold |
+| [PERF-001](../daemon/rubrics/performance.csv) | Installation footprint and release binary limits still hold. [FAIL on binary size](daemon/evidence/performance/PERF-001.md) |
 
 ## How to read the checks
 

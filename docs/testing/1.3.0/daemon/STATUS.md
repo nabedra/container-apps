@@ -25,5 +25,5 @@
 | VBOX-021 | Each guest is confined to its own resources | invariant | PENDING | Run VBOX-021 with its negative control. |
 | VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | PENDING | Run VBOX-022 with its negative control. |
 | VBOX-023 | Commands, shells and Python return their results | use-case | PASS | [Ordered output, background control, shell and Python state passed. Timeout prevented the final write.](evidence/sandboxes/VBOX-023.md) |
-| VBOX-024 | Only verified runtime files start a sandbox | invariant | PASS | [Both signed guests booted. Both negative controls rejected.](evidence/sandboxes/VBOX-024.md) |
+| VBOX-024 | Only verified runtime files start a sandbox | invariant | FAIL | [The runtime controls passed. The complete Linux binary exceeds 40 MB.](evidence/sandboxes/VBOX-024.md) |
 | VBOX-025 | The provider adds a capable machine and stores changed blocks | use-case | PENDING | Run VBOX-025 with its negative control. |
