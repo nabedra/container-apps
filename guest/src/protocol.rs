@@ -122,6 +122,9 @@ pub enum Request {
         v: u8,
         port: u16,
     },
+    Ssh {
+        v: u8,
+    },
 }
 
 #[derive(Serialize)]

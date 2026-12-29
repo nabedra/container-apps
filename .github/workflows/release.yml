@@ -185,8 +185,14 @@ jobs:
             dist/${{ matrix.asset }}.debug
           if-no-files-found: error
 
+  laptops:
+    needs: signing-key
+    uses: ./.github/workflows/laptop.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+
   attach:
-    needs: [build, sandbox]
+    needs: [build, sandbox, laptops]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -205,6 +211,9 @@ jobs:
           sha256sum nca-linux-amd64 nca-linux-arm64 > SHA256SUMS
           if [ -f nca-sandbox-x86_64.tar.zst ]; then
             sha256sum nca-sandbox-x86_64.tar.zst >> SHA256SUMS
+          fi
+          if [[ "$TAG" != v1.2.* ]]; then
+            sha256sum nca-macos-amd64 nca-macos-arm64 nca-windows-amd64.exe >> SHA256SUMS
           fi
           cat SHA256SUMS
       - name: Write and sign release.json
@@ -230,11 +239,14 @@ jobs:
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --draft --verify-tag --title "$TAG" \
-              --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
+              --notes "NCA binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
           fi
           assets=()
           if [[ -f dist/nca-sandbox-x86_64.tar.zst ]]; then
             assets=(dist/nca-sandbox-x86_64.tar.zst)
+          fi
+          if [[ "$TAG" != v1.2.* ]]; then
+            assets+=(dist/nca-macos-amd64 dist/nca-macos-arm64 dist/nca-windows-amd64.exe)
           fi
           gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS \
             dist/nca-linux-amd64.debug dist/nca-linux-arm64.debug \

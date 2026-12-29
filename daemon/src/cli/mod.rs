@@ -18,27 +18,42 @@
 //! `cluster backup`) always use the socket. `NCA_SOCKET` overrides the socket path (tests).
 
 pub mod args;
+#[cfg(feature = "daemon")]
 mod cert;
 pub mod main;
 mod quota; // 1.2.3
+#[cfg(feature = "daemon")]
 mod readiness;
+pub mod sandbox;
+#[cfg(feature = "daemon")]
 mod setup; // 1.2.5
 
+#[cfg(feature = "daemon")]
 pub use cert::cert;
 pub use quota::{quota, quotas};
+#[cfg(feature = "daemon")]
 pub use setup::{join, setup};
 
 use crate::api::client::{self, ApiKey, Client, Context, Contexts, encode, with_query};
 use crate::{Error, ErrorCode, Result};
 use args::*;
+#[cfg(feature = "daemon")]
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
+#[cfg(feature = "daemon")]
 use std::collections::BTreeMap;
-use std::io::{IsTerminal, Read, Write};
-use std::path::{Path, PathBuf};
+#[cfg(feature = "daemon")]
+use std::io::Write;
+use std::io::{IsTerminal, Read};
+use std::path::Path;
+#[cfg(feature = "daemon")]
+use std::path::PathBuf;
 use std::time::Duration;
+#[cfg(feature = "daemon")]
 use tracing_subscriber::filter::Targets;
+#[cfg(feature = "daemon")]
 use tracing_subscriber::layer::SubscriberExt;
+#[cfg(feature = "daemon")]
 use tracing_subscriber::util::SubscriberInitExt;
 
 /// Global flags every command receives.
@@ -53,6 +68,7 @@ pub const LOCAL_CONTEXT: &str = "local";
 /// Largest value accepted on stdin (tokens, secrets, keys).
 const MAX_STDIN: u64 = 1024 * 1024;
 /// Largest `-f` file (the admin API's body limit).
+#[cfg(feature = "daemon")]
 const MAX_SPEC: u64 = 4 * 1024 * 1024;
 /// Attempts of one write whose outcome is unknown (same `Idempotency-Key` each time).
 const WRITE_ATTEMPTS: u32 = 4;
@@ -60,6 +76,7 @@ const WRITE_ATTEMPTS: u32 = 4;
 // ───────────────────────────── clients ─────────────────────────────
 
 /// The local daemon's socket: `NCA_SOCKET`, else `/run/nca/nca.sock`.
+#[cfg(feature = "daemon")]
 fn local_socket() -> PathBuf {
     std::env::var_os("NCA_SOCKET")
         .filter(|v| !v.is_empty())
@@ -67,6 +84,7 @@ fn local_socket() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(client::LOCAL_SOCKET))
 }
 
+#[cfg(feature = "daemon")]
 fn local_client() -> Client {
     Client::local(local_socket())
 }
@@ -98,7 +116,12 @@ fn selected_context(g: &Global) -> Result<Option<(String, Context)>> {
 
 async fn admin_client(g: &Global) -> Result<Client> {
     match selected_context(g)? {
+        #[cfg(feature = "daemon")]
         None => Ok(local_client()),
+        #[cfg(not(feature = "daemon"))]
+        None => Err(Error::invalid(
+            "choose a remote cluster with nca context add or --context NAME",
+        )),
         Some((name, ctx)) => Client::from_context(&name, &ctx).await,
     }
 }
@@ -110,11 +133,13 @@ fn idem_key() -> String {
 
 /// How long a command waits for a local daemon that is restarting: the stop (at most 5 s for the
 /// requests in flight), systemd's pause (`RestartSec`) and the start.
+#[cfg(feature = "daemon")]
 const RESTART_WAIT: Duration = Duration::from_secs(15);
 
 /// Waits until the local daemon's socket accepts connections, for as long as systemd says the
 /// daemon runs or is on its way (it opens the socket last, and closes it first). `false` at
 /// `deadline`, and at once when no daemon is coming or the socket is not this user's to open.
+#[cfg(feature = "daemon")]
 async fn daemon_back(deadline: std::time::Instant) -> bool {
     let mut stopped = false;
     // Growing pauses: many waiting commands asking systemd at once would hold up the very start
@@ -141,6 +166,7 @@ async fn daemon_back(deadline: std::time::Instant) -> bool {
 }
 
 /// Nothing listens on the socket: its file is missing, or the daemon that made it is gone.
+#[cfg(feature = "daemon")]
 fn socket_closed(e: &std::io::Error) -> bool {
     use std::io::ErrorKind::{ConnectionRefused, NotFound};
     matches!(e.kind(), ConnectionRefused | NotFound)
@@ -149,6 +175,7 @@ fn socket_closed(e: &std::io::Error) -> bool {
 /// Runs `send`, one request to `c`, through a restart of the local daemon. A request that never
 /// reached the daemon (its socket was closed) is sent once the daemon is back. One that did,
 /// and whose answer the restart cut or refused, is sent again only when `repeatable`.
+#[cfg(feature = "daemon")]
 async fn through_restart<T>(
     c: &Client,
     repeatable: bool,
@@ -171,6 +198,11 @@ async fn through_restart<T>(
             return Err(e);
         }
     }
+}
+
+#[cfg(not(feature = "daemon"))]
+async fn through_restart<T>(_: &Client, _: bool, send: impl AsyncFn() -> Result<T>) -> Result<T> {
+    send().await
 }
 
 async fn get(c: &Client, path: &str) -> Result<Value> {
@@ -227,6 +259,7 @@ async fn write_with_key(
 }
 
 /// `If-Match: <revision>` when `--expected-revision` is given.
+#[cfg(feature = "daemon")]
 fn if_match(rev: &Option<String>) -> Vec<(&str, &str)> {
     rev.as_deref()
         .map(|r| vec![("If-Match", r)])
@@ -476,6 +509,7 @@ fn kv(v: &Value) {
 }
 
 /// [`kv`] of the cluster status, with the voters' addresses as `nca setup` prints one.
+#[cfg(feature = "daemon")]
 fn cluster_kv(v: &Value) {
     let mut v = v.clone();
     if v.get("voters_target").is_some() {
@@ -519,6 +553,7 @@ fn cluster_kv(v: &Value) {
 }
 
 /// How far the new version of `app` is on its way to all visitors, in one sentence.
+#[cfg(feature = "daemon")]
 fn rollout_text(app: &str, rollout: &Value) -> String {
     if str_of(rollout, "/state") == Some("starting") {
         return "the pods of this step are not ready yet".to_string();
@@ -549,6 +584,7 @@ fn rollout_text(app: &str, rollout: &Value) -> String {
 
 /// The `rollout` of an app's status, while there is one: how far it is, how both versions do and
 /// the link to the new one.
+#[cfg(feature = "daemon")]
 fn print_rollout(app: &str, rollout: &Value) {
     println!("rollout: {}", rollout_text(app, rollout));
     for (name, key) in [("new version", "/new"), ("version before", "/old")] {
@@ -578,6 +614,7 @@ fn print_rollout(app: &str, rollout: &Value) {
 
 /// [`kv`] of an app's status, then its rollout, then each certificate on a line of its own with
 /// what to do about it.
+#[cfg(feature = "daemon")]
 fn app_status_kv(v: &Value) {
     let mut v = v.clone();
     let mut take = |key: &str| v.as_object_mut().and_then(|m| m.remove(key));
@@ -676,6 +713,7 @@ fn note(g: &Global, msg: impl std::fmt::Display) {
 
 /// `why` with what a failed event stream had reached in front of its message, so the failure
 /// stays the one `error:` line (the one error body with `--json`) on stderr.
+#[cfg(feature = "daemon")]
 fn stream_failed(why: Error, reached: String) -> Error {
     Error {
         message: format!("{reached}: {}", why.message),
@@ -722,6 +760,7 @@ fn read_stdin(what: &str) -> Result<String> {
 }
 
 /// A `-f` file (`-`: stdin): exactly the spec's `to_dict()` JSON object.
+#[cfg(feature = "daemon")]
 fn read_spec(path: &Path) -> Result<Value> {
     let name = path.display().to_string();
     let mut bytes = Vec::new();
@@ -829,7 +868,11 @@ fn parse_size(s: &str) -> Result<u64> {
     } else {
         frac.parse().map_err(|_| bad())?
     };
-    let total = (int * scale + frac_n).checked_mul(mult).ok_or_else(bad)?;
+    let total = int
+        .checked_mul(scale)
+        .and_then(|v| v.checked_add(frac_n))
+        .and_then(|v| v.checked_mul(mult))
+        .ok_or_else(bad)?;
     if total % scale != 0 {
         return Err(Error::invalid(format!(
             "size {s:?} is not a whole number of bytes"
@@ -839,6 +882,7 @@ fn parse_size(s: &str) -> Result<u64> {
 }
 
 /// `{"cpu", "memory", "disk"}` from `--reserve-*`, `None` when no flag is given.
+#[cfg(feature = "daemon")]
 fn reserve_json(r: &ReserveArgs) -> Result<Option<Value>> {
     if r.reserve_cpu.is_none() && r.reserve_memory.is_none() && r.reserve_disk.is_none() {
         return Ok(None);
@@ -857,6 +901,7 @@ fn reserve_json(r: &ReserveArgs) -> Result<Option<Value>> {
     ))
 }
 
+#[cfg(feature = "daemon")]
 fn admin_sans(sans: &[String]) -> Result<Vec<String>> {
     // Validate before installation, keeping the local request identical for older daemons.
     sans.iter()
@@ -868,11 +913,13 @@ fn admin_sans(sans: &[String]) -> Result<Vec<String>> {
         .collect()
 }
 
+#[cfg(feature = "daemon")]
 fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bytes).as_ref())
 }
 
 /// Writes `bytes` to a new file `path` with `mode` (never over an existing file).
+#[cfg(feature = "daemon")]
 fn write_new_file(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
     let mut f = std::fs::OpenOptions::new()
@@ -888,6 +935,7 @@ fn write_new_file(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
 
 // ───────────────────────────── daemon (local socket) ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
     let removed = crate::install::uninstall_async(purge).await?;
     if g.json {
@@ -907,6 +955,7 @@ pub async fn uninstall(g: &Global, purge: bool) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn status(g: &Global) -> Result<()> {
     let sock = local_socket();
     if let Err(e) = tokio::net::UnixStream::connect(&sock).await {
@@ -1000,6 +1049,7 @@ pub async fn status(g: &Global) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 fn systemctl_action(g: &Global, action: &str) -> Result<()> {
     let out = std::process::Command::new("systemctl")
         .args([action, crate::install::UNIT_NAME])
@@ -1023,17 +1073,21 @@ fn systemctl_action(g: &Global, action: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn start(g: &Global) -> Result<()> {
     systemctl_action(g, "start")
 }
+#[cfg(feature = "daemon")]
 pub async fn stop(g: &Global) -> Result<()> {
     systemctl_action(g, "stop")
 }
+#[cfg(feature = "daemon")]
 pub async fn restart(g: &Global) -> Result<()> {
     systemctl_action(g, "restart")
 }
 
 /// `journalctl -u nca`; exits with journalctl's status.
+#[cfg(feature = "daemon")]
 pub async fn logs(g: &Global, follow: bool) -> Result<()> {
     let mut args = vec!["-u", "nca", "--no-pager"];
     if follow {
@@ -1067,6 +1121,7 @@ pub async fn version(g: &Global) -> Result<()> {
 
 /// The daemon itself: loads the config, builds `Docker`, `LinuxNet`, `Edge`, runs
 /// `Node::start` until SIGTERM, then `Node::shutdown`.
+#[cfg(feature = "daemon")]
 pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<()> {
     use std::sync::Arc;
     init_tracing();
@@ -1154,6 +1209,7 @@ pub async fn daemon(_g: &Global, config: Option<std::path::PathBuf>) -> Result<(
 
 /// (1.2.6) One ingress process, until it has finished; without a number the switch to the next
 /// one (`proxy::units`).
+#[cfg(feature = "daemon")]
 pub async fn ingress(number: Option<u64>) -> Result<()> {
     init_tracing();
     let Some(number) = number else {
@@ -1171,6 +1227,7 @@ pub async fn ingress(number: Option<u64>) -> Result<()> {
 /// removed yet (`local.db`'s left record), removes them (`machine::leave::release_host`) and
 /// records it. Runs before each node start of the real daemon; a failure is logged and tried
 /// again at the next start.
+#[cfg(feature = "daemon")]
 async fn release_left_host(cfg: &crate::NodeConfig, rt: &dyn crate::ContainerRuntime) {
     let local = match crate::local::LocalHandle::open(&cfg.local_db()) {
         Ok(l) => l,
@@ -1199,6 +1256,7 @@ async fn release_left_host(cfg: &crate::NodeConfig, rt: &dyn crate::ContainerRun
 }
 
 /// Logs to stderr (journald). Level from `NCA_LOG` (`error`..`trace`), default `info`.
+#[cfg(feature = "daemon")]
 fn init_tracing() {
     let level = std::env::var("NCA_LOG")
         .ok()
@@ -1260,6 +1318,12 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
         }
         ContextCmd::Use { name } => {
             let mut all = Contexts::load()?;
+            #[cfg(not(feature = "daemon"))]
+            if name == LOCAL_CONTEXT {
+                return Err(Error::invalid(
+                    "this build has no local daemon. Choose a remote context",
+                ));
+            }
             if name != LOCAL_CONTEXT && !all.contexts.contains_key(&name) {
                 return Err(Error::not_found(format!("no context named {name:?}")));
             }
@@ -1278,6 +1342,9 @@ pub async fn context(g: &Global, c: ContextCmd) -> Result<()> {
         ContextCmd::List => {
             let all = Contexts::load()?;
             let current = all.current.clone().unwrap_or_else(|| LOCAL_CONTEXT.into());
+            #[cfg(not(feature = "daemon"))]
+            let mut rows = Vec::new();
+            #[cfg(feature = "daemon")]
             let mut rows = vec![json!({
                 "name": LOCAL_CONTEXT, "endpoint": local_socket(),
                 "current": current == LOCAL_CONTEXT, "cluster_id": null, "token_id": null,
@@ -1358,6 +1425,7 @@ async fn verify_endpoint(endpoint: &str, key: &ApiKey) -> Result<()> {
 
 // ───────────────────────────── cluster ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
     match c {
         ClusterCmd::Status => {
@@ -1433,6 +1501,7 @@ pub async fn cluster(g: &Global, c: ClusterCmd) -> Result<()> {
 }
 
 /// The resource blocks of `ClusterResources` (a cluster's or one machine's), one row each.
+#[cfg(feature = "daemon")]
 fn resources_table(v: &Value) {
     let rows: Vec<Value> = [
         "capacity",
@@ -1456,6 +1525,7 @@ fn resources_table(v: &Value) {
     );
 }
 
+#[cfg(feature = "daemon")]
 fn quantity_row(name: &str, q: Option<&Value>) -> Value {
     json!({
         "_": name,
@@ -1466,6 +1536,7 @@ fn quantity_row(name: &str, q: Option<&Value>) -> Value {
 }
 
 /// Streams `GET /v3/backup` into `file` (`0600`, written beside it then renamed).
+#[cfg(feature = "daemon")]
 async fn backup_download(cl: &Client, file: &Path) -> Result<u64> {
     use std::os::unix::fs::OpenOptionsExt;
     let mut s = cl.stream("/v3/backup").await?;
@@ -1503,6 +1574,7 @@ async fn backup_download(cl: &Client, file: &Path) -> Result<u64> {
 
 // ───────────────────────────── events ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 const EVENT_COLS: &[(&str, &str)] = &[
     ("ID", "/id|/seq"),
     ("TIME", "/timestamp"),
@@ -1513,6 +1585,7 @@ const EVENT_COLS: &[(&str, &str)] = &[
 ];
 
 /// `GET /v3/events`: one page set, or `--follow` as an NDJSON stream.
+#[cfg(feature = "daemon")]
 pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
     let cl = if a.daemon {
         local_client()
@@ -1553,14 +1626,18 @@ pub async fn events(g: &Global, a: EventsArgs) -> Result<()> {
 
 /// a stream with no data at all (the server sends an empty keepalive line after
 /// 5 s of silence) for this long is a broken connection.
+#[cfg(feature = "daemon")]
 const EVENT_SILENCE: Duration = Duration::from_secs(45);
 /// DECISIONS 41 (the SDK watch's budget too): `nca events --follow` gives up after this many
 /// consecutive failed attempts, waiting these delays (plus 0-20 % jitter) before each retry,
 /// all within [`EVENT_RETRY_WINDOW`] of the first failure. An attempt failed when its stream
 /// did not open, or ended before it delivered an event and before it stayed open
 /// [`EVENT_SILENCE`]; a stream that did either starts the budget again.
+#[cfg(feature = "daemon")]
 const EVENT_ATTEMPTS: usize = 5;
+#[cfg(feature = "daemon")]
 const EVENT_RETRY_DELAYS_MS: [u64; EVENT_ATTEMPTS] = [500, 1_000, 2_000, 4_000, 8_000];
+#[cfg(feature = "daemon")]
 const EVENT_RETRY_WINDOW: Duration = Duration::from_secs(300);
 
 /// `nca events --follow`: prints each event once, in order. Without `--cursor`
@@ -1570,6 +1647,7 @@ const EVENT_RETRY_WINDOW: Duration = Duration::from_secs(300);
 /// `cursor` = the last printed id (or the header's cursor) within the DECISIONS 41 budget, and
 /// never prints an id twice. `cursor_expired` ends it with what was missed; any other error
 /// ends it; so does the machine it follows through the local socket leaving the cluster.
+#[cfg(feature = "daemon")]
 async fn follow_events(
     g: &Global,
     cl: &Client,
@@ -1721,6 +1799,7 @@ async fn follow_events(
 
 /// When `cl` is this machine's socket and its daemon says the machine left its cluster
 /// (DECISIONS 36), the daemon's message about it.
+#[cfg(feature = "daemon")]
 async fn left_here(cl: &Client) -> Option<String> {
     if !matches!(cl.endpoint, client::Endpoint::Unix(_)) {
         return None;
@@ -1739,6 +1818,7 @@ async fn left_here(cl: &Client) -> Option<String> {
 }
 
 /// Ends `s` with `unavailable` after [`EVENT_SILENCE`] without a chunk.
+#[cfg(feature = "daemon")]
 fn silence_limited(s: crate::types::LogStream) -> crate::types::LogStream {
     Box::pin(futures_util::stream::unfold(Some(s), |s| async move {
         let mut s = s?;
@@ -1780,6 +1860,7 @@ fn stream_error(line: &Value) -> Result<()> {
 /// Log lines (`Log`, NDJSON): `--json` prints each line unchanged; otherwise
 /// `TIME POD [stderr] MESSAGE`. A daemon that stops ends its streams as it ends one whose pod
 /// is gone, so after the last line the daemon must still answer, else the stream was cut.
+#[cfg(feature = "daemon")]
 async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
     let s = through_restart(cl, true, async || cl.stream(path).await).await?;
     let mut lines = Box::pin(client::ndjson(s));
@@ -1818,6 +1899,7 @@ async fn stream_logs(g: &Global, cl: &Client, path: &str) -> Result<()> {
 
 // ───────────────────────────── daemon-local webhooks ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 pub async fn cluster_webhook(g: &Global, c: ClusterWebhookCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     let path = |id: &str| format!("/v3/webhooks/{}", encode(id));
@@ -1898,9 +1980,11 @@ pub async fn cluster_webhook(g: &Global, c: ClusterWebhookCmd) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 const LOCAL_WEBHOOKS: &str = "/v3/local/webhooks";
 
 /// Daemon-local webhooks: shapes over the local socket.
+#[cfg(feature = "daemon")]
 pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
     let cl = local_client();
     match c {
@@ -1987,6 +2071,7 @@ pub async fn webhook(g: &Global, c: WebhookCmd) -> Result<()> {
 
 // ───────────────────────────── machines ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 const MACHINE_COLS: &[(&str, &str)] = &[
     ("ID", "/id"),
     ("ROLE", "/role"),
@@ -2014,6 +2099,7 @@ fn label_query(labels: &[String]) -> Result<Vec<String>> {
         .collect()
 }
 
+#[cfg(feature = "daemon")]
 pub async fn machines(g: &Global, a: MachinesArgs) -> Result<()> {
     let cl = admin_client(g).await?;
     let mut q = label_query(&a.labels.labels)?;
@@ -2039,6 +2125,7 @@ pub async fn machines(g: &Global, a: MachinesArgs) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 fn machine_path(id: &str) -> Result<String> {
     nonempty(id, "machine id")?;
     Ok(format!("/v3/machines/{}", encode(id)))
@@ -2046,6 +2133,7 @@ fn machine_path(id: &str) -> Result<String> {
 
 /// How long `nca machine leave` waits for the machine to be removed before it returns with
 /// the leave still running (it goes on without the CLI).
+#[cfg(feature = "daemon")]
 const LEAVE_WAIT: Duration = Duration::from_secs(15 * 60);
 
 /// `nca machine leave` (`POST /v3/local/leave`), over this machine's socket whatever the
@@ -2055,6 +2143,7 @@ const LEAVE_WAIT: Duration = Duration::from_secs(15 * 60);
 /// again. A repeat while the leave is under way starts nothing: it waits for that leave the
 /// same way and ends as a leave of a machine that already left. After [`LEAVE_WAIT`] it
 /// returns, saying the leave goes on.
+#[cfg(feature = "daemon")]
 async fn leave(g: &Global) -> Result<()> {
     let cl = local_client();
     // A leave can be sent again whatever became of the first: the daemon answers a repeat with
@@ -2139,6 +2228,7 @@ async fn leave(g: &Global) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
     if let MachineCmd::Leave = c {
         return leave(g).await;
@@ -2302,6 +2392,7 @@ pub async fn machine(g: &Global, c: MachineCmd) -> Result<()> {
 }
 
 /// Only older servers without this endpoint fall back to the original worker default.
+#[cfg(feature = "daemon")]
 async fn invite_default(cl: &Client) -> Result<&'static str> {
     match get(cl, "/v3/machines:invite-default").await {
         Err(e) if e.code == ErrorCode::NotFound => Ok("worker"),
@@ -2355,6 +2446,7 @@ async fn issue_token(cl: &Client, path: &str, body: &Value) -> Result<Value> {
 /// only); `--json`: the issuance body, every field. The bootstrap script goes to
 /// `bootstrap_out` (0700) when asked.
 fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Result<()> {
+    #[cfg(feature = "daemon")]
     if let Some(file) = bootstrap_out {
         let script = str_of(token, "/bootstrap").ok_or_else(|| {
             Error::unavailable("the daemon returned no bootstrap script for this token")
@@ -2388,11 +2480,13 @@ fn print_token(g: &Global, token: &Value, bootstrap_out: Option<&Path>) -> Resul
 
 // ───────────────────────────── apps ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 fn app_path(id: &str) -> Result<String> {
     nonempty(id, "app id")?;
     Ok(format!("/v3/apps/{}", encode(id)))
 }
 
+#[cfg(feature = "daemon")]
 fn scale_text(v: Option<&Value>) -> String {
     match v {
         Some(Value::Number(n)) => n.to_string(),
@@ -2405,6 +2499,7 @@ fn scale_text(v: Option<&Value>) -> String {
     }
 }
 
+#[cfg(feature = "daemon")]
 fn app_row(a: &Value) -> Value {
     let count = |k: &str| match a.get(k) {
         Some(Value::Array(v)) => v.len(),
@@ -2423,6 +2518,7 @@ fn app_row(a: &Value) -> Value {
 }
 
 /// A `Deployment`: the action, revision and the changes.
+#[cfg(feature = "daemon")]
 fn print_deployment(d: &Value) {
     println!(
         "{} {}: {} (revision {}, deployment {})",
@@ -2435,6 +2531,7 @@ fn print_deployment(d: &Value) {
     print_changes(d);
 }
 
+#[cfg(feature = "daemon")]
 fn print_changes(d: &Value) {
     let changes: Vec<Value> = d
         .get("changes")
@@ -2456,6 +2553,7 @@ fn print_changes(d: &Value) {
 
 /// A deploy preview (v3.md, Declarations): the changes, each workload's resolved images and
 /// the review token to submit with the same file.
+#[cfg(feature = "daemon")]
 fn print_review(v: &Value) {
     if v.get("changes")
         .and_then(Value::as_array)
@@ -2477,11 +2575,13 @@ fn print_review(v: &Value) {
 }
 
 /// How long the first step of a rollout has to go well before `--wait` is over, as in the SDK.
+#[cfg(feature = "daemon")]
 const FIRST_STEP_HOLDS: Duration = Duration::from_secs(10);
 
 /// Whether an app of a deployment is as far as `--wait` waits for: ready, or with a rollout in
 /// steps once its share has been in effect for [`FIRST_STEP_HOLDS`]. `since` has when each app
 /// was first seen like that.
+#[cfg(feature = "daemon")]
 fn app_settled(app: &Value, since: &mut BTreeMap<String, tokio::time::Instant>) -> bool {
     let id = str_of(app, "/app_id").unwrap_or_default();
     let state = str_of(app, "/rollout/state");
@@ -2500,6 +2600,7 @@ fn app_settled(app: &Value, since: &mut BTreeMap<String, tokio::time::Instant>) 
 /// Polls `GET /v3/deployments/{id}` every second until `ready` or, for a rollout in steps, until
 /// the first one went well (Ok), `failed`, `superseded` or `stopped` (errors), or `deadline_ms`
 /// passes.
+#[cfg(feature = "daemon")]
 async fn wait_deployment(cl: &Client, id: &str, deadline_ms: u64) -> Result<Value> {
     let path = format!("/v3/deployments/{}", encode(id));
     let deadline = tokio::time::Instant::now() + Duration::from_millis(deadline_ms);
@@ -2550,6 +2651,7 @@ async fn wait_deployment(cl: &Client, id: &str, deadline_ms: u64) -> Result<Valu
 
 /// A deploy-like answer: the Deployment, or with `wait` also its final status (`--json`:
 /// `{"deployment", "status"}`).
+#[cfg(feature = "daemon")]
 async fn finish_deployment(g: &Global, cl: &Client, d: Value, wait: Option<&str>) -> Result<()> {
     let Some(wait) = wait else {
         show(g, &d, print_deployment);
@@ -2581,6 +2683,7 @@ async fn finish_deployment(g: &Global, cl: &Client, d: Value, wait: Option<&str>
 
 /// After a deploy that changed nothing: how to get the newest image behind a tag. A deploy pins a
 /// tag to the image behind it, so the same declaration means the same image.
+#[cfg(feature = "daemon")]
 fn print_unchanged_tags(resources: &Value) {
     for resource in resources.as_array().into_iter().flatten() {
         let image = str_of(resource, "/spec/image/ref|/spec/image").unwrap_or("@");
@@ -2594,6 +2697,7 @@ fn print_unchanged_tags(resources: &Value) {
     }
 }
 
+#[cfg(feature = "daemon")]
 pub async fn apps(g: &Global, a: LabelArgs) -> Result<()> {
     let cl = admin_client(g).await?;
     let q = label_query(&a.labels)?;
@@ -2615,6 +2719,7 @@ pub async fn apps(g: &Global, a: LabelArgs) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
@@ -2786,16 +2891,19 @@ pub async fn app(g: &Global, c: AppCmd) -> Result<()> {
 
 // ───────────────────────────── jobs and runs ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 fn job_path(id: &str) -> Result<String> {
     nonempty(id, "job id")?;
     Ok(format!("/v3/jobs/{}", encode(id)))
 }
 
+#[cfg(feature = "daemon")]
 fn run_path(id: &str) -> Result<String> {
     nonempty(id, "run id")?;
     Ok(format!("/v3/runs/{}", encode(id)))
 }
 
+#[cfg(feature = "daemon")]
 const RUN_COLS: &[(&str, &str)] = &[
     ("ID", "/id"),
     ("JOB", "/job_id"),
@@ -2807,6 +2915,7 @@ const RUN_COLS: &[(&str, &str)] = &[
     ("MESSAGE", "/message"),
 ];
 
+#[cfg(feature = "daemon")]
 pub async fn jobs(g: &Global) -> Result<()> {
     let cl = admin_client(g).await?;
     let rows = list(&cl, "/v3/jobs").await?;
@@ -2832,6 +2941,7 @@ pub async fn jobs(g: &Global) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn job(g: &Global, c: JobCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
@@ -2974,6 +3084,7 @@ pub async fn token(g: &Global, c: TokenCmd) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn link(g: &Global, c: LinkCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
@@ -3017,17 +3128,20 @@ pub async fn link(g: &Global, c: LinkCmd) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 fn secret_path(name: &str) -> Result<String> {
     nonempty(name, "secret name")?;
     Ok(format!("/v3/secrets/{}", encode(name)))
 }
 
+#[cfg(feature = "daemon")]
 const SECRET_COLS: &[(&str, &str)] = &[
     ("NAME", "/name"),
     ("VERSION", "/version"),
     ("UPDATED", "/updated_at"),
 ];
 
+#[cfg(feature = "daemon")]
 pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     let need_stdin = |flag: bool| {
@@ -3083,6 +3197,7 @@ pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
 }
 
 /// Submit the same mixed batch as the SDK. Review and apply must use the same file.
+#[cfg(feature = "daemon")]
 pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
     if let Some(wait) = &args.wait {
         parse_duration_ms(wait)?;
@@ -3113,6 +3228,7 @@ pub async fn deploy(g: &Global, args: DeployArgs) -> Result<()> {
 
 // ───────────────────────────── volumes ─────────────────────────────
 
+#[cfg(feature = "daemon")]
 pub async fn volumes(g: &Global, a: VolumesArgs) -> Result<()> {
     let cl = admin_client(g).await?;
     let mut q = Vec::new();
@@ -3140,6 +3256,7 @@ pub async fn volumes(g: &Global, a: VolumesArgs) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn volume(g: &Global, c: VolumeCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     let (id, remove) = match c {
@@ -3157,6 +3274,7 @@ pub async fn volume(g: &Global, c: VolumeCmd) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
@@ -3176,6 +3294,7 @@ pub async fn machine_scale(g: &Global, c: MachineScaleCmd) -> Result<()> {
 }
 
 /// `nca update` and `nca update status` (1.2.4): both print the status.
+#[cfg(feature = "daemon")]
 pub async fn update(g: &Global, c: Option<UpdateCmd>) -> Result<()> {
     let cl = admin_client(g).await?;
     let v = match c {
@@ -3186,6 +3305,7 @@ pub async fn update(g: &Global, c: Option<UpdateCmd>) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "daemon")]
 fn update_status(v: &Value) {
     let text = |p: &str| field(v, p).map_or("-".to_string(), |x| short(x, usize::MAX));
     let time = |p: &str| {
@@ -3229,12 +3349,14 @@ fn update_status(v: &Value) {
 }
 
 /// `nca update-guard` (1.2.4): run by the unit `nca-update-guard` only.
+#[cfg(feature = "daemon")]
 pub fn update_guard(data_dir: &Path) -> Result<()> {
     init_tracing();
     crate::update::machine::guard(data_dir)
 }
 
 /// `nca usage status` and `nca usage test` (1.2.3).
+#[cfg(feature = "daemon")]
 pub async fn usage(g: &Global, c: UsageCmd) -> Result<()> {
     let cl = admin_client(g).await?;
     match c {
@@ -3260,6 +3382,7 @@ pub async fn usage(g: &Global, c: UsageCmd) -> Result<()> {
 }
 
 #[cfg(test)]
+#[cfg(feature = "daemon")]
 mod tests {
     use super::*;
 

@@ -57,6 +57,8 @@ struct Files {
 #[serde(deny_unknown_fields)]
 struct Port {
     port: std::num::NonZeroU16,
+    #[serde(default)]
+    ssh: bool,
 }
 
 #[derive(Deserialize)]
@@ -419,9 +421,14 @@ pub(super) async fn serve(
             done(&mut socket).await
         }
         (Method::GET, ["connect"]) => {
-            let Port { port } = query(&req)?;
+            let Port { port, ssh } = query(&req)?;
+            let request = match (ssh, port.get()) {
+                (true, 22) => json!({"v":1,"op":"ssh"}),
+                (true, _) => return Err(Error::invalid("the built-in SSH service uses port 22")),
+                (false, _) => json!({"v":1,"op":"connect","port":port}),
+            };
             let upgrade = relay::upgrade(&mut req)?;
-            let mut socket = open(&vm, json!({"v":1,"op":"connect","port":port})).await?;
+            let mut socket = open(&vm, request).await?;
             match receive(&mut socket, false, false).await? {
                 Reply::Ready { v: 1 } => relay::bridge(upgrade, socket, Some(session), lifetime),
                 _ => Err(invalid_reply()),

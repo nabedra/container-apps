@@ -69,6 +69,7 @@ image needs Python 3 installed.
 | `files{path}` | Zero or more `entry{name,directory,size}`, then `done{}` |
 | `activity{}` | `active{commands,connections}` |
 | `connect{port}` | `ready{}` then unframed duplex TCP bytes |
+| `ssh{}` | `ready{}` then one built-in SSH session as described below |
 
 Omit `command` to send UTF-8 code as a body. Omit both `old` and `new` to send a
 UTF-8 JSON object containing these two strings as a body. The limit for each such
@@ -94,6 +95,16 @@ For completed Python commands, concatenate decoded result bytes separately to
 get UTF-8 JSON `{"value":42,"images":["…"],"error":null}`. Images are Base64 PNGs
 and errors are tracebacks. A Python result can be up to 16 MiB.
 
-Activity counts running foreground commands and open tunnels. A tunnel dials
+Activity counts running foreground commands and open tunnels. A TCP tunnel dials
 only guest IPv4 loopback on a nonzero TCP port. After `ready`, failures close
 the stream without writing any more JSON.
+
+The CLI requests `connect?port=22&ssh=true` to use the tools disk's `sshd -i`.
+The guest sends its 32-byte Ed25519 public key and receives the 65-byte
+uncompressed P-256 public key for this connection. The proxy pins the host key
+for OpenSSH. The guest authorizes just this session key. During login each
+guest-to-client chunk has a big-endian unsigned 16-bit byte count. A zero
+count after authentication lets the proxy remove its temporary identity and
+switch to raw bytes. Client-to-guest SSH bytes are raw throughout. Neither
+side opens a listener. Omitting `ssh=true` still connects to the image's own
+TCP service on that port.
