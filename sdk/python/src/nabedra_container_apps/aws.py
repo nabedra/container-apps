@@ -35,7 +35,9 @@ from .specs import (
     _check_plain_text,
     _Credentials,
     _Fields,
+    _Spec,
     _field,
+    _hostname,
     _index,
     _is_control,
     _key,
@@ -47,7 +49,30 @@ from .specs import (
     _string_keys,
 )
 
-__all__ = ["IAM", "Machines", "Nat", "Volumes"]
+__all__ = ["Bucket", "IAM", "Machines", "Nat", "Volumes"]
+
+
+class Bucket(_Spec):
+    """An existing S3 bucket for the cluster's sandbox disks."""
+
+    name: str
+
+    def __init__(self, name: str) -> None:
+        name = _hostname(_now(name), "bucket")
+        if not 3 <= len(name) <= 63:
+            raise invalid("bucket", "supply an S3 bucket name of 3 to 63 characters")
+        self._set(name=name)
+
+    def to_dict(self) -> JSON:
+        return {"bucket": self.name}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, ("bucket",))
+        return fields.build(path, lambda: cls(fields.need("bucket")))
+
+    def __repr__(self) -> str:
+        return f"aws.Bucket({self.name!r})"
 
 _REGION = re.compile(r"[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+")
 

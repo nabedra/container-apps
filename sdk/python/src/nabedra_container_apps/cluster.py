@@ -36,6 +36,7 @@ from .specs import (
     App,
     Job,
     MachineScale,
+    Sandboxes,
     Updates,
     UsageWebhook,
     Webhook,
@@ -48,12 +49,13 @@ from .status import ClusterResources, ClusterStatus, Metrics
 __all__ = ["Cluster"]
 
 
-_Declaration = App | Job | Webhook | UsageWebhook | MachineScale | Updates
+_Declaration = App | Job | Webhook | UsageWebhook | MachineScale | Updates | Sandboxes
 _KINDS: dict[str, type[_Declaration]] = {
     "app": App, "job": Job, "webhook": Webhook, "usage_webhook": UsageWebhook, "machine_scale": MachineScale,
     "updates": Updates,
+    "sandboxes": Sandboxes,
 }
-_EXPECTED = "must be an App, Job, Webhook, UsageWebhook, MachineScale or Updates"
+_EXPECTED = "must be an App, Job, Webhook, UsageWebhook, MachineScale, Updates or Sandboxes"
 _Method = TypeVar("_Method", bound=Callable[..., Any])
 
 
@@ -71,7 +73,7 @@ def _identity(resource: _Declaration, index: int, seen: set[tuple[str, str]]) ->
     for kind, cls in _KINDS.items():
         if isinstance(resource, cls):
             # The one declaration of a singleton kind has a fixed identity.
-            if isinstance(resource, (UsageWebhook, MachineScale, Updates)):
+            if isinstance(resource, (UsageWebhook, MachineScale, Updates, Sandboxes)):
                 key = (kind, kind)
             else:
                 key = (kind, resource.id)
@@ -184,7 +186,7 @@ class Cluster:
             fields = _Fields(item, path, ("kind", "spec"))
             kind = fields.get("kind")
             if not isinstance(kind, str) or kind not in _KINDS:
-                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook, machine_scale or updates")
+                raise invalid(f"{path}.kind", "must be app, job, webhook, usage_webhook, machine_scale, updates or sandboxes")
             if not isinstance(fields.get("spec"), dict):
                 raise invalid(f"{path}.spec", "must be an object")
             resource = _KINDS[kind]._read(fields.get("spec"), path)

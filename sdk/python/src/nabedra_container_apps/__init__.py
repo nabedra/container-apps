@@ -63,6 +63,7 @@ from .specs import (  # noqa: E402
     PrivateImage,
     Rollout,
     Route,
+    Sandboxes,
     Secret,
     Updates,
     UsageWebhook,
@@ -128,6 +129,7 @@ __all__ += [
     "Login",
     "UsageWebhook",
     "MachineScale",
+    "Sandboxes",
     "Updates",
     # results
     "Quantity",
