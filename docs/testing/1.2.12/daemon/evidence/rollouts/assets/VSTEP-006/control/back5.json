@@ -1,0 +1,21 @@
+{"loadavg": [
+ 1.5,
+ 0.8],
+"commands": [
+ {"what": "rollback {}", "sent": 22.815, "took": 0.012, "said": "{\"action\":\"updated\",\"app_id\":\"back5\",\"changes\":[{\"action\":\"update\",\"diff\":{\"env[\\\"COLOR\\\"]\":{\"after\":\"sha256:16477688c0e0\",\"before\":\"sha256:ba4788b226aa\"},\"image\":{\"after\":\"172.30.64.29:5000/app:1\",\"before\":\"172.30.64.29:5000/app:2\"},\"resolved_images[\\\"172.30.64.29:5000/app:1\\\"]\":{\"after\":\"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\",\"before\":null},\"resolved_images[\\\"172.30.64.29:5000/app:2\\\"]\":{\"after\":null,\"before\":\"172.30.64.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad\"}},\"kind\":\"app\",\"requires_rollout\":true,\"resource_id\":\"back5\"}],\"id\":\"d-3\",\"kind\":\"app\",\"resource_id\":\"back5\",\"revision\":3}"}],
+"events": [
+ {"second": -1.18, "type": "app.created", "data": {"generation": 1, "revision": 1}},
+ {"second": -0.1, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 10.01, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 2}},
+ {"second": 22.82, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 3}},
+ {"second": 22.82, "type": "app.degraded", "data": {"desired_pods": 4, "generation": 3, "message": "1 of 4 pods ready; 3 pods are waiting for a machine", "ready_pods": 1}},
+ {"second": 25.0, "type": "app.ready", "data": {"generation": 3, "ready_pods": 4}}],
+"marks": {"deploy 1": -1.19, "deploy 2": 10.0, "rollback {}": 22.82},
+"history": [
+ {"revision": 3, "images": {"172.30.64.29:5000/app:1": "172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}},
+ {"revision": 2, "images": {"172.30.64.29:5000/app:2": "172.30.64.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"}},
+ {"revision": 1, "images": {"172.30.64.29:5000/app:1": "172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}}],
+"declarations": {"version 1": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "back5", "image": "172.30.64.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "back5.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 1, "volumes": {}}, "as soon as the command returned": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "back5", "image": "172.30.64.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "back5.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 3, "volumes": {}}, "at the end": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "back5", "image": "172.30.64.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "back5.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 3, "volumes": {}}},
+"requests": 17196,
+"failed": 0,
+"load": {"requests": 17196, "seconds": 85.98, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0013, "late_max": 0.0041, "core": 0.083}}
