@@ -3,7 +3,7 @@
 //! listener or guest network until the bridge policy is installed.
 mod disk;
 mod engine;
-mod guest;
+pub(crate) mod guest;
 mod image;
 mod retire;
 pub use guest::Output;

@@ -498,7 +498,7 @@ fn ndjson(
 }
 
 /// The `{"error"}` line that ends a stream.
-pub(super) fn error_line(e: Error, request_id: &str) -> Bytes {
+pub(in crate::api) fn error_line(e: Error, request_id: &str) -> Bytes {
     let mut bytes = serde_json::to_vec(&e.body(request_id)).unwrap_or_default();
     bytes.push(b'\n');
     Bytes::from(bytes)

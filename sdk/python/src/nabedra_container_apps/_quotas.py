@@ -57,8 +57,8 @@ def _memory_bytes(value: object) -> int:
 
 @masked
 class QuotaCollection:
-    """``cluster.quotas``: bounds on what the apps and jobs with a label pair hold, counted at
-    their ``max_cpu`` and ``max_memory``. Obtained from ``Cluster``.
+    """``cluster.quotas``: bounds on what the apps, jobs and sandboxes with a label pair hold.
+    Apps and jobs count at ``max_cpu`` and ``max_memory``, running sandboxes at their full size.
 
     A selector is one label pair such as ``{"account": "acct_42"}``; the value ``"*"`` is the
     quota of every value of the key that has none of its own. The scheduler places no pod that

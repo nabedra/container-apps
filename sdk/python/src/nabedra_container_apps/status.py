@@ -76,7 +76,7 @@ DeploymentAction = Literal["created", "updated", "unchanged", "restarted"]
 DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "superseded", "stopped"]
 RolloutState = Literal["starting", "waiting", "kept"]
 TokenScope = Literal[
-    "admin", "read", "infrastructure", "deploy", "billing", "join-as-worker", "join-as-controller", "join-auto"
+    "admin", "read", "infrastructure", "deploy", "billing", "sandbox", "join-as-worker", "join-as-controller", "join-auto"
 ]
 
 # ``AppStatus.state`` (admin API v3): the deployment states of the app's current generation
@@ -722,6 +722,7 @@ class Machine:
     #: The enrollment constraint, distinct from the role the machine has today.
     constraint: Literal["auto", "worker", "controller"] = "worker"
     voter: bool = False
+    sandboxes: str | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -751,6 +752,7 @@ class Machine:
             last_seen=wire.opt_time("last_seen"),
             resources=ClusterResources._from_wire(wire.sub("resources"), path=wire.at("resources")),
             ingress_note=wire.opt_text("ingress_note"),
+            sandboxes=wire.opt_text("sandboxes"),
         )
 
 
@@ -1373,10 +1375,14 @@ class Token:
     expires_at: datetime | None
     uses_left: int | None
     workloads: tuple[str, ...]
+    labels: dict[str, str] = field(default_factory=dict, hash=False)
+    secrets: tuple[str, ...] = ()
+    connects_to: tuple[str, ...] = ()
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "Token")
+        grant = _Wire(wire.raw("sandbox"), wire.at("sandbox"), "Token") if wire.raw("sandbox") is not None else None
         return cls(
             id=wire.text("id"),
             scope=cast(TokenScope, wire.text("scope")),
@@ -1385,6 +1391,9 @@ class Token:
             expires_at=wire.opt_time("expires_at"),
             uses_left=wire.opt_integer("uses_left"),
             workloads=tuple(wire.texts("workloads")) if wire.raw("workloads") is not None else (),
+            labels=grant.text_map("labels") if grant else {},
+            secrets=tuple(grant.texts("secrets")) if grant else (),
+            connects_to=tuple(grant.texts("connects_to")) if grant else (),
         )
 
     def __repr__(self) -> str:

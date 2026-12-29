@@ -8,6 +8,8 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::process::{Command, Stdio};
 
 const LIMIT: usize = 65536;
+pub const CHUNK: usize = 32768;
+pub const MAX_BODY: usize = 16 << 20;
 const PORT: u32 = 7401;
 
 #[derive(Deserialize)]
@@ -37,18 +39,135 @@ pub enum Request {
     Resize {
         v: u8,
     },
+    Start {
+        v: u8,
+        command: Option<String>,
+        cwd: Option<String>,
+        timeout: Option<u64>,
+        #[serde(default)]
+        background: bool,
+        shell: Option<String>,
+        #[serde(default)]
+        python: bool,
+    },
+    Commands {
+        v: u8,
+    },
+    Output {
+        v: u8,
+        id: String,
+        from: Option<u64>,
+        #[serde(default)]
+        follow: bool,
+        tail: Option<u64>,
+    },
+    Input {
+        v: u8,
+        id: String,
+        data: String,
+    },
+    Stop {
+        v: u8,
+        id: String,
+    },
+    Activity {
+        v: u8,
+    },
+    Put {
+        v: u8,
+        path: String,
+        #[serde(default)]
+        tar: bool,
+    },
+    Get {
+        v: u8,
+        path: String,
+        tar: Option<bool>,
+    },
+    Files {
+        v: u8,
+        path: String,
+    },
+    Edit {
+        v: u8,
+        path: String,
+        old: Option<String>,
+        new: Option<String>,
+    },
+    Data {
+        v: u8,
+        data: String,
+    },
+    Done {
+        v: u8,
+    },
+    Connect {
+        v: u8,
+        port: u16,
+    },
 }
 
 #[derive(Serialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 pub enum Response<'a> {
     Ready,
-    Stdout { data: String },
-    Stderr { data: String },
-    Exit { code: i32 },
+    Stdout {
+        data: String,
+    },
+    Stderr {
+        data: String,
+    },
+    Exit {
+        code: i32,
+    },
     Synced,
     Resized,
-    Error { message: &'a str },
+    Started {
+        id: &'a str,
+    },
+    Command {
+        id: &'a str,
+        command: &'a str,
+        background: bool,
+        at: u64,
+        first: u64,
+        next: u64,
+        exit_code: Option<i32>,
+        timed_out: bool,
+    },
+    Chunk {
+        stream: &'a str,
+        data: String,
+        offset: u64,
+        at: u64,
+    },
+    Result {
+        data: String,
+    },
+    End {
+        next: u64,
+        exit_code: Option<i32>,
+        timed_out: bool,
+    },
+    Active {
+        commands: u64,
+        connections: u64,
+    },
+    Entry {
+        name: &'a str,
+        directory: bool,
+        size: u64,
+    },
+    File {
+        tar: bool,
+    },
+    Data {
+        data: String,
+    },
+    Done,
+    Error {
+        message: &'a str,
+    },
 }
 
 #[derive(Serialize)]
@@ -130,9 +249,65 @@ impl Listener {
     }
 }
 
-pub struct Channel(File);
+pub struct Channel(pub(crate) File);
+
+pub fn decode(data: &str) -> io::Result<Vec<u8>> {
+    STANDARD
+        .decode(data)
+        .ok()
+        .filter(|b| (1..=CHUNK).contains(&b.len()))
+        .ok_or_else(|| io::Error::other("invalid data frame"))
+}
+
+pub struct Body<'a> {
+    socket: &'a mut Channel,
+    packet: io::Cursor<Vec<u8>>,
+    done: bool,
+}
+
+impl Read for Body<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.done || buf.is_empty() {
+            return Ok(0);
+        }
+        let n = self.packet.read(buf)?;
+        if n != 0 {
+            return Ok(n);
+        }
+        match self.socket.read()? {
+            Request::Data { v: 1, data } => {
+                self.packet = io::Cursor::new(decode(&data)?);
+                self.packet.read(buf)
+            }
+            Request::Done { v: 1 } => {
+                self.done = true;
+                Ok(0)
+            }
+            _ => Err(io::Error::other("expected body frame")),
+        }
+    }
+}
 
 impl Channel {
+    pub fn body(&mut self) -> Body<'_> {
+        Body {
+            socket: self,
+            packet: io::Cursor::default(),
+            done: false,
+        }
+    }
+
+    pub fn text(&mut self) -> io::Result<String> {
+        let mut text = String::new();
+        self.body()
+            .take(MAX_BODY as u64 + 1)
+            .read_to_string(&mut text)?;
+        if text.len() > MAX_BODY {
+            return Err(io::Error::other("command or edit exceeds 16 MiB"));
+        }
+        Ok(text)
+    }
+
     pub fn read(&mut self) -> io::Result<Request> {
         let mut header = [0; 4];
         self.0.read_exact(&mut header)?;
