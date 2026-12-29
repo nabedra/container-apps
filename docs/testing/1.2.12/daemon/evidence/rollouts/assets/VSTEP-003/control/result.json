@@ -1,0 +1,26 @@
+{
+ "holds": {
+  "1": false
+ },
+ "load": {
+  "requests": 16575,
+  "seconds": 82.87,
+  "rate": 200.0,
+  "asked": 200.0,
+  "late_p50": 0.0007,
+  "late_p99": 0.0012,
+  "late_max": 0.0069,
+  "core": 0.069
+ },
+ "seconds": {
+  "deploy 2, 1": 0.0
+ },
+ "commands": [],
+ "results": [
+{"sentence": "1", "what": "the 4 new pods were ready after (s)", "value": [0.87, 0.88, 0.88, 0.89], "wanted": null, "ok": true},
+{"sentence": "1", "what": "ready new pods, and pods of the version before, after 60 s", "value": [4, 4], "wanted": [4, 4], "ok": true},
+{"sentence": "1", "what": "answers by version in the 60 s after the 4th was ready, 12001 requests of 2000 visitors", "value": {"1": 11845, "2": 156}, "wanted": "only 1", "ok": false},
+{"sentence": "1", "what": "answers by version before that, from the deploy on", "value": {"1": 178}, "wanted": "only 1", "ok": true},
+{"sentence": "1", "what": "requests that reached a new pod by the pods' own logs, also one that was answered by the other version", "value": 156, "wanted": 0, "ok": false},
+{"sentence": "1", "what": "visitors who got version 2", "value": 26, "wanted": null, "ok": true}
+]}
