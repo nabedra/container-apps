@@ -332,7 +332,8 @@ async fn attempt(
             // Asked first: without an address the check can only fail, and that would count. But the
             // authority's look is the one that decides, so a domain that had a certificate or that
             // has waited for long is asked for in any case.
-            if row.id.is_none()
+            if port != 53
+                && row.id.is_none()
                 && (0..NO_ADDRESS).contains(&(now_ms() - row.since))
                 && shared.looker.addresses(domain).await == Addresses::None
             {
@@ -387,11 +388,15 @@ async fn attempt(
         );
         match order.state {
             OrderState::Pending if !asked => {
-                match authority.check(&order, port).await.map_err(open)? {
+                match authority
+                    .check_for(&order, port, domain)
+                    .await
+                    .map_err(open)?
+                {
                     Check::Passed => {}
                     Check::Failed(problem) => return Err(Stop::Check(problem)),
                     Check::Open { url, token } => {
-                        let token = (port == 443).then_some(token);
+                        let token = (port != 80).then_some(token);
                         if !counted
                             && !propose(ctx, domain, ordered(&order.url, Some(port), token.clone()))
                                 .await?
@@ -426,7 +431,7 @@ async fn attempt(
             }
             OrderState::Valid => return finish(ctx, shared, row, &order, &key).await,
             OrderState::Invalid => {
-                let problem = match authority.check(&order, port).await {
+                let problem = match authority.check_for(&order, port, domain).await {
                     Ok(Check::Failed(problem)) => Some(problem),
                     Ok(_) => None,
                     Err(Fault::Unreachable(why)) => {
@@ -572,7 +577,7 @@ async fn find(
 ) -> Findings {
     let addresses = match nowhere {
         true => Addresses::None,
-        false if fault.is_some() => Addresses::Unknown,
+        false if fault.is_some() || domain.starts_with("*.") => Addresses::Unknown,
         false => shared.looker.addresses(domain).await,
     };
     let machines = machines::addresses(ctx);

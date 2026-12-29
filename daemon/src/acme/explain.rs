@@ -104,6 +104,16 @@ pub fn explain(f: &Findings, now: Millis) -> Explained {
             format!("the CAA record of {domain} doesn't allow {name}"),
         );
     }
+    if let Some(name) = domain.strip_prefix("*.")
+        && !f.checks.is_empty()
+    {
+        return plain(
+            Cause::NoDns,
+            format!(
+                "{authority} couldn't verify {domain}. Delegate _acme-challenge.{name} to ingress and open TCP and UDP port 53, or supply a wildcard with nca cert add"
+            ),
+        );
+    }
     let addresses = match &f.addresses {
         // The authority's look is the one that counts, and it may have found one.
         Addresses::None if f.checks.is_empty() || problems().any(|p| p.is("dns")) => {

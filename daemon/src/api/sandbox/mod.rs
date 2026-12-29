@@ -2,6 +2,7 @@
 //! placement, including the incarnation, even if a later request reuses the name.
 mod guest;
 mod relay;
+pub(crate) mod web;
 
 use super::{ApiContext, admin, http};
 use crate::machine::sandboxes::session;
@@ -136,10 +137,6 @@ async fn dispatch(
         ));
     }
     let record = admin::sandboxes::wake(ctx, caller, name).await?;
-    let (cluster, state) = admin::voter(ctx)?;
-    let machine = record
-        .machine
-        .ok_or_else(|| Error::unavailable("sandbox has no machine"))?;
     if linked && req.method() != Method::GET {
         // A link may redeliver the same write across a leader change. Claim
         // its key before dispatch with an empty transaction. Only the digest
@@ -154,7 +151,8 @@ async fn dispatch(
             &body,
         )?
         .ok_or_else(|| Error::invalid("missing link request key"))?;
-        let raft = cluster
+        let raft = admin::voter(ctx)?
+            .0
             .raft
             .as_ref()
             .ok_or_else(|| Error::unavailable("not a voter"))?;
@@ -173,14 +171,37 @@ async fn dispatch(
         }
         *req.body_mut() = Body::from(body);
     }
+    send(ctx, &record, &action, req, lifetime).await
+}
+
+pub(super) async fn web(
+    ctx: &ApiContext,
+    record: &crate::types::SandboxRecord,
+    req: Request<Body>,
+) -> Result<Response<Body>> {
+    let lifetime = Lifetime::new(&req);
+    send(ctx, record, "connect", req, lifetime).await
+}
+
+async fn send(
+    ctx: &ApiContext,
+    record: &crate::types::SandboxRecord,
+    action: &str,
+    req: Request<Body>,
+    lifetime: Lifetime,
+) -> Result<Response<Body>> {
+    let (cluster, state) = admin::voter(ctx)?;
+    let machine = record
+        .machine
+        .ok_or_else(|| Error::unavailable("sandbox has no machine"))?;
     if machine == cluster.identity.machine {
-        return local(ctx, &record.id, record.incarnation, &action, req, lifetime).await;
+        return local(ctx, &record.id, record.incarnation, action, req, lifetime).await;
     }
     let host = state
         .machine(machine)?
         .filter(|m| m.joined && m.reachable)
         .ok_or_else(|| Error::unavailable("the sandbox machine is unreachable"))?;
-    relay::to_worker(ctx, cluster, &host, &record, &action, req, lifetime).await
+    relay::to_worker(ctx, cluster, &host, record, action, req, lifetime).await
 }
 
 pub(super) async fn worker(

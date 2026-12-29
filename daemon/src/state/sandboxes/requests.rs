@@ -230,6 +230,7 @@ fn create(
         fork_of: fork.map(|s| s.id.clone()),
         snapshot_id,
         stopping_vm: false,
+        urls: Default::default(),
     };
     if let Some(parent) = fork {
         // Do not block a live source behind a fork that cannot even reserve quota.
@@ -283,6 +284,7 @@ pub(super) fn request(
         }
         Remove { name }
         | Wake { name }
+        | Url { name, .. }
         | Sleep { name }
         | Resize { name, .. }
         | Fork { name, .. }
@@ -321,6 +323,35 @@ pub(super) fn request(
         return Err(Error::conflict(
             "wait for the sandbox to be running and its current operation to finish",
         ));
+    }
+    if let Url {
+        port,
+        public,
+        domain,
+        ..
+    } = action
+    {
+        if *port == 0 || config(ctx.c)?.domain.as_ref() != Some(domain) {
+            return Err(Error::conflict(
+                "the sandbox address is no longer available",
+            ));
+        }
+        let port = port.to_string();
+        if s.urls
+            .get(&port)
+            .is_some_and(|url| url.public == *public && url.domain == *domain)
+        {
+            return result(s);
+        }
+        s.urls.insert(
+            port,
+            SandboxUrl {
+                public: *public,
+                domain: domain.clone(),
+                revision: ctx.idx,
+            },
+        );
+        return store(ctx, s, Some("sandbox.url_changed"));
     }
     if !matches!(action, Fork { .. }) && forking(ctx.c, &s.id)? {
         return Err(Error::conflict("a copy of this sandbox is still starting"));

@@ -132,6 +132,30 @@ pub struct SandboxRecord {
     pub snapshot_id: Option<String>,
     /// Removing a sleeping disk must never reacquire compute quota.
     pub stopping_vm: bool,
+    /// Only the URL policy is replicated. A fork starts with no shared ports.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub urls: BTreeMap<String, SandboxUrl>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SandboxUrl {
+    pub domain: String,
+    pub public: bool,
+    pub revision: LogIndex,
+}
+
+/// Exactly one DNS label. A port has just one spelling, even with numeric names.
+pub(crate) fn sandbox_address(host: &str) -> Option<(&str, u16, &str)> {
+    let (label, domain) = host.split_once('.')?;
+    let (name, port) = label.rsplit_once('-')?;
+    if name.len() > 40
+        || !crate::contract::validate::is_dns_label(name)
+        || port.starts_with('0')
+        || !port.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    Some((name, port.parse().ok()?, domain))
 }
 
 impl SandboxRecord {
@@ -203,6 +227,12 @@ pub enum SandboxRequest {
     },
     Wake {
         name: String,
+    },
+    Url {
+        name: String,
+        port: u16,
+        public: bool,
+        domain: String,
     },
     Sleep {
         name: String,
