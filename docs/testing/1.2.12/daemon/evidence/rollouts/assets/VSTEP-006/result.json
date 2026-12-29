@@ -1,0 +1,1038 @@
+[
+ {
+  "criterion": "-",
+  "part": "steps",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "steps",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "steps",
+  "what": "without a command: visitors with the new version, each 10 s of 180 s",
+  "value": "4.8% to 4.8% in 18",
+  "wanted": "3% to 7%",
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "steps",
+  "what": "without a command: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "steps",
+  "what": "without a command: the share in 719 reads of the status",
+  "value": [
+   "5"
+  ],
+  "wanted": [
+   "5"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "1",
+  "part": "steps",
+  "what": "changes of the share without a command",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "steps",
+  "what": "the command to go on: every visitor has the version of 20% after (s)",
+  "value": 0.02,
+  "wanted": "at most 2",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "steps",
+  "what": "at 20%: visitors with the new version, each 10 s of 20 s",
+  "value": "18.0% to 18.0% in 2",
+  "wanted": "17% to 23%",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "steps",
+  "what": "at 20%: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "steps",
+  "what": "at 20%: the share in 80 reads of the status",
+  "value": [
+   "20"
+  ],
+  "wanted": [
+   "20"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "after the new list: visitors with the new version, each 10 s of 10 s",
+  "value": "18.0% to 18.0% in 1",
+  "wanted": "17% to 23%",
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "after the new list: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "after the new list: the share in 40 reads of the status",
+  "value": [
+   "20"
+  ],
+  "wanted": [
+   "20"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the next step after the new list",
+  "value": 30,
+  "wanted": 30,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "pods that the new list started or stopped",
+  "value": [
+   0,
+   0
+  ],
+  "wanted": [
+   0,
+   0
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the first command after it: visitors with the new version, each 10 s of 10 s",
+  "value": "28.4% to 28.4% in 1",
+  "wanted": "26% to 34%",
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the first command after it: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the first command after it: the share in 40 reads of the status",
+  "value": [
+   "30"
+  ],
+  "wanted": [
+   "30"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the share after the first command",
+  "value": 30,
+  "wanted": 30,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the second command after it: visitors with the new version, each 10 s of 10 s",
+  "value": "60.7% to 60.7% in 1",
+  "wanted": "56% to 64%",
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the second command after it: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the second command after it: the share in 40 reads of the status",
+  "value": [
+   "60"
+  ],
+  "wanted": [
+   "60"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "steps",
+  "what": "the share after the second command",
+  "value": 60,
+  "wanted": 60,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "steps",
+  "what": "failed requests of 52252",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "shares",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "shares",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 35 was in effect after (s)",
+  "value": 0.87,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 35 for 90 s with steps of 30 s: visitors with the new version, each 10 s of 90 s",
+  "value": "34.5% to 34.5% in 9",
+  "wanted": "31% to 39%",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 35 for 90 s with steps of 30 s: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 35 for 90 s with steps of 30 s: the share in 360 reads of the status",
+  "value": [
+   "35"
+  ],
+  "wanted": [
+   "35"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "the next command was in effect after (s)",
+  "value": 0.1,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "the next command: visitors with the new version, each 10 s of 10 s",
+  "value": "49.1% to 49.1% in 1",
+  "wanted": "46% to 54%",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "the next command: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "the next command: the share in 40 reads of the status",
+  "value": [
+   "50"
+  ],
+  "wanted": [
+   "50"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 10 was in effect after (s)",
+  "value": 0.11,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 10: visitors with the new version, each 10 s of 40 s",
+  "value": "10.2% to 10.2% in 4",
+  "wanted": "7% to 13%",
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 10: visitors who got both versions in that time",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 10: the share in 160 reads of the status",
+  "value": [
+   "10"
+  ],
+  "wanted": [
+   "10"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 100: the last request that version 1 answered began after (s)",
+  "value": 0.86,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "2",
+  "part": "shares",
+  "what": "--to 100: the end of the deployment, and the visitors with version 2 from then on",
+  "value": [
+   "ready",
+   1.0
+  ],
+  "wanted": [
+   "ready",
+   1.0
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "shares",
+  "what": "failed requests of 38309",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back5",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back5",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "answers of another version among 2893 requests from 1 s after the return on",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": -0.012,
+  "wanted": "less than 1",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "failed requests of 7644",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back50",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back50",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "answers of another version among 2903 requests from 1 s after the return on",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": 0.013,
+  "wanted": "less than 1",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "failed requests of 7791",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backkept",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backkept",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "answers of another version among 2895 requests from 1 s after the return on",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": 0.013,
+  "wanted": "less than 1",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "failed requests of 9992",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the rollout failed by itself",
+  "value": "failed",
+  "wanted": "failed",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backfailed",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backfailed",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "answers of another version among 2886 requests from 1 s after the return on",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": -0.037,
+  "wanted": "less than 1",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "failed requests of 6443",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "late",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "late",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "late",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "late",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "late",
+  "what": "the versions of the answers in the last 3 s",
+  "value": {
+   "1": 639
+  },
+  "wanted": "only 1",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "late",
+  "what": "the last request that version 1 did not answer began after (s)",
+  "value": 2.93,
+  "wanted": "at most 30",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "late",
+  "what": "shares of the status and changes of the share on the way back",
+  "value": [
+   [],
+   []
+  ],
+  "wanted": [
+   [],
+   []
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "late",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "late",
+  "what": "failed requests of 10595",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "between",
+  "what": "the revision in between",
+  "value": "failed",
+  "wanted": "failed",
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "between",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "between",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.234.29:5000/app:1\": \"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "between",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "between",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "between",
+  "what": "the versions of the answers in the last 3 s",
+  "value": {
+   "1": 644
+  },
+  "wanted": "only 1",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "between",
+  "what": "the last request that version 1 did not answer began after (s)",
+  "value": 2.95,
+  "wanted": "at most 30",
+  "ok": true
+ },
+ {
+  "criterion": "4",
+  "part": "between",
+  "what": "shares of the status and changes of the share on the way back",
+  "value": [
+   [],
+   []
+  ],
+  "wanted": [
+   [],
+   []
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "5",
+  "part": "between",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "between",
+  "what": "failed requests of 10845",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "race",
+  "what": "answers of the two commands, sent at most 0.3 ms apart, 10 times",
+  "value": [
+   "[200, 409]"
+  ],
+  "wanted": "[200, 409]",
+  "ok": true
+ },
+ {
+  "criterion": "6",
+  "part": "race",
+  "what": "the share after them, and its changes",
+  "value": [
+   "(20, [(5, 20)])"
+  ],
+  "wanted": "(20, [(5, 20)])",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "nothing",
+  "what": "the answer to `promote`",
+  "value": 409,
+  "wanted": 409,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "nothing",
+  "what": "what `promote` changed",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "nothing",
+  "what": "the answer to `rollback`",
+  "value": 409,
+  "wanted": 409,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "nothing",
+  "what": "what `rollback` changed",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "more",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "more",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "pods that started after the list with 60%, before the command (s)",
+  "value": [
+   0.17
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "the third pod of version 2 was ready after (s)",
+  "value": 0.74,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "the share in the status until the command",
+  "value": [
+   "20"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "visitors with version 2 until the command, each 10 s",
+  "value": [
+   0.1905
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "the command was in effect after (s)",
+  "value": 0.02,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "visitors with version 2 from then on, each 10 s",
+  "value": [
+   0.6045
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "8",
+  "part": "more",
+  "what": "failed requests of 7541",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ }
+]

@@ -1,0 +1,27 @@
+second	share	state	next	new_ready	old_ready	app	message
+-20.0	-	-	-	-	-	ready	-
+0.3	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet
+0.9	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet; pod web:0:50: container running: waiting for the readiness check
+1.1	0	waiting	100	4/4	4/4	rolling_out	0% of visitors have the new version, everybody with the next promote
+65.4	100	waiting	None	4/4	4/4	rolling_out	everybody has the new version, which is judged for 10 more seconds
+76.2	100	kept	None	4/4	4/4	ready	everybody has the new version, the version before stays ready until 12:32 UTC
+81.4	-	-	-	-	-	rolling_out	-
+81.7	-	-	-	-	-	rolling_out	pod web:0:72: container running: waiting for the readiness check
+82.4	-	-	-	-	-	rolling_out	-
+94.4	-	-	-	-	-	ready	-
+97.7	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet
+98.2	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet; pod web:0:106: container running: waiting for the readiness check
+98.7	0	starting	100	3/4	4/4	rolling_out	the pods of the new version are not all ready yet; pod web:2:106: container running: waiting for the readiness check
+98.9	0	waiting	100	4/4	4/4	rolling_out	0% of visitors have the new version, everybody with the next promote
+99.2	100	waiting	None	4/4	4/4	rolling_out	everybody has the new version, which is judged for 10 more seconds
+109.2	100	kept	None	4/4	4/4	ready	everybody has the new version, the version before stays ready until 12:32 UTC
+170.0	-	-	-	-	-	ready	-
+175.0	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet
+175.2	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet; pod web:0:134: container running: waiting for the readiness check
+175.7	0	starting	100	2/4	4/4	rolling_out	the pods of the new version are not all ready yet; pod web:0:134: container running: waiting for the readiness check
+176.0	0	waiting	100	4/4	4/4	rolling_out	0% of visitors have the new version, everybody with the next promote
+206.5	-	-	-	-	-	rolling_out	-
+206.7	-	-	-	-	-	rolling_out	pod web:0:153: container running: waiting for the readiness check
+207.5	-	-	-	-	-	rolling_out	pod web:3:153: container running: waiting for the readiness check
+207.7	-	-	-	-	-	rolling_out	-
+219.7	-	-	-	-	-	ready	-

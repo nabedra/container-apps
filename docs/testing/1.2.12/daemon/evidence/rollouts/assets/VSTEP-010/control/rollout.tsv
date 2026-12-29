@@ -1,0 +1,5 @@
+0.0	{"state": "starting", "share": 20, "next": 50}
+0.9	{"state": "waiting", "share": 20, "next": 50}
+16.4	{"state": "waiting", "share": 50, "next": 100}
+31.6	{"state": "waiting", "share": 100, "next": null}
+42.6	{"state": "kept", "share": 100, "next": null}

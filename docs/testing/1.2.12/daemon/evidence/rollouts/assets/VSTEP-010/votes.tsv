@@ -1,0 +1,5 @@
+0.0	{"quorum_available": true, "voters_ready": 3, "voters_current": 3, "voters_target": 3, "voters": ["m1", "m2", "m3"], "web": 4, "side": 2}
+11.0	{"quorum_available": true, "voters_ready": 3, "voters_current": 3, "voters_target": 3, "voters": ["m1", "m2", "m3"], "web": 8, "side": 2}
+21.8	{"quorum_available": true, "voters_ready": 3, "voters_current": 3, "voters_target": 3, "voters": ["m1", "m2", "m3"], "web": 4, "side": 2}
+36.3	{"quorum_available": false, "voters_ready": 1, "voters_current": 3, "voters_target": 3, "voters": ["m1", "m2", "m3"], "web": 4, "side": 2}
+36.6	{"quorum_available": true, "voters_ready": 3, "voters_current": 3, "voters_target": 3, "voters": ["m1", "m2", "m3"], "web": 4, "side": 2}

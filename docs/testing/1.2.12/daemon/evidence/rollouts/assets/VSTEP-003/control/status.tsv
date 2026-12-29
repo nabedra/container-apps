@@ -1,0 +1,4 @@
+second	share	state	next	new_ready	old_ready	app	message
+-20.0	-	-	-	-	-	ready	-
+0.3	0	starting	100	0/4	4/4	rolling_out	the pods of the new version are not all ready yet
+1.0	0	waiting	100	4/4	4/4	rolling_out	0% of visitors have the new version, everybody with the next promote
