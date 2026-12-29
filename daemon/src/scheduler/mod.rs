@@ -90,9 +90,9 @@ struct Slot<'a> {
     app_iso: BTreeSet<&'a str>,
     /// Pods with a `pod`-isolated instance here.
     pod_iso: BTreeSet<(&'a str, &'a str)>,
-    /// Disk counted in `disk` for the volumes each slot without a copy here comes back to
-    /// ([`Slot::need`]).
-    stored: BTreeMap<&'a InstanceId, u64>,
+    /// Disk counted in `disk` for the volumes that no copy here mounts, by slot: a copy that
+    /// does comes back to them ([`Slot::need`]).
+    stored: BTreeMap<&'a InstanceId, Vec<(&'a str, u64)>>,
     /// Set on an overcommitted machine: the slots whose volumes it holds, the only ones it
     /// takes (`ClusterSnapshot::overcommitted`).
     only: Option<&'a BTreeSet<InstanceId>>,
@@ -183,8 +183,10 @@ impl<'a> Slot<'a> {
     /// What slot `i` of `p` still needs here: a volume of it that this machine stores is
     /// counted already.
     fn need(&self, i: &InstanceId, p: &PodModel<'_>) -> Quantity {
-        let stored = self.stored.get(i).copied().unwrap_or(0);
-        crate::state::machines::slot_need(p.request, stored)
+        let stored = self.stored.get(i).into_iter().flatten();
+        let its = stored.filter(|(volume, _)| p.pod.mounts_volume(volume));
+        let bytes = its.map(|(_, bytes)| *bytes).fold(0, u64::saturating_add);
+        crate::state::machines::slot_need(p.request, bytes)
     }
 
     /// Rule 1 ("Fit") against what is available, rule 2, the data rule hook, and the
@@ -354,21 +356,22 @@ impl<'a> Index<'a> {
         // while their replica runs elsewhere or not at all, retained volumes of removed apps
         // included (P7: the same rows as the apply-side `machines::homed_volume_disk`; a
         // replica with a row there counts the volumes its pod mounts in its own request, and
-        // only the ones it no longer mounts, such as a dropped retained declaration, here).
-        for (i, home, bytes, unmounted) in &snap.volume_home_disk {
+        // only the ones it does not mount, such as a dropped retained declaration, here).
+        for (i, home, volume, bytes) in &snap.volume_home_disk {
             let Some(&n) = pos.get(home) else {
                 continue;
             };
             let Some(slot) = slots.get_mut(n) else {
                 continue;
             };
-            let bytes = if model.rows_of(i).iter().any(|r| r.machine == *home) {
-                *unmounted
-            } else {
-                slot.stored.insert(i, bytes.saturating_sub(*unmounted));
-                *bytes
+            let mounts = |r: &&AllocationRecord| {
+                r.machine == *home
+                    && (model.version_of(r)).is_some_and(|p| p.pod.mounts_volume(volume))
             };
-            slot.disk = slot.disk.saturating_add(bytes);
+            if !model.rows_of(i).iter().any(mounts) {
+                slot.stored.entry(i).or_default().push((volume, *bytes));
+                slot.disk = slot.disk.saturating_add(*bytes);
+            }
         }
         Index {
             zones: &snap.zones,
@@ -522,7 +525,7 @@ impl<'s> Placer<'s, '_> {
         // G14 (rule 3, data): an ordinal whose local persistent volume holds data on a
         // machine goes back to that machine only; while it cannot (not eligible, or
         // full) it waits. That is not a shortage another machine could answer.
-        let chosen = match self.model.home(i) {
+        let chosen = match self.model.home(i, p) {
             Some(home) => match self.index.slot_of(home) {
                 Some(n) if self.index.slots.get(n).is_some_and(|s| s.fits(i, p)) => Some(n),
                 _ => return Try::Held,
@@ -970,7 +973,7 @@ fn unplaced_reason(
             .collect::<Vec<_>>()
             .join(", ")
     };
-    if let Some(home) = model.home(i) {
+    if let Some(home) = model.home(i, p) {
         return match index.slot_of(home).and_then(|n| index.slots.get(n)) {
             // The machine is no member any more (a forced removal, or a machine of the cluster
             // a restore came from): the data is gone with it (FT-304).
@@ -1102,7 +1105,7 @@ impl<'a> Fit<'a> {
     /// reserves its room there; `None` when no candidate fits.
     pub fn place(&mut self, instance: &InstanceId, generation: u64) -> Option<MachineId> {
         let p: &PodModel<'_> = self.model.version(instance, generation)?;
-        let n = match self.model.home(instance) {
+        let n = match self.model.home(instance, p) {
             Some(home) => self.index.slot_of(home).filter(|n| {
                 self.index
                     .slots

@@ -617,16 +617,16 @@ impl Copy {
 
         let homes: BTreeSet<&str> = t.keys(Table::VolumeHome).map(app_of).collect();
         for &app in &homes {
-            let of = |(i, _): &(InstanceId, MachineId)| i.app.as_str().cmp(app);
-            rooms.extend(snap.volume_homes.range(of).map(|(_, m)| *m));
+            let of = |(i, ..): &(InstanceId, String, MachineId)| i.app.as_str().cmp(app);
+            rooms.extend(snap.volume_homes.range(of).map(|(.., m)| *m));
             changed |= snap.volume_homes.put(of, db::volume_homes(c, Some(app))?);
         }
         disks.extend(homes);
         // What a slot holds beyond its allocation follows from its app's declaration, the pod
         // and the volumes made of it, and the declaration its pod was placed with.
         for app in disks.iter().copied().chain(t.keys(Table::AppDecl)) {
-            let of = |(i, _): &(InstanceId, MachineId)| i.app.as_str().cmp(app);
-            rooms.extend(snap.volume_homes.range(of).map(|(_, m)| *m));
+            let of = |(i, ..): &(InstanceId, String, MachineId)| i.app.as_str().cmp(app);
+            rooms.extend(snap.volume_homes.range(of).map(|(.., m)| *m));
         }
         all_rooms |= all_disks;
         if all_disks {
@@ -655,7 +655,7 @@ impl Copy {
                     volumes::volume_zones(c, Some(app))?,
                 );
                 changed |= snap.volume_waits.put(
-                    |(a, ..)| a.as_str().cmp(app),
+                    |w| w.app.as_str().cmp(app),
                     volumes::volume_waits(c, Some(app))?,
                 );
             }

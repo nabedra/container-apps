@@ -770,18 +770,21 @@ pub(crate) fn allocate(
     }
 
     // A disk can acquire a zone after the scheduler takes its snapshot. Recheck
-    // every physical disk for this slot before committing any replacement.
+    // every physical disk that this copy mounts before committing any replacement.
     if instance.pod == super::volumes::MAIN_POD && !pod.mounts.is_empty() {
-        let incompatible: Option<(String, String)> = ctx
-            .c
-            .query_row(
+        let elsewhere: Vec<(String, String)> = {
+            let mut st = ctx.c.prepare_cached(
                 "SELECT name, zone FROM provisioned_volume
-             WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone<>''
-               AND zone IS NOT ?3 ORDER BY name LIMIT 1",
-                params![instance.app, instance.ordinal, m.info.facts.zone],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()?;
+                 WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone<>''
+                   AND zone IS NOT ?3 ORDER BY name",
+            )?;
+            let of = params![instance.app, instance.ordinal, m.info.facts.zone];
+            let rows = st.query_map(of, |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        let incompatible = elsewhere
+            .into_iter()
+            .find(|(name, _)| pod.mounts_volume(name));
         if let Some((volume, zone)) = incompatible {
             return Err(Error::conflict(format!(
                 "{instance}: volume {volume:?} requires zone {zone:?}"
@@ -915,8 +918,8 @@ fn instance_stateful(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     if db::pod_allocation_deleted(c, instance, a.generation)? {
         return Ok(true);
     }
-    match db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? {
-        Some((pod, _)) => is_stateful(c, &instance.app, &pod),
+    match super::steps::version_of(c, a)? {
+        Some(pod) => is_stateful(c, &instance.app, &pod),
         None => Ok(true),
     }
 }

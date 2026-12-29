@@ -1971,6 +1971,12 @@ pub struct Pod {
     pub autoscaling: Option<Autoscaling>,
 }
 
+impl Pod {
+    pub fn mounts_volume(&self, name: &str) -> bool {
+        self.mounts.iter().any(|m| m.volume == name)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Isolation {

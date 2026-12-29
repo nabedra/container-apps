@@ -172,28 +172,29 @@ pub(super) fn instances_of(app: Option<&str>) -> [String; 2] {
     }
 }
 
-/// G14: (instance, machine) of every `volume_home` row (of `app`), one per instance.
+/// G14: (instance, volume, machine) of every `volume_home` row (of `app`), one per instance and
+/// volume name.
 pub(super) fn volume_homes(
     c: &Connection,
     app: Option<&str>,
-) -> Result<Vec<(InstanceId, MachineId)>> {
+) -> Result<Vec<(InstanceId, String, MachineId)>> {
     let mut st = c.prepare_cached(
-        "SELECT instance, MIN(machine) FROM volume_home
-         WHERE instance >= ?1 AND instance < ?2 GROUP BY instance",
+        "SELECT instance, volume, MIN(machine) FROM volume_home
+         WHERE instance >= ?1 AND instance < ?2 GROUP BY instance, volume",
     )?;
     let rows = st.query_map(instances_of(app), |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        Ok((r.get::<_, String>(0)?, r.get(1)?, r.get::<_, String>(2)?))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (i, m) = r?;
+        let (i, volume, m) = r?;
         let i = i
             .parse()
             .map_err(|_| Error::internal("bad instance in volume_home"))?;
         let m = m
             .parse()
             .map_err(|_| Error::internal("bad machine id in volume_home"))?;
-        out.push((i, m));
+        out.push((i, volume, m));
     }
     out.sort_unstable();
     Ok(out)

@@ -42,9 +42,9 @@ pub(crate) struct PodModel<'a> {
     pub request: Quantity,
     /// Architectures its image supports (rule 2); `None` or empty: any.
     pub platforms: Option<&'a [String]>,
-    /// Rule 3 (P7): slot -> the zone of its external disk (`volume_rule`). extend here: P7
+    /// Rule 3 (P7): slot -> the zone of the external disk it mounts (`volume_rule`). extend here: P7
     pub volume_zones: BTreeMap<u32, &'a str>,
-    /// Its volumes that wait for their handler or failed: slot (`None`: every slot) and why
+    /// The volumes it mounts that wait for their handler or failed: slot (`None`: every slot) and why
     /// (`volume_rule`).
     pub volume_waits: Vec<(Option<u32>, &'a str)>,
 }
@@ -107,8 +107,8 @@ pub(crate) struct Model<'a> {
     /// Committed rows per instance, by generation.
     pub rows: BTreeMap<&'a InstanceId, Vec<&'a AllocationRecord>>,
     pub machines: BTreeMap<MachineId, &'a MachineRecord>,
-    /// G14: instance -> the machine its local persistent volume's data lives on.
-    homes: BTreeMap<&'a InstanceId, MachineId>,
+    /// G14: instance -> its local persistent volumes, each with the machine its data lives on.
+    homes: BTreeMap<&'a InstanceId, Vec<(&'a str, MachineId)>>,
     /// Halted rollouts (rule 4), (app, pod, generation): set by the scheduler's own pass
     /// ([`Model::with_failed_rollouts`]); empty for every other reader.
     failed: BTreeSet<(String, String, u64)>,
@@ -178,12 +178,16 @@ impl<'a> Model<'a> {
             let mut volume_zones = BTreeMap::new();
             let mut volume_waits = Vec::new();
             if pod.name == crate::state::volumes::MAIN_POD {
-                for (_, _, slot, zone) in snap.volume_zones.range(|(app, ..)| app.cmp(app_name)) {
-                    volume_zones.entry(*slot).or_insert(zone.as_str());
+                for (_, volume, slot, zone) in
+                    snap.volume_zones.range(|(app, ..)| app.cmp(app_name))
+                {
+                    if pod.mounts_volume(volume) {
+                        volume_zones.entry(*slot).or_insert(zone.as_str());
+                    }
                 }
-                for (a, slot, why) in &snap.volume_waits {
-                    if a == app_name {
-                        volume_waits.push((*slot, why.as_str()));
+                for w in &snap.volume_waits {
+                    if w.app == *app_name && pod.mounts_volume(&w.volume) {
+                        volume_waits.push((w.slot, w.why.as_str()));
                     }
                 }
             }
@@ -241,7 +245,10 @@ impl<'a> Model<'a> {
             }
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
-        let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
+        let mut homes: BTreeMap<&InstanceId, Vec<(&str, MachineId)>> = BTreeMap::new();
+        for (i, volume, m) in &snap.volume_homes {
+            homes.entry(i).or_default().push((volume, *m));
+        }
         let mut model = Model {
             zones: &snap.zones,
             moves: BTreeMap::new(),
@@ -355,9 +362,12 @@ impl<'a> Model<'a> {
                 .contains(&(p.app.to_string(), p.pod.name.clone(), p.generation))
     }
 
-    /// G14: the machine an instance must be placed on, if its volume data lives on one.
-    pub fn home(&self, i: &InstanceId) -> Option<MachineId> {
-        self.homes.get(i).copied()
+    /// G14: the machine that slot `i` of version `p` must be placed on, if the data of a volume it
+    /// mounts lives on one.
+    pub fn home(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<MachineId> {
+        let homes = self.homes.get(i)?;
+        let mounted = homes.iter().filter(|(v, _)| p.pod.mounts_volume(v));
+        mounted.map(|(_, m)| *m).min()
     }
 
     pub fn pod(&self, app: &str, pod: &str) -> Option<&PodModel<'a>> {
@@ -484,7 +494,7 @@ impl<'a> Model<'a> {
         }
         let rows = self.rows_of(i);
         if p.reserve.is_some() {
-            let mine = |r: &&AllocationRecord| p.fills(r) && self.keeps(r.machine);
+            let mine = |r: &&AllocationRecord| p.fills(r) && (p.stateful || self.keeps(r.machine));
             return (!rows.iter().any(mine)).then_some(p.generation);
         }
         if p.stateful {

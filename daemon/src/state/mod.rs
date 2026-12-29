@@ -622,9 +622,9 @@ pub struct ClusterSnapshot {
     pub cron_state: Rows<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.
     pub active_runs: Rows<ActiveRun>,
-    /// G14: (instance, machine) for every instance whose local persistent volume holds data
-    /// on that machine; the instance is placed there only.
-    pub volume_homes: Rows<(InstanceId, MachineId)>,
+    /// G14: (instance, volume, machine) for every local persistent volume that holds data on that
+    /// machine: a pod of the instance that mounts it is placed there only.
+    pub volume_homes: Rows<(InstanceId, String, MachineId)>,
     // C: extend here
     // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
     /// Machines that joined as controllers (they hold the handler reservation).
@@ -638,18 +638,15 @@ pub struct ClusterSnapshot {
     pub image_platforms: Rows<(String, BTreeMap<String, Vec<String>>)>,
     // extend here: P7 (1.1.0) rule 3, data (`scheduler::volume_rule`).
     /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
-    /// slot's pod runs only in that zone.
+    /// slot's pod that mounts it runs only in that zone.
     pub volume_zones: Rows<(String, String, u32, String)>,
-    /// (app, slot, why) of every volume that waits for its handler or failed (slot `None`: a
-    /// shared volume): no machine makes its pods run, so they are no shortage
-    /// (`volumes::volume_waits`).
-    pub volume_waits: Rows<(String, Option<u32>, String)>,
-    /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
-    /// volumes each instance stores on its home machine (retained volumes of removed apps
-    /// included), and the part of it the instance's pod does not mount now. All of it is
-    /// reserved there while the instance has no allocation on that machine, the unmounted
-    /// part while it has one.
-    pub volume_home_disk: Rows<(InstanceId, MachineId, u64, u64)>,
+    /// Every volume that waits for its handler or failed: no machine makes the pods that mount it
+    /// run, so they are no shortage (`volumes::volume_waits`).
+    pub volume_waits: Rows<volumes::VolumeWait>,
+    /// (instance, machine, volume, bytes): the declared size of each local persistent volume an
+    /// instance stores on its home machine (retained volumes of removed apps included). It is
+    /// reserved there while no pod of the instance that mounts it is on that machine.
+    pub volume_home_disk: Rows<(InstanceId, MachineId, String, u64)>,
     /// The machines with less than nothing available in some dimension (their host came back
     /// smaller), each with the slots whose volumes it holds (`machines::overcommitted`). They
     /// get no new pod; one of these slots lives there, and comes back when it fits.

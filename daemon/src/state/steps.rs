@@ -235,6 +235,23 @@ impl super::ClusterSnapshot {
             .range(|((a, p), _)| (a.as_str(), p.as_str()).cmp(&(app, pod)));
         of.next().map(|(_, v)| v)
     }
+
+    /// [`mounts`], as far as the snapshot knows the version of `a`.
+    pub fn mounts(&self, a: &AllocationRecord, volume: &str) -> Option<bool> {
+        let (app, name) = (a.instance.app.as_str(), a.instance.pod.as_str());
+        let of = |(_, pod, generation): &&(String, Pod, u64)| {
+            pod.name == name && *generation == a.generation
+        };
+        let wanted = self.pods.range(|(x, ..)| x.as_str().cmp(app)).find(of);
+        let pod = match wanted {
+            Some((_, pod, _)) => pod,
+            None => {
+                let before = self.versions_of(app, name)?.before.as_deref();
+                &before.filter(|b| b.generation == a.generation)?.pod
+            }
+        };
+        Some(pod.mounts_volume(volume))
+    }
 }
 
 /// See [`Versions::id`]. A restart during a step is still the same rollout, so its generation has
@@ -482,6 +499,11 @@ pub(super) fn old_value_in(c: &Connection, name: &str, version: u64) -> Result<V
 
 /// `target` is removed by force: no older version connects to it any more.
 pub(super) fn disconnect(c: &Connection, target: &str) -> Result<()> {
+    ungrant(c, |_, name| batch::grant_target(name) == Some(target))
+}
+
+/// The older versions do not have the connections any more for which `gone` (app, name) is true.
+pub(super) fn ungrant(c: &Connection, gone: impl Fn(&str, &str) -> bool) -> Result<()> {
     let rows: Vec<(String, String, i64, String)> = {
         let mut st = c.prepare("SELECT app, pod, generation, grants FROM generation_template")?;
         let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
@@ -490,7 +512,7 @@ pub(super) fn disconnect(c: &Connection, target: &str) -> Result<()> {
     for (app, pod, generation, grants) in rows {
         let mut grants: Vec<String> = serde_json::from_str(&grants)?;
         let all = grants.len();
-        grants.retain(|name| batch::grant_target(name) != Some(target));
+        grants.retain(|name| !gone(&app, name));
         if grants.len() < all {
             c.execute(
                 "UPDATE generation_template SET grants = ?4
@@ -509,6 +531,37 @@ pub(super) fn runs(c: &Connection, app: &str, pod: &str, generation: u64) -> Res
         Some(t) => Ok(Some(t.pod)),
         None => Ok(db::get_typed::<Pod>(c, Kind::Pod, app, pod)?.map(|(p, _)| p)),
     }
+}
+
+/// Whether the pod of `i` at `generation` mounts the volume `name` of its app, by what its own
+/// version declares. `None`: that is not known, for the pod is gone from the state or a daemon
+/// before 1.2.12 replaced the version.
+pub(super) fn mounts(
+    c: &Connection,
+    i: &InstanceId,
+    generation: u64,
+    name: &str,
+) -> Result<Option<bool>> {
+    if let Some(t) = template(c, &i.app, &i.pod, generation)? {
+        return Ok(Some(t.pod.mounts_volume(name)));
+    }
+    Ok(db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)?
+        .filter(|(_, current)| *current == generation)
+        .map(|(wanted, _)| wanted.mounts_volume(name)))
+}
+
+/// What the version runs whose slots the pod `a` takes (`Model::version`): the version before while
+/// it has slots of its own, else the wanted one. `None`: the pod is gone from the state.
+pub(super) fn version_of(c: &Connection, a: &AllocationRecord) -> Result<Option<Pod>> {
+    let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
+    let Some((wanted, current)) = db::get_typed::<Pod>(c, Kind::Pod, app, pod)? else {
+        return Ok(None);
+    };
+    let before = of(c, app, pod)?
+        .filter(|v| v.new_pods(current, wanted.replicas).is_some())
+        .and_then(|v| v.before)
+        .filter(|b| a.generation <= b.generation);
+    Ok(Some(before.map_or(wanted, |b| b.pod.clone())))
 }
 
 /// The pinned images of the older versions of `app`, each as in `app_decl.resolved_images`.
@@ -646,7 +699,7 @@ fn cut_short(
 }
 
 /// The `rollout` that `app` declares.
-fn policy(c: &Connection, app: &str) -> Result<Option<wire::Rollout>> {
+pub(super) fn policy(c: &Connection, app: &str) -> Result<Option<wire::Rollout>> {
     let declared = deploy::load_decl(c, app)?.map(|mut d| d.declared["rollout"].take());
     Ok(match declared {
         Some(policy) => serde_json::from_value(policy)?,

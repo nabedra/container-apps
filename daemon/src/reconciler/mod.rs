@@ -75,12 +75,12 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
         }
         let p = model.pod_of(instance);
         let desired = model.desired(instance);
-        // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
-        // is never deleted without its machine's report (G07).
-        let stateful = p.is_none_or(|p| p.stateful);
         let current = p.map(|p| p.generation);
         for r in rows {
             let machine = model.machines.get(&r.machine);
+            // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
+            // is never deleted without its machine's report (G07).
+            let stateful = model.version_of(r).is_none_or(|p| p.stateful);
             // Failure handling: a stateless instance on a machine committed unreachable is
             // deleted without the removal report and scheduled again
             // (ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint).
@@ -204,7 +204,7 @@ pub fn unacknowledged_on_suspected(snap: &ClusterSnapshot) -> Vec<(InstanceId, u
                 && !r.instance.pod.contains('.')
                 && snap.suspected.contains(&r.machine)
                 && model.machines.get(&r.machine).is_some_and(|m| m.reachable)
-                && model.pod_of(&r.instance).is_some_and(|p| !p.stateful)
+                && model.version_of(r).is_some_and(|p| !p.stateful)
         })
         .map(|r| (r.instance.clone(), r.generation, r.allocated_at))
         .collect()

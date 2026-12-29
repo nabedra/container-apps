@@ -842,20 +842,6 @@ fn mounted_volumes(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, 
     Ok(out)
 }
 
-/// (scope, name) of the volumes the pod of `instance` mounts now; none once the pod is gone.
-pub(crate) fn mounted_by(
-    c: &Connection,
-    instance: &InstanceId,
-) -> Result<BTreeSet<(String, String)>> {
-    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? else {
-        return Ok(BTreeSet::new());
-    };
-    Ok(mounted_volumes(c, &instance.app, &pod)?
-        .into_iter()
-        .map(|(scope, name, _)| (scope, name))
-        .collect())
-}
-
 /// Whose volumes a slot's allocation counts with while a rollout has yet to replace its pod.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Volumes {
