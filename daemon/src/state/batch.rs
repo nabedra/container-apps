@@ -3,7 +3,7 @@
 //! the deployment, including the generations of unchanged apps.
 
 pub(crate) use super::deploy::{LocalGrowth, plain_images};
-use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, volumes};
+use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, held, volumes};
 use crate::contract::{validate, wire};
 use crate::types::*;
 use crate::{Error, Result};
@@ -281,12 +281,38 @@ fn grants(spec: &Value) -> impl Iterator<Item = &str> {
         .filter_map(Value::as_str)
 }
 
+/// The connection that `grant`, an entry of `connects_to`, gives `source`: the name of its row,
+/// the target and the protocol.
+fn grant_row<'a>(source: &str, grant: &'a str) -> (String, &'a str, Protocol) {
+    let (target, protocol, scheme) = match grant.strip_suffix("/udp") {
+        Some(target) => (target, Protocol::Udp, "udp"),
+        None => (grant, Protocol::Tcp, "tcp"),
+    };
+    (
+        format!("grant:{source}:{target}:{scheme}"),
+        target,
+        protocol,
+    )
+}
+
+/// The names of the connection rows of an app with the declaration `spec`.
+pub(super) fn grant_names(app: &str, spec: &Value) -> Vec<String> {
+    grants(spec).map(|g| grant_row(app, g).0).collect()
+}
+
+/// The app that the connection row `name` leads to.
+pub(super) fn grant_target(name: &str) -> Option<&str> {
+    name.rsplit(':').nth(1)
+}
+
+/// The retained rows of the volume `name`, which `app` declares no more and no version of it uses.
 pub(super) fn retained(c: &Db, app: &str, name: &str) -> Result<Vec<wire::VolumeStatus>> {
     if deploy::load_decl(c, app)?.is_some_and(|s| {
         s.declared["volumes"]
             .as_object()
             .is_some_and(|v| v.values().any(|d| d["name"] == name))
-    }) {
+    }) || held::is_held(c, app, Kind::Volume, name)?
+    {
         return Ok(Vec::new());
     }
     let mut rows = volumes::status(c, app, name)?.unwrap_or_default();
@@ -607,6 +633,9 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch, redeploy: bool) -> Result<wire:
             replace_grants(c, public(*kind), &d.id, &d.declared).map_err(|e| at(pos, e))?;
         }
     }
+    for d in &apps {
+        held::release(&ctx, &d.id)?;
+    }
     super::responders::validate(c)?;
     super::decl_machine_scale::check_provisioner(c, batch)?;
     for d in &apps {
@@ -709,7 +738,8 @@ fn redact(path: &str, value: &mut Value) {
     }
 }
 
-/// Derived rows are owned by the source. They do not have a second independent lifecycle.
+/// Derived rows are owned by the source. They do not have a second independent lifecycle. The caller
+/// ends with [`held::release`] for an app: an older version of it may still use one of them.
 pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Result<()> {
     let source = if kind == "job" {
         format!("_job-{id}")
@@ -719,11 +749,7 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
     let prefix = format!("grant:{source}:");
     let mut wanted = BTreeSet::new();
     for grant in grants(spec) {
-        let (target, protocol, scheme) = match grant.strip_suffix("/udp") {
-            Some(target) => (target, Protocol::Udp, "udp"),
-            None => (grant, Protocol::Tcp, "tcp"),
-        };
-        let name = format!("{prefix}{target}:{scheme}");
+        let (name, target, protocol) = grant_row(&source, grant);
         if target == source
             || target.contains('/')
             || !wanted.insert(name.clone())
@@ -767,8 +793,11 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
             r.get::<_, String>(0)
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    let app = kind == "app" && !spec.is_null();
     for name in existing {
-        if !wanted.contains(&name) {
+        if wanted.contains(&name) {
+            held::declared(c, id, Kind::Connection, &name)?;
+        } else if !app || !held::hold(c, id, Kind::Connection, &name)? {
             db::delete_resource_row(c, Kind::Connection, "", &name)?;
         }
     }

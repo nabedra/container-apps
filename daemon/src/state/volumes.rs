@@ -1390,7 +1390,8 @@ fn wire_kind(k: VolumeType) -> wire::VolumeType {
     }
 }
 
-/// Retained volumes: volume rows of `app` (or of every app) that are no longer declared.
+/// Volume rows of `app` (or of every app) that are no longer declared: the retained ones, and
+/// those of an older version that still runs.
 fn retained_rows(
     c: &Connection,
     app: &str,
@@ -1544,7 +1545,9 @@ pub(crate) fn disks_on(c: &Connection, machine: MachineId) -> Result<Vec<LocalDi
 }
 
 fn clear_unclaimed_resource(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
-    if declared(ctx.c, app, name)?.is_none() {
+    if declared(ctx.c, app, name)?.is_none()
+        && !super::held::is_held(ctx.c, app, Kind::Volume, name)?
+    {
         clear_unbacked_resource(ctx, app, name)?;
     }
     Ok(())
@@ -1756,25 +1759,32 @@ pub(crate) fn inventory(c: &Connection, app: Option<&str>) -> Result<Vec<wire::V
     };
     for d in decls {
         let spec: wire::App = wire::from_value(&d.declared)?;
-        for v in spec
+        let declared: Vec<(String, Option<u64>)> = spec
             .volumes
-            .values()
+            .into_values()
             .filter(|v| v.kind == wire::VolumeType::Ephemeral)
-        {
-            for a in db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", d.app))? {
+            .map(|v| (v.name, v.size))
+            .collect();
+        for a in db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", d.app))? {
+            // (1.2.12) A pod of an older version has the volumes of that version.
+            let volumes = match super::steps::template(c, &d.app, MAIN_POD, a.generation)? {
+                Some(before) => ephemeral(c, &d.app, &before.pod)?,
+                None => declared.clone(),
+            };
+            for (name, size_bytes) in volumes {
                 let id = local_volume_id(
                     &format!("scratch:{}:{}", d.app, a.allocated_at),
-                    &v.name,
+                    &name,
                     Some(a.instance.ordinal),
                 );
                 out.push(wire::VolumeStatus {
                     volume_id: id,
-                    kind: v.kind,
+                    kind: wire::VolumeType::Ephemeral,
                     app_incarnation: d.incarnation,
                     request_id: None,
-                    size_bytes: v.size,
+                    size_bytes,
                     app_id: d.app.clone(),
-                    name: v.name.clone(),
+                    name,
                     slot: Some(a.instance.ordinal),
                     backing: wire::VolumeBacking::Local,
                     external_id: None,
@@ -1784,6 +1794,19 @@ pub(crate) fn inventory(c: &Connection, app: Option<&str>) -> Result<Vec<wire::V
                     message: None,
                 });
             }
+        }
+    }
+    Ok(out)
+}
+
+/// The ephemeral volumes that `pod` mounts, each with its size.
+fn ephemeral(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, Option<u64>)>> {
+    let mut out = Vec::new();
+    for mount in &pod.mounts {
+        if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, app, &mount.volume)?
+            && v.kind == VolumeType::Ephemeral
+        {
+            out.push((v.name, v.size.and_then(|s| parse_bytes(&s).ok())));
         }
     }
     Ok(out)

@@ -16,7 +16,7 @@
 
 use super::apply::Ctx;
 use super::trial::{Trial, TrialKey};
-use super::{ResourceRow, db, deploy, rollout, trial};
+use super::{ResourceRow, batch, db, deploy, rollout, trial};
 use crate::contract::wire;
 use crate::types::*;
 use crate::{Error, Result};
@@ -111,6 +111,8 @@ pub struct Template {
     pub secrets: BTreeMap<String, String>,
     /// The last revision that declared it.
     pub revision: u64,
+    /// The names of the connections that it declared (`batch::grant_names`).
+    pub grants: Vec<String>,
 }
 
 impl Template {
@@ -230,7 +232,7 @@ const FORMAT: &str = "rollout_format_1_2_12";
 const FIRST: &str = "1.2.12";
 
 /// Whether every controller writes these rows. Until then none does, or they would differ.
-fn known(c: &Connection) -> Result<bool> {
+pub(super) fn known(c: &Connection) -> Result<bool> {
     if db::meta_get(c, FORMAT)? > 0 {
         return Ok(true);
     }
@@ -364,25 +366,73 @@ pub(super) fn template(
     pod: &str,
     generation: u64,
 ) -> Result<Option<Template>> {
-    let row: Option<(String, String, String, i64)> = c
+    let row: Option<(String, String, String, i64, String)> = c
         .prepare_cached(
-            "SELECT pod_spec, app_env, app_secrets, revision FROM generation_template
+            "SELECT pod_spec, app_env, app_secrets, revision, grants FROM generation_template
              WHERE app = ?1 AND pod = ?2 AND generation = ?3",
         )?
         .query_row(params![app, pod, db::i(generation)], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
         })
         .optional()?;
-    row.map(|(spec, env, secrets, revision)| {
+    row.map(|(spec, env, secrets, revision, grants)| {
         Ok(Template {
             generation,
             pod: serde_json::from_str(&spec)?,
             env: serde_json::from_str(&env)?,
             secrets: serde_json::from_str(&secrets)?,
             revision: db::u(revision),
+            grants: serde_json::from_str(&grants)?,
         })
     })
     .transpose()
+}
+
+/// The older versions of `app` that have a pod which is not stopping, or whose next one is placed
+/// all the same. What they use stays, whatever the newest declaration says.
+pub(super) fn needed(c: &Connection, app: &str) -> Result<Vec<Template>> {
+    let kept: Vec<(String, i64, bool)> = {
+        let mut st = c.prepare_cached(
+            "SELECT t.pod, t.generation,
+                    EXISTS (SELECT 1 FROM allocation a
+                            WHERE a.instance >= t.app || '/' || t.pod || '/'
+                              AND a.instance < t.app || '/' || t.pod || '0'
+                              AND a.generation = t.generation AND a.state = 'active')
+             FROM generation_template t WHERE t.app = ?1 ORDER BY t.pod, t.generation",
+        )?;
+        let rows = st.query_map([app], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    let mut out = Vec::new();
+    for (pod, generation, runs) in kept {
+        let generation = db::u(generation);
+        if runs || (before(c, app, &pod)? == Some(generation) && comes_back(c, app, &pod)?) {
+            out.extend(template(c, app, &pod, generation)?);
+        }
+    }
+    Ok(out)
+}
+
+/// `target` is removed by force: no older version connects to it any more.
+pub(super) fn disconnect(c: &Connection, target: &str) -> Result<()> {
+    let rows: Vec<(String, String, i64, String)> = {
+        let mut st = c.prepare("SELECT app, pod, generation, grants FROM generation_template")?;
+        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    for (app, pod, generation, grants) in rows {
+        let mut grants: Vec<String> = serde_json::from_str(&grants)?;
+        let all = grants.len();
+        grants.retain(|name| batch::grant_target(name) != Some(target));
+        if grants.len() < all {
+            c.execute(
+                "UPDATE generation_template SET grants = ?4
+                 WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+                params![app, pod, generation, serde_json::to_string(&grants)?],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// What the pods of `generation` run: the declaration that is wanted, or what an older version was
@@ -428,8 +478,8 @@ pub(super) fn keep_template(
         .collect();
     ctx.c.execute(
         "INSERT OR IGNORE INTO generation_template
-             (app, pod, generation, pod_spec, app_env, app_secrets, revision, pins)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+             (app, pod, generation, pod_spec, app_env, app_secrets, revision, pins, grants)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             app.name,
             row.name,
@@ -438,7 +488,8 @@ pub(super) fn keep_template(
             serde_json::to_string(&app.env)?,
             serde_json::to_string(&app.secrets)?,
             db::i(decl.revision),
-            serde_json::to_string(&pins)?
+            serde_json::to_string(&pins)?,
+            serde_json::to_string(&batch::grant_names(&app.name, &decl.declared))?
         ],
     )?;
     Ok(())

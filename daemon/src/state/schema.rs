@@ -76,7 +76,12 @@ CREATE TABLE IF NOT EXISTS generation_template (
     pod_spec TEXT NOT NULL, app_env TEXT NOT NULL, app_secrets TEXT NOT NULL,
     revision INTEGER NOT NULL,                               -- the last one that declared it
     pins TEXT NOT NULL,                                      -- its image, as in app_decl.resolved_images
+    grants TEXT NOT NULL,                                    -- names of its connection resources
     PRIMARY KEY (app, pod, generation)
+);
+-- What only an older version uses (`state/held.rs`), a connection or a volume, by resource name.
+CREATE TABLE IF NOT EXISTS held_resource (
+    app TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (app, kind, name)
 );
 -- Revisions that `rollback` without a revision does not go back to.
 CREATE TABLE IF NOT EXISTS withdrawn_revision (

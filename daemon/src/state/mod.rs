@@ -52,6 +52,7 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+mod held; // 1.2.12 what only the version before uses
 pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
 pub mod pairs; // 1.2.6
@@ -458,7 +459,7 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
                 // A leader before 1.2.12 has no rows for them.
                 if matches!(
                     name.as_str(),
-                    "rollout_step" | "generation_template" | "withdrawn_revision"
+                    "rollout_step" | "generation_template" | "withdrawn_revision" | "held_resource"
                 ) {
                     tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
                     continue;

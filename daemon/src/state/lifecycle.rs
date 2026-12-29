@@ -583,6 +583,7 @@ pub(super) fn observe(ctx: &Ctx<'_>, command: &Command, outcome: &Outcome) -> Re
             let seen = actual(ctx.c, app, &pods, serves)?;
             observe_app(ctx, app, stopped, &pods, &seen, serves)?;
             super::steps::observe(ctx, app, MAIN_POD)?;
+            super::held::release(ctx, app)?;
         } else {
             ctx.c
                 .prepare_cached("DELETE FROM lifecycle_app WHERE app = ?1")?

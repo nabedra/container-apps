@@ -1761,6 +1761,7 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
     let mut wanted_volumes = BTreeSet::new();
     for (path, v) in &app.volumes {
         wanted_volumes.insert(v.name.clone());
+        super::held::declared(c, id, Kind::Volume, &v.name)?;
         let (kind, scope, driver) = match v.kind {
             wire::VolumeType::Ephemeral => (VolumeType::Ephemeral, VolumeScope::Pod, "local"),
             wire::VolumeType::Local => (VolumeType::Persistent, VolumeScope::Pod, "local"),
@@ -1797,19 +1798,10 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
         }
     }
     for row in db::list_kind_app(c, Kind::Volume, id)? {
-        if wanted_volumes.contains(&row.name) {
-            continue;
-        }
-        let v: Volume = db::typed(&row)?;
-        if v.retain && keeps_data(&v) {
-            // The data outlives the declaration: the row stays, unmounted.
-            retain_volume(ctx, id, &row.name)?;
-        } else {
-            super::volumes::volume_removed(ctx, id, &row.name, false)?;
-            if super::volumes::local_cleanup_pending(ctx.c, id, &row.name)? {
-                continue;
-            }
-            workloads::delete_key(ctx, &(Kind::Volume, id.to_string(), row.name))?;
+        if !wanted_volumes.contains(&row.name)
+            && !super::held::hold(c, id, Kind::Volume, &row.name)?
+        {
+            drop_volume(ctx, id, row)?;
         }
     }
     // A redeploy retries the app's failed volume requests (plan `cluster/app/volumes.md`).
@@ -2019,6 +2011,21 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
     })
 }
 
+/// No version of `app` uses the volume `row` any more: it goes, or its data stays if it was
+/// declared so.
+pub(super) fn drop_volume(ctx: &Ctx<'_>, app: &str, row: ResourceRow) -> Result<()> {
+    let v: Volume = db::typed(&row)?;
+    if v.retain && keeps_data(&v) {
+        // The data outlives the declaration: the row stays, unmounted.
+        return retain_volume(ctx, app, &row.name);
+    }
+    super::volumes::volume_removed(ctx, app, &row.name, false)?;
+    if super::volumes::local_cleanup_pending(ctx.c, app, &row.name)? {
+        return Ok(());
+    }
+    workloads::delete_key(ctx, &(Kind::Volume, app.to_string(), row.name))
+}
+
 /// Call site for the volumes package (P7): a persistent or shared volume of `app` with
 /// `retain` lost its declaration (removed from the app, or the app removed). Its row and its
 /// data stay; P7 records it as `retained` in `provisioned_volume`. extend here: P7
@@ -2090,6 +2097,7 @@ pub(crate) fn rollback_app(
             forced,
         }],
     )?;
+    super::held::release(ctx, app)?;
     super::responders::validate(ctx.c)?;
     Ok(result)
 }
@@ -2131,6 +2139,7 @@ pub(super) fn check_version(
 pub(super) fn disconnect_app(ctx: &Ctx<'_>, id: &str, version: Option<u64>) -> Response {
     check_version(ctx.c, "app", id, version)?;
     let c = ctx.c;
+    super::held::disconnect(c, id)?;
     let sources = grant_sources(c, id)?;
     let revision = cluster_revision(c)? + 1;
     let mut changes = Vec::new();
@@ -2167,6 +2176,9 @@ pub(super) fn disconnect_app(ctx: &Ctx<'_>, id: &str, version: Option<u64>) -> R
         c.execute(sql, params![spec.to_string(), hash, db::i(revision), key])?;
         append_revision(ctx, kind, key, revision, &spec, &pins)?;
         super::batch::replace_grants(c, public_kind, key, &spec)?;
+        if kind == "app" {
+            super::held::release(ctx, key)?;
+        }
     }
     let outcome = remove_app(ctx, id)?;
     let Outcome::Removed { revision, removed } = outcome else {
@@ -2200,6 +2212,9 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
     for source in grant_sources(c, app)? {
         users.insert(match source.strip_prefix("_job-") {
             Some(job) => format!("job {job:?}"),
+            None if super::held::only_before(c, &source, app)? => {
+                format!("app {source:?}, whose version before still connects to it")
+            }
             None => format!("app {source:?}"),
         });
     }
@@ -2254,6 +2269,7 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
     ctx.c
         .execute("DELETE FROM app_activation WHERE app = ?1", [app])?;
     steps::removed(ctx.c, app)?;
+    super::held::removed(ctx.c, app)?;
     let revision = bump_cluster_revision(ctx)?;
     ctx.event(
         event_type::APP_DELETED,
