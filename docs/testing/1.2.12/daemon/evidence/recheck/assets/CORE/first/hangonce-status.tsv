@@ -1,0 +1,16 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.7	ready	None	None	None	None	None	-	-
+11.9	rolling_out	the pods of the new version are not all ready yet	0	starting	50	None	0/1	2/2
+12.1	rolling_out	the pods of the new version are not all ready yet; pod hangonce:0:906: container running: waiting for the readiness check	0	starting	50	None	0/1	2/2
+12.5	rolling_out	0% of visitors have the new version, 50% at 14:37 UTC	0	waiting	50	1798555049726	1/1	2/2
+37.5	rolling_out	0% of visitors have the new version, 50% once its pods pass their checks and every ingress machine has reported	0	waiting	50	1798555049726	1/1	2/2
+43.5	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangonce:0:906: container running: readiness check failing	0	waiting	50	1798555049726	0/1	2/2
+59.5	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangonce:0:906: container running: liveness check failing: pulled from traffic	0	waiting	50	1798555049726	0/1	2/2
+85.6	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangonce:0:906: liveness check failed: restarting	0	starting	50	None	0/1	2/2
+90.8	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangonce:0:906: container running: waiting for the readiness check	0	starting	50	None	0/1	2/2
+91.8	rolling_out	0% of visitors have the new version, 50% at 14:38 UTC	0	waiting	50	1798555129034	1/1	2/2
+112.2	rolling_out	50% of visitors have the new version, everybody at 14:39 UTC	50	waiting	100	1798555149331	1/2	2/2
+112.4	rolling_out	50% of visitors have the new version, everybody at 14:39 UTC; pod hangonce:1:951: container running: waiting for the readiness check	50	waiting	100	1798555149331	1/2	2/2
+112.8	rolling_out	50% of visitors have the new version, everybody at 14:39 UTC	50	waiting	100	1798555149331	2/2	2/2
+132.6	rolling_out	everybody has the new version, which is judged for 10 more seconds	100	waiting	None	None	2/2	2/2
+143.6	ready	everybody has the new version, the version before stays ready until 14:39 UTC	100	kept	None	None	2/2	2/2

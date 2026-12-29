@@ -1,0 +1,748 @@
+[
+ {
+  "part": "keys",
+  "what": "commands with a key that must not: exit 1 and `forbidden`",
+  "value": "15 of 15",
+  "wanted": "15 of 15",
+  "ok": true,
+  "promised": "V, Routes and authorization: admin; deploy keys for the apps they may deploy. V, Command line: exits 1 when it failed"
+ },
+ {
+  "part": "keys",
+  "what": "what these commands changed",
+  "value": [],
+  "wanted": [],
+  "ok": true,
+  "promised": "V: the same"
+ },
+ {
+  "part": "keys",
+  "what": "what the command line says",
+  "value": "error: forbidden: workload outside token scope (request req_7bef61a54d744d0f90a34a796799c53d)",
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "keys",
+  "what": "the read key reads the status: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V: Read keys can use ordinary reads and logs"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: promote, and it is at 50%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: promote --to 30, and it is at 30%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: rollback, and only version 1 runs",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: redeploy, and a new pod of the same image is at 20%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: redeploy --image, and a pod of that image is at 20%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "an admin after that on the other app: promote: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "so it was the key that was refused, not the state of the app"
+ },
+ {
+  "part": "keys",
+  "what": "an admin after that on the other app: rollback: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "so it was the key that was refused, not the state of the app"
+ },
+ {
+  "part": "keys",
+  "what": "an admin after that on the other app: redeploy: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "so it was the key that was refused, not the state of the app"
+ },
+ {
+  "part": "keys",
+  "what": "mine: failed of 1025 requests",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "VROLL-001: No request fails. V: A `GET` that broke is sent once more"
+ },
+ {
+  "part": "keys",
+  "what": "theirs: failed of 1061 requests",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "VROLL-001: No request fails. V: A `GET` that broke is sent once more"
+ },
+ {
+  "part": "backup",
+  "what": "[share, state, deployment] of the seven right after the backup, which took 0.1 s",
+  "value": {
+   "bzero": [
+    0,
+    "waiting",
+    "rolling_out"
+   ],
+   "bstep": [
+    20,
+    "waiting",
+    "rolling_out"
+   ],
+   "bjudged": [
+    100,
+    "waiting",
+    "rolling_out"
+   ],
+   "bkept": [
+    100,
+    "kept",
+    "ready"
+   ],
+   "bfailed": [
+    null,
+    null,
+    "failed"
+   ],
+   "bended": [
+    null,
+    null,
+    "ready"
+   ],
+   "bplain": [
+    null,
+    null,
+    "ready"
+   ]
+  },
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "apps that were not at their moment right after the backup",
+  "value": {},
+  "wanted": {},
+  "ok": true,
+  "promised": "the check"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: what runs",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: the versions that 200 visitors got",
+  "value": [
+   "1"
+  ],
+  "wanted": [
+   "1"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: failed of 423 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: the deployment, `rollout` in the status",
+  "value": [
+   "failed",
+   null
+  ],
+  "wanted": [
+   "failed",
+   null
+  ],
+  "ok": true,
+  "promised": "V: A backup made during a step comes back with the version before for everybody. The rollout has failed then"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "failed",
+   "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+   "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: what runs",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: the versions that 200 visitors got",
+  "value": [
+   "1"
+  ],
+  "wanted": [
+   "1"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: failed of 445 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: the deployment, `rollout` in the status",
+  "value": [
+   "failed",
+   null
+  ],
+  "wanted": [
+   "failed",
+   null
+  ],
+  "ok": true,
+  "promised": "V: A backup made during a step comes back with the version before for everybody. The rollout has failed then"
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "failed",
+   "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+   "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: what runs",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: the versions that 200 visitors got",
+  "value": [
+   "1"
+  ],
+  "wanted": [
+   "1"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: failed of 406 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: the deployment, `rollout` in the status",
+  "value": [
+   "failed",
+   null
+  ],
+  "wanted": [
+   "failed",
+   null
+  ],
+  "ok": true,
+  "promised": "V: A backup made during a step comes back with the version before for everybody. The rollout has failed then"
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "failed",
+   "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+   "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "while the version before is kept: what runs",
+  "value": {
+   "2 green": 2
+  },
+  "wanted": "2 of 2 green",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "while the version before is kept: the versions that 200 visitors got",
+  "value": [
+   "2"
+  ],
+  "wanted": [
+   "2"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "while the version before is kept: failed of 410 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "while the version before is kept: the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "while the version before is kept: `rollout` in the status",
+  "value": null,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "while the version before is kept: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "ready",
+   null,
+   null,
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: what runs",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: the versions that 200 visitors got",
+  "value": [
+   "1"
+  ],
+  "wanted": [
+   "1"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: failed of 416 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: the deployment, `rollout` in the status",
+  "value": [
+   "failed",
+   null
+  ],
+  "wanted": [
+   "failed",
+   null
+  ],
+  "ok": true,
+  "promised": "V: After a failure every old pod keeps running"
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "failed",
+   "the new version failed 13 of 13 requests (500), the version before keeps serving",
+   "the new version failed 13 of 13 requests (500), the version before keeps serving",
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "after the end: what runs",
+  "value": {
+   "2 green": 2
+  },
+  "wanted": "2 of 2 green",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "after the end: the versions that 200 visitors got",
+  "value": [
+   "2"
+  ],
+  "wanted": [
+   "2"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "after the end: failed of 437 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "after the end: the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "after the end: `rollout` in the status",
+  "value": null,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "after the end: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "ready",
+   null,
+   null,
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "without `rollout`, after the end: what runs",
+  "value": {
+   "2 green": 2
+  },
+  "wanted": "2 of 2 green",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "without `rollout`, after the end: the versions that 200 visitors got",
+  "value": [
+   "2"
+  ],
+  "wanted": [
+   "2"
+  ],
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "without `rollout`, after the end: failed of 452 requests once its pods were ready",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: one version for everybody"
+ },
+ {
+  "part": "backup",
+  "what": "without `rollout`, after the end: the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "P: A backup made during a rollout is restored: Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one"
+ },
+ {
+  "part": "backup",
+  "what": "without `rollout`, after the end: `rollout` in the status",
+  "value": null,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "without `rollout`, after the end: [state, message, message of the deployment, answers that set the rollout cookie]",
+  "value": [
+   "ready",
+   null,
+   null,
+   0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: `:promote` after the restore",
+  "value": 409,
+  "wanted": 409,
+  "ok": true,
+  "promised": "V: Without a rollout in progress it is `409 conflict`"
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: `:promote` after the restore",
+  "value": 409,
+  "wanted": 409,
+  "ok": true,
+  "promised": "V: Without a rollout in progress it is `409 conflict`"
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: `:promote` after the restore",
+  "value": 409,
+  "wanted": 409,
+  "ok": true,
+  "promised": "V: Without a rollout in progress it is `409 conflict`"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: `:redeploy` after the restore begins at",
+  "value": [
+   200,
+   0
+  ],
+  "wanted": [
+   200,
+   0
+  ],
+  "ok": true,
+  "promised": "V: and `:redeploy` starts it again"
+ },
+ {
+  "part": "backup",
+  "what": "at 0%: what runs then, and after how long (s)",
+  "value": [
+   {
+    "1 blue": 2,
+    "2 green": 2
+   },
+   1.6
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: `:redeploy` after the restore begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V: and `:redeploy` starts it again"
+ },
+ {
+  "part": "backup",
+  "what": "at 20%: what runs then, and after how long (s)",
+  "value": [
+   {
+    "1 blue": 2,
+    "2 green": 1
+   },
+   1.2
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: `:redeploy` after the restore begins at",
+  "value": [
+   200,
+   50
+  ],
+  "wanted": [
+   200,
+   50
+  ],
+  "ok": true,
+  "promised": "V: and `:redeploy` starts it again"
+ },
+ {
+  "part": "backup",
+  "what": "in the last 10 s at 100%: what runs then, and after how long (s)",
+  "value": [
+   {
+    "1 blue": 2,
+    "2 green": 2
+   },
+   1.3
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: `:redeploy` after the restore begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V: and `:redeploy` starts it again"
+ },
+ {
+  "part": "backup",
+  "what": "after a failure: what runs then, and after how long (s)",
+  "value": [
+   {
+    "1 blue": 2,
+    "2 green": 1
+   },
+   1.2
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "backup",
+  "what": "at 20%, after `:redeploy`: both versions answer",
+  "value": {
+   "1": 167,
+   "2": 32
+  },
+  "wanted": "about 20% of 2",
+  "ok": true,
+  "promised": "V: and `:redeploy` starts it again"
+ }
+]

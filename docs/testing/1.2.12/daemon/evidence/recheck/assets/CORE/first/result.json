@@ -1,0 +1,2489 @@
+[
+ {
+  "part": "clock",
+  "what": "leaders killed in the three steps",
+  "value": [
+   "5% daemon m1",
+   "20% daemon m2",
+   "20% daemon m1",
+   "50% machine m2"
+  ],
+  "wanted": "4, two of them in the second step",
+  "ok": true,
+  "promised": "the task"
+ },
+ {
+  "part": "clock",
+  "what": "the changes of the share",
+  "value": [
+   [
+    5,
+    20,
+    "time"
+   ],
+   [
+    20,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": [
+   [
+    5,
+    20,
+    "time"
+   ],
+   [
+    20,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "ok": true,
+  "promised": "P: The share, the time it was set and whether it is held are committed, so a new leader goes on where the old one was"
+ },
+ {
+  "part": "clock",
+  "what": "the share in the status goes down",
+  "value": [],
+  "wanted": [],
+  "ok": true,
+  "promised": "P: The share, the time it was set and whether it is held are committed, so a new leader goes on where the old one was"
+ },
+ {
+  "part": "clock",
+  "what": "5%: how far the time of the next step moved while the leader changed (s)",
+  "value": 0.0,
+  "wanted": "at most 1",
+  "ok": true,
+  "promised": "P: The share, the time it was set and whether it is held are committed, so a new leader goes on where the old one was; V: `next_at`: the next one and when it comes"
+ },
+ {
+  "part": "clock",
+  "what": "5%: the next step came after that time by (s)",
+  "value": 0.57,
+  "wanted": "-1 to 5",
+  "ok": true,
+  "promised": "V: The step ends when `wait` is over, all its pods have been ready for 10 seconds and every ingress machine has reported"
+ },
+ {
+  "part": "clock",
+  "what": "20%: how far the time of the next step moved while the leader changed (s)",
+  "value": 0.0,
+  "wanted": "at most 1",
+  "ok": true,
+  "promised": "P: The share, the time it was set and whether it is held are committed, so a new leader goes on where the old one was; V: `next_at`: the next one and when it comes"
+ },
+ {
+  "part": "clock",
+  "what": "20%: the next step came after that time by (s)",
+  "value": 0.25,
+  "wanted": "-1 to 5",
+  "ok": true,
+  "promised": "V: The step ends when `wait` is over, all its pods have been ready for 10 seconds and every ingress machine has reported"
+ },
+ {
+  "part": "clock",
+  "what": "50%, its leader's machine off for 10 s: how long the step took (s)",
+  "value": 28.9,
+  "wanted": "25 to 85",
+  "ok": true,
+  "promised": "V: A pod that is lost with its machine starts again on another one. The bound is that of VSTEP-008"
+ },
+ {
+  "part": "clock",
+  "what": "the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "P: a new leader goes on"
+ },
+ {
+  "part": "clock",
+  "what": "failed of 11657 requests, without those under way when the machine was killed",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "VSTEP-008 (4), on the final build"
+ },
+ {
+  "part": "clock",
+  "what": "under way at that moment and failed: [begin and end after the kill (s), method, ingress, status, why]",
+  "value": [
+   [
+    -0.218,
+    -0.217,
+    "GET",
+    "m2",
+    0,
+    "ConnectionRefusedError"
+   ],
+   [
+    -0.199,
+    -0.198,
+    "GET",
+    "m2",
+    0,
+    "ConnectionRefusedError"
+   ],
+   [
+    -0.169,
+    9.832,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.159,
+    9.842,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.139,
+    9.862,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.089,
+    9.912,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.079,
+    9.922,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.068,
+    9.932,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.058,
+    9.943,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.049,
+    9.951,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.038,
+    9.963,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.029,
+    9.971,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.02,
+    9.981,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    -0.009,
+    9.991,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    0.001,
+    10.001,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ],
+   [
+    0.01,
+    10.011,
+    "GET",
+    "m2",
+    0,
+    "timeout"
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "clock",
+  "what": "visitors who went back from the new version",
+  "value": 16,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "clock",
+  "what": "the kills",
+  "value": [
+   {
+    "what": "daemon",
+    "step": 5,
+    "machine": "m1",
+    "into_the_step_s": 5.1,
+    "was": "failed",
+    "next_leader": "m2",
+    "after_s": 3.6,
+    "off_s": 9.0,
+    "next_at_before": 1798554684654,
+    "pods_there": [
+     [
+      "clock/main/0",
+      "1"
+     ],
+     [
+      "clock/main/3",
+      "1"
+     ]
+    ]
+   },
+   {
+    "what": "daemon",
+    "step": 20,
+    "machine": "m2",
+    "into_the_step_s": 2.1,
+    "was": "inactive",
+    "next_leader": "m1",
+    "after_s": 3.6,
+    "off_s": 4.2,
+    "next_at_before": 1798554710222,
+    "pods_there": [
+     [
+      "clock/main/0",
+      "2"
+     ],
+     [
+      "clock/main/1",
+      "1"
+     ]
+    ]
+   },
+   {
+    "what": "daemon",
+    "step": 20,
+    "machine": "m1",
+    "into_the_step_s": 7.5,
+    "was": "inactive",
+    "next_leader": "m2",
+    "after_s": 3.6,
+    "off_s": 5.0,
+    "next_at_before": 1798554710222,
+    "pods_there": [
+     [
+      "clock/main/0",
+      "1"
+     ],
+     [
+      "clock/main/3",
+      "1"
+     ]
+    ]
+   },
+   {
+    "what": "machine",
+    "step": 50,
+    "machine": "m2",
+    "into_the_step_s": 5.5,
+    "next_leader": "m1",
+    "back_s": 11.6,
+    "pods_there": [
+     [
+      "clock/main/0",
+      "2"
+     ],
+     [
+      "clock/main/1",
+      "1"
+     ],
+     [
+      "clock/main/3",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: [state of the deployment, after (s)]",
+  "value": [
+   "failed",
+   12.2
+  ],
+  "wanted": "failed, 12 to 30",
+  "ok": true,
+  "promised": "V, Rollouts: The first new pod that crash-loops (its container has exited at least three times, and the pod was placed at least 12 seconds ago), or is not ready 10 minutes after it was placed, fails the rollout"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: the reason (deployment | app)",
+  "value": "pod crash:0:184 is crash-looping: container exited with code 3 (5 exits) | pod crash:0:184 is crash-looping: container exited with code 3 (5 exits)",
+  "wanted": "names it (crash-loop.*3)",
+  "ok": true,
+  "promised": "the task: with the reason. V: The new pod that failed stays too, so that its logs and its reason can be read"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: the state of the app, starts of new containers until then",
+  "value": [
+   "failed",
+   15
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: the status without pods",
+  "value": [
+   "stopped",
+   null,
+   "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: the status without pods",
+  "value": [
+   "failed",
+   null,
+   "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ],
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: the status without pods",
+  "value": [
+   "stopped",
+   "max_runtime",
+   "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: what runs after it started again",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: the versions that visitors got from then on",
+  "value": {
+   "1": 316
+  },
+  "wanted": "none of 2",
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: the status then",
+  "value": [
+   "failed",
+   "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: the rollout has failed (its deployment, and the one that set the scale)",
+  "value": [
+   "failed"
+  ],
+  "wanted": "failed",
+  "ok": true,
+  "promised": "V and P, During a step: The rollout has failed"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: the status says what ended it",
+  "value": "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again | the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again | the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again | the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+  "wanted": "names it (stopp)",
+  "ok": true,
+  "promised": "V and P, During a step: and the status says what ended it"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: what runs after it started again",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: the versions that visitors got from then on",
+  "value": {
+   "1": 319
+  },
+  "wanted": "none of 2",
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: the status then",
+  "value": [
+   "failed",
+   "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ],
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: the rollout has failed (its deployment, and the one that set the scale)",
+  "value": [
+   "failed",
+   "failed"
+  ],
+  "wanted": "failed",
+  "ok": true,
+  "promised": "V and P, During a step: The rollout has failed"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: the status says what ended it",
+  "value": "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again | the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again | the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again | the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again | the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again | the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again",
+  "wanted": "names it (scale|\\b0 pods|zero)",
+  "ok": true,
+  "promised": "V and P, During a step: and the status says what ended it"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: `:redeploy` begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V and P: `:redeploy` begins at the first step"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, :stop: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.4
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: `:redeploy` begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V and P: `:redeploy` begins at the first step"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, a scale of 0: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.4
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: 20 s after the failure the old containers are [the same, restarts, ends]",
+  "value": [
+   true,
+   0,
+   0
+  ],
+  "wanted": [
+   true,
+   0,
+   0
+  ],
+  "ok": true,
+  "promised": "V: After a failure every old pod keeps running"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: new containers that run then",
+  "value": 0,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: `rollout` in the status",
+  "value": null,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: what runs after it started again",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: the versions that visitors got from then on",
+  "value": {
+   "1": 329
+  },
+  "wanted": "none of 2",
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, During a step: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: the status then",
+  "value": [
+   "failed",
+   "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: the rollout has failed (its deployment, and the one that set the scale)",
+  "value": [
+   "failed"
+  ],
+  "wanted": "failed",
+  "ok": true,
+  "promised": "V and P, During a step: The rollout has failed"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: the status says what ended it",
+  "value": "max_runtime | the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again | the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again | the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again | the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+  "wanted": "names it (max_runtime)",
+  "ok": true,
+  "promised": "V and P, During a step: and the status says what ended it"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: `:redeploy` begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V and P: `:redeploy` begins at the first step"
+ },
+ {
+  "part": "halts",
+  "what": "at 20%, max_runtime: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.3
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: a version that works, deployed next: [deployment, only its 3 containers run]",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true,
+  "promised": "V: nothing more is replaced until the next deploy"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: who answered before that",
+  "value": {
+   "1": 2107
+  },
+  "wanted": "only 1",
+  "ok": true,
+  "promised": "V: Until then an old pod keeps its place"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, crash loop: failed of 2916 requests, from before the bad version until after the good one",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: no request fails; V: Until then an old pod keeps its place"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: the status without pods",
+  "value": [
+   "stopped",
+   null,
+   "the new version failed 15 of 15 requests (500), the version before keeps serving",
+   [
+    [
+     "failed",
+     "the new version failed 15 of 15 requests (500), the version before keeps serving"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: the status without pods",
+  "value": [
+   "failed",
+   null,
+   "the new version failed 18 of 18 requests (500), the version before keeps serving",
+   [
+    [
+     "failed",
+     "the new version failed 18 of 18 requests (500), the version before keeps serving"
+    ],
+    [
+     "failed",
+     "the new version failed 18 of 18 requests (500), the version before keeps serving"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: the status without pods",
+  "value": [
+   "stopped",
+   "max_runtime",
+   "the new version failed 19 of 19 requests (500), the version before keeps serving",
+   [
+    [
+     "failed",
+     "the new version failed 19 of 19 requests (500), the version before keeps serving"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: what runs after it started again",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: the versions that visitors got from then on",
+  "value": {
+   "1": 321
+  },
+  "wanted": "none of 2",
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: the status then",
+  "value": [
+   "failed",
+   "the new version failed 15 of 15 requests (500), the version before keeps serving",
+   [
+    [
+     "failed",
+     "the new version failed 15 of 15 requests (500), the version before keeps serving"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: what runs after it started again",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: the versions that visitors got from then on",
+  "value": {
+   "1": 322
+  },
+  "wanted": "none of 2",
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: the status then",
+  "value": [
+   "failed",
+   "the new version failed 18 of 18 requests (500), the version before keeps serving",
+   [
+    [
+     "failed",
+     "the new version failed 18 of 18 requests (500), the version before keeps serving"
+    ],
+    [
+     "failed",
+     "the new version failed 18 of 18 requests (500), the version before keeps serving"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: `:redeploy` begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V and P: `:redeploy` begins at the first step"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, :stop: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.2
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: `:redeploy` begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V and P: `:redeploy` begins at the first step"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, a scale of 0: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.3
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: what runs after it started again",
+  "value": {
+   "1 blue": 2
+  },
+  "wanted": "2 of 1 blue",
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: the versions that visitors got from then on",
+  "value": {
+   "1": 329
+  },
+  "wanted": "none of 2",
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, After a failure: The app starts again with the version before"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: the status then",
+  "value": [
+   "failed",
+   "the new version failed 19 of 19 requests (500), the version before keeps serving",
+   [
+    [
+     "failed",
+     "the new version failed 19 of 19 requests (500), the version before keeps serving"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: `:redeploy` begins at",
+  "value": [
+   200,
+   20
+  ],
+  "wanted": [
+   200,
+   20
+  ],
+  "ok": true,
+  "promised": "V and P: `:redeploy` begins at the first step"
+ },
+ {
+  "part": "halts",
+  "what": "after a failure, max_runtime: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.1
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: the status without pods",
+  "value": [
+   "ready",
+   null,
+   null,
+   [
+    [
+     "ready",
+     null
+    ],
+    [
+     "ready",
+     null
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: the status without pods",
+  "value": [
+   "stopped",
+   null,
+   "app activation stopped",
+   [
+    [
+     "stopped",
+     "app activation stopped"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: the status without pods",
+  "value": [
+   "stopped",
+   "max_runtime",
+   "app activation stopped",
+   [
+    [
+     "stopped",
+     "app activation stopped"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: what runs after it started again",
+  "value": {
+   "2 green": 2
+  },
+  "wanted": "2 of 2 green",
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: the versions that visitors got from then on",
+  "value": {
+   "2": 323
+  },
+  "wanted": "none of 1",
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: the status then",
+  "value": [
+   "ready",
+   null,
+   [
+    [
+     "ready",
+     null
+    ],
+    [
+     "ready",
+     null
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: `rollout` in the status, and the deployment",
+  "value": [
+   null,
+   "ready"
+  ],
+  "wanted": [
+   null,
+   "ready"
+  ],
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, a scale of 0: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.2
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: what runs after it started again",
+  "value": {
+   "2 green": 2
+  },
+  "wanted": "2 of 2 green",
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: the versions that visitors got from then on",
+  "value": {
+   "2": 324
+  },
+  "wanted": "none of 1",
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: the status then",
+  "value": [
+   "ready",
+   null,
+   [
+    [
+     "stopped",
+     "app activation stopped"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: `rollout` in the status, and the deployment",
+  "value": [
+   null,
+   "stopped"
+  ],
+  "wanted": [
+   null,
+   "ready"
+  ],
+  "ok": false,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, :stop: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.3
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: what runs after it started again",
+  "value": {
+   "2 green": 2
+  },
+  "wanted": "2 of 2 green",
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: the versions that visitors got from then on",
+  "value": {
+   "2": 331
+  },
+  "wanted": "none of 1",
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: failed requests once the pods were ready again",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: the status then",
+  "value": [
+   "ready",
+   null,
+   [
+    [
+     "stopped",
+     "app activation stopped"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: `rollout` in the status, and the deployment",
+  "value": [
+   null,
+   "stopped"
+  ],
+  "wanted": [
+   null,
+   "ready"
+  ],
+  "ok": false,
+  "promised": "V and P, Once everybody has the new version: The app starts again with the new version, and the version before is not kept any longer"
+ },
+ {
+  "part": "halts",
+  "what": "while kept, max_runtime: seconds without pods, and from the start to 2 ready ones",
+  "value": [
+   2.0,
+   1.2
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: the status without pods",
+  "value": [
+   "failed",
+   null,
+   "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ],
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: the status without pods",
+  "value": [
+   "stopped",
+   null,
+   "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: the status without pods",
+  "value": [
+   "stopped",
+   "max_runtime",
+   "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again",
+   [
+    [
+     "failed",
+     "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: what runs after it started again, the deployments, the app, `rollout`",
+  "value": [
+   {
+    "1 blue": 2
+   },
+   [
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ],
+    [
+     "failed",
+     "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+    ]
+   ],
+   [
+    "failed",
+    "the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again"
+   ],
+   {
+    "state": null,
+    "share": null
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: what visitors got in the 5 s before: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 93,
+    "2": 42
+   },
+   {
+    "503": 15
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: what visitors got without pods: versions, statuses of the failed",
+  "value": [
+   {},
+   {
+    "503": 60
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: what visitors got from the start on: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 629
+   },
+   {
+    "503": 13
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: what visitors got once its pods were ready again: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 605
+   },
+   {}
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, a scale of 0: visitors who had version 2, and those of them who got version 1 after the start",
+  "value": [
+   80,
+   80
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: what runs after it started again, the deployments, the app, `rollout`",
+  "value": [
+   {
+    "1 blue": 2
+   },
+   [
+    [
+     "failed",
+     "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ],
+   [
+    "failed",
+    "the app was stopped during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+   ],
+   {
+    "state": null,
+    "share": null
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: what visitors got in the 5 s before: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 106,
+    "2": 37
+   },
+   {
+    "503": 7
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: what visitors got without pods: versions, statuses of the failed",
+  "value": [
+   {},
+   {
+    "503": 60
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: what visitors got from the start on: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 628
+   },
+   {
+    "503": 14
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: what visitors got once its pods were ready again: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 605
+   },
+   {}
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, :stop: visitors who had version 2, and those of them who got version 1 after the start",
+  "value": [
+   72,
+   72
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: what runs after it started again, the deployments, the app, `rollout`",
+  "value": [
+   {
+    "1 blue": 2
+   },
+   [
+    [
+     "failed",
+     "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+    ]
+   ],
+   [
+    "failed",
+    "the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again"
+   ],
+   {
+    "state": null,
+    "share": null
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: what visitors got in the 5 s before: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 12,
+    "2": 107
+   },
+   {
+    "503": 31
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: what visitors got without pods: versions, statuses of the failed",
+  "value": [
+   {},
+   {
+    "503": 60
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: what visitors got from the start on: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 621
+   },
+   {
+    "503": 8
+   }
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: what visitors got once its pods were ready again: versions, statuses of the failed",
+  "value": [
+   {
+    "1": 604
+   },
+   {}
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "halts",
+  "what": "in the last 10 s, max_runtime: visitors who had version 2, and those of them who got version 1 after the start",
+  "value": [
+   144,
+   144
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: the last request that got version 1, after the deploy (s)",
+  "value": 11.54,
+  "wanted": "at most 30",
+  "ok": true,
+  "promised": "V: Without `rollout` everybody gets the new version, also when the share was set with `to`; P: Everybody gets the new version after the 10-second trial, also from a share set by `promote`"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: the versions after it",
+  "value": {
+   "2": 1232
+  },
+  "wanted": "only 2",
+  "ok": true,
+  "promised": "V: Without `rollout` everybody gets the new version, also when the share was set with `to`; P: Everybody gets the new version after the 10-second trial, also from a share set by `promote`"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "V: Without `rollout` everybody gets the new version, also when the share was set with `to`; P: Everybody gets the new version after the 10-second trial, also from a share set by `promote`"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: what runs in the end",
+  "value": {
+   "2 green": 4
+  },
+  "wanted": "4 of 2 green",
+  "ok": true,
+  "promised": "P: Everybody gets the new version. Nothing asks to keep the one before"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: the pods of version 1 were told to stop after the deploy (s)",
+  "value": [
+   22.6,
+   22.6,
+   22.6,
+   22.6
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: the new pods from before still run, and all are of their generation",
+  "value": true,
+  "wanted": true,
+  "ok": true,
+  "promised": "V: A change of the scale, the routes, the labels or `rollout` itself starts no new version"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: `rollout` in the status and in the declaration",
+  "value": [
+   null,
+   null,
+   null
+  ],
+  "wanted": "none",
+  "ok": true,
+  "promised": "V: `rollout` while the steps run and while the version before is kept; An app without `rollout` has no such field when it is read"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: failed of 3324 requests",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "VROLL-001: No request fails. V: A `GET` that broke is sent once more"
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: the events of the share",
+  "value": [
+   [
+    11.5,
+    30,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "takeout",
+  "what": "at 30%, set by hand: visitors who had version 2 and got version 1 once more after that deploy",
+  "value": 0,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: the last request that got version 1, after the deploy (s)",
+  "value": 11.88,
+  "wanted": "at most 30",
+  "ok": true,
+  "promised": "V: Without `rollout` everybody gets the new version, also when the share was set with `to`; P: Everybody gets the new version after the 10-second trial, also from a share set by `promote`"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: the versions after it",
+  "value": {
+   "2": 1237
+  },
+  "wanted": "only 2",
+  "ok": true,
+  "promised": "V: Without `rollout` everybody gets the new version, also when the share was set with `to`; P: Everybody gets the new version after the 10-second trial, also from a share set by `promote`"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "V: Without `rollout` everybody gets the new version, also when the share was set with `to`; P: Everybody gets the new version after the 10-second trial, also from a share set by `promote`"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: what runs in the end",
+  "value": {
+   "2 green": 4
+  },
+  "wanted": "4 of 2 green",
+  "ok": true,
+  "promised": "P: Everybody gets the new version. Nothing asks to keep the one before"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: the pods of version 1 were told to stop after the deploy (s)",
+  "value": [
+   22.9,
+   23.0,
+   23.0,
+   23.0
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: the new pods from before still run, and all are of their generation",
+  "value": true,
+  "wanted": true,
+  "ok": true,
+  "promised": "V: A change of the scale, the routes, the labels or `rollout` itself starts no new version"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: `rollout` in the status and in the declaration",
+  "value": [
+   null,
+   null,
+   null
+  ],
+  "wanted": "none",
+  "ok": true,
+  "promised": "V: `rollout` while the steps run and while the version before is kept; An app without `rollout` has no such field when it is read"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: failed of 3334 requests",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "VROLL-001: No request fails. V: A `GET` that broke is sent once more"
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: the events of the share",
+  "value": [
+   [
+    11.9,
+    20,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "takeout",
+  "what": "at 20%: visitors who had version 2 and got version 1 once more after that deploy",
+  "value": 0,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "hang",
+  "what": "with visitors at 5%: [deployment, the rollout failed this long after the container hung (s)]",
+  "value": [
+   "failed",
+   4.76
+  ],
+  "wanted": "failed, at most 20 (the bound of VSTEP-004)",
+  "ok": true,
+  "promised": "V, When a step fails: at least 3 of its requests broke; none had begun after 3 seconds. P: silence only at a pod that takes a new connection"
+ },
+ {
+  "part": "hang",
+  "what": "with visitors: why",
+  "value": "the new version failed 11 of 83 requests (no answer within 3 s), the version before keeps serving",
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "hang",
+  "what": "with visitors: the versions from 1 s after that",
+  "value": {
+   "1": 916
+  },
+  "wanted": "only 1",
+  "ok": true,
+  "promised": "V: Trouble in a step: Gets no request any more, within a second"
+ },
+ {
+  "part": "hang",
+  "what": "with visitors: failed of 3788 GET",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V: A `GET` or `HEAD` that broke at the new version is sent once more, to the version before"
+ },
+ {
+  "part": "hang",
+  "what": "with visitors: requests slower than 1 s, and the slowest (s)",
+  "value": [
+   26,
+   5.7
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "hang",
+  "what": "with visitors: what runs in the end",
+  "value": {
+   "1 blue": 4,
+   "2 green": 1
+  },
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "hang",
+  "what": "once at 0%: the live check started the container again after (s)",
+  "value": 66.0,
+  "wanted": "20 to 90",
+  "ok": true,
+  "promised": "V, Health checks, Live: Every 10 seconds, three failures in a row. The container restarts 20 seconds later"
+ },
+ {
+  "part": "hang",
+  "what": "once at 0%: the changes of the share after it",
+  "value": [
+   [
+    0,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "wanted": [
+   [
+    0,
+    50,
+    "time"
+   ],
+   [
+    50,
+    100,
+    "time"
+   ]
+  ],
+  "ok": true,
+  "promised": "V: In between the third exit does. A container that hangs and is restarted by its live check has exited too"
+ },
+ {
+  "part": "hang",
+  "what": "once at 0%: the step ended after the pod was ready again by (s)",
+  "value": 20.3,
+  "wanted": "20 to 28",
+  "ok": true,
+  "promised": "V: After each of the first two such exits the clock of the step starts again"
+ },
+ {
+  "part": "hang",
+  "what": "once at 0%: the deployment",
+  "value": "ready",
+  "wanted": "ready",
+  "ok": true,
+  "promised": "V: the same"
+ },
+ {
+  "part": "hang",
+  "what": "once at 0%: failed of 4257 requests",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "VROLL-001: No request fails. V: A `GET` that broke is sent once more"
+ },
+ {
+  "part": "hang",
+  "what": "three times at 0%: [restarted after (s), deployment, share, message] each time",
+  "value": [
+   [
+    67.9,
+    "rolling_out",
+    0,
+    "0% of visitors have the new version, 50% with the next promote"
+   ],
+   [
+    66.1,
+    "rolling_out",
+    0,
+    "0% of visitors have the new version, 50% with the next promote"
+   ],
+   [
+    66.1,
+    "failed",
+    null,
+    "the new version exited or hung 3 times, the version before keeps serving"
+   ]
+  ],
+  "wanted": "goes on, goes on, failed",
+  "ok": true,
+  "promised": "V: In between the third exit does, if a new pod exited more than twice as often. A container that hangs and is restarted by its live check has exited too"
+ },
+ {
+  "part": "hang",
+  "what": "three times at 0%: the end",
+  "value": [
+   "failed",
+   "the new version exited or hung 3 times, the version before keeps serving",
+   []
+  ],
+  "wanted": "failed",
+  "ok": true,
+  "promised": "V: In between the third exit does, if a new pod exited more than twice as often. A container that hangs and is restarted by its live check has exited too"
+ },
+ {
+  "part": "hang",
+  "what": "three times at 0%: the versions that visitors got, and failed requests",
+  "value": [
+   {
+    "1": 7759
+   },
+   0
+  ],
+  "wanted": [
+   "only 1",
+   0
+  ],
+  "ok": true,
+  "promised": "V: Trouble in a step: Serves everybody (the version before)"
+ },
+ {
+  "part": "hang",
+  "what": "three times at 0%: what runs in the end",
+  "value": {
+   "1 blue": 2,
+   "2 green": 1
+  },
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "in the first 10 s: [deployment, exits until it failed, seconds from the exit to the failure]",
+  "value": [
+   "failed",
+   1,
+   0.89
+  ],
+  "wanted": "failed at the first, at most 5 s after it",
+  "ok": true,
+  "promised": "V and P: In the first 10 seconds of the first step one exit of a new container fails the rollout"
+ },
+ {
+  "part": "exits",
+  "what": "in the first 10 s: the exit came after its pod was ready (s), why",
+  "value": [
+   3.0,
+   "the new version exited with code 1 (0 of 10 requests failed), the version before keeps serving"
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "in the first 10 s: the versions from 1 s after the failure",
+  "value": {
+   "1": 155
+  },
+  "wanted": "only 1",
+  "ok": true,
+  "promised": "V: Trouble in a step: Gets no request any more, within a second"
+ },
+ {
+  "part": "exits",
+  "what": "in the first 10 s: failed of 641 GET",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V: A `GET` or `HEAD` that broke at the new version is sent once more, to the version before"
+ },
+ {
+  "part": "exits",
+  "what": "exit 1 at 20%, later than 10 s: [deployment, share, the next step comes after the pod was ready again by (s)]",
+  "value": [
+   "rolling_out",
+   20,
+   30.0
+  ],
+  "wanted": "not failed, 20, 30 to 35",
+  "ok": true,
+  "promised": "V: In between the third exit does. After each of the first two such exits the clock of the step starts again"
+ },
+ {
+  "part": "exits",
+  "what": "exit 1: the next step comes later than it was due before by (s)",
+  "value": 14.544,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "while everybody has it and it is judged once more: [the exit after 100% (s), deployment, seconds from the exit to the failure]",
+  "value": [
+   3.7,
+   "failed",
+   0.58
+  ],
+  "wanted": "under 10, failed, at most 5",
+  "ok": true,
+  "promised": "V: and so does one while everybody has the new version and it is judged once more. P: At 100% the 1.2.6 rule applies for its 10 seconds"
+ },
+ {
+  "part": "exits",
+  "what": "while everybody has it and it is judged once more: why",
+  "value": "the new version exited with code 1 (0 of 570 requests failed), the version before keeps serving",
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "while everybody has it and it is judged once more: the old containers that ran before and after it",
+  "value": 4,
+  "wanted": "4 of 4",
+  "ok": true,
+  "promised": "V, What happens in a step, after the last step: Stays ready for `keep`, then stops"
+ },
+ {
+  "part": "exits",
+  "what": "while everybody has it and it is judged once more: the versions from 1 s after the failure",
+  "value": {
+   "1": 315
+  },
+  "wanted": "only 1",
+  "ok": true,
+  "promised": "V: Trouble in a step: Gets no request any more, within a second"
+ },
+ {
+  "part": "exits",
+  "what": "while everybody has it and it is judged once more: failed of 1963 GET",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V: A `GET` or `HEAD` that broke at the new version is sent once more, to the version before"
+ },
+ {
+  "part": "exits",
+  "what": "after it passed, while the one before is kept: [deployment, state, share, changes of the share]",
+  "value": [
+   "ready",
+   "kept",
+   100,
+   []
+  ],
+  "wanted": [
+   "ready",
+   "kept",
+   100,
+   []
+  ],
+  "ok": true,
+  "promised": "P: After that the rollout has passed, and going back is the owner's decision for as long as the version before is kept"
+ },
+ {
+  "part": "exits",
+  "what": "after it passed, while the one before is kept: who answered after the exit",
+  "value": {
+   "2": 485
+  },
+  "wanted": "only 2",
+  "ok": true,
+  "promised": "P: After that the rollout has passed, and going back is the owner's decision for as long as the version before is kept"
+ },
+ {
+  "part": "exits",
+  "what": "after it passed, while the one before is kept: failed of 2681 GET",
+  "value": 0,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "exit 2 at 20%, later than 10 s: [deployment, share, the next step comes after the pod was ready again by (s)]",
+  "value": [
+   "rolling_out",
+   20,
+   30.0
+  ],
+  "wanted": "not failed, 20, 30 to 35",
+  "ok": true,
+  "promised": "V: In between the third exit does. After each of the first two such exits the clock of the step starts again"
+ },
+ {
+  "part": "exits",
+  "what": "exit 2: the next step comes later than it was due before by (s)",
+  "value": 14.57,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "exit 3 at 20%: [deployment, seconds from the exit to the failure, changes of the share]",
+  "value": [
+   "failed",
+   0.59,
+   [
+    [
+     20,
+     0,
+     "failure"
+    ]
+   ]
+  ],
+  "wanted": "failed, at most 5 s after it, never at 50",
+  "ok": true,
+  "promised": "V and P: In between the third exit does, if a new pod exited on average more than twice as often as one of the version before (here 0)"
+ },
+ {
+  "part": "exits",
+  "what": "exit 3 at 20%: why",
+  "value": "the new version exited 3 times, last with code 1 (1 of 217 requests failed), the version before keeps serving",
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "exits",
+  "what": "the third exit: the versions from 1 s after the failure",
+  "value": {
+   "1": 153
+  },
+  "wanted": "only 1",
+  "ok": true,
+  "promised": "V: Trouble in a step: Gets no request any more, within a second"
+ },
+ {
+  "part": "exits",
+  "what": "the third exit: failed of 1819 GET",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V: A `GET` or `HEAD` that broke at the new version is sent once more, to the version before"
+ },
+ {
+  "part": "keys",
+  "what": "commands with a key that must not: exit 1 and `forbidden`",
+  "value": "15 of 15",
+  "wanted": "15 of 15",
+  "ok": true,
+  "promised": "V, Routes and authorization: admin; deploy keys for the apps they may deploy. V, Command line: exits 1 when it failed"
+ },
+ {
+  "part": "keys",
+  "what": "what these commands changed",
+  "value": [],
+  "wanted": [],
+  "ok": true,
+  "promised": "V: the same"
+ },
+ {
+  "part": "keys",
+  "what": "what the command line says",
+  "value": "error: forbidden: workload outside token scope (request req_d6f7501040f34401bb6ecb1d30d8652a)",
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "keys",
+  "what": "the read key reads the status: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "V: Read keys can use ordinary reads and logs"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: promote, and it is at 50%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: promote --to 30, and it is at 30%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: rollback, and only version 1 runs",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: redeploy, and a new pod of the same image is at 20%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "the deploy key on its app: redeploy --image, and a pod of that image is at 20%",
+  "value": [
+   0,
+   true
+  ],
+  "wanted": [
+   0,
+   true
+  ],
+  "ok": true,
+  "promised": "V: deploy keys for the apps they may deploy; P: May `redeploy` and `promote` the apps they may deploy, and `rollback` them"
+ },
+ {
+  "part": "keys",
+  "what": "an admin after that on the other app: promote: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "so it was the key that was refused, not the state of the app"
+ },
+ {
+  "part": "keys",
+  "what": "an admin after that on the other app: rollback: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "so it was the key that was refused, not the state of the app"
+ },
+ {
+  "part": "keys",
+  "what": "an admin after that on the other app: redeploy: exit",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "so it was the key that was refused, not the state of the app"
+ },
+ {
+  "part": "keys",
+  "what": "the part ran to its end",
+  "value": "FileNotFoundError(2, 'No such file or directory')",
+  "wanted": "no error",
+  "ok": false,
+  "promised": "the check"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: [state of the deployment, after (s)]",
+  "value": [
+   "failed",
+   600.7
+  ],
+  "wanted": "failed, 595 to 620",
+  "ok": true,
+  "promised": "V, Rollouts: The first new pod that crash-loops (its container has exited at least three times, and the pod was placed at least 12 seconds ago), or is not ready 10 minutes after it was placed, fails the rollout"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: the reason (deployment | app)",
+  "value": "pod never:0:189 did not become healthy within 10 minutes: container running: waiting for the readiness check | pod never:0:189 did not become healthy within 10 minutes: container running: waiting for the readiness check",
+  "wanted": "names it (10 minutes)",
+  "ok": true,
+  "promised": "the task: with the reason. V: The new pod that failed stays too, so that its logs and its reason can be read"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: the state of the app, starts of new containers until then",
+  "value": [
+   "failed",
+   6
+  ],
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: 20 s after the failure the old containers are [the same, restarts, ends]",
+  "value": [
+   true,
+   0,
+   0
+  ],
+  "wanted": [
+   true,
+   0,
+   0
+  ],
+  "ok": true,
+  "promised": "V: After a failure every old pod keeps running"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: new containers that run then",
+  "value": 1,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: `rollout` in the status",
+  "value": null,
+  "wanted": null,
+  "ok": true,
+  "promised": null
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: a version that works, deployed next: [deployment, only its 3 containers run]",
+  "value": [
+   "ready",
+   true
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": true,
+  "promised": "V: nothing more is replaced until the next deploy"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: who answered before that",
+  "value": {
+   "1": 12613
+  },
+  "wanted": "only 1",
+  "ok": true,
+  "promised": "V: Until then an old pod keeps its place"
+ },
+ {
+  "part": "plain",
+  "what": "no `rollout`, never ready: failed of 12921 requests, from before the bad version until after the good one",
+  "value": 0,
+  "wanted": 0,
+  "ok": true,
+  "promised": "the task: no request fails; V: Until then an old pod keeps its place"
+ }
+]

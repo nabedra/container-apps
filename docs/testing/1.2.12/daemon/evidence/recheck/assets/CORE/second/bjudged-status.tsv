@@ -1,0 +1,6 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+0.9	ready	None	None	None	None	None	-	-
+11.1	rolling_out	50% of visitors get the new version once its pods are ready	50	starting	100	None	0/2	2/2
+11.3	rolling_out	50% of visitors get the new version once its pods are ready; pod bjudged:0:237: container running: waiting for the readiness check	50	starting	100	None	0/2	2/2
+11.9	rolling_out	50% of visitors have the new version, everybody with the next promote	50	waiting	100	None	2/2	2/2
+40.5	rolling_out	everybody has the new version, which is judged for 10 more seconds	100	waiting	None	None	2/2	2/2

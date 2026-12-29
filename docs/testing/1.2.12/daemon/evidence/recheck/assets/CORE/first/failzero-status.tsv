@@ -1,0 +1,9 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.1	ready	None	None	None	None	None	-	-
+11.3	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+11.5	rolling_out	20% of visitors get the new version once its pods are ready; pod failzero:0:388: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+12.1	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2
+15.3	failed	the new version failed 18 of 18 requests (500), the version before keeps serving	None	None	None	None	-	-
+30.1	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+30.5	rolling_out	20% of visitors get the new version once its pods are ready; pod failzero:0:460: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+30.9	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2
