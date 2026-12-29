@@ -46,7 +46,7 @@ I use NCA to host apps for many customers.
 
 I give my agents computers of their own inside my cluster.
 
-- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. An agent repaired an app using MCP alone. The missing image, CLI directory copy, command recovery and some Python examples remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
+- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. An agent repaired an app using MCP alone. The SDKs differed on a Python import. The missing image, CLI directory copy, command recovery and some Python examples remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
 - 🟡 I decide which apps, network destinations and secrets each sandbox can use. *Two hosts enforced the network grants. The secret stayed out of the guest during use. Searches after wake and fork and the host isolation check remain open.* [VBOX-005, 006, 021][boxes]
 - 🟡 I can take over a sandbox from a terminal, VS Code or its desktop. *A person took over the automated desktop and completed the prompt. The guest browser closed before handback. A private link worked with an uploaded certificate. The DNS outage case and laptop clients remain open.* [VBOX-009, 010, 019][boxes]
 - 🟡 My sandbox sleeps when nobody uses it and picks up where it left off when I return. *Forced sleep kept the program on wake. Automatic sleep missed its deadlines and wake with 4 GiB in use took over a second at the 95th percentile.* [VBOX-003, 016][boxes]
