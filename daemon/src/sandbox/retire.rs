@@ -102,6 +102,9 @@ pub(super) async fn stop(
             for path in [
                 vm.disk.clone(),
                 vm.disk.with_extension("partial"),
+                vm.disk.with_file_name("transfer"),
+                vm.disk.with_file_name("transfer.partial"),
+                vm.disk.with_file_name("transfer.frozen"),
                 vm.fault_device.clone(),
             ] {
                 if path.try_exists()? {
