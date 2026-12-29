@@ -76,3 +76,9 @@ synced disk, a new boot, no in-memory marker and a new `restarted_at`.
 The next check needs a worker that can launch both guests before
 the second update. The restore fix and this single run exhausted
 the two attempts. There was no repeat.
+
+The [additional readiness repair](../../../ATTEMPTS.md#kvm-readiness-after-an-update)
+at `888b051f6` checks the engine's existing permission rule and resolves
+the device group before the host advertises readiness. The library and
+binary passed `cargo check --locked --offline --lib --bin nca` on Linux.
+The original worker failure and the wake paths have no new runtime result.
