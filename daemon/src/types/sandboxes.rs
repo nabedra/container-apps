@@ -125,6 +125,9 @@ pub struct SandboxRecord {
     /// A sleeping worker must acknowledge removal before its disk space is free.
     #[serde(default)]
     pub evicting: bool,
+    /// Uploads can finish out of order. Remember when the VM actually slept.
+    #[serde(default)]
+    pub slept_at: Option<Millis>,
     pub restarted_at: Option<Millis>,
     pub created_at: Millis,
     pub used_at: Millis,
@@ -162,6 +165,14 @@ pub(crate) fn sandbox_address(host: &str) -> Option<(&str, u16, &str)> {
 }
 
 impl SandboxRecord {
+    pub fn has_copy(&self) -> bool {
+        self.copied_at.is_some() && self.generation.is_some()
+    }
+
+    pub fn can_release(&self) -> bool {
+        self.state == SandboxState::Asleep && self.has_copy()
+    }
+
     pub fn holds_cpu(&self) -> bool {
         (matches!(self.state, SandboxState::Starting | SandboxState::Running) || self.stopping_vm)
             && self.machine.is_some()
@@ -197,6 +208,12 @@ pub struct SandboxSnapshot {
     #[serde(default)]
     pub generation: Option<String>,
     pub created_at: Millis,
+}
+
+impl SandboxSnapshot {
+    pub fn has_copy(&self) -> bool {
+        self.stored && self.generation.is_some()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -279,6 +296,10 @@ pub enum SandboxOp {
         reason: String,
     },
     Expire {
+        id: String,
+        version: LogIndex,
+    },
+    Evict {
         id: String,
         version: LogIndex,
     },

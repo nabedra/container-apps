@@ -223,6 +223,7 @@ fn create(
         generation: None,
         restore: false,
         evicting: false,
+        slept_at: None,
         restarted_at: None,
         created_at: ctx.at,
         used_at: ctx.at,
@@ -301,6 +302,24 @@ pub(super) fn request(
     allow(grant, &s.requires)?;
     if matches!(action, Wake { .. }) {
         if s.state == SandboxState::Asleep {
+            if s.evicting {
+                return result(s);
+            }
+            if let Some(machine) = s.machine {
+                // A drain can win the race with a wake. Wait for eviction or
+                // machine removal. A cancelled drain must not strand a disk.
+                if s.can_release()
+                    && db::get_machine(ctx.c, machine)?.is_some_and(|host| {
+                        matches!(
+                            host.state,
+                            OperationalState::Draining | OperationalState::Leaving
+                        )
+                    })
+                {
+                    return reports::evict(ctx, s);
+                }
+                super::super::idle_episodes::end(ctx, machine)?;
+            }
             s.state = SandboxState::Pending;
             s.reason = None;
             s.used_at = ctx.at.max(s.used_at);

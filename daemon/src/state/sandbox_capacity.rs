@@ -51,9 +51,11 @@ pub(super) fn pinned(c: &Connection, machine: MachineId) -> Result<bool> {
         "SELECT EXISTS(
         SELECT 1 FROM sandbox_holding h JOIN sandbox s USING(id)
         WHERE h.machine=?1 AND (json_extract(s.record,'$.state')!='asleep'
-            OR json_extract(s.record,'$.copied_at') IS NULL))
+            OR json_extract(s.record,'$.copied_at') IS NULL
+            OR json_extract(s.record,'$.generation') IS NULL))
         OR EXISTS(SELECT 1 FROM sandbox_snapshot s,json_each(s.record,'$.machines') m
-            WHERE m.value=?1 AND NOT json_extract(s.record,'$.stored'))",
+            WHERE m.value=?1 AND (NOT json_extract(s.record,'$.stored')
+                OR json_extract(s.record,'$.generation') IS NULL))",
     )?
     .query_row([machine.to_string()], |r| r.get(0))?)
 }
