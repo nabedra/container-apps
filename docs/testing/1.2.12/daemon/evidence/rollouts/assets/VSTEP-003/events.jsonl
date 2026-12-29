@@ -1,0 +1,14 @@
+{"second": -23.65, "type": "app.created", "data": {"app_id": "web", "generation": 1, "revision": 1}}
+{"second": -20.16, "type": "app.ready", "data": {"app_id": "web", "generation": 1, "ready_pods": 4}}
+{"second": 0.02, "type": "app.updated", "data": {"app_id": "web", "generation": 2, "requires_rollout": true, "revision": 2}}
+{"second": 65.2, "type": "app.rollout", "data": {"app_id": "web", "by": "promote", "from": 0, "to": 100}}
+{"second": 81.3, "type": "app.rollout", "data": {"app_id": "web", "by": "rollback", "from": 100, "to": 0}}
+{"second": 81.3, "type": "app.updated", "data": {"app_id": "web", "generation": 3, "requires_rollout": true, "revision": 3}}
+{"second": 97.56, "type": "app.updated", "data": {"app_id": "web", "generation": 4, "requires_rollout": true, "revision": 4}}
+{"second": 99.02, "type": "app.rollout", "data": {"app_id": "web", "by": "promote", "from": 0, "to": 100}}
+{"second": 174.71, "type": "app.updated", "data": {"app_id": "web", "generation": 5, "requires_rollout": true, "revision": 5}}
+{"second": 206.25, "type": "app.updated", "data": {"app_id": "web", "generation": 6, "requires_rollout": true, "revision": 6}}
+{"second": 227.55, "type": "app.updated", "data": {"app_id": "web", "generation": 7, "requires_rollout": true, "revision": 7}}
+{"second": 229.34, "type": "app.rollout", "data": {"app_id": "web", "by": "promote", "from": 0, "to": 100}}
+{"second": 232.44, "type": "app.rollout", "data": {"app_id": "web", "by": "rollback", "from": 100, "to": 0}}
+{"second": 232.44, "type": "app.updated", "data": {"app_id": "web", "generation": 8, "requires_rollout": true, "revision": 8}}
