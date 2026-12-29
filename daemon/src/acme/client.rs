@@ -462,9 +462,25 @@ impl Authority {
         })
     }
 
-    /// The order's check on `port` (80 or 443).
+    /// The order's web check on port 80 or 443.
     pub async fn check(&self, order: &Order, port: u16) -> Result<Check> {
+        self.check_for(order, port, "").await
+    }
+
+    /// An ACME wildcard authorization names the suffix without the leading '*.'.
+    pub(crate) async fn check_for(&self, order: &Order, port: u16, domain: &str) -> Result<Check> {
         let v = self.get(&order.authorization).await?.json()?;
+        if port == 53
+            && (v["wildcard"] != true
+                || v["identifier"]["type"] != "dns"
+                || !domain.strip_prefix("*.").is_some_and(|suffix| {
+                    v["identifier"]["value"]
+                        .as_str()
+                        .is_some_and(|name| name.eq_ignore_ascii_case(suffix))
+                }))
+        {
+            return Err(Fault::Malformed("wrong wildcard authorization".into()));
+        }
         let status = |v: &Value| {
             v.get("status")
                 .and_then(Value::as_str)
@@ -490,10 +506,10 @@ impl Authority {
                 ..Problem::default()
             }));
         }
-        let kind = if port == 443 {
-            "tls-alpn-01"
-        } else {
-            "http-01"
+        let kind = match port {
+            53 => "dns-01",
+            443 => "tls-alpn-01",
+            _ => "http-01",
         };
         let challenge = challenges
             .into_iter()

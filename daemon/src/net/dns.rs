@@ -24,6 +24,8 @@
 //! truncation bit, and the client asks again over TCP, where up to 65,535 bytes fit (an app's
 //! name answers every ready pod: about 4,000 addresses).
 
+pub(crate) mod challenge;
+
 use crate::Result;
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};

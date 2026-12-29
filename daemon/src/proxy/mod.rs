@@ -73,6 +73,8 @@ pub(crate) struct Report {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Checks {
     pub fingerprint: Option<String>,
+    /// The sandbox namespace and the ID of its certificate, if available.
+    pub wildcard: Option<(String, Option<String>)>,
     /// The domains the cluster asks certificates for, each with the token of a check on port 443.
     pub domains: BTreeMap<String, Option<String>>,
 }
@@ -81,6 +83,13 @@ impl Checks {
     fn of(view: &View) -> Checks {
         let automatic = crate::machine::certificates::automatic_of(view);
         Checks {
+            wildcard: automatic.wildcard.as_ref().map(|w| {
+                let id = w
+                    .uploaded
+                    .clone()
+                    .or_else(|| crate::machine::certificates::automatic_id(&automatic, &w.name));
+                (w.name.clone(), id)
+            }),
             fingerprint: Some(automatic.fingerprint).filter(|f| !f.is_empty()),
             // The authority never asks for one that the cluster signs itself.
             domains: automatic

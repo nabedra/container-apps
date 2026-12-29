@@ -65,6 +65,12 @@ pub fn metas(c: &Connection) -> crate::Result<Vec<CertificateMeta>> {
     Ok(rows(c)?.iter().map(CertificateRow::meta).collect())
 }
 
+pub(crate) fn wildcard(c: &Connection) -> crate::Result<Option<String>> {
+    Ok(super::sandboxes::config(c)?
+        .domain
+        .map(|name| format!("*.{name}")))
+}
+
 /// Every `https=true` route as `(route ID, domain)`, the route ID being `domain + path`
 /// (`"portal.mapfre.es/"`), deduplicated and sorted.
 pub fn https_routes(c: &Connection) -> crate::Result<Vec<(String, String)>> {
@@ -78,6 +84,10 @@ pub fn https_routes(c: &Connection) -> crate::Result<Vec<(String, String)>> {
         if route.https == Https::Bool(true) {
             out.insert(format!("{}{}", route.domain, route.path), route.domain);
         }
+    }
+    // The sandbox wildcard is also a consumer for key delivery, expiry and removal.
+    if let Some(name) = wildcard(c)? {
+        out.insert(format!("{name}/"), name);
     }
     Ok(out.into_iter().collect())
 }
