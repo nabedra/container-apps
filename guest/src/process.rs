@@ -29,8 +29,67 @@ pub struct Process {
 
 struct ChildProcess {
     child: Child,
-    readers: [File; 3],
+    output: Output,
+    result: File,
     exited: File,
+}
+
+// Register both pipes before the child can write. The kernel queues readiness
+// in arrival order. Rearm each pipe only after reading a packet, so pending
+// writes to the other stream keep their place even when both are readable.
+struct Output {
+    queue: File,
+    pipes: [File; 2],
+}
+
+impl Output {
+    fn new(pipes: [File; 2]) -> io::Result<Self> {
+        // SAFETY: epoll_create1 returns a fresh descriptor on success.
+        let queue = file(unsafe { libc::epoll_create1(libc::EPOLL_CLOEXEC) })?;
+        let output = Self { queue, pipes };
+        output.arm(0, libc::EPOLL_CTL_ADD)?;
+        output.arm(1, libc::EPOLL_CTL_ADD)?;
+        Ok(output)
+    }
+
+    fn arm(&self, stream: usize, op: i32) -> io::Result<()> {
+        let mut event = libc::epoll_event {
+            events: (libc::EPOLLIN | libc::EPOLLONESHOT) as u32,
+            u64: stream as u64,
+        };
+        // SAFETY: both descriptors and event remain valid through the call.
+        if unsafe {
+            libc::epoll_ctl(
+                self.queue.as_raw_fd(),
+                op,
+                self.pipes[stream].as_raw_fd(),
+                &mut event,
+            )
+        } < 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    fn read(&mut self, job: &Job, buf: &mut [u8]) -> io::Result<()> {
+        let mut event = libc::epoll_event { events: 0, u64: 0 };
+        // SAFETY: event points to one writable record. The queue contains
+        // only the two pipes registered above.
+        match unsafe { libc::epoll_wait(self.queue.as_raw_fd(), &mut event, 1, 0) } {
+            -1 => return Err(io::Error::last_os_error()),
+            0 => return Ok(()),
+            _ => (),
+        }
+        let stream = event.u64 as usize;
+        match self.pipes[stream].read(buf) {
+            Ok(0) => return Ok(()),
+            Ok(n) => job.record(stream == 1, &buf[..n])?,
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => (),
+            Err(e) => return Err(e),
+        }
+        self.arm(stream, libc::EPOLL_CTL_MOD)
+    }
 }
 
 impl Drop for ChildProcess {
@@ -105,6 +164,7 @@ fn spawn(
 ) -> io::Result<ChildProcess> {
     let (out, stdout) = pipe(true)?;
     let (err, stderr) = pipe(true)?;
+    let output = Output::new([out, err])?;
     let (result, mut control) = pipe(false)?;
     let mut command = match session {
         Some(Session::Python) => {
@@ -178,7 +238,8 @@ fn spawn(
     };
     Ok(ChildProcess {
         child,
-        readers: [out, err, result],
+        output,
+        result,
         exited,
     })
 }
@@ -288,12 +349,11 @@ impl ChildProcess {
         let began = Instant::now();
         let mut answer = Vec::new();
         let mut fds = [
-            self.readers[0].as_raw_fd(),
-            self.readers[1].as_raw_fd(),
+            self.output.queue.as_raw_fd(),
             if send.is_empty() {
                 -1
             } else {
-                self.readers[2].as_raw_fd()
+                self.result.as_raw_fd()
             },
             self.exited.as_raw_fd(),
             stop.as_raw_fd(),
@@ -304,7 +364,7 @@ impl ChildProcess {
             events: libc::POLLIN,
             revents: 0,
         });
-        fds[5].events = libc::POLLOUT;
+        fds[4].events = libc::POLLOUT;
         let mut expired = false;
         let mut stopped = false;
         let mut drain = None;
@@ -330,41 +390,37 @@ impl ChildProcess {
             }
             if drain.is_none() {
                 expired = timeout.is_some_and(|d| began.elapsed() >= d);
-                stopped = fds[4].revents != 0;
+                stopped = fds[3].revents != 0;
                 if expired || stopped {
                     self.kill();
                     drain = Some(Instant::now());
-                } else if fds[3].revents != 0 {
+                } else if fds[2].revents != 0 {
                     drain = Some(Instant::now());
                 }
             }
-            if fds[5].revents != 0 && drain.is_none() {
+            if fds[4].revents != 0 && drain.is_none() {
                 let count = self.child.stdin.as_mut().unwrap().write(send)?;
                 send = &send[count..];
                 if send.is_empty() {
-                    fds[5].fd = -1;
+                    fds[4].fd = -1;
                 }
             }
-            let mut received = false;
-            for (i, reader) in self.readers.iter_mut().enumerate() {
-                if fds[i].revents == 0 {
-                    continue;
-                }
-                match reader.read(&mut data) {
-                    Ok(0) => fds[i].fd = -1,
-                    Ok(n) if i == 2 => {
+            let mut received = fds[0].revents != 0;
+            if received {
+                self.output.read(job, &mut data)?;
+            }
+            if fds[1].revents != 0 {
+                match self.result.read(&mut data) {
+                    Ok(0) => fds[1].fd = -1,
+                    Ok(n) => {
                         answer.extend_from_slice(&data[..n]);
                         if answer.len() > MAX_BODY + 2 {
                             return Err(io::Error::other("invalid session response"));
                         }
                         if answer.last() == Some(&b'\n') {
                             drain.get_or_insert_with(Instant::now);
-                            fds[i].fd = -1;
+                            fds[1].fd = -1;
                         }
-                        received = true;
-                    }
-                    Ok(n) => {
-                        job.record(i == 1, &data[..n])?;
                         received = true;
                     }
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => (),

@@ -170,7 +170,30 @@ pub fn input(id: &str, data: &[u8]) -> io::Result<()> {
     let pipe = input
         .as_mut()
         .ok_or_else(|| io::Error::other("command input closed"))?;
-    pipe.write_all(data)
+    let mut pending = data;
+    while !pending.is_empty() {
+        match pipe.write(pending) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => pending = &pending[n..],
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                let mut fd = libc::pollfd {
+                    fd: pipe.as_raw_fd(),
+                    events: libc::POLLOUT,
+                    revents: 0,
+                };
+                // SAFETY: the input lock keeps the pipe open. The job still
+                // handles output, stop and timeout while this writer waits.
+                match unsafe { libc::poll(&mut fd, 1, 5000) } {
+                    -1 => return Err(io::Error::last_os_error()),
+                    0 => return Err(io::ErrorKind::TimedOut.into()),
+                    _ => (),
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
 }
 
 fn disconnected(socket: &Channel) -> bool {
