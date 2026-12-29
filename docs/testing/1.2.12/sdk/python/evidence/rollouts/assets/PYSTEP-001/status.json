@@ -1,0 +1,95 @@
+{
+ "starting": {
+  "sent by the cluster": {
+   "state": "starting",
+   "share": 100,
+   "next": null,
+   "next_at": null,
+   "new": {
+    "revision": 12,
+    "images": [
+     "172.30.240.29:5000/move@sha256:a06aa97fb4a6b2a8e437e15395f8650c5c815df5c4ca4b31dc0892d07fc123a2"
+    ],
+    "pods": 2,
+    "ready_pods": 1,
+    "requests": 245,
+    "errors": 0
+   },
+   "old": {
+    "revision": 11,
+    "images": [
+     "172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad"
+    ],
+    "pods": 2,
+    "ready_pods": 2,
+    "requests": 2181,
+    "errors": 0
+   },
+   "preview": "http://move.test/?nca-preview=...",
+   "kept_until": null
+  },
+  "read by the SDK": "RolloutStatus(state='starting', share=100, next=None, next_at=None, new=RolloutVersion(revision=12, images=['172.30.240.29:5000/move@sha256:a06aa97fb4a6b2a8e437e15395f8650c5c815df5c4ca4b31dc0892d07fc123a2'], pods=2, ready_pods=1, requests=245, errors=0), old=RolloutVersion(revision=11, images=['172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad'], pods=2, ready_pods=2, requests=2181, errors=0), kept_until=None)"
+ },
+ "waiting": {
+  "sent by the cluster": {
+   "state": "waiting",
+   "share": 20,
+   "next": 50,
+   "next_at": null,
+   "new": {
+    "revision": 10,
+    "images": [
+     "172.30.240.29:5000/move@sha256:1e61bf29cd57e0645fd244653153c033e20573dbbdabf09f42d325970c5b4bef"
+    ],
+    "pods": 1,
+    "ready_pods": 1,
+    "requests": 3849,
+    "errors": 0
+   },
+   "old": {
+    "revision": 9,
+    "images": [
+     "172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad"
+    ],
+    "pods": 2,
+    "ready_pods": 2,
+    "requests": 12752,
+    "errors": 0
+   },
+   "preview": "http://move.test/?nca-preview=...",
+   "kept_until": null
+  },
+  "read by the SDK": "RolloutStatus(state='waiting', share=20, next=50, next_at=None, new=RolloutVersion(revision=10, images=['172.30.240.29:5000/move@sha256:1e61bf29cd57e0645fd244653153c033e20573dbbdabf09f42d325970c5b4bef'], pods=1, ready_pods=1, requests=3849, errors=0), old=RolloutVersion(revision=9, images=['172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad'], pods=2, ready_pods=2, requests=12752, errors=0), kept_until=None)"
+ },
+ "kept": {
+  "sent by the cluster": {
+   "state": "kept",
+   "share": 100,
+   "next": null,
+   "next_at": null,
+   "new": {
+    "revision": 14,
+    "images": [
+     "172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad"
+    ],
+    "pods": 2,
+    "ready_pods": 2,
+    "requests": 4183,
+    "errors": 0
+   },
+   "old": {
+    "revision": 13,
+    "images": [
+     "172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad"
+    ],
+    "pods": 2,
+    "ready_pods": 2,
+    "requests": 423,
+    "errors": 0
+   },
+   "preview": null,
+   "kept_until": 1798552921930
+  },
+  "read by the SDK": "RolloutStatus(state='kept', share=100, next=None, next_at=None, new=RolloutVersion(revision=14, images=['172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad'], pods=2, ready_pods=2, requests=4183, errors=0), old=RolloutVersion(revision=13, images=['172.30.240.29:5000/move@sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad'], pods=2, ready_pods=2, requests=423, errors=0), kept_until=datetime.datetime(2026, 12, 29, 14, 2, 1, 930000, tzinfo=datetime.timezone.utc))"
+ }
+}

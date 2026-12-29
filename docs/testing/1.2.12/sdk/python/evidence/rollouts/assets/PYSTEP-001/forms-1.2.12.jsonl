@@ -1,0 +1,16 @@
+{"what": "sdk", "value": ["1.2.12", "OUT/sdk-1.2.12/lib/python3.14/site-packages/nabedra_container_apps/__init__.py"], "ok": true}
+{"what": "an app without a rollout", "value": {"id": "web", "image": "ghcr.io/me/web:latest", "command": null, "env": {}, "reserved_cpu": 0.25, "max_cpu": null, "reserved_memory": 268435456, "max_memory": null, "files": {}, "stop_timeout": 30000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": null, "metrics_port": null, "routes": [{"domain": "web.example.com", "path": "/", "https": true}], "volumes": {}, "scale": 4, "max_runtime": null}, "ok": true}
+{"what": "rollout: Rollout([5, 20, 50], wait=\"10m\")", "value": "unchanged", "ok": true}
+{"what": "rollout: the wire format of Rollout([5, 20, 50], wait=\"10m\")", "value": {"steps": [5, 20, 50], "wait": 600000, "keep": 600000, "user_header": null}, "ok": true}
+{"what": "rollout: Rollout.canary(10, wait=\"10m\")", "value": "unchanged", "ok": true}
+{"what": "rollout: the wire format of Rollout.canary(10, wait=\"10m\")", "value": {"steps": [10], "wait": 600000, "keep": 600000, "user_header": null}, "ok": true}
+{"what": "rollout: Rollout.canary(10, wait=\"10m\") written out", "value": "equal to Rollout([10], wait=\"10m\")", "ok": true}
+{"what": "rollout: Rollout.blue_green()", "value": "unchanged", "ok": true}
+{"what": "rollout: the wire format of Rollout.blue_green()", "value": {"steps": [0], "wait": null, "keep": 3600000, "user_header": null}, "ok": true}
+{"what": "rollout: Rollout.blue_green() written out", "value": "equal to Rollout([0], wait=None, keep=\"1h\")", "ok": true}
+{"what": "rollout: Rollout([5, 20, 50], wait=None)", "value": "unchanged", "ok": true}
+{"what": "rollout: the wire format of Rollout([5, 20, 50], wait=None)", "value": {"steps": [5, 20, 50], "wait": null, "keep": 600000, "user_header": null}, "ok": true}
+{"what": "rollout: Rollout.canary(keep=\"0s\", user_header=\"X-User-Id\")", "value": "unchanged", "ok": true}
+{"what": "rollout: the wire format of Rollout.canary(keep=\"0s\", user_header=\"X-User-Id\")", "value": {"steps": [10], "wait": 600000, "keep": 0, "user_header": "X-User-Id"}, "ok": true}
+{"what": "rollout: Rollout.canary(keep=\"0s\", user_header=\"X-User-Id\") written out", "value": "equal to Rollout([10], keep=\"0s\", user_header=\"X-User-Id\")", "ok": true}
+{"what": "rollout: equality tells the forms apart", "value": "no two forms are equal", "ok": true}
