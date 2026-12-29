@@ -55,6 +55,7 @@ pub async fn main() {
         #[cfg(feature = "daemon")]
         Command::Daemon { config } => cli::daemon(&g, config).await,
         Command::Box(c) => cli::sandbox::run(&g, c).await,
+        Command::Mcp { sandbox } => cli::mcp::run(&g, sandbox).await,
         Command::Context(c) => cli::context(&g, c).await,
         #[cfg(feature = "daemon")]
         Command::Cluster(c) => cli::cluster(&g, c).await,

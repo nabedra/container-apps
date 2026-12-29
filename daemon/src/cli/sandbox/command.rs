@@ -1,4 +1,4 @@
-use super::{Client, Global, path};
+use super::{Client, Global};
 use crate::api::client::ndjson;
 use crate::{Error, ErrorCode, Result};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -45,7 +45,7 @@ pub(crate) async fn execute(
     body: &Value,
     mut output: impl FnMut(&Value, &[u8]) -> Result<()>,
 ) -> Result<Value> {
-    let commands = format!("{}/commands", path(name)?);
+    let commands = format!("{}/commands", super::target(name)?);
     let (headers, mut stream) = client
         .stream_request_with_headers("POST", &format!("{commands}?follow=true"), Some(body), &[])
         .await?;
