@@ -82,7 +82,16 @@ impl<'a> Access<'a> {
     }
 
     fn get(&self, name: &str) -> Result<SandboxRecord> {
-        self.state.sandbox(name, &self.labels)?.ok_or_else(missing)
+        // Check a pinned name@id in the lookup authorizing the wake or
+        // write. Older voters fail closed since '@' isn't a DNS character.
+        let (name, id) = match name.split_once('@') {
+            Some((name, id)) => (name, Some(id)),
+            None => (name, None),
+        };
+        self.state
+            .sandbox(name, &self.labels)?
+            .filter(|s| id.is_none_or(|id| s.id == id))
+            .ok_or_else(missing)
     }
 
     fn snapshot(&self, name: &str) -> Result<SandboxSnapshot> {
@@ -121,7 +130,7 @@ impl<'a> Access<'a> {
 
     /// The caller's key belongs to the final write only. Waking first is
     /// independently idempotent and can never consume its receipt.
-    async fn write(&self, r: &Req, uri: &Uri, action: SandboxRequest) -> Result<Outcome> {
+    async fn write(&self, r: &Req, uri: &Uri, mut action: SandboxRequest) -> Result<Outcome> {
         let key = http::idempotency_key(
             &r.headers,
             &self.actor,
@@ -134,15 +143,23 @@ impl<'a> Access<'a> {
             return response;
         }
         use SandboxRequest::*;
-        let id = match &action {
+        let id = match &mut action {
             Create { .. } => None,
             RemoveSnapshot { name } => Some(self.snapshot(name)?.id),
-            Remove { name } | Sleep { name } => Some(self.get(name)?.id),
+            Remove { name } | Sleep { name } => {
+                let record = self.get(name)?;
+                *name = record.name;
+                Some(record.id)
+            }
             Fork { name, .. }
             | Resize { name, .. }
             | Save { name, .. }
             | Wake { name }
-            | Url { name, .. } => Some(self.ready(name).await?.id),
+            | Url { name, .. } => {
+                let record = self.ready(name).await?;
+                *name = record.name;
+                Some(record.id)
+            }
         };
         self.propose(action, id, key).await
     }

@@ -113,6 +113,15 @@ pub enum Command {
     /// Create, use and manage private Linux sandboxes.
     #[command(subcommand, visible_alias = "sandbox")]
     Box(super::sandbox::BoxCmd),
+    /// Serve sandbox tools over Model Context Protocol (MCP) on stdin and stdout.
+    ///
+    /// Uses the selected context. Without --box the agent can create, fork
+    /// and manage sandboxes within that context's permissions.
+    Mcp {
+        /// Allow only this existing sandbox, including removal. Disable create and fork.
+        #[arg(long = "box", value_name = "NAME")]
+        sandbox: Option<String>,
+    },
     // ── Cluster ──
     #[command(subcommand)]
     #[cfg(feature = "daemon")]
