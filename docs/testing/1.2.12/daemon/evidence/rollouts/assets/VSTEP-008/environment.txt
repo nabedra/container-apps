@@ -1,0 +1,7 @@
+program  ~/nca1212-bin/nca-1.2.12-ffa9b08fa
+sha256   67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69
+built from ffa9b08fafbd8503a9463bea1ec1395dcbc9b2fd of release/1.2.12
+check    f1e63c939b82289b560b6817ad007fd221851ee9
+began    2026-12-29T11:31:52Z, load 4.68 3.68 3.57
+laptop   WSL 6.18.58.1-microsoft-standard-WSL2, 16 threads, Docker 29.1.3, Python 3.14.4
+ended    2026-12-29T11:46:57Z, load 0.55 0.79 1.83, exit 0
