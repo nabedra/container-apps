@@ -1,0 +1,22 @@
+14:55:30 nca-vol-v006: nca 1.2.12 (admin API v3), sha256 67cc0ab08277, load 0.6
+14:55:50 version 1: True
+14:56:21 (2) ok   the state to keep: 2 pods of each version of `steps`, of `slot` 2 and 0, of `slotdisk` 1 and 0: {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1}
+14:56:42 (2) ok   the machine is stopped and started: ready again: 17.4 s, {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1} of {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1}
+14:56:44 (1) ok   the machine is stopped and started: each start on its own volume with everything: {('slot', 'v1'): 2, ('steps', 'v1'): 2, ('steps', 'v2'): 2, ('slotdisk', 'v1'): 1}
+14:56:44 (1) ok   the machine is stopped and started: `old` for version 1 and `new` for version 2: right
+14:57:10 (2) ok   daemon off, containers killed, volumes unmounted: ready again: 16.8 s, {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1} of {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1}
+14:57:12 (1) ok   daemon off, containers killed, volumes unmounted: each start on its own volume with everything: {('slot', 'v1'): 2, ('steps', 'v1'): 2, ('steps', 'v2'): 2, ('slotdisk', 'v1'): 1}
+14:57:12 (1) ok   daemon off, containers killed, volumes unmounted: `old` for version 1 and `new` for version 2: right
+14:58:08 (2) ok   a failed health check of version 1: ready again: 48.6 s, {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1} of {('steps', 1): 2, ('steps', 2): 2, ('slot', 1): 2, ('slotdisk', 1): 1}
+14:58:10 (1) ok   a failed health check of version 1: each start on its own volume with everything: {('steps', 'v1'): 1}
+14:58:10 (1) ok   a failed health check of version 1: `old` for version 1 and `new` for version 2: right
+14:58:16 (2) ok   no pod of a failed version stays ready for more than 5 s: {('slot', 2): 0.7, ('slotdisk', 2): 0.7}
+14:58:23 (3) ok   each folder holds lines of its version only: {'nca-steps-main-1-g2': ['v2'], 'nca-steps-main-0-g2': ['v2'], 'nca-steps-main-0-g1': ['v1'], 'nca-steps-main-1-g1': ['v1']}
+14:58:55 (4) ok   nca-steps-main-1-g2 has `new` with everything: 172.29.234.40:/apps/v-9bd3a688ff4405ba 146 lines (said 146) whole
+14:58:56 (4) ok   nca-steps-main-0-g2 has `new` with everything: 172.29.234.40:/apps/v-9bd3a688ff4405ba 151 lines (said 151) whole
+(1) PASS         6/6 After each event every pod starts with the volume of its own version and every earlier line
+(2) PASS         5/5 At most 90 s after each event as many pods of each version are ready as before
+(3) PASS         1/1 No line of one version in the folder of the other
+(4) PASS         2/2 After going on to everybody the new version still has its folder with every line
+ALL PASS
+took 209 s, load up to 2.1, half of the time over 1.7

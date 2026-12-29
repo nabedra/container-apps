@@ -1,0 +1,33 @@
+15:08:17 nca-vol-v008: nca 1.2.12 (admin API v3), sha256 67cc0ab08277, load 0.6
+15:08:34 ready {'plain': 0.8613038063049316, 'disk': 3.3049561977386475, 'files3': 3.9925591945648193, 'files1': 4.207131624221802, 'files2': 4.20916223526001, 'files4': 4.211057186126709, 'files5': 4.8386852741241455, 'files6': 5.048349618911743, 'files7': 5.051279783248901}
+15:08:55 normal restart 1: {'plain': 3.1, 'files1': 3.7, 'files2': 4.3, 'files3': 5.3, 'files4': 6.5, 'files5': 7.4, 'files6': 8.4, 'files7': 9.3, 'disk': 10.2}
+15:09:16 normal restart 2: {'plain': 3.5, 'files1': 4.1, 'files2': 5.0, 'files3': 5.9, 'files4': 6.9, 'files5': 7.8, 'files6': 8.8, 'files7': 9.7, 'disk': 10.6}
+15:09:36 normal restart 3: {'plain': 3.4, 'files1': 3.7, 'files2': 5.0, 'files3': 5.6, 'files4': 6.8, 'files5': 7.8, 'files6': 8.7, 'files7': 9.6, 'disk': 10.5}
+15:14:26 normal deploy: ready after 2.0 s, gone after 0.2 s; [[2.3, None], [2.0, 0.2], [2.0, 0.2], [2.0, 0.2], [2.0, 0.2], [2.0, 0.2], [2.0, 0.5], [2.2, 0.2], [2.6, 0.2], [2.7, 0.2], [2.0, 0.6], [2.0, 0.2], [2.5, 0.2], [1.8, 0.1], [1.7, 0.1]]
+15:14:47 (1) ok   `plain` after the restart with a silent server: 3.0 s, normally 3.4 s
+15:14:47 (1) ok   `disk` after the restart with a silent server: 18.0 s, normally 10.5 s
+15:19:30 (2) ok   the 7 apps are pending and name the server: ["('pending', 'cannot mount volume shared: file server 172.29.156.40 did not answer in 15 s')"]
+15:19:30 (2) ok   none of their containers runs: []
+15:19:30 (3) ok   silent since the restart: ready at most 20 s later than 2.0 s: later by [0.8, -0.1, 0.4, 13.3, 0.5, -0.0, 1.5, 12.2, -0.2, 0.0, 0.0, 0.0, -0.3, 0.1, -0.3]
+15:19:30 (3) ok   silent since the restart: at most 5 of 15 more than 3 s later: 2
+15:19:30 (3) ok   silent since the restart: gone at most 20 s later than 0.2 s: later by [-0.1, -0.0, 14.9, -0.1, -0.1, -0.1, 14.2, -0.1, -0.0, 0.0, -0.1, -0.1, 0.1, -0.1]
+15:19:30 (4) ok   requests to `plain` in the first silence: 0 of 2828 failed []
+15:19:31 (4) ok   `plain` and `disk` not restarted in the first silence: 
+15:19:38 (5) ok   first silence: all ready by themselves: {'files1': 1.6, 'files2': 2.5, 'files3': 3.4, 'files4': 4.0, 'files5': 4.9, 'files6': 5.9, 'files7': 6.8, 'late1': 7.1}
+15:19:52 (5) ok   first silence: every earlier line: 8 starts, all whole
+15:19:53 (5) ok   first silence: each folder mounted once: once each
+15:24:52 (3) ok   silent while they run: ready at most 20 s later than 2.0 s: later by [-0.0, -0.1, -0.0, 0.1, -0.2, -0.1, -0.2, -0.2, 14.2, 0.1, 0.2, 1.0, 0.0, -0.1, -0.0]
+15:24:52 (3) ok   silent while they run: at most 5 of 15 more than 3 s later: 1
+15:24:52 (3) ok   silent while they run: gone at most 20 s later than 0.2 s: later by [0.0, 0.1, -0.1, -0.0, -0.0, -0.0, -0.1, -0.0, 0.0, -0.0, -0.0, -0.0, 0.0, 0.0]
+15:25:08 (4) ok   requests to `plain` in the second silence: 0 of 3000 failed []
+15:25:08 (4) ok   `plain` and `disk` not restarted in the second silence: 
+15:25:14 (5) ok   second silence: all ready by themselves: {'files1': 0.1, 'files2': 0.1, 'files3': 0.1, 'files4': 0.1, 'files5': 0.1, 'files6': 0.1, 'files7': 0.1, 'late1': 0.1, 'late2': 6.0}
+15:25:29 (5) ok   second silence: every earlier line: 1 starts, all whole
+15:25:30 (5) ok   second silence: each folder mounted once: once each
+(1) PASS         2/2 After the restart `plain` at most 5 s and the app with a disk at most 20 s later than normal
+(2) PASS         2/2 At most 60 s after the answer the 7 apps are pending with the server's name, none runs
+(3) PASS         6/6 15 deploys and removals: each at most 20 s later than normal, at most 5 deploys more than 3 s
+(4) PASS         4/4 No request to `plain` fails, neither it nor the app with a disk restarts
+(5) PASS         6/6 At most 390 s after the server answers all its apps are ready with everything, mounted once
+ALL PASS
+took 1035 s, load up to 9.6, half of the time over 0.7

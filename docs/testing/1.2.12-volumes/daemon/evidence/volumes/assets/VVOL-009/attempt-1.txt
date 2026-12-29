@@ -1,0 +1,74 @@
+15:25:32 nca-vol-v009: nca 1.2.12 (admin API v3), sha256 67cc0ab08277, load 7.0
+15:26:15 ready {'d1': 0, 'd2': 0, 'd3': 0, 'd4': 0, 'd5': 0, 'r1': 0, 'r2': 0, 'r3': 0, 'r4': 0, 'r5': 1, 'df': 3, 'ds': 4, 'held': 4, 'rf': 4, 'rs': 4}
+15:28:46 (6) ok   no request while a program holds it: 0 requests in 120 s
+15:28:46 (6) ok   the status of the volume says it and names the machine: the disk could not be unmounted on machine 0000000000000001: umount failed: umount: /var/lib/nca/volumes/_mounts/v-8dafa8f11848cad2: target is busy.
+15:28:48 (6) ok   asked after the program ended, mounted nowhere: 1.2 s later; held: asked +0.11 s after the last sample with it mounted
+15:31:48 (3) FAIL df: 3 minutes after the failed deploy: longest gap 7.8 s, 0 requests, mounted in its pod
+15:31:48 (3) FAIL rf: 3 minutes after the failed deploy: longest gap 7.9 s, 0 requests, mounted in its pod
+15:31:48 (3) ok   ds: during the step and the 60 s: the old pod had it for 103 s, longest gap 1.3 s, 0 early requests
+15:31:48 (3) ok   rs: during the step and the 60 s: the old pod had it for 103 s, longest gap 1.5 s, 0 early requests
+15:32:10 (1) ok   d1 unmounted before the request: d1: asked +0.30 s after the last sample with it mounted
+15:32:10 (2) ok   d1: one request in time: 1 requests, 0.4 s after its last container
+15:32:11 (2) ok   d1: the new pod is the same: True
+15:32:11 (1) ok   d2 unmounted before the request: d2: asked +3.04 s after the last sample with it mounted
+15:32:11 (2) ok   d2: one request in time: 1 requests, 3.2 s after its last container
+15:32:11 (2) ok   d2: the new pod is the same: True
+15:32:11 (1) ok   d3 unmounted before the request: d3: asked +3.14 s after the last sample with it mounted
+15:32:11 (2) ok   d3: one request in time: 1 requests, 3.3 s after its last container
+15:32:11 (2) ok   d3: the new pod is the same: True
+15:32:11 (1) ok   d4 unmounted before the request: d4: asked +0.29 s after the last sample with it mounted
+15:32:11 (2) ok   d4: one request in time: 1 requests, 0.4 s after its last container
+15:32:11 (2) ok   d4: the new pod is the same: True
+15:32:11 (1) ok   d5 unmounted before the request: d5: asked +0.36 s after the last sample with it mounted
+15:32:11 (2) ok   d5: one request in time: 1 requests, 0.5 s after its last container
+15:32:12 (2) ok   d5: the new pod is the same: True
+15:32:12 (1) ok   r1 unmounted before the request: r1: asked +0.31 s after the last sample with it mounted
+15:32:12 (2) ok   r1: one request in time: 1 requests, 0.5 s after its last container
+15:32:12 (2) ok   r1: the new pod is the same: True
+15:32:12 (1) ok   r2 unmounted before the request: r2: asked +2.83 s after the last sample with it mounted
+15:32:12 (2) ok   r2: one request in time: 1 requests, 3.0 s after its last container
+15:32:12 (2) ok   r2: the new pod is the same: True
+15:32:12 (1) ok   r3 unmounted before the request: r3: asked +0.38 s after the last sample with it mounted
+15:32:12 (2) ok   r3: one request in time: 1 requests, 0.5 s after its last container
+15:32:12 (2) ok   r3: the new pod is the same: True
+15:32:12 (1) ok   r4 unmounted before the request: r4: asked +0.23 s after the last sample with it mounted
+15:32:12 (2) ok   r4: one request in time: 1 requests, 0.3 s after its last container
+15:32:12 (2) ok   r4: the new pod is the same: True
+15:32:12 (1) ok   r5 unmounted before the request: r5: asked +0.41 s after the last sample with it mounted
+15:32:12 (2) ok   r5: one request in time: 1 requests, 0.5 s after its last container
+15:32:13 (2) ok   r5: the new pod is the same: True
+15:32:13 (1) ok   df unmounted before the request: df: asked +0.54 s after the last sample with it mounted
+15:32:13 (2) ok   df: one request in time: 1 requests, 0.7 s after its last container
+15:32:13 (2) ok   df: the new pod is the same: True
+15:32:13 (1) ok   rf unmounted before the request: rf: asked +0.59 s after the last sample with it mounted
+15:32:13 (2) ok   rf: one request in time: 1 requests, 0.7 s after its last container
+15:32:13 (2) ok   rf: the new pod is the same: True
+15:32:13 (1) ok   ds unmounted before the request: ds: asked +0.93 s after the last sample with it mounted
+15:32:13 (2) ok   ds: one request in time: 1 requests, 1.0 s after its last container
+15:32:13 (2) ok   ds: the new pod is the same: True
+15:32:13 (1) ok   rs unmounted before the request: rs: asked +0.88 s after the last sample with it mounted
+15:32:13 (2) ok   rs: one request in time: 1 requests, 1.0 s after its last container
+15:32:14 (2) ok   rs: the new pod is the same: True
+15:32:14 (4) ok   d1: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (0.0% non-contiguous), 30888/262144 blocks
+15:32:14 (4) ok   d2: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (0.0% non-contiguous), 30888/262144 blocks
+15:32:14 (4) ok   d3: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (0.0% non-contiguous), 30888/262144 blocks
+15:32:14 (4) ok   d4: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (0.0% non-contiguous), 30888/262144 blocks
+15:32:14 (4) ok   d5: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (0.0% non-contiguous), 30888/262144 blocks
+15:32:14 (4) ok   df: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (7.1% non-contiguous), 30894/262144 blocks
+15:32:14 (4) ok   ds: retained, not deleted, clean: retained, 0 requests to delete, e2fsck: nca: 14/65536 files (7.1% non-contiguous), 30889/262144 blocks
+15:32:19 (4) ok   d1: adopted with every line: ['43 lines']
+15:32:19 (5) ok   r1: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+15:32:19 (5) ok   r2: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+15:32:19 (5) ok   r3: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+15:32:19 (5) ok   r4: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+15:32:19 (5) ok   r5: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+15:32:19 (5) ok   rf: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+15:32:19 (5) ok   rs: deleted once, after the detach, and gone: 1 requests, after the detach True, listed as None
+(1) PASS         14/14 When the detach is asked for, the disk is mounted nowhere
+(2) PASS         28/28 Asked once, at most 60 s after the last container with the disk is gone, the new pod untouched
+(3) FAIL         2/4 While the version before can run it has its disk, writes, and nobody asks to detach or delete
+(4) PASS         8/8 With the default: retained, no request to delete, clean, and adopted with every line
+(5) PASS         7/7 With `retain: false`: one request to delete after the detach, gone 60 s after its answer
+(6) PASS         3/3 Held by a program for 120 s: no request, the status says why and where, then asked within 60 s
+NOT PASSED
+took 409 s, load up to 6.0, half of the time over 0.7

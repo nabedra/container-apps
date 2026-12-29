@@ -1,0 +1,22 @@
+15:40:37 nca-vol-v009c: nca 1.2.12 (admin API v3), sha256 0cdd40c33a9f, load 1.0
+15:40:52 ready {'d1': 0, 'd2': 1, 'r1': 2, 'r2': 2}
+15:41:26 (1) FAIL d1 unmounted before the request: d1: asked at 1798558872.37, still mounted
+15:41:26 (2) ok   d1: one request in time: 1 requests, 0.5 s after its last container
+15:41:26 (2) ok   d1: the new pod is the same: True
+15:41:26 (1) FAIL d2 unmounted before the request: d2: asked at 1798558874.37, still mounted
+15:41:26 (2) ok   d2: one request in time: 1 requests, 0.4 s after its last container
+15:41:26 (2) ok   d2: the new pod is the same: True
+15:41:26 (1) FAIL r1 unmounted before the request: r1: asked at 1798558874.37, still mounted
+15:41:26 (2) ok   r1: one request in time: 1 requests, 0.5 s after its last container
+15:41:27 (2) ok   r1: the new pod is the same: True
+15:41:27 (1) FAIL r2 unmounted before the request: r2: asked at 1798558876.37, still mounted
+15:41:27 (2) ok   r2: one request in time: 1 requests, 0.4 s after its last container
+15:41:27 (2) ok   r2: the new pod is the same: True
+(1) FAIL         0/4 When the detach is asked for, the disk is mounted nowhere
+(2) PASS         8/8 Asked once, at most 60 s after the last container with the disk is gone, the new pod untouched
+(3) NOT OBSERVED 0/0 While the version before can run it has its disk, writes, and nobody asks to detach or delete
+(4) NOT OBSERVED 0/0 With the default: retained, no request to delete, clean, and adopted with every line
+(5) NOT OBSERVED 0/0 With `retain: false`: one request to delete after the detach, gone 60 s after its answer
+(6) NOT OBSERVED 0/0 Held by a program for 120 s: no request, the status says why and where, then asked within 60 s
+CONTROL failed as it must: (1) FAIL
+took 52 s, load up to 1.4, half of the time over 1.0
