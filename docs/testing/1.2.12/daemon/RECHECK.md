@@ -18,3 +18,6 @@ run, and its last verdict stays PARTIAL_PASS ([1.2.5](../../1.2.5/daemon/evidenc
 
 The repository's own suites ran once on the final commit: [SUITES](evidence/recheck/SUITES.md). Three tests did not pass, and
 none of the three is new in 1.2.12.
+
+Not a record: whether two machines are without a session for some seconds more often than on 1.2.11 when an app starts.
+[OVERLAY](evidence/recheck/OVERLAY.md) has the numbers. They do not decide it, and nothing in them says so.
