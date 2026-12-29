@@ -1,0 +1,14 @@
+diff --git a/daemon/src/proxy/ours.rs b/daemon/src/proxy/ours.rs
+index e23ed3726..87261ed9d 100644
+--- a/daemon/src/proxy/ours.rs
++++ b/daemon/src/proxy/ours.rs
+@@ -396,7 +396,8 @@ impl Ours {
+             .ok_or_else(|| Error::unavailable("no ingress process answers the daemon"))?;
+         let older = without_steps(table);
+         let of = |client: &Client| match &older {
+-            Some(older) if !client.hello().steps => older,
++            // Negative control of VSTEP-010: also a process that doesn't know steps is told of them.
++            Some(older) if !client.hello().steps && client.hello().steps => older,
+             _ => &*table,
+         };
+         let others = clients
