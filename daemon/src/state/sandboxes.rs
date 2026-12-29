@@ -95,11 +95,23 @@ pub(super) fn authorize_replay(
     Ok(())
 }
 
-fn config(c: &Connection) -> Result<wire::Sandboxes> {
+pub(crate) fn config(c: &Connection) -> Result<wire::Sandboxes> {
     Ok(match super::decl::decl_row(c, KIND, KIND)? {
         Some(row) => wire::from_value(&row.declared)?,
         None => wire::Sandboxes::default(),
     })
+}
+
+/// An exact app route must never receive a private link or a service cookie.
+/// Reserve only the name-port labels, leaving other app domains alone.
+pub(super) fn check_route(domain: &str, host: &str) -> Result<()> {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    if sandbox_address(&host).is_some_and(|(_, _, suffix)| suffix == domain) {
+        return Err(Error::conflict(format!(
+            "the app route {host} overlaps a sandbox address"
+        )));
+    }
+    Ok(())
 }
 
 pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
@@ -120,6 +132,14 @@ pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
             Vec::new(),
         )
     } else {
+        if let Some(domain) = &spec.domain {
+            let mut query = ctx.c.prepare_cached(
+                "SELECT DISTINCT json_extract(spec,'$.domain') FROM resource WHERE kind='route'",
+            )?;
+            for host in query.query_map([], |r| r.get::<_, String>(0))? {
+                check_route(domain, &host?)?;
+            }
+        }
         if config(ctx.c)?.store != spec.store && ctx.c.query_row(
             "SELECT EXISTS(SELECT 1 FROM sandbox WHERE json_extract(record,'$.copied_at') IS NOT NULL)
              OR EXISTS(SELECT 1 FROM sandbox_snapshot WHERE json_extract(record,'$.stored'))",[],|r|r.get::<_,bool>(0))? {

@@ -41,6 +41,20 @@ pub const RUN_DIR: &str = "/run/nca-ingress";
 pub fn control_socket(number: u64) -> PathBuf {
     PathBuf::from(format!("{RUN_DIR}/{number}.sock"))
 }
+
+/// One Linux abstract socket for one request. It disappears on close, even
+/// after a crash. Only a random identifier crosses the shared control channel.
+pub(crate) fn sandbox_socket(id: uuid::Uuid) -> String {
+    format!("\0nca-sandbox-web-{id}")
+}
+
+#[derive(Serialize, Deserialize)]
+pub(crate) struct WebRequest {
+    pub host: String,
+    pub exchange: bool,
+    pub proof: String,
+}
+
 /// The last table and its certificates, so that the ingress starts without the daemon. Owned by
 /// the ingress's user, `0700`.
 pub const STATE_DIR: &str = "/var/lib/nca-ingress";
@@ -362,6 +376,7 @@ pub enum FromIngress {
     /// What this process counted in every trial: after a request broke, each second while there is
     /// a trial, and to a daemon that attaches. Nobody answers it.
     Trials(Vec<TrialCount>),
+    Sandbox(uuid::Uuid),
     #[serde(untagged)]
     Unknown(Other),
 }

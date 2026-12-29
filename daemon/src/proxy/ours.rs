@@ -143,6 +143,10 @@ struct Ear {
 
 #[async_trait::async_trait]
 impl Waker for Ear {
+    async fn sandbox(&self, id: uuid::Uuid) {
+        self.waker.sandbox(id).await;
+    }
+
     async fn wake(&self, app: &str) -> Option<WakeResult> {
         self.waker.wake(app).await
     }

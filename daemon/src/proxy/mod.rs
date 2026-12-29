@@ -353,6 +353,10 @@ struct Answers(MachineContext);
 
 #[async_trait]
 impl crate::ingress::client::Waker for Answers {
+    async fn sandbox(&self, id: uuid::Uuid) {
+        let _ = crate::api::sandbox::web::relay(&self.0, id).await;
+    }
+
     async fn wake(&self, app: &str) -> Option<WakeResult> {
         self.0.wake.ask(&self.0, app).await
     }

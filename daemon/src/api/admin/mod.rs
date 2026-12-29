@@ -97,6 +97,7 @@ pub fn router(ctx: ApiContext) -> Router {
                 .delete(sandboxes::remove),
         )
         .route("/v3/sandbox-snapshots", get(sandboxes::snapshots))
+        .route("/v3/sandboxes/{name}/urls", post(sandboxes::url))
         .merge(super::sandbox::routes())
         .route(
             "/v3/sandbox-snapshots/{name}",

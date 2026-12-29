@@ -23,6 +23,7 @@ pub(crate) const OVERLAY_PATH: &str = "/peer/v1/overlay";
 pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
 pub(crate) const SANDBOX_ASSIGNMENT: &str = "/peer/v1/sandbox-assignment";
 pub(crate) const SANDBOX_REPORT: &str = "/peer/v1/sandbox-report";
+pub(crate) const SANDBOX_WEB: &str = "/peer/v1/sandbox-web/connect";
 /// (1.2.1) An ingress machine fetches the keys of the certificates its view selects.
 pub(crate) const INGRESS_CERTIFICATE_KEYS_PATH: &str = "/peer/v1/ingress-certificate-keys";
 
@@ -48,6 +49,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(ASSIGNMENT_SECRETS_PATH, post(assignment_secrets))
         .route(SANDBOX_ASSIGNMENT, post(sandbox_assignment))
         .route(SANDBOX_REPORT, post(sandbox_report))
+        .route(SANDBOX_WEB, get(sandbox_web))
         .route(
             "/peer/v1/sandboxes/{id}/{incarnation}/{*action}",
             axum::routing::any(super::sandbox::worker),
@@ -135,6 +137,7 @@ async fn peer_auth(
                 | ASSIGNMENT_SECRETS_PATH
                 | SANDBOX_ASSIGNMENT
                 | SANDBOX_REPORT
+                | SANDBOX_WEB
                 | INGRESS_CERTIFICATE_KEYS_PATH
                 | AUTOMATIC_CERTIFICATES_PATH
                 | crate::usage::REPORT_PATH
@@ -324,6 +327,33 @@ async fn sign_registry(
 }
 
 static SANDBOX_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+
+/// A separate path from the worker RPC. Only the voter can choose a target.
+async fn sandbox_web(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    mut req: Request<Body>,
+) -> ApiResult {
+    let headers = req.headers();
+    let field = |key: &'static str| headers.get(key).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let exchange = field("x-nca-exchange") == "1";
+    let (host, proof) = (field("x-nca-host"), field("x-nca-proof"));
+    let (record, port, cookie) =
+        super::admin::sandboxes::visit(&ctx, machine, &key_id, host, proof, exchange).await?;
+    if let Some(cookie) = cookie {
+        let mut answer = Response::new(Body::empty());
+        *answer.status_mut() = axum::http::StatusCode::NO_CONTENT;
+        let mut value = HeaderValue::from_str(&cookie).map_err(Error::internal)?;
+        value.set_sensitive(true);
+        answer.headers_mut().insert("x-nca-proof", value);
+        return Ok(answer);
+    }
+    // The verified host alone decides the port. Never relay a visitor's query.
+    *req.uri_mut() = format!("{SANDBOX_WEB}?port={port}")
+        .parse()
+        .map_err(Error::internal)?;
+    Ok(super::sandbox::web(&ctx, &record, req).await?)
+}
 
 /// Read through a quorum even on a previously confirmed machine. A stale
 /// cached view alone never grants access to a secret or permission to start.
