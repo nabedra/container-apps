@@ -19,8 +19,9 @@ stays and then moves. 1: something does not hold. 3: the laptop was too slow for
 How the record is read here:
   The client that deployed is a process of its own that ends with the answer. The check only reads after that.
   The share is what the cluster has committed: `app.rollout` events and the status. What the visitors have is measured
-  too. It falls while the pods that the share needs are dead, because the version before answers for them. That is
-  listed, and it is a fault when enough pods of the new version are ready.
+  too. It falls while the pods that the share needs are dead, because the version before answers for them, and for a
+  moment after a kill, because what breaks at a dead pod is asked again there. That is listed, and it is a fault when
+  enough pods of the new version are ready.
   All three machines are controllers, so the machine in (2) is cut off from the two others: TCP and UDP 7400, which
   carry the API, the calls between machines and the membership. The network of the pods stays, else the machine could
   not reach the pods of both versions, whatever the product does.
@@ -122,9 +123,9 @@ def sleep_until(moment):
     time.sleep(max(0.0, moment - time.time()))
 
 
-def listen(cluster, without=()):
-    """Which machines the check asks: those that can answer."""
-    cluster.api.endpoints = [cluster.ip(m) for m in cluster.machines if m not in without]
+def listen(cluster, without=(), first=None):
+    """Which machines the check asks: those that can answer, and `first` before the others."""
+    cluster.api.endpoints = [cluster.ip(m) for m in sorted(cluster.machines, key=lambda m: m != first) if m not in without]
 
 
 def answers(cluster, machine):
@@ -262,9 +263,10 @@ def replace_ingress(cluster, load, watch):
 
 def replace_on(cluster, watch, share, leads):
     began = step(watch, share)
+    machine = next((m for m in ("m2", "m1") if (m == leader(cluster)) == leads), "m1")
+    listen(cluster, first=machine)  # who reads the status reads it at any machine, also at this one
     sleep_until(began + INTO)
     lead = leader(cluster)
-    machine = next((m for m in ("m2", "m1") if (m == lead) == leads), "m1")
 
     def processes():
         """The ingress processes and the daemon of the machine: {unit: process ID}."""
@@ -288,6 +290,7 @@ def replace_on(cluster, watch, share, leads):
     entry["ingress"] = restart("nca-ingress")
     entry["after_the_ingress"] = processes()
     entry["leader_after"] = leader(cluster)
+    listen(cluster)
     entry["into_the_step_s"] = [round(t - began, 2) for t in (*entry["daemon"], *entry["ingress"])]
     say(f"{share} %: {machine} (leader {lead}, then {entry['leader_after']}), {entry['into_the_step_s']} s into the step: "
         f"{entry['before']} -> {entry['after_the_daemon']} -> {entry['after_the_ingress']}")
@@ -370,7 +373,8 @@ def course(cluster, new, visits, load, watch, events, happened, at):
                       "visitors_at_the_start": round(early.share(new), 4), "visitors_at_the_end": round(late.share(new), 4),
                       "reached": within(late.share(new), share)})
 
-    # Where the visitors have less than the step says, in windows of 3 s, and how many new pods were ready then.
+    # Where the visitors have less than the step says, in windows of 3 s, and how many new pods were ready then, for at
+    # least 3 s: an ingress machine learns it a moment later.
     low = []
     for (share, _), start, end in zip(CHANGES, times, times[1:]):
         t, need = start + 1, max(1, -(-PODS * share // 100))
@@ -378,7 +382,9 @@ def course(cluster, new, visits, load, watch, events, happened, at):
             part = visits.between(t, t + 3).request_share(new)
             if part < NEAR.get(share, (share / 100 - 0.08,))[0]:
                 low.append({"step": share, "after_the_deploy_s": round(t - at, 1), "part": round(part, 3), "need": need,
-                            "new_ready": sorted({ready_at(pods, t + s / 2) for s in range(7)})})
+                            "just_killed": any(k["asked"] - 3 < t < k["gone"] + 3 for k in kills),
+                            "new_ready": sorted({ready_at([(ready + 3, end) for ready, end in pods], t + s / 2)
+                                                 for s in range(7)})})
             t += 3
     bad = [v for v in visits if v.status != 200 or v.version is None]
     excused = [v for v in bad if under_way(v, kills)]
@@ -394,7 +400,8 @@ def course(cluster, new, visits, load, watch, events, happened, at):
         "share_in_the_status": sorted(set(shares)), "share_went_down": [
             [a, b] for a, b in zip(shares, shares[1:]) if b < a] + [[a, b] for a, b, _, _ in changed if b <= a],
         "every_step_once": [(a, b) for a, b, _, _ in changed] == CHANGES,
-        "visitors_had_less": low, "visitors_had_less_with_enough_pods": [x for x in low if min(x["new_ready"]) >= x["need"]],
+        "visitors_had_less": low, "visitors_had_less_with_enough_pods": [
+            x for x in low if min(x["new_ready"]) >= x["need"] and not x["just_killed"]],
         "visitors_who_went_back": len({s[1] for s in back}),
         "counted_new": {"went_down": [
             {"after_the_deploy_s": round(t - at, 2), "from": a, "to": b,
