@@ -2,10 +2,10 @@
 # - `fmt`: `cargo fmt --all -- --check` in daemon/.
 # - `test`: `cargo test --locked --features integration-faults` in daemon/ (T1-T7),
 #   test output kept as an artifact.
-# - `install-smoke`: `sudo nca install` twice, then the hosted-runner half of COR-007 (`nca init
-#   --name prod`, and within 30 s the cluster status, the machine, `Cluster.status()` of the SDK;
-#   a one-pod app whose pod is ready within 60 s), the SDK package check against that cluster
-#   (PYCMP-008), `nca uninstall --purge`, then install, init and the app again, on the runner's
+# - `install-smoke`: the hosted-runner half of COR-007 (`nca setup --name prod`, and within 30 s
+#   the cluster status, the machine, `Cluster.status()` of the SDK; `nca setup` again changes
+#   nothing; a one-pod app whose pod is ready within 60 s), the SDK package check against that
+#   cluster (PYCMP-008), `nca uninstall --purge`, then setup and the app again, on the runner's
 #   real systemd. Reported in the pull request, never a gate (continue-on-error).
 #   scripts/ci/cor007_check.py holds the record's assertions.
 # - `sdk-package`: scripts/ci/sdk_package_check.py without a cluster (PYCMP-008).
@@ -274,20 +274,21 @@ jobs:
           sudo modprobe -a wireguard br_netfilter
       - name: Preflight the official smoke images
         run: bash scripts/live/install-smoke-images.sh
-      - name: nca install, twice (idempotent)
-        run: |
-          sudo nca install
-          sudo nca install
-          test "$(systemctl list-unit-files nca.service --no-legend | wc -l)" -eq 1
-          for i in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
-          systemctl is-active nca
-          sudo test -S /run/nca/nca.sock
-      # COR-007, hosted-runner half. `sudo nca init --name prod --advertise IP:7400`, then within 30 s of
-      # the init returning: `nca cluster status --json` (name prod, one voter equal to the leader, 1 machine,
+      # COR-007, hosted-runner half. `sudo nca setup --name prod --advertise IP:7400` installs the daemon
+      # and creates the cluster (the record says `nca init`, which it replaced), then within 30 s of it
+      # returning: `nca cluster status --json` (name prod, one voter equal to the leader, 1 machine,
       # 0 apps, 0 pods), `nca machine get` (active, reachable) and `Cluster(url, api_key=key).status()` of
       # the SDK over TLS with the printed key. The key stays in a 0600 file in RUNNER_TEMP and is masked.
-      - name: COR-007, nca init --name prod and the 30 s items
+      - name: COR-007, nca setup --name prod and the 30 s items
         run: python3 scripts/ci/cor007_check.py bootstrap
+      - name: nca setup again changes nothing (idempotent)
+        run: |
+          before=$(systemctl show nca --property MainPID --value)
+          sudo nca setup
+          test "$(systemctl show nca --property MainPID --value)" = "$before"
+          test "$(systemctl list-unit-files nca.service --no-legend | wc -l)" -eq 1
+          systemctl is-active nca
+          sudo test -S /run/nca/nca.sock
       # COR-007: a one-pod app returns a deployment with a revision; its pod is ready on this machine within
       # 60 s of the deploy command starting. The image preflighted above is removed first: the pull counts.
       - name: COR-007, deploy one app, pod ready within 60 s
@@ -312,7 +313,7 @@ jobs:
           export NCA_ENDPOINT="https://$address"
           NCA_API_KEY=$(cat "$RUNNER_TEMP/cor007/api-key") python3 scripts/ci/sdk_package_check.py --require-smoke \
             2>&1 | tee "$RUNNER_TEMP/sdk-package-cluster.log"
-      - name: nca uninstall --purge, then enrol again
+      - name: nca uninstall --purge, then set up again
         if: ${{ !cancelled() }}
         run: |
           sudo nca uninstall --purge
@@ -325,10 +326,8 @@ jobs:
           absent ip link show nca-wg
           absent sudo test -e /var/lib/nca
           absent sudo test -e /etc/nca
-          sudo nca install
-          for _ in $(seq 1 30); do sudo test -S /run/nca/nca.sock && break; sleep 2; done
           addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
-          sudo nca --json init --name smoke-again --advertise "$addr:7400" > /dev/null
+          sudo nca --json setup --name smoke-again --advertise "$addr:7400" > /dev/null
           sudo nca deploy -f "$RUNNER_TEMP/smoke.json" --wait 180s
           sudo nca app status smoke
       - name: Daemon journal
