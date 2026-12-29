@@ -1,0 +1,6 @@
+87bfea54a79e0dbcdd0a5777c0f6b631ca7bc8e2
+6.18.58.1-microsoft-standard-WSL2 x86_64
+16107e6d751340ed6167565dde1fee12797fe4e6c3cafe3fd9aaffde020db636  nca
+bbd95db99f1da1da4a7c981b88afaac6041881f5710b22f576d0c1514a86fe1f  host
+kvm API amd64 enable nested virtualization and allow access to /dev/kvm | CLI 0000000000000001  controller  leader  active  10.90.17.1:7400  -     amd64  1.3.0    true     2026-12-29T19:10:15Z  no: enable nested virtualization and allow access to /dev/kvm
+KVM explanation PASS

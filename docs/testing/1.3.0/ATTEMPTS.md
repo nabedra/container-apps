@@ -20,3 +20,7 @@ and confinement (VBOX-021). Each had two attempts left before this round.
 At `b4997b9ac` both failed starts passed on fresh volumes. The original
 controls and release size stand. [VBOX-024](daemon/evidence/sandboxes/VBOX-024.md)
 has zero attempts left.
+
+At `87bfea54a` the KVM refusal showed the full device path in both the
+CLI and the API. All other observations stand from `1765534d9`.
+[VBOX-017](daemon/evidence/sandboxes/VBOX-017.md) has zero attempts left.
