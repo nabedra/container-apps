@@ -436,6 +436,25 @@ pub(super) fn template(
     .transpose()
 }
 
+/// The older versions, all or those of the pod `one`, that served when another one replaced them.
+pub(super) fn served(
+    c: &Connection,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, String, u64)>> {
+    let clause = if one.is_some() {
+        "app = ?1 AND pod = ?2"
+    } else {
+        "?1 = ?2"
+    };
+    let (app, pod) = one.unwrap_or_default();
+    let mut st = c.prepare_cached(&format!(
+        "SELECT app, pod, generation FROM generation_template
+         WHERE served = 1 AND {clause} ORDER BY app, pod, generation"
+    ))?;
+    let rows = st.query_map([app, pod], |r| Ok((r.get(0)?, r.get(1)?, db::u(r.get(2)?))))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// The older versions of `app` that have a pod which is not stopping, or whose next one is placed
 /// all the same. What they use stays, whatever the newest declaration says.
 pub(super) fn needed(c: &Connection, app: &str) -> Result<Vec<Template>> {

@@ -5,6 +5,8 @@
 //!   machines and quotas have room. [`retire_outdated`] lets an old copy go once its replacement is
 //!   ready and has stayed healthy for [`HEALTHY_HOLD_MS`], or when it serves nothing itself
 //!   and the app keeps a copy. A rollout never takes an app with nothing ready to zero.
+//! - The last version that served stays until then, also while its pods are not ready or their
+//!   machine is away ([`keeps_place`]): an update that fails leaves the app with it.
 //! - Persistent volumes: stop-then-start, one slot at a time ([`plan_stateful_update`], the
 //!   one place the volumes package changes).
 //! - No room for a surge pod: it is pending without an allocation and counts for nothing.
@@ -19,7 +21,7 @@ use crate::scheduler::model::{Model, PodModel};
 use crate::state::ClusterSnapshot;
 use crate::state::rollout::{
     CRASH_LOOP_EXITS, DetailKey, HEALTHY_HOLD_MS, PROGRESS_DEADLINE_MS, PodDetail, RolloutInputs,
-    detail_key, keeper, pod_id,
+    detail_key, exit_code, keeper, pod_id,
 };
 use crate::state::steps::{Stage, Step, trial_id};
 use crate::types::*;
@@ -34,13 +36,14 @@ use std::time::{Duration, Instant};
 /// leaves it the time to become ready.
 const CRASH_LOOP_AFTER_MS: Millis = 12_000;
 
-/// Active ready rows per (app, pod), for the never-to-zero rule.
+/// Active ready rows on reachable machines per (app, pod), for the never-to-zero rule.
 pub(crate) fn ready_counts<'a>(model: &Model<'a>) -> BTreeMap<(&'a str, &'a str), usize> {
     let mut out = BTreeMap::new();
     for (&i, rows) in &model.rows {
         let n = rows
             .iter()
             .filter(|r| r.state == AllocationState::Active && r.status == CommittedStatus::Ready)
+            .filter(|r| model.machines.get(&r.machine).is_some_and(|m| m.reachable))
             .count();
         *out.entry((i.app.as_str(), i.pod.as_str())).or_insert(0) += n;
     }
@@ -51,6 +54,64 @@ fn failed(inputs: &RolloutInputs, i: &InstanceId, generation: u64) -> bool {
     inputs
         .failed
         .contains(&(i.app.clone(), i.pod.clone(), generation))
+}
+
+/// Whether `q` may take the place of `r`, an older copy of its slot, while `current` is wanted. The
+/// version before is replaced by the wanted one only, not by one whose trial was cut short.
+fn replaces(model: &Model<'_>, q: &AllocationRecord, r: &AllocationRecord, current: u64) -> bool {
+    q.generation > r.generation
+        && (q.generation == current || model.trial(&r.instance).is_none())
+        && q.state == AllocationState::Active
+        && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
+}
+
+/// (1.2.12) Whether `r`, a copy of a wanted slot of `p`, keeps its place although it does not serve
+/// now: its container, its daemon or its machine starts again, or a check fails. It does while it is
+/// of the version that served when another one replaced it, until a newer copy in its slot is ready
+/// and has stayed healthy for the hold. So an app whose new version never works has the one before.
+///
+/// A copy that is broken by the rules for a new one ([`plan`]) must not hold up the repair: it goes
+/// while another copy serves, unless a newer one in its slot has yet to get ready.
+///
+/// The version before that has slots of its own does not come here ([`retire_beside`]).
+pub(crate) fn keeps_place(
+    model: &Model<'_>,
+    p: &PodModel<'_>,
+    rows: &[&AllocationRecord],
+    r: &AllocationRecord,
+    ready_in_pod: usize,
+    inputs: &RolloutInputs,
+    now: Millis,
+) -> bool {
+    let away = model.machines.get(&r.machine).is_none_or(|m| !m.reachable);
+    if p.stateful
+        || p.reserve.is_some()
+        || r.generation >= p.generation
+        || r.state != AllocationState::Active
+        || (r.status == CommittedStatus::Ready && !away)
+        || (away && !model.keeps(r.machine))
+    {
+        return false;
+    }
+    let (app, pod) = (&r.instance.app, &r.instance.pod);
+    let trial = inputs.trials.get(&(app.clone(), pod.clone()));
+    let before = trial.map_or(r.generation, |t| t.reserve);
+    let served = (inputs.served).range(|(a, n, g)| (a, n, g).cmp(&(app, pod, &before)));
+    if r.generation > before || served.len() == 0 {
+        return false;
+    }
+    let ready = |q: &AllocationRecord| q.status == CommittedStatus::Ready;
+    let newer = || (rows.iter().copied()).filter(|q| replaces(model, q, r, p.generation));
+    if newer().any(|q| ready(q) && PodDetail::held(inputs.details.get(&detail_key(q)), now)) {
+        return false;
+    }
+    let broken = inputs.details.get(&detail_key(r)).is_some_and(|d| {
+        let exited = d.message.as_deref().and_then(exit_code).is_some();
+        d.ready_since.is_none()
+            && ((exited && d.exits >= CRASH_LOOP_EXITS)
+                || now.saturating_sub(d.waiting_since) >= PROGRESS_DEADLINE_MS)
+    });
+    !(broken && ready_in_pod > 0 && newer().all(ready))
 }
 
 /// Whether the reconciler retires `r`, an active outdated copy of a stateless instance
@@ -68,19 +129,19 @@ pub(crate) fn retire_outdated(
     if failed(inputs, &r.instance, current) {
         return false;
     }
-    // The version before is replaced by the wanted one only, not by one whose trial was cut short.
-    let trial = model.trial(&r.instance);
-    if trial.is_some_and(|t| r.generation <= t.reserve) && r.status == CommittedStatus::Ready {
+    let ready = r.status == CommittedStatus::Ready;
+    if ready
+        && model
+            .trial(&r.instance)
+            .is_some_and(|t| r.generation <= t.reserve)
+    {
         return false; // JudgeTrial retires these together.
     }
-    let trial = trial.is_some();
-    let newer = |q: &AllocationRecord| {
-        q.generation > r.generation
-            && (!trial || q.generation == current)
-            && q.state == AllocationState::Active
-            && model.machines.get(&q.machine).is_some_and(|m| m.reachable)
-    };
-    retire_for(rows, r, newer, ready_in_pod, inputs, now)
+    // Not ready and not wanted any more, beside the version before: that one is what the app has.
+    let between = !ready
+        && (rows.iter()).any(|q| q.generation < r.generation && q.state == AllocationState::Active);
+    let newer = |q: &AllocationRecord| replaces(model, q, r, current);
+    between || retire_for(rows, r, newer, ready_in_pod, inputs, now)
 }
 
 /// Surge, then retire, for copy `r` against the copies `replaces` names: a ready `r` goes

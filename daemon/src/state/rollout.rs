@@ -542,6 +542,8 @@ pub struct RolloutInputs {
     pub details: Rows<(DetailKey, PodDetail)>,
     /// (1.2.6) New versions beside the version before, whether or not they get requests.
     pub trials: Rows<(TrialKey, Trial)>,
+    /// (1.2.12) Older versions that served when another one replaced them: (app, pod, generation).
+    pub served: Rows<(String, String, u64)>,
 }
 
 /// [`RolloutInputs`] from one read transaction.
@@ -551,6 +553,7 @@ pub fn inputs(c: &Connection) -> crate::Result<RolloutInputs> {
         failed_pods: failed_pods(c)?,
         details: all_details(c)?.into_iter().collect(),
         trials: super::trial::trials(c, None)?.into(),
+        served: super::steps::served(c, None)?.into(),
     })
 }
 

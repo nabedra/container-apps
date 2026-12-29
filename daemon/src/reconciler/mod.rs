@@ -81,6 +81,16 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
             // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
             // is never deleted without its machine's report (G07).
             let stateful = model.version_of(r).is_none_or(|p| p.stateful);
+            let ready = ready_in_pod
+                .get(&(instance.app.as_str(), instance.pod.as_str()))
+                .copied()
+                .unwrap_or(0);
+            // 1.2.12: the last version that served stays until a newer one works.
+            if desired
+                && p.is_some_and(|p| rollout::keeps_place(&model, p, rows, r, ready, inputs, now))
+            {
+                continue;
+            }
             // Failure handling: a stateless instance on a machine committed unreachable is
             // deleted without the removal report and scheduled again
             // (ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint).
@@ -108,10 +118,6 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
             let misplaced = model.version_of(r).is_some_and(|p| {
                 r.generation == p.generation && machine.is_some_and(|m| !p.runs_on(m))
             });
-            let ready = ready_in_pod
-                .get(&(instance.app.as_str(), instance.pod.as_str()))
-                .copied()
-                .unwrap_or(0);
             let needs_release = if !desired || (draining && stateful) || misplaced {
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
                 // stop, then start (its volume moves with it). Or misplaced (above).
