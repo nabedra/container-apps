@@ -46,13 +46,13 @@ I use NCA to host apps for many customers.
 
 I give my agents computers of their own inside my cluster.
 
-- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *Placement, setup, commands and Python sessions passed. The complete Linux program exceeds its size limit. Startup speed, recovery, browser use and the full client checks remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
+- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. The missing-image check was inconclusive and the Linux program exceeds its size limit. Recovery, desktop and client checks remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
 - 🟡 I decide which apps, network destinations and secrets each sandbox can use. *Two hosts enforced the network grants. Restricted secrets and host isolation still need checks.* [VBOX-005, 006, 021][boxes]
 - I can take over a sandbox from a terminal, VS Code or its desktop. [VBOX-009, 010, 019][boxes]
 - My sandbox sleeps when nobody uses it and picks up where it left off when I return. [VBOX-003, 016][boxes]
 - I copy a running sandbox so several agents can try different ideas from the same point. [VBOX-004][boxes]
 - I give each team a key and a resource limit so they can create their own sandboxes. [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
-- 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. Startup speed, retention and upgrades still need checks.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
+- 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. The missing-image check was inconclusive. Retention and upgrades still need checks.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
 - I save a sandbox for later and can recover its disk on another machine if its host fails. [VBOX-008, 014, 025][boxes]
 
 [boxes]: ../testing/1.3.0/daemon/STATUS.md
