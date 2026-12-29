@@ -5,7 +5,7 @@
 | VBOX-001 | First command in a new machine | use-case | PARTIAL_PASS | [120 replies, p95 471 and 938 ms. HTTP 409 left the delayed fetch unverified.](evidence/sandboxes/VBOX-001.md) |
 | VBOX-002 | A command outlives its caller | invariant | PENDING | Run VBOX-002 with its negative control. |
 | VBOX-003 | The next use wakes the same programs | liveness | FAIL | [Command, SSH and TCP preserved the server. Default and 30 s timers missed sleep deadlines. Wake p95 was 945 ms at 1 GiB and 1,091 ms at 4 GiB. HTTPS setup timed out.](evidence/sandboxes/VBOX-003.md) |
-| VBOX-004 | Five agents start at the same point | use-case | PENDING | Run VBOX-004 with its negative control. |
+| VBOX-004 | Five agents start at the same point | use-case | BLOCKED | [The controller missed the 180 s readiness deadline. No source, copies or control ran.](evidence/sandboxes/VBOX-004.md) |
 | VBOX-005 | Only granted destinations are reachable | invariant | PASS | [Manual review confirmed 24 expected replies, 57 denials and the app control. The helper misclassified 12 clean proxy closes.](evidence/sandboxes/VBOX-005.md) |
 | VBOX-006 | A restricted secret stays outside the guest | invariant | PARTIAL_PASS | [Headers, trust, post-use search and control observed. Client log returned 404 after wake. Wake and fork searches remain open.](evidence/sandboxes/VBOX-006.md) |
 | VBOX-007 | A team sees only its own work and stays within quota | invariant | PENDING | Run VBOX-007 with its negative control. |

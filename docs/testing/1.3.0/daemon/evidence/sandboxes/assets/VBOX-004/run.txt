@@ -1,0 +1,24 @@
+mkfs.xfs version 6.18.0
+6874b8db85051bc8dfa53e30c527b93401ffa08b
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+583f3a95df9c67e468ae91aa31ae31003405de1c3336c01da0f6b54296d79493
+d4083dd4ea147fc31e7890a3d371fefa4d4783e1abceaa6698183b76e6f8c348  host
+d20f9f788e700a6aec385c67ac93c8a314576cb823021385d1afa5943249abab  nca
+26ee6f5e8486953c84af83c4f3b86a8a48fbb1c28fca1dfe9b4b681d46029f0e  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 7.92431640625 cpus 16
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+release server [29/Dec/2026 22:07:15] "GET /release.json HTTP/1.1" 200 -
+release server [29/Dec/2026 22:07:15] "GET /release.json.sig HTTP/1.1" 200 -
+release server [29/Dec/2026 22:07:15] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+RuntimeError None other [('check.py', 136), ('check.py', 129), ('contextlib.py', 141), ('fixture.py', 75), ('fixture.py', 56)]
