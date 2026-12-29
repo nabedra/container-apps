@@ -3,6 +3,7 @@
 //! the pod reconciler. Never print peer errors, guest replies or boot data.
 mod activity;
 mod network;
+mod storage;
 
 use super::MachineContext;
 use crate::api::peer::{SANDBOX_ASSIGNMENT, SANDBOX_REPORT};
@@ -102,14 +103,15 @@ pub(super) async fn run(ctx: MachineContext, mut stop: watch::Receiver<bool>) {
                 matches!(
                     a.state,
                     SandboxState::Starting | SandboxState::Running | SandboxState::Removing
-                )
+                ) || (a.state == SandboxState::Asleep
+                    && (a.evicting || (a.store && a.copied_at.is_none())))
             }) {
                 let id = row.target.id.clone();
                 let tx = if let Some(tx) = actors.remove(&id)
                     && !tx.is_closed()
                     && tx.borrow().target.incarnation == row.target.incarnation
                 {
-                    if tx.borrow().target != row.target {
+                    if tx.borrow().target != row.target || tx.borrow().store != row.store {
                         tx.send_replace(row);
                     }
                     tx
@@ -117,6 +119,7 @@ pub(super) async fn run(ctx: MachineContext, mut stop: watch::Receiver<bool>) {
                     let usage = Arc::new(activity::Activity::new(row.target.incarnation));
                     active.insert(id.clone(), usage.clone());
                     let (tx, rx) = watch::channel(row);
+                    tokio::spawn(storage::periodic(ctx.clone(), rx.clone()));
                     tokio::spawn(worker(ctx.clone(), rx, usage));
                     tx
                 };
@@ -215,6 +218,9 @@ async fn reconcile(
     view: &watch::Receiver<Assignment>,
 ) -> Result<Option<SandboxReport>> {
     let t = &a.target;
+    if a.state == SandboxState::Asleep && !a.evicting {
+        return Ok(None);
+    }
     let dir = &ctx.cfg.data_dir;
     // Neither an unconfirmed view nor a failed probe causes a running
     // sandbox to be booted again.
@@ -256,7 +262,9 @@ async fn reconcile(
             Ok(report) => Ok(Some(report)),
             Err(why) => failed(ctx, t, why).await,
         },
-        SandboxState::Removing => {
+        SandboxState::Removing | SandboxState::Asleep
+            if s.state == SandboxState::Removing || s.evicting =>
+        {
             sandbox::retire(dir, &t.id, t.incarnation, true).await?;
             network.close(t).await?;
             Ok(Some(SandboxReport::Removed))
@@ -273,6 +281,10 @@ async fn reconcile(
                 return Ok(usage.observe(a, &vm).await);
             }
             match sandbox::run_task(dir, s).await? {
+                Some(SandboxReport::Saved { size, .. }) if a.store => {
+                    let report = storage::save(ctx, view, size).await;
+                    Ok(Some(report))
+                }
                 Some(report) => {
                     if matches!(report, SandboxReport::Asleep) {
                         network.close(t).await?;
@@ -301,6 +313,15 @@ async fn start(
     permit: Permit,
     view: watch::Receiver<Assignment>,
 ) -> std::result::Result<SandboxReport, &'static str> {
+    let recovered = if permit.remote {
+        Some(storage::restore(ctx,&view,permit.record.spec.disk).await
+            .map_err(|_| "sandbox disk recovery failed, check the bucket, controller role and disk space")?)
+    } else {
+        None
+    };
+    if view.has_changed().unwrap_or(true) || !ctx.sandboxes.fenced.try_read().is_ok_and(|f| !*f) {
+        return Err("sandbox assignment ended during disk recovery");
+    }
     let (link, proxy) = ctx
         .sandboxes
         .network
@@ -348,6 +369,7 @@ async fn start(
     };
     let worker = ctx.sandboxes.clone();
     let options = sandbox::BootOptions {
+        recovered,
         env: values.environment,
         network: Some(link),
         proxy: Some(proxy),

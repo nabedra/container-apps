@@ -1,5 +1,6 @@
 //! The saved machine view contains only the placement, policy timers and meter
 //! attribution. A live TLS request selects ONE current assignment for that peer.
+pub(crate) mod storage;
 use super::{StateReader, by_id, db};
 use crate::auth::DataKey;
 use crate::state::secrets::{self, EcrKeysRequest, ImagePull, WorkerSecrets};
@@ -32,6 +33,12 @@ pub(crate) struct Assignment {
     pub ip: Option<Ipv4Addr>,
     pub cpu_milli: u64,
     pub memory_bytes: u64,
+    #[serde(default)]
+    pub store: bool,
+    #[serde(default)]
+    pub copied_at: Option<Millis>,
+    #[serde(default)]
+    pub evicting: bool,
 }
 
 pub(crate) fn view_section(
@@ -40,6 +47,7 @@ pub(crate) fn view_section(
     extra: &mut BTreeMap<String, serde_json::Value>,
 ) -> Result<()> {
     let (rows, disks) = state.read(|c| {
+        let store = super::config(c)?.store.is_some();
         let mut query = c.prepare_cached(
             "SELECT s.record FROM sandbox_holding h JOIN sandbox s ON s.id=h.id
              WHERE h.machine=?1 ORDER BY h.id",
@@ -66,6 +74,9 @@ pub(crate) fn view_section(
                 ip: s.ip,
                 cpu_milli: q.cpu_milli,
                 memory_bytes: q.memory_bytes,
+                store,
+                copied_at: s.copied_at,
+                evicting: s.evicting,
             });
         }
         // Never collect a save that began after this view was built.
@@ -110,6 +121,8 @@ pub(crate) struct Report {
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Permit {
     pub record: SandboxRecord,
+    #[serde(default)]
+    pub remote: bool,
     pub values: WorkerSecrets,
     pub image_auth: Option<ImageAuth>,
     #[serde(default)]
@@ -185,8 +198,15 @@ impl StateReader {
                 return Ok((None, None));
             };
             let credentials = record.spec.image_credentials.take();
+            let remote = record.restore
+                || match record.snapshot_id.as_deref() {
+                    Some(id) => super::snapshot_by_id(c, id)?
+                        .is_some_and(|s| s.stored && !s.machines.contains(&machine)),
+                    None => false,
+                };
             let mut permit = Permit {
                 record,
+                remote,
                 values: WorkerSecrets::default(),
                 image_auth: None,
                 proxy: ProxySecrets::default(),

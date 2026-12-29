@@ -329,6 +329,9 @@ class Launcher:
         }
         if self.template_version:
             request["LaunchTemplate"] = self.template_version
+        # A worker launched for an app or the cluster minimum may host a sandbox later.
+        if itype.nested_virtualization:
+            request["CpuOptions"] = {**(self.template.get("CpuOptions") or {}), "NestedVirtualization": "enabled"}
         groups = self._groups(place)
         if self._interfaces() or self.settings.nat or self.settings.private:
             # With network interfaces in the template, AWS takes subnet and groups only inside them.

@@ -3,6 +3,59 @@
 use super::*;
 use crate::state::{quota::QuotaBook, shortage::PendingPod};
 
+/// Plan only as much cleanup as the next placement needs. Every disk remains
+/// charged until the corresponding worker confirms its removal.
+#[derive(Default)]
+pub(super) struct Sleeping<'a> {
+    pub bytes: u64,
+    needed: u64,
+    in_progress: u64,
+    oldest: Option<Millis>,
+    disks: Vec<&'a SandboxRecord>,
+}
+
+impl<'a> Sleeping<'a> {
+    fn add(&mut self, s: &'a SandboxRecord) {
+        self.bytes = self.bytes.saturating_add(s.spec.disk);
+        if s.evicting {
+            self.in_progress = self.in_progress.saturating_add(s.spec.disk);
+        } else {
+            let at = s.slept_at.unwrap_or(s.used_at);
+            self.oldest = Some(self.oldest.unwrap_or(at).min(at));
+            self.disks.push(s);
+        }
+    }
+
+    pub(super) fn evict(mut self, commands: &mut Vec<Command>) {
+        let mut need = self.needed.saturating_sub(self.in_progress);
+        if need == 0 {
+            return;
+        }
+        self.disks
+            .sort_unstable_by_key(|s| (s.slept_at.unwrap_or(s.used_at), &s.id));
+        for s in self.disks {
+            commands.push(command(SandboxOp::Evict {
+                id: s.id.clone(),
+                version: s.version,
+            }));
+            need = need.saturating_sub(s.spec.disk);
+            if need == 0 {
+                break;
+            }
+        }
+    }
+}
+
+impl Slot<'_> {
+    pub(super) fn reclaim(&mut self, bytes: u64) {
+        let short = self
+            .disk
+            .saturating_add(bytes)
+            .saturating_sub(self.allocatable.disk_bytes);
+        self.sleeping.needed = self.sleeping.needed.max(short);
+    }
+}
+
 pub(super) fn account<'a>(
     snap: &'a ClusterSnapshot,
     slots: &mut [Slot<'a>],
@@ -29,6 +82,9 @@ pub(super) fn account<'a>(
             );
         } else {
             slot.disk = slot.disk.saturating_add(q.disk_bytes);
+            if s.can_release() {
+                slot.sleeping.add(s);
+            }
         }
     }
     for saved in &snap.sandbox_snapshots {
@@ -48,7 +104,11 @@ fn fits(slot: &Slot<'_>, q: Quantity) -> bool {
         && slot.pod_iso.is_empty()
         && slot.cpu.saturating_add(q.cpu_milli) <= cap.cpu_milli
         && slot.memory.saturating_add(q.memory_bytes) <= cap.memory_bytes
-        && slot.disk.saturating_add(q.disk_bytes) <= cap.disk_bytes
+        && slot
+            .disk
+            .saturating_sub(slot.sleeping.bytes)
+            .saturating_add(q.disk_bytes)
+            <= cap.disk_bytes
 }
 
 #[derive(Default)]
@@ -105,7 +165,7 @@ pub(super) fn decide<'a>(
             continue;
         }
         let preferred = s.machine.or_else(|| parent.and_then(|p| p.machine));
-        let local = source.filter(|s| !s.stored);
+        let local = source.filter(|s| !s.has_copy());
         let best = index
             .slots
             .iter()
@@ -116,9 +176,27 @@ pub(super) fn decide<'a>(
                     && local.is_none_or(|saved| saved.machines.contains(&slot.m.id))
                     && fits(slot, request)
             })
-            .min_by_key(|(_, slot)| (slot.room(&index.largest), slot.m.id));
+            .min_by_key(|(_, slot)| {
+                let short = slot
+                    .disk
+                    .saturating_add(request.disk_bytes)
+                    .saturating_sub(slot.allocatable.disk_bytes);
+                let evict = short > slot.sleeping.in_progress;
+                (
+                    short > 0,
+                    evict,
+                    evict.then_some(slot.sleeping.oldest),
+                    slot.room(&index.largest),
+                    slot.m.id,
+                )
+            });
         if let Some((n, _)) = best {
             let slot = &mut index.slots[n];
+            if slot.disk.saturating_add(request.disk_bytes) > slot.allocatable.disk_bytes {
+                slot.reclaim(request.disk_bytes);
+                waiting("waiting for stored sleeping disks to leave the machine".into());
+                continue;
+            }
             slot.add(
                 "@sandbox",
                 &s.name,

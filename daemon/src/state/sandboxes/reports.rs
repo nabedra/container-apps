@@ -3,6 +3,10 @@ use super::super::{alloc, quota, sandbox_capacity};
 use super::*;
 use SandboxState::*;
 
+fn valid_generation(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
 fn reason(text: &str) -> Result<String> {
     if text.is_empty() || text.len() > 2048 || text.chars().any(char::is_control) {
         return Err(Error::invalid("supply a concise sandbox status reason"));
@@ -42,7 +46,7 @@ pub(super) fn place(ctx: &Ctx<'_>, mut s: SandboxRecord, machine: MachineId) -> 
         let Some(saved) = snapshot_by_id(ctx.c, id)? else {
             return Err(Error::not_found("sandbox snapshot"));
         };
-        if !saved.stored && !saved.machines.contains(&machine) {
+        if !saved.has_copy() && !saved.machines.contains(&machine) {
             return Err(Error::conflict("choose a machine that holds this snapshot"));
         }
     }
@@ -61,13 +65,24 @@ pub(super) fn place(ctx: &Ctx<'_>, mut s: SandboxRecord, machine: MachineId) -> 
         .ok_or_else(|| Error::conflict("sandbox incarnation exhausted"))?;
     s.ip = Some(alloc::pick_address(ctx, machine)?);
     s.reason = None;
+    super::super::idle_episodes::end(ctx, machine)?;
     store(ctx, s, Some("sandbox.starting"))
+}
+
+pub(super) fn evict(ctx: &Ctx<'_>, mut s: SandboxRecord) -> Response {
+    if !s.can_release() || s.machine.is_none() || s.evicting || config(ctx.c)?.store.is_none() {
+        return Ok(Outcome::Ignored);
+    }
+    // Keep the reservation until the worker has deleted this incarnation.
+    s.evicting = true;
+    store(ctx, s, Some("sandbox.evicting"))
 }
 
 pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Response {
     match op {
         SandboxOp::Place { machine, .. } => place(ctx, s, *machine),
         SandboxOp::Waiting { reason, .. } => wait(ctx, s, reason),
+        SandboxOp::Evict { .. } => evict(ctx, s),
         SandboxOp::Expire { .. } => {
             if s.spec
                 .remove_after
@@ -96,11 +111,13 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         return Err(Error::conflict("use the assigned sandbox address"));
                     }
                     s.state = Running;
-                    s.fork_of = None;
-                    s.snapshot_id = None;
-                    if *restarted {
+                    if *restarted || s.restore {
                         s.restarted_at = Some(ctx.at);
                     }
+                    s.restore = false;
+                    s.slept_at = None;
+                    s.fork_of = None;
+                    s.snapshot_id = None;
                     s.used_at = s.used_at.max(ctx.at);
                     "sandbox.running"
                 }
@@ -127,6 +144,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     if s.state == Running && s.task == Some(SandboxTask::Sleep) =>
                 {
                     s.state = Asleep;
+                    s.slept_at = Some(ctx.at);
                     s.ip = None;
                     s.task = None;
                     // A periodic copy taken while the VM ran never proves that
@@ -144,13 +162,24 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.spec.disk = disk;
                     "sandbox.resized"
                 }
-                SandboxReport::Saved { size, stored } if s.state == Running => {
+                SandboxReport::Saved {
+                    size,
+                    stored,
+                    generation,
+                    bucket,
+                } if s.state == Running => {
                     let Some(SandboxTask::Save { id, name }) = s.task.take() else {
                         return Ok(Outcome::Ignored);
                     };
+                    let configured = config(ctx.c)?.store.map(|store| store.bucket);
                     if *size == 0
                         || *size > s.spec.disk
-                        || (*stored && config(ctx.c)?.store.is_none())
+                        || *stored != generation.is_some()
+                        || generation
+                            .as_deref()
+                            .is_some_and(|id| !valid_generation(id))
+                        || *stored != bucket.is_some()
+                        || (*stored && *bucket != configured)
                     {
                         return Err(Error::invalid(
                             "incorrect saved disk size or storage status",
@@ -164,6 +193,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         size: *size,
                         machines: vec![*machine],
                         stored: *stored,
+                        generation: generation.clone(),
                         created_at: ctx.at,
                     };
                     ctx.c.execute(
@@ -175,18 +205,42 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         json!({"id":s.id,"name":s.name,"labels":s.spec.labels,
                         "snapshot":saved.name,"snapshot_id":saved.id,"size":size}),
                     )?;
-                    s.reason = None;
+                    s.reason = (!*stored && configured.is_some()).then(|| {
+                        "snapshot saved locally only, check the bucket and controller role".into()
+                    });
                     return store(ctx, s, None);
                 }
-                SandboxReport::Copied { at }
-                    if matches!(s.state, Running | Asleep)
-                        && *at <= ctx.at
-                        && *at >= s.created_at
-                        && s.copied_at.is_none_or(|old| old < *at)
-                        && config(ctx.c)?.store.is_some() =>
+                SandboxReport::Copied {
+                    at,
+                    generation,
+                    bucket,
+                } if matches!(s.state, Running | Asleep)
+                    && !s.evicting
+                    && s.task.is_none()
+                    && valid_generation(generation)
+                    && *at <= ctx.at
+                    && *at >= s.created_at
+                    && s.copied_at.is_none_or(|old| old < *at)
+                    && config(ctx.c)?
+                        .store
+                        .is_some_and(|store| store.bucket == *bucket) =>
                 {
                     s.copied_at = Some(*at);
+                    s.generation = Some(generation.clone());
                     "sandbox.copied"
+                }
+                SandboxReport::CopyFailed
+                    if (s.state == Running || (s.state == Asleep && !s.has_copy()))
+                        && !s.evicting
+                        && s.task.is_none()
+                        && config(ctx.c)?.store.is_some() =>
+                {
+                    let why = "sandbox store unavailable, check the bucket and controller role";
+                    if s.reason.as_deref() == Some(why) {
+                        return Ok(Outcome::Ignored);
+                    }
+                    s.reason = Some(why.into());
+                    return store(ctx, s, Some("sandbox.copy_failed"));
                 }
                 SandboxReport::Failed { reason: why } if matches!(s.state, Starting | Running) => {
                     s.reason = Some(reason(why)?);
@@ -205,6 +259,12 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     return store(ctx, s, Some("sandbox.operation_failed"));
                 }
                 SandboxReport::Removed if s.state == Removing => return delete(ctx, &s),
+                SandboxReport::Removed if s.evicting && s.can_release() => {
+                    s.machine = None;
+                    s.evicting = false;
+                    s.restore = true;
+                    "sandbox.detached"
+                }
                 _ => return Ok(Outcome::Ignored),
             };
             s.reason = None;
@@ -227,15 +287,17 @@ pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId, force: bool) ->
         let Some(mut s) = by_id(ctx.c, &id)? else {
             continue;
         };
-        let can_restore = s.copied_at.is_some() && config(ctx.c)?.store.is_some();
-        if !force && (s.state != Asleep || !can_restore) {
-            return Err(Error::conflict("machine still holds sandbox disks"));
-        }
-        if s.state == Removing {
+        if s.state == Removing && (force || !s.stopping_vm) {
             delete(ctx, &s)?;
             continue;
         }
+        let can_restore = s.has_copy() && config(ctx.c)?.store.is_some();
+        if !force && (s.state != Asleep || !can_restore) {
+            return Err(Error::conflict("machine still holds sandbox disks"));
+        }
         s.machine = None;
+        s.evicting = false;
+        s.restore = can_restore;
         s.ip = None;
         s.task = None;
         s.fork_of = None;
@@ -257,12 +319,12 @@ pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId, force: bool) ->
             continue;
         }
         saved.machines.retain(|m| *m != machine);
-        if !saved.stored && saved.machines.is_empty() {
-            if !force {
-                return Err(Error::conflict(
-                    "machine still holds the only copy of a sandbox snapshot",
-                ));
-            }
+        if !saved.has_copy() && !force {
+            return Err(Error::conflict(
+                "machine still holds a local sandbox snapshot",
+            ));
+        }
+        if !saved.has_copy() && saved.machines.is_empty() {
             ctx.c
                 .execute("DELETE FROM sandbox_snapshot WHERE id=?1", [&saved.id])?;
             ctx.event(
