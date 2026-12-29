@@ -942,23 +942,22 @@ fn start_failed(
 
 /// Reports one exit of a pod's container (`Failed`, its exit code and how often it exited
 /// since its allocation was listed here). Each exit is a distinct report, so a crash loop is
-/// visible to the rollout ([`crate::state::rollout::exit_message`]). `watched`: this daemon listed
-/// the containers before, so the container exited by itself.
+/// visible to the rollout ([`crate::state::rollout::exit_message`]). `by_itself`: it did not end
+/// with the machine, with Docker, or while nobody looked.
 fn report_exit(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
     key: &AllocKey,
     c: &ContainerStatus,
-    watched: bool,
+    by_itself: bool,
 ) {
-    let seen = c.started_at.unwrap_or(0);
     let entry = memory.exits.entry(key.clone()).or_insert((0, 0));
-    if entry.1 == seen {
-        return; // this exit was reported already
-    }
-    *entry = (entry.0.saturating_add(u32::from(watched)), seen);
+    *entry = (
+        entry.0.saturating_add(u32::from(by_itself)),
+        c.started_at.unwrap_or(0),
+    );
     let mut r = report(key, InstanceStatus::Failed);
-    r.message = Some(match watched {
+    r.message = Some(match by_itself {
         true => exit_report(c, entry.0),
         false => crate::state::rollout::unwatched_message(&exit_report(c, 1)),
     });
@@ -1912,8 +1911,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut ended = ctx.ended.subscribe();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
-    // The last pass could list the containers: what has exited since then did so by itself.
-    let mut watched = false;
+    // `ctx.ended` at the last listing, `None` after one that failed: what exited since then did so
+    // while Docker ran if that is the same now.
+    let mut last_look: Option<u64> = None;
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -1938,6 +1938,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             memory.restarting = ctx.status.restarting();
             match ctx.runtime.list().await {
                 Ok(observed) => {
+                    let away = *ctx.ended.borrow();
+                    let docker_ran = last_look.replace(away) == Some(away);
+                    let mut machine_stops = None;
                     // (1.2.2) Guards for running pods that lack one (a daemon restart, an
                     // upgrade, a flushed table), and none for interfaces that are gone.
                     let block = view.record.block.trunc();
@@ -1983,14 +1986,21 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         let Some(k) = AllocKey::of_container(c) else {
                             continue;
                         };
+                        let reported = memory.exits.get(&k).map(|&(_, started_at)| started_at);
                         if listed.get(&k).is_some_and(|a| {
                             a.job.is_none() && a.record.state == AllocationState::Active
                         }) && c.started_at.is_some()
+                            && c.started_at != reported
                         {
-                            report_exit(&ctx, &mut memory, &k, c, watched);
+                            // A machine that shuts down in order ends its containers first, and
+                            // this daemon may see that for seconds.
+                            if docker_ran && machine_stops.is_none() {
+                                machine_stops = Some(crate::install::machine_stops().await);
+                            }
+                            let by_itself = docker_ran && machine_stops == Some(false);
+                            report_exit(&ctx, &mut memory, &k, c, by_itself);
                         }
                     }
-                    watched = true;
                     memory.backoff.retain(|k, _| listed.contains_key(k));
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
@@ -2051,7 +2061,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                 }
                 Err(e) => {
                     // Docker may be restarting, and its containers with it.
-                    watched = false;
+                    last_look = None;
                     tracing::warn!("listing containers failed: {e}");
                 }
             }

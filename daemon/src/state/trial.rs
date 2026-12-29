@@ -244,6 +244,15 @@ pub(super) fn exited(ctx: &Ctx<'_>, a: &AllocationRecord, message: &str) -> Resu
     Ok(())
 }
 
+/// From now on the version before is the one that serves, and `generation` failed beside it.
+pub(super) fn put_failed(c: &Connection, app: &str, pod: &str, generation: u64) -> Result<()> {
+    c.execute(
+        "UPDATE rollout_trial SET failed = ?3 WHERE app = ?1 AND pod = ?2 AND reserve < ?3",
+        params![app, pod, db::i(generation)],
+    )?;
+    Ok(())
+}
+
 /// The rollout of `generation` failed. Whether that was the verdict of its trial.
 pub(super) fn failed(
     ctx: &Ctx<'_>,
@@ -261,10 +270,7 @@ pub(super) fn failed(
         // None of its pods found room: the version before is the one to keep all the same.
         start(ctx, app, pod, generation, before)?;
     }
-    ctx.c.execute(
-        "UPDATE rollout_trial SET failed = ?3 WHERE app = ?1 AND pod = ?2 AND reserve < ?3",
-        params![app, pod, db::i(generation)],
-    )?;
+    put_failed(ctx.c, app, pod, generation)?;
     let current = db::get_resource(ctx.c, Kind::Pod, app, pod)?.map(|r| r.generation);
     Ok(message.is_some_and(|m| m.starts_with(FAILED))
         && current == Some(generation)

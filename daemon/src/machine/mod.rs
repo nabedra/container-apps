@@ -78,8 +78,9 @@ pub struct MachineContext {
     /// (`joblogs::stream`).
     pub started: Arc<tokio::sync::watch::Sender<u64>>,
     /// (1.2.5) Sent when a container ended or a network went (`events`): the reconciler and the
-    /// health checks look at once.
-    pub ended: Arc<tokio::sync::watch::Sender<()>>,
+    /// health checks look at once. The value (1.2.12) is how often the runtime went away since this
+    /// daemon started, which sends nothing.
+    pub ended: Arc<tokio::sync::watch::Sender<u64>>,
     /// (1.2.2) Keeps a start and the removal of its image apart (`images`).
     pub images: images::ImageLocks,
 }

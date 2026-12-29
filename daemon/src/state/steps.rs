@@ -463,26 +463,49 @@ pub(super) fn forget(c: &Connection, app: &str, pod: &str) -> Result<()> {
     Ok(())
 }
 
+/// Why the rollout of a restored app failed ([`restored`]).
+const RESTORED: &str = "the cluster was restored from a backup during this rollout, so the version \
+     before serves everybody: redeploy the app to start the rollout again";
+
 /// A backup is restored, and no pod is left. An app comes back with one version for everybody: the
-/// one it declares, or the version before when the rollout had failed, for that one served then.
-/// `pods` had a copy in the backup.
-pub(crate) fn restored(c: &Connection, pods: impl Iterator<Item = TrialKey>) -> Result<()> {
+/// one it declares, or the version before when the rollout had failed. A rollout that was at its
+/// steps fails with the restore: what a few visitors had, or nobody, is not for everybody unless
+/// it passed. `pods` had a copy in the backup.
+pub(crate) fn restored(
+    c: &Connection,
+    pods: impl Iterator<Item = TrialKey>,
+    now: Millis,
+) -> Result<()> {
+    // The backup of an older nca has none of these tables.
+    c.execute_batch(super::schema::ROLLOUT_STEPS)?;
     let mut had: BTreeSet<TrialKey> = {
         let mut st = c.prepare("SELECT DISTINCT app, pod FROM generation_template")?;
         let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         rows.collect::<rusqlite::Result<_>>()?
     };
     had.extend(pods);
-    c.execute("DELETE FROM rollout_step", [])?;
-    for ((app, pod), trial) in trial::trials(c, None)? {
-        let stage = match db::get_resource(c, Kind::Pod, &app, &pod)? {
-            Some(row) => beside(c, &(app.clone(), pod.clone()), trial)?.stage(row.generation),
-            None => Stage::Replaced,
-        };
-        if stage != Stage::Failed {
-            forget(c, &app, &pod)?;
+    for (key, trial) in trial::trials(c, None)? {
+        let (app, pod) = (key.0.as_str(), key.1.as_str());
+        let versions = beside(c, &key, trial)?;
+        let current = db::get_resource(c, Kind::Pod, app, pod)?.map_or(0, |r| r.generation);
+        match (versions.stage(current), &versions.step) {
+            (Stage::Failed, _) => {}
+            (Stage::Steps, Some(step)) if versions.before.is_some() => {
+                if let Some(decl) = deploy::load_decl(c, app)? {
+                    withdraw(c, &decl, pod)?;
+                }
+                rollout::put_failed(c, app, pod, current, Some(RESTORED), now)?;
+                trial::put_failed(c, app, pod, current)?;
+                if step.share > 0 {
+                    let change =
+                        json!({"app_id": app, "from": step.share, "to": 0, "by": "failure"});
+                    db::append_event(c, now, event_type::APP_ROLLOUT, change)?;
+                }
+            }
+            _ => forget(c, app, pod)?,
         }
     }
+    c.execute("DELETE FROM rollout_step", [])?;
     for (app, pod) in had {
         db::gc_generation_rows(c, &app, &pod)?;
     }
@@ -554,7 +577,7 @@ pub(super) fn replaced(ctx: &Ctx<'_>, decl: &AppDeclRow, pod: &str, why: Why) ->
     let trial = trial::row(ctx.c, app, pod)?;
     let passed = step.as_ref().is_some_and(|s| s.passed.is_some());
     if why != Why::Deploy || (trial.is_some() && !passed) {
-        withdraw(ctx, decl, pod)?;
+        withdraw(ctx.c, decl, pod)?;
     }
     let (Some(step), Some(trial)) = (step, trial) else {
         return Ok(());
@@ -887,7 +910,7 @@ pub(super) fn failed(ctx: &Ctx<'_>, app: &str, pod: &str, generation: u64) -> Re
         return Ok(false);
     }
     if let Some(decl) = deploy::load_decl(ctx.c, app)? {
-        withdraw(ctx, &decl, pod)?;
+        withdraw(ctx.c, &decl, pod)?;
     }
     if let Some(step) = step {
         forget_step(ctx.c, app, pod)?;
@@ -952,17 +975,17 @@ pub(super) fn exited(
 
 /// `:rollback` without a revision passes over what `decl` declares, and over the earlier revisions
 /// with the same containers, back to what the version before was declared by.
-fn withdraw(ctx: &Ctx<'_>, decl: &AppDeclRow, pod: &str) -> Result<()> {
-    if !known(ctx.c)? {
+fn withdraw(c: &Connection, decl: &AppDeclRow, pod: &str) -> Result<()> {
+    if !known(c)? {
         return Ok(());
     }
     let app = decl.app.as_str();
-    let proven = of(ctx.c, app, pod)?
+    let proven = of(c, app, pod)?
         .and_then(|v| v.before.map(|b| b.revision))
         .unwrap_or(0);
     let containers = deploy::containers(&decl.declared, &decl.resolved_images);
     let history = deploy::history(
-        ctx.c,
+        c,
         "app",
         app,
         Some(decl.revision.saturating_add(1)),
@@ -972,12 +995,12 @@ fn withdraw(ctx: &Ctx<'_>, decl: &AppDeclRow, pod: &str) -> Result<()> {
         if r.revision <= proven || deploy::containers(&r.spec, &r.resolved_images) != containers {
             break;
         }
-        ctx.c.execute(
+        c.execute(
             "INSERT OR IGNORE INTO withdrawn_revision (app, revision) VALUES (?1, ?2)",
             params![app, db::i(r.revision)],
         )?;
     }
-    ctx.c.execute(
+    c.execute(
         "DELETE FROM withdrawn_revision WHERE app = ?1 AND revision NOT IN (
              SELECT revision FROM declaration_revision WHERE kind = 'app' AND resource_id = ?1)",
         [app],
@@ -1139,8 +1162,43 @@ pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Optio
 /// The leader takes a second or two to move a rollout on. Later than this it waits for something.
 const LATE_MS: Millis = 5_000;
 
+/// Which pods of the new version worked and do not pass their ready check any more. That holds the
+/// share, and visitors get the version before instead.
+fn fallen(c: &Connection, app: &str, v: &Versions, now: Millis) -> Result<Option<String>> {
+    let Some(step) = v.step.as_ref().filter(|s| s.passed.is_none() && !s.ending) else {
+        return Ok(None);
+    };
+    let details = rollout::details_of_app(c, app)?;
+    let (mut pods, mut since) = (0, Vec::new());
+    for a in db::allocs_with_prefix(c, &format!("{app}/{}/", deploy::MAIN_POD))? {
+        if a.generation != step.generation
+            || a.state != AllocationState::Active
+            || !db::get_machine(c, a.machine)?.is_some_and(|m| m.reachable)
+        {
+            continue;
+        }
+        pods += 1;
+        let detail = details.get(&rollout::detail_key(&a));
+        let fell = detail.filter(|d| d.waiting_since != d.created_at);
+        if let Some(d) = fell.filter(|_| a.status != CommittedStatus::Ready) {
+            since.push(d.waiting_since);
+        }
+    }
+    let Some(&first) = since.iter().min() else {
+        return Ok(None);
+    };
+    let first = clock(first, now);
+    Ok(Some(match (since.len(), pods) {
+        (1, 1) => format!("its pod has not passed its ready check since {first}"),
+        (1, _) => format!("one of its {pods} pods has not passed its ready check since {first}"),
+        (n, _) => format!(
+            "{n} of its {pods} pods have not passed their ready check, the first since {first}"
+        ),
+    }))
+}
+
 /// What a rollout whose time has come still waits for.
-pub(super) fn waits_for(
+fn waits_for(
     c: &Connection,
     v: &Versions,
     rollout: &wire::RolloutStatus,
@@ -1167,12 +1225,24 @@ pub(super) fn waits_for(
     Ok(late.then(|| "its pods pass their checks and every ingress machine has reported".into()))
 }
 
-/// `AppStatus.message` of an app with `rollout`, read at `now`. See [`waits_for`].
+/// `AppStatus.message` of `app` with `rollout`, read at `now`.
 pub(crate) fn sentence(
+    c: &Connection,
+    app: &str,
+    v: &Versions,
     rollout: &wire::RolloutStatus,
-    waits_for: Option<String>,
     now: Millis,
-) -> String {
+) -> Result<String> {
+    if let Some(what) = fallen(c, app, v, now)? {
+        return Ok(match rollout.share {
+            100 => format!("everybody has the new version, but {what}"),
+            share => format!("the new version stays at {share}% of visitors: {what}"),
+        });
+    }
+    Ok(progress(rollout, waits_for(c, v, rollout, now)?, now))
+}
+
+fn progress(rollout: &wire::RolloutStatus, waits_for: Option<String>, now: Millis) -> String {
     use wire::RolloutState as S;
     if rollout.share == 100 {
         return match (rollout.state, rollout.kept_until, waits_for) {

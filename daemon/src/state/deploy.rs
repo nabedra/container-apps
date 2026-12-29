@@ -528,10 +528,7 @@ pub(crate) fn target_status(
         },
     };
     let sentence = match (&status.rollout, &versions) {
-        (Some(rollout), Some(v)) => {
-            let waits_for = steps::waits_for(c, v, rollout, now)?;
-            Some(steps::sentence(rollout, waits_for, now))
-        }
+        (Some(rollout), Some(v)) => Some(steps::sentence(c, &t.app, v, rollout, now)?),
         _ => None,
     };
     let failed: Option<(String, Option<String>)> = c

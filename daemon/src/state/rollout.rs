@@ -39,11 +39,11 @@ pub fn exit_message(code: Option<i64>, times: u32) -> String {
     }
 }
 
-/// The message of a container that had exited when the machine, its Docker or its nca came back.
-/// Nobody saw why, and most often the machine took it along, so it is no [`exit_message`]: it says
-/// nothing about the version of the pod and counts for no rollout.
+/// The message of a container that ended with its machine or its Docker, or had exited when nca came
+/// back. It is no [`exit_message`]: it says nothing about the version of the pod and counts for no
+/// rollout.
 pub fn unwatched_message(exit: &str) -> String {
-    format!("the machine, its Docker or its nca restarted: {exit}")
+    format!("the machine, its Docker or its nca stopped or restarted: {exit}")
 }
 
 /// The message of a pod whose container hangs and is started again (`Starting`).
@@ -427,15 +427,7 @@ pub(crate) fn set_state(
             {
                 return Ok(Outcome::Ignored);
             }
-            ctx.c.execute(
-                "DELETE FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation < ?3",
-                params![app, pod, db::i(generation)],
-            )?;
-            ctx.c.execute(
-                "INSERT OR REPLACE INTO rollout_state (app, pod, generation, state, message, since)
-                 VALUES (?1, ?2, ?3, 'failed', ?4, ?5)",
-                params![app, pod, db::i(generation), message, ctx.at],
-            )?;
+            put_failed(ctx.c, app, pod, generation, message, ctx.at)?;
             if super::trial::failed(ctx, app, pod, generation, message)? {
                 super::lifecycle::trial_failed(ctx, app, message.unwrap_or_default())?;
             }
@@ -456,6 +448,27 @@ pub(crate) fn set_state(
             "rollout state must be failed or cleared, not {other:?}"
         ))),
     }
+}
+
+/// The `failed` row of `generation`, in place of those of earlier generations.
+pub(super) fn put_failed(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    generation: u64,
+    message: Option<&str>,
+    at: Millis,
+) -> crate::Result<()> {
+    c.execute(
+        "DELETE FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation < ?3",
+        params![app, pod, db::i(generation)],
+    )?;
+    c.execute(
+        "INSERT OR REPLACE INTO rollout_state (app, pod, generation, state, message, since)
+         VALUES (?1, ?2, ?3, 'failed', ?4, ?5)",
+        params![app, pod, db::i(generation), message, at],
+    )?;
+    Ok(())
 }
 
 /// Every `rollout_state` row: (app, pod, generation).

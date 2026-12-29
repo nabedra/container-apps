@@ -1618,7 +1618,8 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     // Child rows (secret pins, receipts) cascade.
     tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
     // A job attempt's pod name holds a `.`.
-    crate::state::steps::restored(&tx, pods.into_iter().filter(|(_, pod)| !pod.contains('.')))?;
+    let pods = pods.into_iter().filter(|(_, pod)| !pod.contains('.'));
+    crate::state::steps::restored(&tx, pods, now)?;
     crate::state::webhook::reset_for_new_group(&tx)?;
     reset_machine_bound_state(&tx, now)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
@@ -1671,7 +1672,8 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// (`state::machines::remove`):
 ///
 /// - its stateless pods are placed again on machines as they join, each app with the version it
-///   declares, or with the one before when that one's rollout had failed (`state::steps::restored`);
+///   declares, or with the one before when that one's rollout had failed or was at its steps
+///   (`state::steps::restored`);
 /// - a slot of a declared local persistent volume whose data was on it keeps its `volume_home`
 ///   naming the machine that is gone, so the slot stays pending and its volume status says the
 ///   data was on a machine that is gone (way out: remove the volume or the app and declare it

@@ -140,6 +140,7 @@ For ten seconds nobody noticed that the version before cannot be restarted. For 
 | `rollback` during a step or while it is kept | All requests go to the version before with the commit. Then the declaration is that revision again, and its pods are replaced through the 10-second trial, as any deploy |
 | `rollback` with nothing to go back to | `409 conflict` |
 | `rollback` without a revision, later | The newest earlier revision that has other containers and did not fail or get rolled back |
+| A backup made during a rollout is restored | Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one |
 | `stop` during a rollout | Ends it. `start` starts the declared version for everybody |
 | `promote` without a rollout, or when everybody has it | `409 conflict` |
 | `promote` by two people at once | The body may have `from`: the share the caller saw. `409 conflict` if it changed |

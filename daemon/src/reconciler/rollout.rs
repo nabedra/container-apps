@@ -466,7 +466,7 @@ pub fn plan(
             {
                 continue;
             }
-            format!("pod {id} has not been ready for 10 minutes: {reason}")
+            format!("pod {id} has not passed its ready check for 10 minutes: {reason}")
         } else {
             let counts_from = d.created_at.saturating_add(CRASH_LOOP_AFTER_MS);
             if d.exits > 0 && now < counts_from {

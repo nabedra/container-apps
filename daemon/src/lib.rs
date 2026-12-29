@@ -1028,7 +1028,7 @@ impl Node {
                 cfg.metadata_url.clone(),
             )),
             started: Arc::new(tokio::sync::watch::channel(0).0),
-            ended: Arc::new(tokio::sync::watch::channel(()).0),
+            ended: Arc::new(tokio::sync::watch::channel(0).0),
             images: Default::default(),
         };
         tasks.extend(

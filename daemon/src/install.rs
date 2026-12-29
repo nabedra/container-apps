@@ -147,6 +147,17 @@ pub(crate) fn systemctl(args: &[&str]) -> Result<()> {
     }
 }
 
+/// Whether this machine shuts down or restarts. systemd says so from the moment it is told to, before
+/// it ends the first container.
+pub(crate) async fn machine_stops() -> bool {
+    let asked = tokio::process::Command::new("systemctl")
+        .arg("is-system-running")
+        .kill_on_drop(true)
+        .output();
+    let answer = tokio::time::timeout(std::time::Duration::from_secs(5), asked).await;
+    matches!(answer, Ok(Ok(out)) if out.stdout.starts_with(b"stopping"))
+}
+
 /// `systemctl is-active nca`: `active`, `inactive`, `failed`, ...
 pub fn unit_state() -> String {
     Command::new("systemctl")
