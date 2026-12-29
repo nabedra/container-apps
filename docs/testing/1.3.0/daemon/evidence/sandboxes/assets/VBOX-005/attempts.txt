@@ -1,0 +1,5 @@
+VBOX-005 only. Two attempts before the check.
+Attempt 1 stopped at the placement assertion, before any destination probe.
+One attempt left before correcting the worker's available memory to 1.5 GiB.
+Attempt 2 executed the full matrix once. All targets and the control reported.
+No attempts left. The clean proxy close classification raised after counts matched.
