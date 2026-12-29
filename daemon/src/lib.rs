@@ -38,6 +38,7 @@ pub mod probe;
 pub mod proxy;
 pub mod raft;
 pub mod reconciler;
+pub mod sandbox;
 pub mod scaling;
 pub mod scheduler;
 pub mod state;

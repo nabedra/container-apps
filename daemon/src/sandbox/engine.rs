@@ -1,0 +1,240 @@
+//! The service manager owns the engine. A daemon restart leaves the unit,
+//! the serialised identity and the guest's sockets intact.
+use super::{Spec, Vm, invalid, property_path, run};
+use crate::{api::client::Client, update::sandbox::Runtime};
+use serde_json::{Value, json};
+use std::fs;
+use std::io::{self, Result};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::Duration;
+use tokio::net::UnixStream;
+use tokio::time::{sleep, timeout};
+
+const CMDLINE: &str = "root=/dev/vdb ro rootfstype=ext4 rootwait init=/nca-guest quiet loglevel=0 tsc=reliable i8042.noaux i8042.nomux i8042.nopnp i8042.nokbd net.ifnames=0 systemd.show_status=false";
+
+impl Vm {
+    fn unit(&self) -> String {
+        format!("nca-sandbox@{}.service", self.id)
+    }
+
+    fn runtime(&self) -> String {
+        format!("nca-{}-{}", self.id, self.incarnation)
+    }
+
+    fn socket_path(&self, name: &str) -> PathBuf {
+        Path::new("/run").join(self.runtime()).join(name)
+    }
+
+    /// The engine owns its socket directory. Pin the inode, never follow a
+    /// substituted symlink when connecting as the host daemon.
+    fn pinned_socket(&self, name: &str) -> Result<fs::File> {
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
+            .open(self.socket_path(name))?;
+        if !file.metadata()?.file_type().is_socket() {
+            return Err(invalid("invalid VM socket"));
+        }
+        Ok(file)
+    }
+
+    pub(super) async fn socket(&self, name: &str) -> Result<UnixStream> {
+        let file = self.pinned_socket(name)?;
+        UnixStream::connect(format!("/proc/self/fd/{}", file.as_raw_fd())).await
+    }
+
+    async fn request(&self, method: &str, op: &str, body: Option<&Value>) -> Result<Value> {
+        let file = self.pinned_socket("api.sock")?;
+        let client = Client::local(PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd())));
+        client
+            .request(method, &format!("/api/v1/{op}"), body, &[])
+            .await
+            .map_err(|_| io::Error::other(format!("sandbox engine rejected {op}")))
+    }
+
+    pub(super) async fn running(&self) -> Result<bool> {
+        if !self.socket_path("api.sock").try_exists()? {
+            return Ok(false);
+        }
+        let info = timeout(Duration::from_secs(5), self.request("GET", "vm.info", None)).await??;
+        Ok(info["state"] == "Running")
+    }
+
+    pub(super) async fn halt(&self) -> Result<()> {
+        let unit = self.unit();
+        tokio::task::spawn_blocking(move || {
+            let state = Command::new("systemctl")
+                .args(["show", "-p", "ActiveState", "--value", &unit])
+                .output()?;
+            match state.stdout.as_slice() {
+                b"inactive\n" | b"failed\n" => Ok(()),
+                b"active\n" | b"activating\n" | b"deactivating\n" | b"reloading\n" => {
+                    run(Command::new("systemctl").args(["stop", &unit]))
+                }
+                _ => Err(io::Error::other(
+                    "could not determine sandbox service state",
+                )),
+            }
+        })
+        .await?
+    }
+
+    pub(super) async fn boot(&self, spec: &Spec, runtime: &Runtime) -> Result<()> {
+        let dir = self.disk.parent().unwrap();
+        let jail = dir.join("jail");
+        if !jail.try_exists()? {
+            fs::create_dir(&jail)?;
+            fs::set_permissions(&jail, fs::Permissions::from_mode(0o755))?;
+        }
+        let kvm = fs::metadata("/dev/kvm")?;
+        let mut unit = Command::new("systemd-run");
+        unit.args([
+            "--collect",
+            "--quiet",
+            "--service-type=exec",
+            "--unit",
+            &self.unit(),
+            "-p",
+            "DynamicUser=yes",
+            "-p",
+            "PrivateNetwork=yes",
+            "-p",
+            "PrivateDevices=yes",
+            "-p",
+            "DevicePolicy=closed",
+            "-p",
+            "DeviceAllow=/dev/kvm rw",
+            "-p",
+            "MountAPIVFS=yes",
+            "-p",
+            "ProtectSystem=strict",
+            "-p",
+            "ProtectHome=yes",
+            "-p",
+            "ProtectKernelTunables=yes",
+            "-p",
+            "ProtectKernelModules=yes",
+            "-p",
+            "ProtectControlGroups=yes",
+            "-p",
+            "ProtectProc=invisible",
+            "-p",
+            "NoNewPrivileges=yes",
+            "-p",
+            "CapabilityBoundingSet=",
+            "-p",
+            "RestrictNamespaces=yes",
+            "-p",
+            "RestrictAddressFamilies=AF_UNIX",
+            "-p",
+            "RestrictSUIDSGID=yes",
+            "-p",
+            "LimitCORE=0",
+            "-p",
+            "MemorySwapMax=0",
+            "-p",
+            "RuntimeDirectoryMode=0700",
+            "-p",
+            "UMask=0077",
+            "-p",
+            "TimeoutStopSec=10s",
+            "-p",
+            "StandardOutput=null",
+            "-p",
+            "StandardError=null",
+        ]);
+        if kvm.mode() & 6 != 6 {
+            if kvm.gid() == 0 || kvm.mode() & 0o060 != 0o060 {
+                return Err(invalid("allow the kvm group to read and write /dev/kvm"));
+            }
+            unit.arg("-p")
+                .arg(format!("SupplementaryGroups={}", kvm.gid()));
+        }
+        for prop in [
+            format!("RootDirectory={}", property_path(&jail)?),
+            format!(
+                "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4",
+                property_path(&runtime.engine)?,
+                property_path(&runtime.kernel)?,
+                property_path(&runtime.tools)?
+            ),
+            format!(
+                "BindPaths=/dev/kvm {}:/root.ext4",
+                property_path(&self.disk)?
+            ),
+            "ReadWritePaths=/root.ext4".to_string(),
+            format!("RuntimeDirectory={}", self.runtime()),
+            format!("CPUQuota={}%", u64::from(spec.cpu) * 100),
+            format!("MemoryMax={}", spec.memory_bytes),
+        ] {
+            unit.arg("-p").arg(prop);
+        }
+        // Boot the VMM without a VM. Until we learn its actual service uid
+        // through SO_PEERCRED it has no access to the writable disk.
+        unit.args(["/engine", "--seccomp", "true", "--api-socket"])
+            .arg(self.socket_path("api.sock"));
+        tokio::task::spawn_blocking(move || run(&mut unit)).await??;
+        let peer = timeout(Duration::from_secs(10), async {
+            loop {
+                match self.socket("api.sock").await {
+                    Ok(s) => break Ok(s.peer_cred()?),
+                    Err(e)
+                        if matches!(
+                            e.kind(),
+                            io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+                        ) =>
+                    {
+                        sleep(Duration::from_millis(2)).await
+                    }
+                    Err(e) => break Err(e),
+                }
+            }
+        })
+        .await??;
+        if peer.uid() == 0 {
+            return Err(invalid("sandbox engine may not run as root"));
+        }
+        std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
+        let max_cpu = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or_default()
+            .max(spec.cpu as usize);
+        let mut memory = json!({"size":spec.memory_bytes});
+        let extra = host_memory().saturating_sub(spec.memory_bytes) / (128 << 20) * (128 << 20);
+        if extra != 0 {
+            memory["hotplug_method"] = json!("VirtioMem");
+            memory["hotplug_size"] = json!(extra);
+        }
+        let config = json!({
+            "cpus":{"boot_vcpus":spec.cpu,"max_vcpus":max_cpu},
+            "memory":memory,
+            "payload":{"kernel":"/kernel","cmdline":CMDLINE},
+            "serial":{"mode":"Off"},"console":{"mode":"Off"},
+            "disks":[{"path":"/root.ext4","image_type":"Raw","id":"root"},
+                {"path":"/tools.ext4","image_type":"Raw","readonly":true,"id":"tools"}],
+            "vsock":{"cid":3,"socket":self.socket_path("guest.sock")}
+        });
+        self.request("PUT", "vm.create", Some(&config)).await?;
+        self.request("PUT", "vm.boot", None).await?;
+        super::guest::configure(self, &spec.hostname).await
+    }
+}
+
+fn host_memory() -> u64 {
+    fs::read_to_string("/proc/meminfo")
+        .ok()
+        .and_then(|s| {
+            s.lines().find_map(|line| {
+                line.strip_prefix("MemTotal:")?
+                    .split_whitespace()
+                    .next()?
+                    .parse::<u64>()
+                    .ok()
+            })
+        })
+        .unwrap_or_default()
+        .saturating_mul(1024)
+}
