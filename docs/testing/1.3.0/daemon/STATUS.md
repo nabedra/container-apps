@@ -2,7 +2,7 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| VBOX-001 | First command in a new machine | use-case | PENDING | Run VBOX-001 with its negative control. |
+| VBOX-001 | First command in a new machine | use-case | PARTIAL_PASS | [120 replies, p95 471 and 938 ms. HTTP 409 left the delayed fetch unverified.](evidence/sandboxes/VBOX-001.md) |
 | VBOX-002 | A command outlives its caller | invariant | PENDING | Run VBOX-002 with its negative control. |
 | VBOX-003 | The next use wakes the same programs | liveness | PENDING | Run VBOX-003 with its negative control. |
 | VBOX-004 | Five agents start at the same point | use-case | PENDING | Run VBOX-004 with its negative control. |

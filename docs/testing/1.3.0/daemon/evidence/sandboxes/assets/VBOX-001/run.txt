@@ -1,0 +1,175 @@
+46e0a0fa09eb114663b0cc013a6116b4f677f8db
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+vCPUs 32
+MemTotal:       129793084 kB
+model name	: Intel(R) Xeon(R) 6975P-C
+91e044fd5950e8b853bff3cb5bb784a34af79db7b3f31c48ae719cb18e1d7a73  nca
+508486d6934fdc3da79034a01f1f3d0cf40ab623bd8850468ab4a982d358570a  vbox001
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+b9ff82298ab4299f3d8f95b61d9fa8f01cefa684950e09c390238337107b38da  hello-world.tar
+default digest sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+a51569594c87b16ff63aa04bf2dc8044b88222c94f1a5c4864ba37a0515ea99a  host
+3ab50cb2c7e91bbb478effb1cb560840d5adc180345be9915841ee3bc6ce3793  good/nca-sandbox-x86_64.tar.zst
+   1B-blocks        Avail
+225375682560 221026414592
+host boot 4b8be7b3-36bb-42e1-8895-9c251667886f per VM {'cpu': 1, 'memory': '3Gi', 'disk': '8Gi'}
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+local default bytes 3005218816 nca policy installed
+one-minute load 4.65966796875
+series-1 start 173.666708 created_s 0.535087 reply_s 0.560873 root_marker True boot d42fee8f-9dcf-4236-83ca-ec0a99c5f56b
+series-1 vm_source installed 1 3221225472 8589934592
+series-1 guest exit 0 ubuntu 24.04
+pid1 systemd
+enabled
+active
+git version 2.43.0
+python ok
+node ok
+chromium rendered 42
+Hello from Docker!
+scheduled
+series-2 start 202.554158 created_s 0.382377 reply_s 0.400867 root_marker True boot 5ce01f3b-acc9-4644-8f26-0944a2d4a430
+series-3 start 203.028982 created_s 0.371524 reply_s 0.389699 root_marker True boot b7887c4d-0bc0-45dc-b7fd-79ab72fe33df
+series-4 start 203.503023 created_s 0.355059 reply_s 0.369417 root_marker True boot aaf21537-3312-430e-9283-92d23dae6da0
+series-5 start 203.943052 created_s 0.373549 reply_s 0.389078 root_marker True boot 5346a6f8-8409-475f-9b31-f38e4c2968d4
+series-6 start 204.412392 created_s 0.382102 reply_s 0.398931 root_marker True boot 5d672ec4-e2c4-455b-b7a5-bad3420d9ba3
+series-7 start 204.88507 created_s 0.380825 reply_s 0.398643 root_marker True boot 6f94c3af-a6c5-402e-8531-f59c23e62f89
+series-8 start 205.357602 created_s 0.378787 reply_s 0.402967 root_marker True boot 1fdd8386-43b5-4af8-bcd1-fcaa42f068ab
+series-9 start 205.840949 created_s 0.361256 reply_s 0.384145 root_marker True boot 9bfd337a-6958-4c4b-9217-199a1727b528
+series-10 start 206.307304 created_s 0.366992 reply_s 0.395076 root_marker True boot 12e2763f-a27e-42a0-abd4-b763e5cb18c4
+series-11 start 206.782581 created_s 0.376307 reply_s 0.40189 root_marker True boot 5efb06a4-0630-44c0-958a-5b781c0e9ffd
+series-12 start 207.273627 created_s 0.380462 reply_s 0.397991 root_marker True boot dd128e9e-c3d0-4bc9-bc0e-69007a1a0185
+series-13 start 207.750756 created_s 0.368901 reply_s 0.38797 root_marker True boot 1c0243a0-4a23-4e2f-a0fa-0bb6a609d868
+series-14 start 208.22322 created_s 0.415313 reply_s 0.441894 root_marker True boot cdb65865-6c64-431f-8e2a-a80b34893f34
+series-15 start 208.755306 created_s 0.430236 reply_s 0.457472 root_marker True boot 45a205b8-adf4-4560-a6b4-a3935f3af93e
+series-16 start 209.316607 created_s 0.449266 reply_s 0.471137 root_marker True boot 679365e5-9d72-420d-aca0-e8e3536ffe9c
+series-17 start 209.882753 created_s 0.435065 reply_s 0.464321 root_marker True boot 6a6c24fe-941a-4545-91b5-fc05300c822a
+series-18 start 210.439504 created_s 0.426677 reply_s 0.457766 root_marker True boot e7fc96d2-51ee-4201-91a0-5dbc78f0bb34
+series-19 start 210.998334 created_s 0.401858 reply_s 0.428112 root_marker True boot 9383fd76-1883-4638-8ac1-88c9775009b6
+series-20 start 211.520487 created_s 0.411471 reply_s 0.430839 root_marker True boot 5506ea50-569e-4a3e-95e6-ef550c3044fe
+series-21 start 212.041392 created_s 0.440447 reply_s 0.460972 root_marker True boot c6ddada4-9ec8-48d4-b7a0-cb8841b1a664
+series-22 start 212.596937 created_s 0.414557 reply_s 0.439602 root_marker True boot 18d82c9f-5621-4aae-a766-1c1d098e4916
+series-23 start 213.130457 created_s 0.419678 reply_s 0.444516 root_marker True boot aa181416-c53b-4acf-a5c7-408bf77e7545
+series-24 start 213.668581 created_s 0.433008 reply_s 0.460948 root_marker True boot 49a7b2f0-40c6-4c30-98d0-97dcf1377bde
+series-25 start 214.233286 created_s 0.437635 reply_s 0.458378 root_marker True boot a237db7f-6676-4083-b62b-0d04ffb94d36
+series-26 start 214.794923 created_s 0.440004 reply_s 0.469601 root_marker True boot 4365d0e6-2009-4f59-b7be-1fa96b95741e
+series-27 start 215.360103 created_s 0.428892 reply_s 0.451686 root_marker True boot 8536c68b-599f-42b3-b2cd-cb35acfa1847
+series-28 start 215.911559 created_s 0.423097 reply_s 0.451457 root_marker True boot 26bf5e90-e56c-449b-ab28-5528cd4a6cc7
+series-29 start 216.458158 created_s 0.421592 reply_s 0.45112 root_marker True boot af081bb2-f2cc-4b17-a7d0-ed8615bb4a65
+series-30 start 217.003376 created_s 0.435897 reply_s 0.46499 root_marker True boot c9f4c053-d953-4e22-9e7c-65f64a5cfe3d
+series-31 start 217.575441 created_s 0.431274 reply_s 0.45978 root_marker True boot 68e13534-90dc-48be-946f-849a8458d8ef
+series-32 start 218.130735 created_s 0.416069 reply_s 0.438118 root_marker True boot 08d99d52-a820-45b6-87f1-7ed2915f42f9
+series-33 start 218.666491 created_s 0.415779 reply_s 0.443313 root_marker True boot ec9308ee-7310-46e7-8e3c-48fc8169c1ed
+series-34 start 219.204688 created_s 0.443632 reply_s 0.473325 root_marker True boot 1cc0a703-08be-4c6e-99c9-dbf6da291a3c
+series-35 start 219.796697 created_s 0.423699 reply_s 0.450845 root_marker True boot 5b696ba8-b71d-49a5-b87b-7204ac87b4fc
+series-36 start 220.346166 created_s 0.406194 reply_s 0.435706 root_marker True boot 68521636-ad31-4230-8487-9bef524b95ec
+series-37 start 220.88596 created_s 0.431833 reply_s 0.453376 root_marker True boot 5d2f493b-98a8-46ed-8da5-620211b8d1ed
+series-38 start 221.429605 created_s 0.42353 reply_s 0.445559 root_marker True boot 47db0273-6920-48c6-9849-321652f22a9d
+series-39 start 221.963685 created_s 0.408409 reply_s 0.437027 root_marker True boot 212ef2b1-9372-4987-aa9e-bba8b1b9293d
+series-40 start 222.488111 created_s 0.419064 reply_s 0.444323 root_marker True boot 6edf117d-3803-4d0d-9758-2f3429336e41
+series-41 start 223.03498 created_s 0.420189 reply_s 0.446472 root_marker True boot cb5cc501-6b3e-478a-bc7d-78a6d02fbfe1
+series-42 start 223.569719 created_s 0.436975 reply_s 0.464313 root_marker True boot d12e23f6-9295-45ea-8840-62a06484636a
+series-43 start 224.135622 created_s 0.413577 reply_s 0.436608 root_marker True boot c3073df7-fecc-42e9-a36b-4400b2222000
+series-44 start 224.667491 created_s 0.420619 reply_s 0.451485 root_marker True boot dc933939-2d9c-4056-b986-485b960479ac
+series-45 start 225.220812 created_s 0.430153 reply_s 0.456515 root_marker True boot ee597be2-2023-4db6-8568-0b2ccf4d84ca
+series-46 start 225.775462 created_s 0.420231 reply_s 0.446305 root_marker True boot 916c8e39-3604-4bbf-9d7e-d636f7c717f5
+series-47 start 226.308981 created_s 0.448254 reply_s 0.477245 root_marker True boot ebd2807a-88a1-4cd3-baad-a9f1be384dcc
+series-48 start 226.885355 created_s 0.430519 reply_s 0.458511 root_marker True boot 69259a54-154b-4e25-9d4f-509014cf3b5c
+series-49 start 227.436627 created_s 0.421545 reply_s 0.444827 root_marker True boot b2dbc163-e48b-40cb-8d97-8d6e34fd2a35
+series-50 start 227.982731 created_s 0.413968 reply_s 0.43979 root_marker True boot cba6db38-b4ea-45cd-aeb6-41ab4815a89d
+series-51 start 228.51735 created_s 0.427362 reply_s 0.449644 root_marker True boot adde7b02-ea77-4aab-98f0-39eeff7c60c7
+series-52 start 229.060079 created_s 0.430586 reply_s 0.451568 root_marker True boot 17ca295a-179b-4387-b007-dce9e9275043
+series-53 start 229.598836 created_s 0.411905 reply_s 0.431046 root_marker True boot c91627ba-d494-47db-9b64-09f8e5029d8c
+series-54 start 230.121766 created_s 0.44253 reply_s 0.472371 root_marker True boot 2e626ca2-f61f-469c-81c5-09487c59fdea
+series-55 start 230.698661 created_s 0.429309 reply_s 0.459598 root_marker True boot 9e4b9cc2-dd33-4104-bc9d-3f6d3ae8bd8a
+series-56 start 231.252088 created_s 0.424249 reply_s 0.451872 root_marker True boot 97850511-16b5-45ac-8fa2-9c578f7cd1a8
+series-57 start 231.795204 created_s 0.437393 reply_s 0.463383 root_marker True boot d60f5799-3b65-4273-8f91-1949bf0cd027
+series-58 start 232.363498 created_s 0.429217 reply_s 0.451351 root_marker True boot c067e44b-9af6-4919-bc93-a93cee53b3fe
+series-59 start 232.905668 created_s 0.439368 reply_s 0.460916 root_marker True boot 3a7286e7-1e39-47c8-965b-ce76c64c8df7
+series-60 start 233.462764 created_s 0.428215 reply_s 0.446842 root_marker True boot cd3c467b-dead-4294-8f2e-7a1da8d0ba3b
+series-61 start 234.014969 created_s 0.419652 reply_s 0.441538 root_marker True boot d718dffb-e930-4036-bac9-d83092d938c0
+series-62 start 234.552149 created_s 0.411132 reply_s 0.438001 root_marker True boot 64af3440-3164-4078-aa79-3b2d86835482
+series-63 start 235.081749 created_s 0.412875 reply_s 0.435446 root_marker True boot e4d723b5-0926-47a2-a4a7-feec19150ee4
+series-64 start 235.616413 created_s 0.429301 reply_s 0.456628 root_marker True boot a9174d1c-d3ce-4849-9da2-7e64c3f6d47b
+series-65 start 236.153418 created_s 0.437481 reply_s 0.46643 root_marker True boot 26be0162-7cbd-4727-b5ec-9ee3efba0089
+series-66 start 236.718156 created_s 0.439756 reply_s 0.46844 root_marker True boot 021024bc-947f-4ab7-be80-871543519b93
+series-67 start 237.287804 created_s 0.437486 reply_s 0.464183 root_marker True boot cfdb53b7-d944-4c7d-9ebe-b46c15f4e054
+series-68 start 237.853671 created_s 0.434084 reply_s 0.45544 root_marker True boot bf057330-0b62-4468-a6cb-61e140140840
+series-69 start 238.401927 created_s 0.406433 reply_s 0.43392 root_marker True boot 0044c917-458b-463e-989b-46f699c56268
+series-70 start 238.931382 created_s 0.443218 reply_s 0.472836 root_marker True boot 7753b944-3cf8-4f04-b954-0b1c9643cdb9
+series-71 start 239.494543 created_s 0.435166 reply_s 0.462567 root_marker True boot 8e4fef83-53ec-43c1-99fa-f394516bd76a
+series-72 start 240.057615 created_s 0.423347 reply_s 0.452357 root_marker True boot 84a5d92a-81e6-448b-b660-6d5ecbc1943a
+series-73 start 240.610064 created_s 0.424556 reply_s 0.446658 root_marker True boot 129317c0-fa2f-4de7-bfbf-7e77ba5036c0
+series-74 start 241.150214 created_s 0.424718 reply_s 0.448095 root_marker True boot b4ec1750-be95-4c36-adfe-71d005301f42
+series-75 start 241.695528 created_s 0.418531 reply_s 0.446552 root_marker True boot 6860dd4a-6f73-4a58-bd37-0ab7da111d7d
+series-76 start 242.23989 created_s 0.430626 reply_s 0.453941 root_marker True boot 51c7098e-793c-4f0b-b352-79d259357a71
+series-77 start 242.802891 created_s 0.436959 reply_s 0.460096 root_marker True boot cc064339-ddb1-4d64-bdde-746b4b6e91b1
+series-78 start 243.367138 created_s 0.429185 reply_s 0.453612 root_marker True boot 5444fb84-3365-4e36-a03d-2cf798dabdc6
+series-79 start 243.922331 created_s 0.428912 reply_s 0.455099 root_marker True boot cc3f0149-cfa5-4777-9230-b7f51aae22bc
+series-80 start 244.473941 created_s 0.419832 reply_s 0.445296 root_marker True boot 3bd0df9f-a569-44c5-926c-e62882023277
+series-81 start 245.005028 created_s 0.410143 reply_s 0.441102 root_marker True boot 135a223c-bcb3-4fb0-8263-2001d8fb7503
+series-82 start 245.539463 created_s 0.42477 reply_s 0.454355 root_marker True boot a97e9a60-029c-4475-ba00-e79c0d60723b
+series-83 start 246.078139 created_s 0.424159 reply_s 0.45111 root_marker True boot 0c59b2d8-7638-420d-aa7c-371282acce91
+series-84 start 246.621205 created_s 0.420481 reply_s 0.443661 root_marker True boot 9f478eab-1001-474e-939e-a22c438d2d57
+series-85 start 247.17621 created_s 0.411307 reply_s 0.435399 root_marker True boot cd989b1b-e005-4c4b-9869-f9f2c634519a
+series-86 start 247.702168 created_s 0.420273 reply_s 0.4505 root_marker True boot b054564c-568e-4b43-94c2-1349c009fadf
+series-87 start 248.244728 created_s 0.429961 reply_s 0.456898 root_marker True boot 3cf429c3-28e3-4718-9430-9b37432b192a
+series-88 start 248.802959 created_s 0.414102 reply_s 0.444065 root_marker True boot 69ca9a4e-f184-4b7c-8335-f8084be077b6
+series-89 start 249.33416 created_s 0.434155 reply_s 0.460706 root_marker True boot 78dd3051-612b-4db5-a61e-c3ee8048046d
+series-90 start 249.878049 created_s 0.41322 reply_s 0.440009 root_marker True boot 31b19e37-ff25-40e9-9593-4ae6cd1ac8b1
+series-91 start 250.417139 created_s 0.410491 reply_s 0.43247 root_marker True boot 80331287-7565-4130-af1b-e788906fdabc
+series-92 start 250.93543 created_s 0.436258 reply_s 0.464934 root_marker True boot 8076ff14-734c-4283-979d-0e6b0a8542d5
+series-93 start 251.498105 created_s 0.424917 reply_s 0.447494 root_marker True boot 70d2595d-cdd0-44b9-b369-49be7ef1caa3
+series-94 start 252.028639 created_s 0.424769 reply_s 0.451565 root_marker True boot 1d3adaca-9024-4d2d-8342-8db5c12507a1
+series-95 start 252.570715 created_s 0.407575 reply_s 0.435602 root_marker True boot ccb6dbef-5601-484c-85fa-415fc765b757
+series-96 start 253.089858 created_s 0.40502 reply_s 0.425572 root_marker True boot 296da786-ea50-4c05-84df-33b18426104b
+series-97 start 253.601808 created_s 0.403239 reply_s 0.430168 root_marker True boot df293473-da87-4330-abc2-c395c4a8ff0c
+series-98 start 254.121873 created_s 0.416261 reply_s 0.445647 root_marker True boot 9af1e862-32b6-4d3c-a9e6-9ec377af99c0
+series-99 start 254.659866 created_s 0.412779 reply_s 0.433602 root_marker True boot 2d51f738-005b-4592-9e34-694e3b924903
+series-100 start 255.176451 created_s 0.397109 reply_s 0.41815 root_marker True boot 518c7b92-4f9e-483c-9102-238f47aa2f4f
+series replies 100 p95_s 0.47113670600001 guest_checked True other_requirements True
+one-minute load 2.68408203125
+batch-1 start 255.692599 created_s 0.52078 reply_s 0.555871 root_marker True boot e77a3997-c78b-493a-b0ac-0144c9b10ac6
+batch-16 start 255.691046 created_s 0.721258 reply_s 0.760695 root_marker True boot 6b2aba5b-16f5-4d89-8d98-b2424d9bd021
+batch-7 start 255.690023 created_s 0.761351 reply_s 0.808491 root_marker True boot d41ed26a-dbfa-47d3-bcc6-0b663d4ed45e
+batch-20 start 255.689534 created_s 0.761328 reply_s 0.815076 root_marker True boot afedb3ef-ff9f-4540-b94a-7e18c7d0e182
+batch-2 start 255.690753 created_s 0.763409 reply_s 0.814543 root_marker True boot e511b6bf-9733-4a8a-9238-d2b03b64e655
+batch-12 start 255.692074 created_s 0.762343 reply_s 0.814184 root_marker True boot 45760ee5-19d8-497d-b52c-0f9da25524d8
+batch-19 start 255.691855 created_s 0.773768 reply_s 0.821634 root_marker True boot 8d4f7c31-6b58-4e45-84e1-9ca10cbe1d87
+batch-3 start 255.692282 created_s 0.772836 reply_s 0.827049 root_marker True boot 1a37f262-8f33-42a2-876a-ca3694e3dae1
+batch-11 start 255.690368 created_s 0.793161 reply_s 0.838708 root_marker True boot d86e62bf-79cc-4240-8b58-2b65dddc4a71
+batch-6 start 255.690141 created_s 0.774729 reply_s 0.84081 root_marker True boot 63fdc063-64d3-48bc-b4cb-d0012a18f35c
+batch-5 start 255.691314 created_s 0.792479 reply_s 0.839921 root_marker True boot d7483c22-7491-4967-b5fc-4ba26f3dd75f
+batch-17 start 255.690603 created_s 0.772911 reply_s 0.841249 root_marker True boot ddfbc893-1016-4ba9-aea4-bdd36271ecea
+batch-9 start 255.69143 created_s 0.819015 reply_s 0.848079 root_marker True boot 8426cb74-4a3d-465d-9657-052c5f6ed041
+batch-10 start 255.692927 created_s 0.816247 reply_s 0.850411 root_marker True boot b7b76c98-3b2a-4617-9d6a-31049624a426
+batch-14 start 255.69025 created_s 0.794098 reply_s 0.853835 root_marker True boot c65b9159-c648-42c5-bf36-b27416689469
+batch-8 start 255.690891 created_s 0.858744 reply_s 0.907347 root_marker True boot 8e3dc606-de7d-48a4-9aef-b776055cea45
+batch-4 startbatch-18  255.689912 created_s start 255.691164 0.888886 reply_screated_s 0.889065  reply_s 0.933481 root_marker0.934675 root_marker  True True boot 0a2699fb-2b42-4c4b-b5b4-5328e849dd0d
+boot 98a21335-5b3f-43b1-851b-0107d06eecdc
+batch-15 start 255.689693 created_s 0.865344 reply_s 0.938586 root_marker True boot dd640f65-6209-4db7-8582-da16bf8cfb0c
+batch-13 start 255.690482 created_s 0.894698 reply_s 0.938441 root_marker True boot ec53bd50-7a45-44ec-9ba1-180999b8c9f2
+request spread_s 0.0033928649999950267
+batch-1 vm_source installed 1 3221225472 8589934592
+batch-1 guest exit 0 ubuntu 24.04
+pid1 systemd
+enabled
+active
+git version 2.43.0
+python ok
+node ok
+chromium rendered 42
+Hello from Docker!
+scheduled
+batch replies 20 p95_s 0.9384412069999826 guest_checked True other_requirements True
+one-minute load 2.86962890625
+control ('ConflictError', 409, 'conflict', [('_sandboxes.py', 142), ('_transport.py', 1064), ('_transport.py', 1099), ('_transport.py', 1526)])
+cold absent True fetch {} elapsed_s 0.08834432100002232
+series True batch True control False
