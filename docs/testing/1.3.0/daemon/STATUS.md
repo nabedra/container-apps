@@ -20,7 +20,7 @@
 | VBOX-016 | A name keeps the machine until removal | liveness | PENDING | Run VBOX-016 with its negative control. |
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
 | VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
-| VBOX-019 | A link shares only the requested service | use-case | PENDING | Run VBOX-019 with its negative control. |
+| VBOX-019 | A link shares only the requested service | use-case | PARTIAL_PASS | [Automatic HTTPS, renewal, privacy and forwarding passed. The owner upload lacked the full chain. Both attempts used.](evidence/sandboxes/VBOX-019.md) |
 | VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
 | VBOX-021 | Each guest is confined to its own resources | invariant | PENDING | Run VBOX-021 with its negative control. |
 | VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | PENDING | Run VBOX-022 with its negative control. |

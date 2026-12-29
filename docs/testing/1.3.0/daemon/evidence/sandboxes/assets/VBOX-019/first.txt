@@ -1,0 +1,33 @@
+mkfs.xfs version 6.18.0
+b2fbef211e1de6cdb8b0799635933081bcc79ff6
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+4f9ccc6ae45b5c85ae434aa5b99a223e4646b2c482f067ea18549c69d4d3a3cd
+fdc5704230f7fa2271cc327c7e6320d425db287607572c315834a89a23585c52  host
+a6355b66b8b20ec432206c1b2ae47feb408bf0a5ca45c733b4f6de1e5834ab94  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 2.73779296875 wildcard *.links.test ingress 10.90.23.1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+serving north 8111 8222
+serving south 8111 8222
+no domain 400 configure True forward True
+no domain forward 200 north:8111 matched True
+ACME order 1 *.links.test replaces previous False
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 1 lifetime 60 seconds
+automatic TimeoutError None [('check.py', 33), ('check.py', 143), ('check.py', 103), ('check.py', 47)]
+owner PermissionError None [('check.py', 33), ('check.py', 178), ('zone.py', 48)]
+ACME totals 1 orders 1 signed failure False
+fixture AssertionError None [('check.py', 33), ('check.py', 214)]
+VBOX-019 ['automatic', 'owner', 'fixture']
