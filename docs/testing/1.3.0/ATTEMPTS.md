@@ -57,3 +57,13 @@ edit checks passed. The CLI copy failed before the expected files arrived.
 The CLI set a literal pathspec mode that Git's ignore command refuses.
 Limit the fix to CLI path selection. Check only that directory copy again,
 retaining one tracked and one ignored file matched by the same pattern.
+
+## Owner's instructions after the wake measurements
+
+On 2026-12-29 the owner initially allowed one more repair and a check
+limited to failed parts of affected records. Before any such work began,
+the owner excluded automatic sleep, the 4 GiB wake time and other
+performance issues and asked to avoid repeat tests. Keep the measured
+results. The size decision remains in effect. Continue first-time
+functional checks. Do not retry the delayed image control or remeasure
+the idle timers and wake times.
