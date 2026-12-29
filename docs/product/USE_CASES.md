@@ -15,8 +15,8 @@ I run my own apps on Linux machines I control.
 - 🟢 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *Small and Resilient kept their cluster IDs on repeat installation. The same app served HTTPS on new and existing AWS networks. All 9,000 requests succeeded as we isolated each zone in turn, and each deployment finished within 12 seconds.* [VRLT-001–013], [PYRLT-001]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
-- ⚪ I release a new version to a few visitors first, then to more, and go back at once if something breaks.
-- ⚪ I try a new version in production before any visitor sees it.
+- 🟡 I release a new version to a few visitors first, then to more, and go back at once if something breaks. *On three machines the steps worked, and so did going back, by hand and by itself when the new version broke. We are still checking that the version before keeps all its pods when a machine dies or the app is scaled, and that all of it works from Python.* [VSTEP-001–008], [PYSTEP-001]
+- 🟢 I try a new version in production before any visitor sees it. [VSTEP-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
 - 🟢 My app grows and shrinks with CPU use, memory use or simultaneous requests, and I can set a minimum or maximum pod count. [VSC-001], [VSC-002], [PYSC-001]
 - 🟢 My public app can sleep at zero pods and answer the first request to its web address. [VZERO-001], [VZERO-002]
@@ -42,6 +42,9 @@ I use NCA to host apps for many customers.
 - 🟢 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
 - 🟡 My private workers can reach the internet through a shared pool of EC2 machines that grows with traffic, without an AWS NAT Gateway. *The controller and Linux forwarding ran locally. EC2 was simulated, so a live deployment and its permissions remain unverified.* [PYNAT-001], [VNAT-001], [VNAT-002]
 
+[VSTEP-001–008]: ../testing/1.2.12/daemon/STATUS.md
+[VSTEP-003]: ../testing/1.2.12/daemon/evidence/rollouts/VSTEP-003.md
+[PYSTEP-001]: ../testing/1.2.12/sdk/python/STATUS.md
 [VCTL-001–008]: ../testing/1.2.10/daemon/STATUS.md
 [PYCTL-001]: ../testing/1.2.10/sdk/python/STATUS.md
 [VRLT-001–013]: ../testing/1.2.9/daemon/STATUS.md

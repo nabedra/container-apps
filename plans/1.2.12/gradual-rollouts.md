@@ -169,7 +169,7 @@ For ten seconds nobody noticed that the version before cannot be restarted. For 
 
 `message` of the app's status says it in one sentence: `5% of visitors have the new version, 20% at 14:20 UTC`.
 
-`wait_ready()` returns when the first step is in effect and has passed its first 10 seconds: that is what a pipeline waits for. `wait_ready("2h", share=100)` waits for a share. A deploy without steps behaves as today.
+`wait_ready()` returns when the first step is in effect and has passed its first 10 seconds: that is what a pipeline waits for. `wait_ready(timeout="2h", share=100)` waits for a share. A deploy without steps behaves as today.
 
 Every change of the share is one event, `app.rollout`, with `from`, `to` and `by` (`time`, `promote`, `rollback`, `failure`).
 
