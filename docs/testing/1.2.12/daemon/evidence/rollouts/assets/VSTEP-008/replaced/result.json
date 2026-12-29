@@ -1,0 +1,235 @@
+{
+ "changes": [
+  [
+   5,
+   20,
+   "time",
+   46.33
+  ],
+  [
+   20,
+   50,
+   "time",
+   91.38
+  ],
+  [
+   50,
+   100,
+   "time",
+   136.78
+  ]
+ ],
+ "in_effect_after_s": 0.97,
+ "steps": [
+  {
+   "step": 5,
+   "seconds": 45.36,
+   "visitors_at_the_start": 0.0488,
+   "visitors_at_the_end": 0.0538,
+   "reached": true
+  },
+  {
+   "step": 20,
+   "seconds": 45.05,
+   "visitors_at_the_start": 0.1988,
+   "visitors_at_the_end": 0.1911,
+   "reached": true
+  },
+  {
+   "step": 50,
+   "seconds": 45.39,
+   "visitors_at_the_start": 0.5018,
+   "visitors_at_the_end": 0.5127,
+   "reached": true
+  }
+ ],
+ "everybody_after_s": 136.78,
+ "ready_after_s": 147.84,
+ "deployment": "ready",
+ "deployment_states": [
+  "ready",
+  "rolling_out"
+ ],
+ "share_in_the_status": [
+  5,
+  20,
+  50,
+  100
+ ],
+ "share_went_down": [],
+ "every_step_once": true,
+ "visitors_had_less": [],
+ "visitors_had_less_with_enough_pods": [],
+ "visitors_who_went_back": 0,
+ "counted_new": {
+  "went_down": [],
+  "last": 8977,
+  "the_load_got": 11436
+ },
+ "api_silent_s": [],
+ "requests": 34364,
+ "recorded": 34364,
+ "failed": 0,
+ "under_way_at_a_killed_machine": 0,
+ "of_these_sent_to_it": 0,
+ "failures": [],
+ "excused": [],
+ "slowest_s": 0.01,
+ "slower_than_3_s": 0,
+ "leaders": [
+  [
+   0.31,
+   "m2"
+  ]
+ ],
+ "load": {
+  "requests": 34364,
+  "seconds": 171.82,
+  "rate": 200.0,
+  "asked": 200.0,
+  "late_p50": 0.0007,
+  "late_p99": 0.0013,
+  "late_max": 0.0035,
+  "core": 0.083
+ },
+ "happened": [
+  {
+   "what": "replace",
+   "machine": "m1",
+   "leader": "m2",
+   "step": 20,
+   "before": {
+    "nca.service": 326,
+    "nca-ingress@1.service": 87
+   },
+   "daemon": [
+    1798544579.162781,
+    1798544579.417887
+   ],
+   "after_the_daemon": {
+    "nca.service": 986,
+    "nca-ingress@1.service": 87
+   },
+   "ingress": [
+    1798544582.515664,
+    1798544582.72292
+   ],
+   "after_the_ingress": {
+    "nca.service": 986,
+    "nca-ingress@2.service": 1046
+   },
+   "leader_after": "m2",
+   "into_the_step_s": [
+    10.1,
+    10.36,
+    13.46,
+    13.66
+   ]
+  },
+  {
+   "what": "replace",
+   "machine": "m2",
+   "leader": "m2",
+   "step": 50,
+   "before": {
+    "nca.service": 323,
+    "nca-ingress@1.service": 86
+   },
+   "daemon": [
+    1798544624.1607862,
+    1798544624.4141667
+   ],
+   "after_the_daemon": {
+    "nca.service": 1006,
+    "nca-ingress@1.service": 86
+   },
+   "ingress": [
+    1798544627.5014555,
+    1798544627.7447739
+   ],
+   "after_the_ingress": {
+    "nca.service": 1006,
+    "nca-ingress@2.service": 1069
+   },
+   "leader_after": "m2",
+   "into_the_step_s": [
+    10.1,
+    10.35,
+    13.44,
+    13.68
+   ]
+  }
+ ],
+ "no_request_failed": true,
+ "client_ended_after_s": 0.2,
+ "whole_before": true,
+ "judged": {
+  "steps": [
+   {
+    "step": 20,
+    "machine": "m1",
+    "leader": [
+     "m2",
+     "m2"
+    ],
+    "into_the_step_s": [
+     10.1,
+     10.36,
+     13.46,
+     13.66
+    ],
+    "processes": [
+     {
+      "nca.service": 326,
+      "nca-ingress@1.service": 87
+     },
+     {
+      "nca.service": 986,
+      "nca-ingress@1.service": 87
+     },
+     {
+      "nca.service": 986,
+      "nca-ingress@2.service": 1046
+     }
+    ],
+    "visitors": 2000,
+    "changed_version": 0,
+    "holds": true
+   },
+   {
+    "step": 50,
+    "machine": "m2",
+    "leader": [
+     "m2",
+     "m2"
+    ],
+    "into_the_step_s": [
+     10.1,
+     10.35,
+     13.44,
+     13.68
+    ],
+    "processes": [
+     {
+      "nca.service": 323,
+      "nca-ingress@1.service": 86
+     },
+     {
+      "nca.service": 1006,
+      "nca-ingress@1.service": 86
+     },
+     {
+      "nca.service": 1006,
+      "nca-ingress@2.service": 1069
+     }
+    ],
+    "visitors": 2000,
+    "changed_version": 0,
+    "holds": true
+   }
+  ],
+  "went_back_in_the_rollout": 0,
+  "counted_new_went_down": [],
+  "holds": true
+ }
+}

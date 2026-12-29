@@ -70,6 +70,8 @@ pub fn row<'a>(view: &'a View, key: &AllocKey) -> Option<&'a ViewAllocation> {
 pub struct LocalMemory {
     /// Start failures: allocation -> (attempts, next attempt at).
     pub backoff: BTreeMap<AllocKey, (u32, Millis)>,
+    /// While a volume cannot be mounted: the attempts in `backoff` from before that.
+    before_volume: BTreeMap<AllocKey, u32>,
     /// Last status reported per allocation.
     pub reported: BTreeMap<AllocKey, InstanceStatus>,
     /// Just-prepared images, consumed at the next start of their exact allocation.
@@ -365,7 +367,9 @@ pub fn plan(
         }
     }
 
-    // 3. Start what is missing: each listed active allocation, independently.
+    // 3. Start what is missing: each listed active allocation, independently. Those that mount
+    //    a volume come last: a disk or a file server may take its time.
+    let mut mounting = Vec::new();
     for (k, a) in &active {
         if memory.succeeded.contains(k) {
             continue;
@@ -419,8 +423,13 @@ pub fn plan(
             }
             continue;
         }
-        actions.push(Action::Start { key: k.clone() });
+        let starts = match super::volumes::mounts_any(a) {
+            true => &mut mounting,
+            false => &mut actions,
+        };
+        starts.push(Action::Start { key: k.clone() });
     }
+    actions.append(&mut mounting);
     actions
 }
 
@@ -915,6 +924,14 @@ fn set_backoff(ctx: &super::MachineContext, memory: &mut LocalMemory, k: &AllocK
     memory.backoff.insert(k.clone(), (attempts, now + delay));
 }
 
+/// Its container started, so its volumes are mounted: the attempts they cost count no more,
+/// and those of a container that crashes in a loop go on from where they were.
+fn volumes_mounted(memory: &mut LocalMemory, k: &AllocKey) {
+    if let (Some(n), Some(b)) = (memory.before_volume.remove(k), memory.backoff.get_mut(k)) {
+        b.0 = n;
+    }
+}
+
 fn send(ctx: &super::MachineContext, memory: &mut LocalMemory, r: InstanceReport) {
     let k = AllocKey {
         instance: r.instance.clone(),
@@ -1133,14 +1150,10 @@ async fn create_and_start(
     }
     let id = match created {
         Some(spec) => ctx.runtime.start_new(&spec, id).await?,
-        None if is_pod => {
+        None => {
             if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
                 return Ok(None);
             }
-            id
-        }
-        None => {
-            ctx.runtime.start(&id).await?;
             id
         }
     };
@@ -1234,6 +1247,10 @@ fn record_start_error(
         || super::facts::PlatformMismatch::parse(&e.message).is_some())
         && !super::joblogs::is_job(&key.instance)
     {
+        if super::volumes::mount_failed(&e.message) {
+            let attempts = memory.backoff.get(key).map_or(0, |(n, _)| *n);
+            (memory.before_volume.entry(key.clone())).or_insert(attempts);
+        }
         set_backoff(ctx, memory, key);
         let said = memory.reported.get(key) == Some(&InstanceStatus::Scheduled)
             && memory
@@ -1278,8 +1295,10 @@ async fn start_cached_wave(
         }
     }
     for (key, result) in futures_util::future::join_all(starts).await {
-        if let Err(e) = result {
-            record_start_error(ctx, memory, &key, e);
+        match result {
+            Ok(Some(_)) => volumes_mounted(memory, &key),
+            Ok(None) => {}
+            Err(e) => record_start_error(ctx, memory, &key, e),
         }
     }
 }
@@ -1599,11 +1618,25 @@ fn still_mounted(
     send(ctx, memory, r);
 }
 
-/// Tries again to unmount the disks of the stopping allocations whose unmount failed; once
-/// it succeeds [`plan`] reports the removal. An allocation no longer listed as stopping (a
-/// forced detach fenced it, or its machine's rows were removed) is forgotten.
-async fn retry_unmounts(ctx: &super::MachineContext, view: &View, memory: &mut LocalMemory) {
-    let keys: Vec<AllocKey> = memory.unreleased.keys().cloned().collect();
+/// Tries again to unmount the disks of the stopping allocations whose unmount failed, or whose
+/// container went while this daemon was off; once it succeeds [`plan`] reports the removal. An
+/// allocation no longer listed as stopping (a forced detach fenced it, or its machine's rows were
+/// removed) is forgotten.
+async fn retry_unmounts(
+    ctx: &super::MachineContext,
+    view: &View,
+    observed: &[ContainerStatus],
+    memory: &mut LocalMemory,
+) {
+    let mut keys: BTreeSet<AllocKey> = memory.unreleased.keys().cloned().collect();
+    let there: BTreeSet<AllocKey> = observed.iter().filter_map(AllocKey::of_container).collect();
+    keys.extend(
+        (view.allocations.iter())
+            .filter(|a| a.record.state == AllocationState::Stopping)
+            .map(AllocKey::of)
+            .filter(|k| !there.contains(k))
+            .filter(|k| memory.reported.get(k) != Some(&InstanceStatus::Stopped)),
+    );
     for k in keys {
         if row(view, &k).is_none_or(|a| a.record.state != AllocationState::Stopping) {
             memory.unreleased.remove(&k);
@@ -1735,6 +1768,7 @@ async fn execute(
                 let restarting = existing.is_some();
                 match create_and_start(ctx, &key, &image, existing, false).await {
                     Ok(Some(id)) => {
+                        volumes_mounted(memory, &key);
                         // An adopted container that exits again is restarted under backoff.
                         if restarting {
                             set_backoff(ctx, memory, &key);
@@ -2002,11 +2036,12 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         }
                     }
                     memory.backoff.retain(|k, _| listed.contains_key(k));
+                    memory.before_volume.retain(|k, _| listed.contains_key(k));
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     memory.exits.retain(|k, _| listed.contains_key(k));
                     memory.waits.retain(|k, _| listed.contains_key(k));
-                    retry_unmounts(&ctx, &view, &mut memory).await;
+                    retry_unmounts(&ctx, &view, &observed, &mut memory).await;
                     forget_stop_began(&ctx.local, &|id| observed.iter().any(|c| c.id.0 == id));
                     gate_until =
                         hold_for_gates(&view, &mut memory, ctx.status.loaded_view(), now_ms());

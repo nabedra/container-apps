@@ -573,8 +573,9 @@ async fn new_cluster_state_has_the_usage_and_quota_tables() {
 // ─────────────────────────────────── S9: earlier state ───────────────────────────────────
 
 /// The usage tables of a 1.2.2 `state.db`, as `schema.rs` of `c405ce67` wrote them, plus its
-/// price sheet.
+/// price sheet and its state format.
 const ARRIVED_AS_1_2_2: &str = "
+UPDATE state_meta SET value = 3 WHERE key = 'state_format';
 DROP TABLE IF EXISTS usage_webhook;
 DROP TABLE IF EXISTS usage_key;
 DROP TABLE IF EXISTS usage_outbox;
