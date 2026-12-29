@@ -1,11 +1,13 @@
 """VVOL-006: each version runs with its own volumes. python3 check.py BINARY OUT [--control]"""
+import json
 import sys
+import threading
 import time
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
-from kit import disk, folder, main, say, until  # noqa: E402
+from kit import disk, folder, main, moment, say, until  # noqa: E402
 
 SENTENCES = {
     "1": "After each event every pod starts with the volume of its own version and every earlier line",
@@ -16,20 +18,66 @@ SENTENCES = {
 ROUTE = {"routes": [{"domain": "steps.test", "https": False}], "rollout": {"steps": [50], "wait": None, "keep": 15000}}
 
 
-def ready(kit, apps):
-    """How many pods of each version are ready. The new version of `slot` and `slotdisk` exits after 1 s and is started again and
-    again, and its pod is ready for that second, so it is not counted: which moment is looked at would decide."""
-    return Counter((a, p["generation"]) for a in apps for p in kit.pods(a) if p["ready"] and (a == "steps" or p["generation"] == 1))
+STEADY = 5  # seconds; the version that fails exits after 1
+FAILED = {("slot", 2), ("slotdisk", 2)}
 
 
-def event(kit, apps, before, what, doing, slots=None):
+class Steady:
+    """(2) says "ready". Here a pod is ready once it has been so without a break for more than STEADY seconds, in one container. The
+    rule is the same for every version and app, before and after each event. A pod that exits after 1 s and is started again and
+    again is `ready` for that second, and the moment of looking would decide. By the rule it counts as 0, and one that does stay
+    ready is seen by `longest`. Every look is in steady.jsonl."""
+
+    def __init__(self, kit, apps):
+        self.kit, self.apps = kit, apps
+        self.since, self.longest = {}, {}  # (app, generation, slot) -> ready since; (app, generation) -> seconds
+        self.now, self.at = Counter(), 0.0  # how many pods of each version, and when that look began
+        threading.Thread(target=self._follow, daemon=True).start()
+
+    def _look(self):
+        """{(app, generation, slot): when its container started} of the pods that are ready and have a container that runs."""
+        found = {}
+        for a in self.apps:
+            status, text = self.kit.request("GET", f"/v3/apps/{a}/pods", timeout=3)
+            if status != 200 or not self.kit.up.is_set():
+                return {}
+            runs = {(v, name.split("-main-")[1].split("-")[0]): moment(at) for _, name, v, at in self.kit.of(a)}
+            for p in json.loads(text)["items"]:
+                began = runs.get((f"v{p['generation']}", str(p["slot"])))
+                if p["ready"] and began:
+                    found[a, p["generation"], str(p["slot"])] = began
+        return found
+
+    def _follow(self):
+        with open(self.kit.out / "steady.jsonl", "a") as f:
+            while not self.kit.stop:
+                t = time.time()
+                try:
+                    found = self._look()
+                except Exception as e:  # the machine is off or on its way
+                    found = {}
+                    f.write(json.dumps({"t": t, "error": str(e)[:200]}) + "\n")
+                self.since = {k: max(began, self.since.get(k, t)) for k, began in found.items()}
+                for k, since in self.since.items():
+                    self.longest[k[:2]] = max(self.longest.get(k[:2], 0), t - since)
+                self.now, self.at = Counter(k[:2] for k, since in self.since.items() if t - since > STEADY), t
+                f.write(json.dumps({"t": t, "ready": [[*k, round(t - s, 1)] for k, s in self.since.items()]}) + "\n")
+                f.flush()
+                time.sleep(0.2)
+
+    def failed(self):
+        """No pod of a version that failed was ever ready for longer, from its deploy to the last event."""
+        long = {k: round(self.longest.get(k, 0), 1) for k in sorted(FAILED)}
+        self.kit.check("2", f"no pod of a failed version stays ready for more than {STEADY} s", max(long.values()) <= STEADY, long)
+
+
+def event(kit, apps, steady, before, what, doing, slots=None):
     """`doing` brings the containers down and returns (mark, the moment to count from)."""
     mark, since = doing()
-    new = 1 if slots is not None else before.total()  # containers that must have started since: the API may show `ready` from before
-    again = lambda: sum(t > mark[2] for ts in kit.started().values() for t in ts) >= new and ready(kit, apps) >= before  # noqa: E731
-    _, at = until("as many pods as before", again, 120)
+    done = time.time()  # a look from before may still show the pods from before
+    _, at = until("as many pods as before", lambda: steady.at > done and steady.now == before, 120)
     kit.check("2", f"{what}: ready again", at and at - since <= 90,
-              f"{at and round(at - since, 1)} s, {dict(ready(kit, apps))} of {dict(before)}")
+              f"{at and round(at - since, 1)} s, {dict(steady.now)} of {dict(before)}")
     expected = {(a, v) for a in apps for v in (("v1", "v2") if a == "steps" else ("v1",))} if slots is None else slots
     until("their start lines", lambda: expected <= {(s.app, s.version) for s in kit.starts[mark[0]:]}, 20)
     time.sleep(2)
@@ -62,26 +110,28 @@ def run(kit, control):
     slotdisk = lambda v, vol, bad: kit.writer("slotdisk", vol, v, size=1, bad=bad)  # noqa: E731
     kit.deploy(*([] if control else [steps("v1", "old")]), slot("v1", {"/files": folder("oldslot")}, False),
                slotdisk("v1", {"/files": disk("olddisk")}, False))
-    say("version 1:", until("version 1 is ready", lambda: sum(ready(kit, apps).values()) == (3 if control else 5), 120)[0])
+    steady = Steady(kit, apps)
+    say("version 1:", until("version 1 is ready", lambda: steady.now.total() == (3 if control else 5), 120)[0])
     time.sleep(6)
     kit.deploy(*([] if control else [steps("v2", "new")]), slot("v2", {}, True), slotdisk("v2", {}, True))
     failed = lambda a: kit.call("GET", f"/v3/apps/{a}/status", ok=False)  # noqa: E731
     until("both new versions failed", lambda: all("failed" in str(failed(a)) for a in ("slot", "slotdisk")), 240, 1)
     if not control:
-        until("version 2 of steps", lambda: ready(kit, ["steps"]).total() == 4, 90)
+        until("version 2 of steps", lambda: steady.now["steps", 1] + steady.now["steps", 2] == 4, 90)
     time.sleep(8)
-    before = ready(kit, apps)
-    kit.check("2", "the state to keep: 2 pods of each version of `steps`, 2 of `slot`, 1 of `slotdisk`",
-              sorted(before.values()) == ([1, 2] if control else [1, 2, 2, 2]), dict(before))
+    before = steady.now
+    keep = {("slot", 1): 2, ("slotdisk", 1): 1, **({} if control else {("steps", 1): 2, ("steps", 2): 2})}
+    kit.check("2", "the state to keep: 2 pods of each version of `steps`, of `slot` 2 and 0, of `slotdisk` 1 and 0",
+              before == keep, dict(before))
 
     def machine():
         kit.power("stop")
         mark = kit.mark()
         return mark, kit.boot()[1]
 
-    event(kit, apps, before, "the machine is stopped and started", machine)
+    event(kit, apps, steady, before, "the machine is stopped and started", machine)
     if control:
-        return
+        return steady.failed()
     time.sleep(6)
 
     def containers():
@@ -93,7 +143,7 @@ def run(kit, control):
         kit.m("systemctl", "start", "nca")
         return mark, kit.answering()
 
-    event(kit, apps, before, "daemon off, containers killed, volumes unmounted", containers)
+    event(kit, apps, steady, before, "daemon off, containers killed, volumes unmounted", containers)
     time.sleep(6)
 
     def health():
@@ -106,8 +156,9 @@ def run(kit, control):
         until("the restart of that pod", lambda: kit.after(mark, "steps", "v1"), 120)
         return mark, since
 
-    event(kit, apps, before, "a failed health check of version 1", health, {("steps", "v1")})
+    event(kit, apps, steady, before, "a failed health check of version 1", health, {("steps", "v1")})
     time.sleep(6)
+    steady.failed()
     mixed = [(s.name, s.by) for s in kit.starts if s.app == "steps" and s.by not in ("", s.version)]
     seen = {}
     for cid, name, v, _ in kit.of("steps"):

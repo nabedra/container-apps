@@ -26,6 +26,10 @@ helpers/run.sh NCA_8cd695fc1 OUT --control VVOL-009
 - VVOL-007 kills each container at most 10 s after its app is ready again from the case before, without a pause. Until #977 the
   daemon then still counted the failed starts of that case: on `6b971ec3f` the pod was `failed` without its volume until 119.5 s
   (limit 45 s), and the disk was mounted 255 s after it was back (limit 150 s). `85abe44db` fails (2) too, `5806b4ffe` passes.
-- VVOL-006 does not count the pods of the versions that exit after 1 s. They are `ready` for that second.
+- How VVOL-006 reads (2), "as many pods of each version are ready as before it": a pod is ready once it has been so without a break
+  for more than 5 s in one container. The rule is the same for every version and app, before and after each event. In the setup
+  "both deploys failed": the new version of `slot` and `slotdisk` exits after 1 s, is started again and again, and is `ready` for
+  that second. By the rule it counts as 0 before and 0 after, and if a pod of it ever stays ready for longer, (2) fails. An earlier
+  count without the 5 s failed once on `85abe44db`, because it looked during that second. Every look is in `steady.jsonl`.
 - A disk is adopted only while its app has no pod, so VVOL-009 removes the app first. The refusal does not say why, which stays an
   open point after 1.2.12.
