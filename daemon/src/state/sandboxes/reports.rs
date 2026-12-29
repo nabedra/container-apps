@@ -1,0 +1,280 @@
+//! Placement decisions and authenticated machine acknowledgements.
+use super::super::{alloc, quota, sandbox_capacity};
+use super::*;
+use SandboxState::*;
+
+fn reason(text: &str) -> Result<String> {
+    if text.is_empty() || text.len() > 2048 || text.chars().any(char::is_control) {
+        return Err(Error::invalid("supply a concise sandbox status reason"));
+    }
+    Ok(text.to_owned())
+}
+
+fn wait(ctx: &Ctx<'_>, mut s: SandboxRecord, why: &str) -> Response {
+    if s.state != Pending || s.reason.as_deref() == Some(why) {
+        return Ok(Outcome::Ignored);
+    }
+    s.reason = Some(reason(why)?);
+    store(ctx, s, Some("sandbox.waiting"))
+}
+
+pub(super) fn place(ctx: &Ctx<'_>, mut s: SandboxRecord, machine: MachineId) -> Response {
+    if s.state != Pending || s.machine.is_some_and(|m| m != machine) {
+        return Ok(Outcome::Ignored);
+    }
+    let Some(host) = db::get_machine(ctx.c, machine)? else {
+        return Ok(Outcome::Ignored);
+    };
+    if !host.eligible() || host.info.facts.sandboxes.as_deref() != Some("ready") {
+        return Ok(Outcome::Ignored);
+    }
+    if let Some(id) = &s.fork_of {
+        let Some(source) = by_id(ctx.c, id)? else {
+            return Err(Error::not_found("sandbox"));
+        };
+        if source.machine != Some(machine) || source.state != Running || source.task.is_some() {
+            return Err(Error::conflict(
+                "the source must be running on the destination machine",
+            ));
+        }
+    }
+    if let Some(id) = &s.snapshot_id {
+        let Some(saved) = snapshot_by_id(ctx.c, id)? else {
+            return Err(Error::not_found("sandbox snapshot"));
+        };
+        if !saved.stored && !saved.machines.contains(&machine) {
+            return Err(Error::conflict("choose a machine that holds this snapshot"));
+        }
+    }
+    let previous = s.machine;
+    s.machine = Some(machine);
+    s.state = Starting;
+    if let Some(why) = quota::sandbox_blocked(ctx.c, &s, None)? {
+        s.machine = previous;
+        s.state = Pending;
+        return wait(ctx, s, &why);
+    }
+    sandbox_capacity::check(ctx.c, &s, machine)?;
+    s.incarnation = s
+        .incarnation
+        .checked_add(1)
+        .ok_or_else(|| Error::conflict("sandbox incarnation exhausted"))?;
+    s.ip = Some(alloc::pick_address(ctx, machine)?);
+    s.reason = None;
+    store(ctx, s, Some("sandbox.starting"))
+}
+
+pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Response {
+    match op {
+        SandboxOp::Place { machine, .. } => place(ctx, s, *machine),
+        SandboxOp::Waiting { reason, .. } => wait(ctx, s, reason),
+        SandboxOp::Expire { .. } => {
+            if s.spec
+                .remove_after
+                .is_some_and(|after| ctx.at.saturating_sub(s.used_at) >= after)
+            {
+                remove(ctx, s)
+            } else {
+                Ok(Outcome::Ignored)
+            }
+        }
+        SandboxOp::Report {
+            machine,
+            incarnation,
+            report,
+            ..
+        } => {
+            if s.machine != Some(*machine)
+                || s.incarnation != *incarnation
+                || db::get_machine(ctx.c, *machine)?.is_none()
+            {
+                return Ok(Outcome::Ignored);
+            }
+            let kind = match report {
+                SandboxReport::Running { ip, restarted } if s.state == Starting => {
+                    if ip.is_some() && *ip != s.ip {
+                        return Err(Error::conflict("use the assigned sandbox address"));
+                    }
+                    s.state = Running;
+                    s.fork_of = None;
+                    s.snapshot_id = None;
+                    if *restarted {
+                        s.restarted_at = Some(ctx.at);
+                    }
+                    s.used_at = s.used_at.max(ctx.at);
+                    "sandbox.running"
+                }
+                SandboxReport::Used
+                    if s.state == Running
+                        && s.task.is_none()
+                        && ctx.at.saturating_sub(s.used_at) >= 60_000 =>
+                {
+                    s.used_at = ctx.at;
+                    return store(ctx, s, None);
+                }
+                SandboxReport::Idle
+                    if s.state == Running
+                        && s.task.is_none()
+                        && s.spec
+                            .sleep_after
+                            .is_some_and(|after| ctx.at.saturating_sub(s.used_at) >= after)
+                        && !forking(ctx.c, &s.id)? =>
+                {
+                    s.task = Some(SandboxTask::Sleep);
+                    "sandbox.sleeping"
+                }
+                SandboxReport::Asleep
+                    if s.state == Running && s.task == Some(SandboxTask::Sleep) =>
+                {
+                    s.state = Asleep;
+                    s.ip = None;
+                    s.task = None;
+                    // A periodic copy taken while the VM ran never proves that
+                    // the final writes are durable. A final Copied acknowledgement
+                    // must name the new sleeping version before it can leave.
+                    s.copied_at = None;
+                    "sandbox.asleep"
+                }
+                SandboxReport::Resized if s.state == Running => {
+                    let Some(SandboxTask::Resize { cpu, memory, disk }) = s.task.take() else {
+                        return Ok(Outcome::Ignored);
+                    };
+                    s.spec.cpu = cpu;
+                    s.spec.memory = memory;
+                    s.spec.disk = disk;
+                    "sandbox.resized"
+                }
+                SandboxReport::Saved { size, stored } if s.state == Running => {
+                    let Some(SandboxTask::Save { id, name }) = s.task.take() else {
+                        return Ok(Outcome::Ignored);
+                    };
+                    if *size == 0
+                        || *size > s.spec.disk
+                        || (*stored && config(ctx.c)?.store.is_none())
+                    {
+                        return Err(Error::invalid(
+                            "incorrect saved disk size or storage status",
+                        ));
+                    }
+                    let saved = SandboxSnapshot {
+                        id,
+                        name,
+                        requires: s.requires.clone(),
+                        labels: s.spec.labels.clone(),
+                        size: *size,
+                        machines: vec![*machine],
+                        stored: *stored,
+                        created_at: ctx.at,
+                    };
+                    ctx.c.execute(
+                        "INSERT INTO sandbox_snapshot(id,name,record) VALUES(?1,?2,?3)",
+                        params![saved.id, saved.name, serde_json::to_string(&saved)?],
+                    )?;
+                    ctx.event(
+                        "sandbox.saved",
+                        json!({"id":s.id,"name":s.name,"labels":s.spec.labels,
+                        "snapshot":saved.name,"snapshot_id":saved.id,"size":size}),
+                    )?;
+                    s.reason = None;
+                    return store(ctx, s, None);
+                }
+                SandboxReport::Copied { at }
+                    if matches!(s.state, Running | Asleep)
+                        && *at <= ctx.at
+                        && *at >= s.created_at
+                        && s.copied_at.is_none_or(|old| old < *at)
+                        && config(ctx.c)?.store.is_some() =>
+                {
+                    s.copied_at = Some(*at);
+                    "sandbox.copied"
+                }
+                SandboxReport::Failed { reason: why } if matches!(s.state, Starting | Running) => {
+                    s.reason = Some(reason(why)?);
+                    s.state = Failed;
+                    s.task = None;
+                    s.ip = None;
+                    s.fork_of = None;
+                    s.snapshot_id = None;
+                    return store(ctx, s, Some("sandbox.failed"));
+                }
+                SandboxReport::TaskFailed { reason: why }
+                    if s.state == Running && s.task.is_some() =>
+                {
+                    s.task = None;
+                    s.reason = Some(reason(why)?);
+                    return store(ctx, s, Some("sandbox.operation_failed"));
+                }
+                SandboxReport::Removed if s.state == Removing => return delete(ctx, &s),
+                _ => return Ok(Outcome::Ignored),
+            };
+            s.reason = None;
+            store(ctx, s, Some(kind))
+        }
+        SandboxOp::Request { .. } => Err(Error::invalid("expected a sandbox decision")),
+    }
+}
+
+/// A temporary loss of contact does not transfer a disk. Forced retirement is the
+/// existing operator assertion that a machine is stopped. Ordinary retirement may
+/// detach an asleep disk only when its final copy has been confirmed.
+pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId, force: bool) -> Result<()> {
+    let ids = ctx
+        .c
+        .prepare_cached("SELECT id FROM sandbox_holding WHERE machine=?1 ORDER BY id")?
+        .query_map([machine.to_string()], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for id in ids {
+        let Some(mut s) = by_id(ctx.c, &id)? else {
+            continue;
+        };
+        let can_restore = s.copied_at.is_some() && config(ctx.c)?.store.is_some();
+        if !force && (s.state != Asleep || !can_restore) {
+            return Err(Error::conflict("machine still holds sandbox disks"));
+        }
+        if s.state == Removing {
+            delete(ctx, &s)?;
+            continue;
+        }
+        s.machine = None;
+        s.ip = None;
+        s.task = None;
+        s.fork_of = None;
+        s.snapshot_id = None;
+        if can_restore {
+            if s.state != Asleep {
+                s.state = Pending;
+            }
+            s.reason = None;
+            store(ctx, s, Some("sandbox.detached"))?;
+        } else {
+            s.state = Failed;
+            s.reason = Some("the machine was removed without a stored sandbox disk".into());
+            store(ctx, s, Some("sandbox.failed"))?;
+        }
+    }
+    for mut saved in snapshots(ctx.c)? {
+        if !saved.machines.contains(&machine) {
+            continue;
+        }
+        saved.machines.retain(|m| *m != machine);
+        if !saved.stored && saved.machines.is_empty() {
+            if !force {
+                return Err(Error::conflict(
+                    "machine still holds the only copy of a sandbox snapshot",
+                ));
+            }
+            ctx.c
+                .execute("DELETE FROM sandbox_snapshot WHERE id=?1", [&saved.id])?;
+            ctx.event(
+                "sandbox.snapshot_lost",
+                json!({"id":saved.id,"name":saved.name,"labels":saved.labels}),
+            )?;
+        } else {
+            ctx.c.execute(
+                "UPDATE sandbox_snapshot SET record=?2 WHERE id=?1",
+                params![saved.id, serde_json::to_string(&saved)?],
+            )?;
+        }
+    }
+    Ok(())
+}

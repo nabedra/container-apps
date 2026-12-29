@@ -62,6 +62,7 @@ pub struct TokenRecord {
     pub uses_left: Option<u32>,
     pub state: TokenState,
     pub labels: Labels,
+    pub sandbox: Option<SandboxGrant>,
     pub created_by: Option<TokenId>,
     pub pending_until: Option<Millis>,
     pub run: Option<String>,
@@ -89,6 +90,7 @@ pub fn parse_scope(s: &str) -> Option<Scope> {
         "join-as-controller" => Scope::JoinAsController,
         "join-auto" => Scope::JoinAuto,
         "billing" => Scope::Billing,
+        "sandbox" => Scope::Sandbox,
         _ => return None,
     })
 }
@@ -143,10 +145,26 @@ fn record_from_row(r: &Row<'_>) -> rusqlite::Result<TokenRecord> {
     let scope: String = r.get(2)?;
     let state: String = r.get(5)?;
     let labels: String = r.get(6)?;
+    let scope = parse_scope(&scope).ok_or_else(|| bad_field(2, "unknown token scope"))?;
+    // Like deploy grants, the grant occupies token.labels. Older scopes retain
+    // their original encoding. Never interpret a missing grant as an empty filter.
+    let (labels, sandbox) = if scope == Scope::Sandbox {
+        let grant: SandboxGrant =
+            serde_json::from_str(&labels).map_err(|_| bad_field(6, "invalid sandbox grant"))?;
+        if grant.labels.is_empty() {
+            return Err(bad_field(6, "missing sandbox labels"));
+        }
+        (grant.labels.clone(), Some(grant))
+    } else {
+        (
+            serde_json::from_str(&labels).map_err(|_| bad_field(6, "invalid token labels"))?,
+            None,
+        )
+    };
     Ok(TokenRecord {
         id: TokenId(r.get(0)?),
         hash: r.get(1)?,
-        scope: parse_scope(&scope).ok_or_else(|| bad_field(2, "unknown token scope"))?,
+        scope,
         expires_at: r.get(3)?,
         uses_left: r.get(4)?,
         state: match state.as_str() {
@@ -154,7 +172,8 @@ fn record_from_row(r: &Row<'_>) -> rusqlite::Result<TokenRecord> {
             "inactive" => TokenState::Inactive,
             _ => return Err(bad_field(5, "unknown token state")),
         },
-        labels: serde_json::from_str(&labels).map_err(|_| bad_field(6, "invalid token labels"))?,
+        labels,
+        sandbox,
         created_by: r.get::<_, Option<String>>(7)?.map(TokenId),
         pending_until: r.get(8)?,
         run: r.get(9)?,
@@ -167,6 +186,45 @@ pub(crate) fn get_record(c: &Connection, id: &TokenId) -> Result<Option<TokenRec
             .query_row([&id.0], record_from_row)
             .optional()?,
     )
+}
+
+/// Resolves current rights in both the HTTP read path and committed requests.
+pub(crate) fn sandbox_grant(
+    c: &Connection,
+    actor: &TokenId,
+    now: Millis,
+) -> Result<Option<SandboxGrant>> {
+    if actor.0 == "local" {
+        return Ok(None);
+    }
+    let token = get_record(c, actor)?
+        .filter(|t| t.usable(now) && t.run.is_none())
+        .ok_or_else(|| Error::unauthenticated("invalid or expired credential"))?;
+    match (token.scope, token.sandbox) {
+        (Scope::Admin, _) => Ok(None),
+        (Scope::Sandbox, Some(grant)) => Ok(Some(grant)),
+        _ => Err(Error::forbidden("a sandbox or admin key is required")),
+    }
+}
+
+pub(crate) fn validate_sandbox_grant(grant: &SandboxGrant) -> Result<()> {
+    use crate::contract::validate;
+    if grant.labels.is_empty() {
+        return Err(Error::invalid_at(
+            "labels",
+            "give a sandbox key at least one label, e.g. --label team=ml",
+        ));
+    }
+    validate::labels("labels", &grant.labels)?;
+    for (field, names) in [
+        ("secrets", &grant.secrets),
+        ("connects_to", &grant.connects_to),
+    ] {
+        for (i, name) in names.iter().enumerate() {
+            validate::dns_label(&format!("{field}[{i}]"), name, "name")?;
+        }
+    }
+    Ok(())
 }
 
 fn state_str(s: TokenState) -> &'static str {
@@ -196,6 +254,30 @@ pub(crate) fn put_token(
         return Err(Error::invalid("bad token"));
     }
     let scope = grant.scope;
+    match (scope, grant.sandbox.as_deref()) {
+        (Scope::Sandbox, Some(rights)) => {
+            validate_sandbox_grant(rights)?;
+            if grant.state == TokenState::Inactive {
+                let owner = grant
+                    .created_by
+                    .as_ref()
+                    .ok_or_else(|| Error::forbidden("missing token issuer"))?;
+                if owner.0.starts_with(super::links::ID_PREFIX)
+                    || sandbox_grant(ctx.c, owner, ctx.at)?.is_some()
+                {
+                    return Err(Error::forbidden(
+                        "only an administrator can issue sandbox keys",
+                    ));
+                }
+            } else if !id.0.starts_with(super::links::ID_PREFIX) {
+                return Err(Error::invalid("sandbox keys require confirmation"));
+            }
+        }
+        (Scope::Sandbox, None) | (_, Some(_)) => {
+            return Err(Error::invalid("inconsistent sandbox grant"));
+        }
+        (_, None) => {}
+    }
     if scope == Scope::JoinAuto {
         check_auto_owner(ctx, grant.created_by.as_ref())?;
         if uses_left != Some(1) || grant.state != TokenState::Inactive {
@@ -242,7 +324,10 @@ pub(crate) fn put_token(
         uses_left,
         scope,
         grant.state,
-        &grant.labels,
+        &match &grant.sandbox {
+            Some(rights) => serde_json::to_string(rights)?,
+            None => serde_json::to_string(&grant.labels)?,
+        },
         grant.created_by.as_ref(),
         grant.pending_until,
         grant.sealed_response.as_deref(),
@@ -260,7 +345,7 @@ fn insert(
     uses_left: Option<u32>,
     scope: Scope,
     state: TokenState,
-    labels: &Labels,
+    labels: &str,
     created_by: Option<&TokenId>,
     pending_until: Option<Millis>,
     sealed: Option<&[u8]>,
@@ -277,7 +362,7 @@ fn insert(
             expires_at,
             uses_left,
             state_str(state),
-            serde_json::to_string(labels)?,
+            labels,
             created_by.map(|t| t.0.as_str()),
             pending_until,
             sealed,
@@ -400,7 +485,7 @@ pub(crate) fn put_run_key(
         None,
         scope,
         TokenState::Active,
-        &Labels::new(),
+        "{}",
         None,
         None,
         Some(&key.sealed),

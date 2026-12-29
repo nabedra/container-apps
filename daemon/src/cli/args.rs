@@ -619,6 +619,8 @@ pub enum RunCmd {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum TokenScope {
     Admin,
+    /// Create and use sandboxes matching the supplied labels.
+    Sandbox,
     Read,
     Infrastructure,
     Deploy,
@@ -630,6 +632,7 @@ impl TokenScope {
     pub fn as_str(self) -> &'static str {
         match self {
             TokenScope::Admin => "admin",
+            TokenScope::Sandbox => "sandbox",
             TokenScope::Read => "read",
             TokenScope::Infrastructure => "infrastructure",
             TokenScope::Deploy => "deploy",
@@ -649,6 +652,15 @@ pub enum TokenCmd {
         /// Allow an existing app/ID or job/ID (repeatable, deploy scope only).
         #[arg(long = "workload")]
         workloads: Vec<String>,
+        /// Required label KEY=VALUE on every sandbox (repeatable).
+        #[arg(long = "label")]
+        labels: Vec<String>,
+        /// Allow the sandbox to use a named secret (repeatable).
+        #[arg(long = "secret")]
+        secrets: Vec<String>,
+        /// Allow the sandbox to connect to a named app (repeatable).
+        #[arg(long)]
+        connects_to: Vec<String>,
     },
     List,
     Revoke {

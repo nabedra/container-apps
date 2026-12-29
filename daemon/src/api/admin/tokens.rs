@@ -68,6 +68,7 @@ pub async fn list(r: Req) -> ApiResult {
             expires_at: t.expires_at,
             uses_left: t.uses_left,
             workloads,
+            sandbox: t.sandbox.clone(),
         });
     }
     ok(&json!({
@@ -87,9 +88,27 @@ pub async fn create(r: Req) -> ApiResult {
             Error::invalid_at("max_uses", "applies to join scopes only; must be null").into(),
         );
     }
-    if req.labels.as_ref().is_some_and(|l| !l.is_empty()) {
-        return Err(Error::invalid_at("labels", "apply to join-as-worker tokens only").into());
-    }
+    let sandbox = if req.scope == Scope::Sandbox {
+        let grant = SandboxGrant {
+            labels: req.labels.unwrap_or_default(),
+            secrets: req.secrets,
+            connects_to: req.connects_to,
+        };
+        crate::state::tokens::validate_sandbox_grant(&grant)?;
+        super::deploy::read_barrier(&r).await?;
+        voter(&r.ctx)?.1.ensure_sandbox_support()?;
+        Some(grant)
+    } else {
+        if req.labels.as_ref().is_some_and(|l| !l.is_empty())
+            || !req.secrets.is_empty()
+            || !req.connects_to.is_empty()
+        {
+            return Err(
+                Error::invalid("labels, secrets and connects_to require sandbox scope").into(),
+            );
+        }
+        None
+    };
     let expires_at = req
         .expires_in
         .map(|ms| expiry("expires_in", ms))
@@ -104,7 +123,7 @@ pub async fn create(r: Req) -> ApiResult {
         }
         Labels::new()
     };
-    issue(&r, req.scope, expires_at, None, grants, None).await
+    issue(&r, req.scope, expires_at, None, grants, None, sandbox).await
 }
 
 /// `POST /v3/tokens/{id}:confirm`: activates a token its caller created; a no-op when active.
@@ -221,7 +240,16 @@ pub async fn issue_join(
         let (_, state) = voter(&r.ctx)?;
         state.read(crate::state::tokens::require_automatic)?;
     }
-    issue(r, scope, Some(expires_at), Some(max_uses), labels, None).await
+    issue(
+        r,
+        scope,
+        Some(expires_at),
+        Some(max_uses),
+        labels,
+        None,
+        None,
+    )
+    .await
 }
 
 /// Mints the value, seals the complete answer, proposes the inactive row, and answers `201`;
@@ -233,6 +261,7 @@ pub(super) async fn issue(
     uses_left: Option<u32>,
     labels: Labels,
     placement: Option<PlacementClaim>,
+    sandbox: Option<SandboxGrant>,
 ) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
     let raft = raft_of(cluster)?;
@@ -259,6 +288,7 @@ pub(super) async fn issue(
         expires_at,
         uses_left,
         workloads: (scope == Scope::Deploy).then(|| labels.keys().cloned().collect()),
+        sandbox: sandbox.clone(),
     };
     let body = serde_json::to_vec(&answer).map_err(Error::internal)?;
     let subject = format!("token/{}", answer.id);
@@ -268,6 +298,7 @@ pub(super) async fn issue(
         scope,
         state: TokenState::Inactive,
         labels,
+        sandbox: sandbox.map(Box::new),
         created_by: Some(owner.clone()),
         pending_until: Some(now_ms().saturating_add(PENDING_MS)),
         sealed_response: Some(sealed),

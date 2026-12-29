@@ -3,7 +3,8 @@
 
 use super::automatic::CertificateChange;
 use crate::types::{
-    Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response, event_type,
+    Command, InstanceId, JobRunState, Kind, LogIndex, MachineId, Outcome, Response, SandboxOp,
+    event_type,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -294,7 +295,7 @@ impl DispatchChanges {
                 _,
             ) => &DispatchWake::ALL,
             (
-                Command::ScalePod { .. }
+                Command::Sandbox { .. } | Command::ScalePod { .. }
                 | Command::WakeApp { .. }
                 | Command::SetStopped { .. }
                 | Command::SetMaxRuntime { .. }
@@ -385,6 +386,23 @@ impl DispatchChanges {
             }
             Command::ReportIngress { machine, .. } => {
                 self.wake_machine(*machine, index, 1);
+            }
+            Command::Sandbox { op } => {
+                // Starts, wakes and stops should not wait behind ordinary view coalescing.
+                let target = match (op.as_ref(), outcome) {
+                    (SandboxOp::Place { machine, .. } | SandboxOp::Report { machine, .. }, _) => {
+                        Some(*machine)
+                    }
+                    (_, Outcome::Sandbox { sandbox }) => sandbox.machine,
+                    (SandboxOp::Expire { id, .. }, _) => super::sandboxes::by_id(c, id)
+                        .ok()
+                        .flatten()
+                        .and_then(|s| s.machine),
+                    _ => None,
+                };
+                if let Some(machine) = target {
+                    self.wake_machine(machine, index, 1);
+                }
             }
             Command::RemoveMachine { id, .. } => {
                 self.removed.insert(*id);

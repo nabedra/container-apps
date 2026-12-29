@@ -51,6 +51,7 @@ pub(super) async fn claim(r: Req) -> ApiResult {
         Some(1),
         Labels::new(),
         Some(claim),
+        None,
     )
     .await
 }

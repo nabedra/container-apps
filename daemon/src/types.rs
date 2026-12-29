@@ -21,6 +21,8 @@ use std::time::Duration;
 use uuid::Uuid;
 
 pub use ipnet::Ipv4Net;
+mod sandboxes;
+pub use sandboxes::*;
 
 pub type Labels = BTreeMap<String, String>;
 pub type Env = BTreeMap<String, String>;
@@ -208,6 +210,9 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
+    Sandbox {
+        op: Box<SandboxOp>,
+    },
     /// Commits the cell intent and drains its machines in one apply transaction.
     DrainCell {
         name: String,
@@ -651,6 +656,8 @@ pub enum Command {
         scope: String,
         /// The workloads of a `deploy` link.
         workloads: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sandbox: Option<Box<SandboxGrant>>,
     },
     /// What the leader learnt from a link's website; proposed by the leader only. Answers
     /// [`Outcome::Applied`]: `false` when the link is gone.
@@ -865,6 +872,8 @@ pub struct TokenGrant {
     pub scope: crate::contract::wire::Scope,
     pub state: TokenState,
     pub labels: Labels,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox: Option<Box<SandboxGrant>>,
     pub created_by: Option<TokenId>,
     /// Two-step issuance: the token is `inactive` until confirmed or this time passes.
     pub pending_until: Option<Millis>,
@@ -883,6 +892,7 @@ impl TokenGrant {
             scope,
             state: TokenState::Active,
             labels,
+            sandbox: None,
             created_by: None,
             pending_until: None,
             sealed_response: None,
@@ -1153,6 +1163,7 @@ pub struct DeploymentTarget {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclKind {
+    Sandboxes,
     App,
     Cron,
     Webhook,
@@ -1173,6 +1184,7 @@ impl DeclKind {
             DeclKind::MachineScale => "machine_scale",
             DeclKind::UsageWebhook => "usage_webhook",
             DeclKind::Updates => "updates",
+            DeclKind::Sandboxes => "sandboxes",
         }
     }
 }
@@ -1727,6 +1739,9 @@ pub type Response = std::result::Result<Outcome, Error>;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
+    Sandbox {
+        sandbox: Box<SandboxRecord>,
+    },
     Done,
     Placements {
         placements: Vec<LaunchPlacement>,

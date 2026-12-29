@@ -113,6 +113,11 @@ impl Request {
             .ok_or_else(|| {
                 Error::invalid_at("path", "must be a path of the API, with its query if any")
             })?;
+        if uri.path().starts_with("/v3/sandboxes/") && uri.path().ends_with("/connect") {
+            return Err(Error::invalid(
+                "a cluster link cannot carry a sandbox tunnel",
+            ));
+        }
         if http::query_pairs(uri.query())
             .iter()
             .any(|(name, _)| name == "follow")

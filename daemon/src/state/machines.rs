@@ -123,6 +123,7 @@ pub(crate) fn register(
         return Err(Error::unauthenticated("the join token expired"));
     }
     super::batch::check_scaling_reader(ctx.c, info)?;
+    super::sandboxes::check_reader(ctx.c, info)?;
     super::steps::check_reader(ctx.c, info, control_plane)?;
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
@@ -256,6 +257,14 @@ pub(crate) fn set_state(
     let before = m.clone();
     let data = machine_data(id);
     if let Some(s) = state {
+        if s == OperationalState::Leaving
+            && before.state != s
+            && super::sandbox_capacity::pinned(ctx.c, id)?
+        {
+            return Err(Error::conflict(
+                "move or remove local sandbox disks before leaving this machine",
+            ));
+        }
         if m.state == OperationalState::Leaving && s != OperationalState::Leaving {
             return Err(Error::conflict(format!("machine {id} is leaving")));
         }
@@ -293,6 +302,7 @@ pub(crate) fn set_state(
         }
         if j && !m.joined {
             super::batch::check_scaling_reader(ctx.c, &m.info)?;
+            super::sandboxes::check_reader(ctx.c, &m.info)?;
             super::steps::check_reader(ctx.c, &m.info, is_controller(ctx.c, id)?)?;
             ctx.event(
                 event_type::MACHINE_JOINED,
@@ -324,6 +334,7 @@ pub(crate) fn set_state(
     // cut here), and a machine that joins is metered from here.
     let metered = m.joined != before.joined || m.info.labels != before.info.labels;
     if metered {
+        super::usage::meter_sandboxes(ctx, Some(id))?;
         super::usage::meter_machines(ctx)?;
         super::usage::relabeled(
             ctx,
@@ -461,6 +472,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
         };
     };
     let allocs = db::allocs_of_machine(ctx.c, id)?;
+    super::sandboxes::machine_removed(ctx, id, force)?;
     if !force && !allocs.is_empty() {
         // LeaveOnlyWhenEmpty.
         return Err(violates(
@@ -1026,12 +1038,14 @@ pub(crate) fn allocated_on(
         .query_row([machine.to_string()], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?))
         })?;
-    Ok(Quantity {
+    let mut used = Quantity {
         cpu_milli: db::u(cpu),
         memory_bytes: db::u(memory),
         disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine, volumes)?),
         gpu: 0,
-    })
+    };
+    super::sandbox_capacity::include(c, machine, &mut used)?;
+    Ok(used)
 }
 
 /// The resources of `m` from committed state.
@@ -1074,6 +1088,9 @@ pub(crate) fn resources_with_pool(
 /// Whether `machine` stores a local persistent volume (retained ones included): such a
 /// machine cannot be drained and is never idle (plan `cluster/app/volumes.md`).
 pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Result<bool> {
+    if super::sandbox_capacity::pinned(c, machine)? {
+        return Ok(true);
+    }
     let homed: bool = c.query_row(
         "SELECT EXISTS(SELECT 1 FROM volume_home WHERE machine = ?1)",
         [machine.to_string()],

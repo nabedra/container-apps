@@ -369,6 +369,10 @@ fn is_time_key(key: &str) -> bool {
 fn col(v: &Value, pointers: &str) -> String {
     match field(v, pointers) {
         None => "-".into(),
+        // The last machines column can carry the full remedy, including paths like /dev/kvm.
+        Some(Value::String(status)) if pointers == "/sandboxes" => {
+            status.replace(char::is_control, " ")
+        }
         Some(x) => {
             let last = pointers.rsplit('/').next().unwrap_or("");
             if is_time_key(last) {
@@ -2916,10 +2920,28 @@ pub async fn token(g: &Global, c: TokenCmd) -> Result<()> {
             scope,
             expires_in,
             workloads,
+            labels,
+            secrets,
+            connects_to,
         } => {
             let expires_in = expires_in.as_deref().map(parse_duration_ms).transpose()?;
-            let body =
+            let mut body =
                 json!({"scope":scope.as_str(),"expires_in":expires_in,"workloads":workloads});
+            if scope == TokenScope::Sandbox {
+                let parsed = parse_labels(&labels)?;
+                if parsed.is_empty() || parsed.len() != labels.len() {
+                    return Err(Error::invalid(
+                        "give at least one --label team=ml and use each label key once",
+                    ));
+                }
+                body["labels"] = Value::Object(parsed);
+                body["secrets"] = json!(secrets);
+                body["connects_to"] = json!(connects_to);
+            } else if !labels.is_empty() || !secrets.is_empty() || !connects_to.is_empty() {
+                return Err(Error::invalid(
+                    "--label, --secret and --connects-to require --scope sandbox",
+                ));
+            }
             let token = issue_token(&cl, "/v3/tokens", &body).await?;
             print_token(g, &token, None)?;
         }

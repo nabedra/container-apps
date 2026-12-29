@@ -417,6 +417,7 @@ fn runs(ctx: &Ctx<'_>, machine: MachineId, version: &str) -> Result<()> {
         return Ok(());
     }
     m.info.daemon_version = version.to_string();
+    super::sandboxes::check_reader(ctx.c, &m.info)?;
     db::update_machine(ctx.c, &m, ctx.idx)?;
     if target(ctx.c)?.is_some_and(|t| t.version == version) {
         remove_machine(ctx.c, machine)?;

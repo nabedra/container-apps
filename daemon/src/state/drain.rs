@@ -221,6 +221,11 @@ impl super::StateReader {
         machine: MachineId,
         vacate: Vacate,
     ) -> Result<Option<Error>> {
+        if self.read(|c| super::sandbox_capacity::pinned(c, machine))? {
+            return Ok(Some(Error::conflict(
+                "move or remove local sandbox disks before leaving or draining this machine",
+            )));
+        }
         let volumes = self.read(|c| local_volumes_on(c, machine))?;
         Ok(local_volume_refusal(
             machine,
@@ -243,6 +248,11 @@ pub(crate) fn start_drain(ctx: &Ctx<'_>, machine: MachineId, deadline: Option<Mi
         if e.running() || (e.state == COMPLETED && m.state == OperationalState::Draining) {
             return Ok(Outcome::Ignored);
         }
+    }
+    if super::sandbox_capacity::pinned(ctx.c, machine)? {
+        return Err(Error::conflict(
+            "move or remove local sandbox disks before draining this machine",
+        ));
     }
     let volumes = local_volumes_on(ctx.c, machine)?;
     if let Some(refusal) = local_volume_refusal(

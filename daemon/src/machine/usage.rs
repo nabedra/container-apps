@@ -252,6 +252,16 @@ struct MeterRow {
     /// (1.2.3) The counter values of `ip` already charged to this meter.
     #[serde(default)]
     net: NetSeen,
+    /// A sandbox service continues across daemon updates. Persist its
+    /// cgroup counter in the transaction that accounts for the growth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sandbox: Option<SandboxCursor>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+struct SandboxCursor {
+    incarnation: u64,
+    cpu_us: u64,
 }
 
 /// (1.2.3) Values of one pod address's three byte counters.
@@ -315,6 +325,7 @@ struct Meter {
 
 impl Meter {
     fn new(row: MeterRow, last: Option<Instant>, fresh: bool) -> Meter {
+        let cpu_counter = row.sandbox.as_ref().map(|s| s.cpu_us);
         Meter {
             row,
             stored: false,
@@ -323,7 +334,7 @@ impl Meter {
             seen: fresh,
             fresh,
             sample_at: last,
-            cpu_counter: None,
+            cpu_counter,
             cpu_rate_milli: 0,
             memory_bytes: 0,
             cpu_used: 0,
@@ -678,7 +689,7 @@ impl Recorder {
             0 => u64::MAX,
             limit => (u128::from(limit) * u128::from(ms)) as u64,
         };
-        let interval = Fine {
+        let mut interval = Fine {
             pod_ms: if pod { ms } else { 0 },
             cpu_reserved,
             cpu_used,
@@ -688,6 +699,14 @@ impl Recorder {
             memory_burst: memory_used.saturating_sub(memory_reserved),
             ..Fine::default()
         };
+        if let Some(cursor) = &mut m.row.sandbox {
+            cursor.cpu_us = m.cpu_counter.unwrap_or_default();
+            // Apply owns these exact intervals. Use the reservation above
+            // only as a threshold for measured burst here.
+            interval.pod_ms = 0;
+            interval.cpu_reserved = 0;
+            interval.memory_reserved = 0;
+        }
         m.row.totals.add(&interval);
         m.row.settled_ms = to;
         m.last_part = Some((from, to, interval));
@@ -875,7 +894,40 @@ impl Recorder {
                 stop: None,
                 ip: Some(a.record.ip).filter(|ip| !ip.is_unspecified()),
                 net: NetSeen::default(),
+                sandbox: None,
             });
+        }
+        if view.machine == self.me {
+            for a in crate::state::sandboxes::worker::assignments(view)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|a| a.cpu_milli != 0)
+            {
+                let id = format!("sandbox/{}/{}", a.target.id, a.target.incarnation);
+                attributed.insert(id.clone());
+                cpu_limits.insert(id.clone(), a.cpu_milli.saturating_mul(4));
+                wanted.push(MeterRow {
+                    id,
+                    kind: "sandbox".into(),
+                    resource_id: a.target.id,
+                    labels: a.labels,
+                    machine_labels: machine_labels.clone(),
+                    cpu_milli: a.cpu_milli,
+                    memory_bytes: a.memory_bytes,
+                    run: None,
+                    settled_ms: 0,
+                    closed: false,
+                    closed_seq: None,
+                    totals: Fine::default(),
+                    stop: None,
+                    ip: a.ip,
+                    net: NetSeen::default(),
+                    sandbox: Some(SandboxCursor {
+                        incarnation: a.target.incarnation,
+                        cpu_us: 0,
+                    }),
+                });
+            }
         }
         let listed: std::collections::BTreeSet<String> =
             wanted.iter().map(|w| w.id.clone()).collect();
@@ -976,14 +1028,14 @@ impl Recorder {
     /// One sample of every open pod meter's container.
     async fn sample(&mut self, ctx: &MachineContext) {
         let containers = match ctx.runtime.list().await {
-            Ok(c) => c,
+            Ok(c) => Some(c),
             Err(e) => {
                 tracing::debug!(error = %e, "usage sampling: listing containers failed");
-                return;
+                None
             }
         };
         let mut by_meter: HashMap<String, &ContainerStatus> = HashMap::new();
-        for c in &containers {
+        for c in containers.iter().flatten() {
             if let Some(k) = AllocKey::of_container(c) {
                 let id = usage_meter_id(&k.instance, k.generation, k.allocated_at);
                 // A running container wins over an exited one of the same allocation.
@@ -1002,13 +1054,24 @@ impl Recorder {
             .map(|(id, _)| id.clone())
             .collect();
         for id in ids {
+            let sandbox = self.meters.get(&id).and_then(|m| {
+                m.row
+                    .sandbox
+                    .as_ref()
+                    .map(|s| (m.row.resource_id.clone(), s.incarnation))
+            });
+            if sandbox.is_none() && containers.is_none() {
+                continue;
+            }
             let running = by_meter
                 .get(&id)
                 .filter(|c| c.state == ContainerState::Running)
                 .map(|c| c.id.clone());
             let mut counters = None;
             let mut rate = None;
-            if let Some(cid) = &running {
+            if let Some((resource, incarnation)) = sandbox {
+                counters = super::sandboxes::counters(ctx, &resource, incarnation).await;
+            } else if let Some(cid) = &running {
                 if self.counters {
                     match ctx.runtime.usage_counters(cid).await {
                         Ok(Some(c)) => counters = Some(c),
@@ -1149,6 +1212,7 @@ impl Recorder {
                         stop: None,
                         ip: None,
                         net: NetSeen::default(),
+                        sandbox: None,
                     };
                     self.meters
                         .insert(s.id.clone(), Meter::new(row, None, false));
@@ -1288,6 +1352,7 @@ impl Recorder {
         let mut meters: Vec<UsageMeter> = self
             .meters
             .values()
+            .filter(|m| m.row.sandbox.is_none())
             .filter(|m| !m.row.closed || m.row.closed_seq.is_some_and(|s| s > self.acked))
             .map(|m| UsageMeter {
                 id: m.row.id.clone(),

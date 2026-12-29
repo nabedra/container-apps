@@ -1022,6 +1022,7 @@ impl Node {
             started: Arc::new(tokio::sync::watch::channel(0).0),
             ended: Arc::new(tokio::sync::watch::channel(0).0),
             images: Default::default(),
+            sandboxes: Default::default(),
         };
         tasks.extend(
             machine::start(

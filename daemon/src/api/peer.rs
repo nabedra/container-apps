@@ -21,6 +21,8 @@ use std::sync::{Mutex, OnceLock};
 const PEER_BODY_LIMIT: usize = 8 << 20;
 pub(crate) const OVERLAY_PATH: &str = "/peer/v1/overlay";
 pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
+pub(crate) const SANDBOX_ASSIGNMENT: &str = "/peer/v1/sandbox-assignment";
+pub(crate) const SANDBOX_REPORT: &str = "/peer/v1/sandbox-report";
 /// (1.2.1) An ingress machine fetches the keys of the certificates its view selects.
 pub(crate) const INGRESS_CERTIFICATE_KEYS_PATH: &str = "/peer/v1/ingress-certificate-keys";
 
@@ -44,6 +46,8 @@ pub fn routes(ctx: ApiContext) -> Router {
         )
         .route(OVERLAY_PATH, post(publish_overlay))
         .route(ASSIGNMENT_SECRETS_PATH, post(assignment_secrets))
+        .route(SANDBOX_ASSIGNMENT, post(sandbox_assignment))
+        .route(SANDBOX_REPORT, post(sandbox_report))
         .route(
             INGRESS_CERTIFICATE_KEYS_PATH,
             post(ingress_certificate_keys),
@@ -125,6 +129,8 @@ async fn peer_auth(
                 | WAKE_PATH
                 | OVERLAY_PATH
                 | ASSIGNMENT_SECRETS_PATH
+                | SANDBOX_ASSIGNMENT
+                | SANDBOX_REPORT
                 | INGRESS_CERTIFICATE_KEYS_PATH
                 | AUTOMATIC_CERTIFICATES_PATH
                 | crate::usage::REPORT_PATH
@@ -275,6 +281,15 @@ async fn assignment_secrets(
         state.assignment_secrets(machine, &key_id, &assignment, &key)
     })
     .await?;
+    sign_registry(&ctx, &mut values, ecr).await?;
+    ok(&values)
+}
+
+async fn sign_registry(
+    ctx: &ApiContext,
+    values: &mut crate::state::secrets::WorkerSecrets,
+    ecr: Option<crate::state::secrets::EcrKeysRequest>,
+) -> crate::Result<()> {
     // (1.2.2) `aws_iam` keys stay on this voter: the worker receives only the ECR login.
     if let Some(request) = ecr {
         let tokens = ctx
@@ -291,7 +306,87 @@ async fn assignment_secrets(
             password: auth.password,
         });
     }
-    ok(&values)
+    Ok(())
+}
+
+static SANDBOX_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+
+/// Read through a quorum even on a previously confirmed machine. A stale
+/// cached view alone never grants access to a secret or permission to start.
+async fn sandbox_assignment(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    let target: crate::state::sandboxes::worker::Target = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not a voter"))?;
+    raft.read_barrier().await?;
+    let key = cluster.identity.keys.vault_key()?.clone();
+    let reader = state.clone();
+    let lookup = (target.clone(), key_id.clone());
+    let (mut permit, ecr) = http::blocking_read(&SANDBOX_READS, move || {
+        reader.sandbox_permit(machine, &lookup.1, &lookup.0, &key)
+    })
+    .await?;
+    if let Some(values) = permit.as_mut()
+        && ecr.is_some()
+    {
+        sign_registry(&ctx, &mut values.values, ecr)
+            .await
+            .map_err(|_| Error::invalid("sandbox registry login unavailable"))?;
+        // A slow registry request can outlive a placement.
+        raft.read_barrier().await?;
+        let reader = state.clone();
+        if !http::blocking_read(&SANDBOX_READS, move || {
+            reader.sandbox_current(machine, &key_id, &target)
+        })
+        .await?
+        {
+            permit = None;
+        }
+    }
+    ok(&permit)
+}
+
+/// The certificate supplies the machine. Apply checks ownership, incarnation
+/// and version again at the actual commit, including after a leader change.
+async fn sandbox_report(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    use crate::state::sandboxes::worker::Report;
+    let Report { target, report } = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not a voter"))?;
+    raft.read_barrier().await?;
+    let reader = state.clone();
+    let lookup = target.clone();
+    if !http::blocking_read(&SANDBOX_READS, move || {
+        reader.sandbox_current(machine, &key_id, &lookup)
+    })
+    .await?
+    {
+        return ok(&false);
+    }
+    let op = SandboxOp::Report {
+        id: target.id,
+        machine,
+        incarnation: target.incarnation,
+        version: target.version,
+        report,
+    };
+    let result = raft
+        .propose_no_read(Command::Sandbox { op: Box::new(op) }, None)
+        .await??;
+    ok(&matches!(result, Outcome::Done))
 }
 
 /// `POST /peer/v1/ingress-certificate-keys` `{"ids": [...]}` answers

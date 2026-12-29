@@ -47,6 +47,11 @@ pub(crate) fn run(
     membership_idx: Option<LogIndex>,
     entry: &Entry,
 ) -> Response {
+    // Even a rejected write has put the new representation in the replicated log.
+    // Keep its reader floor across savepoint rollback and idempotent retries.
+    if super::sandboxes::needs_support(&entry.command) {
+        super::sandboxes::activate(c)?;
+    }
     // Authorization must precede even a replay of a sealed issuance response.
     if let Command::InfrastructureAction { caller, command } = &entry.command {
         super::handlers::check_action(c, caller, term, entry.at, command)?;
@@ -64,6 +69,7 @@ pub(crate) fn run(
     }
     // RetryAppliesOnce: a recorded key with the same request returns the stored response.
     if let Some(k) = &entry.idempotency {
+        super::sandboxes::authorize_replay(c, &entry.command, &k.token, entry.at)?;
         let stored: Option<(String, Vec<u8>, String)> = c
             .query_row(
                 "SELECT token, request_hash, response FROM idempotency WHERE key = ?1",
@@ -154,6 +160,7 @@ pub(crate) fn run(
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
     super::volumes::authorize(ctx.c, ctx.term, ctx.at, command)?;
     match command {
+        Command::Sandbox { op } => super::sandboxes::apply(ctx, op),
         Command::InfrastructureAction { .. } => {
             Err(Error::invalid("unexpected nested infrastructure command"))
         }
@@ -567,6 +574,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             token_hash,
             scope,
             workloads,
+            sandbox,
         } => super::links::put(
             ctx,
             &super::links::NewLink {
@@ -579,6 +587,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
                 token_hash,
                 scope,
                 workloads,
+                sandbox: sandbox.as_deref(),
             },
         ),
         Command::SetLinkState {

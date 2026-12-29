@@ -223,6 +223,24 @@ impl Reservations {
         // stopped) keep their disk reserved.
         held.used.disk_bytes =
             super::machines::homed_volume_disk(c, machine, super::machines::Volumes::Declared)?;
+        super::sandbox_capacity::include(c, machine, &mut held.used)?;
+        let mut boxes = c.prepare_cached(
+            "SELECT s.name,json_extract(s.record,'$.ip')
+            FROM sandbox_holding h JOIN sandbox s USING(id) WHERE h.machine=?1 AND h.cpu_milli>0",
+        )?;
+        let mut rows = boxes.query([machine.to_string()])?;
+        while let Some(row) = rows.next()? {
+            let name: String = row.get(0)?;
+            let ip: String = row.get(1)?;
+            held.ips.insert(
+                ip.parse()
+                    .map_err(|_| Error::internal("bad sandbox address in state.db"))?,
+            );
+            held.instances.insert(
+                (format!("@sandbox/{name}"), 0),
+                InstanceId::new("@sandbox", name, 0),
+            );
+        }
         let mut st = c.prepare_cached(
             "SELECT a.instance, a.generation, a.ip, a.cpu_milli, a.memory_bytes,
                     COALESCE(e.disk_bytes, 0), COALESCE(e.gpu, 0)
@@ -260,6 +278,34 @@ impl Reservations {
     }
 }
 
+pub(super) fn check_sandbox(
+    c: &Connection,
+    machine: &MachineRecord,
+    s: &SandboxRecord,
+) -> Result<()> {
+    let mut held = Reservations::read(c, machine.id)?;
+    if let Some(old) = super::sandboxes::by_id(c, &s.id)?.filter(|s| s.machine == Some(machine.id))
+    {
+        let used = old.reservation();
+        held.used.cpu_milli = held.used.cpu_milli.saturating_sub(used.cpu_milli);
+        held.used.memory_bytes = held.used.memory_bytes.saturating_sub(used.memory_bytes);
+        held.used.disk_bytes = held.used.disk_bytes.saturating_sub(used.disk_bytes);
+        if let Some(ip) = old.ip {
+            held.ips.remove(&ip);
+        }
+    }
+    check_fit_with(
+        c,
+        &mut IsolationCache::new(),
+        &held,
+        machine,
+        &InstanceId::new("@sandbox", &s.name, 0),
+        &Placement::default(),
+        s.reservation(),
+    )?;
+    Ok(())
+}
+
 fn check_fit_with(
     c: &Connection,
     iso: &mut IsolationCache,
@@ -290,6 +336,14 @@ fn check_fit_with(
 
     // G06_IsolationHeld, in both directions.
     for existing in held.instances.values() {
+        if existing.app == "@sandbox" {
+            if placement.isolation != Isolation::Shared {
+                return Err(Error::conflict(
+                    "an isolated workload cannot share a sandbox machine",
+                ));
+            }
+            continue;
+        }
         let same_app = existing.app == instance.app;
         let same_pod = same_app && existing.pod == instance.pod;
         let ok_new = match placement.isolation {
@@ -385,7 +439,7 @@ pub(crate) fn stamp_released(ctx: &Ctx<'_>) -> Result<()> {
 /// addresses released less than [`ADDRESS_QUARANTINE_MS`] ago; when the block has no other
 /// free address, the free one released longest ago. Decided from committed rows and the
 /// entry's own time only, so every replica picks the same.
-fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
+pub(super) fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
     let no_room = || {
         violates(
             "G05_NoOverCapacity",
@@ -402,7 +456,9 @@ fn pick_address(ctx: &Ctx<'_>, machine: MachineId) -> Result<Ipv4Addr> {
     {
         let mut st = ctx
             .c
-            .prepare_cached("SELECT ip FROM allocation WHERE machine = ?1")?;
+            .prepare_cached("SELECT ip FROM allocation WHERE machine = ?1
+                UNION ALL SELECT json_extract(record,'$.ip') FROM sandbox JOIN sandbox_holding USING(id)
+                WHERE machine=?1 AND json_extract(record,'$.ip') IS NOT NULL")?;
         let mut rows = st.query([&key])?;
         while let Some(r) = rows.next()? {
             used.insert(parse(r.get(0)?)?);

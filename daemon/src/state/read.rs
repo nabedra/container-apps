@@ -950,6 +950,8 @@ pub(super) fn snapshot_from(
             .then_with(|| key(a).cmp(&key(b)))
     });
     let mut snap = ClusterSnapshot {
+        sandboxes: super::sandboxes::all(c)?.into(),
+        sandbox_snapshots: super::sandboxes::snapshots(c)?.into(),
         applied: super::read_applied(c)?,
         machines: db::all_machines(c)?.into(),
         allocations: allocations.into(),

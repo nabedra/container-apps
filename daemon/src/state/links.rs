@@ -72,6 +72,7 @@ pub(crate) struct NewLink<'a> {
     pub token_hash: &'a [u8],
     pub scope: &'a str,
     pub workloads: &'a [String],
+    pub sandbox: Option<&'a SandboxGrant>,
 }
 
 /// `PutLink`: the link and its token row. `applied: false` when a link of the same token
@@ -98,13 +99,18 @@ pub(crate) fn put(ctx: &Ctx<'_>, link: &NewLink<'_>) -> Response {
     } else {
         Labels::new()
     };
+    if scope == Scope::Sandbox {
+        super::sandboxes::activate(ctx.c)?;
+    }
+    let mut grant = TokenGrant::active(scope, labels);
+    grant.sandbox = link.sandbox.cloned().map(Box::new);
     tokens::put_token(
         ctx,
         &TokenId(link.id.to_string()),
         link.token_hash,
         None,
         None,
-        &TokenGrant::active(scope, labels),
+        &grant,
     )?;
     ctx.c.execute(
         "INSERT INTO link (id, url, name, code_hash, code, key, state, created_at)
