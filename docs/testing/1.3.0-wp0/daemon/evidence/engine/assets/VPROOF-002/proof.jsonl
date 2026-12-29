@@ -1,0 +1,147 @@
+{"event": "host", "kernel": "7.0.0-1021-aws", "cpu_count": 2, "load": 1.85888671875, "ram_mib": 7776, "engine": "cloud-hypervisor v55.0", "sha256": ["ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor", "2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote", "f64109f72900c493fbe515c7dfab6a10910eef00730bac2d8e3c99c77f2c2403  rootfs.ext4", "411c9a182248585659abd47edfdd5e385e712a2b6883353f7c0d594d0dfdff6c  vmlinux"]}
+{"event": "disk", "mib": 256, "write_ms": 3697.924, "clone_ms": 1.256, "cmp": true}
+{"event": "missing", "status": 1, "disk_created": false, "result": "ENOENT"}
+{"event": "start", "i": 1, "start_ms": 137.9861, "ready_ms": 135.8201, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 2, "start_ms": 128.2908, "ready_ms": 126.1071, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 3, "start_ms": 130.3028, "ready_ms": 128.011, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 4, "start_ms": 131.2635, "ready_ms": 129.166, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 5, "start_ms": 131.4927, "ready_ms": 129.2801, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 6, "start_ms": 131.685, "ready_ms": 129.5029, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 7, "start_ms": 133.9089, "ready_ms": 131.6705, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 8, "start_ms": 130.9688, "ready_ms": 128.6804, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 9, "start_ms": 136.789, "ready_ms": 134.5462, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 10, "start_ms": 127.6285, "ready_ms": 125.5577, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 11, "start_ms": 129.4044, "ready_ms": 127.2799, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 12, "start_ms": 133.0917, "ready_ms": 131.0253, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 13, "start_ms": 124.9984, "ready_ms": 122.8831, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 14, "start_ms": 131.8569, "ready_ms": 129.6351, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 15, "start_ms": 141.677, "ready_ms": 139.4286, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 16, "start_ms": 127.1491, "ready_ms": 124.988, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 17, "start_ms": 132.0094, "ready_ms": 129.9014, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 18, "start_ms": 127.2047, "ready_ms": 125.0107, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 19, "start_ms": 130.8489, "ready_ms": 128.7738, "reply": "Linux 7.2.8+"}
+{"event": "start", "i": 20, "start_ms": 132.4986, "ready_ms": 130.3412, "reply": "Linux 7.2.8+"}
+{"event": "docker", "pid1": "systemd", "service": "active", "result": "WP0_DOCKER_OK", "status": "STATUS=0"}
+{"event": "touched", "gib": 1, "reply": "LIVE 602 626fba79ca3672ba 262144"}
+{"event": "pause", "gib": 1, "i": 1, "parent": "OK 602 2 bd484015319e16d0", "parent_verified": "OK 602 3 665042bb6560f146", "pause_ms": 424.9893, "save_ms": 418.1819, "sleep_ms": 7653.2304, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 1, "reply": "OK 602 2 bd484015319e16c3", "verified": "OK 602 3 665042bb6560ef99"}
+{"event": "wake", "gib": 1, "i": 1, "wake_ms": 27.7832, "reply": "OK 602 5 3b6bdf2a41626a10", "verified": "OK 602 6 a8e7c4726dafac86"}
+{"event": "pause", "gib": 1, "i": 2, "parent": "OK 602 8 81eaaac4984cf39c", "parent_verified": "OK 602 9 bf400357a1eb6792", "pause_ms": 16.7217, "save_ms": 11.1313, "sleep_ms": 525.5317, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 2, "reply": "OK 602 8 81eaaac4984cf38f", "verified": "OK 602 9 bf400357a1eb65e5"}
+{"event": "wake", "gib": 1, "i": 2, "wake_ms": 44.261, "reply": "OK 602 11 8f4e37c7ca63a35c", "verified": "OK 602 12 791530c116d80f52"}
+{"event": "pause", "gib": 1, "i": 3, "parent": "OK 602 14 132465622d193968", "parent_verified": "OK 602 15 77b111a7d04066de", "pause_ms": 27.7813, "save_ms": 21.7516, "sleep_ms": 583.8871, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 3, "reply": "OK 602 14 132465622d19395b", "verified": "OK 602 15 77b111a7d0406531"}
+{"event": "wake", "gib": 1, "i": 3, "wake_ms": 44.7093, "reply": "OK 602 17 283c1adce1f5a5a8", "verified": "OK 602 18 2fbf767920aa5b1e"}
+{"event": "pause", "gib": 1, "i": 4, "parent": "OK 602 20 1d76f943f4ada834", "parent_verified": "OK 602 21 cc5621c28a62af2a", "pause_ms": 125.0137, "save_ms": 118.9103, "sleep_ms": 599.8547, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 4, "reply": "OK 602 20 1d76f943f4ada827", "verified": "OK 602 21 cc5621c28a62ad7d"}
+{"event": "wake", "gib": 1, "i": 4, "wake_ms": 47.773, "reply": "OK 602 23 3a659c8eadcb30f4", "verified": "OK 602 24 87192e6467314fea"}
+{"event": "pause", "gib": 1, "i": 5, "parent": "OK 602 26 b21e591af8c50000", "parent_verified": "OK 602 27 f5e97c7a11650076", "pause_ms": 73.9804, "save_ms": 67.9421, "sleep_ms": 600.4556, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 5, "reply": "OK 602 26 b21e591af8c4fff3", "verified": "OK 602 27 f5e97c7a1164fec9"}
+{"event": "wake", "gib": 1, "i": 5, "wake_ms": 46.8915, "reply": "OK 602 29 163a8343fea70540", "verified": "OK 602 30 dd8aebc3d387adb6"}
+{"event": "pause", "gib": 1, "i": 6, "parent": "OK 602 32 6bf4ec06d42a00cc", "parent_verified": "OK 602 33 ea926ce1596a1ac2", "pause_ms": 74.1263, "save_ms": 68.1569, "sleep_ms": 599.8634, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 6, "reply": "OK 602 32 6bf4ec06d42a00bf", "verified": "OK 602 33 ea926ce1596a1915"}
+{"event": "wake", "gib": 1, "i": 6, "wake_ms": 44.8323, "reply": "OK 602 35 d8e12a9d5c5be28c", "verified": "OK 602 36 f5067e48e7d83482"}
+{"event": "pause", "gib": 1, "i": 7, "parent": "OK 602 38 509f34223eb76a98", "parent_verified": "OK 602 39 6485b86a15a4be0e", "pause_ms": 73.2263, "save_ms": 67.3445, "sleep_ms": 600.0157, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 7, "reply": "OK 602 38 509f34223eb76a8b", "verified": "OK 602 39 6485b86a15a4bc61"}
+{"event": "wake", "gib": 1, "i": 7, "wake_ms": 47.9194, "reply": "OK 602 41 9cd57b4611cc88d8", "verified": "OK 602 42 3784e4084b5da44e"}
+{"event": "pause", "gib": 1, "i": 8, "parent": "OK 602 44 2c4e07489957fd64", "parent_verified": "OK 602 45 b60ef05bc457aa5a", "pause_ms": 124.5646, "save_ms": 118.6606, "sleep_ms": 600.2316, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 8, "reply": "OK 602 44 2c4e07489957fd57", "verified": "OK 602 45 b60ef05bc457a8ad"}
+{"event": "wake", "gib": 1, "i": 8, "wake_ms": 54.3337, "reply": "OK 602 47 758c765e38ebb824", "verified": "OK 602 48 271b42255662bd1a"}
+{"event": "pause", "gib": 1, "i": 9, "parent": "OK 602 50 5af460d47a067930", "parent_verified": "OK 602 51 b9807b63bad59fa6", "pause_ms": 73.5411, "save_ms": 67.4201, "sleep_ms": 600.5912, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 9, "reply": "OK 602 50 5af460d47a067923", "verified": "OK 602 51 b9807b63bad59df9"}
+{"event": "wake", "gib": 1, "i": 9, "wake_ms": 48.4564, "reply": "OK 602 53 1b8ce33dc6bc3070", "verified": "OK 602 54 8d294af69e423ee6"}
+{"event": "pause", "gib": 1, "i": 10, "parent": "OK 602 56 7ca7e31737cd9dfc", "parent_verified": "OK 602 57 11a445fe31815df2", "pause_ms": 124.4597, "save_ms": 118.4457, "sleep_ms": 599.8252, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 10, "reply": "OK 602 56 7ca7e31737cd9def", "verified": "OK 602 57 11a445fe31815c45"}
+{"event": "wake", "gib": 1, "i": 10, "wake_ms": 45.1791, "reply": "OK 602 59 bcdbe509750b1bc", "verified": "OK 602 60 858588638166e9b2"}
+{"event": "pause", "gib": 1, "i": 11, "parent": "OK 602 62 fd092f4976c82bc8", "parent_verified": "OK 602 63 9e2f18784fcda53e", "pause_ms": 75.6484, "save_ms": 67.9842, "sleep_ms": 600.0075, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 11, "reply": "OK 602 62 fd092f4976c82bbb", "verified": "OK 602 63 9e2f18784fcda391"}
+{"event": "wake", "gib": 1, "i": 11, "wake_ms": 44.7501, "reply": "OK 602 65 e65717cb79cbfc08", "verified": "OK 602 66 b13a113ab34b7d7e"}
+{"event": "pause", "gib": 1, "i": 12, "parent": "OK 602 68 e8034ab4b420e294", "parent_verified": "OK 602 69 e86ca14b383d358a", "pause_ms": 73.4143, "save_ms": 67.4573, "sleep_ms": 599.9062, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 12, "reply": "OK 602 68 e8034ab4b420e287", "verified": "OK 602 69 e86ca14b383d33dd"}
+{"event": "wake", "gib": 1, "i": 12, "wake_ms": 44.8514, "reply": "OK 602 71 b61a20fa3c60cf54", "verified": "OK 602 72 795e4041c87aba4a"}
+{"event": "pause", "gib": 1, "i": 13, "parent": "OK 602 74 49ef57d5d2128260", "parent_verified": "OK 602 75 87da52901462ced6", "pause_ms": 123.9831, "save_ms": 117.821, "sleep_ms": 600.044, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 13, "reply": "OK 602 74 49ef57d5d2128253", "verified": "OK 602 75 87da52901462cd29"}
+{"event": "wake", "gib": 1, "i": 13, "wake_ms": 68.4574, "reply": "OK 602 77 e7b936e6b851eba0", "verified": "OK 602 78 dee013bdc28f6016"}
+{"event": "pause", "gib": 1, "i": 14, "parent": "OK 602 80 1733fa38a3e7cb2c", "parent_verified": "OK 602 81 fdb3414d20e13122", "pause_ms": 74.1999, "save_ms": 68.1865, "sleep_ms": 600.0237, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 14, "reply": "OK 602 80 1733fa38a3e7cb1f", "verified": "OK 602 81 fdb3414d20e12f75"}
+{"event": "wake", "gib": 1, "i": 14, "wake_ms": 51.3339, "reply": "OK 602 83 3788c918ddf210ec", "verified": "OK 602 84 28a1ec349c342ee2"}
+{"event": "pause", "gib": 1, "i": 15, "parent": "OK 602 86 d8cdcbcc79fb7cf8", "parent_verified": "OK 602 87 f287455bb96b1c6e", "pause_ms": 74.6394, "save_ms": 68.6599, "sleep_ms": 600.0173, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 15, "reply": "OK 602 86 d8cdcbcc79fb7ceb", "verified": "OK 602 87 f287455bb96b1ac1"}
+{"event": "wake", "gib": 1, "i": 15, "wake_ms": 55.1154, "reply": "OK 602 89 b16e0b2fc0a3ff38", "verified": "OK 602 90 df2f7127d523e6ae"}
+{"event": "pause", "gib": 1, "i": 16, "parent": "OK 602 92 68d05a71adb857c4", "parent_verified": "OK 602 93 82dba8a764c350ba", "pause_ms": 73.6834, "save_ms": 67.7275, "sleep_ms": 599.6438, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 16, "reply": "OK 602 92 68d05a71adb857b7", "verified": "OK 602 93 82dba8a764c34f0d"}
+{"event": "wake", "gib": 1, "i": 16, "wake_ms": 46.4528, "reply": "OK 602 95 a8687013a2da7684", "verified": "OK 602 96 b5767287fe29477a"}
+{"event": "pause", "gib": 1, "i": 17, "parent": "OK 602 98 ecdd34802d991b90", "parent_verified": "OK 602 99 8883c485e0bc8e06", "pause_ms": 123.7005, "save_ms": 117.6226, "sleep_ms": 599.9635, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 17, "reply": "OK 602 98 ecdd34802d991b83", "verified": "OK 602 99 8883c485e0bc8c59"}
+{"event": "wake", "gib": 1, "i": 17, "wake_ms": 46.6967, "reply": "OK 602 101 b886fd81021836d0", "verified": "OK 602 102 c966ada1451f1146"}
+{"event": "pause", "gib": 1, "i": 18, "parent": "OK 602 104 bdc89b070928885c", "parent_verified": "OK 602 105 76dbfbe82e399452", "pause_ms": 124.3995, "save_ms": 118.2573, "sleep_ms": 599.9998, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 18, "reply": "OK 602 104 bdc89b070928884f", "verified": "OK 602 105 76dbfbe82e3992a5"}
+{"event": "wake", "gib": 1, "i": 18, "wake_ms": 58.7807, "reply": "OK 602 107 9dca96aca2f0001c", "verified": "OK 602 108 571d6c4100f00412"}
+{"event": "pause", "gib": 1, "i": 19, "parent": "OK 602 110 94298084fd015e28", "parent_verified": "OK 602 111 195991249d2d239e", "pause_ms": 125.5094, "save_ms": 119.3738, "sleep_ms": 599.9836, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 19, "reply": "OK 602 110 94298084fd015e1b", "verified": "OK 602 111 195991249d2d21f1"}
+{"event": "wake", "gib": 1, "i": 19, "wake_ms": 48.1707, "reply": "OK 602 113 d6026cc09d049268", "verified": "OK 602 114 965004d43d96dfde"}
+{"event": "pause", "gib": 1, "i": 20, "parent": "OK 602 116 6a648ad9fece5cf4", "parent_verified": "OK 602 117 b6f5e619d899fbea", "pause_ms": 125.8305, "save_ms": 119.8722, "sleep_ms": 599.92, "fork_bytes": 1610612736, "sleep_bytes": 1610612736}
+{"event": "child", "gib": 1, "i": 20, "reply": "OK 602 116 6a648ad9fece5ce7", "verified": "OK 602 117 b6f5e619d899fa3d"}
+{"event": "wake", "gib": 1, "i": 20, "wake_ms": 54.1068, "reply": "OK 602 119 4c07d3f26708adb4", "verified": "OK 602 120 cd02523f481e64aa"}
+{"event": "touched", "gib": 4, "reply": "LIVE 602 69ba175ef575476 1048576"}
+{"event": "pause", "gib": 4, "i": 1, "parent": "OK 602 2 1c09d6af227e578c", "parent_verified": "OK 602 3 9d44ac9372494982", "pause_ms": 32306.5091, "save_ms": 32296.0227, "sleep_ms": 34169.3593, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 1, "reply": "OK 602 2 1c09d6af227e577f", "verified": "OK 602 3 9d44ac93724947d5"}
+{"event": "wake", "gib": 4, "i": 1, "wake_ms": 155.9025, "reply": "OK 602 5 1221f3929c1c14c", "verified": "OK 602 6 2566065e61f9eb42"}
+{"event": "pause", "gib": 4, "i": 2, "parent": "OK 602 8 1701177ec821d158", "parent_verified": "OK 602 9 f7240757cc5bfcce", "pause_ms": 41.0215, "save_ms": 35.2678, "sleep_ms": 600.6117, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 2, "reply": "OK 602 8 1701177ec821d14b", "verified": "OK 602 9 f7240757cc5bfb21"}
+{"event": "wake", "gib": 4, "i": 2, "wake_ms": 128.4967, "reply": "OK 602 11 50433c7c534e7798", "verified": "OK 602 12 58aacc06bd1d6b0e"}
+{"event": "pause", "gib": 4, "i": 3, "parent": "OK 602 14 2e8de8aa7a247424", "parent_verified": "OK 602 15 4afdf9beb2f91a", "pause_ms": 73.2762, "save_ms": 67.4228, "sleep_ms": 681.8692, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 3, "reply": "OK 602 14 2e8de8aa7a247417", "verified": "OK 602 15 4afdf9beb2f76d"}
+{"event": "wake", "gib": 4, "i": 3, "wake_ms": 147.7807, "reply": "OK 602 17 3f0263643755b6e4", "verified": "OK 602 18 1f4ecfeb220c93da"}
+{"event": "pause", "gib": 4, "i": 4, "parent": "OK 602 20 2e42773bd780fff0", "parent_verified": "OK 602 21 f6915eb6c7a0fe66", "pause_ms": 123.5761, "save_ms": 117.5399, "sleep_ms": 732.2157, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 4, "reply": "OK 602 20 2e42773bd780ffe3", "verified": "OK 602 21 f6915eb6c7a0fcb9"}
+{"event": "wake", "gib": 4, "i": 4, "wake_ms": 158.5913, "reply": "OK 602 23 e063e78733da3f30", "verified": "OK 602 24 ece0d86daf2225a6"}
+{"event": "pause", "gib": 4, "i": 5, "parent": "OK 602 26 a878aa96004234bc", "parent_verified": "OK 602 27 b78dfd560888ccb2", "pause_ms": 123.595, "save_ms": 117.551, "sleep_ms": 732.3448, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 5, "reply": "OK 602 26 a878aa96004234af", "verified": "OK 602 27 b78dfd560888cb05"}
+{"event": "wake", "gib": 4, "i": 5, "wake_ms": 160.7328, "reply": "OK 602 29 d302aafa4deed07c", "verified": "OK 602 30 33580a440bc8e072"}
+{"event": "pause", "gib": 4, "i": 6, "parent": "OK 602 32 6983ab762182d288", "parent_verified": "OK 602 33 99f91a3a51dd23fe", "pause_ms": 123.3753, "save_ms": 117.3885, "sleep_ms": 732.5353, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 6, "reply": "OK 602 32 6983ab762182d27b", "verified": "OK 602 33 99f91a3a51dd2251"}
+{"event": "wake", "gib": 4, "i": 6, "wake_ms": 159.8445, "reply": "OK 602 35 fca892163db62ac8", "verified": "OK 602 36 91bad4ddf47b843e"}
+{"event": "pause", "gib": 4, "i": 7, "parent": "OK 602 38 ebc3842d016d9954", "parent_verified": "OK 602 39 643409cd2f20c44a", "pause_ms": 123.4755, "save_ms": 117.402, "sleep_ms": 732.0691, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 7, "reply": "OK 602 38 ebc3842d016d9947", "verified": "OK 602 39 643409cd2f20c29d"}
+{"event": "wake", "gib": 4, "i": 7, "wake_ms": 142.1946, "reply": "OK 602 41 415db1d57a630e14", "verified": "OK 602 42 6d13ec84c6c4d10a"}
+{"event": "pause", "gib": 4, "i": 8, "parent": "OK 602 44 1c120d18b3d4920", "parent_verified": "OK 602 45 39e53b02f2e66d96", "pause_ms": 123.368, "save_ms": 117.4177, "sleep_ms": 732.1774, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 8, "reply": "OK 602 44 1c120d18b3d4913", "verified": "OK 602 45 39e53b02f2e66be9"}
+{"event": "wake", "gib": 4, "i": 8, "wake_ms": 148.1142, "reply": "OK 602 47 4820078b46383a60", "verified": "OK 602 48 4c20f8f40d3f86d6"}
+{"event": "pause", "gib": 4, "i": 9, "parent": "OK 602 50 d843062c5b3ca1ec", "parent_verified": "OK 602 51 e0a3cbb7c2d0dfe2", "pause_ms": 173.8539, "save_ms": 167.7419, "sleep_ms": 732.8234, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 9, "reply": "OK 602 50 d843062c5b3ca1df", "verified": "OK 602 51 e0a3cbb7c2d0de35"}
+{"event": "wake", "gib": 4, "i": 9, "wake_ms": 140.289, "reply": "OK 602 53 98c598b3ba886fac", "verified": "OK 602 54 b178af2b0b9665a2"}
+{"event": "pause", "gib": 4, "i": 10, "parent": "OK 602 56 f261261c4ac663b8", "parent_verified": "OK 602 57 3e85e9a5a392db2e", "pause_ms": 173.8094, "save_ms": 167.6438, "sleep_ms": 782.5106, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 10, "reply": "OK 602 56 f261261c4ac663ab", "verified": "OK 602 57 3e85e9a5a392d981"}
+{"event": "wake", "gib": 4, "i": 10, "wake_ms": 147.9454, "reply": "OK 602 59 f7a6e99cd3b66df8", "verified": "OK 602 60 ec841d374a842d6e"}
+{"event": "pause", "gib": 4, "i": 11, "parent": "OK 602 62 1e004833fc454e84", "parent_verified": "OK 602 63 de094eb384ef1f7a", "pause_ms": 173.7741, "save_ms": 167.5815, "sleep_ms": 782.6876, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 11, "reply": "OK 602 62 1e004833fc454e77", "verified": "OK 602 63 de094eb384ef1dcd"}
+{"event": "wake", "gib": 4, "i": 11, "wake_ms": 164.0303, "reply": "OK 602 65 8597c9a87d34f544", "verified": "OK 602 66 3890feb823d39e3a"}
+{"event": "pause", "gib": 4, "i": 12, "parent": "OK 602 68 a0cb8d5067342250", "parent_verified": "OK 602 69 ba3d375d4db86cc6", "pause_ms": 173.6978, "save_ms": 167.6259, "sleep_ms": 782.2764, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 12, "reply": "OK 602 68 a0cb8d5067342243", "verified": "OK 602 69 ba3d375d4db86b19"}
+{"event": "wake", "gib": 4, "i": 12, "wake_ms": 196.5464, "reply": "OK 602 71 3e6883e79d86c590", "verified": "OK 602 72 b7900db4e5f7806"}
+{"event": "pause", "gib": 4, "i": 13, "parent": "OK 602 74 cdbca4e8641d9f1c", "parent_verified": "OK 602 75 855141f4e7d18312", "pause_ms": 173.6737, "save_ms": 167.6567, "sleep_ms": 832.6206, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 13, "reply": "OK 602 74 cdbca4e8641d9f0f", "verified": "OK 602 75 855141f4e7d18165"}
+{"event": "wake", "gib": 4, "i": 13, "wake_ms": 176.6613, "reply": "OK 602 77 1ea992ce223e9edc", "verified": "OK 602 78 f3dbec926a127ad2"}
+{"event": "pause", "gib": 4, "i": 14, "parent": "OK 602 80 5a895ad5389c84e8", "parent_verified": "OK 602 81 abb4b57c4c2d225e", "pause_ms": 173.8214, "save_ms": 167.6539, "sleep_ms": 782.721, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 14, "reply": "OK 602 80 5a895ad5389c84db", "verified": "OK 602 81 abb4b57c4c2d20b1"}
+{"event": "wake", "gib": 4, "i": 14, "wake_ms": 143.9917, "reply": "OK 602 83 6bb805c00bff4128", "verified": "OK 602 84 e2b8bdc18be7669e"}
+{"event": "pause", "gib": 4, "i": 15, "parent": "OK 602 86 73df3454235b93b4", "parent_verified": "OK 602 87 efc5bed88ece0aaa", "pause_ms": 173.6512, "save_ms": 167.5779, "sleep_ms": 782.7664, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 15, "reply": "OK 602 86 73df3454235b93a7", "verified": "OK 602 87 efc5bed88ece08fd"}
+{"event": "wake", "gib": 4, "i": 15, "wake_ms": 167.1258, "reply": "OK 602 89 f830d7377a7b6c74", "verified": "OK 602 90 fe4bbe26c9e8fb6a"}
+{"event": "pause", "gib": 4, "i": 16, "parent": "OK 602 92 c033e300e8158b80", "parent_verified": "OK 602 93 c6b0431deac6fbf6", "pause_ms": 173.6188, "save_ms": 167.6515, "sleep_ms": 782.6508, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 16, "reply": "OK 602 92 c033e300e8158b73", "verified": "OK 602 93 c6b0431deac6fa49"}
+{"event": "wake", "gib": 4, "i": 16, "wake_ms": 152.1531, "reply": "OK 602 95 33cd8243b875e0c0", "verified": "OK 602 96 ad7dcabac731f936"}
+{"event": "pause", "gib": 4, "i": 17, "parent": "OK 602 98 41b64895b952c4c", "parent_verified": "OK 602 99 8787f5b4ce3ab642", "pause_ms": 173.5132, "save_ms": 167.5416, "sleep_ms": 782.3316, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 17, "reply": "OK 602 98 41b64895b952c3f", "verified": "OK 602 99 8787f5b4ce3ab495"}
+{"event": "wake", "gib": 4, "i": 17, "wake_ms": 145.8826, "reply": "OK 602 101 895c362147c15e0c", "verified": "OK 602 102 b4e2fa4a3fed2002"}
+{"event": "pause", "gib": 4, "i": 18, "parent": "OK 602 104 798ab5d9efb53618", "parent_verified": "OK 602 105 aae17117e65bf98e", "pause_ms": 223.8952, "save_ms": 217.8256, "sleep_ms": 782.3182, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 18, "reply": "OK 602 104 798ab5d9efb5360b", "verified": "OK 602 105 aae17117e65bf7e1"}
+{"event": "wake", "gib": 4, "i": 18, "wake_ms": 180.9015, "reply": "OK 602 107 e90216aaed40a458", "verified": "OK 602 108 944ec0895552fce"}
+{"event": "pause", "gib": 4, "i": 19, "parent": "OK 602 110 6e3010833f6068e4", "parent_verified": "OK 602 111 343220eb2b6d85da", "pause_ms": 223.9651, "save_ms": 217.7216, "sleep_ms": 782.8382, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 19, "reply": "OK 602 110 6e3010833f6068d7", "verified": "OK 602 111 343220eb2b6d842d"}
+{"event": "wake", "gib": 4, "i": 19, "wake_ms": 167.0013, "reply": "OK 602 113 93e0863bce673a4", "verified": "OK 602 114 30ff14db59b4e89a"}
+{"event": "pause", "gib": 4, "i": 20, "parent": "OK 602 116 6d17b9189a9184b0", "parent_verified": "OK 602 117 100edc2becc21b26", "pause_ms": 224.0206, "save_ms": 218.0068, "sleep_ms": 782.3879, "fork_bytes": 4831838208, "sleep_bytes": 4831838208}
+{"event": "child", "gib": 4, "i": 20, "reply": "OK 602 116 6d17b9189a9184a3", "verified": "OK 602 117 100edc2becc21979"}
+{"event": "wake", "gib": 4, "i": 20, "wake_ms": 180.506, "reply": "OK 602 119 4f3696da25b58bf0", "verified": "OK 602 120 3609721edc670a66"}
+{"event": "complete", "failures": []}
