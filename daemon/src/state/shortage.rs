@@ -954,6 +954,7 @@ pub(crate) fn idle_episode(ctx: &Ctx<'_>, machines: &[MachineId], op: EpisodeOp)
 /// A pod (or a cron run's pod) pending for lack of room.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PendingPod {
+    pub sandbox: bool,
     pub app: String,
     pub request: Quantity,
     /// Architectures its image runs on; empty: unknown (any).
@@ -976,6 +977,7 @@ pub fn pending_pods(
     let mut out: Vec<PendingPod> = crate::scheduler::pending_for_room(snap)
         .into_iter()
         .map(|p| PendingPod {
+            sandbox:false,
             app: p.app,
             request: p.request,
             architectures: p.architectures,
@@ -983,6 +985,7 @@ pub fn pending_pods(
             requires: p.requires,
         })
         .collect();
+    out.extend(crate::scheduler::sandbox_demand(snap));
     let placements: BTreeMap<&str, &Placement> = snap
         .apps
         .iter()
@@ -1044,6 +1047,7 @@ pub fn pending_pods(
             continue;
         }
         out.push(PendingPod {
+            sandbox:false,
             app: r.app.clone(),
             request: Quantity {
                 cpu_milli: cpu,
@@ -1119,7 +1123,7 @@ fn emission(
         Some(z) => Some(z.to_string()),
         None => preferred_zone(snap, &apps),
     };
-    let data = json!({
+    let mut data = json!({
         "shortage_id": Value::Null,
         "pending_since": Value::Null,
         "pending_pods": raw.pods,
@@ -1143,6 +1147,7 @@ fn emission(
         "room": room,
         "needed": Value::Null,
     });
+    if pods.first().is_some_and(|p|p.sandbox) {data["sandbox"]=json!(true);}
     let payload = json!({
         "data": data,
         "raw": raw,
@@ -1232,7 +1237,7 @@ pub fn shortage_pass(
     let below = bounds.map_or(0, |b| counts.below(b));
     let mut groups: BTreeMap<String, Vec<&PendingPod>> = BTreeMap::new();
     for p in pending {
-        let key = zone_key(p.required_zone.as_deref(), &p.requires);
+        let key = if p.sandbox {"@sandbox".to_owned()}else{zone_key(p.required_zone.as_deref(), &p.requires)};
         groups.entry(key).or_default().push(p);
     }
     let mut out = Vec::new();

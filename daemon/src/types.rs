@@ -21,6 +21,8 @@ use std::time::Duration;
 use uuid::Uuid;
 
 pub use ipnet::Ipv4Net;
+mod sandboxes;
+pub use sandboxes::*;
 
 pub type Labels = BTreeMap<String, String>;
 pub type Env = BTreeMap<String, String>;
@@ -208,6 +210,7 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
+    Sandbox { op: Box<SandboxOp> },
     /// Commits the cell intent and drains its machines in one apply transaction.
     DrainCell {
         name: String,
@@ -1158,6 +1161,7 @@ pub struct DeploymentTarget {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclKind {
+    Sandboxes,
     App,
     Cron,
     Webhook,
@@ -1178,6 +1182,7 @@ impl DeclKind {
             DeclKind::MachineScale => "machine_scale",
             DeclKind::UsageWebhook => "usage_webhook",
             DeclKind::Updates => "updates",
+            DeclKind::Sandboxes => "sandboxes",
         }
     }
 }
@@ -1732,6 +1737,7 @@ pub type Response = std::result::Result<Outcome, Error>;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
+    Sandbox { sandbox: Box<SandboxRecord> },
     Done,
     Placements {
         placements: Vec<LaunchPlacement>,

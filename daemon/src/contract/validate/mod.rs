@@ -167,7 +167,7 @@ pub const MIN_MEMORY: u64 = 6 * 1024 * 1024;
 /// limited here: no documented rule names one.
 pub const MAX_EXEC_STRING: usize = 131_072;
 
-fn env_name_ok(s: &str) -> bool {
+pub(crate) fn env_name_ok(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
         && (b[0].is_ascii_alphabetic() || b[0] == b'_')
@@ -360,7 +360,7 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
 /// (1.2.2) The pull credentials of the normalized `image`, at `path`
 /// (`pod_spec.image_credentials`): secret names are DNS labels, `aws_iam` needs an Amazon
 /// ECR host, and keys come as a pair (none: the pulling machine's instance role).
-fn image_credentials(path: &str, image: &str, c: &wire::ImageCredentials) -> Result<Value> {
+pub(crate) fn image_credentials(path: &str, image: &str, c: &wire::ImageCredentials) -> Result<Value> {
     let at = |f: &str| field(path, f);
     match c {
         wire::ImageCredentials::Login { username, password } => {

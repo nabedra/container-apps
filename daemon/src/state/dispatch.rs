@@ -294,7 +294,7 @@ impl DispatchChanges {
                 _,
             ) => &DispatchWake::ALL,
             (
-                Command::ScalePod { .. }
+                Command::Sandbox { .. } | Command::ScalePod { .. }
                 | Command::WakeApp { .. }
                 | Command::SetStopped { .. }
                 | Command::SetMaxRuntime { .. }

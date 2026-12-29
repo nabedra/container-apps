@@ -1410,6 +1410,7 @@ pub struct Deployment {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeploymentKind {
+    Sandboxes,
     App,
     Batch,
     Cron,
@@ -1417,6 +1418,19 @@ pub enum DeploymentKind {
     MachineScale,
     UsageWebhook,
     Updates,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Sandboxes {
+    pub domain: Option<String>,
+    pub store: Option<SandboxStore>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SandboxStore {
+    pub bucket: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

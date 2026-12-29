@@ -16,6 +16,7 @@ pub(super) fn deploy_decl(ctx: &Ctx<'_>, kind: DeclKind, d: &AppDecl) -> Respons
         DeclKind::MachineScale => super::decl_machine_scale::deploy(ctx, &d.id, &d.declared),
         DeclKind::UsageWebhook => super::decl_usage_webhook::deploy(ctx, &d.id, &d.declared),
         DeclKind::Updates => super::update::deploy(ctx, &d.id, &d.declared),
+        DeclKind::Sandboxes => super::sandboxes::deploy(ctx, &d.id, &d.declared),
     }
 }
 
@@ -32,6 +33,7 @@ pub(crate) fn remove_decl(
         DeclKind::Cron => super::decl_cron::remove(ctx, id),
         DeclKind::Webhook => super::decl_webhook::remove(ctx, id),
         DeclKind::MachineScale => super::decl_machine_scale::remove(ctx, id),
+        DeclKind::Sandboxes => Err(Error::invalid("deploy Sandboxes() to restore the defaults")),
         DeclKind::UsageWebhook => super::decl_usage_webhook::remove(ctx, id),
         DeclKind::Updates => Err(crate::Error::invalid(
             "the updates declaration is not removed; deploy it without fields for the defaults",

@@ -499,6 +499,12 @@ impl RaftHandle {
         // The check and the write share a critical section with membership edits.
         // A second departure cannot rely on the same first majority.
         let commands = proposal_commands(&entry.command)?;
+        let sandbox = commands.iter().any(crate::state::sandboxes::needs_support);
+        if sandbox {
+            // A follower's preflight may be stale. Do not send a new enum variant to
+            // a 1.2 log reader, even if the operation would fail during apply.
+            self.inner.store.reader().ensure_sandbox_support()?;
+        }
         let _membership = if commands.iter().any(|cmd| {
             matches!(
                 cmd,
@@ -682,6 +688,9 @@ impl RaftHandle {
         idempotency: Option<IdempotencyKey>,
         read_your_write: bool,
     ) -> Result<Response> {
+        if crate::state::sandboxes::needs_support(&command) {
+            self.inner.store.reader().ensure_sandbox_support()?;
+        }
         let mut leaders = self.leader_watch();
         // A proposal that arrives during an election waits for the new leader, within its
         // own budget, rather than failing at once. A retry happens only when nothing was

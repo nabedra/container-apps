@@ -182,7 +182,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 });
             }
         }
-        DeclKind::MachineScale | DeclKind::Updates => {}
+        DeclKind::MachineScale | DeclKind::Updates | DeclKind::Sandboxes => {}
     }
     out
 }
@@ -190,6 +190,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
 /// One user of a secret, as a removal refusal names it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum SecretUser {
+    Sandbox(String),
     /// The app's pods.
     App(String),
     /// (1.2.12) Pods of an app's version before, or the pull of their image.
@@ -217,6 +218,7 @@ impl fmt::Display for SecretUser {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SecretUser::App(a) => write!(f, "app {a:?}"),
+            SecretUser::Sandbox(s) => write!(f, "sandbox {s:?}"),
             SecretUser::Before(a) => write!(f, "app {a:?}, whose version before still uses it"),
             SecretUser::Handler { app, event } => write!(f, "handler {event:?} of app {app:?}"),
             SecretUser::Cron(c) => write!(f, "cron {c:?}"),
@@ -272,6 +274,8 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
 /// [`declared_secret_refs`]) instead of keeping its own check.
 pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>> {
     let mut users = BTreeSet::new();
+    let mut st=c.prepare_cached("SELECT s.name FROM sandbox s,json_each(s.record,'$.requires.secrets') e WHERE e.value=?1")?;
+    for row in st.query_map([name],|r|r.get(0))? { users.insert(SecretUser::Sandbox(row?)); }
     for (kind, id, declared) in declarations_mentioning(c, name)? {
         for r in declared_secret_refs(kind, &declared) {
             if r.secret != name {

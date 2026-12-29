@@ -64,6 +64,7 @@ pub(crate) fn run(
     }
     // RetryAppliesOnce: a recorded key with the same request returns the stored response.
     if let Some(k) = &entry.idempotency {
+        super::sandboxes::authorize_replay(c, &entry.command, &k.token, entry.at)?;
         let stored: Option<(String, Vec<u8>, String)> = c
             .query_row(
                 "SELECT token, request_hash, response FROM idempotency WHERE key = ?1",
@@ -153,7 +154,11 @@ pub(crate) fn run(
 
 fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
     super::volumes::authorize(ctx.c, ctx.term, ctx.at, command)?;
+    if super::sandboxes::needs_support(command) {
+        super::sandboxes::activate(ctx.c)?;
+    }
     match command {
+        Command::Sandbox { op } => super::sandboxes::apply(ctx, op),
         Command::InfrastructureAction { .. } => {
             Err(Error::invalid("unexpected nested infrastructure command"))
         }

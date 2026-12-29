@@ -127,7 +127,7 @@ fn first_workload_error(kind: &str, value: &Value, original: Error) -> Error {
 fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)> {
     if !matches!(
         resource.kind.as_str(),
-        "app" | "job" | "webhook" | "machine_scale" | "usage_webhook" | "updates"
+        "app" | "job" | "webhook" | "machine_scale" | "usage_webhook" | "updates" | "sandboxes"
     ) {
         return Err(Error::invalid_at("kind", "unknown deployment resource"));
     }
@@ -162,6 +162,12 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             let (_, state) = voter(&r.ctx)?;
             crate::webhooks::target::check_declared(&r.ctx.cfg, state, &spec.url)?;
             (DeclKind::UsageWebhook, "usage_webhook".into(), normalized)
+        }
+        "sandboxes" => {
+            let (_, state) = voter(&r.ctx)?;
+            state.ensure_sandbox_support()?;
+            let spec: wire::Sandboxes = wire::from_value(&internal)?;
+            (DeclKind::Sandboxes,"sandboxes".into(), normalize::sandboxes(&spec)?)
         }
         "updates" => {
             let spec: wire::Updates = wire::from_value(&internal)?;

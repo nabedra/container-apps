@@ -89,6 +89,21 @@ CREATE TABLE IF NOT EXISTS withdrawn_revision (
     app TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY (app, revision)
 );";
 
+/// The hot reservation and metering path never reads environment, files or setup scripts.
+pub(crate) const SANDBOXES:&str = "
+CREATE TABLE IF NOT EXISTS sandbox (
+    id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, record TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS sandbox_forks ON sandbox(json_extract(record, '$.fork_of'));
+CREATE INDEX IF NOT EXISTS sandbox_sources ON sandbox(json_extract(record, '$.snapshot_id'));
+CREATE UNIQUE INDEX IF NOT EXISTS sandbox_saves ON sandbox(json_extract(record, '$.task.name'));
+CREATE TABLE IF NOT EXISTS sandbox_snapshot (
+    id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sandbox_holding (
+    id TEXT PRIMARY KEY, machine TEXT NOT NULL, labels TEXT NOT NULL,
+    cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, disk_bytes INTEGER NOT NULL,
+    metered_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS sandbox_machine ON sandbox_holding(machine);";
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

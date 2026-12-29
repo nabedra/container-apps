@@ -676,6 +676,16 @@ impl<'a> MachineUsage<'a> {
     pub(crate) fn of(snap: &'a ClusterSnapshot) -> MachineUsage<'a> {
         let mut by_machine: std::collections::HashMap<MachineId, Usage<'a>> =
             std::collections::HashMap::new();
+        for s in &snap.sandboxes {
+            if let Some(m)=s.machine && s.holds_cpu(){
+                let q=s.reservation();
+                let u=by_machine.entry(m).or_default();
+                u.cpu=u.cpu.saturating_add(q.cpu_milli);
+                u.mem=u.mem.saturating_add(q.memory_bytes);
+                u.count+=1;
+                u.apps.insert("@sandbox");
+            }
+        }
         for a in &snap.allocations {
             let u = by_machine.entry(a.machine).or_default();
             // The controller pool was subtracted from ordinary allocatable once.
