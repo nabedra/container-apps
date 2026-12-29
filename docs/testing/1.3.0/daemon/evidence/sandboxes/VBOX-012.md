@@ -4,8 +4,10 @@ On 2026-12-29, `nca --context local box cp project files-test:/copy`
 exited 1. Git 2.53.0 confirmed that `keep.dat` was tracked and `skip.dat`
 ignored under the same `*.dat` rule. The check stopped before inspecting
 the destination. It captured the exit code but discarded the CLI message.
-One attempt remains. Repeat only the directory copy and verify both entries
-using the [CLI-only instructions](../../helpers/VBOX-012/README.md).
+The CLI fix at `f9062afdc` removed a Git option rejected by check-ignore.
+It compiled on Linux. The owner stopped repeat tests. The outstanding
+[CLI-only check](../../helpers/VBOX-012/README.md) would confirm that
+the destination includes the tracked entry alone.
 
 The [first run](assets/VBOX-012/run.txt) observed all other criteria.
 

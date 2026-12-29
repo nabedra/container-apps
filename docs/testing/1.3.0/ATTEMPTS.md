@@ -55,8 +55,8 @@ to its verdict in this round.
 VBOX-012 has one attempt left. At `569dd7058` the SDK, v3, streaming and
 edit checks passed. The CLI copy failed before the expected files arrived.
 The CLI set a literal pathspec mode that Git's ignore command refuses.
-Limit the fix to CLI path selection. Check only that directory copy again,
-retaining one tracked and one ignored file matched by the same pattern.
+The final attempt fixed CLI path selection and compiled on Linux.
+The owner stopped repeats before the CLI directory check ran again.
 
 ## Owner's instructions after the wake measurements
 
