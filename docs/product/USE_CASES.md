@@ -46,10 +46,10 @@ I use NCA to host apps for many customers.
 
 I give my agents computers of their own inside my cluster.
 
-- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. The missing-image check was inconclusive and the Linux program exceeds its size limit. Recovery, desktop and client checks remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
+- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. The missing-image check was inconclusive. Recovery, desktop and client checks remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
 - 🟡 I decide which apps, network destinations and secrets each sandbox can use. *Two hosts enforced the network grants. The secret stayed out of the guest during use. Searches after wake and fork and the host isolation check remain open.* [VBOX-005, 006, 021][boxes]
 - I can take over a sandbox from a terminal, VS Code or its desktop. [VBOX-009, 010, 019][boxes]
-- 🟡 My sandbox sleeps when nobody uses it and picks up where it left off when I return. *Sleep released CPU and memory. The first wake restarted from disk and lost a running program.* [VBOX-003, 016][boxes]
+- 🟡 My sandbox sleeps when nobody uses it and picks up where it left off when I return. *Forced sleep kept the program on wake. Automatic sleep missed its deadlines and wake with 4 GiB in use took over a second at the 95th percentile.* [VBOX-003, 016][boxes]
 - I copy a running sandbox so several agents can try different ideas from the same point. [VBOX-004][boxes]
 - I give each team a key and a resource limit so they can create their own sandboxes. [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
 - 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. The missing-image check was inconclusive. Retention and upgrades still need checks.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]

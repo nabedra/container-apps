@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | VBOX-001 | First command in a new machine | use-case | PARTIAL_PASS | [120 replies, p95 471 and 938 ms. HTTP 409 left the delayed fetch unverified.](evidence/sandboxes/VBOX-001.md) |
 | VBOX-002 | A command outlives its caller | invariant | PENDING | Run VBOX-002 with its negative control. |
-| VBOX-003 | The next use wakes the same programs | liveness | FAIL | [The first wake rebooted the guest and lost the server. Three reads and three lists kept it asleep.](evidence/sandboxes/VBOX-003.md) |
+| VBOX-003 | The next use wakes the same programs | liveness | FAIL | [Command, SSH and TCP preserved the server. Default and 30 s timers missed sleep deadlines. Wake p95 was 945 ms at 1 GiB and 1,091 ms at 4 GiB. HTTPS setup timed out.](evidence/sandboxes/VBOX-003.md) |
 | VBOX-004 | Five agents start at the same point | use-case | PENDING | Run VBOX-004 with its negative control. |
 | VBOX-005 | Only granted destinations are reachable | invariant | PASS | [Manual review confirmed 24 expected replies, 57 denials and the app control. The helper misclassified 12 clean proxy closes.](evidence/sandboxes/VBOX-005.md) |
 | VBOX-006 | A restricted secret stays outside the guest | invariant | PARTIAL_PASS | [Headers, trust, post-use search and control observed. Client log returned 404 after wake. Wake and fork searches remain open.](evidence/sandboxes/VBOX-006.md) |
@@ -25,5 +25,5 @@
 | VBOX-021 | Each guest is confined to its own resources | invariant | PENDING | Run VBOX-021 with its negative control. |
 | VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | PENDING | Run VBOX-022 with its negative control. |
 | VBOX-023 | Commands, shells and Python return their results | use-case | PASS | [Ordered output, background control, shell and Python state passed. Timeout prevented the final write.](evidence/sandboxes/VBOX-023.md) |
-| VBOX-024 | Only verified runtime files start a sandbox | invariant | FAIL | [The runtime controls passed. The complete Linux binary exceeds 40 MB.](evidence/sandboxes/VBOX-024.md) |
+| VBOX-024 | Only verified runtime files start a sandbox | invariant | PASS | [Signed boots and both rejection controls passed. The owner accepted the measured 41.18 MB build.](evidence/sandboxes/VBOX-024.md) |
 | VBOX-025 | The provider adds a capable machine and stores changed blocks | use-case | PASS | [All eight capacity cases passed. A fresh worker restored the exact checksum. Denied storage kept both disks local.](evidence/sandboxes/VBOX-025.md) |

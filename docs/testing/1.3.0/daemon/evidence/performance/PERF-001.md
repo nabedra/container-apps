@@ -1,5 +1,13 @@
 # PERF-001 on 1.3.0
 
+**PASS with an owner-approved size exception** on 2026-12-29. The owner
+accepted the 41,179,968-byte result at `46e0a0fa0` for this release after
+reviewing both size limits. See the [decision](../../../README.md#owners-130-size-decision).
+Installation and the other comparisons passed on the first attempt.
+This is the original measurement, not a new build.
+
+## Original comparison
+
 **FAIL** on 2026-12-29, attempt 1 of 2. The release executable exceeds both
 40,000,000 bytes and half the pinned k3s binary. Meeting both requires removing
 at least 4,027,108 bytes from this build.
@@ -44,11 +52,11 @@ The isolated branch at `7ab6aec8a601c20e392878900278a414b8cfb5d9` pinned
 gh workflow run record.yml --repo nabedra/container-apps --ref check/130-perf001-ubuntu24 -f record=PERF-001 -f ref=release/1.3.0 -f 'command=bash ../harness/docs/testing/1.3.0/daemon/helpers/PERF-001/run.sh "$RECORD_OUT"'
 ```
 
-## Remaining attempt
+## Original diagnostic instructions
 
-After a size fix, run only the two failed comparisons once on the same runner
-class. Save the run URL and output alongside attempt 1. The k3s digest below
-is from the verified first download. Supply the fixed product commit as `FIXED_SHA`.
+The following command was prepared for a size change. The owner accepted
+the measurement, so this command was never run. The k3s digest is from
+the verified first download.
 
 ```bash
 gh workflow run record.yml --repo nabedra/container-apps --ref check/130-perf001-ubuntu24 \

@@ -35,7 +35,17 @@ in VBOX-022 cover different transitions.
 | [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic |
 | [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits |
 | [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate |
-| [PERF-001](../daemon/rubrics/performance.csv) | Installation footprint and release binary limits still hold. [FAIL on binary size](daemon/evidence/performance/PERF-001.md) |
+| [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) |
+
+### Owner's 1.3.0 size decision
+
+On 2026-12-29 the owner accepted the measured Linux binary of 41,179,968
+bytes (41.18 MB) after seeing both the 40 MB limit and the stricter
+37,152,860-byte limit from the k3s comparison. This updates the 1.3.0
+reading of PERF-001 and VBOX-024 for that measurement. It authorizes
+neither an arbitrary size increase nor a change to any earlier release.
+The [original results](daemon/evidence/performance/PERF-001.md) remain
+visible. No test ran again and no attempt was restored.
 
 ## How to read the checks
 
