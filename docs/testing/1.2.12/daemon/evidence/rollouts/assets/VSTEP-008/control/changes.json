@@ -1,0 +1,12 @@
+[
+ {
+  "type": "app.rollout",
+  "timestamp": 1798544801996,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 5,
+   "to": 20
+  }
+ }
+]

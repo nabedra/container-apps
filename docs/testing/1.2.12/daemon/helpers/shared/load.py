@@ -51,6 +51,8 @@ parser.add_argument("--connections", choices=("shared", "own", "new"), default="
 parser.add_argument("--tls", action="store_true")
 parser.add_argument("--header", action="append", default=[], help="NAME: VALUE on every request")
 parser.add_argument("--cookie", action="append", default=[], help="NAME=VALUE that every visitor has from the start")
+parser.add_argument("--away", help="a file with the names of the ingress machines that no new request goes to, as "
+                    "behind a load balancer that saw them fail. It is read all the time")
 parser.add_argument("--timeout", type=float, default=10)
 parser.add_argument("--seconds", type=float, default=float("inf"), help="how long; else until SIGTERM")
 args = parser.parse_args()
@@ -62,6 +64,7 @@ EXTRA = [tuple(part.strip() for part in line.split(":", 1)) for line in args.hea
 SCHEME = "https" if args.tls else "http"
 jars = [dict(c.split("=", 1) for c in args.cookie) for _ in range(args.visitors)]
 kept = {}  # connections by who may use them
+away = set()  # what --away says now
 late, open_requests, running = [], set(), True
 
 
@@ -156,6 +159,8 @@ async def request(number, visitor, turn, method, due, out):
     begin = time.time()
     late.append(asyncio.get_running_loop().time() - due)
     target = TARGETS[(visitor + turn) % len(TARGETS)]
+    if target[0] in away:
+        target = next((t for t in TARGETS if t[0] not in away), target)
     version = "1" if args.http == "1" or args.http == "both" and visitor % 2 else "2"
     headers, jar = [("X-Check", str(number)), *EXTRA], jars[visitor]
     if args.who.startswith("header:"):
@@ -215,7 +220,18 @@ async def main():
                 await asyncio.sleep(0.1)
                 out.flush()
 
-        flusher = asyncio.create_task(flush())
+        async def follow():
+            while args.away:
+                try:
+                    with open(args.away) as file:
+                        now = set(file.read().split())
+                except FileNotFoundError:
+                    now = set()
+                away.clear()
+                away.update(now)
+                await asyncio.sleep(0.02)
+
+        flusher, follower = asyncio.create_task(flush()), asyncio.create_task(follow())
         while running and number < args.seconds * RATE:
             due = start + number / RATE
             await asyncio.sleep(max(0.0, due - loop.time()))
@@ -229,6 +245,7 @@ async def main():
         if open_requests:
             await asyncio.wait(set(open_requests), timeout=args.timeout + 1)
         flusher.cancel()
+        follower.cancel()
     late.sort()
     used = resource.getrusage(resource.RUSAGE_SELF)
     with open(args.out + ".sum", "w") as file:

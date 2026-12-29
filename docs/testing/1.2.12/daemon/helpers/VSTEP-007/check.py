@@ -42,7 +42,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "shared"))
-from harness import Cluster, Visits, say, timed, until  # noqa: E402
+from harness import Cluster, Visits, room_to_boot, say, timed, until  # noqa: E402
 from nabedra_container_apps import Autoscale, Metric, Rollout  # noqa: E402
 
 RATE, VISITORS, PODS = 100, 1000, 4
@@ -607,6 +607,7 @@ def main():
         if not parts:
             continue
         downs = []
+        room_to_boot()  # both clusters have a killed machine that boots again
         with Cluster(name, options.binary, options.out / name, machines=4) as cluster:
             (kept / "version.txt").write_text((options.out / name / "version.txt").read_text())
             for part in parts:

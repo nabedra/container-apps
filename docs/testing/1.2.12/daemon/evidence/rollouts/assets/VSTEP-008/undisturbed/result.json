@@ -1,0 +1,99 @@
+{
+ "changes": [
+  [
+   5,
+   20,
+   "time",
+   46.51
+  ],
+  [
+   20,
+   50,
+   "time",
+   91.62
+  ],
+  [
+   50,
+   100,
+   "time",
+   136.67
+  ]
+ ],
+ "in_effect_after_s": 1.36,
+ "steps": [
+  {
+   "step": 5,
+   "seconds": 45.15,
+   "visitors_at_the_start": 0.0588,
+   "visitors_at_the_end": 0.0601,
+   "reached": true
+  },
+  {
+   "step": 20,
+   "seconds": 45.11,
+   "visitors_at_the_start": 0.2129,
+   "visitors_at_the_end": 0.2165,
+   "reached": true
+  },
+  {
+   "step": 50,
+   "seconds": 45.05,
+   "visitors_at_the_start": 0.4971,
+   "visitors_at_the_end": 0.4937,
+   "reached": true
+  }
+ ],
+ "everybody_after_s": 136.67,
+ "ready_after_s": 147.71,
+ "deployment": "ready",
+ "deployment_states": [
+  "ready",
+  "rolling_out"
+ ],
+ "share_in_the_status": [
+  5,
+  20,
+  50,
+  100
+ ],
+ "share_went_down": [],
+ "every_step_once": true,
+ "visitors_had_less": [],
+ "visitors_had_less_with_enough_pods": [],
+ "visitors_who_went_back": 0,
+ "counted_new": {
+  "went_down": [],
+  "last": 9013,
+  "the_load_got": 11518
+ },
+ "api_silent_s": [],
+ "requests": 34339,
+ "recorded": 34339,
+ "failed": 0,
+ "under_way_at_a_killed_machine": 0,
+ "of_these_sent_to_it": 0,
+ "failures": [],
+ "excused": [],
+ "slowest_s": 0.027,
+ "slower_than_3_s": 0,
+ "leaders": [
+  [
+   0.66,
+   "m1"
+  ]
+ ],
+ "load": {
+  "requests": 34339,
+  "seconds": 171.69,
+  "rate": 200.0,
+  "asked": 200.0,
+  "late_p50": 0.0007,
+  "late_p99": 0.0013,
+  "late_max": 0.0165,
+  "core": 0.086
+ },
+ "happened": [],
+ "no_request_failed": true,
+ "client_ended_after_s": 0.23,
+ "whole_before": true
+}

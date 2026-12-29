@@ -223,7 +223,8 @@ async fn promote(uri: &Uri, r: &Req, id: &str) -> ApiResult {
         }
     };
     let mut rollout = serde_json::from_value(rollout).map_err(Error::internal)?;
-    super::apps_read::complete_rollout(r, id, &mut rollout)?;
+    let counted = state.read(|c| crate::state::steps::counted(c, id))?;
+    super::apps_read::complete_rollout(r, counted.as_ref(), &mut rollout).await;
     http::ok(&rollout)
 }
 
