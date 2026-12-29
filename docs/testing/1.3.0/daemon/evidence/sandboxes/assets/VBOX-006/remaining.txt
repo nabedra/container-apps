@@ -1,0 +1,38 @@
+mkfs.xfs version 6.18.0
+97e7e895476817f3426a0903916f7e663a09f5c9
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+827b26e70b502434afd979e71fadb6a6c34e956df6ba36248137795717b93b5e
+9baafece67cb07b3756b2d784cf6bf1e142eff2b9237e3ff4611f76f4648dde7  host
+4857447e4f017ab42c43b0bb471cee33056621603b3b7a4295ee33b648b60a19  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 0.69970703125
+remaining scenarios only
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+requests 6
+/echo real header, real body, header equals body 1 0 0
+/basic real header, real body, header equals body 1 0 0
+/plain real header, real body, header equals body 0 0 1
+/second real header, real body, header equals body 0 0 1
+/redirect real header, real body, header equals body 1 0 0
+/follow real header, real body, header equals body 0 0 1
+used environment entries, matches 9 0
+used regular files, bytes, matches 12537 395218031 0
+used client memory regions, bytes, matches 137 31711232 0
+used command logs, bytes, matches 2 63 0
+used returned bytes, matches, masked echoes 830 0 2
+asleep 1
+guest error lines ['86']
+TimeoutError
+unrestricted environment entries, matches 9 1
+NotFoundError 404 [('check.py', 153), ('_common.py', 103), ('_commands.py', 206), ('_commands.py', 174), ('_commands.py', 83), ('_commands.py', 117), ('_transport.py', 1180), ('_transport.py', 1526)]

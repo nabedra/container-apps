@@ -1,0 +1,12 @@
+VBOX-006 only. Two attempts before the initial check.
+Attempt 1 observed both workload rejections, both stand-ins and separate roots.
+Both guests accepted their own root and rejected the peer on the wire.
+The client stopped before sending its first HTTP request on line 48.
+One attempt left before fixing the fixture's HTTPConnection context manager.
+The diagnostic will resume with requests, lifecycle searches and the control.
+Attempt 2 used --remaining after wrapping HTTPConnection in closing.
+The scan waited for the client before walking files to avoid its temporary file.
+The unrestricted control ran in finally. It matched one environment entry.
+The six requests, echo and post-use scan completed. After confirmed sleep
+the client did not report within 30 seconds. Its command logs returned 404.
+No counts after wake or fork. No attempts left.
