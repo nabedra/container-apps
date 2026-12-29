@@ -1,0 +1,18 @@
+[
+{"second": -6.11, "type": "app.created", "data": {"app_id": "side", "generation": 1, "revision": 1}},
+{"second": -6.11, "type": "app.created", "data": {"app_id": "web", "generation": 1, "revision": 1}},
+{"second": -3.58, "type": "app.ready", "data": {"app_id": "web", "generation": 1, "ready_pods": 4}},
+{"second": -3.56, "type": "app.ready", "data": {"app_id": "side", "generation": 1, "ready_pods": 2}},
+{"second": 0.1, "type": "update.available", "data": {"source": "https://172.30.81.1:45237", "version": "1.2.12"}},
+{"second": 0.1, "type": "update.started", "data": {"from": ["1.2.11"], "version": "1.2.12"}},
+{"second": 3.48, "type": "update.machine_updated", "data": {"machine_id": "0000000000000002", "version": "1.2.12"}},
+{"second": 7.1, "type": "update.machine_updated", "data": {"machine_id": "0000000000000003", "version": "1.2.12"}},
+{"second": 12.39, "type": "update.machine_updated", "data": {"machine_id": "0000000000000001", "version": "1.2.12"}},
+{"second": 12.39, "type": "update.finished", "data": {"version": "1.2.12"}},
+{"second": 12.92, "type": "app.updated", "data": {"app_id": "web", "generation": 2, "requires_rollout": true, "revision": 2}},
+{"second": 29.27, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 20, "to": 50}},
+{"second": 44.45, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 50, "to": 100}},
+{"second": 75.15, "type": "app.updated", "data": {"app_id": "web", "generation": 3, "requires_rollout": true, "revision": 3}},
+{"second": 149.1, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 20, "to": 50}},
+{"second": 164.28, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 50, "to": 100}}
+]

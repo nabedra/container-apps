@@ -1,0 +1,339 @@
+{
+ "steps": [
+  5
+ ],
+ "wait_s": 10,
+ "times": {
+  "deployed": 1798546600.3776314,
+  "shares_began": [
+   1798546601.4776,
+   1798546611.969
+  ],
+  "steps_lasted_s": [
+   10.49
+  ],
+  "began_after_the_event_s": [
+   0.017
+  ],
+  "second_deployed": 1798546657.8193574,
+  "second_began": 1798546658.7886
+ },
+ "1": {
+  "visitors": 400,
+  "visitors_who_got_the_new": 400,
+  "answers_after_the_first_new_one": 10474,
+  "of_the_old_version": 0,
+  "visitors_who_went_back": 0,
+  "examples": [],
+  "visitors_at_one_ingress_only": 0,
+  "requests_of_one_visitor_at_the_same_time": 0,
+  "without_a_whole_answer": 0,
+  "holds": true
+ },
+ "2": {
+  "steps": [
+   {
+    "step": 5,
+    "visitors": 400,
+    "with_new": 14,
+    "next": 100,
+    "of_them_asked_in_the_next": 14,
+    "of_them_only_new_in_the_next": 14
+   }
+  ],
+  "holds": true
+ },
+ "3": {
+  "steps": [
+   {
+    "step": 5,
+    "seconds": 10.47,
+    "gap_s": 0.0176,
+    "between_the_first_answers_s": 0.0155,
+    "first_was": "m2",
+    "after_the_gap": {
+     "users_at_both": 200,
+     "answers": 2094,
+     "users_with_new": 9,
+     "users_with_two_versions": 0,
+     "named": {}
+    },
+    "by_the_letter": {
+     "users_at_both": 200,
+     "answers": 2098,
+     "users_with_new": 9,
+     "users_with_two_versions": 0,
+     "named": {}
+    }
+   },
+   {
+    "step": 100,
+    "seconds": 45.84,
+    "gap_s": 0.0061,
+    "between_the_first_answers_s": 0.0052,
+    "first_was": "m2",
+    "after_the_gap": {
+     "users_at_both": 200,
+     "answers": 9169,
+     "users_with_new": 200,
+     "users_with_two_versions": 0,
+     "named": {}
+    },
+    "by_the_letter": {
+     "users_at_both": 200,
+     "answers": 9171,
+     "users_with_new": 199,
+     "users_with_two_versions": 1,
+     "named": {
+      "user-117": [
+       "m1 version 1 after 0.000 s",
+       "m2 version 2 after 0.005 s",
+       "m1 version 2 after 1.999 s",
+       "m2 version 2 after 2.006 s"
+      ]
+     }
+    }
+   }
+  ],
+  "gap_limit_s": 0.3,
+  "users_went_back": 0,
+  "holds_by_the_letter": false,
+  "holds": true
+ },
+ "4": {
+  "requests": 6285,
+  "with_new": 315,
+  "part": 0.0501,
+  "wanted": [
+   0.035,
+   0.065
+  ],
+  "seconds": 10.5,
+  "by_ingress": {
+   "m1": 0.0509,
+   "m2": 0.0493
+  },
+  "over_a_used_connection": 0.0502,
+  "in_the_whole_step": {
+   "5": 0.0501,
+   "100": 1.0
+  },
+  "holds": true
+ },
+ "5": {
+  "cookies_set": 13829,
+  "not_four_digits": 0,
+  "different_numbers": 7510,
+  "lines": [
+   [
+    "nca-rollout=N; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    13829
+   ]
+  ],
+  "nothing_sets_it": {
+   "before_the_rollout": {
+    "answers": 20944,
+    "by_version": {
+     "1": 20944
+    },
+    "set_the_cookie": 0
+   },
+   "at_0_percent": {
+    "answers": 1511,
+    "by_version": {
+     "1": 1511
+    },
+    "set_the_cookie": 0
+   },
+   "everybody_has_it": {
+    "answers": 27507,
+    "by_version": {
+     "2": 27507
+    },
+    "set_the_cookie": 0
+   },
+   "everybody_has_it_after_0_and_5": {
+    "answers": 1675,
+    "by_version": {
+     "2": 1675
+    },
+    "set_the_cookie": 0
+   },
+   "without_steps": {
+    "answers": 5336,
+    "by_version": {
+     "1": 770,
+     "2": 4566
+    },
+    "set_the_cookie": 0
+   },
+   "with_the_header": {
+    "answers": 13134,
+    "by_version": {
+     "1": 2223,
+     "2": 10825,
+     "3": 86
+    },
+    "set_the_cookie": 0
+   },
+   "cache_control_public": {
+    "answers": 580,
+    "by_version": {
+     "1": 551,
+     "2": 29
+    },
+    "set_the_cookie": 0
+   }
+  },
+  "it_is_set": {
+   "without_cookie_in_the_steps": {
+    "answers": 5684,
+    "by_version": {
+     "1": 5407,
+     "2": 277
+    },
+    "set_the_cookie": 5684
+   },
+   "at_5_percent_after_0": {
+    "answers": 1345,
+    "by_version": {
+     "1": 1276,
+     "2": 69
+    },
+    "set_the_cookie": 1345
+   },
+   "visitors_who_got_one": 400,
+   "to_visitors_who_had_one": 0
+  },
+  "while_the_first_new_pods_start": {
+   "first_cookie_after_the_deploy_s": 0.041,
+   "first_new_pod_ready_after_the_deploy_s": 1.066,
+   "first_new_answer_after_the_deploy_s": 1.1,
+   "without_cookie": {
+    "answers": 659,
+    "by_version": {
+     "1": 659
+    },
+    "set_the_cookie": 635
+   }
+  },
+  "zero_everybody_after_the_event_s": 0.015,
+  "set_in_the_last_gap": {
+   "answers": 3,
+   "by_version": {
+    "1": 1,
+    "2": 2
+   },
+   "set_the_cookie": 1
+  },
+  "holds": true
+ },
+ "6": {
+  "visitors": {
+   "first_before": 14,
+   "first_now": 29,
+   "in_both": 0,
+   "part": 0.0
+  },
+  "users": {
+   "first_before": 9,
+   "first_now": 12,
+   "in_both": 1,
+   "part": 0.0833
+  },
+  "went_back_in_the_second": 0,
+  "holds": true
+ },
+ "requests": {
+  "recorded": 100589,
+  "failed": 0,
+  "examples": []
+ },
+ "deployments": {
+  "zero": "ready",
+  "plain": "ready",
+  "first": "ready"
+ },
+ "api_errors": [],
+ "load": {
+  "cookie": {
+   "requests": 17104,
+   "seconds": 85.52,
+   "rate": 200.0,
+   "asked": 200.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0012,
+   "late_max": 0.0044,
+   "core": 0.08
+  },
+  "m1": {
+   "requests": 8560,
+   "seconds": 85.59,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.0009,
+   "late_p99": 0.0022,
+   "late_max": 0.0034,
+   "core": 0.045
+  },
+  "m2": {
+   "requests": 8564,
+   "seconds": 85.63,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.0022,
+   "late_max": 0.004,
+   "core": 0.044
+  },
+  "nothing": {
+   "requests": 51402,
+   "seconds": 85.67,
+   "rate": 600.0,
+   "asked": 600.0,
+   "late_p50": 0.0006,
+   "late_p99": 0.0012,
+   "late_max": 0.0043,
+   "core": 0.165
+  },
+  "public": {
+   "requests": 4292,
+   "seconds": 85.82,
+   "rate": 50.0,
+   "asked": 50.0,
+   "late_p50": 0.0008,
+   "late_p99": 0.0022,
+   "late_max": 0.0044,
+   "core": 0.027
+  },
+  "zero": {
+   "requests": 5331,
+   "seconds": 53.3,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.0022,
+   "late_max": 0.0054,
+   "core": 0.043
+  },
+  "plain": {
+   "requests": 5336,
+   "seconds": 53.35,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.0022,
+   "late_max": 0.0034,
+   "core": 0.043
+  }
+ },
+ "slow": null,
+ "holds": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true,
+  "5": true,
+  "6": true
+ }
+}

@@ -1,0 +1,354 @@
+[
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back5",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back5",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "answers of another version among 12444 requests from 1 s after the return on",
+  "value": 11750,
+  "wanted": 0,
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": 63.218,
+  "wanted": "less than 1",
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   null,
+   false
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "back5",
+  "what": "failed requests of 17196",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back50",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "back50",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0013,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "answers of another version among 12440 requests from 1 s after the return on",
+  "value": 11729,
+  "wanted": 0,
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": 63.199,
+  "wanted": "less than 1",
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   null,
+   false
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "back50",
+  "what": "failed requests of 17445",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backkept",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backkept",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "answers of another version among 12464 requests from 1 s after the return on",
+  "value": 11922,
+  "wanted": 0,
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": 63.316,
+  "wanted": "less than 1",
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   null,
+   false
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "backkept",
+  "what": "failed requests of 19448",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the rollout failed by itself",
+  "value": "failed",
+  "wanted": "failed",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "fields of the declaration that differ from version 1, as soon as the command returned",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the image is that of version 1, as soon as the command returned",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "fields of the declaration that differ from version 1, at the end",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the image is that of version 1, at the end",
+  "value": "{\"172.30.64.29:5000/app:1\": \"172.30.64.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"}",
+  "wanted": "the same digest",
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backfailed",
+  "what": "requests a second",
+  "value": 200.0,
+  "wanted": 200,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "backfailed",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0012,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "answers of another version among 12459 requests from 1 s after the return on",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the last request that another version answered began after the return (s)",
+  "value": -0.014,
+  "wanted": "less than 1",
+  "ok": true
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "the way back ended, with the pods of version 1 alone",
+  "value": [
+   null,
+   false
+  ],
+  "wanted": [
+   "ready",
+   true
+  ],
+  "ok": false
+ },
+ {
+  "criterion": "3",
+  "part": "backfailed",
+  "what": "failed requests of 16097",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ }
+]

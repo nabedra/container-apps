@@ -1,0 +1,776 @@
+{
+ "build": [
+  "nca",
+  "1.2.12",
+  "sha256",
+  "67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69"
+ ],
+ "steps": [
+  5,
+  50
+ ],
+ "wait_s": 90,
+ "took_s": 1086,
+ "loads": {
+  "web": {
+   "requests": 46826,
+   "seconds": 390.21,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.1306,
+   "core": 0.062
+  },
+  "same": {
+   "requests": 74082,
+   "seconds": 617.34,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.0778,
+   "core": 0.059
+  },
+  "outage": {
+   "requests": 25744,
+   "seconds": 214.53,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.0854,
+   "core": 0.054
+  },
+  "exits": {
+   "requests": 37257,
+   "seconds": 310.47,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.0687,
+   "core": 0.054
+  },
+  "slow": {
+   "requests": 25735,
+   "seconds": 214.45,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0012,
+   "late_max": 0.0829,
+   "core": 0.053
+  },
+  "slow-asks": {
+   "requests": 20,
+   "seconds": 159.6,
+   "rate": 0.1,
+   "asked": 0.11904761904761904,
+   "late_p50": 0.0007,
+   "late_p99": 0.0019,
+   "late_max": 0.0019,
+   "core": 0.01
+  },
+  "burst": {
+   "requests": 5740,
+   "seconds": 47.83,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.002,
+   "core": 0.065
+  },
+  "burst-asks": {
+   "requests": 20,
+   "seconds": 0.01,
+   "rate": 2037.9,
+   "asked": 2000.0,
+   "late_p50": 0.0005,
+   "late_p99": 0.0011,
+   "late_max": 0.0011,
+   "core": 16.077
+  }
+ },
+ "results": {
+  "1a": {
+   "right": true,
+   "last_request_after_s": 1.2,
+   "limit_s": 15,
+   "requests_it_got": 10,
+   "broken": 10,
+   "answered_but_not_logged": 0,
+   "first_broken_after_deploy_s": 1.6,
+   "then_answered": {
+    "version 1 over m1": 1040,
+    "version 1 over m2": 1037
+   }
+  },
+  "2a": {
+   "right": true,
+   "failed": {
+    "POST": 2
+   },
+   "requests": 2478,
+   "may_fail": {
+    "POST": 12
+   },
+   "how": {
+    "POST 500": 2
+   },
+   "broken_but_answered": 8,
+   "slowest_of_them_s": 0.01
+  },
+  "3a": {
+   "right": true,
+   "old_containers": 4,
+   "untouched": 4,
+   "docker_did": [],
+   "deploy": "failed",
+   "status": "the new version failed 9 of 9 requests (500), the version before keeps serving",
+   "events": [
+    [
+     "app.updated",
+     {
+      "app_id": "web",
+      "generation": 2,
+      "requires_rollout": true,
+      "revision": 2
+     }
+    ],
+    [
+     "app.rollout",
+     {
+      "app_id": "web",
+      "by": "failure",
+      "from": 5,
+      "to": 0
+     }
+    ],
+    [
+     "app.degraded",
+     {
+      "app_id": "web",
+      "desired_pods": 4,
+      "generation": 2,
+      "message": "the new version failed 9 of 9 requests (500), the version before keeps serving",
+      "ready_pods": 4
+     }
+    ]
+   ]
+  },
+  "1b": {
+   "right": true,
+   "last_request_after_s": 5.94,
+   "limit_s": 90,
+   "requests_it_got": 34,
+   "broken": 13,
+   "answered_but_not_logged": 0,
+   "first_broken_after_deploy_s": 1.5,
+   "then_answered": {
+    "version 1 over m1": 5266,
+    "version 1 over m2": 5241
+   }
+  },
+  "2b": {
+   "right": true,
+   "failed": {
+    "POST": 1
+   },
+   "requests": 11466,
+   "may_fail": {
+    "POST": 12
+   },
+   "how": {
+    "POST 500": 1
+   },
+   "broken_but_answered": 12,
+   "slowest_of_them_s": 0.0
+  },
+  "3b": {
+   "right": true,
+   "old_containers": 4,
+   "untouched": 4,
+   "docker_did": [],
+   "deploy": "failed",
+   "status": "the new version failed 13 of 33 requests (500), the version before keeps serving",
+   "events": [
+    [
+     "app.updated",
+     {
+      "app_id": "web",
+      "generation": 3,
+      "requires_rollout": true,
+      "revision": 3
+     }
+    ],
+    [
+     "app.rollout",
+     {
+      "app_id": "web",
+      "by": "failure",
+      "from": 5,
+      "to": 0
+     }
+    ],
+    [
+     "app.degraded",
+     {
+      "app_id": "web",
+      "desired_pods": 4,
+      "generation": 3,
+      "message": "the new version failed 13 of 33 requests (500), the version before keeps serving",
+      "ready_pods": 4
+     }
+    ]
+   ]
+  },
+  "1c": {
+   "right": true,
+   "last_request_after_s": 1.9,
+   "limit_s": 15,
+   "requests_it_got": 11,
+   "broken": 11,
+   "answered_but_not_logged": 0,
+   "first_broken_after_deploy_s": 1.2,
+   "then_answered": {
+    "version 1 over m1": 995,
+    "version 1 over m2": 997
+   }
+  },
+  "2c": {
+   "right": true,
+   "failed": {
+    "POST": 1
+   },
+   "requests": 2428,
+   "may_fail": {
+    "POST": 12
+   },
+   "how": {
+    "POST 502": 1
+   },
+   "broken_but_answered": 10,
+   "slowest_of_them_s": 0.0
+  },
+  "3c": {
+   "right": true,
+   "old_containers": 4,
+   "untouched": 4,
+   "docker_did": [],
+   "deploy": "failed",
+   "status": "the new version failed 10 of 10 requests (connection closed without an answer), the version before keeps serving",
+   "events": [
+    [
+     "app.updated",
+     {
+      "app_id": "web",
+      "generation": 4,
+      "requires_rollout": true,
+      "revision": 4
+     }
+    ],
+    [
+     "app.rollout",
+     {
+      "app_id": "web",
+      "by": "failure",
+      "from": 5,
+      "to": 0
+     }
+    ],
+    [
+     "app.degraded",
+     {
+      "app_id": "web",
+      "desired_pods": 4,
+      "generation": 4,
+      "message": "the new version failed 10 of 10 requests (connection closed without an answer), the version before keeps serving",
+      "ready_pods": 4
+     }
+    ]
+   ]
+  },
+  "1d": {
+   "right": true,
+   "last_request_after_s": 4.42,
+   "limit_s": 20,
+   "requests_it_got": 27,
+   "broken": 27,
+   "answered_but_not_logged": 0,
+   "first_broken_after_deploy_s": 1.1,
+   "then_answered": {
+    "version 1 over m1": 1141,
+    "version 1 over m2": 1149
+   }
+  },
+  "2d": {
+   "right": true,
+   "failed": {
+    "POST": 6
+   },
+   "requests": 3010,
+   "may_fail": {
+    "GET": 15,
+    "POST": 15
+   },
+   "how": {
+    "POST 0 timeout": 4,
+    "POST 502": 2
+   },
+   "broken_but_answered": 21,
+   "slowest_of_them_s": 5.92
+  },
+  "3d": {
+   "right": true,
+   "old_containers": 4,
+   "untouched": 4,
+   "docker_did": [],
+   "deploy": "failed",
+   "status": "the new version failed 7 of 7 requests (no answer within 3 s), the version before keeps serving",
+   "events": [
+    [
+     "app.updated",
+     {
+      "app_id": "web",
+      "generation": 5,
+      "requires_rollout": true,
+      "revision": 5
+     }
+    ],
+    [
+     "app.rollout",
+     {
+      "app_id": "web",
+      "by": "failure",
+      "from": 5,
+      "to": 0
+     }
+    ],
+    [
+     "app.degraded",
+     {
+      "app_id": "web",
+      "desired_pods": 4,
+      "generation": 5,
+      "message": "the new version failed 7 of 7 requests (no answer within 3 s), the version before keeps serving",
+      "ready_pods": 4
+     }
+    ]
+   ]
+  },
+  "1e": {
+   "right": true,
+   "last_request_after_s": 2.74,
+   "limit_s": 15,
+   "requests_it_got": 253,
+   "broken": 14,
+   "answered_but_not_logged": 0,
+   "first_broken_after_deploy_s": 41.3,
+   "then_answered": {
+    "version 1 over m2": 956,
+    "version 1 over m1": 935
+   }
+  },
+  "2e": {
+   "right": true,
+   "failed": {
+    "POST": 1
+   },
+   "requests": 7234,
+   "may_fail": {
+    "POST": 12
+   },
+   "how": {
+    "POST 500": 1
+   },
+   "broken_but_answered": 13,
+   "slowest_of_them_s": 0.0
+  },
+  "3e": {
+   "right": true,
+   "old_containers": 4,
+   "untouched": 4,
+   "docker_did": [],
+   "deploy": "failed",
+   "status": "the new version failed 14 of 253 requests (500), the version before keeps serving",
+   "events": [
+    [
+     "app.updated",
+     {
+      "app_id": "web",
+      "generation": 6,
+      "requires_rollout": true,
+      "revision": 6
+     }
+    ],
+    [
+     "app.rollout",
+     {
+      "app_id": "web",
+      "by": "failure",
+      "from": 5,
+      "to": 0
+     }
+    ],
+    [
+     "app.degraded",
+     {
+      "app_id": "web",
+      "desired_pods": 4,
+      "generation": 6,
+      "message": "the new version failed 14 of 253 requests (500), the version before keeps serving",
+      "ready_pods": 4
+     }
+    ]
+   ]
+  },
+  "1 later": {
+   "right": true,
+   "requests": {
+    "a": 0,
+    "b": 0,
+    "c": 0,
+    "d": 0,
+    "e": 0
+   }
+  },
+  "load": {
+   "right": true,
+   "requests": 46826,
+   "seconds": 390.21,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.1306,
+   "core": 0.062
+  },
+  "7 one early exit": {
+   "right": true,
+   "exits": 1,
+   "after_ready_s": [
+    3.18
+   ],
+   "failed": true,
+   "message": "the new version exited with code 1 (0 of 18 requests failed), the version before keeps serving",
+   "failed_after_s": 14.1,
+   "failure_events": 1
+  },
+  "7 three late exits": {
+   "right": true,
+   "rounds": [
+    {
+     "second_of_the_rollout": 15.6,
+     "exits_new": 1,
+     "pods_new": 2,
+     "exits_old": 0,
+     "pods_old": 4,
+     "back": true,
+     "failed": false,
+     "message": "5% of visitors have the new version, 50% at 13:05 UTC",
+     "failed_after_s": null,
+     "failure_events": 0
+    },
+    {
+     "second_of_the_rollout": 31.3,
+     "exits_new": 2,
+     "pods_new": 2,
+     "exits_old": 0,
+     "pods_old": 4,
+     "back": true,
+     "failed": false,
+     "message": "5% of visitors have the new version, 50% at 13:05 UTC",
+     "failed_after_s": null,
+     "failure_events": 0
+    },
+    {
+     "second_of_the_rollout": 47.0,
+     "exits_new": 3,
+     "pods_new": 2,
+     "exits_old": 0,
+     "pods_old": 4,
+     "back": true,
+     "failed": true,
+     "message": "the new version exited 3 times, last with code 1 (1 of 294 requests failed), the version before keeps serving",
+     "failed_after_s": 49.0,
+     "failure_events": 1
+    }
+   ]
+  },
+  "6": {
+   "right": true,
+   "outages": [
+    {
+     "share": 5,
+     "second_of_the_step": 35.0,
+     "pods": 6,
+     "pods_told_within_s": 0.046,
+     "requests": 2376,
+     "failed": 2376,
+     "broken_at": {
+      "1": 2380,
+      "2": 122
+     }
+    },
+    {
+     "share": 50,
+     "second_of_the_step": 35.0,
+     "pods": 8,
+     "pods_told_within_s": 0.022,
+     "requests": 2376,
+     "failed": 2376,
+     "broken_at": {
+      "1": 2195,
+      "2": 1230
+     }
+    }
+   ],
+   "then": {
+    "passed": true,
+    "deploy": "ready",
+    "rollout": "kept",
+    "share": 100,
+    "message": "everybody has the new version, the version before stays ready until 13:16 UTC",
+    "moves": [
+     [
+      92.5,
+      5,
+      50,
+      "time"
+     ],
+     [
+      182.6,
+      50,
+      100,
+      "time"
+     ]
+    ]
+   }
+  },
+  "4": {
+   "right": true,
+   "asked": 20,
+   "got_200_of_the_new": 20,
+   "took_s": [
+    5.0,
+    5.0
+   ],
+   "asked_the_version_before": 0,
+   "over": {
+    "m1": 10,
+    "m2": 10
+   },
+   "at_share": {
+    "5": 11,
+    "50": 9
+   },
+   "then": {
+    "passed": true,
+    "deploy": "ready",
+    "rollout": "kept",
+    "share": 100,
+    "message": "everybody has the new version, the version before stays ready until 13:16 UTC",
+    "moves": [
+     [
+      92.4,
+      5,
+      50,
+      "time"
+     ],
+     [
+      182.5,
+      50,
+      100,
+      "time"
+     ]
+    ]
+   }
+  },
+  "7 three exits at both": {
+   "right": true,
+   "rounds": [
+    {
+     "second_of_the_rollout": 15.9,
+     "exits_new": 1,
+     "pods_new": 2,
+     "exits_old": 2,
+     "pods_old": 4,
+     "back": true,
+     "failed": false,
+     "message": "5% of visitors have the new version, 50% at 13:06 UTC",
+     "failed_after_s": null,
+     "failure_events": 0
+    },
+    {
+     "second_of_the_rollout": 31.8,
+     "exits_new": 2,
+     "pods_new": 2,
+     "exits_old": 4,
+     "pods_old": 4,
+     "back": true,
+     "failed": false,
+     "message": "5% of visitors have the new version, 50% at 13:06 UTC",
+     "failed_after_s": null,
+     "failure_events": 0
+    },
+    {
+     "second_of_the_rollout": 47.8,
+     "exits_new": 3,
+     "pods_new": 2,
+     "exits_old": 6,
+     "pods_old": 4,
+     "back": true,
+     "failed": false,
+     "message": "5% of visitors have the new version, 50% at 13:06 UTC",
+     "failed_after_s": null,
+     "failure_events": 0
+    }
+   ],
+   "then": {
+    "passed": true,
+    "deploy": "ready",
+    "rollout": "kept",
+    "share": 100,
+    "message": "everybody has the new version, the version before stays ready until 13:18 UTC",
+    "moves": [
+     [
+      91.7,
+      5,
+      50,
+      "time"
+     ],
+     [
+      181.8,
+      50,
+      100,
+      "time"
+     ]
+    ]
+   }
+  },
+  "5": {
+   "right": true,
+   "passed": 3,
+   "deploys": [
+    {
+     "passed": true,
+     "deploy": "ready",
+     "rollout": "kept",
+     "share": 100,
+     "message": "everybody has the new version, the version before stays ready until 13:16 UTC",
+     "moves": [
+      [
+       92.0,
+       5,
+       50,
+       "time"
+      ],
+      [
+       182.1,
+       50,
+       100,
+       "time"
+      ]
+     ],
+     "broken": {
+      "1": "1646 of 16534",
+      "same1": "819 of 8298"
+     }
+    },
+    {
+     "passed": true,
+     "deploy": "ready",
+     "rollout": "kept",
+     "share": 100,
+     "message": "everybody has the new version, the version before stays ready until 13:19 UTC",
+     "moves": [
+      [
+       91.6,
+       5,
+       50,
+       "time"
+      ],
+      [
+       181.7,
+       50,
+       100,
+       "time"
+      ]
+     ],
+     "broken": {
+      "same1": "1676 of 16456",
+      "same2": "780 of 8323"
+     }
+    },
+    {
+     "passed": true,
+     "deploy": "ready",
+     "rollout": "kept",
+     "share": 100,
+     "message": "everybody has the new version, the version before stays ready until 13:23 UTC",
+     "moves": [
+      [
+       91.1,
+       5,
+       50,
+       "time"
+      ],
+      [
+       181.2,
+       50,
+       100,
+       "time"
+      ]
+     ],
+     "broken": {
+      "same2": "1685 of 16452",
+      "same3": "845 of 8299"
+     }
+    }
+   ]
+  }
+ },
+ "not_judged": {
+  "20 slow requests at once": {
+   "sent": 20,
+   "within_s": 0.01,
+   "over": {
+    "m2": 10,
+    "m1": 10
+   },
+   "second_of_the_step": 15.1,
+   "requests_of_the_new_before": 95,
+   "stopped": true,
+   "stopped_after_s": 3.24,
+   "deploy": "failed",
+   "message": "the new version failed 10 of 119 requests (no answer within 3 s), the version before keeps serving",
+   "answers": {
+    "200 of version 1": 20
+   },
+   "took_s": [
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.2,
+    8.21,
+    8.21,
+    8.21,
+    8.21,
+    8.21,
+    8.21,
+    8.21
+   ]
+  }
+ }
+}

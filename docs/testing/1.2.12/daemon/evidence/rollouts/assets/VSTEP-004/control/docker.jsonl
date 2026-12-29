@@ -1,0 +1,6 @@
+{"t": 1798550073.1370168, "by": "docker", "e": "start", "machine": "m1", "container": "808ca6b0f7d97e5c838ef74e68f2b7bc0ed0bb82edda858fc86d943373f475c5", "alloc": "web/main/3", "generation": 1, "exit_code": null}
+{"t": 1798550073.137052, "by": "docker", "e": "start", "machine": "m2", "container": "4b908d485ec37b8ed3df8922af09a35d266439dfe3328b6c481fc6b10634a9fc", "alloc": "web/main/1", "generation": 1, "exit_code": null}
+{"t": 1798550073.1371953, "by": "docker", "e": "start", "machine": "m1", "container": "b08aa6c78396a68f698a4f495120fd12511f24964b21fd8b31bd3a257c24529b", "alloc": "web/main/0", "generation": 1, "exit_code": null}
+{"t": 1798550073.143293, "by": "docker", "e": "start", "machine": "m3", "container": "e43f37163a2f70682d9965d012e7ca3c42ee67e5d3406b07554d1f0cc3487576", "alloc": "web/main/2", "generation": 1, "exit_code": null}
+{"t": 1798550086.2346714, "by": "docker", "e": "start", "machine": "m3", "container": "e9a7224388ead302d4d742382ef0152c9a47c5079d7b0368f5ec0a1bbde6ec03", "alloc": "web/main/1", "generation": 2, "exit_code": null}
+{"t": 1798550086.234716, "by": "docker", "e": "start", "machine": "m2", "container": "9a2f6f58a3ea8194c6e51d3addcfdd574e0b52d5c7d278aa762fd84a1d61e20b", "alloc": "web/main/0", "generation": 2, "exit_code": null}

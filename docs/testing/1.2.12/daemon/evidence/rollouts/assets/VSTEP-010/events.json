@@ -1,0 +1,22 @@
+[
+{"second": -27.56, "type": "app.created", "data": {"app_id": "side", "generation": 1, "revision": 1}},
+{"second": -27.56, "type": "app.created", "data": {"app_id": "web", "generation": 1, "revision": 1}},
+{"second": -26.1, "type": "app.ready", "data": {"app_id": "web", "generation": 1, "ready_pods": 4}},
+{"second": -25.81, "type": "app.ready", "data": {"app_id": "side", "generation": 1, "ready_pods": 2}},
+{"second": -22.61, "type": "app.updated", "data": {"app_id": "web", "generation": 2, "requires_rollout": true, "revision": 2}},
+{"second": 0.1, "type": "update.available", "data": {"source": "https://172.30.73.1:36931", "version": "1.2.12"}},
+{"second": 0.1, "type": "update.started", "data": {"from": ["1.2.11"], "version": "1.2.12"}},
+{"second": 3.79, "type": "update.machine_updated", "data": {"machine_id": "0000000000000002", "version": "1.2.12"}},
+{"second": 9.88, "type": "app.updated", "data": {"app_id": "web", "generation": 3, "requires_rollout": true, "revision": 3}},
+{"second": 35.89, "type": "update.machine_updated", "data": {"machine_id": "0000000000000003", "version": "1.2.12"}},
+{"second": 41.61, "type": "update.machine_updated", "data": {"machine_id": "0000000000000001", "version": "1.2.12"}},
+{"second": 41.61, "type": "update.finished", "data": {"version": "1.2.12"}},
+{"second": 67.86, "type": "app.updated", "data": {"app_id": "web", "generation": 4, "requires_rollout": true, "revision": 4}},
+{"second": 72.76, "type": "app.degraded", "data": {"app_id": "web", "desired_pods": 4, "generation": 4, "message": "3 of 4 pods ready", "ready_pods": 3}},
+{"second": 74.59, "type": "app.ready", "data": {"app_id": "web", "generation": 4, "ready_pods": 4}},
+{"second": 179.33, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 20, "to": 50}},
+{"second": 289.89, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 50, "to": 100}},
+{"second": 365.94, "type": "app.updated", "data": {"app_id": "web", "generation": 5, "requires_rollout": true, "revision": 5}},
+{"second": 440.43, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 20, "to": 50}},
+{"second": 456.15, "type": "app.rollout", "data": {"app_id": "web", "by": "time", "from": 50, "to": 100}}
+]
