@@ -1602,11 +1602,25 @@ fn still_mounted(
     send(ctx, memory, r);
 }
 
-/// Tries again to unmount the disks of the stopping allocations whose unmount failed; once
-/// it succeeds [`plan`] reports the removal. An allocation no longer listed as stopping (a
-/// forced detach fenced it, or its machine's rows were removed) is forgotten.
-async fn retry_unmounts(ctx: &super::MachineContext, view: &View, memory: &mut LocalMemory) {
-    let keys: Vec<AllocKey> = memory.unreleased.keys().cloned().collect();
+/// Tries again to unmount the disks of the stopping allocations whose unmount failed, or whose
+/// container went while this daemon was off; once it succeeds [`plan`] reports the removal. An
+/// allocation no longer listed as stopping (a forced detach fenced it, or its machine's rows were
+/// removed) is forgotten.
+async fn retry_unmounts(
+    ctx: &super::MachineContext,
+    view: &View,
+    observed: &[ContainerStatus],
+    memory: &mut LocalMemory,
+) {
+    let mut keys: BTreeSet<AllocKey> = memory.unreleased.keys().cloned().collect();
+    let there: BTreeSet<AllocKey> = observed.iter().filter_map(AllocKey::of_container).collect();
+    keys.extend(
+        (view.allocations.iter())
+            .filter(|a| a.record.state == AllocationState::Stopping)
+            .map(AllocKey::of)
+            .filter(|k| !there.contains(k))
+            .filter(|k| memory.reported.get(k) != Some(&InstanceStatus::Stopped)),
+    );
     for k in keys {
         if row(view, &k).is_none_or(|a| a.record.state != AllocationState::Stopping) {
             memory.unreleased.remove(&k);
@@ -2009,7 +2023,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     memory.exits.retain(|k, _| listed.contains_key(k));
                     memory.waits.retain(|k, _| listed.contains_key(k));
-                    retry_unmounts(&ctx, &view, &mut memory).await;
+                    retry_unmounts(&ctx, &view, &observed, &mut memory).await;
                     forget_stop_began(&ctx.local, &|id| observed.iter().any(|c| c.id.0 == id));
                     gate_until =
                         hold_for_gates(&view, &mut memory, ctx.status.loaded_view(), now_ms());
