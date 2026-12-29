@@ -88,3 +88,22 @@ Limit the change to readiness and an actionable remedy. Keep the existing
 guest device permissions and host isolation. Compile the change. The
 owner excluded repeat tests, so these results stay on their original
 builds. The additional allowance does not turn a failed check into a pass.
+
+## Capacity reports during sandbox preparation
+
+The 1.3.0 runs of VQUO-001 and VUSE-001 each have one ordinary attempt
+left before this repair. Both live clusters completed the main scenario.
+Their in-process checks and controls waited for an injected machine size
+and stopped before the main assertions. No API responses from that wait
+were saved. A read of the code found that a sandbox status change can
+publish the initial capacity and reserve over a newer report.
+
+Limit the repair to preserving the current machine report when writing
+the sandbox field. Leave all eligibility decisions and quota and usage
+semantics intact. Compile only. Neither record will be run again.
+
+The change at `cb7325567` updates only the sandbox field in the current
+report, in one SQLite statement. The library passed an offline, locked
+Linux compile. The code review established that later status writes could
+overwrite capacity. No repeat check established that this explains the
+two timeouts or confirmed the behavior of the repair at runtime.
