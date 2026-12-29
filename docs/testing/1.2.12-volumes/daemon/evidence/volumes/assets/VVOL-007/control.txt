@@ -1,0 +1,13 @@
+15:34:02 nca-vol-v007c: nca 1.2.11 (admin API v3), sha256 ec294cb5c638, load 1.8
+15:34:15 ready {'disk': 3.0520341396331787, 'folder': 3.256462574005127}
+15:36:29 (1) FAIL disk missing, machine restarted: nothing runs: containers ['nca-disk-main-0-g1'], 1 starts ['overlay'], 4 files under the mounts
+15:36:29 (2) FAIL disk missing, machine restarted: pending with the cause: from None s: (119.47717666625977, 'ready', True, '')
+15:36:29 (2) FAIL disk missing, machine restarted: `nca app pods` shows it: ID         SLOT  MACHINE           STATE  READY  GEN  ADDRESSES       CPU    MESSAGE / disk:0:20  0     0000000000000001  ready  true   1    ["100.64.0.2"]  0.005  -
+15:36:30 (3) ok   disk missing, machine restarted: ready by itself: 0.0 s
+15:36:30 (4) FAIL disk missing, machine restarted: everything is there: nca-disk-main-0-g1 /data is on overlay overlay
+(1) FAIL         0/1 For 120 s no container of the app runs and the folder under the mount holds no file
+(2) FAIL         0/2 From 45 s on `nca` shows the pod as pending with the volume and the cause, never as ready or failed
+(3) PASS         1/1 Ready by itself at most 150 s after the volume is back
+(4) FAIL         0/1 That start has every earlier line and the file
+CONTROL failed as it must: (1) FAIL
+took 149 s, load up to 1.6, half of the time over 0.7

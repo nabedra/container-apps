@@ -1,0 +1,30 @@
+14:58:59 nca-vol-v007: nca 1.2.12 (admin API v3), sha256 67cc0ab08277, load 1.5
+14:59:17 ready {'disk': 4.8055596351623535, 'folder': 5.381682395935059}
+15:01:29 (1) ok   disk missing, machine restarted: nothing runs: containers [], 0 starts [], 0 files under the mounts
+15:01:29 (2) ok   disk missing, machine restarted: pending with the cause: from 1.1 s: (119.11794137954712, 'pending', False, 'cannot mount volume data-0: disk vol-v007-1 is not attached to this machine (no device names it)')
+15:01:29 (2) ok   disk missing, machine restarted: `nca app pods` shows it: ID         SLOT  MACHINE           STATE    READY  GEN  ADDRESSES       CPU  MESSAGE / disk:0:20  0     0000000000000001  pending  false  1    ["100.64.0.2"]  -    cannot mount volume data-0: disk vol-v007-1 is not attached…
+15:01:38 (3) ok   disk missing, machine restarted: ready by itself: 8.6 s
+15:01:40 (4) ok   disk missing, machine restarted: everything is there: ['ext4 10 lines']
+15:01:41 disk missing, container killed: killed 2.7 s after the app was ready again
+15:03:41 (1) ok   disk missing, container killed: nothing runs: containers [], 0 starts [], 0 files under the mounts
+15:03:41 (2) ok   disk missing, container killed: pending with the cause: from 0.6 s: (119.39928793907166, 'pending', False, 'cannot mount volume data-0: disk vol-v007-1 is not attached to this machine (no device names it)')
+15:03:41 (2) ok   disk missing, container killed: `nca app pods` shows it: ID         SLOT  MACHINE           STATE    READY  GEN  ADDRESSES       CPU  MESSAGE / disk:0:20  0     0000000000000001  pending  false  1    ["100.64.0.2"]  -    cannot mount volume data-0: disk vol-v007-1 is not attached…
+15:03:48 (3) ok   disk missing, container killed: ready by itself: 6.6 s
+15:03:50 (4) ok   disk missing, container killed: everything is there: ['ext4 11 lines']
+15:05:55 (1) ok   folder refused, machine restarted: nothing runs: containers [], 0 starts [], 0 files under the mounts
+15:05:55 (2) ok   folder refused, machine restarted: pending with the cause: from 0.1 s: (120.0001528263092, 'pending', False, 'cannot mount volume shared: mount failed: mount.nfs4: access denied by server while mounting 172.29.176.40:/apps/v-2cc004b2dc01b421')
+15:05:55 (2) ok   folder refused, machine restarted: `nca app pods` shows it: ID           SLOT  MACHINE           STATE    READY  GEN  ADDRESSES       CPU  MESSAGE / folder:0:20  0     0000000000000001  pending  false  1    ["100.64.0.3"]  -    cannot mount volume shared: mount failed: mount.nfs4: acces…
+15:06:02 (3) ok   folder refused, machine restarted: ready by itself: 7.4 s
+15:06:05 (4) ok   folder refused, machine restarted: everything is there: ['nfs4 258 lines']
+15:06:05 folder refused, container killed: killed 3.0 s after the app was ready again
+15:08:06 (1) ok   folder refused, container killed: nothing runs: containers [], 0 starts [], 0 files under the mounts
+15:08:06 (2) ok   folder refused, container killed: pending with the cause: from 0.6 s: (120.04519605636597, 'pending', False, 'cannot mount volume shared: mount failed: mount.nfs4: access denied by server while mounting 172.29.176.40:/apps/v-2cc004b2dc01b421')
+15:08:06 (2) ok   folder refused, container killed: `nca app pods` shows it: ID           SLOT  MACHINE           STATE    READY  GEN  ADDRESSES       CPU  MESSAGE / folder:0:20  0     0000000000000001  pending  false  1    ["100.64.0.3"]  -    cannot mount volume shared: mount failed: mount.nfs4: acces…
+15:08:12 (3) ok   folder refused, container killed: ready by itself: 6.1 s
+15:08:15 (4) ok   folder refused, container killed: everything is there: ['nfs4 259 lines']
+(1) PASS         4/4 For 120 s no container of the app runs and the folder under the mount holds no file
+(2) PASS         8/8 From 45 s on `nca` shows the pod as pending with the volume and the cause, never as ready or failed
+(3) PASS         4/4 Ready by itself at most 150 s after the volume is back
+(4) PASS         4/4 That start has every earlier line and the file
+ALL PASS
+took 558 s, load up to 2.1, half of the time over 0.5

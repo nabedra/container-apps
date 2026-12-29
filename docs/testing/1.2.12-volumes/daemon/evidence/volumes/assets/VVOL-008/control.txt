@@ -1,0 +1,13 @@
+15:36:31 nca-vol-v008c: nca 1.2.11 (admin API v3), sha256 ec294cb5c638, load 0.3
+15:36:45 ready {'disk': 1.8546099662780762, 'plain': 3.9026029109954834}
+15:38:15 normal deploy: ready after 1.9 s, gone after 0.1 s; [[2.0, None], [1.9, 0.2], [2.0, 0.2], [1.8, 0.1], [1.9, 0.1]]
+15:39:51 (3) FAIL silent: ready at most 20 s later than 1.9 s: later by [997.1]
+15:39:51 (3) ok   silent: at most 5 of 15 more than 3 s later: 1
+15:39:51 (3) ok   silent: gone at most 20 s later than 0.1 s: later by []
+(1) NOT OBSERVED 0/0 After the restart `plain` at most 5 s and the app with a disk at most 20 s later than normal
+(2) NOT OBSERVED 0/0 At most 60 s after the answer the 7 apps are pending with the server's name, none runs
+(3) FAIL         2/3 15 deploys and removals: each at most 20 s later than normal, at most 5 deploys more than 3 s
+(4) NOT OBSERVED 0/0 No request to `plain` fails, neither it nor the app with a disk restarts
+(5) NOT OBSERVED 0/0 At most 390 s after the server answers all its apps are ready with everything, mounted once
+CONTROL failed as it must: (3) FAIL
+took 245 s, load up to 1.3, half of the time over 1.1
