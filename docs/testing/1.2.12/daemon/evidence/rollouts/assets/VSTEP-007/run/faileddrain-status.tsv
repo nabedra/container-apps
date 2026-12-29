@@ -1,0 +1,7 @@
+second	share	state	new_ready	old_ready	wanted	ready	app	message
+0.9	-	-	-	-	4	4	ready	-
+16.1	5	starting	0/2	4/4	4	4	rolling_out	5% of visitors get the new version once its pods are ready; pod faileddrain:0:157: container running: waiting for the readiness check
+16.9	5	waiting	2/2	4/4	4	6	rolling_out	5% of visitors have the new version, 50% with the next promote
+19.4	-	-	-	-	4	5	failed	the new version failed 9 of 9 requests (500), the version before keeps serving
+35.4	-	-	-	-	4	6	failed	the new version failed 9 of 9 requests (500), the version before keeps serving
+45.4	-	-	-	-	4	5	failed	the new version failed 9 of 9 requests (500), the version before keeps serving

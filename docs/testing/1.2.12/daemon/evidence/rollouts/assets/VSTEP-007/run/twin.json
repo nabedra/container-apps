@@ -1,0 +1,17 @@
+{"loadavg": [
+ 0.5],
+"marks": {"deploy 1": 0.0},
+"api_errors": [
+],
+"events": [
+ {"second": 0.01, "type": "app.created", "data": {"generation": 1, "revision": 13}},
+ {"second": 0.02, "type": "pod.scheduled", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "twin:0:256"}},
+ {"second": 0.2, "type": "pod.started", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "twin:0:256"}},
+ {"second": 0.7, "type": "pod.ready", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "twin:0:256"}},
+ {"second": 0.7, "type": "app.ready", "data": {"generation": 1, "ready_pods": 1}},
+ {"second": 0.72, "type": "route.ready", "data": {"domain": "twin.test", "path": "/", "route_id": "r-2d071fc1e2e3"}},
+ {"second": 30.05, "type": "pod.draining", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "twin:0:256"}},
+ {"second": 30.05, "type": "route.failed", "data": {"domain": "twin.test", "message": "no ready pod serves this route any more", "path": "/", "route_id": "r-2d071fc1e2e3"}},
+ {"second": 31.16, "type": "pod.stopped", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "twin:0:256"}}],
+"ready_pods": [
+ {"ready": 0.7, "end": 30.1, "image": "1", "color": "blue", "pod": "main-0.4bdd00", "container": "f64a8963629b", "machine": "m1", "alloc": "twin/main/0", "generation": 1}]}

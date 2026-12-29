@@ -1,0 +1,15 @@
+check of commit 12ef251c72ba815a02f3922517db66cf51345374
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+model name	: AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+16 threads
+Docker 29.1.3
+Python 3.14.4
+short try of the check on ee663e560 began 2026-12-29T13:15:43Z, load 0.86 0.95 1.08 2/425 739542
+official run began 2026-12-29T13:17:41Z, load 0.81 0.87 1.03 2/464 749872
+official run: exit 0, 2026-12-29T13:35:58Z
+control with a drained machine began 2026-12-29T13:35:58Z, load 1.18 0.80 0.79 1/440 795685
+it ended: exit 0
+control with a killed machine began 2026-12-29T13:37:33Z, load 1.14 0.87 0.81 2/434 806122
+it ended: exit 0
+ended 2026-12-29T13:44:13Z, load 0.57 0.66 0.74 1/422 822066
+left: 0 containers, 0 networks, 0 volumes
