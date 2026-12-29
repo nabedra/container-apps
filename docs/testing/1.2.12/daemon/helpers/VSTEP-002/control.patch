@@ -1,0 +1,18 @@
+diff --git a/daemon/src/ingress/steps.rs b/daemon/src/ingress/steps.rs
+index bfa183630..1ed7c459a 100644
+--- a/daemon/src/ingress/steps.rs
++++ b/daemon/src/ingress/steps.rs
+@@ -138,11 +138,11 @@ impl Share {
+         }
+         // An empty one names nobody: all who send it would share a place.
+         let user = self.user.as_ref().and_then(|name| headers.get(name));
+-        if let Some(user) = user.filter(|v| !v.is_empty()) {
++        if let Some(user) = user.filter(|v| false && !v.is_empty()) {
+             return Who::User(user.clone());
+         }
+         let known = cookies(headers, NUMBER).find_map(|said| {
+-            let good = said.len() == 4 && said.iter().all(u8::is_ascii_digit);
++            let good = false && said.len() == 4 && said.iter().all(u8::is_ascii_digit);
+             good.then(|| said.iter().fold(0, |n, d| n * 10 + u32::from(d - b'0')))
+         });
+         Who::Number {

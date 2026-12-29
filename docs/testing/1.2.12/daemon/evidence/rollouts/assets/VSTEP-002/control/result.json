@@ -1,0 +1,890 @@
+{
+ "steps": [
+  5,
+  20,
+  50
+ ],
+ "wait_s": 60,
+ "times": {
+  "deployed": 1798547017.654818,
+  "shares_began": [
+   1798547019.0152,
+   1798547079.1318,
+   1798547139.8962,
+   1798547199.9422
+  ],
+  "steps_lasted_s": [
+   60.12,
+   60.76,
+   60.05
+  ],
+  "began_after_the_event_s": [
+   0.007,
+   -0.001,
+   -0.017
+  ],
+  "second_deployed": 1798547222.7326336,
+  "second_began": 1798547223.8506
+ },
+ "1": {
+  "visitors": 2000,
+  "visitors_who_got_the_new": 2000,
+  "answers_after_the_first_new_one": 35698,
+  "of_the_old_version": 12353,
+  "visitors_who_went_back": 1954,
+  "examples": [
+   {
+    "id": 6276,
+    "begin": 1798547029.1013,
+    "end": 1798547029.1153,
+    "visitor": 800,
+    "ingress": "m2",
+    "method": "GET",
+    "http": "1",
+    "status": 200,
+    "version": "1",
+    "image": "1",
+    "color": null,
+    "pod": "main-1.0fb8b4",
+    "sent": "nca-rollout=0505",
+    "set": "nca-rollout=5462; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    "reused": true,
+    "reason": null
+   },
+   {
+    "id": 6336,
+    "begin": 1798547029.402,
+    "end": 1798547029.4142,
+    "visitor": 894,
+    "ingress": "m2",
+    "method": "GET",
+    "http": "1",
+    "status": 200,
+    "version": "1",
+    "image": "1",
+    "color": null,
+    "pod": "main-1.0fb8b4",
+    "sent": "nca-rollout=9343",
+    "set": "nca-rollout=4004; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    "reused": true,
+    "reason": null
+   },
+   {
+    "id": 6356,
+    "begin": 1798547029.5014,
+    "end": 1798547029.5023,
+    "visitor": 1927,
+    "ingress": "m1",
+    "method": "GET",
+    "http": "1",
+    "status": 200,
+    "version": "1",
+    "image": "1",
+    "color": null,
+    "pod": "main-0.ce59ce",
+    "sent": "nca-rollout=2070",
+    "set": "nca-rollout=1605; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    "reused": true,
+    "reason": null
+   },
+   {
+    "id": 6373,
+    "begin": 1798547029.5865,
+    "end": 1798547029.588,
+    "visitor": 1278,
+    "ingress": "m2",
+    "method": "GET",
+    "http": "1",
+    "status": 200,
+    "version": "1",
+    "image": "1",
+    "color": null,
+    "pod": "main-3.257afb",
+    "sent": "nca-rollout=4521",
+    "set": "nca-rollout=2553; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    "reused": true,
+    "reason": null
+   },
+   {
+    "id": 6375,
+    "begin": 1798547029.5963,
+    "end": 1798547029.5999,
+    "visitor": 984,
+    "ingress": "m2",
+    "method": "GET",
+    "http": "1",
+    "status": 200,
+    "version": "1",
+    "image": "1",
+    "color": null,
+    "pod": "main-2.6bf652",
+    "sent": "nca-rollout=9101",
+    "set": "nca-rollout=4157; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    "reused": true,
+    "reason": null
+   }
+  ],
+  "visitors_at_one_ingress_only": 0,
+  "requests_of_one_visitor_at_the_same_time": 0,
+  "without_a_whole_answer": 0,
+  "holds": false
+ },
+ "2": {
+  "steps": [
+   {
+    "step": 5,
+    "visitors": 2000,
+    "with_new": 552,
+    "next": 20,
+    "of_them_asked_in_the_next": 552,
+    "of_them_only_new_in_the_next": 0
+   },
+   {
+    "step": 20,
+    "visitors": 2000,
+    "with_new": 1460,
+    "next": 50,
+    "of_them_asked_in_the_next": 1460,
+    "of_them_only_new_in_the_next": 39
+   },
+   {
+    "step": 50,
+    "visitors": 2000,
+    "with_new": 1975,
+    "next": 100,
+    "of_them_asked_in_the_next": 1975,
+    "of_them_only_new_in_the_next": 1971
+   }
+  ],
+  "holds": false
+ },
+ "3": {
+  "steps": [
+   {
+    "step": 5,
+    "seconds": 60.09,
+    "gap_s": 0.0249,
+    "between_the_first_answers_s": 0.022,
+    "first_was": "m1",
+    "after_the_gap": {
+     "users_at_both": 1000,
+     "answers": 12019,
+     "users_with_new": 0,
+     "users_with_two_versions": 459,
+     "named": {
+      "user-2": [
+       "m2 version 1 after 8.409 s",
+       "m1 version 1 after 8.410 s",
+       "m2 version 1 after 18.409 s",
+       "m1 version 1 after 18.410 s"
+      ],
+      "user-8": [
+       "m2 version 1 after 5.729 s",
+       "m1 version 1 after 5.731 s",
+       "m2 version 1 after 15.730 s",
+       "m1 version 1 after 15.730 s"
+      ],
+      "user-10": [
+       "m2 version 1 after 4.409 s",
+       "m1 version 1 after 4.410 s",
+       "m2 version 1 after 14.410 s",
+       "m1 version 2 after 14.410 s"
+      ],
+      "user-16": [
+       "m2 version 1 after 3.520 s",
+       "m1 version 1 after 3.520 s",
+       "m2 version 1 after 13.519 s",
+       "m1 version 1 after 13.520 s"
+      ],
+      "user-18": [
+       "m2 version 1 after 6.159 s",
+       "m1 version 1 after 6.160 s",
+       "m2 version 1 after 16.158 s",
+       "m1 version 1 after 16.161 s"
+      ],
+      "user-20": [
+       "m2 version 1 after 3.958 s",
+       "m1 version 1 after 3.961 s",
+       "m2 version 2 after 13.959 s",
+       "m1 version 1 after 13.961 s"
+      ],
+      "user-21": [
+       "m2 version 1 after 6.179 s",
+       "m1 version 1 after 6.180 s",
+       "m2 version 1 after 16.179 s",
+       "m1 version 2 after 16.181 s"
+      ],
+      "user-24": [
+       "m2 version 1 after 6.320 s",
+       "m1 version 1 after 6.320 s",
+       "m2 version 1 after 16.319 s",
+       "m1 version 1 after 16.322 s"
+      ],
+      "user-25": [
+       "m2 version 1 after 0.429 s",
+       "m1 version 1 after 0.432 s",
+       "m1 version 2 after 10.430 s",
+       "m2 version 1 after 10.430 s"
+      ],
+      "user-26": [
+       "m2 version 2 after 8.279 s",
+       "m1 version 1 after 8.280 s",
+       "m2 version 1 after 18.279 s",
+       "m1 version 1 after 18.280 s"
+      ]
+     }
+    },
+    "by_the_letter": {
+     "users_at_both": 1000,
+     "answers": 12024,
+     "users_with_new": 0,
+     "users_with_two_versions": 459,
+     "named": {
+      "user-2": [
+       "m2 version 1 after 8.434 s",
+       "m1 version 1 after 8.435 s",
+       "m2 version 1 after 18.434 s",
+       "m1 version 1 after 18.435 s"
+      ],
+      "user-8": [
+       "m2 version 1 after 5.754 s",
+       "m1 version 1 after 5.756 s",
+       "m2 version 1 after 15.755 s",
+       "m1 version 1 after 15.755 s"
+      ],
+      "user-10": [
+       "m2 version 1 after 4.434 s",
+       "m1 version 1 after 4.435 s",
+       "m2 version 1 after 14.435 s",
+       "m1 version 2 after 14.435 s"
+      ],
+      "user-16": [
+       "m2 version 1 after 3.545 s",
+       "m1 version 1 after 3.545 s",
+       "m2 version 1 after 13.544 s",
+       "m1 version 1 after 13.545 s"
+      ],
+      "user-18": [
+       "m2 version 1 after 6.184 s",
+       "m1 version 1 after 6.185 s",
+       "m2 version 1 after 16.183 s",
+       "m1 version 1 after 16.186 s"
+      ],
+      "user-20": [
+       "m2 version 1 after 3.983 s",
+       "m1 version 1 after 3.986 s",
+       "m2 version 2 after 13.984 s",
+       "m1 version 1 after 13.986 s"
+      ],
+      "user-21": [
+       "m2 version 1 after 6.204 s",
+       "m1 version 1 after 6.205 s",
+       "m2 version 1 after 16.204 s",
+       "m1 version 2 after 16.206 s"
+      ],
+      "user-24": [
+       "m2 version 1 after 6.345 s",
+       "m1 version 1 after 6.345 s",
+       "m2 version 1 after 16.344 s",
+       "m1 version 1 after 16.347 s"
+      ],
+      "user-25": [
+       "m2 version 1 after 0.454 s",
+       "m1 version 1 after 0.457 s",
+       "m1 version 2 after 10.455 s",
+       "m2 version 1 after 10.455 s"
+      ],
+      "user-26": [
+       "m2 version 2 after 8.304 s",
+       "m1 version 1 after 8.305 s",
+       "m2 version 1 after 18.304 s",
+       "m1 version 1 after 18.305 s"
+      ]
+     }
+    }
+   },
+   {
+    "step": 20,
+    "seconds": 60.75,
+    "gap_s": 0.0094,
+    "between_the_first_answers_s": 0.0082,
+    "first_was": "m1",
+    "after_the_gap": {
+     "users_at_both": 1000,
+     "answers": 12150,
+     "users_with_new": 0,
+     "users_with_two_versions": 940,
+     "named": {
+      "user-0": [
+       "m2 version 1 after 1.258 s",
+       "m1 version 1 after 1.259 s",
+       "m2 version 1 after 11.259 s",
+       "m1 version 1 after 11.260 s"
+      ],
+      "user-1": [
+       "m2 version 1 after 6.748 s",
+       "m1 version 1 after 6.750 s",
+       "m2 version 1 after 16.749 s",
+       "m1 version 1 after 16.751 s"
+      ],
+      "user-2": [
+       "m2 version 2 after 8.308 s",
+       "m1 version 1 after 8.310 s",
+       "m2 version 1 after 18.308 s",
+       "m1 version 1 after 18.310 s"
+      ],
+      "user-3": [
+       "m2 version 1 after 2.718 s",
+       "m1 version 1 after 2.720 s",
+       "m2 version 1 after 12.718 s",
+       "m1 version 1 after 12.720 s"
+      ],
+      "user-4": [
+       "m2 version 2 after 9.329 s",
+       "m1 version 1 after 9.329 s",
+       "m2 version 1 after 19.328 s",
+       "m1 version 2 after 19.329 s"
+      ],
+      "user-5": [
+       "m2 version 1 after 6.987 s",
+       "m1 version 1 after 6.990 s",
+       "m2 version 1 after 16.987 s",
+       "m1 version 1 after 16.989 s"
+      ],
+      "user-6": [
+       "m2 version 1 after 1.378 s",
+       "m1 version 1 after 1.379 s",
+       "m2 version 2 after 11.379 s",
+       "m1 version 1 after 11.379 s"
+      ],
+      "user-7": [
+       "m2 version 1 after 9.869 s",
+       "m1 version 1 after 9.870 s",
+       "m2 version 1 after 19.869 s",
+       "m1 version 1 after 19.871 s"
+      ],
+      "user-10": [
+       "m2 version 1 after 4.308 s",
+       "m1 version 1 after 4.311 s",
+       "m2 version 1 after 14.308 s",
+       "m1 version 1 after 14.310 s"
+      ],
+      "user-11": [
+       "m2 version 1 after 0.357 s",
+       "m1 version 1 after 0.360 s",
+       "m2 version 1 after 10.358 s",
+       "m1 version 1 after 10.359 s"
+      ]
+     }
+    },
+    "by_the_letter": {
+     "users_at_both": 1000,
+     "answers": 12152,
+     "users_with_new": 0,
+     "users_with_two_versions": 940,
+     "named": {
+      "user-0": [
+       "m2 version 1 after 1.267 s",
+       "m1 version 1 after 1.269 s",
+       "m2 version 1 after 11.268 s",
+       "m1 version 1 after 11.270 s"
+      ],
+      "user-1": [
+       "m2 version 1 after 6.758 s",
+       "m1 version 1 after 6.760 s",
+       "m2 version 1 after 16.758 s",
+       "m1 version 1 after 16.760 s"
+      ],
+      "user-2": [
+       "m2 version 2 after 8.317 s",
+       "m1 version 1 after 8.320 s",
+       "m2 version 1 after 18.317 s",
+       "m1 version 1 after 18.320 s"
+      ],
+      "user-3": [
+       "m2 version 1 after 2.727 s",
+       "m1 version 1 after 2.729 s",
+       "m2 version 1 after 12.728 s",
+       "m1 version 1 after 12.729 s"
+      ],
+      "user-4": [
+       "m2 version 2 after 9.338 s",
+       "m1 version 1 after 9.339 s",
+       "m2 version 1 after 19.338 s",
+       "m1 version 2 after 19.338 s"
+      ],
+      "user-5": [
+       "m2 version 1 after 6.997 s",
+       "m1 version 1 after 6.999 s",
+       "m2 version 1 after 16.997 s",
+       "m1 version 1 after 16.999 s"
+      ],
+      "user-6": [
+       "m2 version 1 after 1.387 s",
+       "m1 version 1 after 1.388 s",
+       "m2 version 2 after 11.388 s",
+       "m1 version 1 after 11.389 s"
+      ],
+      "user-7": [
+       "m2 version 1 after 9.878 s",
+       "m1 version 1 after 9.879 s",
+       "m2 version 1 after 19.879 s",
+       "m1 version 1 after 19.880 s"
+      ],
+      "user-10": [
+       "m2 version 1 after 4.318 s",
+       "m1 version 1 after 4.320 s",
+       "m2 version 1 after 14.317 s",
+       "m1 version 1 after 14.320 s"
+      ],
+      "user-11": [
+       "m2 version 1 after 0.367 s",
+       "m1 version 1 after 0.370 s",
+       "m2 version 1 after 10.367 s",
+       "m1 version 1 after 10.369 s"
+      ]
+     }
+    }
+   },
+   {
+    "step": 50,
+    "seconds": 60.02,
+    "gap_s": 0.0261,
+    "between_the_first_answers_s": 0.0251,
+    "first_was": "m1",
+    "after_the_gap": {
+     "users_at_both": 1000,
+     "answers": 12004,
+     "users_with_new": 1,
+     "users_with_two_versions": 999,
+     "named": {
+      "user-0": [
+       "m2 version 2 after 0.478 s",
+       "m1 version 1 after 0.480 s",
+       "m2 version 2 after 10.478 s",
+       "m1 version 1 after 10.479 s"
+      ],
+      "user-1": [
+       "m2 version 1 after 5.966 s",
+       "m1 version 1 after 5.969 s",
+       "m2 version 2 after 15.967 s",
+       "m1 version 2 after 15.969 s"
+      ],
+      "user-2": [
+       "m2 version 2 after 7.527 s",
+       "m1 version 2 after 7.528 s",
+       "m1 version 1 after 17.528 s",
+       "m2 version 1 after 17.528 s"
+      ],
+      "user-3": [
+       "m2 version 2 after 1.938 s",
+       "m1 version 1 after 1.939 s",
+       "m2 version 2 after 11.938 s",
+       "m1 version 2 after 11.938 s"
+      ],
+      "user-4": [
+       "m2 version 2 after 8.547 s",
+       "m1 version 1 after 8.550 s",
+       "m2 version 2 after 18.548 s",
+       "m1 version 2 after 18.548 s"
+      ],
+      "user-5": [
+       "m2 version 1 after 6.206 s",
+       "m1 version 2 after 6.208 s",
+       "m2 version 1 after 16.208 s",
+       "m1 version 2 after 16.208 s"
+      ],
+      "user-6": [
+       "m2 version 1 after 0.597 s",
+       "m1 version 2 after 0.599 s",
+       "m2 version 2 after 10.598 s",
+       "m1 version 2 after 10.599 s"
+      ],
+      "user-7": [
+       "m2 version 1 after 9.086 s",
+       "m1 version 2 after 9.089 s",
+       "m2 version 1 after 19.087 s",
+       "m1 version 1 after 19.088 s"
+      ],
+      "user-8": [
+       "m2 version 2 after 4.847 s",
+       "m1 version 1 after 4.849 s",
+       "m2 version 2 after 14.848 s",
+       "m1 version 2 after 14.849 s"
+      ],
+      "user-9": [
+       "m2 version 2 after 7.368 s",
+       "m1 version 2 after 7.368 s",
+       "m2 version 2 after 17.368 s",
+       "m1 version 1 after 17.369 s"
+      ]
+     }
+    },
+    "by_the_letter": {
+     "users_at_both": 1000,
+     "answers": 12010,
+     "users_with_new": 1,
+     "users_with_two_versions": 999,
+     "named": {
+      "user-0": [
+       "m2 version 2 after 0.504 s",
+       "m1 version 1 after 0.506 s",
+       "m2 version 2 after 10.504 s",
+       "m1 version 1 after 10.505 s"
+      ],
+      "user-1": [
+       "m2 version 1 after 5.993 s",
+       "m1 version 1 after 5.995 s",
+       "m2 version 2 after 15.993 s",
+       "m1 version 2 after 15.995 s"
+      ],
+      "user-2": [
+       "m2 version 2 after 7.554 s",
+       "m1 version 2 after 7.554 s",
+       "m1 version 1 after 17.554 s",
+       "m2 version 1 after 17.554 s"
+      ],
+      "user-3": [
+       "m2 version 2 after 1.964 s",
+       "m1 version 1 after 1.965 s",
+       "m2 version 2 after 11.964 s",
+       "m1 version 2 after 11.964 s"
+      ],
+      "user-4": [
+       "m2 version 2 after 8.573 s",
+       "m1 version 1 after 8.576 s",
+       "m2 version 2 after 18.574 s",
+       "m1 version 2 after 18.574 s"
+      ],
+      "user-5": [
+       "m2 version 1 after 6.233 s",
+       "m1 version 2 after 6.234 s",
+       "m2 version 1 after 16.234 s",
+       "m1 version 2 after 16.234 s"
+      ],
+      "user-6": [
+       "m2 version 1 after 0.623 s",
+       "m1 version 2 after 0.625 s",
+       "m2 version 2 after 10.624 s",
+       "m1 version 2 after 10.625 s"
+      ],
+      "user-7": [
+       "m2 version 1 after 9.113 s",
+       "m1 version 2 after 9.115 s",
+       "m2 version 1 after 19.113 s",
+       "m1 version 1 after 19.114 s"
+      ],
+      "user-8": [
+       "m2 version 2 after 4.873 s",
+       "m1 version 1 after 4.875 s",
+       "m2 version 2 after 14.874 s",
+       "m1 version 2 after 14.875 s"
+      ],
+      "user-9": [
+       "m2 version 2 after 7.394 s",
+       "m1 version 2 after 7.395 s",
+       "m2 version 2 after 17.394 s",
+       "m1 version 1 after 17.396 s"
+      ]
+     }
+    }
+   },
+   {
+    "step": 100,
+    "seconds": 22.77,
+    "gap_s": 0.0155,
+    "between_the_first_answers_s": 0.0144,
+    "first_was": "m1",
+    "after_the_gap": {
+     "users_at_both": 1000,
+     "answers": 4556,
+     "users_with_new": 998,
+     "users_with_two_versions": 2,
+     "named": {
+      "user-345": [
+       "m2 version 1 after 0.011 s",
+       "m1 version 2 after 0.013 s",
+       "m2 version 2 after 10.011 s",
+       "m1 version 2 after 10.014 s"
+      ],
+      "user-381": [
+       "m2 version 1 after 0.002 s",
+       "m1 version 1 after 0.004 s",
+       "m2 version 2 after 10.003 s",
+       "m1 version 2 after 10.003 s"
+      ]
+     }
+    },
+    "by_the_letter": {
+     "users_at_both": 1000,
+     "answers": 4558,
+     "users_with_new": 997,
+     "users_with_two_versions": 3,
+     "named": {
+      "user-99": [
+       "m2 version 1 after 0.007 s",
+       "m1 version 1 after 0.008 s",
+       "m2 version 2 after 10.007 s",
+       "m1 version 2 after 10.008 s"
+      ],
+      "user-345": [
+       "m2 version 1 after 0.026 s",
+       "m1 version 2 after 0.028 s",
+       "m2 version 2 after 10.027 s",
+       "m1 version 2 after 10.030 s"
+      ],
+      "user-381": [
+       "m2 version 1 after 0.018 s",
+       "m1 version 1 after 0.019 s",
+       "m2 version 2 after 10.018 s",
+       "m1 version 2 after 10.018 s"
+      ]
+     }
+    }
+   }
+  ],
+  "gap_limit_s": 0.3,
+  "users_went_back": 1000,
+  "holds_by_the_letter": false,
+  "holds": false
+ },
+ "4": {
+  "requests": 10000,
+  "with_new": 514,
+  "part": 0.0514,
+  "wanted": [
+   0.035,
+   0.065
+  ],
+  "seconds": 16.7,
+  "by_ingress": {
+   "m1": 0.0561,
+   "m2": 0.0466
+  },
+  "over_a_used_connection": 0.0514,
+  "in_the_whole_step": {
+   "5": 0.0488,
+   "20": 0.202,
+   "50": 0.4977,
+   "100": 0.9996
+  },
+  "holds": true
+ },
+ "5": {
+  "cookies_set": 242193,
+  "not_four_digits": 0,
+  "different_numbers": 10000,
+  "lines": [
+   [
+    "nca-rollout=N; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax",
+    242193
+   ]
+  ],
+  "nothing_sets_it": {
+   "before_the_rollout": {
+    "answers": 20932,
+    "by_version": {
+     "1": 20932
+    },
+    "set_the_cookie": 0
+   },
+   "at_0_percent": {
+    "answers": 1494,
+    "by_version": {
+     "1": 1494
+    },
+    "set_the_cookie": 0
+   },
+   "everybody_has_it": {
+    "answers": 13665,
+    "by_version": {
+     "2": 13660,
+     "1": 5
+    },
+    "set_the_cookie": 12
+   },
+   "everybody_has_it_after_0_and_5": {
+    "answers": 1689,
+    "by_version": {
+     "2": 1689
+    },
+    "set_the_cookie": 0
+   },
+   "without_steps": {
+    "answers": 5363,
+    "by_version": {
+     "1": 790,
+     "2": 4573
+    },
+    "set_the_cookie": 0
+   },
+   "with_the_header": {
+    "answers": 52696,
+    "by_version": {
+     "1": 27356,
+     "2": 24776,
+     "3": 564
+    },
+    "set_the_cookie": 48124
+   },
+   "cache_control_public": {
+    "answers": 9114,
+    "by_version": {
+     "1": 6828,
+     "2": 2286
+    },
+    "set_the_cookie": 0
+   }
+  },
+  "it_is_set": {
+   "without_cookie_in_the_steps": {
+    "answers": 107941,
+    "by_version": {
+     "1": 81209,
+     "2": 26732
+    },
+    "set_the_cookie": 107941
+   },
+   "at_5_percent_after_0": {
+    "answers": 1341,
+    "by_version": {
+     "1": 1254,
+     "2": 87
+    },
+    "set_the_cookie": 1341
+   },
+   "visitors_who_got_one": 2000,
+   "to_visitors_who_had_one": 46073
+  },
+  "while_the_first_new_pods_start": {
+   "first_cookie_after_the_deploy_s": 0.042,
+   "first_new_pod_ready_after_the_deploy_s": 1.33,
+   "first_new_answer_after_the_deploy_s": 1.36,
+   "without_cookie": {
+    "answers": 816,
+    "by_version": {
+     "1": 816
+    },
+    "set_the_cookie": 791
+   }
+  },
+  "zero_everybody_after_the_event_s": 0.013,
+  "set_in_the_last_gap": {
+   "answers": 9,
+   "by_version": {
+    "2": 6,
+    "1": 3
+   },
+   "set_the_cookie": 9
+  },
+  "holds": false
+ },
+ "6": {
+  "visitors": {
+   "first_before": 552,
+   "first_now": 488,
+   "in_both": 122,
+   "part": 0.25
+  },
+  "users": {
+   "first_before": 459,
+   "first_now": 448,
+   "in_both": 206,
+   "part": 0.4598
+  },
+  "went_back_in_the_second": 1192,
+  "holds": false
+ },
+ "requests": {
+  "recorded": 308373,
+  "failed": 0,
+  "examples": []
+ },
+ "deployments": {
+  "zero": "ready",
+  "plain": "ready",
+  "first": "ready"
+ },
+ "api_errors": [],
+ "load": {
+  "cookie": {
+   "requests": 56631,
+   "seconds": 283.15,
+   "rate": 200.0,
+   "asked": 200.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0012,
+   "late_max": 0.0225,
+   "core": 0.076
+  },
+  "m1": {
+   "requests": 28336,
+   "seconds": 283.35,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.0022,
+   "late_max": 0.005,
+   "core": 0.045
+  },
+  "m2": {
+   "requests": 28348,
+   "seconds": 283.47,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.0022,
+   "late_max": 0.0042,
+   "core": 0.045
+  },
+  "nothing": {
+   "requests": 170131,
+   "seconds": 283.55,
+   "rate": 600.0,
+   "asked": 600.0,
+   "late_p50": 0.0006,
+   "late_p99": 0.0012,
+   "late_max": 0.0093,
+   "core": 0.17
+  },
+  "public": {
+   "requests": 14204,
+   "seconds": 284.06,
+   "rate": 50.0,
+   "asked": 50.0,
+   "late_p50": 0.0008,
+   "late_p99": 0.0022,
+   "late_max": 0.0045,
+   "core": 0.028
+  },
+  "zero": {
+   "requests": 5360,
+   "seconds": 53.59,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.0009,
+   "late_p99": 0.0022,
+   "late_max": 0.0032,
+   "core": 0.053
+  },
+  "plain": {
+   "requests": 5363,
+   "seconds": 53.62,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.0009,
+   "late_p99": 0.0022,
+   "late_max": 0.0025,
+   "core": 0.053
+  }
+ },
+ "slow": null,
+ "holds": {
+  "1": false,
+  "2": false,
+  "3": false,
+  "4": true,
+  "5": false,
+  "6": false
+ }
+}

@@ -1,0 +1,6 @@
+0.0	{"m1": "1.2.11 updated", "m2": "1.2.11 updated", "m3": "1.2.11 updated", "leader": "m1"}
+0.3	{"m1": "1.2.11 waiting", "m2": "1.2.11 updating", "m3": "1.2.11 waiting", "leader": "m1"}
+3.5	{"m1": "1.2.11 waiting", "m2": "1.2.12 updated", "m3": "1.2.11 waiting", "leader": "m1"}
+4.3	{"m1": "1.2.11 waiting", "m2": "1.2.12 updated", "m3": "1.2.11 updating", "leader": "m1"}
+7.3	{"m1": "1.2.11 waiting", "m2": "1.2.12 updated", "m3": "1.2.12 updated", "leader": "m2"}
+8.3	{"m1": "1.2.11 updating", "m2": "1.2.12 updated", "m3": "1.2.12 updated", "leader": "m2"}
