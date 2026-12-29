@@ -1,0 +1,12 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.5	ready	None	None	None	None	None	-	-
+11.7	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/2	4/4
+11.9	rolling_out	20% of visitors get the new version once its pods are ready; pod outhand:0:797: container running: waiting for the readiness check	20	starting	50	None	0/2	4/4
+12.5	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	2/2	4/4
+12.7	rolling_out	30% of visitors have the new version, 50% with the next promote	30	waiting	50	None	2/2	4/4
+24.9	rolling_out	30% of visitors have the new version, everybody once its pods are all ready	30	waiting	100	1798554971280	2/4	4/4
+25.3	rolling_out	30% of visitors have the new version, everybody once its pods are all ready; pod outhand:2:818: container running: waiting for the readiness check	30	waiting	100	1798554971280	2/4	4/4
+25.9	rolling_out	30% of visitors have the new version, everybody once its pods pass their checks and every ingress machine has reported	30	waiting	100	1798554971280	4/4	4/4
+36.5	rolling_out	everybody has the new version, which is judged for 10 more seconds	100	waiting	None	None	4/4	4/4
+47.5	rolling_out	None	None	None	None	None	-	-
+48.7	ready	None	None	None	None	None	-	-

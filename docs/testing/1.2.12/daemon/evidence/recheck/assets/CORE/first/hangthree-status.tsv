@@ -1,0 +1,19 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.4	ready	None	None	None	None	None	-	-
+11.6	rolling_out	the pods of the new version are not all ready yet	0	starting	50	None	0/1	2/2
+11.8	rolling_out	the pods of the new version are not all ready yet; pod hangthree:0:896: container running: waiting for the readiness check	0	starting	50	None	0/1	2/2
+12.4	rolling_out	0% of visitors have the new version, 50% with the next promote	0	waiting	50	None	1/1	2/2
+43.3	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangthree:0:896: container running: readiness check failing	0	waiting	50	None	0/1	2/2
+59.3	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangthree:0:896: container running: liveness check failing: pulled from traffic	0	waiting	50	None	0/1	2/2
+87.4	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangthree:0:896: liveness check failed: restarting	0	starting	50	None	0/1	2/2
+92.6	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:37 UTC; pod hangthree:0:896: container running: waiting for the readiness check	0	starting	50	None	0/1	2/2
+93.4	rolling_out	0% of visitors have the new version, 50% with the next promote	0	waiting	50	None	1/1	2/2
+124.4	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:39 UTC; pod hangthree:0:896: container running: readiness check failing	0	waiting	50	None	0/1	2/2
+140.4	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:39 UTC; pod hangthree:0:896: container running: liveness check failing: pulled from traffic	0	waiting	50	None	0/1	2/2
+166.4	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:39 UTC; pod hangthree:0:896: liveness check failed: restarting	0	starting	50	None	0/1	2/2
+171.6	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:39 UTC; pod hangthree:0:896: container running: waiting for the readiness check	0	starting	50	None	0/1	2/2
+172.4	rolling_out	0% of visitors have the new version, 50% with the next promote	0	waiting	50	None	1/1	2/2
+203.5	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:40 UTC; pod hangthree:0:896: container running: readiness check failing	0	waiting	50	None	0/1	2/2
+219.5	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:40 UTC; pod hangthree:0:896: container running: liveness check failing: pulled from traffic	0	waiting	50	None	0/1	2/2
+245.5	rolling_out	the new version stays at 0% of visitors: its pod has not passed its ready check since 14:40 UTC; pod hangthree:0:896: liveness check failed: restarting	0	starting	50	None	0/1	2/2
+246.1	failed	the new version exited or hung 3 times, the version before keeps serving	None	None	None	None	-	-

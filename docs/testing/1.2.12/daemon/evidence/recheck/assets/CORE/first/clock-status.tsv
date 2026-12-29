@@ -1,0 +1,19 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.2	ready	None	None	None	None	None	-	-
+11.4	rolling_out	5% of visitors get the new version once its pods are ready	5	starting	20	None	0/1	4/4
+12.1	rolling_out	5% of visitors have the new version, 20% at 14:31 UTC	5	waiting	20	1798554684654	1/1	4/4
+37.7	rolling_out	20% of visitors have the new version, 50% at 14:31 UTC	20	waiting	50	1798554710222	1/2	4/4
+37.9	rolling_out	20% of visitors have the new version, 50% at 14:31 UTC; pod clock:1:66: container running: waiting for the readiness check	20	waiting	50	1798554710222	1/2	4/4
+38.3	rolling_out	20% of visitors have the new version, 50% at 14:31 UTC	20	waiting	50	1798554710222	2/2	4/4
+62.8	rolling_out	50% of visitors have the new version, everybody at 14:32 UTC	50	waiting	100	1798554735476	2/4	4/4
+63.0	rolling_out	50% of visitors have the new version, everybody at 14:32 UTC; pod clock:2:93: container running: waiting for the readiness check	50	waiting	100	1798554735476	2/4	4/4
+63.6	rolling_out	50% of visitors have the new version, everybody at 14:32 UTC	50	waiting	100	1798554735476	4/4	4/4
+79.6	rolling_out	the new version stays at 50% of visitors: 2 of its 4 pods have not passed their ready check, the first since 14:32 UTC; pod clock:0:52: the machine, its Docker or its nca stopped or restarted: container exited with code 255	50	waiting	100	1798554735476	2/4	3/4
+81.4	rolling_out	50% of visitors have the new version, everybody at 14:32 UTC	50	waiting	100	1798554735476	4/4	4/4
+91.6	rolling_out	everybody has the new version, which is judged for 10 more seconds	100	waiting	None	None	4/4	4/4
+102.6	ready	everybody has the new version, the version before stays ready until 14:32 UTC	100	kept	None	None	4/4	4/4
+113.2	ready	None	None	None	None	None	-	-
+17.3	no answer: TimeoutError('The read operation timed out')
+39.9	no answer: TimeoutError('The read operation timed out')
+45.3	no answer: TimeoutError('The read operation timed out')
+68.2	no answer: TimeoutError('The read operation timed out')
