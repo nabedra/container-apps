@@ -278,16 +278,28 @@ pub fn webhook(spec: &wire::Webhook) -> Result<Normalized, Error> {
     validate::webhook::normalized(spec).map(Normalized::new)
 }
 
-pub fn sandboxes(spec:&wire::Sandboxes)->Result<Normalized,Error>{
+pub fn sandboxes(spec: &wire::Sandboxes) -> Result<Normalized, Error> {
     if let Some(domain) = &spec.domain
-        && (domain.len() > 206 || !domain.contains('.') || !domain.split('.').all(validate::is_dns_label)
-            || domain.parse::<std::net::IpAddr>().is_ok()) {
-        return Err(Error::invalid_at("domain","supply the DNS domain for sandbox addresses without a wildcard"));
+        && (domain.len() > 206
+            || !domain.contains('.')
+            || !domain.split('.').all(validate::is_dns_label)
+            || domain.parse::<std::net::IpAddr>().is_ok())
+    {
+        return Err(Error::invalid_at(
+            "domain",
+            "supply the DNS domain for sandbox addresses without a wildcard",
+        ));
     }
     if let Some(store) = &spec.store {
         let b = &store.bucket;
-        if !(3..=63).contains(&b.len()) || !b.split('.').all(validate::is_dns_label) || b.parse::<std::net::IpAddr>().is_ok() {
-            return Err(Error::invalid_at("store.bucket","supply an S3 bucket name"));
+        if !(3..=63).contains(&b.len())
+            || !b.split('.').all(validate::is_dns_label)
+            || b.parse::<std::net::IpAddr>().is_ok()
+        {
+            return Err(Error::invalid_at(
+                "store.bucket",
+                "supply an S3 bucket name",
+            ));
         }
     }
     Ok(Normalized::new(serde_json::to_value(spec)?))

@@ -210,7 +210,9 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
-    Sandbox { op: Box<SandboxOp> },
+    Sandbox {
+        op: Box<SandboxOp>,
+    },
     /// Commits the cell intent and drains its machines in one apply transaction.
     DrainCell {
         name: String,
@@ -1737,7 +1739,9 @@ pub type Response = std::result::Result<Outcome, Error>;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
-    Sandbox { sandbox: Box<SandboxRecord> },
+    Sandbox {
+        sandbox: Box<SandboxRecord>,
+    },
     Done,
     Placements {
         placements: Vec<LaunchPlacement>,

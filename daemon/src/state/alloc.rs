@@ -223,15 +223,23 @@ impl Reservations {
         // stopped) keep their disk reserved.
         held.used.disk_bytes =
             super::machines::homed_volume_disk(c, machine, super::machines::Volumes::Declared)?;
-        super::sandbox_capacity::include(c,machine,&mut held.used)?;
-        let mut boxes=c.prepare_cached("SELECT s.name,json_extract(s.record,'$.ip')
-            FROM sandbox_holding h JOIN sandbox s USING(id) WHERE h.machine=?1 AND h.cpu_milli>0")?;
-        let mut rows=boxes.query([machine.to_string()])?;
-        while let Some(row)=rows.next()? {
-            let name:String=row.get(0)?;
-            let ip:String=row.get(1)?;
-            held.ips.insert(ip.parse().map_err(|_|Error::internal("bad sandbox address in state.db"))?);
-            held.instances.insert((format!("@sandbox/{name}"),0),InstanceId::new("@sandbox",name,0));
+        super::sandbox_capacity::include(c, machine, &mut held.used)?;
+        let mut boxes = c.prepare_cached(
+            "SELECT s.name,json_extract(s.record,'$.ip')
+            FROM sandbox_holding h JOIN sandbox s USING(id) WHERE h.machine=?1 AND h.cpu_milli>0",
+        )?;
+        let mut rows = boxes.query([machine.to_string()])?;
+        while let Some(row) = rows.next()? {
+            let name: String = row.get(0)?;
+            let ip: String = row.get(1)?;
+            held.ips.insert(
+                ip.parse()
+                    .map_err(|_| Error::internal("bad sandbox address in state.db"))?,
+            );
+            held.instances.insert(
+                (format!("@sandbox/{name}"), 0),
+                InstanceId::new("@sandbox", name, 0),
+            );
         }
         let mut st = c.prepare_cached(
             "SELECT a.instance, a.generation, a.ip, a.cpu_milli, a.memory_bytes,
@@ -270,17 +278,31 @@ impl Reservations {
     }
 }
 
-pub(super) fn check_sandbox(c:&Connection, machine:&MachineRecord,s:&SandboxRecord)->Result<()> {
-    let mut held=Reservations::read(c,machine.id)?;
-    if let Some(old)=super::sandboxes::by_id(c,&s.id)?.filter(|s|s.machine==Some(machine.id)) {
-        let used=old.reservation();
-        held.used.cpu_milli=held.used.cpu_milli.saturating_sub(used.cpu_milli);
-        held.used.memory_bytes=held.used.memory_bytes.saturating_sub(used.memory_bytes);
-        held.used.disk_bytes=held.used.disk_bytes.saturating_sub(used.disk_bytes);
-        if let Some(ip)=old.ip {held.ips.remove(&ip);}
+pub(super) fn check_sandbox(
+    c: &Connection,
+    machine: &MachineRecord,
+    s: &SandboxRecord,
+) -> Result<()> {
+    let mut held = Reservations::read(c, machine.id)?;
+    if let Some(old) = super::sandboxes::by_id(c, &s.id)?.filter(|s| s.machine == Some(machine.id))
+    {
+        let used = old.reservation();
+        held.used.cpu_milli = held.used.cpu_milli.saturating_sub(used.cpu_milli);
+        held.used.memory_bytes = held.used.memory_bytes.saturating_sub(used.memory_bytes);
+        held.used.disk_bytes = held.used.disk_bytes.saturating_sub(used.disk_bytes);
+        if let Some(ip) = old.ip {
+            held.ips.remove(&ip);
+        }
     }
-    check_fit_with(c,&mut IsolationCache::new(),&held,machine,
-        &InstanceId::new("@sandbox",&s.name,0),&Placement::default(),s.reservation())?;
+    check_fit_with(
+        c,
+        &mut IsolationCache::new(),
+        &held,
+        machine,
+        &InstanceId::new("@sandbox", &s.name, 0),
+        &Placement::default(),
+        s.reservation(),
+    )?;
     Ok(())
 }
 
@@ -314,9 +336,11 @@ fn check_fit_with(
 
     // G06_IsolationHeld, in both directions.
     for existing in held.instances.values() {
-        if existing.app=="@sandbox" {
-            if placement.isolation!=Isolation::Shared {
-                return Err(Error::conflict("an isolated workload cannot share a sandbox machine"));
+        if existing.app == "@sandbox" {
+            if placement.isolation != Isolation::Shared {
+                return Err(Error::conflict(
+                    "an isolated workload cannot share a sandbox machine",
+                ));
             }
             continue;
         }

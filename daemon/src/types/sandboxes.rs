@@ -21,11 +21,17 @@ pub enum SandboxInternet {
 #[serde(untagged, deny_unknown_fields)]
 pub enum SandboxValue {
     Plain(String),
-    Secret { secret: String, #[serde(default)] only_for: Option<Vec<String>> },
+    Secret {
+        secret: String,
+        #[serde(default)]
+        only_for: Option<Vec<String>>,
+    },
 }
 
 impl fmt::Debug for SandboxValue {
-    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result { f.write_str("***") }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("***")
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,82 +54,114 @@ pub struct SandboxSpec {
 }
 
 impl fmt::Debug for SandboxSpec {
-    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result {
-        f.debug_struct("SandboxSpec").field("cpu",&self.cpu).field("memory",&self.memory).field("disk",&self.disk).finish_non_exhaustive()
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SandboxSpec")
+            .field("cpu", &self.cpu)
+            .field("memory", &self.memory)
+            .field("disk", &self.disk)
+            .finish_non_exhaustive()
     }
 }
 
 impl Default for SandboxSpec {
     fn default() -> Self {
-        Self { image: None, image_credentials: None, snapshot: None, setup: None, cpu: 2,
-            memory: 4 << 30, disk: 20 << 30, env: BTreeMap::new(), files: BTreeMap::new(),
-            labels: Labels::new(), internet: SandboxInternet::Enabled(true), connects_to: Vec::new(),
-            sleep_after: Some(600_000), remove_after: None }
+        Self {
+            image: None,
+            image_credentials: None,
+            snapshot: None,
+            setup: None,
+            cpu: 2,
+            memory: 4 << 30,
+            disk: 20 << 30,
+            env: BTreeMap::new(),
+            files: BTreeMap::new(),
+            labels: Labels::new(),
+            internet: SandboxInternet::Enabled(true),
+            connects_to: Vec::new(),
+            sleep_after: Some(600_000),
+            remove_after: None,
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all="snake_case")]
-pub enum SandboxState { Pending, Starting, Running, Asleep, Failed, Removing }
+#[serde(rename_all = "snake_case")]
+pub enum SandboxState {
+    Pending,
+    Starting,
+    Running,
+    Asleep,
+    Failed,
+    Removing,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag="kind",rename_all="snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SandboxTask {
     Sleep,
-    Save { id:String, name:String },
-    Resize { cpu:u32, memory:u64, disk:u64 },
+    Save { id: String, name: String },
+    Resize { cpu: u32, memory: u64, disk: u64 },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SandboxRecord {
     /// Rights inherited from the image and source disk. Keep out of public views.
     pub requires: SandboxRights,
-    pub id:String,
-    pub name:String,
-    pub spec:SandboxSpec,
-    pub state:SandboxState,
-    pub reason:Option<String>,
-    pub machine:Option<MachineId>,
-    pub ip:Option<Ipv4Addr>,
-    pub incarnation:u64,
-    pub copied_at:Option<Millis>,
-    pub restarted_at:Option<Millis>,
-    pub created_at:Millis,
-    pub used_at:Millis,
-    pub version:LogIndex,
-    pub task:Option<SandboxTask>,
+    pub id: String,
+    pub name: String,
+    pub spec: SandboxSpec,
+    pub state: SandboxState,
+    pub reason: Option<String>,
+    pub machine: Option<MachineId>,
+    pub ip: Option<Ipv4Addr>,
+    pub incarnation: u64,
+    pub copied_at: Option<Millis>,
+    pub restarted_at: Option<Millis>,
+    pub created_at: Millis,
+    pub used_at: Millis,
+    pub version: LogIndex,
+    pub task: Option<SandboxTask>,
     /// Immutable IDs, used only until the initial disk is materialised.
-    pub fork_of:Option<String>,
-    pub snapshot_id:Option<String>,
+    pub fork_of: Option<String>,
+    pub snapshot_id: Option<String>,
     /// Removing a sleeping disk must never reacquire compute quota.
-    pub stopping_vm:bool,
+    pub stopping_vm: bool,
 }
 
 impl SandboxRecord {
-    pub fn holds_cpu(&self)->bool {
-        (matches!(self.state,SandboxState::Starting | SandboxState::Running) || self.stopping_vm) && self.machine.is_some()
+    pub fn holds_cpu(&self) -> bool {
+        (matches!(self.state, SandboxState::Starting | SandboxState::Running) || self.stopping_vm)
+            && self.machine.is_some()
     }
     /// Reservations include growth in progress. Sleep holds only disk.
-    pub fn reservation(&self)->Quantity {
+    pub fn reservation(&self) -> Quantity {
         let (cpu, memory, disk) = match self.task {
-            Some(SandboxTask::Resize {cpu,memory,disk}) => (cpu,memory,disk),
-            _ => (self.spec.cpu,self.spec.memory,self.spec.disk),
+            Some(SandboxTask::Resize { cpu, memory, disk }) => (cpu, memory, disk),
+            _ => (self.spec.cpu, self.spec.memory, self.spec.disk),
         };
-        Quantity {cpu_milli:if self.holds_cpu(){u64::from(cpu)*250}else{0},
-            memory_bytes:if self.holds_cpu(){memory}else{0}, disk_bytes:if self.machine.is_some(){disk}else{0}, gpu:0}
+        Quantity {
+            cpu_milli: if self.holds_cpu() {
+                u64::from(cpu) * 250
+            } else {
+                0
+            },
+            memory_bytes: if self.holds_cpu() { memory } else { 0 },
+            disk_bytes: if self.machine.is_some() { disk } else { 0 },
+            gpu: 0,
+        }
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SandboxSnapshot {
     pub requires: SandboxRights,
-    pub id:String,
-    pub name:String,
-    pub labels:Labels,
-    pub size:u64,
-    pub machines:Vec<MachineId>,
-    pub stored:bool,
-    pub created_at:Millis,
+    pub id: String,
+    pub name: String,
+    pub labels: Labels,
+    pub size: u64,
+    pub machines: Vec<MachineId>,
+    pub stored: bool,
+    pub created_at: Millis,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -134,50 +172,109 @@ pub struct SandboxRights {
 }
 
 impl SandboxRights {
-    pub fn allowed(&self,grant:&SandboxGrant)->bool {
-        !self.machine_role && self.secrets.iter().all(|n|grant.secrets.contains(n))
-            && self.connects_to.iter().all(|n|grant.connects_to.contains(n))
+    pub fn allowed(&self, grant: &SandboxGrant) -> bool {
+        !self.machine_role
+            && self.secrets.iter().all(|n| grant.secrets.contains(n))
+            && self
+                .connects_to
+                .iter()
+                .all(|n| grant.connects_to.contains(n))
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag="action",rename_all="snake_case",deny_unknown_fields)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SandboxRequest {
     /// The caller sets remove_after to one day for anonymous creates unless explicitly disabled.
-    Create { name:Option<String>, spec:Box<SandboxSpec> },
-    Remove { name:String },
-    Wake { name:String },
-    Sleep { name:String },
-    Resize { name:String, cpu:Option<u32>, memory:Option<u64>, disk:Option<u64> },
-    Fork { name:String, target:Option<String> },
-    Save { name:String, target:String },
-    RemoveSnapshot { name:String },
+    Create {
+        name: Option<String>,
+        spec: Box<SandboxSpec>,
+    },
+    Remove {
+        name: String,
+    },
+    Wake {
+        name: String,
+    },
+    Sleep {
+        name: String,
+    },
+    Resize {
+        name: String,
+        cpu: Option<u32>,
+        memory: Option<u64>,
+        disk: Option<u64>,
+    },
+    Fork {
+        name: String,
+        target: Option<String>,
+    },
+    Save {
+        name: String,
+        target: String,
+    },
+    RemoveSnapshot {
+        name: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag="op",rename_all="snake_case",deny_unknown_fields)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SandboxOp {
-    Request { actor:TokenId, action:SandboxRequest, expected_id:Option<String> },
+    Request {
+        actor: TokenId,
+        action: SandboxRequest,
+        expected_id: Option<String>,
+    },
     /// Placement and scheduling decisions refer to a particular snapshot of a row.
-    Place { id:String, version:LogIndex, machine:MachineId },
-    Waiting { id:String, version:LogIndex, reason:String },
-    Expire { id:String, version:LogIndex },
-    Report { id:String, machine:MachineId, incarnation:u64, version:LogIndex, report:SandboxReport },
+    Place {
+        id: String,
+        version: LogIndex,
+        machine: MachineId,
+    },
+    Waiting {
+        id: String,
+        version: LogIndex,
+        reason: String,
+    },
+    Expire {
+        id: String,
+        version: LogIndex,
+    },
+    Report {
+        id: String,
+        machine: MachineId,
+        incarnation: u64,
+        version: LogIndex,
+        report: SandboxReport,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag="status",rename_all="snake_case",deny_unknown_fields)]
+#[serde(tag = "status", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SandboxReport {
-    Running { ip:Option<Ipv4Addr>, restarted:bool },
+    Running {
+        ip: Option<Ipv4Addr>,
+        restarted: bool,
+    },
     Used,
     Idle,
     Asleep,
     Resized,
-    Saved { size:u64, stored:bool },
-    Copied { at:Millis },
+    Saved {
+        size: u64,
+        stored: bool,
+    },
+    Copied {
+        at: Millis,
+    },
     /// The VM has stopped. Disk remains until Removed.
-    Failed { reason:String },
+    Failed {
+        reason: String,
+    },
     /// A failed operation left the VM running in its previous state.
-    TaskFailed { reason:String },
+    TaskFailed {
+        reason: String,
+    },
     Removed,
 }

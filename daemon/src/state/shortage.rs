@@ -977,7 +977,7 @@ pub fn pending_pods(
     let mut out: Vec<PendingPod> = crate::scheduler::pending_for_room(snap)
         .into_iter()
         .map(|p| PendingPod {
-            sandbox:false,
+            sandbox: false,
             app: p.app,
             request: p.request,
             architectures: p.architectures,
@@ -1047,7 +1047,7 @@ pub fn pending_pods(
             continue;
         }
         out.push(PendingPod {
-            sandbox:false,
+            sandbox: false,
             app: r.app.clone(),
             request: Quantity {
                 cpu_milli: cpu,
@@ -1147,7 +1147,9 @@ fn emission(
         "room": room,
         "needed": Value::Null,
     });
-    if pods.first().is_some_and(|p|p.sandbox) {data["sandbox"]=json!(true);}
+    if pods.first().is_some_and(|p| p.sandbox) {
+        data["sandbox"] = json!(true);
+    }
     let payload = json!({
         "data": data,
         "raw": raw,
@@ -1237,7 +1239,11 @@ pub fn shortage_pass(
     let below = bounds.map_or(0, |b| counts.below(b));
     let mut groups: BTreeMap<String, Vec<&PendingPod>> = BTreeMap::new();
     for p in pending {
-        let key = if p.sandbox {"@sandbox".to_owned()}else{zone_key(p.required_zone.as_deref(), &p.requires)};
+        let key = if p.sandbox {
+            "@sandbox".to_owned()
+        } else {
+            zone_key(p.required_zone.as_deref(), &p.requires)
+        };
         groups.entry(key).or_default().push(p);
     }
     let mut out = Vec::new();

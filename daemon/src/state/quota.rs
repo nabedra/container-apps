@@ -314,9 +314,11 @@ pub(crate) fn held(c: &Connection, key: &str, value: &str) -> Result<Held> {
     let path = format!("$.labels.\"{key}\"");
     let mut boxes = c.prepare_cached(
         "SELECT cpu_milli,memory_bytes FROM sandbox_holding
-         WHERE cpu_milli > 0 AND json_extract(labels,?1)=?2")?;
-    for row in boxes.query_map(params![format!("$.\"{key}\""),value],
-        |r|Ok(sandbox_held(db::u(r.get(0)?),db::u(r.get(1)?))))? {
+         WHERE cpu_milli > 0 AND json_extract(labels,?1)=?2",
+    )?;
+    for row in boxes.query_map(params![format!("$.\"{key}\""), value], |r| {
+        Ok(sandbox_held(db::u(r.get(0)?), db::u(r.get(1)?)))
+    })? {
         out.add(&row?);
     }
     let apps: Vec<String> = c
@@ -489,16 +491,24 @@ pub(super) struct Kept {
 }
 
 impl Kept {
-    pub(super) fn refresh_sandboxes(&mut self,c:&Connection)->Result<()> {
-        if self.book.limits.is_empty(){return Ok(());}
-        let mut groups=Groups::new();
-        let mut st=c.prepare_cached("SELECT labels,cpu_milli,memory_bytes FROM sandbox_holding WHERE cpu_milli>0")?;
-        let mut rows=st.query([])?;
-        while let Some(row)=rows.next()? {
-            let labels=bounded(row.get(0)?,&self.book.limits);
-            add_to(&mut groups,&labels,&sandbox_held(db::u(row.get(1)?),db::u(row.get(2)?)));
+    pub(super) fn refresh_sandboxes(&mut self, c: &Connection) -> Result<()> {
+        if self.book.limits.is_empty() {
+            return Ok(());
         }
-        self.book.sandbox_holds=Arc::new(groups);
+        let mut groups = Groups::new();
+        let mut st = c.prepare_cached(
+            "SELECT labels,cpu_milli,memory_bytes FROM sandbox_holding WHERE cpu_milli>0",
+        )?;
+        let mut rows = st.query([])?;
+        while let Some(row) = rows.next()? {
+            let labels = bounded(row.get(0)?, &self.book.limits);
+            add_to(
+                &mut groups,
+                &labels,
+                &sandbox_held(db::u(row.get(1)?), db::u(row.get(2)?)),
+            );
+        }
+        self.book.sandbox_holds = Arc::new(groups);
         Ok(())
     }
     /// The book of the committed state `c`.
@@ -692,9 +702,13 @@ fn cron_labels(
 }
 
 impl QuotaBook {
-    pub(crate) fn add_sandbox(&mut self,s:&SandboxRecord){
-        if !self.is_empty(){
-            add_to(&mut self.added,&s.spec.labels,&sandbox_held(u64::from(s.spec.cpu)*250,s.spec.memory));
+    pub(crate) fn add_sandbox(&mut self, s: &SandboxRecord) {
+        if !self.is_empty() {
+            add_to(
+                &mut self.added,
+                &s.spec.labels,
+                &sandbox_held(u64::from(s.spec.cpu) * 250, s.spec.memory),
+            );
         }
     }
     /// No quota exists.
@@ -732,11 +746,12 @@ impl QuotaBook {
         out
     }
 
-    pub fn sandbox_blocked(&self,s:&SandboxRecord)->Option<String> {
-        let need=sandbox_held(u64::from(s.spec.cpu)*250,s.spec.memory);
-        s.spec.labels.iter().find_map(|(k,v)|{
-            sandbox_reason(k,v,self.in_force(k,v)?,&self.held(k,v),&need)
-        })
+    pub fn sandbox_blocked(&self, s: &SandboxRecord) -> Option<String> {
+        let need = sandbox_held(u64::from(s.spec.cpu) * 250, s.spec.memory);
+        s.spec
+            .labels
+            .iter()
+            .find_map(|(k, v)| sandbox_reason(k, v, self.in_force(k, v)?, &self.held(k, v), &need))
     }
 
     /// Why one more pod `need` of `i` may not be placed (see [`blocked`]); `None`: it fits.
@@ -763,26 +778,47 @@ impl QuotaBook {
     }
 }
 
-fn sandbox_held(cpu:u64,memory:u64)->Held{
-    Held{pods:u64::from(cpu>0),reserved_cpu_milli:cpu,max_cpu_milli:cpu.saturating_mul(4),
-        reserved_memory:memory,max_memory:memory}
+fn sandbox_held(cpu: u64, memory: u64) -> Held {
+    Held {
+        pods: u64::from(cpu > 0),
+        reserved_cpu_milli: cpu,
+        max_cpu_milli: cpu.saturating_mul(4),
+        reserved_memory: memory,
+        max_memory: memory,
+    }
 }
 
-fn sandbox_reason(key:&str,value:&str,limits:&Limits,held:&Held,need:&Held)->Option<String>{
-    let why=over_reason(key,value,limits,held,need)?;
-    Some(if why.ends_with(" pods"){format!("{why} and this sandbox needs {}",need.pods)}
-        else{why.replace("this pod","this sandbox")})
+fn sandbox_reason(
+    key: &str,
+    value: &str,
+    limits: &Limits,
+    held: &Held,
+    need: &Held,
+) -> Option<String> {
+    let why = over_reason(key, value, limits, held, need)?;
+    Some(if why.ends_with(" pods") {
+        format!("{why} and this sandbox needs {}", need.pods)
+    } else {
+        why.replace("this pod", "this sandbox")
+    })
 }
 
 /// During growth only the increase is new demand. Apply reads the current holdings
 /// inside the same transaction that will reserve the additional capacity.
-pub(super) fn sandbox_blocked(c:&Connection,s:&SandboxRecord,previous:Option<Quantity>)->Result<Option<String>>{
-    let q=s.reservation();
-    let mut need=sandbox_held(q.cpu_milli,q.memory_bytes);
-    if let Some(old)=previous {need.subtract(&sandbox_held(old.cpu_milli,old.memory_bytes));}
-    for (k,v) in &s.spec.labels {
-        if let Some((limit,_))=in_force(c,k,v)?
-            && let Some(reason)=sandbox_reason(k,v,&limit,&held(c,k,v)?,&need) {
+pub(super) fn sandbox_blocked(
+    c: &Connection,
+    s: &SandboxRecord,
+    previous: Option<Quantity>,
+) -> Result<Option<String>> {
+    let q = s.reservation();
+    let mut need = sandbox_held(q.cpu_milli, q.memory_bytes);
+    if let Some(old) = previous {
+        need.subtract(&sandbox_held(old.cpu_milli, old.memory_bytes));
+    }
+    for (k, v) in &s.spec.labels {
+        if let Some((limit, _)) = in_force(c, k, v)?
+            && let Some(reason) = sandbox_reason(k, v, &limit, &held(c, k, v)?, &need)
+        {
             return Ok(Some(reason));
         }
     }

@@ -360,7 +360,11 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
 /// (1.2.2) The pull credentials of the normalized `image`, at `path`
 /// (`pod_spec.image_credentials`): secret names are DNS labels, `aws_iam` needs an Amazon
 /// ECR host, and keys come as a pair (none: the pulling machine's instance role).
-pub(crate) fn image_credentials(path: &str, image: &str, c: &wire::ImageCredentials) -> Result<Value> {
+pub(crate) fn image_credentials(
+    path: &str,
+    image: &str,
+    c: &wire::ImageCredentials,
+) -> Result<Value> {
     let at = |f: &str| field(path, f);
     match c {
         wire::ImageCredentials::Login { username, password } => {

@@ -473,10 +473,15 @@ impl Copy {
         let mut rooms: BTreeSet<MachineId> = BTreeSet::new();
         let mut all_rooms = false;
         for id in t.keys(Table::Sandbox) {
-            changed |= snap.sandboxes.put(|s| s.id.as_str().cmp(id), super::sandboxes::by_id(c,id)?);
+            changed |= snap
+                .sandboxes
+                .put(|s| s.id.as_str().cmp(id), super::sandboxes::by_id(c, id)?);
         }
         for id in t.keys(Table::Snapshot) {
-            changed |= snap.sandbox_snapshots.put(|s| s.id.as_str().cmp(id), super::sandboxes::snapshot_by_id(c,id)?);
+            changed |= snap.sandbox_snapshots.put(
+                |s| s.id.as_str().cmp(id),
+                super::sandboxes::snapshot_by_id(c, id)?,
+            );
         }
         if t.any(Table::SandboxHolding) {
             all_rooms = true;

@@ -1030,13 +1030,13 @@ pub(crate) fn allocated_on(
         .query_row([machine.to_string()], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?))
         })?;
-    let mut used=Quantity {
+    let mut used = Quantity {
         cpu_milli: db::u(cpu),
         memory_bytes: db::u(memory),
         disk_bytes: db::u(disk).saturating_add(homed_volume_disk(c, machine, volumes)?),
         gpu: 0,
     };
-    super::sandbox_capacity::include(c,machine,&mut used)?;
+    super::sandbox_capacity::include(c, machine, &mut used)?;
     Ok(used)
 }
 
@@ -1080,7 +1080,9 @@ pub(crate) fn resources_with_pool(
 /// Whether `machine` stores a local persistent volume (retained ones included): such a
 /// machine cannot be drained and is never idle (plan `cluster/app/volumes.md`).
 pub(crate) fn holds_local_persistent(c: &Connection, machine: MachineId) -> Result<bool> {
-    if super::sandbox_capacity::pinned(c,machine)? {return Ok(true);}
+    if super::sandbox_capacity::pinned(c, machine)? {
+        return Ok(true);
+    }
     let homed: bool = c.query_row(
         "SELECT EXISTS(SELECT 1 FROM volume_home WHERE machine = ?1)",
         [machine.to_string()],

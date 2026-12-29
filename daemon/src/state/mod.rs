@@ -60,8 +60,8 @@ pub(crate) mod placements;
 pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 mod rows; // 1.2.5
-pub(crate) mod sandboxes;
 mod sandbox_capacity;
+pub(crate) mod sandboxes;
 pub mod shortage; // P6
 pub mod steps; // 1.2.12 rollouts with steps
 pub mod tokens; // P1
@@ -444,8 +444,14 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
-                if matches!(name.as_str(), "sandbox" | "sandbox_snapshot" | "sandbox_holding")
-                    && !tx.query_row("SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key='sandbox_format')", [], |r| r.get::<_, bool>(0))? {
+                if matches!(
+                    name.as_str(),
+                    "sandbox" | "sandbox_snapshot" | "sandbox_holding"
+                ) && !tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key='sandbox_format')",
+                    [],
+                    |r| r.get::<_, bool>(0),
+                )? {
                     // A 1.2 leader cannot have committed any of these rows.
                     tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
                     continue;

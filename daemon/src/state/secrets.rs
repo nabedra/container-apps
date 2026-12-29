@@ -274,8 +274,12 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
 /// [`declared_secret_refs`]) instead of keeping its own check.
 pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>> {
     let mut users = BTreeSet::new();
-    let mut st=c.prepare_cached("SELECT s.name FROM sandbox s,json_each(s.record,'$.requires.secrets') e WHERE e.value=?1")?;
-    for row in st.query_map([name],|r|r.get(0))? { users.insert(SecretUser::Sandbox(row?)); }
+    let mut st = c.prepare_cached(
+        "SELECT s.name FROM sandbox s,json_each(s.record,'$.requires.secrets') e WHERE e.value=?1",
+    )?;
+    for row in st.query_map([name], |r| r.get(0))? {
+        users.insert(SecretUser::Sandbox(row?));
+    }
     for (kind, id, declared) in declarations_mentioning(c, name)? {
         for r in declared_secret_refs(kind, &declared) {
             if r.secret != name {

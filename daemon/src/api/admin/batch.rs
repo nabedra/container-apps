@@ -167,7 +167,11 @@ fn normalize_resource(r: &Req, resource: Resource) -> Result<(DeclKind, AppDecl)
             let (_, state) = voter(&r.ctx)?;
             state.ensure_sandbox_support()?;
             let spec: wire::Sandboxes = wire::from_value(&internal)?;
-            (DeclKind::Sandboxes,"sandboxes".into(), normalize::sandboxes(&spec)?)
+            (
+                DeclKind::Sandboxes,
+                "sandboxes".into(),
+                normalize::sandboxes(&spec)?,
+            )
         }
         "updates" => {
             let spec: wire::Updates = wire::from_value(&internal)?;

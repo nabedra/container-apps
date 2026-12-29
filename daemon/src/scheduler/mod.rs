@@ -24,8 +24,8 @@ pub(crate) mod digest;
 pub(crate) mod handler_rule;
 pub(crate) mod liveness;
 pub(crate) mod model;
-pub(crate) mod volume_rule;
 pub(crate) mod sandboxes;
+pub(crate) mod volume_rule;
 
 pub use digest::{RuntimeResolver, pinned_digest};
 
@@ -354,7 +354,7 @@ impl<'a> Index<'a> {
                 );
             }
         }
-        sandboxes::account(snap,&mut slots,&pos);
+        sandboxes::account(snap, &mut slots, &pos);
         // Local persistent volumes keep their disk reserved on the machine storing them
         // while their replica runs elsewhere or not at all, retained volumes of removed apps
         // included (P7: the same rows as the apply-side `machines::homed_volume_disk`; a
@@ -693,7 +693,7 @@ fn pass<'s>(
             }
         }
     }
-    to.out.book=to.book;
+    to.out.book = to.book;
     to.out
 }
 
@@ -716,7 +716,7 @@ fn schedule_with<'s>(
     // Decision 56: no new placement on a machine the leader does not know alive.
     let mut index = Index::build(snap, model, |m| snap.placeable(m));
     let mut out = Vec::new();
-    let result=pass(snap, model, &mut index, Some(digests));
+    let result = pass(snap, model, &mut index, Some(digests));
     for placed in result.placed {
         let Placed {
             instance,
@@ -744,7 +744,7 @@ fn schedule_with<'s>(
             }
         });
     }
-    out.extend(sandboxes::decide(snap,&mut index,result.book).commands);
+    out.extend(sandboxes::decide(snap, &mut index, result.book).commands);
     out
 }
 
@@ -821,12 +821,14 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
         .collect()
 }
 
-pub(crate) fn sandbox_demand(snap:&ClusterSnapshot)->Vec<crate::state::shortage::PendingPod>{
-    if !sandboxes::pending(snap) {return Vec::new();}
-    let model=Model::build(snap);
-    let mut index=Index::build(snap,&model,MachineRecord::eligible);
-    let result=pass(snap,&model,&mut index,None);
-    sandboxes::decide(snap,&mut index,result.book).demand
+pub(crate) fn sandbox_demand(snap: &ClusterSnapshot) -> Vec<crate::state::shortage::PendingPod> {
+    if !sandboxes::pending(snap) {
+        return Vec::new();
+    }
+    let model = Model::build(snap);
+    let mut index = Index::build(snap, &model, MachineRecord::eligible);
+    let result = pass(snap, &model, &mut index, None);
+    sandboxes::decide(snap, &mut index, result.book).demand
 }
 
 /// A pod of an app that should run and has no machine (a `Pod` with
@@ -1170,8 +1172,18 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
     let mut copies: BTreeMap<(&InstanceId, u64), BTreeSet<MachineId>> = BTreeMap::new();
     let mut on: BTreeMap<MachineId, Vec<(&InstanceId, u64)>> = BTreeMap::new();
     let mut busy: BTreeSet<MachineId> = BTreeSet::new();
-    busy.extend(snap.sandboxes.iter().filter(|s|s.state!=SandboxState::Asleep || s.copied_at.is_none()).filter_map(|s|s.machine));
-    busy.extend(snap.sandbox_snapshots.iter().filter(|s|!s.stored).flat_map(|s|s.machines.iter().copied()));
+    busy.extend(
+        snap.sandboxes
+            .iter()
+            .filter(|s| s.state != SandboxState::Asleep || s.copied_at.is_none())
+            .filter_map(|s| s.machine),
+    );
+    busy.extend(
+        snap.sandbox_snapshots
+            .iter()
+            .filter(|s| !s.stored)
+            .flat_map(|s| s.machines.iter().copied()),
+    );
     for r in &snap.allocations {
         if r.state != AllocationState::Active {
             continue;
@@ -1346,9 +1358,9 @@ impl LeaderTask for SchedulerTask {
         let quiet = self.quiet.clone();
         let pass = placement_work(move || -> crate::Result<_> {
             let snap = state.snapshot()?;
-            let mut expired=sandboxes::expired(&snap,now_ms());
+            let mut expired = sandboxes::expired(&snap, now_ms());
             if quiet.covers(&snap) {
-                return Ok((!expired.is_empty()).then_some((snap,expired)));
+                return Ok((!expired.is_empty()).then_some((snap, expired)));
             }
             // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
             // rollout that halts after this read is re-checked by `apply(Allocate)`.
@@ -1357,7 +1369,8 @@ impl LeaderTask for SchedulerTask {
             let model = Model::build(&snap)
                 .with_failed_rollouts(rollouts.failed)
                 .with_trials(trials);
-            let commands = if sandboxes::pending(&snap) || model.versions().any(|p| model.waits(p)) {
+            let commands = if sandboxes::pending(&snap) || model.versions().any(|p| model.waits(p))
+            {
                 let digests = digests(&state, &snap, &model)?;
                 schedule_with(&snap, &model, &digests)
             } else {

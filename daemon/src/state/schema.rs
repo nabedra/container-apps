@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS withdrawn_revision (
 );";
 
 /// The hot reservation and metering path never reads environment, files or setup scripts.
-pub(crate) const SANDBOXES:&str = "
+pub(crate) const SANDBOXES: &str = "
 CREATE TABLE IF NOT EXISTS sandbox (
     id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, record TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS sandbox_forks ON sandbox(json_extract(record, '$.fork_of'));
