@@ -298,6 +298,7 @@ impl<'a> Index<'a> {
             if snap.zones.enabled()
                 && r.state == AllocationState::Active
                 && let Some(m) = machines.get(&r.machine)
+                && m.reachable // A copy on a lost machine binds nothing to its zone.
                 && !snap.controllers.contains(&m.id)
                 && let Some(z) =
                     crate::state::zones::aws_zone(m).filter(|z| snap.zones.healthy.contains(*z))

@@ -299,6 +299,11 @@ pub(crate) fn plan(
                     ));
                     continue;
                 }
+                // Its pod's row went without the machine's word: the disk may be mounted there.
+                // Nothing needs it, so it waits for that machine, or for the force above.
+                if row.removed && lost_now(m) {
+                    continue;
+                }
                 if any_on(&instance, m, &row.name) {
                     if !row.removed
                         && declared_size(&row.app, &row.name)

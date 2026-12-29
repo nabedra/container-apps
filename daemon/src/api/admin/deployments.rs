@@ -14,14 +14,15 @@ pub async fn get(r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     let reader = state.clone();
     let lookup = id.clone();
-    let mut status =
+    let (mut status, counted) =
         crate::probe::blocking(move || reader.deployment_status(&lookup, crate::types::now_ms()))
             .await
             .map_err(Error::internal)??
             .ok_or_else(|| Error::not_found(format!("deployment {id:?} not found")))?;
     for app in &mut status.apps {
         if let Some(rollout) = &mut app.rollout {
-            super::apps_read::complete_rollout(&r, &app.app_id, rollout)?;
+            let counted = counted.get(&app.app_id);
+            super::apps_read::complete_rollout(&r, counted, rollout).await;
         }
     }
     http::ok(&status)
