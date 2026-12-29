@@ -1,0 +1,117 @@
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+5aec701296bc3975624f1b85ec7d6c5d0bcb1aa1
+6.18.58.1-microsoft-standard-WSL2
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+134475376 good/nca-linux-amd64
+811911105554f39dac5e9afd3b6a0283e56970af82bd3f6e245e3869e8696855  good/nca-linux-amd64
+c60625318da5ca5fc9954be67054440d87132ba253ce334f62c3d79f0bdcc68f  nca
+c94933df743f13a5336f05dcbef3187f988cc8e2c1e2a6a76cacd3bd1fc68306  host
+19a9f9803b57161a9ab9971a9f26ea0b5d495691ac762d78c4b464a44e36c9cb  corrupt/nca-sandbox-x86_64.tar.zst
+{
+  "version": "1.3.0",
+  "updates_from": [
+    "1.2.12"
+  ],
+  "assets": {
+    "linux-amd64": {
+      "name": "nca-linux-amd64",
+      "sha256": "811911105554f39dac5e9afd3b6a0283e56970af82bd3f6e245e3869e8696855",
+      "size": 134475376
+    }
+  },
+  "sandbox": {
+    "archive": {
+      "name": "nca-sandbox-x86_64.tar.zst",
+      "sha256": "683a6becf6b79a890460d3e94ad9892388a4b5266343ccae9708df4259827af7",
+      "size": 25358600
+    },
+    "image": "127.0.0.1:33197/wp1/base@sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18",
+    "files": {
+      "cloud-hypervisor": "ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59",
+      "ch-remote": "2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69",
+      "vmlinux": "75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9",
+      "tools.ext4": "0da4f79ddc1b4ee16fa8d765a5f9dc8355327feb90de419477b191981b7756e6",
+      "NOTICE": "1a63068285236f26c1ad0d7104fdff7cb5b4662c093151415390350f8772748b"
+    }
+  }
+}
+0cba68d80eddfce22a211fb9eaab9d06cf127f68842c62508493fa60bad0d718  -
+Unmodified integration driver
+38181d2298ea119c779940aba9d3d5e221850696e39b8558df1a8600916e7cf1
+Ordinary host
+nca-vbox0242211093: 1 machines in 172.30.0.0/24 after 19 s
+sandbox fact install xfsprogs for mkfs.xfs
+HTTP 200 version=1 image=1 color=-
+sandbox archives requested 0, runtime absent
+Negative controls
+case corrupt, host ext4
+ready
+"GET /release.json HTTP/1.1" 200 -
+"GET /release.json.sig HTTP/1.1" 200 -
+"GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact install xfsprogs for mkfs.xfs
+ WARN nabedra_container_apps::update::sandbox: sandbox installation failed, will retry reason=the SHA-256 of nca-sandbox-x86_64.tar.zst is not the one release.json names
+sandbox fact check the signed release, image and machine log
+rejected before installation, no engine or disk
+case untrusted, host ext4
+ready
+"GET /release.json HTTP/1.1" 200 -
+"GET /release.json.sig HTTP/1.1" 200 -
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact install xfsprogs for mkfs.xfs
+ WARN nabedra_container_apps::update::sandbox: sandbox installation failed, will retry reason=the signature of release.json did not verify against any key this nca trusts
+sandbox fact check the signed release, image and machine log
+rejected before installation, no engine or disk
+Capable hosts
+registry default sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+case xfs, host xfs
+ready
+"GET /release.json HTTP/1.1" 200 -
+"GET /release.json.sig HTTP/1.1" 200 -
+"GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact preparing the sandbox runtime and default image
+ WARN nabedra_container_apps::update::sandbox: sandbox installation failed, will retry reason=Broken pipe (os error 32)
+sandbox fact check the signed release, image and machine log
+sandbox filesystem xfs
+registry default sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+case ext4, host ext4
+ready
+"GET /release.json HTTP/1.1" 200 -
+"GET /release.json.sig HTTP/1.1" 200 -
+"GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact preparing the sandbox runtime and default image
+ WARN nabedra_container_apps::update::sandbox: sandbox installation failed, will retry reason=Broken pipe (os error 32)
+sandbox fact check the signed release, image and machine log
+sandbox filesystem xfs
+ext4 transient service rejection
+Failed to start transient service unit: Failed to set unit properties: Invalid argument
+Original installed files on host volumes mounted read only
+xfs host readback xfs
+cloud-hypervisor ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59
+ch-remote 2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69
+vmlinux 75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9
+tools.ext4 0da4f79ddc1b4ee16fa8d765a5f9dc8355327feb90de419477b191981b7756e6
+NOTICE 1a63068285236f26c1ad0d7104fdff7cb5b4662c093151415390350f8772748b
+ext4 host readback ext4
+cloud-hypervisor ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59
+ch-remote 2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69
+vmlinux 75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9
+tools.ext4 0da4f79ddc1b4ee16fa8d765a5f9dc8355327feb90de419477b191981b7756e6
+NOTICE 1a63068285236f26c1ad0d7104fdff7cb5b4662c093151415390350f8772748b
+Registry manifest requests
+29/Dec/2026:18:41:34 +0000 HEAD /v2/wp1/base/manifests/default HTTP/1.1 200
+29/Dec/2026:18:42:14 +0000 HEAD /v2/wp1/base/manifests/default HTTP/1.1 200
+29/Dec/2026:18:42:27 +0000 HEAD /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+29/Dec/2026:18:42:28 +0000 GET /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+29/Dec/2026:18:43:32 +0000 HEAD /v2/wp1/base/manifests/default HTTP/1.1 200
+29/Dec/2026:18:43:42 +0000 HEAD /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+29/Dec/2026:18:43:42 +0000 GET /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+Unmodified production build
+37642256 daemon/target/release/nca
+49c574bdadb46a456e84b3d28c26d68df7efb633322720efad63b9160df38d23  daemon/target/release/nca

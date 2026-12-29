@@ -46,7 +46,7 @@ I use NCA to host apps for many customers.
 
 I give my agents computers of their own inside my cluster.
 
-- ⚪ My agent gets its own Linux machine in one call and runs commands, code and a browser there. [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
+- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *The signed runtime booted on two kinds of storage. The full agent workflow still needs a check.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
 - ⚪ I decide which apps, network destinations and secrets each sandbox can use. [VBOX-005, 006, 021][boxes]
 - ⚪ I can take over a sandbox from a terminal, VS Code or its desktop. [VBOX-009, 010, 019][boxes]
 - ⚪ My sandbox sleeps when nobody uses it and picks up where it left off when I return. [VBOX-003, 016][boxes]
