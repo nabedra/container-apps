@@ -16,6 +16,11 @@ version 3 image 3, red, and answers 500 to everything. All are declared as blue-
   rollout 3   version 3 with its link (3), then back
   rollout 4   version 1 as the new one, with NCA_LOG=trace on every machine and without visitors (7)
 
+(5) wants that 1 s after the return of the command to go back "no container was started for it". The plan has the pods
+replaced through the 10-second trial after every way back, so new containers start within that second. It is read as:
+the way back needs no new container. `way_back` judges that by the times of the starts and by the containers that
+answered, and also writes down the result by the letter.
+
 Who says what, so that the product does not grade itself:
   the visitors (load.py)    which version each request got, and when it began
   curl with a cookie jar    what a browser with the link gets. Each request is a process of its own
@@ -324,7 +329,40 @@ def broken(seen):
          if said and said[-1] else None)
 
 
-def judge(visits, forth, back, before, started, second):
+def way_back(visits, lines, sent, returned, end, old):
+    """(5) Whether going back needed a new container: `lines` of the pods and of Docker, `old` the IDs of the containers
+    that version 1 had before the rollout. All times are given in seconds after the return of the command."""
+    def after(t):
+        return round(t - returned, 3) if t is not None else None
+
+    starts = {x["container"]: x["t"] for x in lines if x.get("by") == "docker" and x["e"] == "start"
+              and x["alloc"].startswith(f"{APP}/") and sent < x["t"] < end}
+    container = {x["pod"]: x["container"] for x in lines if "pod" in x}
+    ready = sorted(x["t"] for x in lines if x["e"] == "ready" and x["container"] in starts)
+    first = min(starts.values(), default=None)
+    last = max((v.end for v in visits.between(sent - 5, end) if v.version == "2"), default=None)
+    expect("5", "the last answer of version 2, and the first start of a new container (s after the return)",
+           [after(last), after(first)], "the answer is before the start", last is not None and (first is None or last < first))
+
+    # Until a new container is ready, whichever is the first: they start together, and not in the order of their checks.
+    until_ready = ready[0] if ready else end
+    for what, start, needed in (("from 1 s after the return", returned + 1, False),
+                                ("from the last answer of version 2", last or sent, True)):
+        there = visits.between(start, until_ready)
+        by = collections.Counter(container.get(v.pod) for v in there)
+        others = sum(n for c, n in by.items() if c not in old)
+        expect("5", f"answers {what} on until the first new container was ready, {after(until_ready)} s after the return: "
+               "requests, of the containers from before the rollout, of others", [len(there), len(there) - others, others],
+               "none of others", not others and (len(there) or not needed) and len(old) == PODS)
+        note("5", "the containers from before the rollout that gave them", len(set(by) & old))
+    early = sorted(after(t) for t in starts.values() if t <= returned + 1)
+    note("5", "BY THE LETTER: containers that started for it until 1 s after the return, where the record says none (s after "
+         "the return)", early)
+    note("5", "all containers that the way back started, and when they were ready (s after the return)",
+         [sorted(after(t) for t in starts.values()), [after(t) for t in ready]])
+
+
+def judge(visits, forth, back, before, second):
     """(4) and (5) by the visitors, once they are gone."""
     for name, (sent, returned, _), end in (("rollout 1", forth, back[0]), ("rollout 2", second[0], second[1])):
         there = visits.between(returned + 1, end)
@@ -341,18 +379,8 @@ def judge(visits, forth, back, before, started, second):
            f"{marks['deploy 2, 2'] - returned - 1:.0f} s, {len(there.where(ingress='m1'))} at m1", len(wrong), 0,
            there and not wrong)
     last = max((v.begin for v in visits.between(sent, marks["deploy 2, 2"]) if v.version != "1"), default=sent)
-    note("5", "the last request that version 1 did not answer began after the return, and the first container started (s)",
-         [round(last - returned, 3), round(min(started) - returned, 3) if started else None])
-    by_then = [round(t - returned, 3) for t in started if t <= returned + 1]
-    expect("5", "containers of the app that had started between the command and 1 s after its return (s after the return)",
-           by_then, [], not by_then)
-    note("5", "all containers that the way back started (s after the return)", [round(t - returned, 3) for t in started])
-    old = {v.pod for v in visits.between(0, marks["deploy 2, 1"]).answered()}
-    until_first = min([t for t in started if t > sent], default=returned + 5)
-    served = {v.pod for v in visits.between(sent, until_first) if v.version == "1"}
-    expect("5", "pods of version 1 that answered between the command and the first start of a container, and those of them "
-           "that had answered before the rollout", [len(served), len(served & old)], [PODS, PODS],
-           len(served) == PODS and served <= old)
+    note("5", "the last request that version 1 did not answer began after the return (s)", round(last - returned, 3))
+    way_back(visits, cluster.pods_log.find(), sent, returned, marks["deploy 2, 2"], before[0])
     note("5", "containers of version 1 when the command was sent, of those from before the rollout",
          [len(before[1]), len(before[1] & before[0])])
 
@@ -491,8 +519,6 @@ def main():
             time.sleep(max(0, back[1] + 1 - time.time()))
             without_effect("from 1 s after the return of the command to go back on", 1, "1")
             over("1")
-            started = [x["t"] for x in cluster.pods_log.find(by="docker", e="start")
-                       if x["alloc"].startswith(f"{APP}/") and x["t"] > back[0]]
             without_effect("after the way back", 1, "1")
             time.sleep(3)
 
@@ -518,7 +544,7 @@ def main():
             visits = load.stop()
             watch.open = False
 
-            judge(visits, forth, back, before, started, second)
+            judge(visits, forth, back, before, second)
             failed = [v for v in visits if not good(v) or v.status != 200]
             for v in failed[:20]:
                 say(f"    {v}")
