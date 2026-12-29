@@ -15,6 +15,52 @@ use std::process::Command;
 use std::time::Duration;
 use tokio::time::timeout;
 
+pub(crate) fn recovery_file(data: &Path) -> Result<fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_TMPFILE)
+        .mode(0o600)
+        .open(disk::root(data))
+}
+
+/// Hold the identity lock only through freeze/reflink/thaw. From here on
+/// the transfer reads an open immutable file, even if a wake replaces it.
+pub(crate) async fn copy_source(
+    data: &Path,
+    id: &str,
+    incarnation: u64,
+    asleep: bool,
+    snapshot: Option<&str>,
+) -> Result<fs::File> {
+    validate(id, incarnation)?;
+    let root = disk::root(data);
+    let _guard = disk::lock(&root, id).await?;
+    let vm = Vm::new(&root, id, incarnation);
+    let record = vm
+        .read()?
+        .filter(|r| r.spec.incarnation == incarnation)
+        .ok_or_else(|| invalid("stale sandbox disk"))?;
+    if let Some(snapshot) = snapshot {
+        return fs::File::open(saved(&root, snapshot)?);
+    }
+    let path = vm.disk.with_file_name("transfer");
+    if asleep && record.phase == Phase::Sleeping {
+        let disk = vm.disk.clone();
+        let copy = path.clone();
+        tokio::task::spawn_blocking(move || disk::clone_disk(&disk, &copy, record.spec.disk_bytes))
+            .await??;
+    } else if !asleep && record.phase == Phase::Running {
+        vm.freeze_copy(&path, record.spec.disk_bytes).await?;
+    } else {
+        return Err(invalid("sandbox disk changed state"));
+    }
+    let file = fs::File::open(&path)?;
+    fs::remove_file(path)?;
+    Ok(file)
+}
+
 pub(crate) async fn launch(
     cfg: &NodeConfig,
     spec: Spec,
