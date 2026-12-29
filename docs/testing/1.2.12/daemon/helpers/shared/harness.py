@@ -319,8 +319,7 @@ class Cluster:
 
     def containers(self, app=None, running=True):
         """The app's containers on every machine that runs: machine, id, alloc (app/pod/slot), slot, generation,
-        image, ref (what Docker started it from, with the digest), version, color, running, started (seconds since
-        1970), restarts, exit_code."""
+        image, version, color, running, started (seconds since 1970), restarts, exit_code."""
         script = 'ids=$(docker ps -aq --no-trunc --filter label=nca.alloc) && { [ -z "$ids" ] || docker inspect $ids; }'
 
         def ask(machine):
@@ -347,7 +346,7 @@ class Cluster:
                                    if image in (r["ref"], r["ref"].rsplit(":", 1)[0] + "@" + r["digest"])
                                    or image.endswith(r["digest"])), image)
                     out.append({"machine": machine, "id": c["Id"], "alloc": alloc, "slot": int(alloc.split("/")[-1]),
-                                "generation": int(labels.get("nca.generation", 0)), "image": number, "ref": image,
+                                "generation": int(labels.get("nca.generation", 0)), "image": number,
                                 "version": env.get("VERSION", number), "color": env.get("COLOR"),
                                 "running": state["Running"], "started": stamp(state["StartedAt"]),
                                 "restarts": c["RestartCount"], "exit_code": state["ExitCode"]})

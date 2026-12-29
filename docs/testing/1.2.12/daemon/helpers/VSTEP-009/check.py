@@ -188,9 +188,20 @@ class Part:
         return cluster.status(self.app).get("rollout") or {}
 
     def pods(self):
-        """The running containers of the app, with the digest that Docker started them from."""
-        return [{"id": c["id"], "alloc": c["alloc"], "generation": c["generation"], "digest": c["ref"].rpartition("@")[2]}
-                for c in cluster.containers(self.app)]
+        """The running containers of the app, with the digest that Docker started them from. The harness names an image
+        by the last push of its tag, and here a tag moves."""
+        fields = '{{.ID}} {{.Label "nca.alloc"}} {{.Label "nca.generation"}} {{.Image}}'
+        out = []
+        for machine, answer in cluster.each(lambda m: cluster.on(
+                m, "docker", "ps", "--no-trunc", "--filter", "label=nca.alloc", "--format", fields)).items():
+            if answer.returncode:
+                raise RuntimeError(f"Docker on {machine}: {answer.stderr[-300:]}")
+            for line in answer.stdout.splitlines():
+                container, alloc, generation, image = line.split(" ")
+                if alloc.split("/")[0] == self.app:
+                    out.append({"id": container, "alloc": alloc, "generation": int(generation),
+                                "digest": image.rpartition("@")[2]})
+        return sorted(out, key=lambda p: (p["alloc"], p["generation"]))
 
     def names(self):
         """{container: [(the name of a pod in it, the number of its image)]}, as the app itself logs and answers them."""
@@ -250,6 +261,8 @@ class Part:
             if failed := visits.failed():
                 Visits(failed[:300]).save(kept / f"{self.app}-failed.tsv.gz")
         (kept / f"{self.app}-status.tsv").write_text(self.watch.table(self.began))
+        # The token of a preview link is worth nothing after its rollout, and still does not belong into a file.
+        info = json.loads(re.sub(r"nca-preview=\w+", "nca-preview=TOKEN", json.dumps(info)))
         lines = ",\n".join(f'"{k}": ' + (json.dumps(v) if not isinstance(v, list) else "[\n" + ",\n".join(
             " " + json.dumps(x) for x in v) + "]") for k, v in info.items())
         (kept / f"{self.app}.json").write_text("{" + lines + "}\n")
