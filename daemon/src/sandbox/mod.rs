@@ -5,7 +5,9 @@ mod disk;
 mod engine;
 mod guest;
 mod image;
+mod retire;
 pub use guest::Output;
+pub(crate) use retire::{local_units, retire};
 
 use crate::{NodeConfig, types::RegistryAuth, update::sandbox::ready};
 use serde::{Deserialize, Serialize};
@@ -314,39 +316,5 @@ pub async fn inspect(data: &Path, id: &str, incarnation: u64) -> Result<Option<V
 /// Preserve the disk, or permanently retire this identity. A tombstone
 /// remains after removal so a delayed start cannot recreate a deleted VM.
 pub async fn stop(data: &Path, id: &str, incarnation: u64, remove: bool) -> Result<()> {
-    validate(id, incarnation)?;
-    let root = disk::root(data);
-    let vm = Vm::new(&root, id, incarnation);
-    tokio::spawn(async move {
-        let _guard = disk::lock(&root, &vm.id).await?;
-        let mut record = vm.read()?.ok_or_else(|| invalid("unknown sandbox"))?;
-        if record.spec.incarnation != incarnation {
-            return Err(invalid("sandbox assignment is fenced"));
-        }
-        if record.phase == Phase::Running && !remove {
-            vm.sync().await?;
-        }
-        vm.halt().await?;
-        if record.phase != Phase::Removed {
-            record.phase = if remove {
-                Phase::Removed
-            } else {
-                Phase::Stopped
-            };
-            vm.persist(&record).await?;
-        }
-        if remove {
-            let snapshots = vm.snapshot_dir();
-            if snapshots.try_exists()? {
-                tokio::fs::remove_dir_all(snapshots).await?;
-            }
-            for path in [vm.disk.clone(), vm.disk.with_extension("partial")] {
-                if path.try_exists()? {
-                    fs::remove_file(path)?;
-                }
-            }
-        }
-        Ok(())
-    })
-    .await?
+    retire::stop(data, id, incarnation, remove, false).await
 }

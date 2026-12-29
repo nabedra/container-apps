@@ -448,7 +448,7 @@ impl ImagePull {
     }
 
     /// The kind a worker's view names.
-    fn auth(&self) -> ImageAuth {
+    pub(super) fn auth(&self) -> ImageAuth {
         match self {
             ImagePull::Login { .. } => ImageAuth::Login,
             ImagePull::AwsKeys { .. } => ImageAuth::AwsKeys,
@@ -652,7 +652,11 @@ pub(crate) fn image_auth(spec: &str) -> Result<Option<ImageAuth>> {
 }
 
 /// The current value of secret `name`, opened with the data key.
-fn open_current(conn: &Connection, key: &crate::auth::DataKey, name: &str) -> Result<String> {
+pub(super) fn open_current(
+    conn: &Connection,
+    key: &crate::auth::DataKey,
+    name: &str,
+) -> Result<String> {
     let secret = db::get_secret(conn, name)?.ok_or_else(|| {
         Error::unavailable(format!(
             "secret {name:?} of the image credentials is missing"
@@ -717,31 +721,47 @@ impl StateReader {
                     secrets.environment.insert(variable, open(tx, key, &version)?);
                 }
             }
-            let ecr = match pins.image {
-                Some(ImagePull::Login { server, username, password }) => {
-                    secrets.registry = Some(WorkerRegistryAuth {
-                        server,
-                        username,
-                        password: open_current(tx, key, &password)?,
-                    });
-                    None
-                }
-                Some(ImagePull::AwsKeys { server, access_key, secret_key, region }) => {
-                    Some(EcrKeysRequest {
-                        server,
-                        keys: crate::ecr::AwsKeys {
-                            id: access_key,
-                            secret: open_current(tx, key, &secret_key)?,
-                            token: None,
-                        },
-                        region,
-                    })
-                }
-                Some(ImagePull::AwsRole { .. }) | None => None,
-            };
+            let ecr = registry(tx, key, pins.image, &mut secrets)?;
             Ok((secrets, ecr))
         })
     }
+}
+
+pub(super) fn registry(
+    tx: &Connection,
+    key: &crate::auth::DataKey,
+    image: Option<ImagePull>,
+    secrets: &mut WorkerSecrets,
+) -> Result<Option<EcrKeysRequest>> {
+    Ok(match image {
+        Some(ImagePull::Login {
+            server,
+            username,
+            password,
+        }) => {
+            secrets.registry = Some(WorkerRegistryAuth {
+                server,
+                username,
+                password: open_current(tx, key, &password)?,
+            });
+            None
+        }
+        Some(ImagePull::AwsKeys {
+            server,
+            access_key,
+            secret_key,
+            region,
+        }) => Some(EcrKeysRequest {
+            server,
+            keys: crate::ecr::AwsKeys {
+                id: access_key,
+                secret: open_current(tx, key, &secret_key)?,
+                token: None,
+            },
+            region,
+        }),
+        Some(ImagePull::AwsRole { .. }) | None => None,
+    })
 }
 
 fn open(conn: &Connection, key: &crate::auth::DataKey, version: &Version) -> Result<String> {

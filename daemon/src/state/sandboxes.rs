@@ -2,6 +2,7 @@
 //! and decision version can complete an operation. Running a command is never a log entry.
 mod reports;
 mod requests;
+pub(crate) mod worker;
 
 use super::{StateReader, apply::Ctx, db};
 use crate::contract::{normalize, wire};
