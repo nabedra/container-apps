@@ -1,0 +1,14 @@
+[Unit]
+Description=Visible sandbox Chromium
+Requires=nca-desktop.service
+After=nca-desktop.service
+
+[Service]
+User=dev
+StateDirectory=nca-browser
+StateDirectoryMode=0700
+Environment=DISPLAY=:0
+# Only this unit uses this profile. A saved disk may have its former
+# machine's lock, even though no browser process survived the cold boot.
+ExecStartPre=/usr/bin/rm -f /var/lib/nca-browser/SingletonLock /var/lib/nca-browser/SingletonSocket /var/lib/nca-browser/SingletonCookie
+ExecStart=/usr/bin/dbus-run-session -- /usr/bin/chromium --user-data-dir=/var/lib/nca-browser --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --ozone-platform=x11 --password-store=basic --no-first-run --no-default-browser-check --disable-background-mode --start-maximized about:blank

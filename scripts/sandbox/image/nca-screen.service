@@ -1,0 +1,12 @@
+[Unit]
+Description=Serve noVNC and its WebSocket to the sandbox tunnel
+Requires=nca-display.service
+After=nca-display.service
+
+[Service]
+User=dev
+ExecStart=/usr/bin/websockify --web=/usr/share/novnc 127.0.0.1:6080 127.0.0.1:5900
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -87,37 +87,42 @@ jobs:
   sandbox:
     needs: signing-key
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      packages: write
     outputs:
-      reference: ${{ steps.runtime.outputs.reference }}
+      reference: ${{ steps.publish.outputs.reference }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
-      - name: Pin the public image and build the x86_64 runtime
-        id: runtime
+      - name: Publish and pin the public sandbox image
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # A manual rebuild of a pre-sandbox release has no runtime.
           if [[ ! -e scripts/sandbox/build-runtime && "$TAG" == v1.2.* ]]; then exit 0; fi
-          image=ghcr.io/nabedra/nca-sandbox
-          tag="$image:${TAG#v}"
-          if ! docker pull --platform linux/amd64 "$tag"; then
-            echo "::error::Publish the default linux/amd64 sandbox image at $tag and allow anonymous pulls before signing this release"
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' daemon/Cargo.toml | head -n 1)
+          if [[ "v$version" != "$TAG" ]]; then
+            echo "::error::tag $TAG does not match daemon/Cargo.toml version $version"
             exit 1
           fi
-          ref=$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$image@sha256:")
-          [[ "$ref" =~ ^ghcr\.io/nabedra/nca-sandbox@sha256:[0-9a-f]{64}$ ]]
-          docker pull --platform linux/amd64 "$ref"
-          echo "reference=$ref" >> "$GITHUB_OUTPUT"
+          bash scripts/release/publish_image.sh sandbox "$version"
+      - name: Build the x86_64 runtime
+        if: steps.publish.outputs.reference != ''
+        run: |
+          set -euo pipefail
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
           rustup toolchain install "$channel" --profile minimal --target x86_64-unknown-linux-musl
           sudo apt-get -q update
           sudo apt-get -q install -y musl-tools e2fsprogs zstd
           bash scripts/release/sandbox.sh dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: steps.runtime.outputs.reference != ''
+        if: steps.publish.outputs.reference != ''
         with:
           name: sandbox-runtime
           path: dist/nca-sandbox-x86_64.tar.zst
