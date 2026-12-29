@@ -13,14 +13,13 @@
   readme    (7) the two blocks of the README's section about rollouts
 
 `forms` asks no cluster, `old` has one of 1.2.11 and the others share one of the release build, each of one machine.
-`follow` and `move` measure times: they wait for ~/nca1212.lock and a quiet laptop, and hold it for about 6 minutes.
+`follow` and `move` measure times: they wait for a load below 8 and for the timed parts of other checks.
 What the SDK says is held against somebody else: the API without the SDK (harness.py), the visitors (load.py), the log
 of the app and the registry. OUT/evidence is what the evidence keeps. Exit 0: every number is as the record wants it.
 """
 import argparse
 import contextlib
 import dataclasses
-import fcntl
 import json
 import os
 import re
@@ -108,16 +107,14 @@ def gone(app):
 
 @contextlib.contextmanager
 def quiet():
-    """Alone among the timed checks of this laptop."""
+    """Alone among the timed checks of this laptop. Who starts this check holds ~/nca1212.lock around all of it."""
     if options.now:
         yield
         return
-    with open(Path.home() / "nca1212.lock", "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        with timed():
-            say(f"the laptop is quiet, its load is {os.getloadavg()[0]:.1f}")
-            yield
-            note("-", "-", "the laptop's load after the timed parts", round(os.getloadavg()[0], 1))
+    with timed():
+        say(f"the laptop is quiet, its load is {os.getloadavg()[0]:.1f}")
+        yield
+        note("-", "-", "the laptop's load after the timed parts", round(os.getloadavg()[0], 1))
 
 
 class Watch(threading.Thread):
