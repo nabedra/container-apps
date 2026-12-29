@@ -38,7 +38,7 @@ pub(crate) fn view_section(
     machine: MachineId,
     extra: &mut BTreeMap<String, serde_json::Value>,
 ) -> Result<()> {
-    let rows = state.read(|c| {
+    let (rows, disks) = state.read(|c| {
         let mut query = c.prepare_cached(
             "SELECT s.record FROM sandbox_holding h JOIN sandbox s ON s.id=h.id
              WHERE h.machine=?1 ORDER BY h.id",
@@ -67,8 +67,24 @@ pub(crate) fn view_section(
                 memory_bytes: q.memory_bytes,
             });
         }
-        Ok(out)
+        // Never collect a save that began after this view was built.
+        // Both the allocation sequence and pins come from this same read.
+        let sequence = db::meta_get(c, "sandbox_sequence")?;
+        let mut pins: Vec<_> = super::snapshots(c)?
+            .into_iter()
+            .filter(|s| s.machines.contains(&machine))
+            .map(|s| s.id)
+            .collect();
+        for a in &out {
+            if let Some(SandboxTask::Save { id, .. }) = &a.task {
+                pins.push(id.clone());
+            }
+        }
+        Ok((out, (sequence, pins)))
     })?;
+    if disks.0 > 0 {
+        extra.insert("sandbox_disks".into(), serde_json::to_value(disks)?);
+    }
     if !rows.is_empty() {
         extra.insert(VIEW.into(), serde_json::to_value(rows)?);
     }

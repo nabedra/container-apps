@@ -30,7 +30,14 @@ pub(super) fn replace(from: &Path, to: &Path) -> Result<()> {
 }
 
 pub(super) fn clone_disk(base: &Path, path: &Path, bytes: u64) -> Result<()> {
-    let source = File::open(base)?;
+    let source = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+        .open(base)?;
+    clone_from(&source, path, bytes)
+}
+
+pub(super) fn clone_from(source: &File, path: &Path, bytes: u64) -> Result<()> {
     if source.metadata()?.len() > bytes {
         return Err(invalid("image is larger than the requested disk"));
     }
@@ -122,7 +129,7 @@ pub(super) fn provision(data: &Path) -> Result<()> {
         }
         probe(&dir)?;
     }
-    for child in ["images", "boxes", "locks"] {
+    for child in ["images", "boxes", "locks", "saved"] {
         private(&dir.join(child))?;
     }
     Ok(())

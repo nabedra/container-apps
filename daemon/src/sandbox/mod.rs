@@ -5,11 +5,19 @@ mod disk;
 mod engine;
 pub(crate) mod guest;
 mod image;
+mod lifecycle;
+mod memory;
 mod retire;
+mod setup;
 pub use guest::Output;
+pub(crate) use lifecycle::{launch, run_task, sweep};
 pub(crate) use retire::{local_units, retire};
 
-use crate::{NodeConfig, types::RegistryAuth, update::sandbox::ready};
+use crate::{
+    NodeConfig,
+    types::{RegistryAuth, SandboxRecord},
+    update::sandbox::ready,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -39,6 +47,25 @@ pub struct Spec {
 pub struct BootOptions {
     pub env: BTreeMap<String, String>,
     pub network: Option<Network>,
+    pub(crate) setup_key: Option<crate::auth::DataKey>,
+    pub(crate) setup_current: Option<Box<dyn Fn() -> bool + Send + Sync>>,
+}
+
+impl BootOptions {
+    // Setup can take longer than an ordinary guest operation. Allow arbitrary
+    // runtimes without letting a hung script block removal or a machine fence.
+    async fn during_setup<T>(&self, work: impl Future<Output = Result<T>>) -> Result<T> {
+        let cancelled = async {
+            while self.setup_current.as_ref().is_none_or(|current| current()) {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = cancelled => Err(io::Error::other("setup assignment ended")),
+            result = work => result,
+        }
+    }
 }
 
 pub struct Network {
@@ -62,12 +89,14 @@ pub struct Vm {
     id: String,
     incarnation: u64,
     disk: PathBuf,
+    fault_device: PathBuf,
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 enum Phase {
     Starting,
     Running,
+    Sleeping,
     Stopped,
     Removed,
 }
@@ -76,6 +105,8 @@ enum Phase {
 struct Record {
     spec: Spec,
     phase: Phase,
+    #[serde(default)]
+    restarted: bool,
 }
 
 fn invalid(message: &str) -> io::Error {
@@ -136,6 +167,9 @@ impl Vm {
             id: id.to_owned(),
             incarnation,
             disk: root.join("boxes").join(id).join("root.ext4"),
+            // The sparse XFS mount is deliberately nodev. Keep the
+            // per-engine device on the daemon data filesystem instead.
+            fault_device: root.parent().unwrap().join("sandbox-devices").join(id),
         }
     }
 
@@ -192,7 +226,12 @@ pub async fn start_with(
     options: BootOptions,
 ) -> Result<Vm> {
     let cfg = cfg.clone();
-    tokio::spawn(async move { start_locked(&cfg, spec, auth.as_ref(), &options).await }).await?
+    tokio::spawn(async move {
+        start_locked(&cfg, spec, auth.as_ref(), &options, None, BTreeMap::new())
+            .await
+            .map(|(vm, _)| vm)
+    })
+    .await?
 }
 
 async fn start_locked(
@@ -200,7 +239,9 @@ async fn start_locked(
     spec: Spec,
     auth: Option<&RegistryAuth>,
     options: &BootOptions,
-) -> Result<Vm> {
+    assignment: Option<&SandboxRecord>,
+    files: BTreeMap<String, String>,
+) -> Result<(Vm, bool)> {
     validate(&spec.id, spec.incarnation)?;
     let name = spec.hostname.as_bytes();
     if name.is_empty()
@@ -226,18 +267,19 @@ async fn start_locked(
     let root = disk::root(&cfg.data_dir);
     let _guard = disk::lock(&root, &spec.id).await?;
     let vm = Vm::new(&root, &spec.id, spec.incarnation);
+    let wake = spec.incarnation > 1;
     let mut resume_disk = false;
     if let Some(old) = vm.read()? {
         if old.phase == Phase::Removed
             || old.spec.incarnation > spec.incarnation
             || (old.spec.incarnation == spec.incarnation
-                && (old.spec != spec || old.phase == Phase::Stopped))
+                && (old.spec != spec || matches!(old.phase, Phase::Stopped | Phase::Sleeping)))
         {
             return Err(invalid("sandbox assignment is fenced"));
         }
         if old.spec.incarnation == spec.incarnation && old.phase == Phase::Running {
             if vm.running().await? {
-                return Ok(vm);
+                return Ok((vm, old.restarted));
             }
             return Err(invalid("sandbox stopped; assign a new incarnation"));
         }
@@ -246,12 +288,15 @@ async fn start_locked(
                 "cannot replace an existing sandbox disk during start",
             ));
         }
-        resume_disk = vm.disk.try_exists()?;
+        resume_disk = vm.disk.try_exists()? && (wake || assignment.is_none());
         if !resume_disk && old.phase != Phase::Starting {
             return Err(invalid("sandbox disk is missing"));
         }
         vm.halt().await?;
     } else {
+        if wake && assignment.is_some() {
+            return Err(invalid("missing sandbox disk for wake"));
+        }
         disk::private(vm.disk.parent().unwrap())?;
         if vm.disk.try_exists()? {
             return Err(invalid("orphaned sandbox disk"));
@@ -261,23 +306,42 @@ async fn start_locked(
     let mut record = Record {
         spec,
         phase: Phase::Starting,
+        restarted: false,
     };
     vm.persist(&record).await?;
-    if !resume_disk {
-        let image = record
-            .spec
-            .image
-            .as_deref()
-            .unwrap_or(&runtime.default_image);
-        let base = image::cache(cfg, image, auth, record.spec.image.is_none()).await?;
-        let path = vm.disk.clone();
-        let bytes = record.spec.disk_bytes;
-        tokio::task::spawn_blocking(move || disk::clone_disk(&base, &path, bytes)).await??;
+    let spec = &record.spec;
+    let fork = assignment.and_then(|s| s.fork_of.as_deref());
+    let mut script = assignment.and_then(|s| s.spec.setup.as_deref());
+    let mut preparation = None;
+    if wake && assignment.is_some() && !resume_disk {
+        return Err(invalid("sandbox disk is missing"));
     }
-    let boot = tokio::time::timeout(
-        Duration::from_secs(60),
-        vm.boot(&record.spec, &runtime, options),
-    )
+    if let Some(id) = fork {
+        vm.fork_from(&root, id, spec).await?;
+    } else if let Some(id) = assignment.and_then(|s| s.snapshot_id.as_deref()) {
+        vm.clone_root(&lifecycle::saved(&root, id)?, spec.disk_bytes)
+            .await?;
+    } else if !resume_disk {
+        let image = spec.image.as_deref().unwrap_or(&runtime.default_image);
+        if let Some(s) = assignment.filter(|_| script.is_some()) {
+            let prepared = options
+                .during_setup(setup::prepare(cfg, spec, auth, options, s, &files, image))
+                .await?;
+            vm.clone_root(&prepared.base, spec.disk_bytes).await?;
+            preparation = Some(prepared);
+            script = preparation.as_ref().and_then(|p| p.script.as_deref());
+        } else {
+            let base = image::cache(cfg, image, auth, spec.image.is_none()).await?;
+            vm.clone_root(&base, spec.disk_bytes).await?;
+        }
+    }
+    let boot = tokio::time::timeout(Duration::from_secs(60), async {
+        if fork.is_some() || (wake && assignment.is_some()) {
+            return vm.restore(spec, &runtime, options, fork.is_some()).await;
+        }
+        vm.boot(spec, &runtime, options).await?;
+        Ok(false)
+    })
     .await
     .unwrap_or_else(|_| {
         Err(io::Error::new(
@@ -285,7 +349,23 @@ async fn start_locked(
             "sandbox boot timed out",
         ))
     });
-    if let Err(e) = boot {
+    let configured = async {
+        record.restarted = boot?;
+        if !wake && fork.is_none() && (preparation.is_none() || script.is_some()) {
+            for (path, value) in files {
+                vm.put_file(&path, value.as_bytes()).await?;
+            }
+            if let Some(script) = script {
+                options.during_setup(vm.setup(script)).await?;
+                if let Some(path) = preparation.as_ref().and_then(|p| p.publish.as_ref()) {
+                    vm.freeze_copy(path, spec.disk_bytes).await?;
+                }
+            }
+        }
+        Ok(())
+    }
+    .await;
+    if let Err(e) = configured {
         vm.halt().await?;
         return Err(e);
     }
@@ -294,10 +374,11 @@ async fn start_locked(
         vm.halt().await?;
         return Err(e);
     }
-    Ok(vm)
+    Ok((vm, record.restarted))
 }
 
-/// Reconnect after a daemon restart. This read never boots or wakes a VM.
+/// Reconnect after a daemon restart. This never boots or wakes a sleeping VM.
+/// A Running identity may still be paused by an interrupted snapshot.
 pub async fn inspect(data: &Path, id: &str, incarnation: u64) -> Result<Option<Vm>> {
     validate(id, incarnation)?;
     let root = disk::root(data);

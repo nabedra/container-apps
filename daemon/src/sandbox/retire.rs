@@ -20,7 +20,11 @@ pub(crate) async fn local_units(data: &Path) -> Result<Vec<(String, u64)>> {
                 continue;
             };
             if let Some(record) = Vm::new(&root, id, 1).read()?
-                && matches!(record.phase, Phase::Starting | Phase::Running)
+                && (matches!(record.phase, Phase::Starting | Phase::Running)
+                    || (record.phase == Phase::Sleeping
+                        && Vm::new(&root, id, record.spec.incarnation)
+                            .socket_path("api.sock")
+                            .try_exists()?))
             {
                 units.push((id.to_owned(), record.spec.incarnation));
             }
@@ -65,6 +69,7 @@ pub(super) async fn stop(
                         image: None,
                     },
                     phase: Phase::Stopped,
+                    restarted: false,
                 }
             }
             None => return Err(invalid("unknown sandbox")),
@@ -88,11 +93,17 @@ pub(super) async fn stop(
             vm.persist(&record).await?;
         }
         if remove {
-            let snapshots = vm.snapshot_dir();
-            if snapshots.try_exists()? {
-                tokio::fs::remove_dir_all(snapshots).await?;
+            for name in ["snapshots", "restore", "checkpoint"] {
+                let path = vm.disk.with_file_name(name);
+                if path.try_exists()? {
+                    tokio::fs::remove_dir_all(path).await?;
+                }
             }
-            for path in [vm.disk.clone(), vm.disk.with_extension("partial")] {
+            for path in [
+                vm.disk.clone(),
+                vm.disk.with_extension("partial"),
+                vm.fault_device.clone(),
+            ] {
                 if path.try_exists()? {
                     fs::remove_file(path)?;
                 }
