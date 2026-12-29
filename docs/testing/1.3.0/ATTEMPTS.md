@@ -9,7 +9,13 @@ and count a diagnostic rerun against the same allowance.
 
 ## Host conversion fix
 
-The runtime delivery check VBOX-024 has one attempt left. Its two rejection
-controls and app on a machine without virtualization already ran. The same
+Before the fix, VBOX-024 had one attempt left. Its two rejection
+controls and app on a machine without mkfs.xfs had passed. The same
 conversion path also serves the first boot (VBOX-001), custom images (VBOX-013)
-and confinement (VBOX-021). Each has two attempts left before this round.
+and confinement (VBOX-021). Each had two attempts left before this round.
+
+## Outcome
+
+At `b4997b9ac` both failed starts passed on fresh volumes. The original
+controls and release size stand. [VBOX-024](daemon/evidence/sandboxes/VBOX-024.md)
+has zero attempts left.
