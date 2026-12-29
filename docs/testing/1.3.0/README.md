@@ -16,7 +16,7 @@ records cover the corresponding client calls across these journeys.
 | What runs there can't reach my apps, my network or my keys unless I allow it | 005, 006, 021 |
 | I open a terminal, VS Code or the screen of any sandbox and take over | 009, 010, 019 |
 | A sandbox sleeps when nobody uses it and goes on where it was | 003, 016 |
-| I copy a running sandbox, so several agents try different ideas from the same point | 004 |
+| I copy a running sandbox, so several agents try different ideas from the same point | 004, PYBOX-001 |
 | I give each team a key and a limit, and they make their own | 007, 018, 020, VQUO-001, VUSE-001 |
 | I use one as I would an EC2 machine, changing its size while it runs and keeping it as long as I want | 001, 015, 016, 022, VUPD-001 |
 | I save a sandbox for later and can recover its disk on another machine if its host fails | 008, 014, 025 |
