@@ -23,7 +23,9 @@ helpers/run.sh NCA_8cd695fc1 OUT --control VVOL-009
 - The apps say at every start which filesystem is behind each path, how many lines are there and the SHA-256 of their file, before
   they write. Then they write a numbered line a second with fsync.
 - A disk is attached and detached by its link in `/dev/disk/by-id`, which is where the daemon looks for the disk of a provider.
-- The daemon forgets earlier failed starts once a container has run for a minute, and until then a container that dies may wait up to
-  5 minutes for its restart. VVOL-007 tries that on purpose: it kills the container at most 10 s after the case before.
+- VVOL-007 kills each container at most 10 s after its app is ready again from the case before, without a pause. Until #977 the
+  daemon then still counted the failed starts of that case: on `6b971ec3f` the pod was `failed` without its volume until 119.5 s
+  (limit 45 s), and the disk was mounted 255 s after it was back (limit 150 s). `85abe44db` fails (2) too, `5806b4ffe` passes.
+- VVOL-006 does not count the pods of the versions that exit after 1 s. They are `ready` for that second.
 - A disk is adopted only while its app has no pod, so VVOL-009 removes the app first. The refusal does not say why, which stays an
   open point after 1.2.12.
