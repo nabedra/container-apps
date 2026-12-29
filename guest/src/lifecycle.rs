@@ -25,13 +25,34 @@ pub fn reseed(entropy: &str) -> io::Result<()> {
 }
 
 pub fn renew_keys() -> io::Result<()> {
-    // ssh-keygen resolves its effective UID, even with an explicit
-    // output path. An image built FROM scratch can have no passwd file.
-    if !std::path::Path::new("/etc/passwd").try_exists()? {
-        fs::write(
-            "/etc/passwd",
-            "root:x:0:0:root:/root:/.nca/bin/sh\nnobody:x:65534:65534:nobody:/:/bin/false\n",
-        )?;
+    // ssh-keygen resolves its effective UID. sshd also needs its unprivileged
+    // account. A minimal image can omit either account or the whole file.
+    let passwd = match fs::read("/etc/passwd") {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(e),
+    };
+    let mut add = String::new();
+    let has = |user: &[u8]| {
+        passwd
+            .split(|b| *b == b'\n')
+            .any(|line| line.starts_with(user))
+    };
+    if !has(b"root:") {
+        add.push_str("root:x:0:0:root:/root:/.nca/bin/sh\n");
+    }
+    if !has(b"nobody:") {
+        add.push_str("nobody:x:65534:65534:nobody:/:/bin/false\n");
+    }
+    if !add.is_empty() {
+        let mut file = File::options()
+            .create(true)
+            .append(true)
+            .open("/etc/passwd")?;
+        if !passwd.is_empty() && !passwd.ends_with(b"\n") {
+            writeln!(file)?;
+        }
+        file.write_all(add.as_bytes())?;
     }
     fs::DirBuilder::new()
         .recursive(true)

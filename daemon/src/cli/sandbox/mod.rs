@@ -3,6 +3,7 @@
 mod command;
 mod copy;
 mod screen;
+mod ssh;
 
 use super::{
     Client, Global, admin_client, done, fmt_bytes, get, kv, label_query, list, parse_duration_ms,
@@ -98,6 +99,16 @@ pub enum BoxCmd {
     /// Copy a file or directory between this machine and NAME:/path.
     /// Directory uploads use Git to respect .gitignore.
     Cp { source: String, destination: String },
+    /// Open a terminal or run a command using OpenSSH.
+    Ssh {
+        name: String,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        command: Vec<String>,
+    },
+    /// Add private *.box hosts to your OpenSSH config.
+    SshConfig,
+    /// ProxyCommand for OpenSSH. Standard input and output carry SSH bytes.
+    Connect { host: String },
     /// Forward a private TCP port to this machine's loopback interface.
     Forward {
         name: String,
@@ -166,8 +177,19 @@ fn row(value: &Value) -> Value {
 
 pub(super) async fn run(g: &Global, cmd: BoxCmd) -> Result<()> {
     use BoxCmd::*;
-    let c = admin_client(g).await?;
+    let c = match &cmd {
+        Ssh { name, command } => return ssh::launch(g, name, command),
+        SshConfig => return ssh::install(g),
+        _ => admin_client(g).await?,
+    };
     let (endpoint, body) = match cmd {
+        Ssh { .. } | SshConfig => unreachable!(),
+        Connect { host } => {
+            ssh::connect(c, &host).await?;
+            // A blocking stdin read can outlive a revoked connection. Close
+            // the proxy pipes now instead of waiting for runtime shutdown.
+            std::process::exit(0);
+        }
         New {
             name,
             resources,

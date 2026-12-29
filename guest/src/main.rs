@@ -6,6 +6,7 @@ mod init;
 mod lifecycle;
 mod process;
 mod protocol;
+mod ssh;
 mod tunnel;
 
 use protocol::{Channel, Listener, Request, Response};
@@ -49,6 +50,7 @@ fn handle(socket: &mut Channel) -> io::Result<()> {
             new,
         } => files::edit(socket, &path, old, new),
         Request::Connect { v: 1, port } => tunnel::connect(socket, port),
+        Request::Ssh { v: 1 } => ssh::connect(socket),
         Request::Freeze { v: 1 } => lifecycle::freeze(socket),
         Request::Trust { v: 1, pem } => {
             let _guard = CONFIG

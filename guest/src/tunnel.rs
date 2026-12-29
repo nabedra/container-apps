@@ -19,7 +19,7 @@ pub fn connect(socket: &mut Channel, port: u16) -> io::Result<()> {
     socket.send(Response::Ready)?;
     CONNECTIONS.fetch_add(1, Ordering::Relaxed);
     // Once upgraded, a framed error would corrupt the application protocol.
-    let _ = relay(&socket.0, &tcp);
+    let _ = relay(&socket.0, &tcp, None);
     CONNECTIONS.fetch_sub(1, Ordering::Relaxed);
     Ok(())
 }
@@ -71,33 +71,61 @@ impl Direction {
             self.start += n;
             if self.start == self.bytes.len() {
                 self.bytes.clear();
+                self.start = 0;
             }
         }
         Ok(())
     }
 }
 
-fn relay(vm: &std::fs::File, tcp: &TcpStream) -> io::Result<()> {
-    let (a, b) = (vm.as_raw_fd(), tcp.as_raw_fd());
+pub fn relay<'a, T: AsRawFd>(
+    vm: &std::fs::File,
+    stream: &'a T,
+    mut ssh: Option<crate::ssh::Login>,
+) -> io::Result<()>
+where
+    // Both loopback TCP and the private sshd socket pair are full duplex.
+    &'a T: Read + Write,
+{
+    let (a, b) = (vm.as_raw_fd(), stream.as_raw_fd());
     let (mut up, mut down) = (Direction::default(), Direction::default());
     while !up.eof || !down.eof {
-        let mut fds =
-            [(a, up.events(&down)), (b, down.events(&up))].map(|(fd, events)| libc::pollfd {
-                fd: if events == 0 { -1 } else { fd },
-                events,
-                revents: 0,
-            });
-        // SAFETY: poll writes only to the two descriptors above.
-        if unsafe { libc::poll(fds.as_mut_ptr(), 2, -1) } < 0 {
+        let log = ssh.as_ref().map_or(-1, |login| login.fd());
+        let mut fds = [
+            (a, up.events(&down)),
+            (b, down.events(&up)),
+            (log, libc::POLLIN),
+        ]
+        .map(|(fd, events)| libc::pollfd {
+            fd: if events == 0 { -1 } else { fd },
+            events,
+            revents: 0,
+        });
+        // SAFETY: poll writes only to the descriptors above.
+        if unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as _, -1) } < 0 {
             let e = io::Error::last_os_error();
             if e.kind() == io::ErrorKind::Interrupted {
                 continue;
             }
             return Err(e);
         }
-        let [left, right] = fds.map(|p| p.revents);
-        up.pump(vm, tcp, b, left & !libc::POLLOUT, right & !libc::POLLIN)?;
-        down.pump(tcp, vm, a, right & !libc::POLLOUT, left & !libc::POLLIN)?;
+        let [left, right, logged] = fds.map(|p| p.revents);
+        up.pump(vm, stream, b, left & !libc::POLLOUT, right & !libc::POLLIN)?;
+        let reading = down.bytes.is_empty();
+        down.pump(stream, vm, a, right & !libc::POLLOUT, left & !libc::POLLIN)?;
+        if let Some(login) = &mut ssh {
+            if up.eof || down.eof {
+                break;
+            }
+            if reading && !down.bytes.is_empty() && login.pending() {
+                let n = down.bytes.len() as u16;
+                down.bytes.splice(..0, n.to_be_bytes());
+            }
+            if logged != 0 && login.accepted()? {
+                // End framing after the last in-flight packet.
+                down.bytes.extend_from_slice(&[0, 0]);
+            }
+        }
     }
     Ok(())
 }
