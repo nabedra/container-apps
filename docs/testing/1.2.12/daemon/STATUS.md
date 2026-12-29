@@ -2,7 +2,7 @@
 
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
-| VSTEP-001 | A new version reaches the visitors step by step | use-case | PENDING | Not run yet |
+| VSTEP-001 | A new version reaches the visitors step by step | use-case | PASS | [4.5, 18.8 and 49.3% of the visitors, each share for 60 s, and 0 of 56,677 requests failed](evidence/rollouts/VSTEP-001.md) |
 | VSTEP-002 | A visitor keeps one version | invariant | PENDING | Not run yet |
 | VSTEP-003 | I try a new version before anybody sees it | use-case | PENDING | Not run yet |
 | VSTEP-004 | A version that breaks during a long rollout goes back | invariant | PENDING | Not run yet |
