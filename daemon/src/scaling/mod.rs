@@ -42,6 +42,7 @@
 //!   them as `capacity.needed`).
 
 pub mod api;
+pub(crate) mod asked; // 1.2.12 the requests of a rollout with steps
 pub mod requests;
 pub mod sleep; // 1.2.2 sleep and wake
 
@@ -100,6 +101,12 @@ pub struct Metrics {
     /// (1.2.6) What each ingress machine counted last in the trials of new versions, and when it
     /// said so.
     trials: BTreeMap<MachineId, (Millis, Vec<TrialCount>)>,
+    /// (1.2.12) The requests of each trial by ingress machine, to be shown.
+    asked: BTreeMap<String, BTreeMap<MachineId, asked::Count>>,
+    /// (1.2.12) No status waits for the first reports to this daemon any more.
+    all_told: bool,
+    /// (1.2.12) When the first one began to.
+    first_asked: Option<std::time::Instant>,
     /// Changes when a machine says that a trial failed.
     verdicts: Verdicts,
     usage_wave: UsageWave,
@@ -208,6 +215,8 @@ impl Metrics {
             !machines.is_empty()
         });
         self.trials.retain(|_, (at, _)| keep(*at));
+        self.asked
+            .retain(|_, counts| counts.values().any(|c| keep(c.at)));
         self.pod_usage
             .retain(|_, (u, _)| now.saturating_sub(u.at) <= USAGE_MAX_AGE_MS);
         let old: Vec<InstanceId> = self
@@ -241,6 +250,13 @@ impl Metrics {
         at: Millis,
     ) {
         self.prune(at);
+        for count in &counts {
+            let asked = self.asked.entry(count.id.clone()).or_default();
+            asked
+                .entry(machine)
+                .or_default()
+                .heard(count.requests(), at);
+        }
         // Reports travel independently. A delayed, earlier count cannot undo a verdict.
         if let Some((_, previous)) = self.trials.get(&machine) {
             for count in &mut counts {

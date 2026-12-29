@@ -1429,10 +1429,20 @@ pub(crate) fn status(
     }))
 }
 
-/// Until everybody has the new version of an app with a rollout: the name under which the ingress
-/// machines count, and the link that opens the new version, at the app's first route with a plain
-/// domain.
-pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Option<String>)>> {
+/// What [`status`] leaves out of a rollout that is not over.
+#[derive(Clone, Debug)]
+pub struct Counted {
+    /// The name under which the ingress machines count.
+    pub id: String,
+    /// Those of them that are not down.
+    pub ingress: Vec<MachineId>,
+    /// The link that opens the new version, at the app's first route with a plain domain.
+    pub preview: Option<String>,
+}
+
+/// Until everybody has the new version of an app with a rollout. To be read together with
+/// [`status`]: of a rollout that is over that one has the numbers, and this one knows nothing.
+pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<Counted>> {
     let Some(v) = of(c, app, deploy::MAIN_POD)? else {
         return Ok(None);
     };
@@ -1451,7 +1461,12 @@ pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Optio
         let scheme = if https { "https" } else { "http" };
         format!("{scheme}://{domain}{path}?nca-preview={}", step.token.0)
     });
-    Ok(Some((v.id(app, deploy::MAIN_POD), link)))
+    let machines = db::all_machines(c)?;
+    Ok(Some(Counted {
+        id: v.id(app, deploy::MAIN_POD),
+        ingress: trial::participants(machines.iter().filter(|m| m.reachable)),
+        preview: link,
+    }))
 }
 
 /// The leader takes a second or two to move a rollout on. Later than this it waits for something.
