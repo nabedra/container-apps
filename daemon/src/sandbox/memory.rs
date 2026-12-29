@@ -8,8 +8,16 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Result};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+use tokio::time::{Instant, sleep};
 
 const PARTS: [&str; 3] = ["config.json", "state.json", "memory-ranges"];
+
+enum Layout {
+    Static,
+    Growable,
+    Grown,
+}
 
 fn model() -> Result<String> {
     let text = fs::read_to_string("/proc/cpuinfo")?;
@@ -71,6 +79,22 @@ impl Vm {
     }
 
     async fn pause_and_snapshot(&self, copy: Option<(&Vm, u64)>) -> Result<()> {
+        // v55 refuses snapshots until an OnDemand restore finishes. Its
+        // background fetch needs the VM running between attempts. Repeat
+        // only that explicit refusal, never an ambiguous snapshot failure.
+        let start = Instant::now();
+        loop {
+            let result = self.try_snapshot(copy).await;
+            if !matches!(&result, Err(e) if e.kind() == io::ErrorKind::WouldBlock)
+                || start.elapsed() >= crate::api::client::REQUEST_TIMEOUT
+            {
+                return result;
+            }
+            sleep(Duration::from_millis(100)).await;
+        }
+    }
+
+    async fn try_snapshot(&self, copy: Option<(&Vm, u64)>) -> Result<()> {
         clear(&self.snapshot_dir())?;
         self.sync().await?;
         let result = async {
@@ -159,7 +183,7 @@ impl Vm {
         self.halt().await
     }
 
-    fn prepare_restore(&self, options: &BootOptions) -> Result<bool> {
+    fn prepare_restore(&self, options: &BootOptions) -> Result<Option<Layout>> {
         let checkpoint = self.checkpoint();
         let restore = self.disk.with_file_name("restore");
         if restore.try_exists()? {
@@ -168,14 +192,11 @@ impl Vm {
         if !checkpoint.is_dir() {
             return Err(invalid("missing memory checkpoint"));
         }
-        fs::rename(&checkpoint, &restore)?;
-        File::open(restore.parent().unwrap())?.sync_all()?;
-        if fs::read_to_string(restore.join("cpu"))? != model()? {
-            return Err(invalid("incompatible CPU model"));
+        if fs::read_to_string(checkpoint.join("cpu"))? != model()? {
+            return Ok(None);
         }
-        let path = restore.join("config.json");
         let mut data = Vec::new();
-        File::open(&path)?
+        File::open(checkpoint.join("config.json"))?
             .take((1 << 20) + 1)
             .read_to_end(&mut data)?;
         let mut cfg: Value = serde_json::from_slice(&data)?;
@@ -184,7 +205,7 @@ impl Vm {
             || cfg["vsock"]["cid"] != 3
             || !cfg["vsock"].is_object()
         {
-            return Err(invalid("incompatible VM checkpoint"));
+            return Ok(None);
         }
         cfg["vsock"]["socket"] = json!(self.socket_path("guest.sock"));
         if let Some(net) = &options.network {
@@ -198,8 +219,26 @@ impl Vm {
         } else if cfg["net"].as_array().is_some_and(|n| !n.is_empty()) {
             return Err(invalid("missing network policy"));
         }
-        fs::write(path, serde_json::to_vec(&cfg)?)?;
-        Ok(cfg["memory"]["hotplug_size"].as_u64().unwrap_or(0) > 0)
+        // Keep the sealed checkpoint retryable through launch and restore
+        // failures. Only the config needs an incarnation-specific copy.
+        disk::private(&restore)?;
+        for name in ["cpu", "state.json", "memory-ranges"] {
+            fs::hard_link(checkpoint.join(name), restore.join(name))?;
+        }
+        let path = restore.join("config.json");
+        fs::write(&path, serde_json::to_vec(&cfg)?)?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o444))?;
+        fs::set_permissions(&restore, fs::Permissions::from_mode(0o555))?;
+        let memory = &cfg["memory"];
+        Ok(Some(
+            if memory["hotplugged_size"].as_u64().unwrap_or(0) > 0 {
+                Layout::Grown
+            } else if memory["hotplug_size"].is_null() {
+                Layout::Static
+            } else {
+                Layout::Growable
+            },
+        ))
     }
 
     pub(super) async fn restore(
@@ -209,41 +248,57 @@ impl Vm {
         options: &BootOptions,
         fork: bool,
     ) -> Result<bool> {
-        // CopyOnWrite falls back to copying all RAM with virtio-mem. Prefer
-        // demand paging there, falling back only while still *paused*.
-        if let Ok(resizable) = self.prepare_restore(options) {
-            let modes: &[&str] = if fork && !resizable {
-                &["CopyOnWrite"]
+        let restored = if let Some(layout) = self.prepare_restore(options)? {
+            // Unmodified v55 silently switches CopyOnWrite to a full copy
+            // for any hotplug device. Use its strict demand pager instead.
+            let mut mode = if matches!(layout, Layout::Grown) {
+                "OnDemand"
             } else {
-                &["OnDemand", "CopyOnWrite"]
+                "CopyOnWrite"
             };
-            for mode in modes {
-                let restored = async {
-                    self.engine(spec, runtime, options, Some(mode)).await?;
-                    self.request(
-                        "PUT",
-                        "vm.restore",
-                        Some(&json!({
-                            "source_url": "file:///restore",
-                            "memory_restore_mode": mode,
-                            "resume": false
-                        })),
-                    )
-                    .await
-                }
-                .await;
-                if restored.is_ok() {
-                    self.request("PUT", "vm.resume", None).await?;
-                    guest::configure(self, &spec.hostname, options).await?;
-                    return Ok(false);
-                }
+            self.engine(spec, runtime, options, Some(mode)).await?;
+            if matches!(layout, Layout::Growable)
+                && !self.request("GET", "vmm.ping", None).await?["build_version"]
+                    .as_str()
+                    .is_some_and(|v| v.ends_with("-nca-cow"))
+            {
                 self.halt().await?;
+                mode = "OnDemand";
+                self.engine(spec, runtime, options, Some(mode)).await?;
             }
-        }
-        if fork {
+            match self
+                .request(
+                    "PUT",
+                    "vm.restore",
+                    Some(&json!({
+                        "source_url": "file:///restore",
+                        "memory_restore_mode": mode,
+                        "resume": false
+                    })),
+                )
+                .await
+            {
+                Ok(_) => true,
+                Err(e) if e.kind() == io::ErrorKind::Unsupported => {
+                    self.halt().await?;
+                    false
+                }
+                Err(e) => return Err(e),
+            }
+        } else {
+            false
+        };
+        if !restored && fork {
             return Err(invalid("cannot restore programs in the fork"));
         }
-        // No vCPU executed. Only a wake may fall back to the synced disk.
+        // Invalidate before any vCPU can change the matching disk.
+        fs::remove_dir_all(self.checkpoint())?;
+        File::open(self.disk.parent().unwrap())?.sync_all()?;
+        if restored {
+            self.request("PUT", "vm.resume", None).await?;
+            guest::configure(self, &spec.hostname, options).await?;
+            return Ok(false);
+        }
         self.boot(spec, runtime, options).await?;
         Ok(true)
     }

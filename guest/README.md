@@ -1,6 +1,6 @@
 # Guest runtime
 
-On x86_64 Linux with Docker, curl and the repository Rust toolchain, run
+On x86_64 Linux with Docker, curl, patch, musl-tools and the repository Rust toolchain, run
 
 ```sh
 rustup target add x86_64-unknown-linux-musl
@@ -11,6 +11,36 @@ The output directory must be empty. The release builder signs the archive contai
 `cloud-hypervisor`, `ch-remote`, `vmlinux`, `tools.ext4` and `NOTICE`. Source hashes
 are in the build script. The isolated builder uses a pinned Alpine image and package
 versions. A missing package version fails the build. Refresh the pins together.
+
+## Host memory and restore
+
+Guest RAM, placement and quotas use the requested bytes. The engine's systemd
+unit also pays for its own working memory, vCPU threads and host page tables.
+On boot, restore and live growth, its hard limit is guest RAM plus the smaller
+of these allowances, rounded down to a 4 KiB page.
+
+- 32 MiB plus 1 MiB per vCPU plus 1/128 of guest RAM
+- 5% of guest RAM
+
+For example, one vCPU with 2 GiB of RAM has a 49 MiB allowance. Swap stays
+disabled. The combined allowances fit inside the proportional part of the
+default machine reserve, even with many small guests. A custom lower reserve
+must leave room for the engines as well as the OS and daemon. A unit that
+exceeds its limit can still be killed by the host.
+
+The engine builds offline from the verified Cloud Hypervisor v55.0 source
+archive. The `-nca-cow` build maps saved base RAM privately from the read-only
+checkpoint. Each VM gets its own changed pages. The separate, empty virtio-mem
+region stays anonymous so the VM can still grow.
+
+After memory growth, or with a stock v55 engine on a resizable VM, restore
+uses the kernel's demand pager. It needs a working `/dev/userfaultfd` and a
+device-capable host `/dev`, or a host that already allows unprivileged
+`userfaultfd`. The daemon binds a private device into the engine's jail.
+It leaves the host device permissions and kernel settings alone. A new
+sleep or fork may wait for the background page load to finish.
+Only a CPU or snapshot compatibility failure permits waking from disk.
+Forks require a successful memory restore.
 
 The kernel starts with `root=/dev/vdb ro rootfstype=ext4 rootwait init=/nca-guest net.ifnames=0`.
 Attach the owner's writable raw ext4 volume first, and attach `tools.ext4` read-only
