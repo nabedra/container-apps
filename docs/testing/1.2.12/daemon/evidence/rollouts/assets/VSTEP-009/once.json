@@ -1,0 +1,25 @@
+{"loadavg": [
+ 1.4],
+"images": {"71": "sha256:6365754e949223fe7af7fbaea740f9fdaac63aa68fb897f37f5998b6134892d6", "72": "sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934"},
+"declared": {"id": "once", "image": "172.30.198.29:5000/once:latest", "command": null, "env": {}, "reserved_cpu": 0.1, "max_cpu": null, "reserved_memory": 67108864, "max_memory": 134217728, "files": {}, "stop_timeout": 5000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": "/health", "metrics_port": null, "routes": [{"domain": "once.test", "path": "/", "https": false}], "volumes": {}, "scale": 4, "max_runtime": null, "rollout": {"steps": [10, 50], "wait": 20000, "keep": 10000, "user_header": null}},
+"commands": [
+ {"what": "push of image 71 as latest", "at": 1.24, "digest": "sha256:6365754e949223fe7af7fbaea740f9fdaac63aa68fb897f37f5998b6134892d6"},
+ {"what": "nca deploy -f /tmp/once.json --wait 120s", "at": 1.3, "took": 3.19, "exit": 0, "said": "batch app/once: created (revision 27, deployment d-24)\nCHANGE  KIND   RESOURCE    ROLLOUT\ncreate  app    once        true\ncreate  route  once.test/  false\ndeployment d-24: ready\n"},
+ {"what": "push of image 72 as latest", "at": 6.06, "digest": "sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934"},
+ {"what": "redeploy on m1 at the same moment", "at": 6.21, "status": 200, "deployment": "d-25", "said": "{\"action\":\"updated\",\"app_id\":\"once\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/once:latest\\\"]\":{\"after\":\"172.30.198.29:5000/once@sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934\",\"before\":\"172.30.198.29:5000/once@sha256:6365754e949223fe7af7fbae"},
+ {"what": "redeploy on m2 at the same moment", "at": 6.21, "status": 200, "deployment": "d-25", "said": "{\"action\":\"updated\",\"app_id\":\"once\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/once:latest\\\"]\":{\"after\":\"172.30.198.29:5000/once@sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934\",\"before\":\"172.30.198.29:5000/once@sha256:6365754e949223fe7af7fbae"},
+ {"what": "redeploy on m3 in the first step", "at": 7.99, "status": 200, "deployment": "d-25", "said": "{\"action\":\"updated\",\"app_id\":\"once\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/once:latest\\\"]\":{\"after\":\"172.30.198.29:5000/once@sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934\",\"before\":\"172.30.198.29:5000/once@sha256:6365754e949223fe7af7fbae"},
+ {"what": "redeploy on m1 in the second step", "at": 28.21, "status": 200, "deployment": "d-25", "said": "{\"action\":\"updated\",\"app_id\":\"once\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/once:latest\\\"]\":{\"after\":\"172.30.198.29:5000/once@sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934\",\"before\":\"172.30.198.29:5000/once@sha256:6365754e949223fe7af7fbae"},
+ {"what": "redeploy on m2 when it had ended", "at": 59.44, "status": 200, "deployment": "d-25", "said": "{\"action\":\"updated\",\"app_id\":\"once\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/once:latest\\\"]\":{\"after\":\"172.30.198.29:5000/once@sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934\",\"before\":\"172.30.198.29:5000/once@sha256:6365754e949223fe7af7fbae"},
+ {"what": "redeploy on m1 with another key", "at": 86.77, "status": 200, "deployment": "d-26", "said": "{\"action\":\"updated\",\"app_id\":\"once\",\"changes\":[],\"id\":\"d-26\",\"kind\":\"app\",\"resource_id\":\"once\",\"revision\":29}"}],
+"events": [
+ {"second": 1.38, "type": "app.created", "data": {"generation": 1, "revision": 27}},
+ {"second": 3.81, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 6.17, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 28}},
+ {"second": 28.17, "type": "app.rollout", "data": {"by": "time", "from": 10, "to": 50}},
+ {"second": 48.38, "type": "app.rollout", "data": {"by": "time", "from": 50, "to": 100}},
+ {"second": 86.76, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 29}}],
+"history": [
+ {"revision": 29, "digests": ["sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934"]},
+ {"revision": 28, "digests": ["sha256:56ec18933cf76e5fb2a057ea0bb74da896b18f4384ab12893d5537bc3d159934"]},
+ {"revision": 27, "digests": ["sha256:6365754e949223fe7af7fbaea740f9fdaac63aa68fb897f37f5998b6134892d6"]}]}

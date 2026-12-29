@@ -1,0 +1,26 @@
+{"loadavg": [
+ 1.8],
+"images": {"41": "sha256:5ec97b404aa1b091e14d60ff515cd195cdea22fe0d1afeec2c468e5f34d58669", "42": "sha256:b981b6735fac4f3b82c487c9d0a2857d64a52841f260f4f8c3b584822386b6ac", "43": "sha256:f807ad69bbc5ea061883363ce24817886eecae28709768385115a48a391fbe67"},
+"declared": {"id": "private", "image": {"ref": "172.30.198.28:5000/private:latest", "credentials": {"type": "login", "username": "check", "password": {"secret": "registry"}}}, "command": null, "env": {}, "reserved_cpu": 0.1, "max_cpu": null, "reserved_memory": 67108864, "max_memory": 134217728, "files": {}, "stop_timeout": 5000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": "/health", "metrics_port": null, "routes": [{"domain": "private.test", "path": "/", "https": false}], "volumes": {}, "scale": 4, "max_runtime": null, "rollout": {"steps": [10, 50], "wait": 20000, "keep": 10000, "user_header": null}},
+"commands": [
+ {"what": "push of image 41 as latest", "at": 1.75, "digest": "sha256:5ec97b404aa1b091e14d60ff515cd195cdea22fe0d1afeec2c468e5f34d58669"},
+ {"what": "nca deploy -f /tmp/private.json --wait 120s", "at": 1.8, "took": 2.68, "exit": 0, "said": "batch app/private: created (revision 14, deployment d-14)\nCHANGE  KIND   RESOURCE       ROLLOUT\ncreate  app    private        true\ncreate  route  private.test/  false\ndeployment d-14: ready\n"},
+ {"what": "push of image 42 as latest", "at": 6.19, "digest": "sha256:b981b6735fac4f3b82c487c9d0a2857d64a52841f260f4f8c3b584822386b6ac"},
+ {"what": "nca app redeploy private", "at": 6.26, "took": 0.67, "exit": 0, "said": "app private: updated (revision 15, deployment d-15)\nCHANGE  KIND  RESOURCE  ROLLOUT\nupdate  app   private   true\n"},
+ {"what": "nca app promote private --to 100", "at": 8.25, "took": 0.1, "exit": 0, "said": "app private: the pods of this step are not ready yet\n"},
+ {"what": "push of image 43 as v3", "at": 34.15, "digest": "sha256:f807ad69bbc5ea061883363ce24817886eecae28709768385115a48a391fbe67"},
+ {"what": "nca app redeploy private --image 172.30.198.28:5000/private:v3", "at": 34.22, "took": 0.68, "exit": 0, "said": "app private: updated (revision 16, deployment d-16)\nCHANGE  KIND  RESOURCE  ROLLOUT\nupdate  app   private   true\n"},
+ {"what": "nca app promote private --to 100", "at": 36.38, "took": 0.12, "exit": 0, "said": "app private: the pods of this step are not ready yet\n"},
+ {"what": "nca app redeploy private --image 172.30.198.29:5000/app:1", "at": 63.32, "took": 0.1, "exit": 1, "said": "error: invalid: image: the app declares credentials for 172.30.198.28:5000, not for 172.30.198.29:5000: deploy it with the image and its credentials (request req_ab702e38cfe64aa4a79a3f6bb85b5049)\n"},
+ {"what": "the same over the API", "status": 400, "said": "{\"error\":{\"code\":\"invalid\",\"message\":\"image: the app declares credentials for 172.30.198.28:5000, not for 172.30.198.29:5000: deploy it with the image and its credentials\",\"path\":\"image\",\"request_id\":\"req_ccb4bae2e4934ee5aa91255ff09774f3\"}}"}],
+"events": [
+ {"second": 2.45, "type": "app.created", "data": {"generation": 1, "revision": 14}},
+ {"second": 3.85, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 6.92, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 15}},
+ {"second": 8.34, "type": "app.rollout", "data": {"by": "promote", "from": 10, "to": 100}},
+ {"second": 34.89, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 16}},
+ {"second": 36.48, "type": "app.rollout", "data": {"by": "promote", "from": 10, "to": 100}}],
+"history": [
+ {"revision": 16, "digests": ["sha256:f807ad69bbc5ea061883363ce24817886eecae28709768385115a48a391fbe67"]},
+ {"revision": 15, "digests": ["sha256:b981b6735fac4f3b82c487c9d0a2857d64a52841f260f4f8c3b584822386b6ac"]},
+ {"revision": 14, "digests": ["sha256:5ec97b404aa1b091e14d60ff515cd195cdea22fe0d1afeec2c468e5f34d58669"]}]}

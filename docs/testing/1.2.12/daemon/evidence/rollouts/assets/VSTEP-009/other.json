@@ -1,0 +1,19 @@
+{"loadavg": [
+ 1.2],
+"images": {"31": "sha256:ba7b1732f56798feb3731a095e23588a7afe90cb3b46f5f8dcc23fccaf04eda2", "32": "sha256:a21e92498bf868f33a42d94ab8ee1575bbbeab276e9ea329c74de1cd747401fa"},
+"declared": {"id": "other", "image": "172.30.198.29:5000/other:latest", "command": ["python3", "-u", "/app.py"], "env": {"COLOR": "blue", "WORD": {"secret": "word"}}, "reserved_cpu": 0.1, "max_cpu": 0.5, "reserved_memory": 67108864, "max_memory": 134217728, "files": {"/etc/check.txt": "one\ntwo\n"}, "stop_timeout": 5000, "labels": {"account": "acme", "environment": "prod"}, "requires": {}, "connects_to": ["friend"], "port": 8080, "health": "/health", "metrics_port": null, "routes": [{"domain": "other.test", "path": "/", "https": false}, {"domain": "also.test", "path": "/deep", "https": false}], "volumes": {"/scratch": {"name": "scratch", "type": "ephemeral", "size": 16777216}}, "scale": 4, "max_runtime": 86400000, "rollout": {"steps": [10, 50], "wait": 20000, "keep": 10000, "user_header": "X-User"}},
+"commands": [
+ {"what": "push of image 31 as latest", "at": 0.57, "digest": "sha256:ba7b1732f56798feb3731a095e23588a7afe90cb3b46f5f8dcc23fccaf04eda2"},
+ {"what": "nca deploy -f /tmp/other.json --wait 120s", "at": 0.63, "took": 2.12, "exit": 0, "said": "batch app/other: created (revision 10, deployment d-12)\nCHANGE  KIND    RESOURCE        ROLLOUT\ncreate  app     other           true\ncreate  route   also.test/deep  false\ncreate  route   other.test/     false\ncreate  volume  other/scratch   true\ndeployment d-12: ready\n"},
+ {"what": "push of image 32 as v2", "at": 3.18, "digest": "sha256:a21e92498bf868f33a42d94ab8ee1575bbbeab276e9ea329c74de1cd747401fa"},
+ {"what": "nca app redeploy other --image 172.30.198.29:5000/other:v2", "at": 3.28, "took": 0.09, "exit": 0, "said": "app other: updated (revision 11, deployment d-13)\nCHANGE  KIND  RESOURCE  ROLLOUT\nupdate  app   other     true\n"},
+ {"what": "nca app promote other --to 100", "at": 4.37, "took": 0.11, "exit": 0, "said": "app other: the pods of this step are not ready yet\n"},
+ {"what": "the declaration before", "said": {"command": ["python3", "-u", "/app.py"], "connects_to": ["friend"], "env": {"COLOR": "blue", "WORD": {"secret": "word"}}, "files": {"/etc/check.txt": "one\ntwo\n"}, "health": "/health", "id": "other", "image": "172.30.198.29:5000/other:latest", "labels": {"account": "acme", "environment": "prod"}, "max_cpu": 0.5, "max_memory": 134217728, "max_runtime": 86400000, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 10000, "steps": [10, 50], "user_header": "x-user", "wait": 20000}, "routes": [{"domain": "also.test", "https": false, "path": "/deep"}, {"domain": "other.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 10, "volumes": {"/scratch": {"name": "scratch", "size": 16777216, "type": "ephemeral"}}}}],
+"events": [
+ {"second": 0.72, "type": "app.created", "data": {"generation": 1, "revision": 10}},
+ {"second": 2.0, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 3.35, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 11}},
+ {"second": 4.46, "type": "app.rollout", "data": {"by": "promote", "from": 10, "to": 100}}],
+"history": [
+ {"revision": 11, "digests": ["sha256:a21e92498bf868f33a42d94ab8ee1575bbbeab276e9ea329c74de1cd747401fa"]},
+ {"revision": 10, "digests": ["sha256:ba7b1732f56798feb3731a095e23588a7afe90cb3b46f5f8dcc23fccaf04eda2"]}]}
