@@ -1,0 +1,67 @@
+# 1.3.0 sandbox guarantees
+
+Frozen on 2026-12-29 against the [sandbox plan](../../../plans/1.3.0/sandboxes.md)
+and [build plan](../../../plans/1.3.0/sandboxes-build.md). The engine proof has a separate freeze.
+These are product checks. An engine measurement alone cannot pass one.
+
+## Agent builder
+
+Numbers in this table refer to [VBOX records](daemon/rubrics/sandboxes.csv).
+The [Python](sdk/python/rubrics/sandboxes.csv) and [TypeScript](sdk/typescript/rubrics/sandboxes.csv)
+records cover the corresponding client calls across these journeys.
+
+| What I want | Records |
+| --- | --- |
+| My agent gets its own Linux machine with one call and runs commands, code and a browser there | 001, 002, 009, 011, 012, 013, 017, 020, 023, 024, 025, PYBOX-001, TSBOX-001 |
+| What runs there can't reach my apps, my network or my keys unless I allow it | 005, 006, 021 |
+| I open a terminal, VS Code or the screen of any sandbox and take over | 009, 010, 019 |
+| A sandbox sleeps when nobody uses it and goes on where it was | 003, 016 |
+| I copy a running sandbox, so several agents try different ideas from the same point | 004 |
+| I give each team a key and a limit, and they make their own | 007, 018, 020, VQUO-001, VUSE-001 |
+| I use one as I would an EC2 machine, changing its size while it runs and keeping it as long as I want | 001, 015, 016, 022, VUPD-001 |
+| I save a sandbox for later and can recover its disk on another machine if its host fails | 008, 014, 025 |
+
+## Earlier guarantees
+
+Run each of these once on the candidate with its original counts and control.
+Keep the original IDs and distinguish the two VNET records by version.
+The manual same-code update check and the automatic move from the latest 1.2 release
+in VBOX-022 cover different transitions.
+
+| Record | Shared behavior |
+| --- | --- |
+| [VUPD-001](../1.2.4/daemon/rubrics/self_update.csv) | Apps keep serving and deploys succeed during rolling updates |
+| [VNET-001 of 1.2.0](../1.2.0/daemon/rubrics/networking.csv) | App network grants keep their existing meaning |
+| [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic |
+| [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits |
+| [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate |
+| [PERF-001](../daemon/rubrics/performance.csv) | Installation footprint and release binary limits still hold |
+
+## How to read the checks
+
+- The product plan takes precedence. “With its programs still open” applies on compatible
+  hardware. The build plan says “Memory restores only on the same CPU model and an engine
+  that can read it.” In that case VBOX-003 checks continuity. VBOX-022 checks the documented
+  disk fallback and restart signal on incompatibility.
+- “Without a running command” and “A background server that waits for requests doesn't count
+  as work” mean a waiting listener alone permits sleep. An active command or connection prevents it.
+  “Every call wakes the sandbox” excludes the stated reads and lists and does not require
+  starting a guest to remove it or leave it asleep.
+- The examples use third-party services. Supply controlled fixtures for repositories,
+  registries, agent services, metadata, certificates and external HTTP endpoints. Preserve
+  the client calls and expected effects. Never record actual secrets or session URLs.
+  A provider simulation shows request behavior only. Report live AWS return and recovery
+  separately in VBOX-008. A simulated return alone cannot pass it.
+- Timed checks run alone on the laptop below load 8. Use a monotonic clock and the nearest
+  rank for p95, the observation at rank ceil(0.95 × count) in ascending order. Record
+  failures and all samples. Use the specified client OS for VBOX-010. Use the scheduled
+  update mechanism in VBOX-022, with a shortened check interval as in VUPD-002 if needed.
+- The plans exclude GPU, ARM and Windows guests, public IPs, inbound UDP, SSH without
+  the client, app-initiated guest connections, AWS volumes inside guests and streams
+  over cluster links. Windows client support is included.
+- In the release documentation reconcile the v3 reference, architecture, journeys and
+  README with observed examples and limits. Keep product marks tied to the newest evidence.
+
+Run `python3 check.py` here to check the freeze and verdict tables. `--release` also
+requires all 27 new records to pass. It does not evaluate earlier records or the engine proof.
+See [daemon](daemon/STATUS.md), [Python](sdk/python/STATUS.md) and [TypeScript](sdk/typescript/STATUS.md).
