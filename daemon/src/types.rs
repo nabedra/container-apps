@@ -651,6 +651,8 @@ pub enum Command {
         scope: String,
         /// The workloads of a `deploy` link.
         workloads: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sandbox: Option<Box<SandboxGrant>>,
     },
     /// What the leader learnt from a link's website; proposed by the leader only. Answers
     /// [`Outcome::Applied`]: `false` when the link is gone.
@@ -865,6 +867,8 @@ pub struct TokenGrant {
     pub scope: crate::contract::wire::Scope,
     pub state: TokenState,
     pub labels: Labels,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox: Option<Box<SandboxGrant>>,
     pub created_by: Option<TokenId>,
     /// Two-step issuance: the token is `inactive` until confirmed or this time passes.
     pub pending_until: Option<Millis>,
@@ -883,6 +887,7 @@ impl TokenGrant {
             scope,
             state: TokenState::Active,
             labels,
+            sandbox: None,
             created_by: None,
             pending_until: None,
             sealed_response: None,

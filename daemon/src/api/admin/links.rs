@@ -36,6 +36,8 @@ struct LinkInfo {
     /// Of a `deploy` link only: the workloads it can still deploy.
     #[serde(skip_serializing_if = "Option::is_none")]
     workloads: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sandbox: Option<SandboxGrant>,
     state: LinkState,
     reason: Option<String>,
     last_answer_at: Option<Millis>,
@@ -60,6 +62,7 @@ fn info(state: &StateReader, row: LinkRow) -> crate::Result<Option<LinkInfo>> {
         name: row.name,
         scope,
         workloads,
+        sandbox: record.sandbox,
         state: row.state,
         reason: row.reason,
         last_answer_at: row.last_answer_at,
@@ -129,6 +132,9 @@ pub async fn add(uri: Uri, r: Req) -> ApiResult {
         .into());
     }
     check_versions(state)?;
+    if token.scope == wire::Scope::Sandbox {
+        state.ensure_sandbox_support()?;
+    }
     if token.scope == wire::Scope::Deploy {
         state
             .read(|c| crate::contract::declarations::deployment_grants(c, &token.workloads))
@@ -150,6 +156,7 @@ pub async fn add(uri: Uri, r: Req) -> ApiResult {
         token_hash: crate::auth::random_bytes::<32>().to_vec(),
         scope: token.scope.as_str().to_string(),
         workloads: token.workloads.clone(),
+        sandbox: token.sandbox.clone().map(Box::new),
     };
     // Another request may have added the link of this token meanwhile: that one is the answer.
     let added = propose(&r, &uri, command).await? == (true, true);
@@ -217,7 +224,7 @@ pub(super) fn check_allowed(
     let read = *method == Method::GET || *method == Method::HEAD;
     let refused = matches!(gate, Gate::Local | Gate::Join)
         || match template {
-            "/v3/backup" | "/v3/restore-authority" => true,
+            "/v3/backup" | "/v3/restore-authority" | "/v3/sandboxes/{name}/connect" => true,
             "/v3/tokens" | "/v3/links" | "/v3/links/{id}" => !read,
             "/v3/tokens/{id}" => verb != Some("confirm"),
             _ => false,

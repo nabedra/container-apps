@@ -530,6 +530,17 @@ impl<'a> Given<'a> {
             Scope::Read => "read everything except secret values, and change nothing".into(),
             Scope::Infrastructure => "add, drain and remove workers, and answer for volumes".into(),
             Scope::Billing => "set quotas, and list, stop and start apps".into(),
+            Scope::Sandbox => self
+                .token
+                .sandbox
+                .as_ref()
+                .map(|g| {
+                    format!(
+                        "use sandboxes matching {:?}, secrets {:?}, apps {:?}",
+                        g.labels, g.secrets, g.connects_to
+                    )
+                })
+                .unwrap_or_default(),
             _ => self.token.workloads.join(", "),
         };
         format!("{} ({what})", scope.as_str())

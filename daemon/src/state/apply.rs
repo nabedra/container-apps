@@ -567,6 +567,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             token_hash,
             scope,
             workloads,
+            sandbox,
         } => super::links::put(
             ctx,
             &super::links::NewLink {
@@ -579,6 +580,7 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
                 token_hash,
                 scope,
                 workloads,
+                sandbox: sandbox.as_deref(),
             },
         ),
         Command::SetLinkState {
