@@ -11,4 +11,4 @@
 | VSTEP-007 | The version before stays whole for as long as it is needed | invariant | PENDING | Not run yet |
 | VSTEP-008 | A rollout goes on whatever happens around it | liveness | PASS | [0.44 s later with the leader killed in each step, held at 20% for a cut of 90 s and on 2.0 s after it, 0 of 114,692 requests failed apart from 85 sent to a killed machine](evidence/rollouts/VSTEP-008.md) |
 | VSTEP-009 | I ship the newest latest with one command | use-case | PENDING | Not run yet |
-| VSTEP-010 | The update to 1.2.12 disturbs nothing | invariant | PENDING | Not run yet |
+| VSTEP-010 | The update to 1.2.12 disturbs nothing | invariant | PASS | [0 of 22,536 requests failed around an update of 41.7 s, and an older ingress process gave the new version to nobody. By readings: machines still on 1.2.11 answer 400 and 404 instead of a conflict, and one `POST` failed when the check killed a machine later](evidence/rollouts/VSTEP-010.md) |
