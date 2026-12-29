@@ -100,6 +100,8 @@ pub(crate) async fn run_task(data: &Path, s: &SandboxRecord) -> Result<Option<Sa
                 SandboxReport::Saved {
                     size,
                     stored: false,
+                    generation: None,
+                    bucket: None,
                 }
             }
         }

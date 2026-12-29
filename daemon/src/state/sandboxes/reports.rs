@@ -3,6 +3,10 @@ use super::super::{alloc, quota, sandbox_capacity};
 use super::*;
 use SandboxState::*;
 
+fn valid_generation(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
 fn reason(text: &str) -> Result<String> {
     if text.is_empty() || text.len() > 2048 || text.chars().any(char::is_control) {
         return Err(Error::invalid("supply a concise sandbox status reason"));
@@ -96,6 +100,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         return Err(Error::conflict("use the assigned sandbox address"));
                     }
                     s.state = Running;
+                    s.restore = false;
                     s.fork_of = None;
                     s.snapshot_id = None;
                     if *restarted {
@@ -144,13 +149,21 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.spec.disk = disk;
                     "sandbox.resized"
                 }
-                SandboxReport::Saved { size, stored } if s.state == Running => {
+                SandboxReport::Saved {
+                    size,
+                    stored,
+                    generation,
+                    bucket,
+                } if s.state == Running => {
                     let Some(SandboxTask::Save { id, name }) = s.task.take() else {
                         return Ok(Outcome::Ignored);
                     };
                     if *size == 0
                         || *size > s.spec.disk
-                        || (*stored && config(ctx.c)?.store.is_none())
+                        || *stored != generation.is_some()
+                        || generation.as_deref().is_some_and(|id| !valid_generation(id))
+                        || *stored != bucket.is_some()
+                        || *bucket != config(ctx.c)?.store.map(|store| store.bucket)
                     {
                         return Err(Error::invalid(
                             "incorrect saved disk size or storage status",
@@ -164,6 +177,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         size: *size,
                         machines: vec![*machine],
                         stored: *stored,
+                        generation: generation.clone(),
                         created_at: ctx.at,
                     };
                     ctx.c.execute(
@@ -178,15 +192,34 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.reason = None;
                     return store(ctx, s, None);
                 }
-                SandboxReport::Copied { at }
+                SandboxReport::Copied {
+                    at,
+                    generation,
+                    bucket,
+                }
                     if matches!(s.state, Running | Asleep)
+                        && s.task.is_none()
+                        && valid_generation(generation)
                         && *at <= ctx.at
                         && *at >= s.created_at
                         && s.copied_at.is_none_or(|old| old < *at)
-                        && config(ctx.c)?.store.is_some() =>
+                        && config(ctx.c)?.store.is_some_and(|store| store.bucket == *bucket) =>
                 {
                     s.copied_at = Some(*at);
+                    s.generation = Some(generation.clone());
                     "sandbox.copied"
+                }
+                SandboxReport::CopyFailed
+                    if matches!(s.state, Running | Asleep)
+                        && s.task.is_none()
+                        && config(ctx.c)?.store.is_some() =>
+                {
+                    let why = "sandbox store unavailable, check the bucket and controller role";
+                    if s.reason.as_deref() == Some(why) {
+                        return Ok(Outcome::Ignored);
+                    }
+                    s.reason = Some(why.into());
+                    return store(ctx, s, Some("sandbox.copy_failed"));
                 }
                 SandboxReport::Failed { reason: why } if matches!(s.state, Starting | Running) => {
                     s.reason = Some(reason(why)?);

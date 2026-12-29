@@ -116,6 +116,12 @@ pub struct SandboxRecord {
     pub ip: Option<Ipv4Addr>,
     pub incarnation: u64,
     pub copied_at: Option<Millis>,
+    /// Opaque immutable store manifest. A generation with no copied_at can
+    /// seed an incremental upload but can never authorize disk release.
+    #[serde(default)]
+    pub generation: Option<String>,
+    #[serde(default)]
+    pub restore: bool,
     pub restarted_at: Option<Millis>,
     pub created_at: Millis,
     pub used_at: Millis,
@@ -161,6 +167,8 @@ pub struct SandboxSnapshot {
     pub size: u64,
     pub machines: Vec<MachineId>,
     pub stored: bool,
+    #[serde(default)]
+    pub generation: Option<String>,
     pub created_at: Millis,
 }
 
@@ -264,10 +272,17 @@ pub enum SandboxReport {
     Saved {
         size: u64,
         stored: bool,
+        #[serde(default)]
+        generation: Option<String>,
+        #[serde(default)]
+        bucket: Option<String>,
     },
     Copied {
         at: Millis,
+        generation: String,
+        bucket: String,
     },
+    CopyFailed,
     /// The VM has stopped. Disk remains until Removed.
     Failed {
         reason: String,

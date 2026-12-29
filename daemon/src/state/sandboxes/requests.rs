@@ -220,6 +220,8 @@ fn create(
         ip: None,
         incarnation: 0,
         copied_at: None,
+        generation: None,
+        restore: false,
         restarted_at: None,
         created_at: ctx.at,
         used_at: ctx.at,
