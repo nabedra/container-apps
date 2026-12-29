@@ -1,0 +1,122 @@
+10b0ec1fb9f14eea6e1b19dbde9be4deac66545691faa14aa03d77b70a569f83  1.2.12/nca-linux-amd64
+de37ee944792e1b00a41935b54426e39fac84cdead21926a66077717d6c22faf  1.3.0/nca-linux-amd64
+b79455a564910bc7fcd4997e36d6a27cf191c0c418de79fe3dc285b2778fcf9f  1.3.1/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  1.3.0/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+dfca383ce74e9d39cab670a164b4ea87f7ac01b5999e91eb386f83d6660d637b  NOTICE
+6.18.58.1-microsoft-standard-WSL2 x86_64
+29.1.3
+load before setup 7.75
+mke2fs 1.47.2 (1-Jan-2025)
+	Using EXT2FS Library version 1.47.2
+mkfs.xfs version 6.18.0
+xfs
+shared
+systemd 257 (257.13-1~deb13u1)
+guest image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+initial machines [('controller', '1.2.12'), ('controller', '1.2.12'), ('controller', '1.2.12'), ('worker', '1.2.12'), ('worker', '1.2.12')]
+three controllers and two workers on old version True
+original credential reads app True
+pods [(0, 'web:0:57', True, '2026-12-29T21:54:40.449000+00:00'), (1, 'web:1:57', True, '2026-12-29T21:54:40.449000+00:00'), (2, 'web:2:57', True, '2026-12-29T21:54:40.449000+00:00'), (3, 'web:3:57', True, '2026-12-29T21:54:40.449000+00:00')] containers and volume digests [(1, '3b93bc643a43b1a4186e7fd69bbcfcde7069c290f19e2e1dfde7f111d2084dec 2026-12-29T21:54:41.267473659Z 0', 'e07160f7816d77ef11acf407f58a73639bc7108acf4ffa149ca869808ed6c2c4'), (2, 'f070345700dcb581749b62675dc42b1dda3ebcc3f39e4a4890663cd394eff565 2026-12-29T21:54:41.27653896Z 0', 'cec4af755183716364b46145ce2e5cdb34040269a950c2f468cf47d09782d3e1'), (3, 'e8f34dcdf518979f777cf23c9cfc965dd2e90fe0e40eb4b84d77d07b70381d75 2026-12-29T21:54:41.268217887Z 0', 'b2b9b61ddf629f5c13361b1a25f7c57240ed7719a869e82ad40773096048ba3c'), (4, 'f6bd2062c7c2bf6dc8f72425e0ef1facdf2a2a6b44bbdf134af0d30bb07bf15b 2026-12-29T21:54:41.267406277Z 0', '21b83578a403189d31548df707ab2ae52479f42c1293bc223dfef3246c8b0598')]
+grant deploy ('app/web',) quota (2.0, 1073741824, 4, True)
+four ready pods and four distinct disks True
+label, route, deploy scope and quota True
+load 5.4482421875
+automatic True
+target 1.3.0 leader 1
+0.323 idle moving [] on target []
+discovered after publish s 60.247 mono 137012.923
+scheduled check 2026-12-29 21:55:44.645000+00:00 update 1.3.0
+0.0 updating moving [] on target []
+1.012 updating moving [2] on target []
+9.96 updating moving [] on target [2]
+10.97 updating moving [3] on target [2]
+19.895 updating moving [] on target [2, 3]
+20.917 updating moving [1] on target [2, 3]
+30.576 updating moving [] on target [1, 2, 3]
+30.981 updating moving [4] on target [1, 2, 3]
+mixed cluster create 409 conflict
+upgrade required True
+38.506 updating moving [] on target [1, 2, 3, 4]
+38.911 updating moving [5] on target [1, 2, 3, 4]
+46.025 idle moving [] on target [1, 2, 3, 4, 5]
+end mono 137058.948 discovery to convergence s 46.025
+1.3.0 route sent 2153 during move 920
+route load covers move True
+HTTP 200 within deadline 2153 slowest ms 24.3
+route all within deadline True
+1.3.0 pod sent 2149 during move 921
+pod load covers move True
+HTTP 200 within deadline 2149 slowest ms 22.1
+pod all within deadline True
+1.3.0 deploy sent 22 during move 9
+deploy load covers move True
+accepted 22 ready 22 slowest acceptance ms 633.9 slowest ready ms 16132.8
+every old SDK deploy True
+latest old SDK writes persisted True
+release downloads [(2, 200), (3, 200), (1, 200), (4, 200), (5, 200)]
+one machine at a time, controllers first, initial leader last True
+converged within 600 s True
+mixed window observed, no early allocation True
+five daemon digests True
+running de37ee944792e1b00a41935b54426e39fac84cdead21926a66077717d6c22faf machines 5
+original credential reads app True
+pods [(0, 'web:0:57', True, '2026-12-29T21:54:40.449000+00:00'), (1, 'web:1:57', True, '2026-12-29T21:54:40.449000+00:00'), (2, 'web:2:57', True, '2026-12-29T21:54:40.449000+00:00'), (3, 'web:3:57', True, '2026-12-29T21:54:40.449000+00:00')] containers and volume digests [(1, '3b93bc643a43b1a4186e7fd69bbcfcde7069c290f19e2e1dfde7f111d2084dec 2026-12-29T21:54:41.267473659Z 0', 'e07160f7816d77ef11acf407f58a73639bc7108acf4ffa149ca869808ed6c2c4'), (2, 'f070345700dcb581749b62675dc42b1dda3ebcc3f39e4a4890663cd394eff565 2026-12-29T21:54:41.27653896Z 0', 'cec4af755183716364b46145ce2e5cdb34040269a950c2f468cf47d09782d3e1'), (3, 'e8f34dcdf518979f777cf23c9cfc965dd2e90fe0e40eb4b84d77d07b70381d75 2026-12-29T21:54:41.268217887Z 0', 'b2b9b61ddf629f5c13361b1a25f7c57240ed7719a869e82ad40773096048ba3c'), (4, 'f6bd2062c7c2bf6dc8f72425e0ef1facdf2a2a6b44bbdf134af0d30bb07bf15b 2026-12-29T21:54:41.267406277Z 0', '21b83578a403189d31548df707ab2ae52479f42c1293bc223dfef3246c8b0598')]
+grant deploy ('app/web',) quota (2.0, 1073741824, 4, True)
+four ready pods and four distinct disks True
+label, route, deploy scope and quota True
+app, disks, token grant and quota unchanged True
+worker runtime 1.3.0 preparing the sandbox runtime and default image
+worker runtime 1.3.0 ready
+prepare guests ConflictError 409 conflict sandbox did not start [('_common.py', 103), ('_common.py', 74), ('_sandboxes.py', 142), ('_transport.py', 1064), ('_transport.py', 1099), ('_transport.py', 1526)]
+load 4.93798828125
+automatic True
+target 1.3.1 leader 2
+0.437 idle moving [] on target []
+discovered after publish s 28.927 mono 137133.575
+scheduled check 2026-12-29 21:57:45.297000+00:00 update 1.3.1
+0.0 updating moving [] on target []
+1.023 updating moving [1] on target []
+10.372 updating moving [] on target [1]
+10.98 updating moving [3] on target [1]
+18.932 updating moving [] on target [1, 3]
+20.955 updating moving [2] on target [1, 3]
+30.824 updating moving [] on target [1, 2, 3]
+31.027 updating moving [4] on target [1, 2, 3]
+39.523 updating moving [] on target [1, 2, 3, 4]
+39.927 updating moving [5] on target [1, 2, 3, 4]
+47.085 idle moving [] on target [1, 2, 3, 4, 5]
+end mono 137180.66 discovery to convergence s 47.086
+1.3.1 route sent 1578 during move 942
+route load covers move True
+HTTP 200 within deadline 1578 slowest ms 10.5
+route all within deadline True
+1.3.1 pod sent 1544 during move 942
+pod load covers move True
+HTTP 200 within deadline 1544 slowest ms 28.7
+pod all within deadline True
+1.3.1 deploy sent 16 during move 10
+deploy load covers move True
+accepted 16 ready 16 slowest acceptance ms 2379.2 slowest ready ms 20359.7
+every old SDK deploy True
+latest old SDK writes persisted True
+release downloads [(1, 200), (3, 200), (2, 200), (4, 200), (5, 200)]
+one machine at a time, controllers first, initial leader last True
+converged within 600 s True
+five daemon digests True
+running b79455a564910bc7fcd4997e36d6a27cf191c0c418de79fe3dc285b2778fcf9f machines 5
+original credential reads app True
+pods [(0, 'web:0:57', True, '2026-12-29T21:54:40.449000+00:00'), (1, 'web:1:57', True, '2026-12-29T21:54:40.449000+00:00'), (2, 'web:2:57', True, '2026-12-29T21:54:40.449000+00:00'), (3, 'web:3:57', True, '2026-12-29T21:54:40.449000+00:00')] containers and volume digests [(1, '3b93bc643a43b1a4186e7fd69bbcfcde7069c290f19e2e1dfde7f111d2084dec 2026-12-29T21:54:41.267473659Z 0', 'e07160f7816d77ef11acf407f58a73639bc7108acf4ffa149ca869808ed6c2c4'), (2, 'f070345700dcb581749b62675dc42b1dda3ebcc3f39e4a4890663cd394eff565 2026-12-29T21:54:41.27653896Z 0', 'cec4af755183716364b46145ce2e5cdb34040269a950c2f468cf47d09782d3e1'), (3, 'e8f34dcdf518979f777cf23c9cfc965dd2e90fe0e40eb4b84d77d07b70381d75 2026-12-29T21:54:41.268217887Z 0', 'b2b9b61ddf629f5c13361b1a25f7c57240ed7719a869e82ad40773096048ba3c'), (4, 'f6bd2062c7c2bf6dc8f72425e0ef1facdf2a2a6b44bbdf134af0d30bb07bf15b 2026-12-29T21:54:41.267406277Z 0', '21b83578a403189d31548df707ab2ae52479f42c1293bc223dfef3246c8b0598')]
+grant deploy ('app/web',) quota (2.0, 1073741824, 4, True)
+four ready pods and four distinct disks True
+label, route, deploy scope and quota True
+app, disks, token grant and quota unchanged True
+machine 1 {}
+machine 2 {}
+machine 3 {}
+machine 4 {'Failed at step': 1, 'Failed to start': 1}
+machine 5 {}
+failed or missing checks ['prepare guests']
