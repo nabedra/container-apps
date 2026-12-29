@@ -1,0 +1,7 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.2	ready	None	None	None	None	None	-	-
+11.4	rolling_out	None	None	None	None	None	-	-
+11.6	rolling_out	pod bplain:0:269: container running: waiting for the readiness check	None	None	None	None	-	-
+12.4	rolling_out	pod bplain:1:269: container running: waiting for the readiness check	None	None	None	None	-	-
+12.6	rolling_out	None	None	None	None	None	-	-
+24.2	ready	None	None	None	None	None	-	-

@@ -1,0 +1,5 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+0.9	ready	None	None	None	None	None	-	-
+11.1	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+11.3	rolling_out	20% of visitors get the new version once its pods are ready; pod bstep:0:231: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+11.9	rolling_out	20% of visitors have the new version, 50% at 14:58 UTC	20	waiting	50	1798556333843	1/1	2/2

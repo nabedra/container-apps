@@ -1,0 +1,10 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.2	ready	None	None	None	None	None	-	-
+11.4	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+11.6	rolling_out	20% of visitors get the new version once its pods are ready; pod lastmax:0:665: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+12.2	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2
+24.5	rolling_out	everybody gets the new version as its pods get ready	100	starting	None	None	1/2	2/2
+24.7	rolling_out	everybody gets the new version as its pods get ready; pod lastmax:1:680: container running: waiting for the readiness check	100	starting	None	None	1/2	2/2
+25.1	rolling_out	everybody has the new version, which is judged for 10 more seconds	100	waiting	None	None	2/2	2/2
+28.9	stopped	the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again	None	None	None	None	-	-
+32.3	failed	the app reached its `max_runtime` during the rollout, so the version before serves everybody when it starts again: redeploy the app to start the rollout again	None	None	None	None	-	-

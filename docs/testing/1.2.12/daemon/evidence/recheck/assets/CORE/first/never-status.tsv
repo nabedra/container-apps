@@ -1,0 +1,13 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.7	ready	None	None	None	None	None	-	-
+11.9	rolling_out	None	None	None	None	None	-	-
+12.7	rolling_out	pod never:0:189: container running: waiting for the readiness check	None	None	None	None	-	-
+324.5	rolling_out	pod never:0:189: container running: readiness check failing	None	None	None	None	-	-
+344.5	rolling_out	pod never:0:189: container running: liveness check failing: pulled from traffic	None	None	None	None	-	-
+364.5	rolling_out	pod never:0:189: liveness check failed: restarting	None	None	None	None	-	-
+365.7	rolling_out	pod never:0:189: container running: waiting for the readiness check	None	None	None	None	-	-
+611.9	failed	pod never:0:189 did not become healthy within 10 minutes: container running: waiting for the readiness check	None	None	None	None	-	-
+632.5	rolling_out	None	None	None	None	None	-	-
+632.7	rolling_out	pod never:0:1284: container running: waiting for the readiness check	None	None	None	None	-	-
+633.3	rolling_out	None	None	None	None	None	-	-
+644.7	ready	None	None	None	None	None	-	-
