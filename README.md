@@ -112,6 +112,29 @@ nca job runs report
 
 Use the `review_token` from the preview with the same file and credentials. If a reviewed dependency changed, preview again. A direct `nca deploy -f release.json` skips review.
 
+## Give an agent a Linux machine
+
+```python
+from nabedra_container_apps import Cluster
+
+with Cluster.from_env() as cluster:
+    with cluster.sandboxes.create() as box:
+        box.write("/tmp/answer.py", "print(6 * 7)\n")
+        result = box.run("python3 /tmp/answer.py")
+        print(result.exit_code, result.stdout)
+```
+
+In 1.3.0 a sandbox is a virtual machine with its own kernel and writable disk.
+The inner `with` block removes it on exit. To come back later, use
+`box = cluster.sandboxes.create("dev")` outside that block, then
+`cluster.sandboxes.get("dev")` from a new client. Remove it with `box.remove()`.
+
+Run `nca machines` first. A sandbox needs an x86-64 Linux host with kernel
+6.8 or newer, access to `/dev/kvm`, and the XFS and ext4 formatting tools.
+Machines without these can still run apps. The first sandbox also needs the
+signed runtime and image for this release. See the [API](docs/api/v3.md#sandboxes)
+and [verification status](docs/testing/1.3.0/README.md).
+
 ## Concepts
 
 ### Machines and roles

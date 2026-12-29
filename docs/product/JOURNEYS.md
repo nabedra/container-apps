@@ -66,3 +66,16 @@ The [1.2.10 checks](../testing/1.2.10/README.md) use simulated AWS services.
 | Retire Small after the rollback window | No requests, jobs or writes depend on it. Backups are recoverable | Keep resources still in use or owned by another team |
 
 The [1.2.9 live cutover check](../testing/1.2.9/daemon/STATUS.md) passed. An automatic NCA update leaves the cluster layout unchanged.
+
+## 6. Give an agent a computer
+
+| I do | I see | What to check if it stops |
+| --- | --- | --- |
+| Find a machine with `nca machines` | At least one says yes under sandboxes | The reason beside each machine and the step to fix it |
+| Give a team a key and a limit | The team sees its own machines | Labels on the key and available quota |
+| Ask the agent to start a sandbox, copy in my project and run the tests | I can leave and return to the same command and its output | The sandbox state and the last lines of output |
+| Let it try two fixes on copies | Both start with the same files and running programs | Free space and team quota for both copies |
+| Open the working copy's desktop and finish a sign-in | The agent continues in that browser | The team's access to that sandbox |
+| Save the disk and remove the copies | I can start again from the saved files | The saved name and size before removing the last working copy |
+
+The [1.3.0 checks](../testing/1.3.0/README.md) track these steps separately. This journey still needs one run from beginning to end.
