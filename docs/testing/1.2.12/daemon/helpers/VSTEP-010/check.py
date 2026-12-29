@@ -310,6 +310,14 @@ def versions(cluster):
     return {names[m["machine_id"]]: (m["version"], m["state"]) for m in status["machines"]}, status
 
 
+def votes(cluster):
+    """The controllers that vote and the ready pods of both apps, as the API says it."""
+    status, names = cluster.get("/v3/cluster/status"), {number: m for m, number in cluster.ids().items()}
+    return {**{k: status[k] for k in ("quorum_available", "voters_ready", "voters_current", "voters_target")},
+            "voters": sorted(names[m["id"]] for m in cluster.get("/v3/machines")["items"] if m["voter"]),
+            **{app: cluster.status(app)["ready_pods"] for app in ("web", "side")}}
+
+
 def image_events(cluster, kind, version, app="web"):
     """The app's own lines of this kind, one for each container."""
     mine = {x["container"] for x in cluster.pods_log.find(by="docker") if x["alloc"].split("/")[0] == app}
@@ -433,7 +441,7 @@ def one_moved(cluster, load, moved, others):
             said.append({"what": what, "at": f"{m}, 1.2.11", "status": answer["status"], "code": error.get("code"),
                          "message": error.get("message")})
             note("2", f"{what} at {m}, which runs 1.2.11", [answer["status"], error.get("code"), error.get("message")])
-            expect("2", f"{what} at {m} is refused", answer["status"], "400 to 499", 400 <= answer["status"] < 500)
+            expect("2", f"{what} at {m} is an error", answer["status"], "400 or 404", answer["status"] in (400, 404))
     time.sleep(3)
     after = everything(cluster, "web")
     changed = [k for k in before if before[k] != after[k]]
@@ -460,6 +468,7 @@ def update(cluster, source, load, held, target):
     old = {c["id"] for a in ("web", "side") for c in cluster.containers(a)}
     started = info["update_started"] = time.time()
     watch = Watch(lambda: {**{m: " ".join(v) for m, v in versions(cluster)[0].items()}, "leader": cluster.leader()})
+    voting = Watch(lambda: votes(cluster))
     answer = cluster.call("POST", "/v3/update:start", {})
     if answer["status"] != 200 or answer["json"]["state"] != "updating":
         raise RuntimeError(f"no update: {answer['status']} {answer['body'][:600]}")
@@ -486,8 +495,18 @@ def update(cluster, source, load, held, target):
             one_moved(cluster, load, machine, [m for m in cluster.machines if m != machine])
     until("the end of the update", 60, lambda: with_no_leader(lambda: versions(cluster)[1]["state"] == "idle"))
     info["update_ended"] = time.time()
+    if not args.control:
+        time.sleep(15)  # what the votes do when all three know the new version
     watch.stop()
+    voting.stop()
     (kept / "update.tsv").write_text(watch.changes(started))
+    (kept / "votes.tsv").write_text(voting.changes(started))
+    seen = info["votes_in_the_update"] = {
+        "answers": len(voting.rows), "no_answer": voting.errors,
+        **{f"{k}_least": min((r[k] for _, r in voting.rows), default=None)
+           for k in ("voters_ready", "voters_current", "voters_target", "web", "side")},
+        "voters_at_the_end": voting.rows[-1][1]["voters"] if voting.rows else None}
+    note("1", "votes and ready pods from the start of the update until 15 s after it", seen)
     programs = cluster.each(lambda m: cluster.on(m, "sha256sum", "/usr/local/bin/nca").stdout.split()[0])
     expect("1", "the machines moved one after another", order, "three", len(order) == 3)
     expect("1", "their program is now", {m: info["programs"].get(p, p) for m, p in programs.items()}, "the new one",
