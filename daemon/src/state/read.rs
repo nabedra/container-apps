@@ -663,18 +663,34 @@ impl StateReader {
     }
 
     /// `GET /v3/deployments/{id}` from one read transaction; `None` for an unknown ID or a
-    /// row older than the retention.
+    /// row older than the retention. With `steps::counted` of each app that has a rollout.
     pub fn deployment_status(
         &self,
         id: &str,
         now: Millis,
-    ) -> Result<Option<crate::contract::wire::DeploymentStatus>> {
+    ) -> Result<
+        Option<(
+            crate::contract::wire::DeploymentStatus,
+            BTreeMap<String, super::steps::Counted>,
+        )>,
+    > {
         let Some(seq) = super::deploy::parse_deployment_id(id) else {
             return Ok(None);
         };
         let not_before = now.saturating_sub(super::deploy::DEPLOYMENT_RETENTION_MS);
-        let read = |c: &Connection| super::deploy::deployment_status(c, seq, not_before, now);
-        let Some(mut status) = self.read(read)? else {
+        let read = |c: &Connection| {
+            let Some(status) = super::deploy::deployment_status(c, seq, not_before, now)? else {
+                return Ok(None);
+            };
+            let mut counted = BTreeMap::new();
+            for app in status.apps.iter().filter(|app| app.rollout.is_some()) {
+                if let Some(rollout) = super::steps::counted(c, &app.app_id)? {
+                    counted.insert(app.app_id.clone(), rollout);
+                }
+            }
+            Ok(Some((status, counted)))
+        };
+        let Some((mut status, mut counted)) = self.read(read)? else {
             return Ok(None);
         };
         // A pending app's entry says why, as `apps.status` does (`AppStatus`
@@ -693,7 +709,7 @@ impl StateReader {
             let Some(again) = again else {
                 return Ok(None);
             };
-            status = again;
+            (status, counted) = again;
             for app in status.apps.iter_mut().filter(|app| unexplained(app)) {
                 let unplaced = crate::scheduler::unplaced(
                     &snap,
@@ -733,12 +749,17 @@ impl StateReader {
             };
             status.message = deciding.and_then(named);
         }
-        Ok(Some(status))
+        Ok(Some((status, counted)))
     }
 
     /// (P3) What the reconciler and the rollout task read beside the snapshot.
     pub fn rollout_inputs(&self) -> Result<super::rollout::RolloutInputs> {
         self.copied(|copy| copy.rollout.clone())
+    }
+
+    /// (1.2.12) The machines that were committed unreachable at `since` or later.
+    pub fn lost_since(&self, since: Millis) -> Result<BTreeSet<MachineId>> {
+        self.read(|c| super::rollout::lost_since(c, since))
     }
 
     /// (P3) `apps.status`; `None` when the app is not declared.

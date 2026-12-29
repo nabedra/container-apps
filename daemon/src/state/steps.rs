@@ -436,6 +436,25 @@ pub(super) fn template(
     .transpose()
 }
 
+/// The older versions, all or those of the pod `one`, that served when another one replaced them.
+pub(super) fn served(
+    c: &Connection,
+    one: Option<(&str, &str)>,
+) -> Result<Vec<(String, String, u64)>> {
+    let clause = if one.is_some() {
+        "app = ?1 AND pod = ?2"
+    } else {
+        "?1 = ?2"
+    };
+    let (app, pod) = one.unwrap_or_default();
+    let mut st = c.prepare_cached(&format!(
+        "SELECT app, pod, generation FROM generation_template
+         WHERE served = 1 AND {clause} ORDER BY app, pod, generation"
+    ))?;
+    let rows = st.query_map([app, pod], |r| Ok((r.get(0)?, r.get(1)?, db::u(r.get(2)?))))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// The older versions of `app` that have a pod which is not stopping, or whose next one is placed
 /// all the same. What they use stays, whatever the newest declaration says.
 pub(super) fn needed(c: &Connection, app: &str) -> Result<Vec<Template>> {
@@ -1429,10 +1448,20 @@ pub(crate) fn status(
     }))
 }
 
-/// Until everybody has the new version of an app with a rollout: the name under which the ingress
-/// machines count, and the link that opens the new version, at the app's first route with a plain
-/// domain.
-pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Option<String>)>> {
+/// What [`status`] leaves out of a rollout that is not over.
+#[derive(Clone, Debug)]
+pub struct Counted {
+    /// The name under which the ingress machines count.
+    pub id: String,
+    /// Those of them that are not down.
+    pub ingress: Vec<MachineId>,
+    /// The link that opens the new version, at the app's first route with a plain domain.
+    pub preview: Option<String>,
+}
+
+/// Until everybody has the new version of an app with a rollout. To be read together with
+/// [`status`]: of a rollout that is over that one has the numbers, and this one knows nothing.
+pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<Counted>> {
     let Some(v) = of(c, app, deploy::MAIN_POD)? else {
         return Ok(None);
     };
@@ -1451,7 +1480,12 @@ pub(crate) fn counted(c: &Connection, app: &str) -> Result<Option<(String, Optio
         let scheme = if https { "https" } else { "http" };
         format!("{scheme}://{domain}{path}?nca-preview={}", step.token.0)
     });
-    Ok(Some((v.id(app, deploy::MAIN_POD), link)))
+    let machines = db::all_machines(c)?;
+    Ok(Some(Counted {
+        id: v.id(app, deploy::MAIN_POD),
+        ingress: trial::participants(machines.iter().filter(|m| m.reachable)),
+        preview: link,
+    }))
 }
 
 /// The leader takes a second or two to move a rollout on. Later than this it waits for something.

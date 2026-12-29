@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""COR-007 on a fresh GitHub-hosted runner: `nca init` and what the record says must hold after it.
+"""COR-007 on a fresh GitHub-hosted runner: `nca setup` and what the record says must hold after it.
 
 Subcommands (the install-smoke job runs them in this order):
 
-  bootstrap   `sudo nca --json init --name prod --advertise IP:7400`, then, within 30 s of the init
-              returning (the clock starts when the command returns):
+  bootstrap   `sudo nca --json setup --name prod --advertise IP:7400` (the record says `nca init`,
+              which it replaced), then, within 30 s of it returning (the clock starts when the
+              command returns):
                 * `nca cluster status --json`: name prod, exactly one voter and it is the leader,
                   1 machine, 0 apps, 0 pods;
                 * `nca machine get ID --json`: the machine is `active` and reachable (it has a
@@ -18,7 +19,7 @@ Subcommands (the install-smoke job runs them in this order):
   client-container
               the same `status()` call from a python container on the runner's Docker network.
 
-The API key is printed once by init and handled only here: it is kept in memory and in a file
+The API key is printed once by setup and handled only here: it is kept in memory and in a file
 of mode 0600 (KEY_FILE below), registered with `::add-mask::` for the Actions log, and every line
 this script prints is scrubbed of it. It is never written to the log, the summary or an artifact.
 
@@ -44,7 +45,7 @@ REPO = Path(__file__).resolve().parents[2]
 CLUSTER_NAME = "prod"  # the record's name
 APP_ID = "smoke"
 IMAGE = "nginx:stable-alpine"
-BOOTSTRAP_LIMIT = 30.0  # seconds after init returned
+BOOTSTRAP_LIMIT = 30.0  # seconds after setup returned
 READY_LIMIT = 60.0  # seconds after the deploy command started
 POLL = 0.5
 KEY_PATTERN = re.compile(r"nca_v1\.[A-Za-z0-9._~+/=-]+")
@@ -156,17 +157,17 @@ def bootstrap(_: argparse.Namespace) -> None:
     directory = work_dir()
     key_file = directory / "api-key"
     address = f"{advertise_ip()}:7400"
-    say(f"== COR-007: sudo nca init --name {CLUSTER_NAME} --advertise {address}")
+    say(f"== COR-007: sudo nca setup --name {CLUSTER_NAME} --advertise {address}")
     started = time.monotonic()
-    code, out, err = nca("--json", "init", "--name", CLUSTER_NAME, "--advertise", address, timeout=300)
+    code, out, err = nca("--json", "setup", "--name", CLUSTER_NAME, "--advertise", address, timeout=300)
     returned = time.monotonic()
     if code:
-        raise Failure(f"nca init exited {code}: {first_line(err) or first_line(out)}")
+        raise Failure(f"nca setup exited {code}: {first_line(err) or first_line(out)}")
     try:
         answer = json.loads(out)
         key = answer["api_key"]
     except (json.JSONDecodeError, KeyError, TypeError):
-        raise Failure("nca init printed no api_key (the answer is not shown: it may hold the credential)") from None
+        raise Failure("nca setup printed no api_key (the answer is not shown: it may hold the credential)") from None
     _secrets.append(key)
     if os.environ.get("GITHUB_ACTIONS") == "true":
         print(f"::add-mask::{key}", flush=True)
@@ -177,7 +178,7 @@ def bootstrap(_: argparse.Namespace) -> None:
         handle.write(key)
     os.chmod(key_file, 0o600)
     machine_id = str(answer.get("machine", ""))
-    say(f"init returned after {returned - started:.1f} s: cluster {answer.get('cluster_id')}, machine {machine_id}, "
+    say(f"setup returned after {returned - started:.1f} s: cluster {answer.get('cluster_id')}, machine {machine_id}, "
         "api key saved with mode 0600 and masked; the 30 s clock starts now")
     state = {"url": f"https://{address}", "address": address, "machine": machine_id, "key_file": str(key_file)}
     state_file = directory / "state.json"
@@ -209,7 +210,7 @@ def bootstrap(_: argparse.Namespace) -> None:
             return f"{len(items)} machines listed"
         mid = items[0]["id"]
         if machine_id and mid != machine_id:
-            return f"the listed machine {mid} is not the one init reported ({machine_id})"
+            return f"the listed machine {mid} is not the one setup reported ({machine_id})"
         value, error = json_of(("machine", "get", mid))
         if error:
             return error
@@ -243,10 +244,10 @@ def bootstrap(_: argparse.Namespace) -> None:
         say(f"  {label}")
         at = poll(label, deadline, probe)
         if at is None:
-            say(f"  FAIL: {label} did not show the record's state within {BOOTSTRAP_LIMIT:.0f} s of init returning")
+            say(f"  FAIL: {label} did not show the record's state within {BOOTSTRAP_LIMIT:.0f} s of setup returning")
         else:
             found[label] = at - returned
-            say(f"  ok {at - returned:.1f} s after init returned")
+            say(f"  ok {at - returned:.1f} s after setup returned")
     shown = {k: v for k, v in found.items()}
     say("cluster status: " + json.dumps({k: cluster_json.get(k) for k in
                                          ("name", "leader_id", "voter_ids", "machine_count", "app_count", "pod_count")}))
@@ -254,13 +255,13 @@ def bootstrap(_: argparse.Namespace) -> None:
         say("machine: " + json.dumps({k: machine_json.get(k) for k in ("id", "role", "raft_role", "status", "last_seen", "address")}))
         code, out, err = nca("machine", "get", machine_json["id"])
         say(scrub(out).rstrip())
-    rows = ["### COR-007 on the hosted runner: init and the 30 s items", "", "| item | seconds after init returned |", "|---|---|"]
+    rows = ["### COR-007 on the hosted runner: setup and the 30 s items", "", "| item | seconds after setup returned |", "|---|---|"]
     rows += [f"| {k} | {shown[k]:.1f} |" if k in shown else f"| {k} | NOT SHOWN within 30 s |"
              for k in ("nca cluster status", "nca machine get", "Cluster(url, api_key=key).status() over TLS")]
     summary(rows + [""])
     if len(shown) != 3:
-        raise Failure("the cluster did not show the record's state within 30 s of init returning")
-    say(f"PASS: the record's 30 s items hold {max(shown.values()):.1f} s after init returned")
+        raise Failure("the cluster did not show the record's state within 30 s of setup returning")
+    say(f"PASS: the record's 30 s items hold {max(shown.values()):.1f} s after setup returned")
 
 
 # ── deploy ──────────────────────────────────────────────────────────────────────────────────────

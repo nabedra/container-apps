@@ -112,7 +112,17 @@ pub(crate) fn status(
             health.action = "prepare controllers".into();
             health.blocker = Some("waiting for controller activation".into());
         } else if missing == 0 {
-            health.blocker = Some("standbys catching up".into());
+            // The leader takes only some of the controllers that are up.
+            let snap = state.cron_inputs()?;
+            let fit = candidates(state, raft, &snap, membership, false)?.len();
+            health.blocker = Some(
+                if staying + fit >= target {
+                    "standbys catching up"
+                } else {
+                    "a controller runs another version, is outside the configured zones or is not activated yet"
+                }
+                .into(),
+            );
         } else {
             let automatic = state.automatic_machines()?;
             let workers = machines
@@ -488,7 +498,10 @@ fn candidates<'a>(
             let allocated = machines::allocated_on(c, m.id, machines::Volumes::Declared)?;
             Ok(machines::resources(&m.info, true, &snap.handler_reserve, allocated).available())
         })?;
-        if spare.0 <= 0 || spare.1 <= 0 || spare.2 <= 0 {
+        // Promotion needs room on a worker. A controller already holds back what
+        // the daemon uses, so apps that fill it cost it its place in the order,
+        // never its vote.
+        if !trusted && (spare.0 <= 0 || spare.1 <= 0 || spare.2 <= 0) {
             continue;
         }
         out.push(Candidate {

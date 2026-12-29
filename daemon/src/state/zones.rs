@@ -311,6 +311,8 @@ pub(super) fn can_move(
 
 /// Every voluntary withdrawal, including an entire trial wave, rechecks
 /// replacement readiness and zone coverage in the committing transaction.
+/// (1.2.12) A newer version may have its copy in another zone: the zone of `old` was away when it
+/// was placed. Two copies would stay for good, and a relocation needs a slot with one.
 pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> {
     let c = ctx.c;
     if configured(c)?.is_empty() {
@@ -353,6 +355,7 @@ pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> 
         if source_zone.is_none()
             || source_zone == aws_zone(&m)
             || super::machines::is_controller(c, source.id)?
+            || (a.generation > old.generation && super::steps::known(c)?)
         {
             return Ok(true);
         }
