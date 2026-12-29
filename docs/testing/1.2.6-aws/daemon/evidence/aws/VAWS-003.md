@@ -1,5 +1,20 @@
 # VAWS-003 — Disks are made, follow the app, grow and go
 
+## New run of (2) and (5) on 1.2.12 — PASS
+
+1.2.12 changes how a disk is unmounted and detached, so these two clauses ran again on 29 December 2026, on the final program of
+1.2.12, built from `ffa9b08fa`. They ran on the machines of
+[VVOL-010](../../../../1.2.12-volumes/daemon/evidence/volumes/VVOL-010.md), one controller and two `t3.medium` workers in one zone.
+The other clauses and the control were not run again.
+
+| Clause | Observation |
+| --- | --- |
+| 2 · PASS | An app wrote a 64 MiB file on the second worker, which was then drained. The app started on the first worker with the same SHA-256 and every line. EC2 showed its disk as detaching from the old worker at 11:41:53 UTC and as attached to the new one at 11:41:59. The old worker no longer had the device. |
+| 5 · PASS | The disk with `retain: false` was gone in EC2 24 s after its app had no mount of it left. The disk with the default was `available` after its app was removed, and gone in EC2 once its volume was deleted 90 s later. |
+
+[disks.tsv](../../../../1.2.12-volumes/daemon/evidence/volumes/assets/VVOL-010/disks.tsv) has the changes of `disk-move`, `disk-gone1`
+and `disk-gone2`, and [starts.tsv](../../../../1.2.12-volumes/daemon/evidence/volumes/assets/VVOL-010/starts.tsv) the starts.
+
 ## Attempt 4 — PASS (focused abrupt loss, growth and 13 disks)
 
 On 24 December 2026 the authorized final `VAWSF-003` check ran on the
