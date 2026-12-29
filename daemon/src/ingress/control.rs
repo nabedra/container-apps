@@ -47,6 +47,23 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Daemons {
+    pub(super) async fn sandbox(&self, id: uuid::Uuid) {
+        let mut changed = self.changed.subscribe();
+        loop {
+            changed.borrow_and_update();
+            if lock(&self.attached)
+                .last()
+                .is_some_and(|(_, to)| to.send(FromIngress::Sandbox(id)).is_ok())
+            {
+                return;
+            }
+            // The caller's timeout covers the brief gap during a daemon switch.
+            if changed.changed().await.is_err() {
+                return;
+            }
+        }
+    }
+
     /// Asks for a pod of the app, or joins whoever has asked already. The answer is the
     /// controller's decision; the pod comes with a later table.
     pub async fn wake(self: &Arc<Self>, app: &Arc<str>) -> Woken {

@@ -1817,7 +1817,15 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
     // stops, so the drop commits `app.updated` and no `route.failed`.
     let mut wanted_routes = BTreeSet::new();
     if let Some(spec) = &app.pod_spec {
+        let sandbox_domain = if app.routes.is_empty() {
+            None
+        } else {
+            super::sandboxes::config(c)?.domain
+        };
         for r in &app.routes {
+            if let Some(domain) = &sandbox_domain {
+                super::sandboxes::check_route(domain, &r.domain)?;
+            }
             let name = route_row_name(&r.domain, &r.path);
             let route = Route {
                 name: name.clone(),

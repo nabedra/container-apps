@@ -163,7 +163,7 @@ pub enum CertificateChange {
         order_url: String,
         order_key: Sealed,
         port: Option<u16>,
-        /// What an ingress machine answers on port 443, for a check there.
+        /// Token for a TLS-ALPN or wildcard DNS check.
         token: Option<String>,
     },
     Issued {
@@ -785,6 +785,10 @@ pub fn normal(domain: &str) -> String {
 /// The domains that are to have an automatic certificate now: every HTTPS domain but those that
 /// an uploaded certificate covers.
 pub fn wanted(c: &Connection) -> Result<BTreeMap<String, Issuer>> {
+    Ok(targets(c)?.0)
+}
+
+fn targets(c: &Connection) -> Result<(BTreeMap<String, Issuer>, Option<Wildcard>)> {
     let mut domains = https_domains(c)?;
     let uploaded = super::certificates::metas(c)?;
     if !uploaded.is_empty() {
@@ -793,7 +797,22 @@ pub fn wanted(c: &Connection) -> Result<BTreeMap<String, Issuer>> {
                 || crate::certificates::select::select(domain, &uploaded).is_none()
         });
     }
-    Ok(domains)
+    // Only the declared sandbox domain can enable a DNS listener. Keep it
+    // in the view even when an upload takes it out of automatic orders.
+    let wildcard = super::certificates::wildcard(c)?.map(|name| {
+        let uploaded = crate::certificates::select::select(&name, &uploaded).map(|m| m.id.clone());
+        if uploaded.is_none() {
+            domains.insert(name.clone(), Issuer::Acme);
+        }
+        Wildcard { name, uploaded }
+    });
+    Ok((domains, wildcard))
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Wildcard {
+    pub name: String,
+    pub uploaded: Option<String>,
 }
 
 /// What an ingress machine's view says of automatic certificates (`extra`, [`VIEW_KEY`]).
@@ -804,6 +823,8 @@ pub struct ViewAutomatic {
     pub fingerprint: String,
     #[serde(default)]
     pub domains: BTreeMap<String, ViewDomain>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wildcard: Option<Wildcard>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -811,7 +832,7 @@ pub struct ViewDomain {
     /// Its certificate, if it has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
-    /// What the authority wants to see on port 443 during a check.
+    /// Token for a TLS-ALPN or wildcard DNS check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
     /// Signed by the cluster itself: the authority never asks for it.
@@ -822,11 +843,12 @@ pub struct ViewDomain {
 pub const VIEW_KEY: &str = "automatic";
 
 pub fn view(c: &Connection) -> Result<Option<ViewAutomatic>> {
-    let wanted = wanted(c)?;
-    if wanted.is_empty() {
+    let (wanted, wildcard) = targets(c)?;
+    if wanted.is_empty() && wildcard.is_none() {
         return Ok(None);
     }
     let mut out = ViewAutomatic {
+        wildcard,
         fingerprint: account_fingerprint(c)?.unwrap_or_default(),
         domains: BTreeMap::new(),
     };

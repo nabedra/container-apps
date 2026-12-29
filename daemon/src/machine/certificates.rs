@@ -22,6 +22,7 @@ pub(crate) const KEYS_PATH: &str = "/peer/v1/ingress-certificate-keys";
 #[derive(Default)]
 pub(crate) struct KeyState {
     missing: BTreeSet<String>,
+    pub(super) dns: crate::net::dns::challenge::Listeners,
 }
 
 // ───────────────────────────── 1.2.6 automatic certificates ─────────────────────────────
@@ -79,13 +80,23 @@ pub(crate) async fn all_loaded(
     routes: &[ResolvedRoute],
     state: &mut KeyState,
 ) -> Vec<LoadedCertificate> {
-    let mut certificates = loaded(ctx, view, routes, state).await;
-    ctx.automatic.lock().0 = Arc::new(automatic_of(view));
+    let mut automatic = automatic_of(view);
+    let listening = state.dns.update(&view.record.info, &automatic).await;
+    let wildcard = automatic.wildcard.as_ref();
+    let uploaded = wildcard.and_then(|w| w.uploaded.as_deref());
+    let mut certificates = loaded(ctx, view, routes, state, uploaded).await;
+
     let wanted: BTreeSet<String> = routes
         .iter()
         .filter_map(|r| r.certificate.as_deref()?.strip_prefix(AUTOMATIC))
         .map(str::to_string)
+        .chain(wildcard.and_then(|w| automatic.domains.get(&w.name)?.id.clone()))
         .collect();
+    // Never acknowledge a DNS proof to the leader until both sockets are bound.
+    if !listening && let Some(w) = wildcard {
+        automatic.domains.remove(&w.name);
+    }
+    ctx.automatic.lock().0 = Arc::new(automatic);
     let mut have = match cached_automatic(ctx, wanted.clone()).await {
         Ok(have) => have,
         Err(e) => {
@@ -231,10 +242,12 @@ pub(crate) async fn loaded(
     view: &View,
     routes: &[ResolvedRoute],
     state: &mut KeyState,
+    wildcard: Option<&str>,
 ) -> Vec<LoadedCertificate> {
     let used: BTreeSet<&str> = routes
         .iter()
         .filter_map(|r| r.certificate.as_deref())
+        .chain(wildcard)
         .collect();
     let wanted: BTreeMap<String, &ViewCertificate> = view
         .certificates

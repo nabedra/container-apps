@@ -111,7 +111,7 @@ struct ByName;
 
 impl ResolvesServerCert for ByName {
     fn resolve(&self, hello: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
-        let domain = table::domain(hello.server_name()?)?;
+        let domain = table::by_sni(hello.server_name()?)?;
         Some(domain.certificate.as_ref()?.key.clone())
     }
 }

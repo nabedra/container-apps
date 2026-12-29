@@ -7,6 +7,8 @@ use crate::raft::RaftHandle;
 use crate::state::{StateReader, tokens::sandbox_grant};
 use crate::types::*;
 use crate::{Error, Result};
+use aws_lc_rs::{constant_time, hmac};
+use axum::extract::Path;
 use axum::http::{StatusCode, Uri};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -136,9 +138,11 @@ impl<'a> Access<'a> {
             Create { .. } => None,
             RemoveSnapshot { name } => Some(self.snapshot(name)?.id),
             Remove { name } | Sleep { name } => Some(self.get(name)?.id),
-            Fork { name, .. } | Resize { name, .. } | Save { name, .. } | Wake { name } => {
-                Some(self.ready(name).await?.id)
-            }
+            Fork { name, .. }
+            | Resize { name, .. }
+            | Save { name, .. }
+            | Wake { name }
+            | Url { name, .. } => Some(self.ready(name).await?.id),
         };
         self.propose(action, id, key).await
     }
@@ -264,6 +268,130 @@ enum Goal {
 /// machine, ID and incarnation. Never resolve a name a second time on a worker.
 pub async fn wake(ctx: &ApiContext, caller: &Caller, name: &str) -> Result<SandboxRecord> {
     Access::new(ctx, caller).await?.ready(name).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Address {
+    port: std::num::NonZeroU16,
+    #[serde(default)]
+    public: bool,
+}
+
+/// Neither the receipt nor the saved sandbox holds a usable link. A retry of
+/// the same write can reconstruct it, even through a different controller.
+fn proof(
+    ctx: &ApiContext,
+    host: &str,
+    id: &str,
+    revision: LogIndex,
+    cookie: bool,
+) -> Result<String> {
+    let (cluster, _) = voter(ctx)?;
+    let epoch = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not a voter"))?
+        .pagination_epoch();
+    let key = cluster.identity.keys.vault_key()?;
+    let master = hmac::Key::new(hmac::HMAC_SHA256, &key.0);
+    let derived = hmac::sign(&master, b"nca/sandbox-url/v1");
+    let key = hmac::Key::new(hmac::HMAC_SHA256, derived.as_ref());
+    let scope = serde_json::to_vec(&(cluster.identity.cluster, epoch, host, id, revision, cookie))?;
+    Ok(hex::encode(hmac::sign(&key, &scope).as_ref()))
+}
+
+pub async fn url(Path(name): Path<String>, uri: Uri, r: Req) -> ApiResult {
+    let Address { port, public } = r.json()?;
+    let port = port.get();
+    let access = Access::new(&r.ctx, &r.caller).await?;
+    access.get(&name)?;
+    let domain = access.state.sandbox_config()?.domain.ok_or_else(|| {
+        Error::invalid(format!(
+            "this cluster has no domain for sandboxes. Deploy Sandboxes(domain=...), or use nca box forward {name} {port}"
+        ))
+    })?;
+    let action = SandboxRequest::Url {
+        name,
+        port,
+        public,
+        domain,
+    };
+    let Outcome::Sandbox { sandbox: s } = access.write(&r, &uri, action).await? else {
+        return Err(Error::internal("unexpected sandbox URL result").into());
+    };
+    let shared = s.urls.get(&port.to_string()).ok_or_else(missing)?;
+    let host = format!("{}-{port}.{}", s.name, shared.domain);
+    let mut url = format!("https://{host}/");
+    if !shared.public {
+        url.push_str("?nca=");
+        url.push_str(&proof(&r.ctx, &host, &s.id, shared.revision, false)?);
+    }
+    let mut answer = http::ok(&json!({"url":url}))?;
+    answer.headers_mut().insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    Ok(answer)
+}
+
+/// Only an admitted ingress can use this path. Check before any wake and
+/// again after waiting. A deleted name may already belong to another team.
+pub(in crate::api) async fn visit(
+    ctx: &ApiContext,
+    machine: MachineId,
+    key_id: &str,
+    host: &str,
+    token: &str,
+    exchange: bool,
+) -> Result<(SandboxRecord, u16, Option<String>)> {
+    let (name, port, domain) = sandbox_address(host).ok_or_else(missing)?;
+    let access = Access::new(ctx, &Caller(crate::auth::Principal::Local)).await?;
+    let current = || -> Result<_> {
+        access.state.read(|c| {
+            crate::state::certificates::admitted_ingress(c, machine, key_id)?;
+            if crate::state::sandboxes::config(c)?.domain.as_deref() != Some(domain) {
+                return Err(missing());
+            }
+            Ok(())
+        })?;
+        access.get(name)
+    };
+    let initial = current()?;
+    let key = port.to_string();
+    let share = initial
+        .urls
+        .get(&key)
+        .filter(|url| url.domain == domain)
+        .ok_or_else(missing)?;
+    if exchange || !share.public {
+        let expected = proof(ctx, host, &initial.id, share.revision, !exchange)?;
+        constant_time::verify_slices_are_equal(token.as_bytes(), expected.as_bytes())
+            .map_err(|_| missing())?;
+    }
+    if exchange {
+        let cookie = proof(ctx, host, &initial.id, share.revision, true)?;
+        return Ok((initial, port, Some(cookie)));
+    }
+    if initial.state == SandboxState::Running
+        && initial.task.is_none()
+        && now_ms().saturating_sub(initial.used_at) < 60_000
+    {
+        return Ok((initial, port, None));
+    }
+    access
+        .wait(&initial, Goal::Use)
+        .await?
+        .ok_or_else(missing)?;
+    let record = current()?;
+    if record.id != initial.id
+        || record.urls.get(&key) != Some(share)
+        || record.state != SandboxState::Running
+        || record.task.is_some()
+    {
+        return Err(missing());
+    }
+    Ok((record, port, None))
 }
 
 pub async fn get(r: Req) -> ApiResult {
