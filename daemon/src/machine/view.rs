@@ -1274,6 +1274,14 @@ fn build_sections(
     }
 
     let mut extra = BTreeMap::new();
+    crate::state::sandboxes::network::project(
+        state,
+        machine,
+        &own,
+        &mut reach,
+        &mut peer_machines,
+        &mut extra,
+    )?;
     let services = state.private_services(&connections)?;
     if !services.is_empty() {
         extra.insert(

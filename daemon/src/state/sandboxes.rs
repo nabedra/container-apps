@@ -1,5 +1,6 @@
 //! Replicated sandbox state. Only the assigned machine at the issued incarnation
 //! and decision version can complete an operation. Running a command is never a log entry.
+pub(crate) mod network;
 mod reports;
 mod requests;
 pub(crate) mod worker;

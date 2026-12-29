@@ -27,6 +27,67 @@ fn replace(path: &str, data: &str) -> io::Result<()> {
     fs::rename(tmp, path)
 }
 
+/// Keep the system bundle usable even in small images without a shell or
+/// update-ca-certificates. A fork or a cached setup may include the old
+/// public root. Replace it in place, keeping all the image's other roots.
+pub fn trust(pem: &str) -> io::Result<()> {
+    let (anchor, bundle) = if Path::new("/etc/pki/ca-trust").is_dir() {
+        (
+            "/etc/pki/ca-trust/source/anchors/nca-sandbox.crt",
+            "/etc/pki/tls/certs/ca-bundle.crt",
+        )
+    } else {
+        (
+            "/usr/local/share/ca-certificates/nca-sandbox.crt",
+            "/etc/ssl/certs/ca-certificates.crt",
+        )
+    };
+    let read = |path: &Path| match fs::read_to_string(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+        result => result,
+    };
+    let old = read(Path::new(anchor))?;
+    if pem.is_empty() && old.is_empty() {
+        return Ok(());
+    }
+    let path = Path::new(bundle);
+    let path = if path.exists() {
+        path.canonicalize()?
+    } else {
+        fs::create_dir_all(path.parent().unwrap())?;
+        path.to_owned()
+    };
+    let current = read(&path)?;
+    let mut next = current.clone();
+    for root in [&old[..], pem] {
+        if !root.is_empty() {
+            next = next.replace(root, "");
+        }
+    }
+    if !pem.is_empty() {
+        if !next.is_empty() && !next.ends_with('\n') {
+            next.push('\n');
+        }
+        next.push_str(pem);
+        fs::create_dir_all(Path::new(anchor).parent().unwrap())?;
+    }
+    if next != current {
+        replace(
+            path.to_str()
+                .ok_or_else(|| io::Error::other("invalid CA bundle path"))?,
+            &next,
+        )?;
+    }
+    if old != pem {
+        if pem.is_empty() {
+            fs::remove_file(anchor)?;
+        } else {
+            replace(anchor, pem)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn apply(request: Request) -> io::Result<()> {
     let Request::Configure {
         v: 1,
@@ -80,6 +141,11 @@ pub fn apply(request: Request) -> io::Result<()> {
         init::ip(&["-4", "addr", "flush", "dev", "eth0"])?;
         init::ip(&["addr", "add", &format!("{ip}/{prefix}"), "dev", "eth0"])?;
         if let Some(gw) = gateway {
+            if prefix == 32 {
+                // Every destination, even the neighbouring app, must go
+                // through the host's forwarding and grant checks.
+                init::ip(&["route", "replace", &format!("{gw}/32"), "dev", "eth0"])?;
+            }
             init::ip(&[
                 "route",
                 "replace",
