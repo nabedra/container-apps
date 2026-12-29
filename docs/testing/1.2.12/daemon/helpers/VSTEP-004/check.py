@@ -1,13 +1,14 @@
 """The check of VSTEP-004: a version that breaks during a long rollout goes back, and a good one does not.
 
-    python3 check.py NCA OUT [--lock FILE]                      the whole record, 19 minutes, 8 of them with the lock
+    python3 check.py NCA OUT [--lock FILE]                      the whole record, 21 minutes, 8 of them with the lock
     python3 check.py NEVER_FAILS OUT --control [--lock FILE]    the negative control, 2 minutes: (1) for (a) has to fail
     python3 check.py NCA OUT --steps 5 --wait 60                a cheap try of the check itself, 14 minutes. The three
                                                                 exits of (7) take 48 s and have to be in one step
 
 NEVER_FAILS is a release build with never-fails.diff. OUT is a new directory, and the evidence keeps OUT/keep/.
 --lock is held, with the harness's own, only while times are measured: sentences (1) to (3). (4) to (7) are one app
-each, side by side after that, and measure no time.
+each, side by side after that, and measure no time. Last and alone comes what no sentence asks for and what decides
+nothing: 20 slow requests at once.
 
 What each number is made of:
 
@@ -41,7 +42,7 @@ parser.add_argument("--control", action="store_true")
 parser.add_argument("--lock", help="held while times are measured")
 parser.add_argument("--steps", default="5,50")
 parser.add_argument("--wait", type=int, default=90, help="seconds of a step")
-parser.add_argument("--only", default="web,slow,same,outage,exits", help="which parts, for a try")
+parser.add_argument("--only", default="web,slow,same,outage,exits,burst", help="which parts, for a try")
 args = parser.parse_args()
 STEPS, WAIT = [int(s) for s in args.steps.split(",")], args.wait
 LOAD = {"get": 100, "post": 20, "who": "nothing", "timeout": 30}
@@ -89,6 +90,7 @@ class Told:
 class Check:
     def __init__(self, cluster, keep):
         self.cluster, self.keep, self.results, self.lock = cluster, keep, {}, threading.Lock()
+        self.not_judged = {}
         self.log, self.apps, self.running = cluster.pods_log, [], True
         self.timeline = open(keep / "timeline.jsonl", "w", buffering=1)
         self.watcher = threading.Thread(target=self.watch, daemon=True)
@@ -400,6 +402,36 @@ class Check:
                             and [r["exits_new"] for r in rounds] == [1, 2, 3], rounds=rounds)
         load.stop()
 
+    # ── not judged ──
+
+    def burst(self):
+        """The 20 requests of (4) at one moment, 15 s into the first step: whether that stops a good version."""
+        load = self.first("burst", env={"LOG": "1"})
+        deployment = self.next("burst", "2", env={"LOG": "1"})
+        began = self.share(deployment, STEPS[0], 120)
+        cookie = re.search(r"nca-rollout=\d{4}", until("a visitor of version 2", 60, lambda: next(
+            (v for v in load.visits() if v.version == "2" and "nca-rollout=" in (v.set or "")), None), 0.5).set)[0]
+        time.sleep(max(0, began + 15 - time.time()))
+        before = self.cluster.status("burst")["rollout"]
+        asks = self.cluster.visitors("burst.test", name="burst-asks", path="/slow/5", get=2000, post=0, visitors=20,
+                                     who="cookie", cookie=cookie, timeout=30, seconds=0.00975)
+        asks.process.wait(60)
+        rows = asks.stop()
+        time.sleep(max(0, rows[0].begin + 20 - time.time()))
+        moves = [m for m in self.moves(deployment) if m[3] == "failure"]
+        load.stop()
+        self.not_judged["20 slow requests at once"] = {
+            "sent": len(rows), "within_s": round(rows[-1].begin - rows[0].begin, 3),
+            "over": dict(collections.Counter(v.ingress for v in rows)),
+            "second_of_the_step": round(rows[0].begin - began, 1),
+            "requests_of_the_new_before": before["new"]["requests"], "stopped": bool(moves),
+            "stopped_after_s": round(moves[0][0] - rows[0].begin, 2) if moves else None,
+            "deploy": self.state(deployment)["state"], "message": self.cluster.status("burst")["message"],
+            "answers": dict(collections.Counter(
+                f"{v.status} of version {v.version} {v.reason or ''}".strip() for v in rows)),
+            "took_s": sorted(round(v.end - v.begin, 2) for v in rows)}
+        say(f"not judged: {json.dumps(self.not_judged)}")
+
     def died(self, deployment, version):
         """The exits that Docker saw of this version's containers since the deployment. A pod that NCA stops ends
         with 0, as those of a version that has failed do."""
@@ -442,18 +474,25 @@ def main():
                 say(f"timed part over after {time.time() - started:.0f} s")
         if len(parts) > ("web" in parts):  # nothing here is measured in seconds, but a build would disturb it
             until("a load below 8", 900, lambda: os.getloadavg()[0] < 8, 2)
-        rest = [threading.Thread(target=attempt, args=(check, p), daemon=True) for p in parts if p != "web"]
+        rest = [threading.Thread(target=attempt, args=(check, p), daemon=True)
+                for p in parts if p not in ("web", "burst")]
         for thread in rest:
             thread.start()
         for thread in rest:
             thread.join()
+        if "burst" in parts:  # after everything that is judged, and it decides nothing
+            try:
+                check.burst()
+            except Exception as error:
+                traceback.print_exc()
+                check.not_judged["fault"] = repr(error)
         check.running = False
         check.watcher.join(30)
         took = round(time.time() - started)
         (keep / "result.json").write_text(json.dumps(
             {"build": (args.out / "version.txt").read_text().split(), "steps": STEPS, "wait_s": WAIT, "took_s": took,
              "loads": {load.path.stem: load.sum for load in cluster.loads if Path(f"{load.path}.sum").exists()},
-             "results": check.results}, indent=1) + "\n")
+             "results": check.results, "not_judged": check.not_judged}, indent=1) + "\n")
         (keep / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in cluster.events()))
         (keep / "docker.jsonl").write_text("".join(json.dumps(x) + "\n" for x in check.log.find(by="docker")))
     bad = [sentence for sentence, seen in check.results.items() if not seen["right"]]
