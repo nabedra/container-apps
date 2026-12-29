@@ -1,0 +1,59 @@
+    0.0s COR-082 product run; prefix nca-older-cor082; subnet 172.31.253; images {'v1': '172.31.253.29:5000/live/cor082:v1', 'v2': '172.31.253.29:5000/live/cor082:v2'}
+    0.0s machines: [{"id": "0000000000000001", "address": "172.31.253.11:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000002", "address": "172.31.253.12:7400", "role": "controller", "ingress": true, "state": "active"}, {"id": "0000000000000003", "address": "172.31.253.13:7400", "role": "worker", "ingress": false, "state": "active"}]
+    1.2s === run 1: setup (v1 in place) ===
+   11.2s v1 deployed and routed after 10.0 s; quiet for 20 s
+   31.2s run 1: load average at the start 1.60; uptime 16:27:02 up 1 day,  8:34,  1 user,  load average: 1.60, 0.95, 0.91
+   31.6s run 1: clients started, first due times 16:27:03.352
+   47.1s run 1: update to v2 called at 16:27:18.353, answered after 0.03 s, deployment d-2 (updated)
+   47.1s run 1: deployment rolling_out at 16:27:18.389 (0.04 s after the call)
+   59.0s run 1: deployment ready at 16:27:30.267 (11.91 s after the call)
+   99.2s run 1: clients stopped; summaries {"c1": {"started": 3349, "recorded": 3349, "kinds": {"ok": 3349}}, "c2": {"started": 3349, "recorded": 3349, "kinds": {"ok": 3349}}}
+  107.2s run 1: load average at the end 0.90
+  107.3s run 1: 6698 requests (1192 between the update call and the end of the rollout), kinds {'ok': 6698}, rollout 11.91 s, run 67.0 s, rate {'m1': 50.0, 'm2': 50.0}, late>50ms 0 (max 3.6 ms), load 1.60 -> 0.90 (max 1.66)
+  107.3s PASS run 1: at least 6000 requests: 6698 (rollout window 1192)
+  107.3s PASS run 1: 0 failed requests: 0 of 6698: {'ok': 6698}; by ingress {'m1': {'ok': 3349}, 'm2': {'ok': 3349}}
+  107.3s PASS run 1: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 238, 'v2': 954}
+  107.3s PASS run 1: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  107.3s PASS run 1: no v1 answer to a request started 5 s or more after the rollout completed: 3537 requests, 0 v1; last v1 request started -9.06 s after t_done_lo, -9.35 s after t_done_hi
+  107.3s FAIL run 1: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.42, 0.03, 0.03
+  107.3s PASS run 1: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.769, 8.787, 8.806; in flight at SIGTERM: 0, 0, 0
+  107.7s === run 2: setup (v1 in place) ===
+  118.7s v1 deployed and routed after 11.1 s; quiet for 20 s
+  138.8s run 2: load average at the start 0.68; uptime 16:28:50 up 1 day,  8:36,  1 user,  load average: 0.68, 0.84, 0.88
+  138.9s run 2: clients started, first due times 16:28:50.684
+  154.4s run 2: update to v2 called at 16:29:05.685, answered after 0.01 s, deployment d-4 (updated)
+  154.4s run 2: deployment pending at 16:29:05.702 (0.02 s after the call) pod web:0:pending: waiting to be placed on a machine
+  154.7s run 2: deployment rolling_out at 16:29:05.954 (0.27 s after the call)
+  166.1s run 2: deployment ready at 16:29:17.350 (11.67 s after the call)
+  206.3s run 2: clients stopped; summaries {"c1": {"started": 3337, "recorded": 3337, "kinds": {"ok": 3337}}, "c2": {"started": 3337, "recorded": 3337, "kinds": {"ok": 3337}}}
+  214.3s run 2: load average at the end 0.59
+  214.4s run 2: 6674 requests (1168 between the update call and the end of the rollout), kinds {'ok': 6674}, rollout 11.67 s, run 66.8 s, rate {'m1': 50.0, 'm2': 50.0}, late>50ms 0 (max 4.1 ms), load 0.68 -> 0.59 (max 1.47)
+  214.4s PASS run 2: at least 6000 requests: 6674 (rollout window 1168)
+  214.4s PASS run 2: 0 failed requests: 0 of 6674: {'ok': 6674}; by ingress {'m1': {'ok': 3337}, 'm2': {'ok': 3337}}
+  214.4s PASS run 2: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 232, 'v2': 936}
+  214.4s PASS run 2: the last 25 s are 100 percent v2: 2500 requests, 0 not v2 ok
+  214.4s PASS run 2: no v1 answer to a request started 5 s or more after the rollout completed: 3538 requests, 0 v1; last v1 request started -8.87 s after t_done_lo, -9.16 s after t_done_hi
+  214.4s FAIL run 2: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.03, 0.42, 0.21
+  214.4s PASS run 2: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.703, 8.684, 8.682; in flight at SIGTERM: 0, 0, 0
+  214.7s === run 3: setup (v1 in place) ===
+  225.8s v1 deployed and routed after 11.1 s; quiet for 20 s
+  245.8s run 3: load average at the start 0.42; uptime 16:30:37 up 1 day,  8:38,  1 user,  load average: 0.42, 0.77, 0.85
+  246.0s run 3: clients started, first due times 16:30:37.747
+  261.5s run 3: update to v2 called at 16:30:52.748, answered after 0.02 s, deployment d-6 (updated)
+  261.5s run 3: deployment pending at 16:30:52.768 (0.02 s after the call) pod web:0:pending: waiting to be placed on a machine
+  261.7s run 3: deployment rolling_out at 16:30:53.020 (0.27 s after the call) pod web:0:158: container running: waiting for the readiness check
+  273.1s run 3: deployment ready at 16:31:04.357 (11.61 s after the call)
+  313.3s run 3: clients stopped; summaries {"c1": {"started": 3334, "recorded": 3334, "kinds": {"ok": 3334}}, "c2": {"started": 3334, "recorded": 3334, "kinds": {"ok": 3334}}}
+  321.3s run 3: load average at the end 0.34
+  321.4s run 3: 6668 requests (1162 between the update call and the end of the rollout), kinds {'ok': 6668}, rollout 11.61 s, run 66.7 s, rate {'m1': 50.0, 'm2': 50.0}, late>50ms 0 (max 4.2 ms), load 0.42 -> 0.34 (max 0.61)
+  321.4s PASS run 3: at least 6000 requests: 6668 (rollout window 1162)
+  321.4s PASS run 3: 0 failed requests: 0 of 6668: {'ok': 6668}; by ingress {'m1': {'ok': 3334}, 'm2': {'ok': 3334}}
+  321.4s PASS run 3: v1 and v2 answers both seen between the update call and the end of the rollout: {'v1': 226, 'v2': 936}
+  321.4s PASS run 3: the last 25 s are 100 percent v2: 2499 requests, 0 not v2 ok
+  321.4s PASS run 3: no v1 answer to a request started 5 s or more after the rollout completed: 3534 requests, 0 v1; last v1 request started -8.91 s after t_done_lo, -9.17 s after t_done_hi
+  321.4s FAIL run 3: each new pod got its first request at least 10 s after its first passing ready probe: 3 new pods, 3 served; first request minus first probe: 0.42, 0.03, 0.22
+  321.4s PASS run 3: each old pod answered its last request before it got SIGTERM: 3 old pods; SIGTERM minus last request end: 8.946, 8.929, 8.926; in flight at SIGTERM: 0, 0, 0
+  322.8s 18 checks passed, 3 failed
+  322.8s FAILED: run 1: each new pod got its first request at least 10 s after its first passing ready probe 3 new pods, 3 served; first request minus first probe: 0.42, 0.03, 0.03
+  322.8s FAILED: run 2: each new pod got its first request at least 10 s after its first passing ready probe 3 new pods, 3 served; first request minus first probe: 0.03, 0.42, 0.21
+  322.8s FAILED: run 3: each new pod got its first request at least 10 s after its first passing ready probe 3 new pods, 3 served; first request minus first probe: 0.42, 0.03, 0.22
