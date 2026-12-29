@@ -32,7 +32,7 @@ in VBOX-022 cover different transitions.
 | --- | --- |
 | [VUPD-001](../1.2.4/daemon/rubrics/self_update.csv) | Apps keep serving and deploys succeed during rolling updates |
 | [VNET-001 of 1.2.0](../1.2.0/daemon/rubrics/networking.csv) | App network grants keep their existing meaning. [PASS including IP reuse](daemon/evidence/networking/VNET-001.md) |
-| [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic |
+| [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic. [PASS for all seven steps and the control](daemon/evidence/network_metering/VNET-001.md) |
 | [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits |
 | [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate |
 | [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) |
