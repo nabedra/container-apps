@@ -22,7 +22,7 @@
 | VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
 | VBOX-019 | A link shares only the requested service | use-case | PARTIAL_PASS | [Automatic HTTPS, renewal, privacy and forwarding passed. The owner upload lacked the full chain. Both attempts used.](evidence/sandboxes/VBOX-019.md) |
 | VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
-| VBOX-021 | Each guest is confined to its own resources | invariant | PENDING | Run VBOX-021 with its negative control. |
+| VBOX-021 | Each guest is confined to its own resources | invariant | FAIL | [Both live engines used the same user ID.](evidence/sandboxes/VBOX-021.md) |
 | VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | FAIL | [Both updates preserved all 7,424 requests and 38 deploys. A ready worker failed the first guest start, leaving wake unverified.](evidence/sandboxes/VBOX-022.md) |
 | VBOX-023 | Commands, shells and Python return their results | use-case | PASS | [Ordered output, background control, shell and Python state passed. Timeout prevented the final write.](evidence/sandboxes/VBOX-023.md) |
 | VBOX-024 | Only verified runtime files start a sandbox | invariant | PASS | [Signed boots and both rejection controls passed. The owner accepted the measured 41.18 MB build.](evidence/sandboxes/VBOX-024.md) |

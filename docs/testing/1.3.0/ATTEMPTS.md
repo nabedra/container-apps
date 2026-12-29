@@ -107,3 +107,13 @@ report, in one SQLite statement. The library passed an offline, locked
 Linux compile. The code review established that later status writes could
 overwrite capacity. No repeat check established that this explains the
 two timeouts or confirmed the behavior of the repair at runtime.
+
+## Distinct sandbox engine users
+
+VBOX-021 has zero ordinary attempts and one owner-authorized functional
+repair available. Both guests ran with the same non-root host user and
+group. The separate namespace and file checks did not expose a peer file.
+Scope the repair to the per-guest service identity. Keep the existing
+service names, private paths, device restrictions and resource limits.
+Preserve existing running machines through daemon upgrades. Compile the
+change only and keep the original result. No repeat check.
