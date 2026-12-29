@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use std::num::NonZeroU16;
 use tokio::net::TcpListener;
 
-const BOXES: &str = "/v3/sandboxes";
+pub(super) const BOXES: &str = "/v3/sandboxes";
 const SNAPSHOTS: &str = "/v3/sandbox-snapshots";
 
 #[derive(Args, Debug)]
@@ -164,6 +164,20 @@ pub(crate) fn path(name: &str) -> Result<String> {
         ));
     }
     Ok(format!("{BOXES}/{name}"))
+}
+
+/// The MCP server binds a validated name to the ID returned by the voter.
+pub(super) fn target(selector: &str) -> Result<String> {
+    let Some((name, id)) = selector.split_once('@') else {
+        return path(selector);
+    };
+    if !id
+        .strip_prefix("sb_")
+        .is_some_and(|s| s.len() == 12 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err(Error::invalid("invalid sandbox ID"));
+    }
+    Ok(format!("{}@{id}", path(name)?))
 }
 
 fn row(value: &Value) -> Value {

@@ -21,6 +21,7 @@ pub mod args;
 #[cfg(feature = "daemon")]
 mod cert;
 pub mod main;
+mod mcp;
 mod quota; // 1.2.3
 #[cfg(feature = "daemon")]
 mod readiness;
