@@ -213,12 +213,8 @@ impl Vm {
             "-p",
             "StandardError=null",
         ]);
-        if kvm.mode() & 6 != 6 {
-            if kvm.gid() == 0 || kvm.mode() & 0o060 != 0o060 {
-                return Err(invalid("allow the kvm group to read and write /dev/kvm"));
-            }
-            unit.arg("-p")
-                .arg(format!("SupplementaryGroups={}", kvm.gid()));
+        if let Some(gid) = crate::machine::facts::kvm_group(&kvm).map_err(invalid)? {
+            unit.arg("-p").arg(format!("SupplementaryGroups={gid}"));
         }
         let mut binds = format!(
             "BindPaths=/dev/kvm {}:/root.ext4 {}:/snapshots",
