@@ -18,7 +18,7 @@
 use super::reconciler::{AllocKey, row};
 use crate::types::*;
 use crate::{Error, Result};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// `View::extra` key: every committed volume as `app/name` (`/name` for a top-level one).
@@ -1214,19 +1214,38 @@ fn record_mount(
 /// `mount` waits three minutes for a server that does not answer, and the other starts and stops
 /// of this machine wait with it.
 const NFS_SECONDS: &str = "15";
+/// How long such a server is not asked again, for any of its folders.
+const NFS_SILENCE: std::time::Duration = std::time::Duration::from_secs(60);
 
 fn mount_nfs(nfs: &str, target: &Path) -> Result<()> {
+    use std::time::Instant;
+    static SILENT: std::sync::Mutex<BTreeMap<String, Instant>> =
+        std::sync::Mutex::new(BTreeMap::new());
+    let silent = || {
+        SILENT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    let server = nfs.split(":/").next().unwrap_or(nfs);
+    let no_answer = || {
+        Error::unavailable(format!(
+            "file server {server} did not answer in {NFS_SECONDS} s"
+        ))
+    };
+    if (silent().get(server)).is_some_and(|since| since.elapsed() < NFS_SILENCE) {
+        return Err(no_answer());
+    }
     let t = target.to_string_lossy();
     let mount = ["mount", "-t", "nfs4", "-o", "hard,noatime", nfs, &t];
     let out = run("timeout", &[&[NFS_SECONDS], &mount[..]].concat())?;
     // Stopped as it ended, `mount` may have done its work.
-    if out.status.code() == Some(124) && is_mountpoint(target) {
-        return Ok(());
+    if out.status.code() == Some(124) && !is_mountpoint(target) {
+        silent().insert(server.to_string(), Instant::now());
+        return Err(no_answer());
     }
+    silent().remove(server);
     if out.status.code() == Some(124) {
-        return Err(Error::unavailable(format!(
-            "{nfs} did not answer in {NFS_SECONDS} s"
-        )));
+        return Ok(());
     }
     succeeded("mount", &out)
 }

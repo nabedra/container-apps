@@ -8,7 +8,7 @@
 cannot mount volume data-0: disk vol-0123456789abcdef0 is not attached to this machine (no device names it)
 ```
 
-Apps without such a volume start first and wait for nothing. A file server that does not answer is given up after 15 seconds for that try. It was three minutes, in which the machine started and stopped nothing else.
+Apps without such a volume start first and wait for nothing. A file server that does not answer is given up after 15 seconds, and for the next 60 seconds every volume on that server fails at once with the same reason. It was three minutes for each try, in which the machine started and stopped nothing else.
 
 ## For the release notes
 
