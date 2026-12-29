@@ -72,8 +72,10 @@ fn probe(dir: &Path) -> Result<()> {
     create(&source)?.set_len(4096)?;
     let result = clone_disk(&source, &copy, 4096);
     fs::remove_file(&source)?;
-    if result.is_ok() {
-        fs::remove_file(&copy)?;
+    for path in [copy.clone(), copy.with_extension("partial")] {
+        if path.try_exists()? {
+            fs::remove_file(path)?;
+        }
     }
     result
 }
@@ -127,16 +129,21 @@ pub(super) fn provision(data: &Path) -> Result<()> {
 }
 
 pub(super) async fn lock(root: &Path, key: &str) -> Result<File> {
-    let path = root.join("locks").join(key);
-    tokio::task::spawn_blocking(move || {
-        let file = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .mode(0o600)
-            .open(path)?;
-        file.lock()?;
-        Ok(file)
-    })
-    .await?
+    let file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .mode(0o600)
+        .open(root.join("locks").join(key))?;
+    // Never consume a blocking worker waiting for another start. The
+    // holder may itself need the pool to finish converting the image.
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(fs::TryLockError::WouldBlock) => {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await
+            }
+            Err(fs::TryLockError::Error(e)) => return Err(e),
+        }
+    }
 }

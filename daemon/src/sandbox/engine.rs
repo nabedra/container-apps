@@ -1,6 +1,6 @@
 //! The service manager owns the engine. A daemon restart leaves the unit,
 //! the serialised identity and the guest's sockets intact.
-use super::{Spec, Vm, invalid, property_path, run};
+use super::{BootOptions, Spec, Vm, disk, invalid, property_path, run};
 use crate::{api::client::Client, update::sandbox::Runtime};
 use serde_json::{Value, json};
 use std::fs;
@@ -22,6 +22,11 @@ impl Vm {
 
     fn runtime(&self) -> String {
         format!("nca-{}-{}", self.id, self.incarnation)
+    }
+
+    /// Only this VM's snapshot workspace is visible in the jail.
+    pub fn snapshot_dir(&self) -> PathBuf {
+        self.disk.with_file_name("snapshots")
     }
 
     fn socket_path(&self, name: &str) -> PathBuf {
@@ -46,7 +51,12 @@ impl Vm {
         UnixStream::connect(format!("/proc/self/fd/{}", file.as_raw_fd())).await
     }
 
-    async fn request(&self, method: &str, op: &str, body: Option<&Value>) -> Result<Value> {
+    pub(super) async fn request(
+        &self,
+        method: &str,
+        op: &str,
+        body: Option<&Value>,
+    ) -> Result<Value> {
         let file = self.pinned_socket("api.sock")?;
         let client = Client::local(PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd())));
         client
@@ -82,9 +92,16 @@ impl Vm {
         .await?
     }
 
-    pub(super) async fn boot(&self, spec: &Spec, runtime: &Runtime) -> Result<()> {
+    pub(super) async fn boot(
+        &self,
+        spec: &Spec,
+        runtime: &Runtime,
+        options: &BootOptions,
+    ) -> Result<()> {
         let dir = self.disk.parent().unwrap();
         let jail = dir.join("jail");
+        let snapshots = self.snapshot_dir();
+        disk::private(&snapshots)?;
         if !jail.try_exists()? {
             fs::create_dir(&jail)?;
             fs::set_permissions(&jail, fs::Permissions::from_mode(0o755))?;
@@ -99,8 +116,6 @@ impl Vm {
             &self.unit(),
             "-p",
             "DynamicUser=yes",
-            "-p",
-            "PrivateNetwork=yes",
             "-p",
             "PrivateDevices=yes",
             "-p",
@@ -128,8 +143,6 @@ impl Vm {
             "-p",
             "RestrictNamespaces=yes",
             "-p",
-            "RestrictAddressFamilies=AF_UNIX",
-            "-p",
             "RestrictSUIDSGID=yes",
             "-p",
             "LimitCORE=0",
@@ -153,6 +166,35 @@ impl Vm {
             unit.arg("-p")
                 .arg(format!("SupplementaryGroups={}", kvm.gid()));
         }
+        let mut binds = format!(
+            "BindPaths=/dev/kvm {}:/root.ext4 {}:/snapshots",
+            property_path(&self.disk)?,
+            property_path(&snapshots)?
+        );
+        if options.network.is_some() {
+            let ns = spec.network_namespace()?;
+            if !ns.try_exists()?
+                || fs::metadata(&ns)?.ino() == fs::metadata("/proc/self/ns/net")?.ino()
+            {
+                return Err(invalid("missing private sandbox network namespace"));
+            }
+            binds.push_str(" /dev/net/tun");
+            unit.arg("-p")
+                .arg(format!("NetworkNamespacePath={}", property_path(&ns)?))
+                .args([
+                    "-p",
+                    "DeviceAllow=/dev/net/tun rw",
+                    "-p",
+                    "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6",
+                ]);
+        } else {
+            unit.args([
+                "-p",
+                "PrivateNetwork=yes",
+                "-p",
+                "RestrictAddressFamilies=AF_UNIX",
+            ]);
+        }
         for prop in [
             format!("RootDirectory={}", property_path(&jail)?),
             format!(
@@ -161,11 +203,8 @@ impl Vm {
                 property_path(&runtime.kernel)?,
                 property_path(&runtime.tools)?
             ),
-            format!(
-                "BindPaths=/dev/kvm {}:/root.ext4",
-                property_path(&self.disk)?
-            ),
-            "ReadWritePaths=/root.ext4".to_string(),
+            binds,
+            "ReadWritePaths=+/root.ext4 +/snapshots".to_string(),
             format!("RuntimeDirectory={}", self.runtime()),
             format!("CPUQuota={}%", u64::from(spec.cpu) * 100),
             format!("MemoryMax={}", spec.memory_bytes),
@@ -198,6 +237,7 @@ impl Vm {
             return Err(invalid("sandbox engine may not run as root"));
         }
         std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
+        std::os::unix::fs::chown(&snapshots, Some(peer.uid()), None)?;
         let max_cpu = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or_default()
@@ -208,7 +248,7 @@ impl Vm {
             memory["hotplug_method"] = json!("VirtioMem");
             memory["hotplug_size"] = json!(extra);
         }
-        let config = json!({
+        let mut config = json!({
             "cpus":{"boot_vcpus":spec.cpu,"max_vcpus":max_cpu},
             "memory":memory,
             "payload":{"kernel":"/kernel","cmdline":CMDLINE},
@@ -217,9 +257,13 @@ impl Vm {
                 {"path":"/tools.ext4","image_type":"Raw","readonly":true,"id":"tools"}],
             "vsock":{"cid":3,"socket":self.socket_path("guest.sock")}
         });
+        if let Some(net) = &options.network {
+            let mac = net.mac.map(|b| format!("{b:02x}")).join(":");
+            config["net"] = json!([{"id":"eth0","tap":"tap0","mac":mac}]);
+        }
         self.request("PUT", "vm.create", Some(&config)).await?;
         self.request("PUT", "vm.boot", None).await?;
-        super::guest::configure(self, &spec.hostname).await
+        super::guest::configure(self, &spec.hostname, options).await
     }
 }
 

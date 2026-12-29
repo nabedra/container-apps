@@ -185,7 +185,7 @@ async fn convert(client: &Client, id: &str, dir: &Path) -> Result<()> {
             "-p",
             "RestrictAddressFamilies=none",
             "-p",
-            "NoExecPaths=/tree /image.ext4",
+            "NoExecPaths=+/tree +/image.ext4",
             "-p",
             "BindReadOnlyPaths=/usr /bin /sbin /lib -/lib64 -/etc/mke2fs.conf",
         ])

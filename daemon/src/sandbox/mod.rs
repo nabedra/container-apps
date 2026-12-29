@@ -9,8 +9,10 @@ pub use guest::Output;
 
 use crate::{NodeConfig, types::RegistryAuth, update::sandbox::ready};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Result};
+use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -26,6 +28,31 @@ pub struct Spec {
     pub memory_bytes: u64,
     pub disk_bytes: u64,
     pub image: Option<String>,
+}
+
+/// Machine-only boot data, kept out of identity.json. The network planner
+/// prepares tap0 and enforces bridge policy before it hands us a network.
+/// With no network there is no guest NIC and no access to /dev/net/tun.
+#[derive(Default)]
+pub struct BootOptions {
+    pub env: BTreeMap<String, String>,
+    pub network: Option<Network>,
+}
+
+pub struct Network {
+    pub ip: Ipv4Addr,
+    pub prefix: u8,
+    pub gateway: Ipv4Addr,
+    pub dns: Vec<Ipv4Addr>,
+    pub mtu: u16,
+    pub mac: [u8; 6],
+}
+
+impl Spec {
+    pub fn network_namespace(&self) -> Result<PathBuf> {
+        validate(&self.id, self.incarnation)?;
+        Ok(Path::new("/run/netns").join(format!("nca-{}-{}", self.id, self.incarnation)))
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -153,11 +180,25 @@ impl Vm {
 /// Serialise lifecycle changes by durable id, not display name. Once
 /// accepted, complete the transaction even if its requesting peer goes away.
 pub async fn start(cfg: &NodeConfig, spec: Spec, auth: Option<RegistryAuth>) -> Result<Vm> {
-    let cfg = cfg.clone();
-    tokio::spawn(async move { start_locked(&cfg, spec, auth.as_ref()).await }).await?
+    start_with(cfg, spec, auth, BootOptions::default()).await
 }
 
-async fn start_locked(cfg: &NodeConfig, spec: Spec, auth: Option<&RegistryAuth>) -> Result<Vm> {
+pub async fn start_with(
+    cfg: &NodeConfig,
+    spec: Spec,
+    auth: Option<RegistryAuth>,
+    options: BootOptions,
+) -> Result<Vm> {
+    let cfg = cfg.clone();
+    tokio::spawn(async move { start_locked(&cfg, spec, auth.as_ref(), &options).await }).await?
+}
+
+async fn start_locked(
+    cfg: &NodeConfig,
+    spec: Spec,
+    auth: Option<&RegistryAuth>,
+    options: &BootOptions,
+) -> Result<Vm> {
     validate(&spec.id, spec.incarnation)?;
     let name = spec.hostname.as_bytes();
     if name.is_empty()
@@ -231,14 +272,17 @@ async fn start_locked(cfg: &NodeConfig, spec: Spec, auth: Option<&RegistryAuth>)
         let bytes = record.spec.disk_bytes;
         tokio::task::spawn_blocking(move || disk::clone_disk(&base, &path, bytes)).await??;
     }
-    let boot = tokio::time::timeout(Duration::from_secs(60), vm.boot(&record.spec, &runtime))
-        .await
-        .unwrap_or_else(|_| {
-            Err(io::Error::new(
-                io::ErrorKind::TimedOut,
-                "sandbox boot timed out",
-            ))
-        });
+    let boot = tokio::time::timeout(
+        Duration::from_secs(60),
+        vm.boot(&record.spec, &runtime, options),
+    )
+    .await
+    .unwrap_or_else(|_| {
+        Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            "sandbox boot timed out",
+        ))
+    });
     if let Err(e) = boot {
         vm.halt().await?;
         return Err(e);
@@ -292,6 +336,10 @@ pub async fn stop(data: &Path, id: &str, incarnation: u64, remove: bool) -> Resu
             vm.persist(&record).await?;
         }
         if remove {
+            let snapshots = vm.snapshot_dir();
+            if snapshots.try_exists()? {
+                tokio::fs::remove_dir_all(snapshots).await?;
+            }
             for path in [vm.disk.clone(), vm.disk.with_extension("partial")] {
                 if path.try_exists()? {
                     fs::remove_file(path)?;

@@ -1,5 +1,5 @@
 //! Host end of the guest protocol. No message is trusted, including error text.
-use super::{Vm, invalid};
+use super::{BootOptions, Vm, invalid};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -16,12 +16,32 @@ const CONTROL: Duration = Duration::from_secs(30);
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Reply {
-    Ready { v: u8 },
-    Synced { v: u8 },
-    Stdout { v: u8, data: String },
-    Stderr { v: u8, data: String },
-    Exit { v: u8, code: i32 },
-    Error { v: u8, message: String },
+    Ready {
+        v: u8,
+    },
+    Synced {
+        v: u8,
+    },
+    Resized {
+        v: u8,
+    },
+    Stdout {
+        v: u8,
+        data: String,
+    },
+    Stderr {
+        v: u8,
+        data: String,
+    },
+    Exit {
+        v: u8,
+        code: i32,
+    },
+    Error {
+        v: u8,
+        #[serde(rename = "message")]
+        _message: String,
+    },
 }
 
 /// Bytes are in wire order and need not be UTF-8.
@@ -68,17 +88,14 @@ async fn receive(stream: &mut UnixStream) -> Result<Reply> {
     stream.read_exact(&mut bytes).await?;
     let reply: Reply =
         serde_json::from_slice(&bytes).map_err(|_| invalid("invalid guest reply"))?;
-    if let Reply::Error { v: 1, message } = &reply {
+    if let Reply::Error { v: 1, .. } = &reply {
         // Never reflect guest-controlled content in daemon logs or client errors.
-        if message.len() > FRAME {
-            return Err(invalid("invalid guest error"));
-        }
         return Err(io::Error::other("guest refused request"));
     }
     Ok(reply)
 }
 
-pub(super) async fn configure(vm: &Vm, hostname: &str) -> Result<()> {
+pub(super) async fn configure(vm: &Vm, hostname: &str, options: &BootOptions) -> Result<()> {
     timeout(CONTROL, async {
         // The socket exists before the guest listener does. Only retry the
         // connection, never a request whose result is unknown.
@@ -100,11 +117,18 @@ pub(super) async fn configure(vm: &Vm, hostname: &str) -> Result<()> {
                 Err(e) => return Err(e),
             }
         };
-        send(
-            &mut stream,
-            json!({"v":1,"op":"configure","id":vm.id,"hostname":hostname}),
-        )
-        .await?;
+        let mut config = json!({"v":1,"op":"configure","id":vm.id,"hostname":hostname});
+        if !options.env.is_empty() {
+            config["env"] = json!(options.env);
+        }
+        if let Some(net) = &options.network {
+            config["ip"] = json!(net.ip);
+            config["prefix"] = json!(net.prefix);
+            config["gateway"] = json!(net.gateway);
+            config["dns"] = json!(net.dns);
+            config["mtu"] = json!(net.mtu);
+        }
+        send(&mut stream, config).await?;
         match receive(&mut stream).await? {
             Reply::Ready { v: 1 } => Ok(()),
             _ => Err(invalid("guest did not confirm configuration")),
@@ -114,6 +138,19 @@ pub(super) async fn configure(vm: &Vm, hostname: &str) -> Result<()> {
 }
 
 impl Vm {
+    /// Ask the kernel to online the devices just grown by the hypervisor.
+    pub async fn online_resources(&self) -> Result<()> {
+        timeout(CONTROL, async {
+            let mut s = connect(self).await?;
+            send(&mut s, json!({"v":1,"op":"resize"})).await?;
+            match receive(&mut s).await? {
+                Reply::Resized { v: 1 } => Ok(()),
+                _ => Err(invalid("guest did not confirm device growth")),
+            }
+        })
+        .await?
+    }
+
     pub async fn sync(&self) -> Result<()> {
         timeout(CONTROL, async {
             let mut s = connect(self).await?;
