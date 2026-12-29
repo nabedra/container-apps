@@ -130,7 +130,8 @@ The inner `with` block removes it on exit. To come back later, use
 `cluster.sandboxes.get("dev")` from a new client. Remove it with `box.remove()`.
 
 Run `nca machines` first. A sandbox needs an x86-64 Linux host with kernel
-6.8 or newer, access to `/dev/kvm`, and the XFS and ext4 formatting tools.
+6.8 or newer, access to `/dev/kvm`, the XFS and ext4 formatting tools, IPv4
+and nftables support for filtering traffic in both directions on an interface.
 Machines without these can still run apps. The first sandbox also needs the
 signed runtime and image for this release. See the [API](docs/api/v3.md#sandboxes)
 and [verification status](docs/testing/1.3.0/README.md).
