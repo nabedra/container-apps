@@ -6,7 +6,7 @@
 | VBOX-002 | A command outlives its caller | invariant | PENDING | Run VBOX-002 with its negative control. |
 | VBOX-003 | The next use wakes the same programs | liveness | PENDING | Run VBOX-003 with its negative control. |
 | VBOX-004 | Five agents start at the same point | use-case | PENDING | Run VBOX-004 with its negative control. |
-| VBOX-005 | Only granted destinations are reachable | invariant | PENDING | Run VBOX-005 with its negative control. |
+| VBOX-005 | Only granted destinations are reachable | invariant | PASS | [Manual review confirmed 24 expected replies, 57 denials and the app control. The helper misclassified 12 clean proxy closes.](evidence/sandboxes/VBOX-005.md) |
 | VBOX-006 | A restricted secret stays outside the guest | invariant | PENDING | Run VBOX-006 with its negative control. |
 | VBOX-007 | A team sees only its own work and stays within quota | invariant | PENDING | Run VBOX-007 with its negative control. |
 | VBOX-008 | One replacement recovers the disk | liveness | PENDING | Run VBOX-008 with its negative control. |

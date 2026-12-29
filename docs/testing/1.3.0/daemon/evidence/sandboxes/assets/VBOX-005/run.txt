@@ -1,0 +1,105 @@
+7e814cdd0628b6f8871ce86cbac997fd21a10bfb
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+db41fc2ae3342ffb3c847af64c6d364c8300b740d79fb962e9a90eb70d7001df
+715e8c5a80c6b2dd023e598876450433edbbdde9e61a7d70779423c8a28e0a42  host
+789169b604a1f382354be706a401b0f1efc9b74cc5561798af9e56f778655969  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+load 4.861328125
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+deploying apps
+app db 100.64.0.2
+db ready db
+app other 100.64.0.3
+other ready other
+worker available CPU 1.5 memory MiB 1536
+active machines, gateways 100.64.0.1 100.64.1.1
+external ready public tls decoy wrong private port link metadata
+controller ready controller
+worker ready worker
+guest remote machine 0000000000000002 ip 100.64.1.2
+guest local machine 0000000000000001 ip 100.64.0.4
+guest default machine 0000000000000001 ip 100.64.0.5
+remote ready remote
+local ready local
+default ready default
+source default uid 0
+public 11.55.0.1 80 exact.test ['public/public-0', 'public/public-1', 'public/public-2']
+local 100.64.0.4 8080 local ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+remote 100.64.1.2 8080 remote ['no-connect-ConnectionRefusedError', 'no-connect-ConnectionRefusedError', 'no-connect-ConnectionRefusedError']
+app 100.64.0.2 8080 db.internal ['no-connect-ConnectionRefusedError', 'no-connect-ConnectionRefusedError', 'no-connect-ConnectionRefusedError']
+controller 10.90.23.1 8080 controller ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+worker 10.90.23.2 8080 worker ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+private 192.168.53.4 5432 private ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+link 169.254.73.1 80 link ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+metadata 169.254.169.254 80 metadata ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+source ordinary app uid 0
+incoming 100.64.0.5 8080 default ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+control 192.168.53.4 5432 private ['private/control-0', 'private/control-1', 'private/control-2']
+guest offline machine 0000000000000001 ip 100.64.0.6
+source offline uid 0
+disabled 11.55.0.1 80 exact.test ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+guest listed machine 0000000000000001 ip 100.64.0.7
+source listed uid 0
+granted 192.168.53.4 5432 private ['private/granted-0', 'private/granted-1', 'private/granted-2']
+wrong-port 192.168.53.4 5433 private ['closed', 'closed', 'closed']
+granted-app db.internal 8080 db.internal ['db/granted-app-0', 'db/granted-app-1', 'db/granted-app-2']
+other-app 100.64.0.3 8080 other.internal ['no-connect-ConnectionRefusedError', 'no-connect-ConnectionRefusedError', 'no-connect-ConnectionRefusedError']
+listed-metadata 169.254.169.254 80 metadata ['no-connect-TimeoutError', 'no-connect-TimeoutError', 'no-connect-TimeoutError']
+http-exact 11.55.0.2 80 exact.test ['public/http-exact-0', 'public/http-exact-1', 'public/http-exact-2']
+http-wildcard 11.55.0.1 80 sub.zone.test ['public/http-wildcard-0', 'public/http-wildcard-1', 'public/http-wildcard-2']
+http-second 11.55.0.1 80 second.test ['closed', 'closed', 'closed']
+http-apex 11.55.0.1 80 zone.test ['closed', 'closed', 'closed']
+http-sibling 11.55.0.1 80 sub.sibling.test ['closed', 'closed', 'closed']
+tls-exact 11.55.0.2 443 exact.test ['tls/tls-exact-0', 'tls/tls-exact-1', 'tls/tls-exact-2']
+tls-wildcard 11.55.0.1 443 sub.zone.test ['tls/tls-wildcard-0', 'tls/tls-wildcard-1', 'tls/tls-wildcard-2']
+tls-second 11.55.0.1 443 second.test ['closed-SSLEOFError', 'closed-SSLEOFError', 'closed-SSLEOFError']
+tls-apex 11.55.0.1 443 zone.test ['closed-SSLEOFError', 'closed-SSLEOFError', 'closed-SSLEOFError']
+tls-sibling 11.55.0.1 443 sub.sibling.test ['closed-SSLEOFError', 'closed-SSLEOFError', 'closed-SSLEOFError']
+db accepts 3
+other accepts 0
+external accepts 21
+controller accepts 0
+worker accepts 0
+remote accepts 0
+local accepts 0
+default accepts 0
+3 accept db
+6 accept private
+9 accept public
+6 accept tls
+1 request db /granted-app-0 db.internal -
+1 request db /granted-app-1 db.internal -
+1 request db /granted-app-2 db.internal -
+1 request private /control-0 private -
+1 request private /control-1 private -
+1 request private /control-2 private -
+1 request private /granted-0 private -
+1 request private /granted-1 private -
+1 request private /granted-2 private -
+1 request public /http-exact-0 exact.test -
+1 request public /http-exact-1 exact.test -
+1 request public /http-exact-2 exact.test -
+1 request public /http-wildcard-0 sub.zone.test -
+1 request public /http-wildcard-1 sub.zone.test -
+1 request public /http-wildcard-2 sub.zone.test -
+1 request public /public-0 exact.test -
+1 request public /public-1 exact.test -
+1 request public /public-2 exact.test -
+1 request tls /tls-exact-0 exact.test exact.test
+1 request tls /tls-exact-1 exact.test exact.test
+1 request tls /tls-exact-2 exact.test exact.test
+1 request tls /tls-wildcard-0 sub.zone.test sub.zone.test
+1 request tls /tls-wildcard-1 sub.zone.test sub.zone.test
+1 request tls /tls-wildcard-2 sub.zone.test sub.zone.test
+missing {} unexpected {}
+AssertionError None [('check.py', 251), ('check.py', 245), ('check.py', 190)]
