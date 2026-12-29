@@ -12,7 +12,7 @@
 | VBOX-008 | One replacement recovers the disk | liveness | PASS | [EC2 recovery in 7.115 s, live return and no-store control](evidence/sandboxes/VBOX-008.md) with a custom responder and controlled store. |
 | VBOX-009 | A person can take over the agent’s screen | use-case | PARTIAL_PASS | Screen events and isolation passed. The person reported success, then Chromium closed before Playwright could verify handback or the second PNG. |
 | VBOX-010 | My own tools use the private connection | use-case | PENDING | Run VBOX-010 with its negative control. |
-| VBOX-011 | An agent fixes an app through MCP alone | use-case | PENDING | Run VBOX-011 with its negative control. |
+| VBOX-011 | An agent fixes an app through MCP alone | use-case | PASS | [MCP repaired both tests and served the private page. The bound session passed all five denials.](evidence/sandboxes/VBOX-011.md) |
 | VBOX-012 | Files survive transfer and editing | use-case | FAIL | [Edits and 32 MiB transfers passed. CLI directory copy exited 1. Its fix compiled and awaits runtime verification.](evidence/sandboxes/VBOX-012.md) |
 | VBOX-013 | An authorized setup runs once | use-case | PASS | [Two creates shared one setup. Script and digest changes reran it, failed setup retried and both restricted grants were denied.](evidence/sandboxes/VBOX-013.md) |
 | VBOX-014 | A saved disk starts independent machines | use-case | PASS | [Three guests restored the file without the service and kept independent writes. Deleting the save blocked a fourth create.](evidence/sandboxes/VBOX-014.md) |
