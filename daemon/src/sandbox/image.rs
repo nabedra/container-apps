@@ -136,16 +136,20 @@ async fn remove(client: &Client, id: &str) -> Result<()> {
 // Neither the image's entrypoint nor anything in its filesystem is ever
 // executed. Preserve numeric ids and file capabilities. mkfs copies a
 // directory into a fresh filesystem, never opening a guest-written one.
+// Report the failed stage by exit code. tar's diagnostics can contain
+// arbitrary image data and must never reach the machine log.
 const CONVERT: &str = r#"set -eu
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
-tar -C /tree --numeric-owner --same-owner --same-permissions --xattrs --xattrs-include=security.capability --exclude=./.dockerenv --exclude=.dockerenv -xf -
-set -- $(du -sB1 /tree)
-bytes=$1
-set -- $(du --inodes -s /tree)
-inodes=$(( $1 * 2 + 4096 ))
+tar -C /tree --numeric-owner --same-owner --same-permissions --xattrs --xattrs-include=security.capability --exclude=./.dockerenv --exclude=.dockerenv -xf - || exit 41
+# GNU tar can stop at the end marker before Docker finishes sending padding.
+cat >/dev/null || exit 41
+bytes=$(du -sB1 /tree) || exit 42
+bytes=${bytes%%[[:space:]]*}
+count=$(du --inodes -s /tree) || exit 42
+inodes=$(( ${count%%[[:space:]]*} * 2 + 4096 ))
 mib=$(( (bytes + bytes / 4 + inodes * 1024) / 1048576 + 64 ))
-truncate -s "$mib"M /image.ext4
-mkfs.ext4 -q -F -b 4096 -m 0 -N "$inodes" -d /tree /image.ext4
+truncate -s "$mib"M /image.ext4 || exit 43
+mkfs.ext4 -q -F -b 4096 -m 0 -N "$inodes" -d /tree /image.ext4 || exit 44
 "#;
 
 async fn convert(client: &Client, id: &str, dir: &Path) -> Result<()> {
@@ -171,6 +175,8 @@ async fn convert(client: &Client, id: &str, dir: &Path) -> Result<()> {
             "-p",
             "PrivateDevices=yes",
             "-p",
+            "MountAPIVFS=yes",
+            "-p",
             "NoNewPrivileges=yes",
             "-p",
             "CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_FSETID CAP_SETFCAP",
@@ -179,11 +185,15 @@ async fn convert(client: &Client, id: &str, dir: &Path) -> Result<()> {
             "-p",
             "ProtectKernelTunables=yes",
             "-p",
+            "ProtectControlGroups=yes",
+            "-p",
             "RestrictNamespaces=yes",
             "-p",
-            "SystemCallFilter=~@mount @reboot @swap @module @raw-io",
+            "SystemCallArchitectures=native",
             "-p",
-            "RestrictAddressFamilies=none",
+            // systemd-run sends the unit-file keyword "none" as an
+            // unknown address family. Deny socket creation at the syscall.
+            "SystemCallFilter=~@mount @reboot @swap @module @raw-io socket:EAFNOSUPPORT socketpair:EAFNOSUPPORT",
             "-p",
             "NoExecPaths=+/tree +/image.ext4",
             "-p",
@@ -214,9 +224,21 @@ async fn convert(client: &Client, id: &str, dir: &Path) -> Result<()> {
     .await;
     drop(input);
     let status = child.wait().await?;
-    result?;
-    if !status.success() {
-        return Err(io::Error::other("could not convert Docker export to ext4"));
+    // If the converter exited first, the broken pipe is a consequence.
+    // A failed Docker stream still takes precedence over a truncated tar.
+    if status.success()
+        || result
+            .as_ref()
+            .is_err_and(|e| e.kind() != io::ErrorKind::BrokenPipe)
+    {
+        return result;
     }
-    Ok(())
+    let stage = match status.code() {
+        Some(41) => "extract Docker export",
+        Some(42) => "measure extracted image",
+        Some(43) => "size sandbox image",
+        Some(44) => "populate ext4 image",
+        _ => "run sandbox image converter",
+    };
+    Err(io::Error::other(format!("could not {stage} ({status})")))
 }
