@@ -1,0 +1,18 @@
+second	share	state	new_ready	old_ready	wanted	ready	app	message
+0.9	-	-	-	-	4	4	ready	-
+16.1	5	starting	0/2	4/4	4	4	rolling_out	5% of visitors get the new version once its pods are ready; pod drain8:1:306: container running: waiting for the readiness check
+16.4	5	starting	0/2	4/4	4	4	rolling_out	5% of visitors get the new version once its pods are ready; pod drain8:0:306: container running: waiting for the readiness check
+16.9	5	waiting	2/2	4/4	4	6	rolling_out	5% of visitors have the new version, 50% with the next promote
+31.9	5	waiting	2/4	4/8	8	6	rolling_out	5% of visitors have the new version, 50% with the next promote
+32.1	5	waiting	2/4	4/8	8	6	rolling_out	5% of visitors have the new version, 50% with the next promote; pod drain8:2:317: container running: waiting for the readiness check
+33.1	5	waiting	4/4	6/8	8	10	rolling_out	5% of visitors have the new version, 50% with the next promote
+33.4	5	waiting	4/4	8/8	8	12	rolling_out	5% of visitors have the new version, 50% with the next promote
+53.7	5	waiting	4/5	8/9	8	12	rolling_out	5% of visitors have the new version, 50% with the next promote
+53.9	5	waiting	4/5	8/9	8	12	rolling_out	5% of visitors have the new version, 50% with the next promote; pod drain8:3:343: container running: waiting for the readiness check
+54.4	5	waiting	4/5	9/9	8	13	rolling_out	5% of visitors have the new version, 50% with the next promote; pod drain8:3:343: container running: waiting for the readiness check
+54.7	5	waiting	5/5	9/9	8	14	rolling_out	5% of visitors have the new version, 50% with the next promote
+64.4	5	waiting	5/5	8/8	8	13	rolling_out	5% of visitors have the new version, 50% with the next promote
+64.7	5	waiting	4/4	8/8	8	12	rolling_out	5% of visitors have the new version, 50% with the next promote
+65.7	5	waiting	4/4	8/9	8	12	rolling_out	5% of visitors have the new version, 50% with the next promote
+66.4	5	waiting	4/4	9/9	8	13	rolling_out	5% of visitors have the new version, 50% with the next promote
+76.4	5	waiting	4/4	8/8	8	12	rolling_out	5% of visitors have the new version, 50% with the next promote
