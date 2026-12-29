@@ -37,3 +37,10 @@ The temporary release used the staged runtime from `b27530db2`.
 The missing guarantee is a separate host user for each engine. After
 repair, the next observation would compare both live user IDs and disk
 owners. No rerun was made.
+
+At `ee860a6f6` the launcher requests a fresh dynamic user and group
+per engine and checks the peer's nonzero, matching IDs before device
+and disk handoff. A random 104-bit suffix minimizes collisions with
+existing account names. The Linux library compiled with
+`cargo check --offline --locked --lib -j1`. Existing engines retain
+their old IDs until relaunched. Runtime separation remains unverified.
