@@ -1,0 +1,32 @@
+[
+ {
+  "type": "app.rollout",
+  "timestamp": 1798544166449,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 5,
+   "to": 20
+  }
+ },
+ {
+  "type": "app.rollout",
+  "timestamp": 1798544211582,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 20,
+   "to": 50
+  }
+ },
+ {
+  "type": "app.rollout",
+  "timestamp": 1798544256915,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 50,
+   "to": 100
+  }
+ }
+]
