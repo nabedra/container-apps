@@ -1994,6 +1994,7 @@ const MACHINE_COLS: &[(&str, &str)] = &[
     ("VERSION", "/daemon_version"),
     ("INGRESS", "/ingress"),
     ("LAST_SEEN", "/last_seen"),
+    ("SANDBOXES", "/sandboxes"),
 ];
 
 fn label_query(labels: &[String]) -> Result<Vec<String>> {
@@ -2016,7 +2017,21 @@ pub async fn machines(g: &Global, a: MachinesArgs) -> Result<()> {
         q.push(format!("state={}", encode(s)));
     }
     let rows = list(&cl, &with_query("/v3/machines", &q)).await?;
-    show_list(g, rows, MACHINE_COLS, None);
+    show_list(
+        g,
+        rows,
+        MACHINE_COLS,
+        Some(|machine| {
+            let mut row = machine.clone();
+            let value = match str_of(machine, "/sandboxes") {
+                Some("ready") => "yes".to_string(),
+                Some(reason) => format!("no: {reason}"),
+                None => "no: waiting for the cluster update or machine facts".to_string(),
+            };
+            row["sandboxes"] = Value::String(value);
+            row
+        }),
+    );
     Ok(())
 }
 

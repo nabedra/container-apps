@@ -560,6 +560,13 @@ pub(crate) fn view_section(
 ) -> Result<()> {
     let section = state.read(|c| {
         let Some(t) = target(c)? else {
+            // Workers have no replicated declarations. Include the effective
+            // source only once the upgrade has settled, even if it is the
+            // default. An old controller's view has no such key.
+            extra.insert(
+                crate::update::sandbox::SOURCE_KEY.into(),
+                Value::String(config(c)?.1),
+            );
             return Ok(None);
         };
         let attempt: Option<i64> = c

@@ -206,6 +206,7 @@ fn machine_dto(
         cloud: facts.cloud.clone(),
         instance_id: facts.instance_id.clone(),
         instance_type: facts.instance_type.clone(),
+        sandboxes: facts.sandboxes.clone(),
         labels: m.info.labels.clone(),
         architecture: crate::scheduler::model::machine_architecture(&m.info),
         daemon_version: m.info.daemon_version.clone(),

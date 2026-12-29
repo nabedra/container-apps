@@ -142,7 +142,51 @@ fn measure_local(data_dir: &Path) -> MachineFacts {
         zone: None,
         instance_id: None,
         instance_type: None,
+        sandboxes: None,
     }
+}
+
+/// Check local prerequisites before contacting the release source. Repeat this
+/// probe so installing a missing tool does not require restarting the daemon.
+pub(crate) fn sandbox_host() -> Result<(), &'static str> {
+    use std::os::unix::fs::PermissionsExt;
+    if host_architecture() != "amd64" {
+        return Err("use an x86_64 machine for sandboxes");
+    }
+    let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
+    let mut parts = kernel.split(|c: char| !c.is_ascii_digit());
+    let mut next = || {
+        parts
+            .next()
+            .and_then(|n| n.parse::<u32>().ok())
+            .unwrap_or(0)
+    };
+    if (next(), next()) < (6, 8) {
+        return Err("upgrade the host Linux kernel to 6.8 or later");
+    }
+    if std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open("/dev/kvm")
+        .is_err()
+    {
+        return Err("enable nested virtualization and allow access to /dev/kvm");
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let has = |tool: &str| {
+        std::env::split_paths(&path).any(|dir| {
+            dir.join(tool)
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        })
+    };
+    if !has("mkfs.xfs") {
+        return Err("install xfsprogs for mkfs.xfs");
+    }
+    if !has("mkfs.ext4") {
+        return Err("install e2fsprogs for mkfs.ext4");
+    }
+    Ok(())
 }
 
 /// [`measure_local`] plus the cloud metadata: at `metadata_url` when the operator set one, else

@@ -1239,6 +1239,9 @@ pub struct MachineFacts {
     pub zone: Option<String>,
     pub instance_id: Option<String>,
     pub instance_type: Option<String>,
+    /// "ready" only after installation. Absent on daemons before 1.3.0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sandboxes: Option<String>,
 }
 
 /// Capacity a machine holds back from pods (`nca join --reserve-*`, `NodeConfig.reserve`).
