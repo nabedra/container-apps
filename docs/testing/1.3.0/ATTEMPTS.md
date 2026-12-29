@@ -67,3 +67,24 @@ performance issues and asked to avoid repeat tests. Keep the measured
 results. The size decision remains in effect. Continue first-time
 functional checks. Do not retry the delayed image control or remeasure
 the idle timers and wake times.
+
+## KVM readiness after an update
+
+VBOX-022 reached 1.3.0 on all five machines. A worker advertised itself
+as ready, but systemd could not determine the supplementary groups for the
+first guest (216/GROUP). The device had group ID 991. The worker lacked
+a kvm group entry. The precise cause of that failure was not isolated.
+
+Before this functional repair the following records each have zero
+ordinary attempts and the owner's one additional repair available.
+
+| Record | Scope |
+| --- | --- |
+| VBOX-017 | A host must be able to give its unprivileged engine access to the device before taking work. |
+| VBOX-022 | Readiness of the upgraded worker before the first guest. |
+| VBOX-024 | A worker without suitable access must stay out of runtime acquisition. |
+
+Limit the change to readiness and an actionable remedy. Keep the existing
+guest device permissions and host isolation. Compile the change. The
+owner excluded repeat tests, so these results stay on their original
+builds. The additional allowance does not turn a failed check into a pass.
