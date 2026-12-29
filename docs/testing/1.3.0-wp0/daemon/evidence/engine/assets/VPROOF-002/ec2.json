@@ -1,0 +1,20 @@
+{
+  "boto3": "1.45.8",
+  "region": "us-east-1",
+  "minutes": 90,
+  "base": "9717a5c2da281441dd6d6b563164152e2ec1c0ae",
+  "archive_sha256": "383f57fd2e6ecafb4878ba31038fb81dc227c91776d31665f4ea353ca8fc9e15",
+  "instance_type": "m8i.large",
+  "market": "on-demand",
+  "requested": {
+    "NestedVirtualization": "enabled"
+  },
+  "received": {
+    "CoreCount": 1,
+    "ThreadsPerCore": 2,
+    "NestedVirtualization": "enabled"
+  },
+  "final_states": [
+    "terminated"
+  ]
+}
