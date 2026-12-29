@@ -6,7 +6,8 @@
 //!   ready and has stayed healthy for [`HEALTHY_HOLD_MS`], or when it serves nothing itself
 //!   and the app keeps a copy. A rollout never takes an app with nothing ready to zero.
 //! - The last version that served stays until then, also while its pods are not ready or their
-//!   machine is away ([`keeps_place`]): an update that fails leaves the app with it.
+//!   machine is away ([`keeps_place`]): an update that fails leaves the app with it. Without a newer
+//!   copy in its slot it stays for a limited time only.
 //! - Persistent volumes: stop-then-start, one slot at a time ([`plan_stateful_update`], the
 //!   one place the volumes package changes).
 //! - No room for a surge pod: it is pending without an allocation and counts for nothing.
@@ -35,6 +36,13 @@ use std::time::{Duration, Instant};
 /// starts would fail its rollout. The start backoff puts the fifth start at about 10 s, and this
 /// leaves it the time to become ready.
 const CRASH_LOOP_AFTER_MS: Millis = 12_000;
+
+/// How long a copy of the version before that is not ready keeps a slot without a newer copy while
+/// another one serves: a restart takes less.
+const NOT_READY_MS: Millis = 60_000;
+/// How long it keeps such a slot after its machine was committed unreachable: a machine that is
+/// stopped and started is back by then.
+pub(crate) const LOST_MS: Millis = 180_000;
 
 /// Active ready rows on reachable machines per (app, pod), for the never-to-zero rule.
 pub(crate) fn ready_counts<'a>(model: &Model<'a>) -> BTreeMap<(&'a str, &'a str), usize> {
@@ -70,8 +78,11 @@ fn replaces(model: &Model<'_>, q: &AllocationRecord, r: &AllocationRecord, curre
 /// of the version that served when another one replaced it, until a newer copy in its slot is ready
 /// and has stayed healthy for the hold. So an app whose new version never works has the one before.
 ///
-/// A copy that is broken by the rules for a new one ([`plan`]) must not hold up the repair: it goes
-/// while another copy serves, unless a newer one in its slot has yet to get ready.
+/// It must not hold up a repair or a drain. While another copy of the pod serves, it goes when its
+/// machine is being vacated, when it crash-loops and no newer copy in its slot has yet to get ready,
+/// and when it was not ready for [`NOT_READY_MS`] and its slot has no newer copy: there may be no
+/// room for one. On a lost machine it waits [`LOST_MS`] for a newer copy in its slot, not longer,
+/// and not at all when nothing says since when the machine is lost.
 ///
 /// The version before that has slots of its own does not come here ([`retire_beside`]).
 pub(crate) fn keeps_place(
@@ -89,7 +100,6 @@ pub(crate) fn keeps_place(
         || r.generation >= p.generation
         || r.state != AllocationState::Active
         || (r.status == CommittedStatus::Ready && !away)
-        || (away && !model.keeps(r.machine))
     {
         return false;
     }
@@ -101,17 +111,24 @@ pub(crate) fn keeps_place(
         return false;
     }
     let ready = |q: &AllocationRecord| q.status == CommittedStatus::Ready;
+    let detail = |q: &AllocationRecord| inputs.details.get(&detail_key(q));
     let newer = || (rows.iter().copied()).filter(|q| replaces(model, q, r, p.generation));
-    if newer().any(|q| ready(q) && PodDetail::held(inputs.details.get(&detail_key(q)), now)) {
+    if newer().any(|q| ready(q) && PodDetail::held(detail(q), now)) {
         return false;
     }
-    let broken = inputs.details.get(&detail_key(r)).is_some_and(|d| {
-        let exited = d.message.as_deref().and_then(exit_code).is_some();
-        d.ready_since.is_none()
-            && ((exited && d.exits >= CRASH_LOOP_EXITS)
-                || now.saturating_sub(d.waiting_since) >= PROGRESS_DEADLINE_MS)
+    let stays = model.keeps(r.machine);
+    let alone = rows.iter().all(|q| q.generation <= r.generation);
+    if away {
+        return stays && (!alone || inputs.lost.contains(&r.machine));
+    }
+    if ready_in_pod == 0 {
+        return true;
+    }
+    let crash_loops = detail(r).is_some_and(|d| {
+        d.exits >= CRASH_LOOP_EXITS && d.message.as_deref().and_then(exit_code).is_some()
     });
-    !(broken && ready_in_pod > 0 && newer().all(ready))
+    let long = detail(r).is_some_and(|d| now.saturating_sub(d.waiting_since) >= NOT_READY_MS);
+    stays && !(crash_loops && newer().all(ready)) && !(long && alone)
 }
 
 /// Whether the reconciler retires `r`, an active outdated copy of a stateless instance

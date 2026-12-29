@@ -383,8 +383,11 @@ impl LeaderTask for ReconcilerTask {
             if quiet.covers(&snap) {
                 return Ok(None);
             }
-            let inputs = state.rollout_inputs()?;
+            let mut inputs = state.rollout_inputs()?;
             let now = now_ms();
+            if snap.machines.iter().any(|m| !m.reachable) {
+                inputs.lost = state.lost_since(now - rollout::LOST_MS)?;
+            }
             let mut commands = reconcile_with(&snap, &inputs, now);
             // Decision 56: a pod its suspected machine never acknowledged is placed again now.
             let unacknowledged = unacknowledged_on_suspected(&snap);
