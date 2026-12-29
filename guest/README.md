@@ -46,3 +46,54 @@ exit status 128 plus its number. A disconnected command continues draining its p
 `sync` returns `synced` after syncing filesystems. After the engine exposes new capacity,
 `resize` brings CPUs online and grows ext4 to the device size, then returns `resized`.
 Memory comes online through the kernel. Errors use `op=error` with a `message` string.
+
+### Commands and files
+
+Every frame below carries `"v":1` and `"op"` with the indicated name. A question
+mark means optional. Timestamps are Unix milliseconds. Byte fields use padded
+standard Base64 with 1 to 32,768 decoded bytes per frame. A body is zero or more
+`data{data}` frames followed by `done{}`. The sender must finish a body before
+expecting a reply. An `error{message}` replaces any reply and ends the exchange.
+Treat guest errors as untrusted. The literal `python3 unavailable` means the
+image needs Python 3 installed.
+
+| Request | Reply in order |
+|---|---|
+| `start{command?,cwd?,timeout?,background?,shell?,python?}` | `started{id}` |
+| `commands{}` | Zero or more `command{id,command,background,at,first,next,exit_code,timed_out}`, then `done{}` |
+| `output{id,from?,follow?,tail?}` | Zero or more `chunk{stream,data,offset,at}`, zero or more `result{data}`, then `end{next,exit_code,timed_out}` |
+| `input{id,data}` or `stop{id}` | `done{}` |
+| `put{path,tar?}` followed by a body | `done{}` |
+| `get{path,tar?}` | `file{tar}` followed by a body |
+| `edit{path,old?,new?}` | `done{}` |
+| `files{path}` | Zero or more `entry{name,directory,size}`, then `done{}` |
+| `activity{}` | `active{commands,connections}` |
+| `connect{port}` | `ready{}` then unframed duplex TCP bytes |
+
+Omit `command` to send UTF-8 code as a body. Omit both `old` and `new` to send a
+UTF-8 JSON object containing these two strings as a body. The limit for each such
+body is 16 MiB. File bodies stream without that limit. An edit requires exactly
+one occurrence of a nonempty string. Files use absolute paths. For directories
+set `tar:true` and send or receive uncompressed tar with relative names and
+only regular files and directories. A get without `tar` infers the type.
+
+Commands start in `/` by default. Supply `timeout` in milliseconds to terminate
+the process group. `background:true` allows input. A string `shell` selects
+a persistent shell by session ID. `python:true` selects the guest's shared
+Python interpreter. These three modes are mutually exclusive. Sessions keep
+their working directory between calls. List entries show the first 4096 bytes
+of each command, rounded down to a character boundary. A running command has
+`exit_code:null`. `timed_out` is a boolean.
+
+Offsets count raw bytes of stdout and stderr together. The retained interval
+is `[first,next)` with up to 16 MiB per command. Read from `from` (default zero)
+or give `tail` in lines. If data has expired, the first chunk's offset advances
+to the oldest available byte. A `chunk` carries a starting offset and stream
+`stdout` or `stderr`. Set `follow:true` to wait for further chunks until exit.
+For completed Python commands, concatenate decoded result bytes separately to
+get UTF-8 JSON `{"value":42,"images":["…"],"error":null}`. Images are Base64 PNGs
+and errors are tracebacks. A Python result can be up to 16 MiB.
+
+Activity counts running foreground commands and open tunnels. A tunnel dials
+only guest IPv4 loopback on a nonzero TCP port. After `ready`, failures close
+the stream without writing any more JSON.
