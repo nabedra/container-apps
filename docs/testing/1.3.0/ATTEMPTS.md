@@ -117,3 +117,13 @@ Scope the repair to the per-guest service identity. Keep the existing
 service names, private paths, device restrictions and resource limits.
 Preserve existing running machines through daemon upgrades. Compile the
 change only and keep the original result. No repeat check.
+
+## Public sandbox events
+
+VBOX-020 has one ordinary attempt left before this repair. The first
+check saw 49 committed sandbox events but none of them in the public
+cluster event log. The public catalog omits the sandbox types. Keep
+the existing access checks, redact private data and preserve old event
+names and formats. Align supported filter names in the daemon and the
+Python SDK, and describe the public lifecycle events in the API reference.
+Compile only. Do not repeat the live check.

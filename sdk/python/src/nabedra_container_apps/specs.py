@@ -89,9 +89,10 @@ _EVENT_TYPES = frozenset(
         "update.finished", "update.stopped",
         "sandbox.created", "sandbox.waiting", "sandbox.starting", "sandbox.running",
         "sandbox.sleeping", "sandbox.asleep", "sandbox.waking", "sandbox.resizing",
-        "sandbox.resized", "sandbox.saving", "sandbox.saved", "sandbox.copied",
-        "sandbox.failed", "sandbox.operation_failed", "sandbox.detached", "sandbox.removing",
-        "sandbox.removed", "sandbox.snapshot_lost", "sandbox.snapshot_removed",
+        "sandbox.resized", "sandbox.url_changed", "sandbox.saving", "sandbox.saved",
+        "sandbox.copied", "sandbox.copy_failed", "sandbox.evicting", "sandbox.detached",
+        "sandbox.failed", "sandbox.operation_failed", "sandbox.removing", "sandbox.removed",
+        "sandbox.snapshot_lost", "sandbox.snapshot_removed",
     }
 )  # fmt: skip
 # What an infrastructure responder may listen to, beside every volume request. ``capacity.*`` was
