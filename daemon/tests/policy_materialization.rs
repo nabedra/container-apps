@@ -289,6 +289,9 @@ fn inbound_admits_only_what_this_view_allows() {
         target: "pod0:8080".into(),
         ..Route::default()
     });
+    // A deploy points a route at a port that its pod declares.
+    let target = view.endpoints.iter_mut().find(|e| e.ip == local0).unwrap();
+    target.ports = vec![8080];
     let policy = net::policy_from_view(&view);
     let proxy = Ipv4Addr::new(10, 4, 7, 1);
     assert!(admits(&policy.inbound, proxy, local0, 8080));
@@ -305,6 +308,7 @@ fn inbound_admits_only_what_this_view_allows() {
     let mut withdrawn = view.allocations[0].clone();
     withdrawn.record.state = AllocationState::Stopping;
     withdrawn.record.ip = Ipv4Addr::new(10, 4, 0, 250);
+    withdrawn.pod.ports = vec![8080];
     view.allocations.push(withdrawn);
     let policy = net::policy_from_view(&view);
     let draining = Ipv4Addr::new(10, 4, 0, 250);
