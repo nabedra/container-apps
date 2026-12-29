@@ -1,6 +1,11 @@
+mod commands;
 mod configure;
+mod files;
+mod history;
 mod init;
+mod process;
 mod protocol;
+mod tunnel;
 
 use protocol::{Channel, Listener, Request, Response};
 use std::io;
@@ -15,6 +20,34 @@ static CONFIG: Mutex<()> = Mutex::new(());
 fn handle(socket: &mut Channel) -> io::Result<()> {
     match socket.read()? {
         Request::Exec { v: 1, argv, cwd } => socket.exec(&argv, &cwd),
+        request @ Request::Start { v: 1, .. } => commands::start(socket, request),
+        Request::Commands { v: 1 } => commands::list(socket),
+        Request::Activity { v: 1 } => commands::activity(socket),
+        Request::Output {
+            v: 1,
+            id,
+            from,
+            follow,
+            tail,
+        } => commands::output(socket, &id, from, follow, tail),
+        Request::Input { v: 1, id, data } => {
+            commands::input(&id, &protocol::decode(&data)?)?;
+            socket.send(Response::Done)
+        }
+        Request::Stop { v: 1, id } => {
+            commands::stop(&id)?;
+            socket.send(Response::Done)
+        }
+        Request::Put { v: 1, path, tar } => files::put(socket, &path, tar),
+        Request::Get { v: 1, path, tar } => files::get(socket, &path, tar),
+        Request::Files { v: 1, path } => files::list(socket, &path),
+        Request::Edit {
+            v: 1,
+            path,
+            old,
+            new,
+        } => files::edit(socket, &path, old, new),
+        Request::Connect { v: 1, port } => tunnel::connect(socket, port),
         Request::Resize { v: 1 } => {
             let _guard = CONFIG
                 .lock()
