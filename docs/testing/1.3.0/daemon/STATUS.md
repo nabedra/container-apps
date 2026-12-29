@@ -18,7 +18,7 @@
 | VBOX-014 | A saved disk starts independent machines | use-case | PENDING | Run VBOX-014 with its negative control. |
 | VBOX-015 | A machine grows while it runs | use-case | PENDING | Run VBOX-015 with its negative control. |
 | VBOX-016 | A name keeps the machine until removal | liveness | PENDING | Run VBOX-016 with its negative control. |
-| VBOX-017 | Only capable machines take work | invariant | PENDING | Run VBOX-017 with its negative control. |
+| VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
 | VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
 | VBOX-019 | A link shares only the requested service | use-case | PENDING | Run VBOX-019 with its negative control. |
 | VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
