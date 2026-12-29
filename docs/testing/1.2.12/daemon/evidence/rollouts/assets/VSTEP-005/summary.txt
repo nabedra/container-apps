@@ -1,0 +1,23 @@
+seed 1212005, 100 runs of each case, 1 of the time, 6 threads
+(1) good versions, the rule of the product
+  share  5%,  0.1% break:   0 of 100 stopped.    1728002227 requests counted, 5.001% to the new version, broken 0.0999% new and 0.1001% old
+  share  5%,    1% break:   0 of 100 stopped.    1727991349 requests counted, 5.001% to the new version, broken 1.0005% new and 1.0002% old
+  share  5%,   10% break:   0 of 100 stopped.    1728020825 requests counted, 4.999% to the new version, broken 9.9980% new and 10.0008% old
+  share 50%,  0.1% break:   0 of 100 stopped.    1728041097 requests counted, 50.001% to the new version, broken 0.0999% new and 0.0999% old
+  share 50%,    1% break:   0 of 100 stopped.    1727989836 requests counted, 50.003% to the new version, broken 1.0002% new and 0.9997% old
+  share 50%,   10% break:   0 of 100 stopped.    1728029512 requests counted, 50.000% to the new version, broken 9.9998% new and 9.9998% old
+  0 of 600 stopped (at most 1), 10368074846 requests: PASS
+(control) good versions, the rule of 1.2.6, the same requests
+  share  5%,  0.1% break:   0 of 100 stopped.    1728002227 requests counted, 5.001% to the new version, broken 0.0999% new and 0.1001% old
+  share  5%,    1% break:  47 of 100 stopped.    1264564951 requests counted, 5.001% to the new version, broken 0.9998% new and 1.0001% old
+  share  5%,   10% break:  74 of 100 stopped.    1038179590 requests counted, 4.999% to the new version, broken 9.9994% new and 10.0005% old
+  share 50%,  0.1% break:   0 of 100 stopped.    1728041097 requests counted, 50.001% to the new version, broken 0.0999% new and 0.0999% old
+  share 50%,    1% break:  82 of 100 stopped.     863720318 requests counted, 50.004% to the new version, broken 0.9998% new and 0.9997% old
+  share 50%,   10% break:  97 of 100 stopped.     430412352 requests counted, 49.999% to the new version, broken 9.9980% new and 9.9988% old
+  300 of 600 stopped (at least 60), 7052920535 requests: PASS
+(2) everything breaks at both versions for 20 s: 0 of 100 stopped (none), 2619 to 74263 broken requests in one: PASS
+(3 all) 100 of 100 stopped within 5 s, 0 before it broke. Median 1.195 s, longest 2.746 s: PASS
+(3 30%) 100 of 100 stopped within 30 s, 0 before it broke. Median 4.763 s, longest 10.948 s: PASS
+(3 5%) 100 of 100 stopped within 360 s, 0 before it broke. Median 94.413 s, longest 176.735 s: PASS
+(3 later) 100 of 100 stopped within 6 s, 0 before it broke. Median 1.866 s, longest 3.988 s: PASS
+(4 slow) 100 of 100 stopped within 600 s, 0 before it broke. Median 122.447 s, longest 261.573 s: PASS

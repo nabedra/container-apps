@@ -1,0 +1,20 @@
+[package]
+name = "vstep-005"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+nabedra-container-apps = { path = "../../../../../../daemon" }
+libc = "=0.2.191"
+
+# As the release build of the daemon, but the daemon's own code in 16 parts: in one it takes a
+# quarter of an hour.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[profile.release.package.nabedra-container-apps]
+codegen-units = 16
