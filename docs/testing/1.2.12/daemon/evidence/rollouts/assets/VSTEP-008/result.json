@@ -1,0 +1,365 @@
+{
+ "steps": [
+  5,
+  20,
+  50
+ ],
+ "wait_s": 45,
+ "holds": {
+  "undisturbed": true,
+  "1": true,
+  "4": true,
+  "2": true,
+  "3": true,
+  "control": true
+ },
+ "slow": [],
+ "judged": {
+  "undisturbed": null,
+  "leaders": {
+   "kills": [
+    [
+     5,
+     "m1",
+     10.54,
+     20.0
+    ],
+    [
+     20,
+     "m2",
+     10.48,
+     20.0
+    ],
+    [
+     50,
+     "m1",
+     10.46,
+     20.0
+    ]
+   ],
+   "every_step_once": true,
+   "visitors_saw_each_step": [
+    true,
+    true,
+    true
+   ],
+   "share_went_down": [],
+   "longer_than_undisturbed_s": {
+    "everybody_after_s": 0.44,
+    "ready_after_s": 0.03
+   },
+   "visitors_had_less": 9,
+   "with_enough_pods": 0,
+   "holds": true
+  },
+  "cut": {
+   "cut": [
+    "m1",
+    10.26,
+    90.27
+   ],
+   "reached": [
+    {
+     "m2": "401",
+     "m3": "401"
+    },
+    {
+     "m2": "000",
+     "m3": "000"
+    },
+    {
+     "m2": "401",
+     "m3": "401"
+    }
+   ],
+   "share_in_the_status": [
+    20
+   ],
+   "answers_of_the_api": 801,
+   "windows": [
+    {
+     "after_the_cut_s": 0,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 0,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 10,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 10,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 20,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 20,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 30,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 30,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 40,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 40,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 50,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 50,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 60,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 60,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 70,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    },
+    {
+     "after_the_cut_s": 70,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 80,
+     "ingress": "m1",
+     "requests": 1000,
+     "versions": {
+      "3": 802,
+      "4": 198
+     },
+     "new": 0.198
+    },
+    {
+     "after_the_cut_s": 80,
+     "ingress": "m2",
+     "requests": 1000,
+     "versions": {
+      "4": 208,
+      "3": 792
+     },
+     "new": 0.208
+    }
+   ],
+   "next_step_after_it_was_back_s": 1.96,
+   "holds": true
+  },
+  "replaced": {
+   "steps": [
+    {
+     "step": 20,
+     "machine": "m1",
+     "leader": [
+      "m2",
+      "m2"
+     ],
+     "into_the_step_s": [
+      10.1,
+      10.36,
+      13.46,
+      13.66
+     ],
+     "processes": [
+      {
+       "nca.service": 326,
+       "nca-ingress@1.service": 87
+      },
+      {
+       "nca.service": 986,
+       "nca-ingress@1.service": 87
+      },
+      {
+       "nca.service": 986,
+       "nca-ingress@2.service": 1046
+      }
+     ],
+     "visitors": 2000,
+     "changed_version": 0,
+     "holds": true
+    },
+    {
+     "step": 50,
+     "machine": "m2",
+     "leader": [
+      "m2",
+      "m2"
+     ],
+     "into_the_step_s": [
+      10.1,
+      10.35,
+      13.44,
+      13.68
+     ],
+     "processes": [
+      {
+       "nca.service": 323,
+       "nca-ingress@1.service": 86
+      },
+      {
+       "nca.service": 1006,
+       "nca-ingress@1.service": 86
+      },
+      {
+       "nca.service": 1006,
+       "nca-ingress@2.service": 1069
+      }
+     ],
+     "visitors": 2000,
+     "changed_version": 0,
+     "holds": true
+    }
+   ],
+   "went_back_in_the_rollout": 0,
+   "counted_new_went_down": [],
+   "holds": true
+  },
+  "control": {
+   "stopped": [
+    [
+     "m2",
+     "m3"
+    ],
+    10.11
+   ],
+   "daemons": {
+    "m1": "active",
+    "m2": "inactive",
+    "m3": "inactive"
+   },
+   "started_after_the_end_of_the_step_s": 60.0,
+   "new_every_10_s": [
+    0.047,
+    0.047,
+    0.047,
+    0.047,
+    0.047,
+    0.047,
+    0.047,
+    0.047,
+    0.047
+   ],
+   "daemons_back_after_s": 0.32,
+   "moved_after_they_were_back_s": 0.92,
+   "visitors_after_that": 0.201,
+   "failed": 0,
+   "holds": true
+  }
+ }
+}

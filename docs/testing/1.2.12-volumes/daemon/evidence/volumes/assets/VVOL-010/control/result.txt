@@ -1,0 +1,20 @@
+11:49:16 creating the-stack
+11:52:27 the image of the handler, from the commit of the record's folder
+11:52:48 the controller
+11:54:12 the worker w1
+11:56:26 the files of `stored`: 67108864 67108864 bytes
+11:56:54 reboot
+11:57:55 stop and start
+12:00:10 (1) FAIL reboot: on its volumes with everything: nca-stored-main-0-g1 /data has 0 of 27 lines; nca-stored-main-0-g1 /shared is on ext4 /dev/root
+12:00:10 (1) FAIL reboot: /data is the EBS disk of the volume: device 259:2 is no EBS disk, the volume is disk-stored
+12:00:10 (2) ok   reboot: ready: 4 s after the daemon of the worker ran
+12:00:10 (1) FAIL stop and start: on its volumes with everything: nca-stored-main-0-g1 /data has 0 of 27 lines; nca-stored-main-0-g1 /shared is on ext4 /dev/root
+12:00:10 (1) FAIL stop and start: /data is the EBS disk of the volume: device 259:2 is no EBS disk, the volume is disk-stored
+12:00:10 (2) ok   stop and start: ready: 28 s after the daemon of the worker ran
+12:00:10 (1) FAIL no start on the machine's own disk: ['nca-stored-main-0-g1 /shared ext4', 'nca-stored-main-0-g1 /shared ext4']
+12:00:10 deleting the-stack
+left in AWS: nothing
+(1) FAIL         0/5 After a reboot and a stop and start `stored` is on its EBS disk and on EFS with everything
+(2) PASS         2/2 Ready at most 3 minutes after the worker is active again
+CONTROL failed as it must: (1) FAIL
+took 743 s, load up to 0.0, half of the time over 0.0

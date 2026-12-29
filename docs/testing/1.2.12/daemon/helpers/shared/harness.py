@@ -75,6 +75,17 @@ def timed(load=8, patience=3600):
         yield
 
 
+def room_to_boot(others=8, patience=3600):
+    """Before a check that kills machines: waits until at most so many others run, or they do not boot (`start`)."""
+    def few():
+        names = done("docker", "ps", "--format", "{{.Names}}").split()
+        return sum(name[-3:-1] == "-m" and name[-1].isdigit() for name in names) <= others
+    if not few():
+        say(f"waiting until at most {others} other machines run")
+        if not until(f"at most {others} other machines", patience, few, 5):
+            raise RuntimeError("too many machines run for one more to boot")
+
+
 def with_parent():
     """In a child: it ends with this process, however that ends."""
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)
@@ -177,10 +188,23 @@ class Cluster:
         return time.time()
 
     def start(self, machine):
-        """A killed machine boots. Returns when its daemon answers."""
-        done("docker", "start", f"{self.prefix}-{machine}")
+        """A killed machine boots. Returns when its daemon answers, and how many boots failed before. With 13
+        machines on the laptop systemd ends within a second, "Failed to create control group inotify object: Too
+        many open files": fs.inotify.max_user_instances is 128 for all of them. That says nothing about the product,
+        so the machine boots again."""
+        name, failed = f"{self.prefix}-{machine}", 0
+        while True:
+            done("docker", "start", name)
+            time.sleep(0.7)
+            if done("docker", "inspect", "-f", "{{.State.Running}}", name).strip() == "true":
+                break
+            failed += 1
+            say(f"{machine} ended at its boot, for the {failed}. time")
+            if failed == 60:
+                raise RuntimeError(f"{machine} does not boot. Too many machines? fs.inotify.max_user_instances")
         if not until(f"the daemon of {machine}", 90, lambda: self.on(machine, "nca", "status").returncode == 0, 0.3):
             raise RuntimeError(f"{machine} did not come back")
+        return failed
 
     def drain(self, machine, **options):
         return self.call("POST", f"/v3/machines/{self.ids()[machine]}:drain", options)
@@ -416,13 +440,24 @@ class PodsLog:
 class Load:
     def __init__(self, cluster, host, name, options):
         self.path = cluster.out / f"{name}.tsv"
-        command = [sys.executable, "-u", HERE / "load.py", "--host", host, "--out", self.path]
+        self.gone = cluster.out / f"{name}.away"
+        command = [sys.executable, "-u", HERE / "load.py", "--host", host, "--out", self.path, "--away", self.gone]
         options = {"to": ",".join(f"{m}={cluster.ip(m)}" for m in ("m1", "m2")), **options}
         for key, value in options.items():
             for one in value if isinstance(value, (list, tuple)) else [value]:
                 command += [f"--{key}"] if one is True else [f"--{key}", one]
         self.process = subprocess.Popen([str(c) for c in command], preexec_fn=with_parent)
         self.started = time.time()
+
+    def away(self, *machines):
+        """New requests go to the other ingress machines, as behind a load balancer that saw these fail: away("m1")
+        after its kill, away() once it answers again. Without it every second visitor asks a dead address. Returns
+        when no more requests go to them. What is under way there stays."""
+        fresh = self.gone.with_suffix(".next")
+        fresh.write_text(" ".join(machines))
+        fresh.rename(self.gone)
+        time.sleep(0.1)  # load.py reads it every 0.02 s
+        return time.time()
 
     def visits(self):
         """What has been answered so far. Reads the file each time: some 0.2 s for a minute at 200 a second."""

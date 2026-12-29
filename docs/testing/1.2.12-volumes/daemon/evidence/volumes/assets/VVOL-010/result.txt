@@ -1,0 +1,39 @@
+11:19:13 creating the-stack
+11:22:24 the image of the handler, from the commit of the record's folder
+11:22:49 the controller
+11:24:38 the worker w1
+11:25:29 the worker w2
+11:27:50 the files of `stored`: 67108864 67108864 bytes
+11:28:18 reboot
+11:30:08 stop and start
+11:47:21 (1) ok   reboot: on its volumes with everything: /data ext4 /proc/1140/fd/26 26 lines /shared nfs4 file-system.efs.us-east-1.amazonaws.com:/nca/cluster/volume-stored-shared 26 lines
+11:47:21 (1) ok   reboot: /data is the EBS disk of the volume: disk-stored, the volume is disk-stored
+11:47:21 (2) ok   reboot: ready: 31 s after the daemon of the worker ran
+11:47:21 (1) ok   stop and start: on its volumes with everything: /data ext4 /proc/1141/fd/26 45 lines /shared nfs4 file-system.efs.us-east-1.amazonaws.com:/nca/cluster/volume-stored-shared 44 lines
+11:47:21 (1) ok   stop and start: /data is the EBS disk of the volume: disk-stored, the volume is disk-stored
+11:47:21 (2) ok   stop and start: ready: 31 s after the daemon of the worker ran
+11:47:21 (1) ok   no start on the machine's own disk: 0 of 14
+11:47:21 (3) ok   a: EC2 begins to detach only when it is mounted nowhere: unmounted 4.9 s before EC2 first showed ('in-use', [['w1', 'detaching']]), busy 0 times
+11:47:21 (4) ok   a: available in EC2: 11 s after its last container
+11:47:21 (3) ok   b: EC2 begins to detach only when it is mounted nowhere: unmounted 15.5 s before EC2 first showed ('in-use', [['w1', 'detaching']]), busy 0 times
+11:47:21 (4) ok   b: none in EC2: 22 s after its last container
+11:47:21 (3) ok   f: EC2 begins to detach only when it is mounted nowhere: unmounted 3.3 s before EC2 first showed ('in-use', [['w1', 'detaching']]), busy 0 times
+11:47:21 (4) ok   f: available in EC2: 7 s after its last container
+11:47:21 (5) ok   f: attached and written to: 100 answers of EC2, 0 without it, longest gap 2.1 s
+11:47:21 (6) ok   a: adopted with everything on the same disk: ['49 lines']
+11:47:21 (VAWS-003 (2)) ok   on the other machine with the same file: 2 starts, SHA-256 572bbee8c72b
+11:47:21 (VAWS-003 (2)) ok   the old machine no longer has the disk: w1 1, w2 0
+11:47:21 (VAWS-003 (5)) ok   gone1: gone in EC2: gone
+11:47:21 (VAWS-003 (5)) ok   gone2: gone in EC2: gone
+11:47:21 deleting the-stack
+left in AWS: nothing
+(1) PASS         5/5 After a reboot and a stop and start `stored` is on its EBS disk and on EFS with everything
+(2) PASS         2/2 Ready at most 3 minutes after the worker is active again
+(3) PASS         3/3 EC2 shows a disk as detaching only when it is mounted nowhere, and never as busy
+(4) PASS         3/3 `available` at most 2 minutes after the last container, or gone at most 3 minutes after
+(5) PASS         1/1 3 minutes after the failed deploy the disk is attached and the old pod writes
+(6) PASS         1/1 The disk with the default is adopted with its file and every line
+(VAWS-003 (2)) PASS         2/2 Drained, the app runs on the other machine with the same file; the old one no longer has the disk
+(VAWS-003 (5)) PASS         2/2 A deleted volume is gone in EC2
+ALL PASS
+took 1783 s, load up to 0.0, half of the time over 0.0
