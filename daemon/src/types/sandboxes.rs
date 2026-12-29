@@ -122,6 +122,9 @@ pub struct SandboxRecord {
     pub generation: Option<String>,
     #[serde(default)]
     pub restore: bool,
+    /// A sleeping worker must acknowledge removal before its disk space is free.
+    #[serde(default)]
+    pub evicting: bool,
     pub restarted_at: Option<Millis>,
     pub created_at: Millis,
     pub used_at: Millis,

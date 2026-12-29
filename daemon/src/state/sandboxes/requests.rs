@@ -222,6 +222,7 @@ fn create(
         copied_at: None,
         generation: None,
         restore: false,
+        evicting: false,
         restarted_at: None,
         created_at: ctx.at,
         used_at: ctx.at,
