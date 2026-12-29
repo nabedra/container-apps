@@ -35,6 +35,10 @@ pub enum Request {
     Freeze {
         v: u8,
     },
+    Trust {
+        v: u8,
+        pem: String,
+    },
     Setup {
         v: u8,
     },
@@ -117,6 +121,9 @@ pub enum Request {
     Connect {
         v: u8,
         port: u16,
+    },
+    Ssh {
+        v: u8,
     },
 }
 

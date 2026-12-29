@@ -192,6 +192,9 @@ impl Vm {
                 return Err(invalid("missing saved network device"));
             }
             cfg["net"][0]["mac"] = json!(net.mac.map(|b| format!("{b:02x}")).join(":"));
+            // The caller's TAP belongs to another namespace. Let the
+            // unprivileged engine discover this host end again.
+            cfg["net"][0]["host_mac"] = Value::Null;
         } else if cfg["net"].as_array().is_some_and(|n| !n.is_empty()) {
             return Err(invalid("missing network policy"));
         }

@@ -12,12 +12,14 @@
 //! library, not the program). Every name or address that reaches either is validated or typed first (R7).
 
 pub mod dns;
+pub(crate) mod egress;
 pub mod meter;
 pub mod netlink;
 mod nft;
 pub mod overlay;
 pub mod policy;
 pub(crate) mod ports;
+pub(crate) mod sandboxes;
 pub mod service;
 pub(crate) mod wireguard;
 
@@ -783,6 +785,8 @@ pub fn policy_from_view(view: &View) -> PolicySet {
     gateways.sort_unstable();
     gateways.dedup();
     let mut known: Vec<Ipv4Addr> = every.keys().copied().chain(gateways.clone()).collect();
+    let boxes = sandboxes::Projection::of(view);
+    known.extend(boxes.grants.keys().copied());
     known.sort_unstable();
     known.dedup();
     let local = group_addresses(local);
@@ -855,6 +859,42 @@ pub fn policy_from_view(view: &View) -> PolicySet {
             push_rule(rules, id, from, &to, &ports, protocol);
         }
     };
+    // Sandboxes are callers only. Never synthesize a pod or give one a
+    // same-app rule. Both ends check the same grant and declared ports.
+    for (ip, grant) in &boxes.grants {
+        let caller = [*ip];
+        for app in &grant.apps {
+            let id = grant_id(&format!("sandbox {} {} {app}", grant.id, grant.incarnation));
+            let main = (app.as_str(), Some("main"));
+            if block.contains(ip) {
+                open(
+                    &mut allow,
+                    id,
+                    &caller,
+                    pick(&all, main),
+                    &[],
+                    Protocol::Tcp,
+                );
+            } else {
+                open(
+                    &mut inbound,
+                    id,
+                    &caller,
+                    pick(&served, main),
+                    &[],
+                    Protocol::Tcp,
+                );
+            }
+            push_rule(
+                &mut established,
+                id,
+                &caller,
+                pick(&every, main),
+                &[],
+                Protocol::Tcp,
+            );
+        }
+    }
     let services = service::services(view);
     for c in &view.connections {
         let (Some(src), Some(dst)) = (selector(&c.source), selector(&c.target)) else {

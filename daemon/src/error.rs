@@ -186,6 +186,7 @@ impl From<std::io::Error> for Error {
     }
 }
 
+#[cfg(feature = "daemon")]
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Self {
         Error::internal(format!("sqlite: {e}"))

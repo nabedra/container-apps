@@ -33,6 +33,7 @@ impl Relay {
         block: Ipv4Net,
         mut policy: Policy,
     ) -> io::Result<Arc<Policy>> {
+        ctx.sandboxes.network.listen(block, &mut policy).await?;
         if self.routes.is_none() && !policy.grants.is_empty() {
             let (tx, rx) = watch::channel(Arc::default());
             let activity = Arc::<Activity>::default();
@@ -288,7 +289,7 @@ async fn upstream(
 }
 
 #[cfg(target_os = "linux")]
-fn original_destination(stream: &TcpStream) -> Option<SocketAddrV4> {
+pub(super) fn original_destination(stream: &TcpStream) -> Option<SocketAddrV4> {
     use std::os::fd::AsRawFd;
     let mut addr = std::mem::MaybeUninit::<libc::sockaddr_in>::uninit();
     let mut size = size_of::<libc::sockaddr_in>() as libc::socklen_t;
@@ -317,6 +318,6 @@ fn original_destination(stream: &TcpStream) -> Option<SocketAddrV4> {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn original_destination(_: &TcpStream) -> Option<SocketAddrV4> {
+pub(super) fn original_destination(_: &TcpStream) -> Option<SocketAddrV4> {
     None
 }

@@ -14,6 +14,8 @@
 //!   [`Proxy`].
 //! - [`api`] serves the admin and peer APIs; [`cli`] is its client.
 
+#![cfg(feature = "daemon")]
+
 pub mod acme;
 pub mod api;
 pub mod auth;

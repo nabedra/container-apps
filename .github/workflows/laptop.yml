@@ -1,0 +1,64 @@
+# Portable builds share the daemon's exact pins, lockfile and TLS provider.
+name: laptop clients
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !startsWith(inputs.tag, 'v1.2.') }}
+    strategy:
+      matrix:
+        include:
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            binary: nca.exe
+            asset: nca-windows-amd64.exe
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            binary: nca
+            asset: nca-macos-arm64
+          - runner: macos-15
+            target: x86_64-apple-darwin
+            binary: nca
+            asset: nca-macos-amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - name: Make NASM available for AWS-LC
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command nasm.exe -ErrorAction SilentlyContinue)) {
+            choco install nasm --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Add-Content -Path $env:GITHUB_PATH -Value "$env:ProgramFiles\NASM"
+          }
+      - name: Build the portable client
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          BINARY: ${{ matrix.binary }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -euo pipefail
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --target "$TARGET"
+          cd daemon
+          cargo build --locked --release --no-default-features --target "$TARGET" --bin nca
+          mkdir -p ../dist
+          cp "target/$TARGET/release/$BINARY" "../dist/$ASSET"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
