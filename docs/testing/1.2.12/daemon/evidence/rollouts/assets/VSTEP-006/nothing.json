@@ -1,0 +1,12 @@
+{"loadavg": [
+ 1.9],
+"commands": [
+ {"what": "promote", "status": 409, "said": "{\"error\":{\"code\":\"conflict\",\"message\":\"app \\\"nothing\\\" has no rollout with steps in progress, so there is nothing to promote\",\"request_id\":\"req_0d6f9e07e1524d4e83c2a64a5009e5ec\"}}"},
+ {"what": "rollback", "status": 409, "said": "{\"error\":{\"code\":\"conflict\",\"message\":\"app \\\"nothing\\\" has no earlier version to go back to: every other one failed, was rolled back or is too old to be kept\",\"request_id\":\"req_e5b3fa5cd6374dcaa43754709de51c41\"}}"}],
+"events": [
+ {"second": -0.85, "type": "app.created", "data": {"generation": 1, "revision": 36}},
+ {"second": -0.08, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}}],
+"marks": {"deploy 1": -0.86},
+"history": [
+ {"revision": 36, "images": {"172.30.234.29:5000/app:1": "172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}}],
+"declarations": {"version 1": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "nothing", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "nothing.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 36, "volumes": {}}}}

@@ -1,0 +1,22 @@
+{"loadavg": [
+ 1.8,
+ 1.1],
+"commands": [
+ {"what": "promote {}", "sent": 10.786, "took": 0.007, "said": "{\"state\":\"waiting\",\"share\":20,\"next\":50,\"next_at\":null,\"new\":{\"revision\":39,\"images\":[\"172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad\"],\"pods\":1,\"ready_pods\":1,\"requests\":0,\"errors\":0},\"old\":{\"revision\":38,\"images\":[\"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"],\"pods\":4,\"ready_pods\":4,\"requests\":73,\"errors\":0},\"preview\":\"http://more.test/?nca-preview=(taken out)\",\"kept_until\":null}"},
+ {"what": "promote {}", "sent": 25.546, "took": 0.008, "said": "{\"state\":\"waiting\",\"share\":60,\"next\":100,\"next_at\":null,\"new\":{\"revision\":40,\"images\":[\"172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad\"],\"pods\":3,\"ready_pods\":3,\"requests\":545,\"errors\":0},\"old\":{\"revision\":38,\"images\":[\"172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a\"],\"pods\":4,\"ready_pods\":4,\"requests\":2531,\"errors\":0},\"preview\":\"http://more.test/?nca-preview=(taken out)\",\"kept_until\":null}"}],
+"events": [
+ {"second": -0.86, "type": "app.created", "data": {"generation": 1, "revision": 38}},
+ {"second": -0.04, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 10.02, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 39}},
+ {"second": 10.79, "type": "app.rollout", "data": {"by": "promote", "from": 5, "to": 20}},
+ {"second": 13.81, "type": "app.updated", "data": {"generation": 2, "requires_rollout": false, "revision": 40}},
+ {"second": 25.55, "type": "app.rollout", "data": {"by": "promote", "from": 20, "to": 60}}],
+"marks": {"deploy 1": -0.87, "deploy 2": 13.8, "promote {}": 25.55},
+"history": [
+ {"revision": 40, "images": {"172.30.234.29:5000/app:2": "172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"}},
+ {"revision": 39, "images": {"172.30.234.29:5000/app:2": "172.30.234.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"}},
+ {"revision": 38, "images": {"172.30.234.29:5000/app:1": "172.30.234.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"}}],
+"declarations": {"version 1": {"command": null, "connects_to": [], "env": {"COLOR": "blue"}, "files": {}, "health": "/health", "id": "more", "image": "172.30.234.29:5000/app:1", "labels": {}, "max_cpu": null, "max_memory": 134217728, "max_runtime": null, "metrics_port": null, "port": 8080, "requires": {}, "reserved_cpu": 0.1, "reserved_memory": 67108864, "rollout": {"keep": 600000, "steps": [5, 20, 50], "user_header": null, "wait": null}, "routes": [{"domain": "more.test", "https": false, "path": "/"}], "scale": 4, "stop_timeout": 5000, "version": 38, "volumes": {}}},
+"requests": 7541,
+"failed": 0,
+"load": {"requests": 7541, "seconds": 37.7, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0012, "late_max": 0.0022, "core": 0.076}}

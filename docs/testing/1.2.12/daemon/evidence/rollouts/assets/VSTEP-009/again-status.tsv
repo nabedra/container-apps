@@ -1,0 +1,18 @@
+second	share	state	next	new_ready	old_ready	app	message
+2.6	-	-	-	-	-	ready	-
+13.4	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready
+13.7	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready; pod again:0:185: container running: waiting for the readiness check
+14.2	10	waiting	50	2/2	4/4	rolling_out	10% of visitors have the new version, 50% at 13:49 UTC
+34.4	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:50 UTC
+34.7	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:50 UTC; pod again:2:198: container running: waiting for the readiness check
+35.2	50	waiting	100	4/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:50 UTC
+38.7	-	-	-	-	-	failed	the new version failed 54 of 790 requests (500), the version before keeps serving
+74.2	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready
+74.4	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready; pod again:0:222: container running: waiting for the readiness check
+75.2	10	waiting	50	2/2	4/4	rolling_out	10% of visitors have the new version, 50% at 13:50 UTC
+95.4	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:51 UTC
+95.7	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:51 UTC; pod again:2:237: container running: waiting for the readiness check
+96.2	50	waiting	100	4/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:51 UTC
+115.7	100	waiting	None	4/4	4/4	rolling_out	everybody has the new version, which is judged for 10 more seconds
+126.7	100	kept	None	4/4	4/4	ready	everybody has the new version, the version before stays ready until 13:51 UTC
+137.5	-	-	-	-	-	ready	-

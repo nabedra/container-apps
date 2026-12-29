@@ -1,0 +1,1331 @@
+{
+ "control": false,
+ "tried_only": false,
+ "steps": [
+  20,
+  50
+ ],
+ "wait_s": 110,
+ "keep_s": 60,
+ "load_too_slow": false,
+ "loadavg": [
+  1.1,
+  0.9,
+  1.0
+ ],
+ "failed": [],
+ "results": [
+  {
+   "criterion": "2",
+   "what": "a deploy without steps on 1.2.11",
+   "value": {
+    "state": "ready",
+    "new_pods_ready": 4,
+    "first_answer_of_the_new_after_s": 1.53,
+    "part_of_the_requests_in_its_first_2_s": 0.105,
+    "last_answer_of_the_old_after_the_first_new_s": 2.01,
+    "last_answer_of_the_old_after_the_last_pod_was_ready_s": 2.09,
+    "answers_from_4_s_after_that_on": {
+     "2": 1682
+    },
+    "failed": 0,
+    "holds": true
+   },
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "containers that the move of the first machine changed",
+   "value": 0,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy with steps at m2",
+   "value": [
+    409,
+    "conflict",
+    "a deploy with `rollout` needs nca 1.2.12 on every machine: try again once the update of the cluster is over"
+   ],
+   "wanted": "409 conflict: needs nca 1.2.12 on every machine",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "`nca deploy -f /tmp/steps.json`",
+   "value": [
+    1,
+    "error: conflict: a deploy with `rollout` needs nca 1.2.12 on every machine: try again once the update of the cluster is over (request req_eba04c1e37104c798822fc31b188ff21)"
+   ],
+   "wanted": "the same reason",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy with steps at m1, which runs 1.2.11",
+   "value": [
+    400,
+    "invalid",
+    "resources[0].rollout: unknown field"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy with steps at m1 is an error",
+   "value": 400,
+   "wanted": "400 or 404",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy with steps at m3, which runs 1.2.11",
+   "value": [
+    400,
+    "invalid",
+    "resources[0].rollout: unknown field"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy with steps at m3 is an error",
+   "value": 400,
+   "wanted": "400 or 404",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "promote at m2",
+   "value": [
+    409,
+    "conflict",
+    "app \"web\" has no rollout with steps in progress, so there is nothing to promote"
+   ],
+   "wanted": "409 conflict: needs nca 1.2.12 on every machine or no rollout with steps in progress",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "`nca app promote web`",
+   "value": [
+    1,
+    "error: conflict: app \"web\" has no rollout with steps in progress, so there is nothing to promote (request req_d2f88d06d6c34f228cb21fb1cc85d922)"
+   ],
+   "wanted": "the same reason",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "promote at m1, which runs 1.2.11",
+   "value": [
+    404,
+    "not_found",
+    "no action \"promote\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "promote at m1 is an error",
+   "value": 404,
+   "wanted": "400 or 404",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "promote at m3, which runs 1.2.11",
+   "value": [
+    404,
+    "not_found",
+    "no action \"promote\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "promote at m3 is an error",
+   "value": 404,
+   "wanted": "400 or 404",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "redeploy at m2",
+   "value": [
+    409,
+    "conflict",
+    "a redeploy needs nca 1.2.12 on every machine: try again once the update of the cluster is over"
+   ],
+   "wanted": "409 conflict: needs nca 1.2.12 on every machine",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "`nca app redeploy web`",
+   "value": [
+    1,
+    "error: conflict: a redeploy needs nca 1.2.12 on every machine: try again once the update of the cluster is over (request req_b67bce58999742b393c434248403f4b8)"
+   ],
+   "wanted": "the same reason",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "redeploy at m1, which runs 1.2.11",
+   "value": [
+    404,
+    "not_found",
+    "no action \"redeploy\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "redeploy at m1 is an error",
+   "value": 404,
+   "wanted": "400 or 404",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "redeploy at m3, which runs 1.2.11",
+   "value": [
+    404,
+    "not_found",
+    "no action \"redeploy\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "redeploy at m3 is an error",
+   "value": 404,
+   "wanted": "400 or 404",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "what the refused commands changed",
+   "value": [],
+   "wanted": [],
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy without steps is taken",
+   "value": 200,
+   "wanted": "200 to 299",
+   "ok": true
+  },
+  {
+   "criterion": "2",
+   "what": "a deploy without steps takes over as on 1.2.11",
+   "value": {
+    "state": "ready",
+    "new_pods_ready": 4,
+    "first_answer_of_the_new_after_s": 1.04,
+    "part_of_the_requests_in_its_first_2_s": 0.104,
+    "last_answer_of_the_old_after_the_first_new_s": 1.99,
+    "last_answer_of_the_old_after_the_last_pod_was_ready_s": 1.9,
+    "answers_from_4_s_after_that_on": {
+     "3": 1651
+    },
+    "failed": 0,
+    "holds": true
+   },
+   "wanted": "ready, a tenth first, everybody 4 s after the last pod was ready, none failed",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "votes and ready pods from the start of the update until 15 s after it",
+   "value": {
+    "answers": 227,
+    "no_answer": 0,
+    "voters_ready_least": 1,
+    "voters_current_least": 3,
+    "voters_target_least": 3,
+    "web_least": 4,
+    "side_least": 2,
+    "voters_at_the_end": [
+     "m1",
+     "m2",
+     "m3"
+    ]
+   },
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "the machines moved one after another",
+   "value": [
+    "m2",
+    "m3",
+    "m1"
+   ],
+   "wanted": "three",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "their program is now",
+   "value": {
+    "m1": "new",
+    "m2": "new",
+    "m3": "new"
+   },
+   "wanted": "the new one",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "the update took (s)",
+   "value": 41.7,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "3",
+   "what": "web deployed again",
+   "value": [
+    200,
+    "unchanged",
+    []
+   ],
+   "wanted": "unchanged, without a change",
+   "ok": true
+  },
+  {
+   "criterion": "3",
+   "what": "the pods that it started for web",
+   "value": [],
+   "wanted": [],
+   "ok": true
+  },
+  {
+   "criterion": "3",
+   "what": "what it changed of web",
+   "value": [],
+   "wanted": [],
+   "ok": true
+  },
+  {
+   "criterion": "3",
+   "what": "side deployed again",
+   "value": [
+    200,
+    "unchanged",
+    []
+   ],
+   "wanted": "unchanged, without a change",
+   "ok": true
+  },
+  {
+   "criterion": "3",
+   "what": "the pods that it started for side",
+   "value": [],
+   "wanted": [],
+   "ok": true
+  },
+  {
+   "criterion": "3",
+   "what": "what it changed of side",
+   "value": [],
+   "wanted": [],
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m1 still has an ingress process of 1.2.11 with held connections",
+   "value": [
+    {
+     "process": "nca-ingress@1",
+     "pid": 433,
+     "connections": 120,
+     "program": "old"
+    },
+    {
+     "process": "nca-ingress@2",
+     "pid": 2443,
+     "connections": 2,
+     "program": "new"
+    }
+   ],
+   "wanted": "at least 100",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m2 still has an ingress process of 1.2.11 with held connections",
+   "value": [
+    {
+     "process": "nca-ingress@1",
+     "pid": 417,
+     "connections": 120,
+     "program": "old"
+    },
+    {
+     "process": "nca-ingress@2",
+     "pid": 2068,
+     "connections": 2,
+     "program": "new"
+    }
+   ],
+   "wanted": "at least 100",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "a deploy with steps is taken",
+   "value": 200,
+   "wanted": "200 to 299",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "its container is removed: 1 lost, back with its image and variables",
+   "value": [
+    {
+     "alloc": "web/main/1",
+     "machine": "m3",
+     "container": "6447414daa56",
+     "image": "3",
+     "color": "three",
+     "after_s": 1.8,
+     "other_variables": []
+    }
+   ],
+   "wanted": "each with image 3, three and ONLY_3",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "the power of its machine goes off: 2 lost, back with its image and variables",
+   "value": [
+    {
+     "alloc": "web/main/1",
+     "machine": "m1",
+     "container": "4549561a8f2e",
+     "image": "3",
+     "color": "three",
+     "after_s": 65.9,
+     "other_variables": []
+    },
+    {
+     "alloc": "web/main/2",
+     "machine": "m2",
+     "container": "7e8907d93088",
+     "image": "3",
+     "color": "three",
+     "after_s": 65.9,
+     "other_variables": [
+      "NCA_SLOT"
+     ]
+    }
+   ],
+   "wanted": "each with image 3, three and ONLY_3",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "the steps lasted (s)",
+   "value": 220.7,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m1 at 20%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "3": 60
+    },
+    "colors": [
+     "three"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     31.5,
+     51.1
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 3",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m1 at 50%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "3": 60
+    },
+    "colors": [
+     "three"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     141.4,
+     161.1
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 3",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m2 at 20%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "3": 60
+    },
+    "colors": [
+     "three"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     68.3,
+     88.0
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 3",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "m2 at 50%",
+   "value": {
+    "asked": 60,
+    "during_the_steps": 60,
+    "answers": {
+     "3": 60
+    },
+    "colors": [
+     "three"
+    ],
+    "said_that_it_closes": 60,
+    "with_a_rollout_cookie": 30,
+    "got_a_cookie": 0,
+    "idle_before_s": [
+     178.3,
+     198.0
+    ],
+    "closed_before_they_asked": 0
+   },
+   "wanted": "at least 50 during the steps, all of version 3",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "the changes of the share",
+   "value": [
+    [
+     20,
+     50,
+     "time"
+    ],
+    [
+     50,
+     100,
+     "time"
+    ]
+   ],
+   "wanted": "each step in its turn, by time",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "the deployment",
+   "value": "ready",
+   "wanted": "ready",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "20% for 110.1 s: the part of the 1000 visitors with version 4",
+   "value": 0.194,
+   "wanted": [
+    0.149,
+    0.251,
+    "at least 110 s"
+   ],
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "50% for 110.6 s: the part of the 1000 visitors with version 4",
+   "value": 0.517,
+   "wanted": [
+    0.437,
+    0.563,
+    "at least 110 s"
+   ],
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "the last answer of version 3 after everybody got version 4 (s)",
+   "value": 0.03,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "what the visitors got from the pods that came back (its container is removed)",
+   "value": [
+    [
+     "3",
+     "three",
+     2398
+    ]
+   ],
+   "wanted": "only version 3 and three",
+   "ok": true
+  },
+  {
+   "criterion": "4",
+   "what": "what the visitors got from the pods that came back (the power of its machine goes off)",
+   "value": [
+    [
+     "3",
+     "three",
+     561
+    ]
+   ],
+   "wanted": "only version 3 and three",
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "the new process on m2 meanwhile gave its visitors",
+   "value": {
+    "5": 626,
+    "4": 2543
+   },
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "5",
+   "what": "the older process that still takes visitors gave them",
+   "value": {
+    "4": 3160
+   },
+   "wanted": "at least 200 answers, all of version 4",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 4173 requests during the update",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 22536 requests from before the update until a machine is killed",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "of them in flight at a container that the check removed",
+   "value": 0,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 10429 requests after the check killed a machine",
+   "value": [
+    [
+     0.14,
+     "POST",
+     "1",
+     502,
+     null
+    ]
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "requests that were sent and recorded",
+   "value": [
+    32965,
+    32965
+   ],
+   "wanted": "the same",
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "failed of 600 requests over held connections before and during the update",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "1",
+   "what": "the slowest answer during the update (s)",
+   "value": 0.23,
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "the backup was made during a step",
+   "value": [
+    50,
+    "waiting"
+   ],
+   "wanted": "a step in effect",
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "nca setup --restore",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "the app's status after the restore",
+   "value": [
+    "failed",
+    "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again"
+   ],
+   "wanted": null,
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "its containers",
+   "value": {
+    "web/main/2": "three",
+    "web/main/0": "three",
+    "web/main/3": "three",
+    "web/main/1": "three"
+   },
+   "wanted": "4, all three",
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "the answers that 1000 visitors got since the restore",
+   "value": [
+    [
+     "3",
+     "three",
+     2665
+    ]
+   ],
+   "wanted": "one version, the one before",
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "failed of 2513 requests once 4 pods were ready",
+   "value": 0,
+   "wanted": 0,
+   "ok": true
+  },
+  {
+   "criterion": "6",
+   "what": "over the preview link of the rollout in the backup",
+   "value": {
+    "3": 100
+   },
+   "wanted": null,
+   "ok": true
+  }
+ ],
+ "programs": {
+  "2a91719e862a3ee0765c3fba6e7ed2c9f40c7ced38c70368830a7cc20f8d455a": "old",
+  "67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69": "new"
+ },
+ "takeover_on_1.2.11": {
+  "state": "ready",
+  "new_pods_ready": 4,
+  "first_answer_of_the_new_after_s": 1.53,
+  "part_of_the_requests_in_its_first_2_s": 0.105,
+  "last_answer_of_the_old_after_the_first_new_s": 2.01,
+  "last_answer_of_the_old_after_the_last_pod_was_ready_s": 2.09,
+  "answers_from_4_s_after_that_on": {
+   "2": 1682
+  },
+  "failed": 0,
+  "holds": true
+ },
+ "update_started": 1798548169.47863,
+ "moves": [
+  {
+   "machine": "m2",
+   "asked_after_s": 1.2,
+   "sent_after_s": 1.3,
+   "moved_after_s": 3.9,
+   "held_connections": 120
+  },
+  {
+   "machine": "m3",
+   "asked_after_s": 4.3,
+   "sent_after_s": 31.6,
+   "moved_after_s": 36.0,
+   "held_connections": null
+  },
+  {
+   "machine": "m1",
+   "asked_after_s": 38.0,
+   "sent_after_s": 38.0,
+   "moved_after_s": 41.7,
+   "held_connections": 120
+  }
+ ],
+ "one_moved": {
+  "versions": {
+   "m1": [
+    "1.2.11",
+    "waiting"
+   ],
+   "m2": [
+    "1.2.12",
+    "updated"
+   ],
+   "m3": [
+    "1.2.11",
+    "updating"
+   ]
+  },
+  "leader": "m1",
+  "ingress": {
+   "m1": [
+    {
+     "process": "nca-ingress@1",
+     "pid": 433,
+     "connections": 122,
+     "program": "old"
+    }
+   ],
+   "m2": [
+    {
+     "process": "nca-ingress@1",
+     "pid": 417,
+     "connections": 120,
+     "program": "old"
+    },
+    {
+     "process": "nca-ingress@2",
+     "pid": 2068,
+     "connections": 2,
+     "program": "new"
+    }
+   ]
+  }
+ },
+ "refused": [
+  {
+   "what": "a deploy with steps",
+   "at": "m2, 1.2.12",
+   "status": 409,
+   "code": "conflict",
+   "message": "a deploy with `rollout` needs nca 1.2.12 on every machine: try again once the update of the cluster is over",
+   "command": "nca deploy -f /tmp/steps.json",
+   "exit": 1,
+   "said": "error: conflict: a deploy with `rollout` needs nca 1.2.12 on every machine: try again once the update of the cluster is over (request req_eba04c1e37104c798822fc31b188ff21)"
+  },
+  {
+   "what": "a deploy with steps",
+   "at": "m1, 1.2.11",
+   "status": 400,
+   "code": "invalid",
+   "message": "resources[0].rollout: unknown field"
+  },
+  {
+   "what": "a deploy with steps",
+   "at": "m3, 1.2.11",
+   "status": 400,
+   "code": "invalid",
+   "message": "resources[0].rollout: unknown field"
+  },
+  {
+   "what": "promote",
+   "at": "m2, 1.2.12",
+   "status": 409,
+   "code": "conflict",
+   "message": "app \"web\" has no rollout with steps in progress, so there is nothing to promote",
+   "command": "nca app promote web",
+   "exit": 1,
+   "said": "error: conflict: app \"web\" has no rollout with steps in progress, so there is nothing to promote (request req_d2f88d06d6c34f228cb21fb1cc85d922)"
+  },
+  {
+   "what": "promote",
+   "at": "m1, 1.2.11",
+   "status": 404,
+   "code": "not_found",
+   "message": "no action \"promote\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+  },
+  {
+   "what": "promote",
+   "at": "m3, 1.2.11",
+   "status": 404,
+   "code": "not_found",
+   "message": "no action \"promote\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+  },
+  {
+   "what": "redeploy",
+   "at": "m2, 1.2.12",
+   "status": 409,
+   "code": "conflict",
+   "message": "a redeploy needs nca 1.2.12 on every machine: try again once the update of the cluster is over",
+   "command": "nca app redeploy web",
+   "exit": 1,
+   "said": "error: conflict: a redeploy needs nca 1.2.12 on every machine: try again once the update of the cluster is over (request req_b67bce58999742b393c434248403f4b8)"
+  },
+  {
+   "what": "redeploy",
+   "at": "m1, 1.2.11",
+   "status": 404,
+   "code": "not_found",
+   "message": "no action \"redeploy\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+  },
+  {
+   "what": "redeploy",
+   "at": "m3, 1.2.11",
+   "status": 404,
+   "code": "not_found",
+   "message": "no action \"redeploy\" on /v3/apps/{app_id} (one of: start, stop, restart, rollback, set-max-runtime)"
+  }
+ ],
+ "takeover_with_one_machine_moved": {
+  "state": "ready",
+  "new_pods_ready": 4,
+  "first_answer_of_the_new_after_s": 1.04,
+  "part_of_the_requests_in_its_first_2_s": 0.104,
+  "last_answer_of_the_old_after_the_first_new_s": 1.99,
+  "last_answer_of_the_old_after_the_last_pod_was_ready_s": 1.9,
+  "answers_from_4_s_after_that_on": {
+   "3": 1651
+  },
+  "failed": 0,
+  "holds": true
+ },
+ "update_ended": 1798548211.1985571,
+ "votes_in_the_update": {
+  "answers": 227,
+  "no_answer": 0,
+  "voters_ready_least": 1,
+  "voters_current_least": 3,
+  "voters_target_least": 3,
+  "web_least": 4,
+  "side_least": 2,
+  "voters_at_the_end": [
+   "m1",
+   "m2",
+   "m3"
+  ]
+ },
+ "again": {
+  "web": {
+   "action": "unchanged",
+   "app_id": null,
+   "changes": [],
+   "id": "d-4",
+   "kind": "batch",
+   "resource_id": "app/web",
+   "revision": 3
+  },
+  "side": {
+   "action": "unchanged",
+   "app_id": null,
+   "changes": [],
+   "id": "d-5",
+   "kind": "batch",
+   "resource_id": "app/side",
+   "revision": 3
+  }
+ },
+ "ingress_before_the_steps": {
+  "m1": [
+   {
+    "process": "nca-ingress@1",
+    "pid": 433,
+    "connections": 120,
+    "program": "old"
+   },
+   {
+    "process": "nca-ingress@2",
+    "pid": 2443,
+    "connections": 2,
+    "program": "new"
+   }
+  ],
+  "m2": [
+   {
+    "process": "nca-ingress@1",
+    "pid": 417,
+    "connections": 120,
+    "program": "old"
+   },
+   {
+    "process": "nca-ingress@2",
+    "pid": 2068,
+    "connections": 2,
+    "program": "new"
+   }
+  ]
+ },
+ "steps_deployed": 1798548237.3246455,
+ "changes_of_the_share": [
+  [
+   111.49,
+   20,
+   50,
+   "time"
+  ],
+  [
+   222.04,
+   50,
+   100,
+   "time"
+  ]
+ ],
+ "held": {
+  "m1 at 20%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "3": 60
+   },
+   "colors": [
+    "three"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    31.5,
+    51.1
+   ],
+   "closed_before_they_asked": 0
+  },
+  "m1 at 50%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "3": 60
+   },
+   "colors": [
+    "three"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    141.4,
+    161.1
+   ],
+   "closed_before_they_asked": 0
+  },
+  "m2 at 20%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "3": 60
+   },
+   "colors": [
+    "three"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    68.3,
+    88.0
+   ],
+   "closed_before_they_asked": 0
+  },
+  "m2 at 50%": {
+   "asked": 60,
+   "during_the_steps": 60,
+   "answers": {
+    "3": 60
+   },
+   "colors": [
+    "three"
+   ],
+   "said_that_it_closes": 60,
+   "with_a_rollout_cookie": 30,
+   "got_a_cookie": 0,
+   "idle_before_s": [
+    178.3,
+    198.0
+   ],
+   "closed_before_they_asked": 0
+  }
+ },
+ "still_serves": {
+  "process": "nca-ingress@5",
+  "seconds": 63.3,
+  "answers": {
+   "m1": {
+    "4": 3160
+   },
+   "m2": {
+    "5": 626,
+    "4": 2543
+   }
+  },
+  "ended": "ready",
+  "failed": 0,
+  "by_second_at_m1": [
+   {
+    "4": 51
+   },
+   {
+    "4": 47
+   },
+   {
+    "4": 48
+   },
+   {
+    "4": 54
+   },
+   {
+    "4": 60
+   },
+   {
+    "4": 43
+   },
+   {
+    "4": 50
+   },
+   {
+    "4": 54
+   },
+   {
+    "4": 56
+   },
+   {
+    "4": 52
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 53
+   },
+   {
+    "4": 52
+   },
+   {
+    "4": 46
+   },
+   {
+    "4": 40
+   },
+   {
+    "4": 57
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 46
+   },
+   {
+    "4": 44
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 51
+   },
+   {
+    "4": 47
+   },
+   {
+    "4": 48
+   },
+   {
+    "4": 54
+   },
+   {
+    "4": 59
+   },
+   {
+    "4": 44
+   },
+   {
+    "4": 50
+   },
+   {
+    "4": 54
+   },
+   {
+    "4": 56
+   },
+   {
+    "4": 52
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 53
+   },
+   {
+    "4": 52
+   },
+   {
+    "4": 45
+   },
+   {
+    "4": 41
+   },
+   {
+    "4": 57
+   },
+   {
+    "4": 50
+   },
+   {
+    "4": 45
+   },
+   {
+    "4": 44
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 51
+   },
+   {
+    "4": 47
+   },
+   {
+    "4": 48
+   },
+   {
+    "4": 54
+   },
+   {
+    "4": 60
+   },
+   {
+    "4": 43
+   },
+   {
+    "4": 50
+   },
+   {
+    "4": 55
+   },
+   {
+    "4": 55
+   },
+   {
+    "4": 52
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 53
+   },
+   {
+    "4": 52
+   },
+   {
+    "4": 45
+   },
+   {
+    "4": 41
+   },
+   {
+    "4": 57
+   },
+   {
+    "4": 50
+   },
+   {
+    "4": 45
+   },
+   {
+    "4": 44
+   },
+   {
+    "4": 49
+   },
+   {
+    "4": 51
+   },
+   {
+    "4": 46
+   },
+   {
+    "4": 44
+   }
+  ]
+ },
+ "load": {
+  "requests": 32965,
+  "seconds": 329.64,
+  "rate": 100.0,
+  "asked": 100.0,
+  "late_p50": 0.0008,
+  "late_p99": 0.0022,
+  "late_max": 0.2186,
+  "core": 0.051
+ },
+ "restored": {
+  "state": "failed",
+  "message": "the cluster was restored from a backup during this rollout, so the version before serves everybody: redeploy the app to start the rollout again",
+  "rollout": null,
+  "ready_after_s": 7.8,
+  "pods": {
+   "web/main/2": "three",
+   "web/main/0": "three",
+   "web/main/3": "three",
+   "web/main/1": "three"
+  },
+  "sum": {
+   "requests": 3093,
+   "seconds": 30.92,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.018,
+   "late_max": 0.1481,
+   "core": 0.054
+  }
+ }
+}

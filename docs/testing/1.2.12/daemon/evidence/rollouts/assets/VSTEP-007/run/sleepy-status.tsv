@@ -1,0 +1,4 @@
+second	share	state	new_ready	old_ready	wanted	ready	app	message
+0.8	-	-	-	-	1	1	ready	-
+1.8	5	starting	0/1	1/1	1	1	rolling_out	5% of visitors get the new version once its pods are ready; pod sleepy:0:263: container running: waiting for the readiness check
+2.3	5	waiting	1/1	1/1	1	2	rolling_out	5% of visitors have the new version, 50% with the next promote

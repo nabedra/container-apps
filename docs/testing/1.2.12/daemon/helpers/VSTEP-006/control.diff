@@ -1,0 +1,42 @@
+diff --git a/daemon/src/state/deploy.rs b/daemon/src/state/deploy.rs
+index 0ae564020..e4c5049f8 100644
+--- a/daemon/src/state/deploy.rs
++++ b/daemon/src/state/deploy.rs
+@@ -1904,9 +1904,13 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
+             // before, which stays the one to go back to.
+             if bumped
+                 && let Some(policy) = &app.rollout
+-                && let Some(token) = ctx.batch.as_ref().and_then(|b| b.tokens.get(id))
++                && let Some(token) = match &ctx.batch {
++                    Some(batch) => batch.tokens.get(id).cloned(),
++                    // Only a rollback comes without a batch.
++                    None => Some(steps::derived(&PreviewToken(ctx.idx.to_string()), id)),
++                }
+             {
+-                steps::begin(ctx, id, &pod, g, policy, token)?;
++                steps::begin(ctx, id, &pod, g, policy, &token)?;
+             }
+             // Decision 62 (CON-014): a lower count releases the dropped slots in this commit,
+             // also in the middle of a rollout and when this deploy changes the image.
+@@ -2082,14 +2086,13 @@ pub(crate) fn rollback_app(
+     super::batch::validate_incoming(ctx.c, app, &old.spec)?;
+     super::batch::replace_grants(ctx.c, "app", app, &old.spec)?;
+     let hash = effective_hash(&old.spec, &old.resolved_images);
+-    let (mut why, mut forced) = (steps::Why::Rollback, false);
+-    if let Some(v) = steps::of(ctx.c, app, MAIN_POD)?
+-        && let Some(before) = &v.before
+-        && Some(before.containers()?) == containers(&old.spec, &old.resolved_images)
+-    {
+-        why = steps::Why::Back;
+-        forced = v.stage(pod_generation(ctx.c, app)?) != steps::Stage::Replaced;
+-    }
++    // Negative control of VSTEP-006: the way back is a rollout like any other. The version that is
++    // declared now counts as passed, and the earlier one reaches the visitors through the steps.
++    let (why, forced) = (steps::Why::Deploy, true);
++    ctx.c.execute(
++        "UPDATE rollout_step SET passed = ?2 WHERE app = ?1 AND passed IS NULL",
++        params![app, ctx.at],
++    )?;
+     let result = commit(
+         ctx,
+         "app",

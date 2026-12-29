@@ -1,0 +1,84 @@
+Counted from the raw loads without the check, and every request that took longer than 0.2 s in the parts without /slow
+
+load	requests	not 200	image 1 blue	image 2 green	image 1 green	of them POST	slowest s	late_p99 s
+kill	11818	0	11264	554	0	2363	1.01	0.0024
+scale	11177	0	10511	666	0	2235	1.0	0.0025
+requests-m1	9212	0	5317	3895	0	0	0.81	0.0023
+requests-m2	9231	0	5535	3696	0	0	0.81	0.0022
+memory	8415	0	4943	3472	0	0	0.01	0.0023
+drain	7350	0	7136	214	0	1470	0.01	0.0024
+failed	17620	0	17620	0	0	0	1.0	0.0024
+faileddrain	7599	0	7599	0	0	0	0.01	0.0024
+control faileddrain	7399	792	6607	0	792	0	0.01	0.0024
+control failed	37967	0	37967	0	0	0	0.01	0.0024
+
+The run without the controls: 82422 requests, 0 not 200
+
+load	second of the load	took s	ingress	method	version	pod that answered
+kill	31.24	1.00	m1	POST	1	main-0.cef408
+kill	31.28	1.00	m1	GET	1	main-2.b13267
+kill	31.32	1.00	m2	GET	1	main-0.cef408
+kill	31.35	1.00	m1	GET	1	main-1.3a4cfd
+kill	31.40	1.00	m2	GET	1	main-1.3a4cfd
+kill	31.45	1.01	m1	GET	1	main-1.3a4cfd
+kill	31.46	1.00	m2	GET	1	main-0.cef408
+kill	31.50	1.00	m2	GET	1	main-2.b13267
+kill	31.56	1.00	m1	GET	1	main-2.b13267
+kill	31.59	1.00	m2	POST	1	main-0.cef408
+kill	31.63	1.00	m1	GET	1	main-0.cef408
+kill	31.69	1.00	m2	POST	1	main-0.cef408
+kill	31.72	1.00	m1	GET	1	main-2.b13267
+kill	31.77	1.00	m1	GET	1	main-2.b13267
+kill	31.79	1.00	m2	POST	1	main-2.b13267
+kill	31.85	1.00	m2	GET	1	main-1.3a4cfd
+kill	31.86	1.00	m1	GET	1	main-1.3a4cfd
+kill	31.90	1.00	m2	GET	1	main-1.3a4cfd
+kill	31.95	1.00	m1	GET	1	main-2.b13267
+kill	32.01	1.00	m1	GET	1	main-0.cef408
+kill	32.08	1.00	m2	GET	1	main-2.b13267
+kill	32.10	1.00	m1	GET	1	main-0.cef408
+kill	32.16	1.00	m1	GET	1	main-1.3a4cfd
+kill	32.18	1.00	m2	GET	1	main-0.cef408
+kill	32.27	1.00	m2	GET	1	main-0.cef408
+scale	0.01	1.00	m1	GET	1	main-2.fb1cda
+scale	0.05	1.00	m2	GET	1	main-2.fb1cda
+scale	0.10	1.00	m2	GET	1	main-1.99bf82
+scale	0.13	1.00	m1	GET	1	main-3.192b53
+scale	0.18	1.00	m1	GET	1	main-3.192b53
+scale	0.22	1.00	m2	GET	1	main-3.192b53
+scale	0.26	1.00	m1	GET	1	main-3.192b53
+scale	0.30	1.00	m2	GET	1	main-1.99bf82
+scale	0.31	1.00	m1	GET	1	main-2.fb1cda
+scale	0.35	1.00	m2	GET	1	main-3.192b53
+scale	0.41	1.00	m2	GET	1	main-3.192b53
+scale	0.44	1.00	m1	POST	1	main-2.fb1cda
+scale	0.50	1.00	m1	GET	1	main-0.de40e2
+scale	0.51	1.00	m2	GET	1	main-3.192b53
+scale	0.58	1.00	m2	GET	1	main-1.99bf82
+scale	0.60	1.00	m1	GET	1	main-2.fb1cda
+scale	0.64	1.00	m2	POST	1	main-1.99bf82
+scale	0.68	1.00	m1	GET	1	main-2.fb1cda
+scale	0.74	1.00	m1	POST	1	main-2.fb1cda
+scale	0.77	1.00	m2	GET	1	main-1.99bf82
+scale	0.82	1.00	m1	GET	1	main-2.fb1cda
+scale	0.83	1.00	m2	GET	1	main-1.99bf82
+scale	0.89	1.00	m2	POST	1	main-3.192b53
+scale	0.94	1.00	m2	POST	1	main-3.192b53
+scale	0.97	1.00	m1	GET	1	main-2.fb1cda
+scale	0.99	1.00	m2	POST	1	main-3.192b53
+scale	1.04	1.00	m2	POST	1	main-3.192b53
+failed	33.55	1.00	m1	GET	1	main-2.9fbdf4
+failed	33.62	1.00	m1	GET	1	main-0.4fd7ce
+failed	33.67	1.00	m1	GET	1	main-1.891659
+failed	33.74	1.00	m1	GET	1	main-2.9fbdf4
+failed	33.81	1.00	m1	GET	1	main-1.891659
+failed	33.89	1.00	m1	GET	1	main-0.4fd7ce
+failed	33.99	1.00	m1	GET	1	main-2.9fbdf4
+failed	34.04	1.00	m1	GET	1	main-0.4fd7ce
+failed	34.16	1.00	m1	GET	1	main-1.891659
+failed	34.20	1.00	m1	GET	1	main-2.9fbdf4
+failed	34.25	1.00	m1	GET	1	main-1.891659
+failed	34.31	1.00	m1	GET	1	main-0.4fd7ce
+failed	34.41	1.00	m1	GET	1	main-1.891659
+failed	34.48	1.00	m1	GET	1	main-0.4fd7ce
+failed	34.53	1.00	m1	GET	1	main-2.9fbdf4

@@ -1,0 +1,90 @@
+{
+ "build": [
+  "nca",
+  "1.2.12",
+  "sha256",
+  "5042b477a5fb611a18fb3d6f1a036ee34fbe6f34bed284fcdb652406a51338fa"
+ ],
+ "steps": [
+  5,
+  50
+ ],
+ "wait_s": 90,
+ "took_s": 84,
+ "loads": {
+  "web": {
+   "requests": 7571,
+   "seconds": 63.08,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0015,
+   "late_max": 0.0025,
+   "core": 0.068
+  }
+ },
+ "results": {
+  "1a": {
+   "right": false,
+   "last_request_after_s": 49.89,
+   "limit_s": 15,
+   "requests_it_got": 275,
+   "broken": 275,
+   "answered_but_not_logged": 0,
+   "first_broken_after_deploy_s": 0.9,
+   "then_answered": {}
+  },
+  "2a": {
+   "right": false,
+   "failed": {
+    "POST": 18
+   },
+   "requests": 2388,
+   "may_fail": {
+    "POST": 12
+   },
+   "how": {
+    "POST 500": 18
+   },
+   "broken_but_answered": 89,
+   "slowest_of_them_s": 0.01
+  },
+  "3a": {
+   "right": false,
+   "old_containers": 4,
+   "untouched": 4,
+   "docker_did": [],
+   "deploy": "rolling_out",
+   "status": "5% of visitors have the new version, 50% at 13:16 UTC",
+   "events": [
+    [
+     "app.updated",
+     {
+      "app_id": "web",
+      "generation": 2,
+      "requires_rollout": true,
+      "revision": 2
+     }
+    ]
+   ]
+  },
+  "1 later": {
+   "right": false,
+   "requests": {
+    "a": 1
+   }
+  },
+  "load": {
+   "right": true,
+   "requests": 7571,
+   "seconds": 63.08,
+   "rate": 120.0,
+   "asked": 120.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0015,
+   "late_max": 0.0025,
+   "core": 0.068
+  }
+ },
+ "not_judged": {}
+}

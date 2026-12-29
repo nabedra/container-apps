@@ -1,0 +1,167 @@
+{"t": 1798548984.6, "load": 2.02294921875}
+{"t": 1798548988.61, "app": "web", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798548994.62, "load": 2.81689453125}
+{"t": 1798549001.51, "app": "web", "message": "5% of visitors get the new version once its pods are ready", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549003.52, "app": "web", "message": "the new version failed 9 of 9 requests (500), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549005.52, "load": 2.62451171875}
+{"t": 1798549015.54, "load": 2.30078125}
+{"t": 1798549025.57, "load": 2.173828125}
+{"t": 1798549035.59, "load": 1.83935546875}
+{"t": 1798549045.61, "load": 1.6298828125}
+{"t": 1798549053.64, "app": "web", "message": "5% of visitors get the new version once its pods are ready; pod web:0:70: container running: waiting for the readiness check", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549055.64, "load": 1.37890625}
+{"t": 1798549055.64, "app": "web", "message": "5% of visitors have the new version, 50% at 12:59 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549061.66, "app": "web", "message": "the new version failed 13 of 33 requests (500), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549065.66, "load": 1.220703125}
+{"t": 1798549075.68, "load": 1.0322265625}
+{"t": 1798549085.71, "load": 1.02685546875}
+{"t": 1798549095.73, "load": 0.86865234375}
+{"t": 1798549105.75, "load": 0.734375}
+{"t": 1798549115.77, "load": 0.62109375}
+{"t": 1798549125.79, "load": 0.525390625}
+{"t": 1798549135.82, "load": 0.5244140625}
+{"t": 1798549145.84, "load": 0.5234375}
+{"t": 1798549155.86, "load": 0.44287109375}
+{"t": 1798549165.88, "load": 0.37451171875}
+{"t": 1798549175.9, "load": 0.31640625}
+{"t": 1798549179.92, "app": "web", "message": "5% of visitors get the new version once its pods are ready", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549181.93, "app": "web", "message": "5% of visitors have the new version, 50% at 13:01 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549183.93, "app": "web", "message": "the new version failed 10 of 10 requests (connection closed without an answer), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549185.93, "load": 0.267578125}
+{"t": 1798549195.95, "load": 0.22607421875}
+{"t": 1798549205.97, "load": 0.1904296875}
+{"t": 1798549215.99, "load": 0.16064453125}
+{"t": 1798549226.02, "load": 0.13525390625}
+{"t": 1798549232.03, "app": "web", "message": "5% of visitors have the new version, 50% at 13:02 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549236.04, "load": 0.4091796875}
+{"t": 1798549238.05, "app": "web", "message": "the new version failed 7 of 7 requests (no answer within 3 s), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549246.06, "load": 0.345703125}
+{"t": 1798549256.08, "load": 0.3662109375}
+{"t": 1798549266.1, "load": 0.30908203125}
+{"t": 1798549276.12, "load": 0.26123046875}
+{"t": 1798549286.14, "load": 0.37548828125}
+{"t": 1798549288.15, "app": "web", "message": "5% of visitors get the new version once its pods are ready; pod web:0:151: container running: waiting for the readiness check", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549290.16, "app": "web", "message": "5% of visitors have the new version, 50% at 13:02 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549296.16, "load": 0.39794921875}
+{"t": 1798549306.18, "load": 0.48388671875}
+{"t": 1798549316.21, "load": 0.72998046875}
+{"t": 1798549326.23, "load": 0.6171875}
+{"t": 1798549332.25, "app": "web", "message": "the new version failed 14 of 253 requests (500), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549336.25, "load": 0.521484375}
+{"t": 1798549346.27, "load": 0.521484375}
+{"t": 1798549356.29, "load": 0.44091796875}
+{"t": 1798549366.31, "load": 0.533203125}
+{"t": 1798549376.33, "load": 0.45068359375}
+{"t": 1798549382.39, "app": "same", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798549382.39, "app": "outage", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798549382.4, "app": "exits", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798549382.4, "app": "slow", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798549386.42, "load": 0.68310546875}
+{"t": 1798549394.5, "app": "same", "message": "5% of visitors get the new version once its pods are ready; pod same:0:220: container running: waiting for the readiness check", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549394.51, "app": "outage", "message": "5% of visitors get the new version once its pods are ready", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549394.52, "app": "exits", "message": "5% of visitors get the new version once its pods are ready", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549394.52, "app": "slow", "message": "5% of visitors get the new version once its pods are ready", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549396.52, "load": 1.53271484375}
+{"t": 1798549396.53, "app": "same", "message": "5% of visitors have the new version, 50% at 13:04 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549396.54, "app": "outage", "message": "5% of visitors have the new version, 50% at 13:04 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549396.54, "app": "exits", "message": "5% of visitors get the new version once its pods are ready; pod exits:0:226: container running: waiting for the readiness check", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549396.54, "app": "slow", "message": "5% of visitors have the new version, 50% at 13:04 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549404.62, "app": "exits", "message": "5% of visitors have the new version, 50% at 13:04 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549406.62, "load": 1.45703125}
+{"t": 1798549408.65, "app": "exits", "message": "the new version exited with code 1 (0 of 18 requests failed), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549416.71, "load": 2.33837890625}
+{"t": 1798549426.81, "load": 2.20556640625}
+{"t": 1798549428.84, "app": "exits", "message": "5% of visitors have the new version, 50% at 13:05 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549436.9, "load": 2.6162109375}
+{"t": 1798549447.0, "load": 2.287109375}
+{"t": 1798549457.1, "load": 2.09521484375}
+{"t": 1798549467.19, "load": 1.7724609375}
+{"t": 1798549477.28, "load": 1.740234375}
+{"t": 1798549477.3, "app": "exits", "message": "the new version exited 3 times, last with code 1 (1 of 294 requests failed), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798549485.65, "app": "same", "message": "50% of visitors have the new version, everybody at 13:06 UTC", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549487.69, "load": 2.087890625}
+{"t": 1798549487.71, "app": "outage", "message": "50% of visitors have the new version, everybody at 13:06 UTC; pod outage:2:304: container running: waiting for the readiness check", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549487.72, "app": "slow", "message": "50% of visitors have the new version, everybody at 13:06 UTC; pod slow:2:305: container running: waiting for the readiness check", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549489.73, "app": "outage", "message": "50% of visitors have the new version, everybody at 13:06 UTC", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549489.74, "app": "slow", "message": "50% of visitors have the new version, everybody at 13:06 UTC", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549491.75, "app": "exits", "message": "5% of visitors get the new version once its pods are ready; pod exits:0:323: container running: waiting for the readiness check", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798549493.77, "app": "exits", "message": "5% of visitors have the new version, 50% at 13:06 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549497.8, "load": 2.29541015625}
+{"t": 1798549507.91, "load": 2.87158203125}
+{"t": 1798549518.02, "load": 2.798828125}
+{"t": 1798549528.14, "load": 2.84228515625}
+{"t": 1798549538.25, "load": 2.6318359375}
+{"t": 1798549540.33, "app": "exits", "message": "the new version stays at 5% of visitors: one of its 2 pods has not passed its ready check since 13:05 UTC; pod exits:0:323: container exited with code 1 (2 exits)", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549542.35, "app": "exits", "message": "5% of visitors have the new version, 50% at 13:06 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549548.39, "load": 2.541015625}
+{"t": 1798549558.5, "load": 2.55078125}
+{"t": 1798549568.61, "load": 2.318359375}
+{"t": 1798549576.7, "app": "same", "message": "everybody has the new version, which is judged for 10 more seconds", "state": "rolling_out", "share": 100, "next": null, "rollout": "waiting"}
+{"t": 1798549576.71, "app": "outage", "message": "everybody has the new version, which is judged for 10 more seconds", "state": "rolling_out", "share": 100, "next": null, "rollout": "waiting"}
+{"t": 1798549576.72, "app": "slow", "message": "everybody has the new version, which is judged for 10 more seconds", "state": "rolling_out", "share": 100, "next": null, "rollout": "waiting"}
+{"t": 1798549578.72, "load": 1.96142578125}
+{"t": 1798549582.78, "app": "exits", "message": "50% of visitors have the new version, everybody at 13:07 UTC; pod exits:2:385: container running: waiting for the readiness check", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549584.8, "app": "exits", "message": "50% of visitors have the new version, everybody at 13:07 UTC", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549586.81, "app": "same", "message": "everybody has the new version, the version before stays ready until 13:16 UTC", "state": "ready", "share": 100, "next": null, "rollout": "kept"}
+{"t": 1798549586.81, "app": "outage", "message": "everybody has the new version, the version before stays ready until 13:16 UTC", "state": "ready", "share": 100, "next": null, "rollout": "kept"}
+{"t": 1798549586.82, "app": "slow", "message": "everybody has the new version, the version before stays ready until 13:16 UTC", "state": "ready", "share": 100, "next": null, "rollout": "kept"}
+{"t": 1798549588.82, "load": 1.73291015625}
+{"t": 1798549596.97, "app": "same", "message": "5% of visitors have the new version, 50% at 13:08 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549599.0, "load": 2.4150390625}
+{"t": 1798549609.09, "load": 2.36376953125}
+{"t": 1798549619.19, "load": 2.080078125}
+{"t": 1798549629.29, "load": 1.759765625}
+{"t": 1798549639.39, "load": 1.6494140625}
+{"t": 1798549649.49, "load": 1.55615234375}
+{"t": 1798549659.59, "load": 1.55712890625}
+{"t": 1798549669.69, "load": 1.47802734375}
+{"t": 1798549673.75, "app": "exits", "message": "everybody has the new version, which is judged for 10 more seconds", "state": "rolling_out", "share": 100, "next": null, "rollout": "waiting"}
+{"t": 1798549679.79, "load": 1.33056640625}
+{"t": 1798549683.85, "app": "exits", "message": "everybody has the new version, the version before stays ready until 13:18 UTC", "state": "ready", "share": 100, "next": null, "rollout": "kept"}
+{"t": 1798549687.95, "app": "same", "message": "50% of visitors have the new version, everybody at 13:09 UTC; pod same:2:420: container running: waiting for the readiness check", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549690.01, "load": 1.12548828125}
+{"t": 1798549690.02, "app": "same", "message": "50% of visitors have the new version, everybody at 13:09 UTC", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549700.11, "load": 1.17333984375}
+{"t": 1798549710.21, "load": 1.3935546875}
+{"t": 1798549720.31, "load": 1.1787109375}
+{"t": 1798549730.41, "load": 1.21826171875}
+{"t": 1798549740.51, "load": 1.11083984375}
+{"t": 1798549750.61, "load": 1.01318359375}
+{"t": 1798549760.7, "load": 0.9306640625}
+{"t": 1798549770.8, "load": 0.94189453125}
+{"t": 1798549778.88, "app": "same", "message": "everybody has the new version, which is judged for 10 more seconds", "state": "rolling_out", "share": 100, "next": null, "rollout": "waiting"}
+{"t": 1798549780.89, "load": 0.951171875}
+{"t": 1798549788.98, "app": "same", "message": "everybody has the new version, the version before stays ready until 13:19 UTC", "state": "ready", "share": 100, "next": null, "rollout": "kept"}
+{"t": 1798549790.99, "load": 1.1796875}
+{"t": 1798549799.17, "app": "same", "message": "5% of visitors have the new version, 50% at 13:11 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798549801.18, "load": 1.0712890625}
+{"t": 1798549811.27, "load": 0.83349609375}
+{"t": 1798549821.37, "load": 0.779296875}
+{"t": 1798549831.46, "load": 0.7333984375}
+{"t": 1798549841.55, "load": 0.6201171875}
+{"t": 1798549851.64, "load": 0.5244140625}
+{"t": 1798549861.74, "load": 0.51708984375}
+{"t": 1798549871.83, "load": 0.51123046875}
+{"t": 1798549881.93, "load": 0.82080078125}
+{"t": 1798549890.0, "app": "same", "message": "50% of visitors have the new version, everybody at 13:12 UTC", "state": "rolling_out", "share": 50, "next": 100, "rollout": "waiting"}
+{"t": 1798549892.01, "load": 0.6943359375}
+{"t": 1798549902.11, "load": 0.828125}
+{"t": 1798549912.2, "load": 0.84814453125}
+{"t": 1798549922.29, "load": 0.71728515625}
+{"t": 1798549932.38, "load": 0.6064453125}
+{"t": 1798549942.48, "load": 0.5126953125}
+{"t": 1798549952.57, "load": 0.43310546875}
+{"t": 1798549962.66, "load": 0.43994140625}
+{"t": 1798549972.76, "load": 0.4521484375}
+{"t": 1798549978.83, "app": "same", "message": "everybody has the new version, which is judged for 10 more seconds", "state": "rolling_out", "share": 100, "next": null, "rollout": "waiting"}
+{"t": 1798549982.86, "load": 0.3818359375}
+{"t": 1798549990.95, "app": "same", "message": "everybody has the new version, the version before stays ready until 13:23 UTC", "state": "ready", "share": 100, "next": null, "rollout": "kept"}
+{"t": 1798549992.96, "load": 0.4033203125}
+{"t": 1798550001.07, "app": "burst", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798550003.07, "load": 0.3408203125}
+{"t": 1798550013.18, "load": 0.2880859375}
+{"t": 1798550013.21, "app": "burst", "message": "5% of visitors have the new version, 50% at 13:15 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798550023.29, "load": 0.40380859375}
+{"t": 1798550031.4, "app": "burst", "message": "the new version failed 10 of 119 requests (no answer within 3 s), the version before keeps serving", "state": "failed", "share": null, "next": null, "rollout": null}
+{"t": 1798550033.4, "load": 0.421875}
+{"t": 1798550043.51, "load": 0.51123046875}

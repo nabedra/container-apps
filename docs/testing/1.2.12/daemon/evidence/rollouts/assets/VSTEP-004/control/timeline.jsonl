@@ -1,0 +1,10 @@
+{"t": 1798550072.66, "load": 1.49169921875}
+{"t": 1798550074.67, "app": "web", "message": null, "state": "ready", "share": null, "next": null, "rollout": null}
+{"t": 1798550082.68, "load": 1.26171875}
+{"t": 1798550086.93, "app": "web", "message": "5% of visitors get the new version once its pods are ready; pod web:0:50: container running: waiting for the readiness check", "state": "rolling_out", "share": 5, "next": 50, "rollout": "starting"}
+{"t": 1798550088.94, "app": "web", "message": "5% of visitors have the new version, 50% at 13:16 UTC", "state": "rolling_out", "share": 5, "next": 50, "rollout": "waiting"}
+{"t": 1798550092.94, "load": 1.21533203125}
+{"t": 1798550102.96, "load": 1.02783203125}
+{"t": 1798550112.99, "load": 0.869140625}
+{"t": 1798550123.02, "load": 1.1103515625}
+{"t": 1798550133.05, "load": 1.01904296875}
