@@ -35,6 +35,7 @@ pub(crate) mod read;
 pub(crate) mod responders;
 pub(crate) mod restart_receipts;
 pub(crate) mod route_receipts;
+mod sandbox_pages;
 pub(crate) mod secrets;
 pub(crate) mod suspicion;
 pub(crate) mod volume_receipts;
