@@ -45,6 +45,7 @@ pub(super) fn outcome_value(o: Outcome) -> Result<Value> {
     };
     match o {
         Outcome::Deployment { deployment } => Ok(deployment),
+        Outcome::Rollout { rollout } => Ok(rollout),
         Outcome::Removed { revision, removed } => {
             Ok(serde_json::to_value(wire::Removed { revision, removed })?)
         }

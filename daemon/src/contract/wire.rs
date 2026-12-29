@@ -214,6 +214,12 @@ fn default_handler_timeout() -> u64 {
 fn default_timezone() -> String {
     "UTC".into()
 }
+fn default_rollout_wait() -> Option<u64> {
+    Some(600_000)
+}
+fn default_rollout_keep() -> u64 {
+    600_000
+}
 
 /// `App`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -240,7 +246,36 @@ pub struct App {
     pub labels: Labels,
     #[serde(default)]
     pub handlers: Vec<HandlerDecl>,
+    /// (1.2.12) How a new version reaches the visitors. Left out when null, so that a
+    /// declaration without it keeps its hash and an older cluster can read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rollout: Option<Rollout>,
     // extend here: P2
+}
+
+/// (1.2.12) `rollout`: the shares of the visitors that get a new version, one after another.
+/// Everybody comes by itself after the last one.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rollout {
+    /// Percentages from 0 to 99, each larger than the one before.
+    #[serde(deserialize_with = "crate::contract::units::de_steps")]
+    pub steps: Vec<u32>,
+    /// How long each step lasts, in milliseconds. `null`: until `:promote`.
+    #[serde(
+        default = "default_rollout_wait",
+        deserialize_with = "crate::contract::units::de_opt_duration"
+    )]
+    pub wait: Option<u64>,
+    /// How long the version before stays ready once everybody has the new one, in milliseconds.
+    #[serde(
+        default = "default_rollout_keep",
+        deserialize_with = "crate::contract::units::de_duration"
+    )]
+    pub keep: u64,
+    /// The request header that says who the user is, in small letters once normalized.
+    #[serde(default)]
+    pub user_header: Option<String>,
 }
 
 /// PodSpec, also used by handlers and crons.
@@ -667,10 +702,33 @@ impl fmt::Debug for SecretValue {
 }
 
 /// `POST /v3/apps/{app_id}:rollback`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RollbackRequest {
-    pub revision: u64,
+    /// (1.2.12) `null`: the version before.
+    #[serde(default)]
+    pub revision: Option<u64>,
+}
+
+/// (1.2.12) `POST /v3/apps/{app_id}:promote`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PromoteRequest {
+    /// The share to go to and stay at, 0 to 100. `null`: the next step.
+    #[serde(default)]
+    pub to: Option<u32>,
+    /// The share the caller saw: a conflict if it is another one by now.
+    #[serde(default)]
+    pub from: Option<u32>,
+}
+
+/// (1.2.12) `POST /v3/apps/{app_id}:redeploy`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RedeployRequest {
+    /// Runs instead of the declared image. `null`: the declared one, looked up again.
+    #[serde(default)]
+    pub image: Option<String>,
 }
 
 /// `POST /v3/apps/{app_id}/metrics`.
@@ -948,6 +1006,51 @@ pub struct AppStatus {
     /// (1.2.6) `apps.status` only: the certificate of each HTTPS route.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub certificates: Vec<RouteCertificate>,
+    /// (1.2.12) Absent unless a rollout with steps is in progress or the version before is kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rollout: Option<RolloutStatus>,
+}
+
+/// (1.2.12) How far a rollout with steps is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RolloutStatus {
+    pub state: RolloutState,
+    /// The percentage of the visitors that gets the new version.
+    pub share: u32,
+    /// `null` once everybody has it.
+    pub next: Option<u32>,
+    /// `null` while it waits for `:promote`.
+    pub next_at: Option<Millis>,
+    pub new: RolloutVersion,
+    pub old: RolloutVersion,
+    /// A link that opens the new version whatever the share is.
+    pub preview: Option<String>,
+    /// When the version before stops.
+    pub kept_until: Option<Millis>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RolloutState {
+    /// The pods of this step are not all ready yet.
+    Starting,
+    /// The share is in effect.
+    Waiting,
+    /// Everybody has the new version, and the version before is still there.
+    Kept,
+}
+
+/// (1.2.12) One of the two versions of a rollout.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RolloutVersion {
+    pub revision: u64,
+    /// What its pods run: the pinned references, sorted.
+    pub images: Vec<String>,
+    pub pods: u32,
+    pub ready_pods: u32,
+    /// Since the rollout began, and how many of them broke.
+    pub requests: u64,
+    pub errors: u64,
 }
 
 /// (1.2.6) What an HTTPS route is served with.
@@ -1143,6 +1246,10 @@ pub struct SecretInfo {
     pub name: String,
     pub version: u64,
     pub updated_at: Millis,
+    /// (1.2.12) In the answer of a write: the apps whose version before goes on with an older
+    /// value until their rollout is over or they are rolled back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub old_value_in: Vec<String>,
 }
 
 /// A volume of an app, declared or retained.

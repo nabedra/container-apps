@@ -33,10 +33,14 @@ Missing today
 | --- | --- | --- |
 | Preview the deploy | What will change, and nothing else | What is invalid, and where |
 | Deploy | New pods are ready before old ones stop | The deploy failed and why. The old version still serves |
-| Roll back | The earlier version is live again | Why it can't go back |
+| Deploy with `Rollout([5, 20, 50], wait="10m")` | 5% of my visitors get the new version, then 20%, 50% and everybody. Who has it keeps it | What went wrong, such as how many requests broke. Everybody is back on the version before |
+| Open the link in `nca app status web` | The new version, before any visitor if I start at 0% | That it has no ready pod yet |
+| Run `nca app promote web` | The next step now, or the share I name | That no rollout is in progress |
+| Run `nca app rollback web` | The version before is live again, within a second while it is kept | Why it can't go back |
+| Push a new `latest`, then run `nca app redeploy web` | The newest image goes through the same steps | Why the image can't be pulled |
 
 Missing today
-- The full rollback journey still needs a check on the current build.
+- No run has gone through all of it. In 1.2.12 the steps, the link, `promote`, `rollback` and `redeploy` each passed on their own.
 
 ## 4. Host my customers' apps
 

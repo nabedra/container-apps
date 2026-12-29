@@ -1,0 +1,11 @@
+program  nca-1.2.12-ffa9b08fa, sha256 67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69
+         built from ffa9b08fafbd8503a9463bea1ec1395dcbc9b2fd of release/1.2.12
+control  control-004-57c6b7ef4, sha256 5042b477a5fb611a18fb3d6f1a036ee34fbe6f34bed284fcdb652406a51338fa
+         built from the same files, tree 57c6b7ef4, with never-fails.diff
+check    b3d9fce200519418426fbab104e6e1b173c2e49f
+laptop   Linux 6.18.58.1-microsoft-standard-WSL2, 16 threads, Docker 29.1.3, Python 3.14.4
+smoke    2026-12-29T12:54:47Z, load 0.98 1.05 1.07, nca-ee663e560, only what is not judged
+began    2026-12-29T12:56:03Z, load 1.94 1.44 1.21
+ended    2026-12-29T13:14:13Z, load 1.15 0.97 1.10, exit 0, 0 when every sentence is right
+control  2026-12-29T13:14:13Z, load 1.15 0.97 1.10
+ended    2026-12-29T13:15:39Z, load 0.94 0.97 1.09, exit 0, 0 when (1) fails for (a)

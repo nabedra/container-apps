@@ -127,6 +127,16 @@ pub(crate) async fn ask<T: serde::de::DeserializeOwned>(
     path: &str,
     body: Bytes,
 ) -> crate::Result<T> {
+    ask_within(ctx, machine, path, body, ASK).await
+}
+
+pub(crate) async fn ask_within<T: serde::de::DeserializeOwned>(
+    ctx: &LeaderContext,
+    machine: &MachineRecord,
+    path: &str,
+    body: Bytes,
+    limit: Duration,
+) -> crate::Result<T> {
     let pool = ctx.raft.member_pool();
     let headers = [("content-type", "application/json")];
     let call = pool.exchange(
@@ -136,7 +146,7 @@ pub(crate) async fn ask<T: serde::de::DeserializeOwned>(
         &headers,
         body,
     );
-    let (status, _, body) = tokio::time::timeout(ASK, call)
+    let (status, _, body) = tokio::time::timeout(limit, call)
         .await
         .map_err(|_| crate::Error::unavailable("it didn't answer in time"))?
         .map_err(CallError::into_error)?;

@@ -7,7 +7,6 @@ use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, params};
 use serde_json::Value;
-use std::collections::BTreeSet;
 
 pub(crate) type Key = (Kind, String, String);
 
@@ -41,31 +40,7 @@ pub(crate) fn pin_generation(c: &Connection, app: &App, pod: &str, generation: u
             )?;
         }
     }
-    let held: BTreeSet<u64> = db::allocs_with_prefix(c, &format!("{}/{}/", app.name, pod))?
-        .into_iter()
-        .map(|a| a.generation)
-        .collect();
-    let old: Vec<i64> = {
-        let mut st = c.prepare_cached(
-            "SELECT generation FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation < ?3
-             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation < ?3",
-        )?;
-        let rows = st.query_map(params![app.name, pod, db::i(generation)], |r| r.get(0))?;
-        rows.collect::<rusqlite::Result<Vec<i64>>>()?
-    };
-    for g in old {
-        if !held.contains(&db::u(g)) {
-            c.execute(
-                "DELETE FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-                params![app.name, pod, g],
-            )?;
-            c.execute(
-                "DELETE FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-                params![app.name, pod, g],
-            )?;
-        }
-    }
-    Ok(())
+    db::gc_generation_rows(c, &app.name, pod)
 }
 
 pub(super) fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
@@ -75,6 +50,9 @@ pub(super) fn load_app(c: &Connection, app: &str) -> Result<Option<App>> {
 /// A new generation of one pod (restart, secret rotation, app env change).
 pub(super) fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
     let generation = row.generation + 1;
+    if let Some(decl) = super::deploy::load_decl(ctx.c, &app.name)? {
+        super::steps::keep_template(ctx, app, row, &decl)?;
+    }
     db::write_resource(
         ctx.c,
         Kind::Pod,
@@ -108,6 +86,7 @@ pub(super) fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
             for alloc in db::allocs_with_prefix(ctx.c, &format!("{app}/{name}/"))? {
                 super::alloc::stop_intent(ctx, &alloc)?;
             }
+            super::steps::forget(ctx.c, app, name)?;
             db::gc_generation_rows(ctx.c, app, name)?;
             ctx.c.execute(
                 "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
@@ -223,6 +202,7 @@ pub(crate) fn release_dropped_slots(
             super::alloc::release(ctx, &a.instance, a.generation, false, None)?;
         }
     }
+    super::trial::settle(ctx.c, app, pod)?;
     super::lifecycle::slots_dropped(ctx.c, app, pod, replicas)
 }
 
@@ -247,6 +227,11 @@ pub(crate) fn scale(
     check_replica_names(pod, replicas)?;
     if p.replicas == replicas {
         return Ok(Outcome::Done);
+    }
+    // An app does not go to sleep before the version before is gone: the autoscaler asked for this
+    // before it knew of the rollout.
+    if replicas == 0 && super::steps::load(ctx.c, app, pod)?.is_some() {
+        return Ok(Outcome::Ignored);
     }
     // Decision 61: slots the autoscaler adds do not degrade the app before their pod reports.
     if replicas > p.replicas {
@@ -276,20 +261,27 @@ pub(crate) fn scale(
 /// secret (OneSecretVersionPerGeneration): exactly the apps of
 /// [`super::secrets::apps_to_roll_out`]. Handlers and crons read the current version at
 /// their next run.
-fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
+fn roll_out_secret(ctx: &Ctx<'_>, name: &str, token: Option<&PreviewToken>) -> Result<()> {
     for app in super::secrets::apps_to_roll_out(ctx.c, name)? {
         let Some(a) = load_app(ctx.c, &app)? else {
             continue;
         };
         if let Some(row) = db::get_resource(ctx.c, Kind::Pod, &app, super::deploy::MAIN_POD)? {
-            bump_pod(ctx, &a, &row)?;
+            let token = token.map(|t| super::steps::derived(t, &app));
+            super::steps::restart(ctx, &a, &row, token.as_ref())?;
         }
     }
     Ok(())
 }
 
 /// An identical keyed digest leaves the version and the running pods unchanged.
-pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8], digest: &[u8]) -> Response {
+pub(crate) fn put_secret(
+    ctx: &Ctx<'_>,
+    name: &str,
+    ciphertext: &[u8],
+    digest: &[u8],
+    token: Option<&PreviewToken>,
+) -> Response {
     use super::secrets as s;
     if name.is_empty() || name.len() > 253 {
         return Err(Error::invalid("bad secret name"));
@@ -302,14 +294,19 @@ pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8], digest: &
             version: current.version,
             updated_at: current.updated_at,
             changed: false,
+            old_value_in: super::steps::old_value_in(ctx.c, name, current.version)?,
         });
     }
     let version = s::write_version(ctx.c, name, ciphertext, digest, ctx.at)?;
-    roll_out_secret(ctx, name)?;
+    // Before the restarts: after a failure the version before stays at least until the new pods
+    // have passed, with or without steps.
+    let old_value_in = super::steps::old_value_in(ctx.c, name, version)?;
+    roll_out_secret(ctx, name, token)?;
     Ok(Outcome::Secret {
         version,
         updated_at: ctx.at,
         changed: true,
+        old_value_in,
     })
 }
 
@@ -333,12 +330,14 @@ pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     Ok(Outcome::Done)
 }
 
+/// Stops `app`, or starts it without a `halt`.
 pub(crate) fn set_stopped(
     ctx: &Ctx<'_>,
     app: &str,
-    stopped: bool,
+    halt: Option<super::steps::Halt>,
     observed_at: Option<LogIndex>,
 ) -> Response {
+    let stopped = halt.is_some();
     check_pod_workload_fence(ctx, app, None, observed_at)?;
     let Some(row) = db::get_resource(ctx.c, Kind::App, "", app)? else {
         return Err(Error::not_found(format!("app {app:?}")));
@@ -355,6 +354,9 @@ pub(crate) fn set_stopped(
             row.generation,
         )?;
         super::activation::suspension(ctx, app, stopped)?;
+        if let Some(halt) = halt {
+            super::steps::halted(ctx, app, super::deploy::MAIN_POD, halt)?;
+        }
     }
     Ok(Outcome::Done)
 }

@@ -1,0 +1,6 @@
+2026-12-29T13:18:33.552537+00:00 m1 the machine does not answer over the overlay; the proxy leaves its pods out of each route that has another pod machine=0000000000000004
+2026-12-29T13:18:33.746802+00:00 m2 the machine does not answer over the overlay; the proxy leaves its pods out of each route that has another pod machine=0000000000000004
+2026-12-29T13:20:19.634591+00:00 m1 the machine does not answer over the overlay; the proxy leaves its pods out of each route that has another pod machine=0000000000000002
+2026-12-29T13:20:19.828393+00:00 m2 the machine does not answer over the overlay; the proxy leaves its pods out of each route that has another pod machine=0000000000000001
+2026-12-29T13:20:21.833771+00:00 m1 the machine answers over the overlay again; the proxy sends requests to its pods machine=0000000000000002
+2026-12-29T13:20:21.833862+00:00 m2 the machine answers over the overlay again; the proxy sends requests to its pods machine=0000000000000001

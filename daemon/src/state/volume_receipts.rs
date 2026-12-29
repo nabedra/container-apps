@@ -122,10 +122,8 @@ fn current_pod_binding(
     alloc: &PodStartReceipt,
     binding: &VolumeBindingReceipt,
 ) -> Result<bool> {
-    let current = db::get_typed::<Pod>(c, Kind::Pod, &alloc.instance.app, &alloc.instance.pod)?;
-    if !current.is_some_and(|(pod, generation)| {
-        generation == alloc.generation && pod.mounts.iter().any(|m| m.volume == binding.volume)
-    }) {
+    let i = &alloc.instance;
+    if super::steps::mounts(c, i, alloc.generation, &binding.volume)? != Some(true) {
         return Ok(false);
     }
     let resource = match db::get_resource(c, Kind::Volume, &alloc.instance.app, &binding.volume)? {

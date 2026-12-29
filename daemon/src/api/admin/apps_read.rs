@@ -15,7 +15,9 @@ use super::{Req, unavailable, voter};
 use crate::api::http::{self, ApiResult};
 use crate::contract::wire;
 use crate::error::Error;
-use crate::state::rollout::{PodDetail, PodRow, is_run, pod_id};
+use crate::scaling::asked;
+use crate::state::rollout::{PodDetail, PodRow, app_status, is_run, pod_id};
+use crate::state::steps::{self, Counted};
 use crate::state::volumes::MAIN_POD;
 use crate::types::*;
 use axum::body::{Body, Bytes};
@@ -330,6 +332,21 @@ async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
         .collect())
 }
 
+/// (1.2.12) Adds to a rollout that is not over the link that opens the new version, and what the
+/// ingress machines counted so far. `counted`: `None` once it is over.
+pub(super) async fn complete_rollout(
+    r: &Req,
+    counted: Option<&Counted>,
+    rollout: &mut wire::RolloutStatus,
+) {
+    let Some(counted) = counted else { return };
+    rollout.preview.clone_from(&counted.preview);
+    if let Some(sum) = asked::told(&r.ctx.metrics, &counted.id, &counted.ingress).await {
+        (rollout.new.requests, rollout.new.errors) = (sum.new, sum.new_broken);
+        (rollout.old.requests, rollout.old.errors) = (sum.old, sum.old_broken);
+    }
+}
+
 /// `GET /v3/apps/{app_id}/status`. A `pending` app's `message` is the reason of its first pod
 /// that has no machine (decision 31).
 pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
@@ -337,9 +354,11 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
     let (_, state) = voter(&r.ctx)?;
     let reader = state.clone();
     let app = id.clone();
-    let mut status = blocking(move || reader.app_status(&app))
-        .await?
-        .ok_or_else(|| not_found(&id))?;
+    // In one read: a rollout that is over in the second of two would keep the zeros of the first.
+    let (status, counted) =
+        blocking(move || reader.read(|c| Ok((app_status(c, &app)?, steps::counted(c, &app)?))))
+            .await?;
+    let mut status = status.ok_or_else(|| not_found(&id))?;
     if status.state == wire::DeploymentState::Pending
         && status.message.is_none()
         && status.pending_pods > 0
@@ -351,6 +370,9 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
     }
     let (reader, app) = (state.clone(), id.clone());
     status.certificates = blocking(move || reader.app_certificates(&app)).await?;
+    if let Some(rollout) = &mut status.rollout {
+        complete_rollout(&r, counted.as_ref(), rollout).await;
+    }
     http::ok(&status)
 }
 

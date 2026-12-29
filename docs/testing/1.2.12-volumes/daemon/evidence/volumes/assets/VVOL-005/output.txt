@@ -1,0 +1,33 @@
+14:52:02 nca-vol-v005: nca 1.2.12 (admin API v3), sha256 67cc0ab08277, load 0.5
+14:52:16 ready {'stored': 3.5068862438201904, 'web': 3.9156718254089355}
+14:52:30 (2) ok   stop 1: ready after the answer: 2.2 s
+14:52:34 (1) ok   stop 1: on its volumes with everything: /data ext4 8 lines (had 8) /shared nfs4 7 lines (had 7)
+14:52:45 (2) ok   stop 2: ready after the answer: 1.8 s
+14:52:50 (1) ok   stop 2: on its volumes with everything: /data ext4 14 lines (had 14) /shared nfs4 13 lines (had 13)
+14:53:01 (2) ok   stop 3: ready after the answer: 1.8 s
+14:53:06 (1) ok   stop 3: on its volumes with everything: /data ext4 20 lines (had 20) /shared nfs4 19 lines (had 19)
+14:53:17 (2) ok   kill 4: ready after the answer: 1.8 s
+14:53:22 (1) ok   kill 4: on its volumes with everything: /data ext4 26 lines (had 26) /shared nfs4 25 lines (had 25)
+14:53:34 (2) ok   kill 5: ready after the answer: 1.6 s
+14:53:38 (1) ok   kill 5: on its volumes with everything: /data ext4 32 lines (had 32) /shared nfs4 31 lines (had 31)
+14:53:57 (3) ok   daemon restart 1: the same containers, no gap over 3 s: same True, longest 1.50 s
+14:54:10 (3) ok   daemon restart 2: the same containers, no gap over 3 s: same True, longest 1.89 s
+14:54:24 (3) ok   daemon restart 3: the same containers, no gap over 3 s: same True, longest 1.60 s
+14:54:29 (3) ok   daemon stopped, containers killed, volumes unmounted: ready after the answer: 2.2 s
+14:54:34 (3) ok   daemon stopped, containers killed, volumes unmounted: on its volumes with everything: /data ext4 66 lines (had 66) /shared nfs4 65 lines (had 65)
+14:55:12 (4) ok   restarted after its health check failed: 32.3 s
+14:55:14 (4) ok   that start has the folder with every line: ['nfs4 135 lines (had 106)']
+14:55:14 (4) ok   the daemon says that the health check failed: 1
+14:55:16 (6) ok   the container was made and not started when the machine died: 939ca6953916 Created
+14:55:25 (6) ok   the run succeeded: {'state': 'succeeded', 'attempt': 1, 'message': None}
+14:55:28 (6) ok   its command ran exactly once: 1
+14:55:28 (5) ok   every start of the run on its volume: 0 of 25 wrong []
+14:55:28 (5) ok   files under the mounts: 0
+(1) PASS         5/5 After 3 stops and 2 kills `stored` starts on the disk and the folder with everything
+(2) PASS         5/5 Ready at most 60 s after the machine answers
+(3) PASS         5/5 A restart of the daemon touches nothing, and after a stop with the volumes gone (1) and (2) hold
+(4) PASS         3/3 A failed health check: restarted within 90 s with the folder and every line
+(5) PASS         2/2 No start on the machine's own disk, no file under a mount
+(6) PASS         3/3 The run of a job whose container was not started yet succeeds, once
+ALL PASS
+took 208 s, load up to 0.9, half of the time over 0.5

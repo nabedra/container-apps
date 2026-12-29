@@ -30,9 +30,9 @@
 //! a disk is kept for the slot (detached once idle) and reused when the app scales up.
 
 use super::apply::Ctx;
-use super::db;
 /// The pod of an app's replicas (whose slots own persistent volumes).
 pub use super::deploy::MAIN_POD;
+use super::{db, steps};
 use crate::contract::wire;
 use crate::error::{Error, Result};
 use crate::types::*;
@@ -392,31 +392,57 @@ fn slot_on(c: &Connection, instance: &InstanceId, machine: MachineId) -> Result<
         .any(|a| a.machine == machine))
 }
 
-fn active_on(c: &Connection, instance: &InstanceId, machine: MachineId) -> Result<bool> {
-    Ok(db::allocs_of_instance(c, instance)?
-        .iter()
-        .any(|a| a.machine == machine && a.state == AllocationState::Active))
+/// Whether the slot has an active pod on `machine` that mounts its volume `name`.
+fn active_on(
+    c: &Connection,
+    instance: &InstanceId,
+    machine: MachineId,
+    name: &str,
+) -> Result<bool> {
+    for a in db::allocs_of_instance(c, instance)? {
+        if a.machine == machine && a.state == AllocationState::Active && may_mount(c, &a, name)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
-/// After removing a mount, new generations of the same app may keep running.
-/// Only allocations from before that change could still own this disk.
+/// Pods of versions with and without a volume run side by side. Only one whose own version
+/// mounts it, or whose version nobody knows any more, could still own the disk.
+fn may_mount(c: &Connection, a: &AllocationRecord, name: &str) -> Result<bool> {
+    Ok(steps::mounts(c, &a.instance, a.generation, name)?.unwrap_or(true))
+}
+
 fn has_writer(c: &Connection, row: &VolumeRow) -> Result<bool> {
-    let current = if row.removed {
-        db::get_typed::<Pod>(c, Kind::Pod, &row.app, MAIN_POD)?
-            .filter(|(p, _)| !p.mounts.iter().any(|m| m.volume == row.name))
-            .map(|(_, generation)| generation)
-    } else {
-        None
-    };
-    Ok(
-        db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", row.app))?
-            .iter()
-            .any(|a| {
-                row.slot.is_none_or(|slot| a.instance.ordinal == slot)
-                    && row.machine.is_none_or(|m| a.machine == m)
-                    && current.is_none_or(|generation| a.generation < generation)
-            }),
-    )
+    for a in db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", row.app))? {
+        if row.slot.is_none_or(|slot| a.instance.ordinal == slot)
+            && row.machine.is_none_or(|m| a.machine == m)
+            && may_mount(c, &a, &row.name)?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether a pod of slot `instance` may still write to its local volume `name`, which went at
+/// `removed_at`. The next pod of the slot can be placed before that: it is no writer.
+fn has_local_writer(
+    c: &Connection,
+    instance: &InstanceId,
+    name: &str,
+    removed_at: Option<i64>,
+) -> Result<bool> {
+    for a in db::allocs_of_instance(c, instance)? {
+        let writes = match steps::mounts(c, instance, a.generation, name)? {
+            Some(mounts) => mounts,
+            None => removed_at.is_some_and(|at| db::i(a.allocated_at) <= at),
+        };
+        if writes {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The declared volume `name` of `app`: its mount path and declaration.
@@ -496,7 +522,7 @@ pub(crate) fn request(ctx: &Ctx<'_>, volume_id: &str, op: VolumeOp, payload: &Va
             let Some(instance) = row.instance() else {
                 return ignored();
             };
-            if !active_on(ctx.c, &instance, m)? {
+            if !active_on(ctx.c, &instance, m, &row.name)? {
                 return ignored();
             }
             let zone = target.info.facts.zone.clone();
@@ -626,7 +652,7 @@ fn create(ctx: &Ctx<'_>, volume_id: &str, row: Option<VolumeRow>, p: &RequestPay
         let (Some(m), Some(instance)) = (p.machine, row.instance()) else {
             return ignored();
         };
-        if row.state != PENDING || row.removed || !active_on(ctx.c, &instance, m)? {
+        if row.state != PENDING || row.removed || !active_on(ctx.c, &instance, m, &row.name)? {
             return ignored();
         }
         return create_on(ctx, &mut row, m);
@@ -656,7 +682,9 @@ fn create(ctx: &Ctx<'_>, volume_id: &str, row: Option<VolumeRow>, p: &RequestPay
     let Some(decl) = super::deploy::load_decl(ctx.c, app)? else {
         return ignored();
     };
-    if declared(ctx.c, app, name)?.is_none() {
+    if declared(ctx.c, app, name)?.is_none()
+        && !super::held::is_held(ctx.c, app, Kind::Volume, name)?
+    {
         return ignored();
     }
     let spec: wire::App = wire::from_value(&decl.declared)?;
@@ -687,7 +715,9 @@ fn create(ctx: &Ctx<'_>, volume_id: &str, row: Option<VolumeRow>, p: &RequestPay
     };
     match (row.instance(), p.machine) {
         (None, _) => begin(ctx, &mut row, VolumeOp::Create),
-        (Some(instance), Some(m)) if active_on(ctx.c, &instance, m)? => create_on(ctx, &mut row, m),
+        (Some(instance), Some(m)) if active_on(ctx.c, &instance, m, name)? => {
+            create_on(ctx, &mut row, m)
+        }
         _ => {
             save(ctx.c, &row)?;
             Ok(Outcome::Done)
@@ -1026,7 +1056,12 @@ pub(super) fn claim_ebs(ctx: &Ctx<'_>, machine: MachineId, request: &str, disk: 
         || machine_lost(ctx.c, row.machine)?
         || target["machine_id"] != machine.to_string()
         || target["instance_id"] != event_data(ctx.c, &row, VolumeOp::Create)?["instance_id"]
-        || !active_on(ctx.c, &row.instance().ok_or_else(denied)?, machine)?
+        || !active_on(
+            ctx.c,
+            &row.instance().ok_or_else(denied)?,
+            machine,
+            &row.name,
+        )?
     {
         return Err(denied());
     }
@@ -1284,15 +1319,20 @@ pub(super) fn volume_zones(
         .collect())
 }
 
-/// Rule 3 input: (app, slot, why) of every declared volume (of `app`) that keeps its pods from running on
-/// any machine: its handler has not answered a create, attach or resize, or it failed. `None`
-/// for the slot: a shared volume, which every pod of the app mounts. A volume nothing was asked
-/// for yet is not listed (its pod gets a machine first), nor is one being detached (its pod
-/// waits for a machine too).
-pub(super) fn volume_waits(
-    c: &Connection,
-    app: Option<&str>,
-) -> Result<Vec<(String, Option<u32>, String)>> {
+/// A volume that keeps the pods that mount it from running on any machine.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VolumeWait {
+    pub app: String,
+    pub volume: String,
+    /// `None`: a shared volume, which the pods of every slot mount.
+    pub slot: Option<u32>,
+    pub why: String,
+}
+
+/// Rule 3 input: every declared volume (of `app`) whose handler has not answered a create, attach
+/// or resize, or that failed. A volume nothing was asked for yet is not listed (its pod gets a
+/// machine first), nor is one being detached (its pod waits for a machine too).
+pub(super) fn volume_waits(c: &Connection, app: Option<&str>) -> Result<Vec<VolumeWait>> {
     let which = app.map_or("", |_| "AND app = ?1");
     let rows = query(
         c,
@@ -1321,20 +1361,24 @@ pub(super) fn volume_waits(
                         .unwrap_or("the volume handler reported a failure")
                 ),
             };
-            (row.app, row.slot, why)
+            VolumeWait {
+                app: row.app,
+                volume: row.name,
+                slot: row.slot,
+                why,
+            }
         })
         .collect())
 }
 
-/// (instance, home machine, bytes, unmounted bytes) of the local persistent volumes (of the
-/// instances of `app`) held on their machines (`volume_home`), retained ones of removed apps included: the one source of
-/// the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads the
-/// same rows, `machines::homed_volume_disk`). `unmounted` is the part the instance's pod does
-/// not mount now (a dropped declaration, a removed pod): no request of the pod holds it.
+/// (instance, home machine, volume, bytes) of the local persistent volumes (of the instances of
+/// `app`) held on their machines (`volume_home`), retained ones of removed apps included: the one
+/// source of the disk a stored volume reserves, for the scheduler's fit (the apply-side check reads
+/// the same rows, `machines::homed_volume_disk`).
 pub(super) fn volume_home_disk(
     c: &Connection,
     app: Option<&str>,
-) -> Result<Vec<(InstanceId, MachineId, u64, u64)>> {
+) -> Result<Vec<(InstanceId, MachineId, String, u64)>> {
     let mut st = c.prepare_cached(
         "SELECT instance, scope, volume, machine FROM volume_home
          WHERE instance >= ?1 AND instance < ?2",
@@ -1349,8 +1393,7 @@ pub(super) fn volume_home_disk(
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut held: BTreeMap<(InstanceId, MachineId), (u64, u64)> = BTreeMap::new();
-    let mut mounted: BTreeMap<InstanceId, BTreeSet<(String, String)>> = BTreeMap::new();
+    let mut held: BTreeMap<(InstanceId, MachineId, String), u64> = BTreeMap::new();
     for (instance, scope, volume, machine) in rows {
         let (Ok(i), Ok(m)) = (instance.parse::<InstanceId>(), machine.parse::<MachineId>()) else {
             continue;
@@ -1359,22 +1402,12 @@ pub(super) fn volume_home_disk(
             continue;
         };
         let bytes = super::machines::local_volume_size(&v).0;
-        let pod_mounts = match mounted.entry(i.clone()) {
-            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
-            std::collections::btree_map::Entry::Vacant(e) => {
-                e.insert(super::machines::mounted_by(c, &i)?)
-            }
-        };
-        let unmounted = !pod_mounts.contains(&(scope, volume));
-        let e = held.entry((i, m)).or_default();
-        e.0 = e.0.saturating_add(bytes);
-        if unmounted {
-            e.1 = e.1.saturating_add(bytes);
-        }
+        let e = held.entry((i, m, volume)).or_default();
+        *e = e.saturating_add(bytes);
     }
     Ok(held
         .into_iter()
-        .map(|((i, m), (b, u))| (i, m, b, u))
+        .map(|((i, m, v), b)| (i, m, v, b))
         .collect())
 }
 
@@ -1390,7 +1423,8 @@ fn wire_kind(k: VolumeType) -> wire::VolumeType {
     }
 }
 
-/// Retained volumes: volume rows of `app` (or of every app) that are no longer declared.
+/// Volume rows of `app` (or of every app) that are no longer declared: the retained ones, and
+/// those of an older version that still runs.
 fn retained_rows(
     c: &Connection,
     app: &str,
@@ -1510,6 +1544,10 @@ pub(super) fn bind_local(
     Ok(())
 }
 
+fn local_slot(instance: &str) -> Result<InstanceId> {
+    (instance.parse()).map_err(|_| Error::internal("invalid local volume slot"))
+}
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub(crate) struct LocalDisk {
     pub id: String,
@@ -1521,30 +1559,28 @@ pub(crate) struct LocalDisk {
 /// Do not instruct the host to delete until the old writer has committed exit.
 pub(crate) fn disks_on(c: &Connection, machine: MachineId) -> Result<Vec<LocalDisk>> {
     let mut st = c.prepare_cached(
-        "SELECT d.volume_id,d.instance,d.name,
-        d.deleting AND NOT EXISTS(SELECT 1 FROM allocation a WHERE a.instance=d.instance
-            AND a.allocated_at<=d.removed_at)
-        FROM local_disk d WHERE d.machine=?1 ORDER BY d.volume_id",
+        "SELECT volume_id,instance,name,deleting,removed_at
+         FROM local_disk WHERE machine=?1 ORDER BY volume_id",
     )?;
     let mut out = Vec::new();
     let mut rows = st.query([machine.to_string()])?;
     while let Some(r) = rows.next()? {
-        let instance = r
-            .get::<_, String>(1)?
-            .parse()
-            .map_err(|_| Error::internal("invalid local volume slot"))?;
+        let instance = local_slot(&r.get::<_, String>(1)?)?;
+        let name: String = r.get(2)?;
         out.push(LocalDisk {
             id: r.get(0)?,
+            cleanup: r.get(3)? && !has_local_writer(c, &instance, &name, r.get(4)?)?,
             instance,
-            name: r.get(2)?,
-            cleanup: r.get(3)?,
+            name,
         });
     }
     Ok(out)
 }
 
 fn clear_unclaimed_resource(ctx: &Ctx<'_>, app: &str, name: &str) -> Result<()> {
-    if declared(ctx.c, app, name)?.is_none() {
+    if declared(ctx.c, app, name)?.is_none()
+        && !super::held::is_held(ctx.c, app, Kind::Volume, name)?
+    {
         clear_unbacked_resource(ctx, app, name)?;
     }
     Ok(())
@@ -1565,11 +1601,21 @@ pub(super) fn clear_unbacked_resource(ctx: &Ctx<'_>, app: &str, name: &str) -> R
 
 /// Only the authenticated home machine can release a deleting disk.
 pub(super) fn cleaned(ctx: &Ctx<'_>, machine: MachineId, id: &str) -> Response {
-    let Some((instance,app,name))=ctx.c.query_row(
-        "SELECT instance,app,name FROM local_disk d WHERE volume_id=?1 AND machine=?2 AND deleting=1
-           AND NOT EXISTS(SELECT 1 FROM allocation a WHERE a.instance=d.instance AND a.allocated_at<=d.removed_at)",
-        params![id,machine.to_string()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).optional()?
-        else{return ignored()};
+    let row: Option<(String, String, String, Option<i64>)> = ctx
+        .c
+        .query_row(
+            "SELECT instance,app,name,removed_at FROM local_disk
+             WHERE volume_id=?1 AND machine=?2 AND deleting=1",
+            params![id, machine.to_string()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()?;
+    let Some((instance, app, name, removed_at)) = row else {
+        return ignored();
+    };
+    if has_local_writer(ctx.c, &local_slot(&instance)?, &name, removed_at)? {
+        return ignored();
+    }
     super::usage::settle_volume(ctx, &app, &name)?;
     ctx.c.execute(
         "DELETE FROM volume_home WHERE instance=?1 AND scope=?2 AND volume=?3 AND machine=?4",
@@ -1606,11 +1652,19 @@ pub(super) fn remove(ctx: &Ctx<'_>, id: &str) -> Response {
         row.retained = false;
         return begin(ctx, &mut row, VolumeOp::Delete);
     }
-    let Some((removed,deleting,busy))=ctx.c.query_row(
-        "SELECT removed_at IS NOT NULL,deleting,EXISTS(SELECT 1 FROM allocation a WHERE a.instance=d.instance AND a.allocated_at<=d.removed_at)
-         FROM local_disk d WHERE volume_id=?1",[id],|r|Ok((r.get::<_,bool>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))).optional()?
-        else{return Err(Error::not_found("volume not found"))};
-    if !removed || busy {
+    let row: Option<(String, String, Option<i64>, bool)> = ctx
+        .c
+        .query_row(
+            "SELECT instance,name,removed_at,deleting FROM local_disk WHERE volume_id=?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()?;
+    let Some((instance, name, removed_at, deleting)) = row else {
+        return Err(Error::not_found("volume not found"));
+    };
+    if removed_at.is_none() || has_local_writer(ctx.c, &local_slot(&instance)?, &name, removed_at)?
+    {
         return Err(conflict());
     }
     if !deleting {
@@ -1756,25 +1810,32 @@ pub(crate) fn inventory(c: &Connection, app: Option<&str>) -> Result<Vec<wire::V
     };
     for d in decls {
         let spec: wire::App = wire::from_value(&d.declared)?;
-        for v in spec
+        let declared: Vec<(String, Option<u64>)> = spec
             .volumes
-            .values()
+            .into_values()
             .filter(|v| v.kind == wire::VolumeType::Ephemeral)
-        {
-            for a in db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", d.app))? {
+            .map(|v| (v.name, v.size))
+            .collect();
+        for a in db::allocs_with_prefix(c, &format!("{}/{MAIN_POD}/", d.app))? {
+            // (1.2.12) A pod of an older version has the volumes of that version.
+            let volumes = match steps::template(c, &d.app, MAIN_POD, a.generation)? {
+                Some(before) => ephemeral(c, &d.app, &before.pod)?,
+                None => declared.clone(),
+            };
+            for (name, size_bytes) in volumes {
                 let id = local_volume_id(
                     &format!("scratch:{}:{}", d.app, a.allocated_at),
-                    &v.name,
+                    &name,
                     Some(a.instance.ordinal),
                 );
                 out.push(wire::VolumeStatus {
                     volume_id: id,
-                    kind: v.kind,
+                    kind: wire::VolumeType::Ephemeral,
                     app_incarnation: d.incarnation,
                     request_id: None,
-                    size_bytes: v.size,
+                    size_bytes,
                     app_id: d.app.clone(),
-                    name: v.name.clone(),
+                    name,
                     slot: Some(a.instance.ordinal),
                     backing: wire::VolumeBacking::Local,
                     external_id: None,
@@ -1784,6 +1845,19 @@ pub(crate) fn inventory(c: &Connection, app: Option<&str>) -> Result<Vec<wire::V
                     message: None,
                 });
             }
+        }
+    }
+    Ok(out)
+}
+
+/// The ephemeral volumes that `pod` mounts, each with its size.
+fn ephemeral(c: &Connection, app: &str, pod: &Pod) -> Result<Vec<(String, Option<u64>)>> {
+    let mut out = Vec::new();
+    for mount in &pod.mounts {
+        if let Some((v, _)) = db::get_typed::<Volume>(c, Kind::Volume, app, &mount.volume)?
+            && v.kind == VolumeType::Ephemeral
+        {
+            out.push((v.name, v.size.and_then(|s| parse_bytes(&s).ok())));
         }
     }
     Ok(out)

@@ -3,7 +3,7 @@
 //! the deployment, including the generations of unchanged apps.
 
 pub(crate) use super::deploy::{LocalGrowth, plain_images};
-use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, volumes};
+use super::{StateReader, apply::Ctx, db, decl, decl_cron, deploy, held, volumes};
 use crate::contract::{validate, wire};
 use crate::types::*;
 use crate::{Error, Result};
@@ -17,6 +17,10 @@ pub(super) struct Writes {
     pub targets: RefCell<Vec<DeploymentTarget>>,
     /// EDGE-024: [`DeploymentBatch::measured`].
     pub measured: Vec<MeasuredVolume>,
+    /// (1.2.12) [`DeploymentBatch::tokens`].
+    pub tokens: BTreeMap<String, PreviewToken>,
+    /// (1.2.12) `Redeploy`: its app gets a new version even when nothing differs.
+    pub redeploy: bool,
 }
 
 fn public(kind: DeclKind) -> &'static str {
@@ -133,7 +137,17 @@ fn check_compatibility(c: &Db, batch: &DeploymentBatch) -> Result<bool> {
             "requests and scaling without a maximum require a completed cluster update to 1.2.11 or later",
         ));
     }
+    if has_steps(batch) {
+        super::steps::require(c, "a deploy with `rollout`")?;
+    }
     Ok(new_format)
+}
+
+fn has_steps(batch: &DeploymentBatch) -> bool {
+    let app = |(kind, d): &(DeclKind, AppDecl)| {
+        *kind == DeclKind::App && !d.declared["rollout"].is_null()
+    };
+    batch.resources.iter().any(app)
 }
 
 /// Only a hint for choosing the direct proposal path. No pin leaves the
@@ -165,6 +179,49 @@ pub(crate) fn preflight(state: &StateReader, batch: &DeploymentBatch) -> Result<
     state.read(|c| {
         authorize(c, batch, now_ms())?;
         check_compatibility(c, batch).map(|_| ())
+    })
+}
+
+/// (1.2.12) What `:redeploy` of `batch` must pass before the API node asks a registry.
+pub(crate) fn preflight_redeploy(state: &StateReader, batch: &DeploymentBatch) -> Result<()> {
+    state.read(|c| {
+        authorize(c, batch, now_ms())?;
+        super::steps::require(c, "a redeploy")
+    })
+}
+
+/// (1.2.12) The revision that `:rollback` of `app` goes back to: `to`, or the version before. A
+/// deploy key may go back to what it may deploy. That was checked against the app's version at
+/// this moment, which is then the `expected` one of the commit.
+pub(crate) fn rollback_target(
+    state: &StateReader,
+    app: &str,
+    to: Option<u64>,
+    actor: &TokenId,
+    expected: Option<u64>,
+) -> Result<(u64, Option<u64>)> {
+    state.read(|c| {
+        let scope = deploy_scope(c, actor, false, now_ms())?;
+        let decl = deploy::load_decl(c, app)?
+            .ok_or_else(|| Error::not_found(format!("app {app:?} not found")))?;
+        deploy::check_version(c, "app", app, expected)?;
+        let revision = match to {
+            Some(revision) => revision,
+            None => super::steps::version_before(c, app)?.ok_or_else(|| {
+                Error::conflict(format!(
+                    "app {app:?} has no earlier version to go back to: every other one failed, \
+                     was rolled back or is too old to be kept"
+                ))
+            })?,
+        };
+        let Some(labels) = scope else {
+            return Ok((revision, expected));
+        };
+        let old = deploy::revision_row(c, "app", app, revision)?.ok_or_else(|| {
+            Error::not_found(format!("revision {revision} of app {app:?} not found"))
+        })?;
+        crate::contract::declarations::authorize_deploy(c, &labels, "app", app, &old.spec)?;
+        Ok((revision, Some(decl.revision)))
     })
 }
 
@@ -224,12 +281,38 @@ fn grants(spec: &Value) -> impl Iterator<Item = &str> {
         .filter_map(Value::as_str)
 }
 
+/// The connection that `grant`, an entry of `connects_to`, gives `source`: the name of its row,
+/// the target and the protocol.
+fn grant_row<'a>(source: &str, grant: &'a str) -> (String, &'a str, Protocol) {
+    let (target, protocol, scheme) = match grant.strip_suffix("/udp") {
+        Some(target) => (target, Protocol::Udp, "udp"),
+        None => (grant, Protocol::Tcp, "tcp"),
+    };
+    (
+        format!("grant:{source}:{target}:{scheme}"),
+        target,
+        protocol,
+    )
+}
+
+/// The names of the connection rows of an app with the declaration `spec`.
+pub(super) fn grant_names(app: &str, spec: &Value) -> Vec<String> {
+    grants(spec).map(|g| grant_row(app, g).0).collect()
+}
+
+/// The app that the connection row `name` leads to.
+pub(super) fn grant_target(name: &str) -> Option<&str> {
+    name.rsplit(':').nth(1)
+}
+
+/// The retained rows of the volume `name`, which `app` declares no more and no version of it uses.
 pub(super) fn retained(c: &Db, app: &str, name: &str) -> Result<Vec<wire::VolumeStatus>> {
     if deploy::load_decl(c, app)?.is_some_and(|s| {
         s.declared["volumes"]
             .as_object()
             .is_some_and(|v| v.values().any(|d| d["name"] == name))
-    }) {
+    }) || held::is_held(c, app, Kind::Volume, name)?
+    {
         return Ok(Vec::new());
     }
     let mut rows = volumes::status(c, app, name)?.unwrap_or_default();
@@ -428,7 +511,7 @@ pub(crate) fn preview(
         allocations: Default::default(),
     };
     let fingerprint = dependencies(&tx, batch)?;
-    let outcome = run(&ctx, batch)?;
+    let outcome = run(&ctx, batch, false)?;
     let mut pins = Vec::new();
     for (kind, d) in &batch.resources {
         pins.push(
@@ -446,17 +529,38 @@ pub(crate) fn preview(
 }
 
 pub(super) fn apply(ctx: &Ctx<'_>, batch: &DeploymentBatch) -> Response {
-    let deployment = run(ctx, batch)?;
+    let deployment = run(ctx, batch, false)?;
     Ok(Outcome::Deployment {
         deployment: serde_json::to_value(deployment)?,
     })
 }
 
-fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
+/// `Redeploy` (1.2.12): the declaration of one app as it is, with the images it names now.
+pub(super) fn redeploy(ctx: &Ctx<'_>, batch: &DeploymentBatch, revision: u64) -> Response {
+    super::steps::commit_format(ctx.c, "a redeploy")?;
+    let [(DeclKind::App, app)] = batch.resources.as_slice() else {
+        return Err(Error::invalid("a redeploy is about one app"));
+    };
+    deploy::check_version(ctx.c, "app", &app.id, Some(revision))?;
+    let deployment = run(ctx, batch, true)?;
+    Ok(Outcome::Deployment {
+        deployment: serde_json::to_value(wire::Deployment {
+            kind: wire::DeploymentKind::App,
+            resource_id: app.id.clone(),
+            app_id: Some(app.id.clone()),
+            ..deployment
+        })?,
+    })
+}
+
+fn run(outer: &Ctx<'_>, batch: &DeploymentBatch, redeploy: bool) -> Result<wire::Deployment> {
     let c = outer.c;
     authorize(c, batch, outer.at)?;
     if check_compatibility(c, batch)? && db::meta_get(c, SCALING_FORMAT)? == 0 {
         db::meta_set(c, SCALING_FORMAT, 1)?;
+    }
+    if has_steps(batch) {
+        super::steps::commit_format(c, "a deploy with `rollout`")?;
     }
     super::zones::check_batch(c, batch)?;
     if let Some(expected) = &batch.expected {
@@ -481,6 +585,8 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
             base,
             targets: RefCell::default(),
             measured: batch.measured.clone(),
+            tokens: batch.tokens.clone(),
+            redeploy,
         }),
         allocations: Default::default(),
     };
@@ -527,6 +633,9 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
             replace_grants(c, public(*kind), &d.id, &d.declared).map_err(|e| at(pos, e))?;
         }
     }
+    for d in &apps {
+        held::release(&ctx, &d.id)?;
+    }
     super::responders::validate(c)?;
     super::decl_machine_scale::check_provisioner(c, batch)?;
     for d in &apps {
@@ -545,7 +654,12 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch) -> Result<wire::Deployment> {
         .ok_or_else(|| Error::internal("missing deployment batch"))?
         .targets
         .into_inner();
-    let id = deploy::record_deployment(outer, "batch", &resource_id, revision, &targets)?;
+    let id = if redeploy {
+        let app = targets.first().map_or("", |t| t.app.as_str());
+        deploy::record_deployment(outer, "app", app, revision, &targets)?
+    } else {
+        deploy::record_deployment(outer, "batch", &resource_id, revision, &targets)?
+    };
     Ok(wire::Deployment {
         id,
         kind: wire::DeploymentKind::Batch,
@@ -570,16 +684,21 @@ pub(super) fn validate_incoming(c: &Db, id: &str, declared: &Value) -> Result<()
         .and_then(Value::as_u64)
         .unwrap_or_default()
         == 0
-        && c.query_row(
+    {
+        held::give_way(c, id, false)?;
+        if c.query_row(
             "SELECT EXISTS(SELECT 1 FROM resource WHERE kind='connection'
                 AND json_extract(spec,'$.target')=?1)",
             [id],
             |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Err(Error::conflict(
-            "cannot remove the primary port of a referenced app",
-        ));
+        )? {
+            return Err(Error::conflict(match held::keeps(c, id, false)? {
+                Some(app) => {
+                    format!("cannot remove the primary port of app {id:?}: it is used by {app}")
+                }
+                None => "cannot remove the primary port of a referenced app".into(),
+            }));
+        }
     }
     Ok(())
 }
@@ -624,7 +743,8 @@ fn redact(path: &str, value: &mut Value) {
     }
 }
 
-/// Derived rows are owned by the source. They do not have a second independent lifecycle.
+/// Derived rows are owned by the source. They do not have a second independent lifecycle. The caller
+/// ends with [`held::release`] for an app: an older version of it may still use one of them.
 pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Result<()> {
     let source = if kind == "job" {
         format!("_job-{id}")
@@ -634,11 +754,7 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
     let prefix = format!("grant:{source}:");
     let mut wanted = BTreeSet::new();
     for grant in grants(spec) {
-        let (target, protocol, scheme) = match grant.strip_suffix("/udp") {
-            Some(target) => (target, Protocol::Udp, "udp"),
-            None => (grant, Protocol::Tcp, "tcp"),
-        };
-        let name = format!("{prefix}{target}:{scheme}");
+        let (name, target, protocol) = grant_row(&source, grant);
         if target == source
             || target.contains('/')
             || !wanted.insert(name.clone())
@@ -682,8 +798,11 @@ pub(crate) fn replace_grants(c: &Db, kind: &str, id: &str, spec: &Value) -> Resu
             r.get::<_, String>(0)
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    let app = kind == "app" && !spec.is_null();
     for name in existing {
-        if !wanted.contains(&name) {
+        if wanted.contains(&name) {
+            held::declared(c, id, Kind::Connection, &name)?;
+        } else if !app || !held::hold(c, id, Kind::Connection, &name)? {
             db::delete_resource_row(c, Kind::Connection, "", &name)?;
         }
     }

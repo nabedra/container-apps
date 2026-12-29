@@ -70,6 +70,8 @@ pub fn row<'a>(view: &'a View, key: &AllocKey) -> Option<&'a ViewAllocation> {
 pub struct LocalMemory {
     /// Start failures: allocation -> (attempts, next attempt at).
     pub backoff: BTreeMap<AllocKey, (u32, Millis)>,
+    /// While a volume cannot be mounted: the attempts in `backoff` from before that.
+    before_volume: BTreeMap<AllocKey, u32>,
     /// Last status reported per allocation.
     pub reported: BTreeMap<AllocKey, InstanceStatus>,
     /// Just-prepared images, consumed at the next start of their exact allocation.
@@ -365,7 +367,9 @@ pub fn plan(
         }
     }
 
-    // 3. Start what is missing: each listed active allocation, independently.
+    // 3. Start what is missing: each listed active allocation, independently. Those that mount
+    //    a volume come last: a disk or a file server may take its time.
+    let mut mounting = Vec::new();
     for (k, a) in &active {
         if memory.succeeded.contains(k) {
             continue;
@@ -419,8 +423,13 @@ pub fn plan(
             }
             continue;
         }
-        actions.push(Action::Start { key: k.clone() });
+        let starts = match super::volumes::mounts_any(a) {
+            true => &mut mounting,
+            false => &mut actions,
+        };
+        starts.push(Action::Start { key: k.clone() });
     }
+    actions.append(&mut mounting);
     actions
 }
 
@@ -915,6 +924,14 @@ fn set_backoff(ctx: &super::MachineContext, memory: &mut LocalMemory, k: &AllocK
     memory.backoff.insert(k.clone(), (attempts, now + delay));
 }
 
+/// Its container started, so its volumes are mounted: the attempts they cost count no more,
+/// and those of a container that crashes in a loop go on from where they were.
+fn volumes_mounted(memory: &mut LocalMemory, k: &AllocKey) {
+    if let (Some(n), Some(b)) = (memory.before_volume.remove(k), memory.backoff.get_mut(k)) {
+        b.0 = n;
+    }
+}
+
 fn send(ctx: &super::MachineContext, memory: &mut LocalMemory, r: InstanceReport) {
     let k = AllocKey {
         instance: r.instance.clone(),
@@ -942,21 +959,25 @@ fn start_failed(
 
 /// Reports one exit of a pod's container (`Failed`, its exit code and how often it exited
 /// since its allocation was listed here). Each exit is a distinct report, so a crash loop is
-/// visible to the rollout ([`crate::state::rollout::exit_message`]).
+/// visible to the rollout ([`crate::state::rollout::exit_message`]). `by_itself`: it did not end
+/// with the machine, with Docker, or while nobody looked.
 fn report_exit(
     ctx: &super::MachineContext,
     memory: &mut LocalMemory,
     key: &AllocKey,
     c: &ContainerStatus,
+    by_itself: bool,
 ) {
-    let seen = c.started_at.unwrap_or(0);
     let entry = memory.exits.entry(key.clone()).or_insert((0, 0));
-    if entry.1 == seen {
-        return; // this exit was reported already
-    }
-    *entry = (entry.0.saturating_add(1), seen);
+    *entry = (
+        entry.0.saturating_add(u32::from(by_itself)),
+        c.started_at.unwrap_or(0),
+    );
     let mut r = report(key, InstanceStatus::Failed);
-    r.message = Some(exit_report(c, entry.0));
+    r.message = Some(match by_itself {
+        true => exit_report(c, entry.0),
+        false => crate::state::rollout::unwatched_message(&exit_report(c, 1)),
+    });
     send(ctx, memory, r);
 }
 
@@ -1129,14 +1150,10 @@ async fn create_and_start(
     }
     let id = match created {
         Some(spec) => ctx.runtime.start_new(&spec, id).await?,
-        None if is_pod => {
+        None => {
             if !super::start_occurrences::start_existing(ctx, key, &id, async {}).await? {
                 return Ok(None);
             }
-            id
-        }
-        None => {
-            ctx.runtime.start(&id).await?;
             id
         }
     };
@@ -1230,6 +1247,10 @@ fn record_start_error(
         || super::facts::PlatformMismatch::parse(&e.message).is_some())
         && !super::joblogs::is_job(&key.instance)
     {
+        if super::volumes::mount_failed(&e.message) {
+            let attempts = memory.backoff.get(key).map_or(0, |(n, _)| *n);
+            (memory.before_volume.entry(key.clone())).or_insert(attempts);
+        }
         set_backoff(ctx, memory, key);
         let said = memory.reported.get(key) == Some(&InstanceStatus::Scheduled)
             && memory
@@ -1274,8 +1295,10 @@ async fn start_cached_wave(
         }
     }
     for (key, result) in futures_util::future::join_all(starts).await {
-        if let Err(e) = result {
-            record_start_error(ctx, memory, &key, e);
+        match result {
+            Ok(Some(_)) => volumes_mounted(memory, &key),
+            Ok(None) => {}
+            Err(e) => record_start_error(ctx, memory, &key, e),
         }
     }
 }
@@ -1595,11 +1618,25 @@ fn still_mounted(
     send(ctx, memory, r);
 }
 
-/// Tries again to unmount the disks of the stopping allocations whose unmount failed; once
-/// it succeeds [`plan`] reports the removal. An allocation no longer listed as stopping (a
-/// forced detach fenced it, or its machine's rows were removed) is forgotten.
-async fn retry_unmounts(ctx: &super::MachineContext, view: &View, memory: &mut LocalMemory) {
-    let keys: Vec<AllocKey> = memory.unreleased.keys().cloned().collect();
+/// Tries again to unmount the disks of the stopping allocations whose unmount failed, or whose
+/// container went while this daemon was off; once it succeeds [`plan`] reports the removal. An
+/// allocation no longer listed as stopping (a forced detach fenced it, or its machine's rows were
+/// removed) is forgotten.
+async fn retry_unmounts(
+    ctx: &super::MachineContext,
+    view: &View,
+    observed: &[ContainerStatus],
+    memory: &mut LocalMemory,
+) {
+    let mut keys: BTreeSet<AllocKey> = memory.unreleased.keys().cloned().collect();
+    let there: BTreeSet<AllocKey> = observed.iter().filter_map(AllocKey::of_container).collect();
+    keys.extend(
+        (view.allocations.iter())
+            .filter(|a| a.record.state == AllocationState::Stopping)
+            .map(AllocKey::of)
+            .filter(|k| !there.contains(k))
+            .filter(|k| memory.reported.get(k) != Some(&InstanceStatus::Stopped)),
+    );
     for k in keys {
         if row(view, &k).is_none_or(|a| a.record.state != AllocationState::Stopping) {
             memory.unreleased.remove(&k);
@@ -1731,6 +1768,7 @@ async fn execute(
                 let restarting = existing.is_some();
                 match create_and_start(ctx, &key, &image, existing, false).await {
                     Ok(Some(id)) => {
+                        volumes_mounted(memory, &key);
                         // An adopted container that exits again is restarted under backoff.
                         if restarting {
                             set_backoff(ctx, memory, &key);
@@ -1907,6 +1945,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut ended = ctx.ended.subscribe();
     // Committed volume names of the views seen so far (persistent data collection).
     let mut seen_volumes = std::collections::BTreeSet::new();
+    // `ctx.ended` at the last listing, `None` after one that failed: what exited since then did so
+    // while Docker ran if that is the same now.
+    let mut last_look: Option<u64> = None;
     loop {
         if *shutdown.borrow() || *ctx.gone.borrow() {
             return;
@@ -1931,6 +1972,9 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
             memory.restarting = ctx.status.restarting();
             match ctx.runtime.list().await {
                 Ok(observed) => {
+                    let away = *ctx.ended.borrow();
+                    let docker_ran = last_look.replace(away) == Some(away);
+                    let mut machine_stops = None;
                     // (1.2.2) Guards for running pods that lack one (a daemon restart, an
                     // upgrade, a flushed table), and none for interfaces that are gone.
                     let block = view.record.block.trunc();
@@ -1976,19 +2020,28 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         let Some(k) = AllocKey::of_container(c) else {
                             continue;
                         };
+                        let reported = memory.exits.get(&k).map(|&(_, started_at)| started_at);
                         if listed.get(&k).is_some_and(|a| {
                             a.job.is_none() && a.record.state == AllocationState::Active
                         }) && c.started_at.is_some()
+                            && c.started_at != reported
                         {
-                            report_exit(&ctx, &mut memory, &k, c);
+                            // A machine that shuts down in order ends its containers first, and
+                            // this daemon may see that for seconds.
+                            if docker_ran && machine_stops.is_none() {
+                                machine_stops = Some(crate::install::machine_stops().await);
+                            }
+                            let by_itself = docker_ran && machine_stops == Some(false);
+                            report_exit(&ctx, &mut memory, &k, c, by_itself);
                         }
                     }
                     memory.backoff.retain(|k, _| listed.contains_key(k));
+                    memory.before_volume.retain(|k, _| listed.contains_key(k));
                     memory.reported.retain(|k, _| listed.contains_key(k));
                     memory.prepared.retain(|k, _| listed.contains_key(k));
                     memory.exits.retain(|k, _| listed.contains_key(k));
                     memory.waits.retain(|k, _| listed.contains_key(k));
-                    retry_unmounts(&ctx, &view, &mut memory).await;
+                    retry_unmounts(&ctx, &view, &observed, &mut memory).await;
                     forget_stop_began(&ctx.local, &|id| observed.iter().any(|c| c.id.0 == id));
                     gate_until =
                         hold_for_gates(&view, &mut memory, ctx.status.loaded_view(), now_ms());
@@ -2041,7 +2094,11 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         }
                     }
                 }
-                Err(e) => tracing::warn!("listing containers failed: {e}"),
+                Err(e) => {
+                    // Docker may be restarting, and its containers with it.
+                    last_look = None;
+                    tracing::warn!("listing containers failed: {e}");
+                }
             }
         }
         if again {

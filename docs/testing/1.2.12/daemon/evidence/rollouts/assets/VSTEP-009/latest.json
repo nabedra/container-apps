@@ -1,0 +1,30 @@
+{"loadavg": [
+ 1.9,
+ 0.6],
+"images": {"11": "sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad", "12": "sha256:1e61bf29cd57e0645fd244653153c033e20573dbbdabf09f42d325970c5b4bef"},
+"declared": {"id": "latest", "image": "172.30.198.29:5000/latest:latest", "command": null, "env": {}, "reserved_cpu": 0.1, "max_cpu": null, "reserved_memory": 67108864, "max_memory": 134217728, "files": {}, "stop_timeout": 5000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": "/health", "metrics_port": null, "routes": [{"domain": "latest.test", "path": "/", "https": false}], "volumes": {}, "scale": 4, "max_runtime": null, "rollout": {"steps": [10, 50], "wait": 20000, "keep": 10000, "user_header": null}},
+"commands": [
+ {"what": "push of image 11 as latest", "at": 0.54, "digest": "sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad"},
+ {"what": "nca deploy -f /tmp/latest.json --wait 120s", "at": 0.6, "took": 2.12, "exit": 0, "said": "batch app/latest: created (revision 1, deployment d-1)\nCHANGE  KIND   RESOURCE      ROLLOUT\ncreate  app    latest        true\ncreate  route  latest.test/  false\ndeployment d-1: ready\n"},
+ {"what": "push of image 12 as latest", "at": 13.22, "digest": "sha256:1e61bf29cd57e0645fd244653153c033e20573dbbdabf09f42d325970c5b4bef"},
+ {"what": "nca deploy -f /tmp/latest.json", "at": 13.38, "took": 0.08, "exit": 0, "said": "batch app/latest: unchanged (revision 1, deployment d-2)\napp latest keeps the image it was deployed with. For the newest behind 172.30.198.29:5000/latest:latest: nca app redeploy latest\n"},
+ {"what": "nca app restart latest", "at": 43.67, "took": 0.09, "exit": 0, "said": "app latest: restarted (revision 1, deployment d-3)\n"},
+ {"what": "nca app redeploy latest", "at": 58.82, "took": 0.13, "exit": 0, "said": "app latest: updated (revision 2, deployment d-4)\nCHANGE  KIND  RESOURCE  ROLLOUT\nupdate  app   latest    true\n"},
+ {"what": "nca deploy -f /tmp/latest.json", "at": 125.79, "took": 0.11, "exit": 0, "said": "batch app/latest: unchanged (revision 2, deployment d-5)\napp latest keeps the image it was deployed with. For the newest behind 172.30.198.29:5000/latest:latest: nca app redeploy latest\n"},
+ {"what": "nca app redeploy latest", "at": 156.09, "took": 0.13, "exit": 0, "said": "app latest: updated (revision 3, deployment d-6)\n"}],
+"events": [
+ {"second": 0.69, "type": "app.created", "data": {"generation": 1, "revision": 1}},
+ {"second": 2.1, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 58.93, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 2}},
+ {"second": 80.42, "type": "app.rollout", "data": {"by": "time", "from": 10, "to": 50}},
+ {"second": 100.45, "type": "app.rollout", "data": {"by": "time", "from": 50, "to": 100}},
+ {"second": 156.2, "type": "app.updated", "data": {"generation": 4, "requires_rollout": true, "revision": 3}},
+ {"second": 177.61, "type": "app.rollout", "data": {"by": "time", "from": 10, "to": 50}},
+ {"second": 197.76, "type": "app.rollout", "data": {"by": "time", "from": 50, "to": 100}}],
+"history": [
+ {"revision": 3, "digests": ["sha256:1e61bf29cd57e0645fd244653153c033e20573dbbdabf09f42d325970c5b4bef"]},
+ {"revision": 2, "digests": ["sha256:1e61bf29cd57e0645fd244653153c033e20573dbbdabf09f42d325970c5b4bef"]},
+ {"revision": 1, "digests": ["sha256:b4e2241939a4040ff2b133a50c442b22755a112ea278e7c784d2b225cd5319ad"]}],
+"requests": 44061,
+"failed": 0,
+"load": {"requests": 44061, "seconds": 220.3, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0013, "late_max": 0.0056, "core": 0.086}}

@@ -42,11 +42,13 @@
 //!   them as `capacity.needed`).
 
 pub mod api;
+pub(crate) mod asked; // 1.2.12 the requests of a rollout with steps
 pub mod requests;
 pub mod sleep; // 1.2.2 sleep and wake
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
+use crate::state::steps::Template;
 use crate::types::*;
 use crate::{Error, Result};
 use async_trait::async_trait;
@@ -82,6 +84,9 @@ pub struct Metrics {
     pub usage: BTreeMap<InstanceId, Usage>,
     /// Origin of the corresponding usage sample, where the producer supplied one.
     pub usage_machines: BTreeMap<InstanceId, MachineId>,
+    /// (1.2.12) The last minute of the same by pod, of which a slot has two while two versions
+    /// run, and the machine that said it.
+    pod_usage: BTreeMap<(InstanceId, LogIndex), (Usage, Option<MachineId>)>,
     /// Pushed samples: (app, key, name) -> (value, at). The key is a pod ID for a per-pod
     /// sample, else the internal pod name (`main`): the app-wide sample.
     pub custom: BTreeMap<(String, String, String), (f64, Millis)>,
@@ -96,6 +101,12 @@ pub struct Metrics {
     /// (1.2.6) What each ingress machine counted last in the trials of new versions, and when it
     /// said so.
     trials: BTreeMap<MachineId, (Millis, Vec<TrialCount>)>,
+    /// (1.2.12) The requests of each trial by ingress machine, to be shown.
+    asked: BTreeMap<String, BTreeMap<MachineId, asked::Count>>,
+    /// (1.2.12) No status waits for the first reports to this daemon any more.
+    all_told: bool,
+    /// (1.2.12) When the first one began to.
+    first_asked: Option<std::time::Instant>,
     /// Changes when a machine says that a trial failed.
     verdicts: Verdicts,
     usage_wave: UsageWave,
@@ -204,6 +215,10 @@ impl Metrics {
             !machines.is_empty()
         });
         self.trials.retain(|_, (at, _)| keep(*at));
+        self.asked
+            .retain(|_, counts| counts.values().any(|c| keep(c.at)));
+        self.pod_usage
+            .retain(|_, (u, _)| now.saturating_sub(u.at) <= USAGE_MAX_AGE_MS);
         let old: Vec<InstanceId> = self
             .usage
             .iter()
@@ -235,6 +250,13 @@ impl Metrics {
         at: Millis,
     ) {
         self.prune(at);
+        for count in &counts {
+            let asked = self.asked.entry(count.id.clone()).or_default();
+            asked
+                .entry(machine)
+                .or_default()
+                .heard(count.requests(), at);
+        }
         // Reports travel independently. A delayed, earlier count cannot undo a verdict.
         if let Some((_, previous)) = self.trials.get(&machine) {
             for count in &mut counts {
@@ -290,6 +312,8 @@ impl Metrics {
             });
             sum.asked += count.asked;
             sum.broken += count.broken;
+            sum.old_asked += count.old_asked;
+            sum.old_broken += count.old_broken;
             sum.failed |= count.failed;
             if count.broken > most {
                 most = count.broken;
@@ -323,6 +347,13 @@ impl Metrics {
         usage: Usage,
         machine: Option<MachineId>,
     ) {
+        if usage.pod != 0 {
+            let key = (instance.clone(), usage.pod);
+            let newer = |(old, _): &(Usage, _)| old.at > usage.at;
+            if !self.pod_usage.get(&key).is_some_and(newer) {
+                self.pod_usage.insert(key, (usage, machine));
+            }
+        }
         // A report delayed in transit cannot replace a newer sample from the same
         // machine. A different machine has its own clock and may now own the instance.
         if self.usage_machines.get(&instance).copied() == machine
@@ -351,15 +382,20 @@ impl Metrics {
     /// The latest usage of an allocation, if it is fresh (60 s) and was reported by the
     /// machine that holds the allocation (`Pod.cpu_usage` / `memory_usage`).
     pub fn allocation_usage(&self, a: &AllocationRecord, now: Millis) -> Option<Usage> {
-        let u = self.usage.get(&a.instance)?;
-        let origin_ok = self
-            .usage_machines
-            .get(&a.instance)
-            .is_none_or(|m| *m == a.machine);
+        let own = self.pod_usage.get(&(a.instance.clone(), a.allocated_at));
+        let (u, origin) = match own {
+            Some((u, machine)) => (u, machine.as_ref()),
+            // Of an older daemon, which does not say which pod of the slot it measured.
+            None => (
+                self.usage.get(&a.instance).filter(|u| u.pod == 0)?,
+                self.usage_machines.get(&a.instance),
+            ),
+        };
+        let origin_ok = origin.is_none_or(|m| *m == a.machine);
         (origin_ok && now.saturating_sub(u.at) <= USAGE_MAX_AGE_MS).then_some(*u)
     }
 
-    /// Summed fresh usage of these allocations (each instance once): cores, bytes and the
+    /// Summed fresh usage of these allocations (each pod once): cores, bytes and the
     /// time of the newest sample summed, or `None` when none of them has a fresh sample.
     pub fn usage_sum<'a>(
         &self,
@@ -369,10 +405,12 @@ impl Metrics {
         let mut seen = BTreeSet::new();
         let (mut cpu, mut memory, mut newest) = (0u64, 0u64, None);
         for a in allocations {
-            if a.state != AllocationState::Active || !seen.insert(&a.instance) {
+            if a.state != AllocationState::Active {
                 continue;
             }
-            if let Some(u) = self.allocation_usage(a, now) {
+            if let Some(u) = self.allocation_usage(a, now)
+                && seen.insert((&a.instance, u.pod))
+            {
                 newest = newest.max(Some(u.at));
                 cpu = cpu.saturating_add(u.cpu_milli);
                 memory = memory.saturating_add(u.memory_bytes);
@@ -437,8 +475,10 @@ fn usage_cohort(snap: &ClusterSnapshot) -> BTreeMap<InstanceId, UsageOwner> {
     let pods: BTreeSet<_> = snap
         .pods
         .iter()
-        .filter(|(app, pod, _)| {
+        .filter(|(app, pod, generation)| {
+            // Two versions with slots of their own have no wave: the ordinary timer is theirs.
             !stopped_apps.contains(app.as_str())
+                && Beside::of(snap, app, pod, *generation).is_none()
                 && pod.autoscaling.as_ref().is_some_and(|policy| {
                     !policy.paused
                         && policy.metrics.iter().any(|metric| {
@@ -540,6 +580,53 @@ struct Recommendation {
     complete: bool,
 }
 
+/// (1.2.12) A pod whose version before has slots of its own (`state::steps`). Both versions share
+/// the work, so a slot carries what its two pods do.
+struct Beside<'a> {
+    before: &'a Template,
+    /// The slots of the new version.
+    slots: u32,
+}
+
+impl<'a> Beside<'a> {
+    fn of(snap: &'a ClusterSnapshot, app: &str, pod: &Pod, generation: u64) -> Option<Self> {
+        let versions = snap.versions_of(app, &pod.name)?;
+        Some(Beside {
+            slots: versions.new_pods(generation, pod.replicas)?,
+            before: versions.before.as_deref()?,
+        })
+    }
+
+    fn is_before(&self, a: &AllocationRecord) -> bool {
+        a.generation <= self.before.generation
+    }
+}
+
+/// The most one pod of the template `pod` can use: millicores or bytes. The deployed template
+/// supplies both limits, defaulting to the reservation. Older templates can have just a simple
+/// capacity or the record of an allocation.
+fn maximum_of(pod: &Pod, cpu: bool, a: &AllocationRecord) -> u64 {
+    let resources = pod.resources.as_ref();
+    let cap = crate::contract::wire::PodResources::from_template(resources);
+    if cpu {
+        if cap.max_cpu > 0.0 {
+            cpu_milli(cap.max_cpu)
+        } else {
+            resources
+                .and_then(|r| r.cpu)
+                .map(cpu_milli)
+                .unwrap_or(a.cpu_milli)
+        }
+    } else if cap.max_memory > 0 {
+        cap.max_memory
+    } else {
+        resources
+            .and_then(|r| r.memory.as_deref())
+            .and_then(|v| parse_bytes(v).ok())
+            .unwrap_or(a.memory_bytes)
+    }
+}
+
 /// One rule's recommendation for a pod set whose active allocations are
 /// `allocs`; `None` without fresh data (the rule is then not valid).
 fn recommend(
@@ -547,13 +634,21 @@ fn recommend(
     app: &str,
     pod: &Pod,
     allocs: &[&AllocationRecord],
+    beside: Option<&Beside<'_>>,
     metric: &Metric,
     now: Millis,
     demand: Option<(u64, bool)>,
 ) -> Option<Recommendation> {
     let current = pod.replicas;
+    // The version before has a pod of its own in each slot.
+    let is_before = |a: &AllocationRecord| beside.is_some_and(|b| b.is_before(a));
+    let of_new = beside.map_or(0, |b| b.slots.min(current));
     // The pods the count names; a surge copy of a slot is the same pod for the formula.
-    let counted = |a: &&&AllocationRecord| a.instance.ordinal < current;
+    let counted = |a: &&&AllocationRecord| match beside {
+        Some(b) if !b.is_before(a) => a.instance.ordinal < of_new,
+        _ => a.instance.ordinal < current,
+    };
+    let expected = current as usize + of_new as usize;
     match metric {
         Metric::Cpu { target } | Metric::Memory { target } => {
             let cpu = matches!(metric, Metric::Cpu { .. });
@@ -564,51 +659,48 @@ fn recommend(
             // While a slot has a ready copy, that copy's usage is the slot's: the start of its
             // replacement (a surge) is not load on the app.
             let ready = |a: &AllocationRecord| a.status == CommittedStatus::Ready;
-            let served: BTreeSet<u32> = allocs
+            let served: BTreeSet<(u32, bool)> = allocs
                 .iter()
                 .filter(|a| ready(a))
-                .map(|a| a.instance.ordinal)
+                .map(|a| (a.instance.ordinal, is_before(a)))
                 .collect();
-            let mut slots = BTreeMap::new();
+            let first = allocs.first()?;
+            let maximum = maximum_of(pod, cpu, first);
+            // Of the version before, in parts of what the wanted one can use.
+            let before = beside.map_or(maximum, |b| maximum_of(&b.before.pod, cpu, first));
+            let mut pods = BTreeMap::new();
             for a in allocs.iter().filter(counted) {
-                if !ready(a) && served.contains(&a.instance.ordinal) {
+                let slot = (a.instance.ordinal, is_before(a));
+                if !ready(a) && served.contains(&slot) {
                     continue;
                 }
                 let Some(u) = metrics.allocation_usage(a, now) else {
                     continue;
                 };
-                let sample = if cpu { u.cpu_milli } else { u.memory_bytes };
-                slots.insert(a.instance.ordinal, sample);
-            }
-            // The deployed template supplies both limits, defaulting to the reservation.
-            // Older templates can have just a simple capacity or allocation records.
-            let resources = pod.resources.as_ref();
-            let cap = crate::contract::wire::PodResources::from_template(resources);
-            let first = allocs.first()?;
-            let maximum = if cpu {
-                if cap.max_cpu > 0.0 {
-                    cpu_milli(cap.max_cpu)
+                let sample = u128::from(if cpu { u.cpu_milli } else { u.memory_bytes });
+                let sample = if slot.1 && before != maximum {
+                    sample * u128::from(maximum) / u128::from(before.max(1))
                 } else {
-                    resources
-                        .and_then(|r| r.cpu)
-                        .map(cpu_milli)
-                        .unwrap_or(first.cpu_milli)
-                }
-            } else if cap.max_memory > 0 {
-                cap.max_memory
-            } else {
-                resources
-                    .and_then(|r| r.memory.as_deref())
-                    .and_then(|v| parse_bytes(v).ok())
-                    .unwrap_or(first.memory_bytes)
-            };
-            if slots.is_empty() || maximum == 0 {
+                    sample
+                };
+                pods.insert(slot, sample);
+            }
+            if pods.is_empty() || maximum == 0 {
                 return None;
             }
-            let used = slots.values().copied().map(u128::from).sum();
+            // The two pods of a slot divide its requests, but each has memory of its own.
+            let mut slots: BTreeMap<u32, u128> = BTreeMap::new();
+            for (&(ordinal, _), &sample) in &pods {
+                let slot = slots.entry(ordinal).or_default();
+                *slot = if cpu {
+                    *slot + sample
+                } else {
+                    sample.max(*slot)
+                };
+            }
             Some(Recommendation {
-                desired: resource_count(used, maximum, t),
-                complete: slots.len() >= current as usize,
+                desired: resource_count(slots.values().sum(), maximum, t),
+                complete: pods.len() >= expected,
             })
         }
         Metric::Requests { target } => {
@@ -634,8 +726,8 @@ fn recommend(
             }
             let max_age = max_age.unwrap_or(STALE_MS);
             let fresh = |at: Millis| now.saturating_sub(at) <= max_age;
-            // Per pod (slot): the newest fresh sample of its allocations.
-            let mut per_pod: BTreeMap<u32, (Millis, f64)> = BTreeMap::new();
+            // Per pod (slot, of each version): the newest fresh sample of its allocations.
+            let mut per_pod: BTreeMap<(u32, bool), (Millis, f64)> = BTreeMap::new();
             for a in allocs.iter().filter(counted) {
                 let key = (app.to_string(), pod_id(a), name.clone());
                 let sample = match source {
@@ -649,7 +741,8 @@ fn recommend(
                 let Some((value, at)) = sample.filter(|(v, at)| v.is_finite() && fresh(*at)) else {
                     continue;
                 };
-                let slot = per_pod.entry(a.instance.ordinal).or_insert((at, value));
+                let slot = (a.instance.ordinal, is_before(a));
+                let slot = per_pod.entry(slot).or_insert((at, value));
                 if slot.0 < at {
                     *slot = (at, value);
                 }
@@ -662,7 +755,7 @@ fn recommend(
                     .map(|(v, _)| *v),
                 ScaleSource::App => None,
             };
-            let all_pods = per_pod.len() >= current as usize;
+            let all_pods = per_pod.len() >= expected;
             // COR-302 (plan `cluster/app/scaling.md`: "a cluster-wide queue depth is reported
             // once, not repeated by every pod"): a fresh app-wide sample (pushed without
             // `pod_id`) is the app's observed value on its own, for total and mean rules
@@ -689,7 +782,8 @@ fn recommend(
                         None if per_pod.is_empty() => return None,
                         None => {
                             let sum: f64 = per_pod.values().map(|(_, v)| v).sum();
-                            (sum / per_pod.len() as f64, all_pods)
+                            let slots: BTreeSet<u32> = per_pod.keys().map(|(n, _)| *n).collect();
+                            (sum / slots.len() as f64, all_pods)
                         }
                     };
                     Some(Recommendation {
@@ -710,6 +804,7 @@ fn decide(
     metrics: &Metrics,
     (app, pod, generation): &(String, Pod, u64),
     allocs: &[&AllocationRecord],
+    beside: Option<&Beside<'_>>,
     now: Millis,
     demand: Option<(u64, bool)>,
 ) -> u32 {
@@ -717,7 +812,7 @@ fn decide(
     let mut best: Option<u32> = None;
     let mut hold_down = false;
     for m in &policy.metrics {
-        match recommend(metrics, app, pod, allocs, m, now, demand) {
+        match recommend(metrics, app, pod, allocs, beside, m, now, demand) {
             Some(r) => {
                 best = best.max(Some(r.desired));
                 hold_down |= !r.complete;
@@ -725,8 +820,12 @@ fn decide(
             None => hold_down = true,
         }
     }
-    // A rollout in progress keeps the pods it counts on.
-    if allocs.iter().any(|a| a.generation != *generation) {
+    // A rollout in progress keeps the pods it counts on. With steps it may last for days, and both
+    // versions get smaller together.
+    let settled = |a: &&AllocationRecord| {
+        a.generation == *generation || beside.is_some_and(|b| b.is_before(a))
+    };
+    if !allocs.iter().all(settled) {
         hold_down = true;
     }
     let mut desired = best.unwrap_or(current);
@@ -795,7 +894,8 @@ fn evaluate_pods(
         } else {
             Some((0, true))
         };
-        let mut desired = decide(policy, metrics, entry, mine, now, demand);
+        let beside = Beside::of(snap, app, pod, *generation);
+        let mut desired = decide(policy, metrics, entry, mine, beside.as_ref(), now, demand);
         let down = millis(&policy.cooldown, 300_000);
         let key = (app.clone(), pod.name.clone());
         let last_change = memory.last_change.get(&key).copied();

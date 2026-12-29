@@ -528,10 +528,27 @@ pub enum AppCmd {
     History {
         id: String,
     },
-    /// Deploy the declaration of an earlier revision again.
+    /// Give the new version to more visitors now: the next step of its rollout, or --to a share.
+    Promote {
+        id: String,
+        /// Exactly this percentage of the visitors, until the next promote. 100: everybody.
+        #[arg(long, value_name = "PERCENT", value_parser = clap::value_parser!(u32).range(0..=100))]
+        to: Option<u32>,
+    },
+    /// Go back to the version before, or deploy the declaration of an earlier revision again.
     Rollback {
         id: String,
-        revision: u64,
+        /// From `nca app history` (default: the version before, at once while its pods are there).
+        revision: Option<u64>,
+        #[arg(long)]
+        if_version: Option<u64>,
+    },
+    /// Deploy the app as it is declared, with the newest image behind its tag.
+    Redeploy {
+        id: String,
+        /// This image instead, such as ghcr.io/me/web:a1b2c3.
+        #[arg(long, value_name = "REF")]
+        image: Option<String>,
         #[arg(long)]
         if_version: Option<u64>,
     },

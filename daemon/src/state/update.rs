@@ -386,7 +386,8 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response 
             if !super::rollout::is_run(i)
                 && let Some((pod, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, &i.app, &i.pod)?
                 && pod.replicas > 1
-                && !super::alloc::is_stateful(ctx.c, &i.app, &pod)?
+                && let Some(version) = super::steps::version_of(ctx.c, &a)?
+                && !super::alloc::is_stateful(ctx.c, &i.app, &version)?
             {
                 if preparing.is_some() {
                     return Ok(Outcome::Ignored);

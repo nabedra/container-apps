@@ -1,0 +1,13 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.0	ready	None	None	None	None	None	-	-
+11.2	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+11.8	rolling_out	20% of visitors get the new version once its pods are ready; pod mine:0:60: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+12.2	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2
+18.5	rolling_out	30% of visitors have the new version, 50% with the next promote	30	waiting	50	None	1/1	2/2
+18.7	rolling_out	None	None	None	None	None	-	-
+18.9	rolling_out	pod mine:0:75: container running: waiting for the readiness check	None	None	None	None	-	-
+19.5	rolling_out	None	None	None	None	None	-	-
+30.9	ready	None	None	None	None	None	-	-
+31.5	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+32.1	rolling_out	20% of visitors get the new version once its pods are ready; pod mine:0:100: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+32.7	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2

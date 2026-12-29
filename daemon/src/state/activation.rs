@@ -181,7 +181,7 @@ pub(super) fn expire(
     {
         return Ok(Outcome::Ignored);
     }
-    workloads::set_stopped(ctx, app, true, None)?;
+    workloads::set_stopped(ctx, app, Some(super::steps::Halt::MaxRuntime), None)?;
     ctx.c.execute(
         "UPDATE app_activation SET reason = 'max_runtime' WHERE app = ?1",
         [app],

@@ -261,7 +261,15 @@ impl Gate {
 const VERBS: &[(&str, &[&str])] = &[
     (
         "/v3/apps/{app_id}",
-        &["start", "stop", "restart", "rollback", "set-max-runtime"],
+        &[
+            "start",
+            "stop",
+            "restart",
+            "rollback",
+            "promote",
+            "redeploy",
+            "set-max-runtime",
+        ],
     ),
     ("/v3/machines/{id}", &["label", "drain"]),
     ("/v3/volumes/{volume_id}", &["done", "failed"]),
@@ -856,6 +864,13 @@ impl Req {
     /// The body as a strict request body; a bad field is `invalid` with its path.
     pub fn json<T: serde::de::DeserializeOwned>(&self) -> crate::Result<T> {
         crate::contract::wire::parse(&self.body)
+    }
+    /// The body of an action whose fields all have a default: `{}`, or nothing, is one too.
+    pub fn json_or_default<T: Default + serde::de::DeserializeOwned>(&self) -> crate::Result<T> {
+        if self.body.iter().all(u8::is_ascii_whitespace) {
+            return Ok(T::default());
+        }
+        self.json()
     }
     /// The item id of an item route (`/v3/apps/{app_id}`), without its action verb.
     pub fn id(&self) -> crate::Result<&str> {

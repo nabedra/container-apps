@@ -6,13 +6,14 @@
 //! `InTransition`.
 
 use crate::state::ClusterSnapshot;
+use crate::state::steps::Stage;
 use crate::state::trial::{Trial, TrialKey};
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 static ANYWHERE: std::sync::LazyLock<Placement> = std::sync::LazyLock::new(Placement::default);
 
-/// One pod at its committed generation.
+/// One pod at its committed generation, or the version before that stands beside it.
 pub(crate) struct PodModel<'a> {
     pub app: &'a str,
     pub pod: &'a Pod,
@@ -23,19 +24,49 @@ pub(crate) struct PodModel<'a> {
     pub stateful: bool,
     /// Desired replica count; 0 when the pod or its app is stopped.
     pub replicas: u32,
+    /// How many of them this version has: fewer than `replicas` for the wanted version at a step
+    /// of its rollout, and none once it failed (`state/steps.rs`).
+    pub slots: u32,
+    /// (1.2.12) The wanted version and the one before have slots of their own: up to this
+    /// generation a copy is of the version before. `None`: they share the slots.
+    pub reserve: Option<u64>,
+    /// (1.2.12) What the version before is there for.
+    pub stage: Stage,
+    /// (1.2.12) A failed rollout of an app without a route may have replaced a pod before it
+    /// failed, and that one works on: its slot is not empty.
+    pub mixed: bool,
+    /// (1.2.12) The version before, while it has slots of its own.
+    pub before: Option<Box<PodModel<'a>>>,
     /// What one replica reserves: `cpu`/`memory`, and as disk its own request plus the
     /// declared `size` of its local volumes (rule 1, "Fit").
     pub request: Quantity,
     /// Architectures its image supports (rule 2); `None` or empty: any.
     pub platforms: Option<&'a [String]>,
-    /// Rule 3 (P7): slot -> the zone of its external disk (`volume_rule`). extend here: P7
+    /// Rule 3 (P7): slot -> the zone of the external disk it mounts (`volume_rule`). extend here: P7
     pub volume_zones: BTreeMap<u32, &'a str>,
-    /// Its volumes that wait for their handler or failed: slot (`None`: every slot) and why
+    /// The volumes it mounts that wait for their handler or failed: slot (`None`: every slot) and why
     /// (`volume_rule`).
     pub volume_waits: Vec<(Option<u32>, &'a str)>,
 }
 
 impl PodModel<'_> {
+    /// Whether a copy of `generation` takes a slot of this version.
+    pub fn owns(&self, generation: u64) -> bool {
+        match self.reserve {
+            None => true,
+            Some(before) if self.generation <= before => generation <= before,
+            Some(_) => generation == self.generation,
+        }
+    }
+
+    /// Whether `r` fills a slot of this version.
+    pub fn fills(&self, r: &AllocationRecord) -> bool {
+        self.owns(r.generation)
+            || (self.mixed
+                && r.state == AllocationState::Active
+                && r.status == CommittedStatus::Ready)
+    }
+
     /// Rule 2, "Architecture": the image supports the machine's architecture.
     pub fn runs_on(&self, m: &MachineRecord) -> bool {
         match self.platforms {
@@ -76,8 +107,8 @@ pub(crate) struct Model<'a> {
     /// Committed rows per instance, by generation.
     pub rows: BTreeMap<&'a InstanceId, Vec<&'a AllocationRecord>>,
     pub machines: BTreeMap<MachineId, &'a MachineRecord>,
-    /// G14: instance -> the machine its local persistent volume's data lives on.
-    homes: BTreeMap<&'a InstanceId, MachineId>,
+    /// G14: instance -> its local persistent volumes, each with the machine its data lives on.
+    homes: BTreeMap<&'a InstanceId, Vec<(&'a str, MachineId)>>,
     /// Halted rollouts (rule 4), (app, pod, generation): set by the scheduler's own pass
     /// ([`Model::with_failed_rollouts`]); empty for every other reader.
     failed: BTreeSet<(String, String, u64)>,
@@ -118,7 +149,8 @@ impl<'a> Model<'a> {
             .map(|(app, v)| ((app.as_str(), v.name.as_str()), v))
             .collect();
         let mut pods = BTreeMap::new();
-        for (app_name, pod, generation) in &snap.pods {
+        // `pod`: the wanted one, or what the version before runs.
+        let model_of = |app_name: &'a String, pod: &'a Pod, generation: u64| {
             let app = apps.get(app_name.as_str()).copied();
             let placement = pod
                 .placement
@@ -130,7 +162,6 @@ impl<'a> Model<'a> {
                     .get(&(app_name.as_str(), m.volume.as_str()))
                     .is_some_and(|v| v.is_persistent())
             });
-            let stopped = app.is_some_and(|a| a.stopped);
             let volume_disk = local_volume_disk(pod, |name| {
                 volumes
                     .get(&(app_name.as_str(), name))
@@ -147,32 +178,63 @@ impl<'a> Model<'a> {
             let mut volume_zones = BTreeMap::new();
             let mut volume_waits = Vec::new();
             if pod.name == crate::state::volumes::MAIN_POD {
-                for (_, _, slot, zone) in snap.volume_zones.range(|(app, ..)| app.cmp(app_name)) {
-                    volume_zones.entry(*slot).or_insert(zone.as_str());
+                for (_, volume, slot, zone) in
+                    snap.volume_zones.range(|(app, ..)| app.cmp(app_name))
+                {
+                    if pod.mounts_volume(volume) {
+                        volume_zones.entry(*slot).or_insert(zone.as_str());
+                    }
                 }
-                for (a, slot, why) in &snap.volume_waits {
-                    if a == app_name {
-                        volume_waits.push((*slot, why.as_str()));
+                for w in &snap.volume_waits {
+                    if w.app == *app_name && pod.mounts_volume(&w.volume) {
+                        volume_waits.push((w.slot, w.why.as_str()));
                     }
                 }
             }
+            let replicas = if app.is_some_and(|a| a.stopped) {
+                0
+            } else {
+                pod.replicas
+            };
+            PodModel {
+                app: app_name.as_str(),
+                pod,
+                generation,
+                placement,
+                stateful,
+                replicas,
+                slots: replicas,
+                reserve: None,
+                stage: Stage::Replaced,
+                mixed: false,
+                before: None,
+                request,
+                platforms,
+                volume_zones,
+                volume_waits,
+            }
+        };
+        for (app_name, pod, generation) in &snap.pods {
+            let mut p = model_of(app_name, pod, *generation);
+            if let Some(v) = snap.versions_of(app_name, &pod.name)
+                && let Some(before) = &v.before
+                && let Some(slots) = v.new_pods(p.generation, p.replicas)
+            {
+                let mut old = model_of(app_name, &before.pod, before.generation);
+                let routed = |(app, r): &(String, Route)| {
+                    app == app_name || r.app.as_deref() == Some(app_name.as_str())
+                };
+                let stage = v.stage(p.generation);
+                (old.replicas, old.slots) = (p.replicas, p.replicas);
+                (old.reserve, old.stage) = (Some(before.generation), stage);
+                old.mixed = stage == Stage::Failed && !snap.routes.iter().any(routed);
+                p.slots = slots;
+                (p.reserve, p.stage) = (Some(before.generation), stage);
+                p.before = Some(Box::new(old));
+            }
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =
                 pods.entry(app_name.as_str()).or_default();
-            by_name.insert(
-                pod.name.as_str(),
-                PodModel {
-                    app: app_name.as_str(),
-                    pod,
-                    generation: *generation,
-                    placement,
-                    stateful,
-                    replicas: if stopped { 0 } else { pod.replicas },
-                    request,
-                    platforms,
-                    volume_zones,
-                    volume_waits,
-                },
-            );
+            by_name.insert(pod.name.as_str(), p);
         }
         // In the order of (instance, generation, allocated_at) already.
         let mut rows: Vec<(&InstanceId, Vec<&AllocationRecord>)> = Vec::new();
@@ -183,7 +245,10 @@ impl<'a> Model<'a> {
             }
         }
         let machines = snap.machines.iter().map(|m| (m.id, m)).collect();
-        let homes = snap.volume_homes.iter().map(|(i, m)| (i, *m)).collect();
+        let mut homes: BTreeMap<&InstanceId, Vec<(&str, MachineId)>> = BTreeMap::new();
+        for (i, volume, m) in &snap.volume_homes {
+            homes.entry(i).or_default().push((volume, *m));
+        }
         let mut model = Model {
             zones: &snap.zones,
             moves: BTreeMap::new(),
@@ -297,9 +362,12 @@ impl<'a> Model<'a> {
                 .contains(&(p.app.to_string(), p.pod.name.clone(), p.generation))
     }
 
-    /// G14: the machine an instance must be placed on, if its volume data lives on one.
-    pub fn home(&self, i: &InstanceId) -> Option<MachineId> {
-        self.homes.get(i).copied()
+    /// G14: the machine that slot `i` of version `p` must be placed on, if the data of a volume it
+    /// mounts lives on one.
+    pub fn home(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<MachineId> {
+        let homes = self.homes.get(i)?;
+        let mounted = homes.iter().filter(|(v, _)| p.pod.mounts_volume(v));
+        mounted.map(|(_, m)| *m).min()
     }
 
     pub fn pod(&self, app: &str, pod: &str) -> Option<&PodModel<'a>> {
@@ -313,6 +381,24 @@ impl<'a> Model<'a> {
 
     pub fn pod_of(&self, i: &InstanceId) -> Option<&PodModel<'a>> {
         self.pod(&i.app, &i.pod)
+    }
+
+    /// Every version that has slots, by app then pod: the version before goes first.
+    pub fn versions(&self) -> impl Iterator<Item = &PodModel<'a>> {
+        self.all_pods()
+            .flat_map(|p| p.before.as_deref().into_iter().chain([p]))
+    }
+
+    /// The version whose slots a copy of `i` at `generation` takes.
+    pub fn version(&self, i: &InstanceId, generation: u64) -> Option<&PodModel<'a>> {
+        let p = self.pod_of(i)?;
+        let before = p.before.as_deref().filter(|b| b.owns(generation));
+        Some(before.unwrap_or(p))
+    }
+
+    /// [`Self::version`] of copy `r`.
+    pub fn version_of(&self, r: &AllocationRecord) -> Option<&PodModel<'a>> {
+        self.version(&r.instance, r.generation)
     }
 
     pub fn rows_of(&self, i: &InstanceId) -> &[&'a AllocationRecord] {
@@ -350,21 +436,18 @@ impl<'a> Model<'a> {
                 .any(|r| r.generation < p.generation && r.state == AllocationState::Active)
     }
 
-    /// Some instance of the pod holds two rows (a surge, or a drain's move, in progress). The
+    /// Some slot of version `p` holds two rows (a surge, or a drain's move, in progress). The
     /// copy a halted rollout left beside an old one (rule 4) is no surge in progress: nothing
     /// retires it while the rollout stays halted, and a drain must still move the pod's slots.
-    pub fn surging(&self, app: &str, pod: &str) -> bool {
-        let halted = self
-            .pod(app, pod)
-            .filter(|p| self.rollout_halted(p))
-            .map(|p| p.generation);
+    pub fn surging(&self, p: &PodModel<'_>) -> bool {
+        let halted = self.rollout_halted(p).then_some(p.generation);
+        let slot = |n| InstanceId::new(p.app, p.pod.name.as_str(), n);
         self.rows
-            .range::<InstanceId, _>(
-                InstanceId::new(app, pod, 0)..=InstanceId::new(app, pod, u32::MAX),
-            )
+            .range::<InstanceId, _>(slot(0)..=slot(u32::MAX))
             .any(|(_, rows)| {
-                let counts =
-                    |r: &&&AllocationRecord| Some(r.generation) != halted && !self.cut_short(r);
+                let counts = |r: &&&AllocationRecord| {
+                    Some(r.generation) != halted && !self.cut_short(r) && p.owns(r.generation)
+                };
                 rows.iter().filter(counts).count() > 1
             })
     }
@@ -380,39 +463,40 @@ impl<'a> Model<'a> {
         })
     }
 
+    /// Whether some slot of version `p` needs a copy ([`Self::alloc_generation`]).
+    pub fn waits(&self, p: &PodModel<'_>) -> bool {
+        let mut i = InstanceId::new(p.app, p.pod.name.as_str(), 0);
+        (0..p.slots).any(|ordinal| {
+            i.ordinal = ordinal;
+            self.alloc_generation(p, &i).is_some()
+        })
+    }
+
     /// `NeedsAlloc(i)`: desired, no row at the current generation, and
     /// for a stateful pod no row at all (in place: the old copy must be gone first).
     ///
     /// Drain (decision 24): a stateless slot whose only rows of the current generation are on
     /// machines being vacated needs a copy too: the move copy, placed before the draining
     /// copy stops (surge, then retire). A stateful slot keeps stop-then-start.
-    pub fn needs_alloc(&self, i: &InstanceId) -> bool {
-        self.alloc_generation(i).is_some()
-    }
-
-    /// Whether some slot of `p` needs a copy ([`Self::needs_alloc`]).
-    pub fn waits(&self, p: &PodModel<'_>) -> bool {
-        let mut i = InstanceId::new(p.app, p.pod.name.as_str(), 0);
-        (0..p.replicas).any(|ordinal| {
-            i.ordinal = ordinal;
-            self.needs_alloc(&i)
-        })
-    }
-
-    /// The generation of the copy slot `i` needs now ([`Self::needs_alloc`]),
-    /// if it needs one: the pod's current generation, except while its rollout is halted
+    ///
+    /// This is the generation of the copy that slot `i` of version `p` needs now, if it needs one.
+    /// With slots of its own, a version needs one in each slot that has none. Else it is the pod's
+    /// current generation, except while its rollout is halted
     /// (rule 4, known only to the scheduler's own pass, [`Self::with_failed_rollouts`]). A
     /// halted rollout places no new copy in a slot that already has one; when a drain vacates
     /// the machine of a slot's older copy, the one that serves, and no machine that keeps it
     /// has a copy of that generation, the move copy is of that older generation (decision 24:
     /// the copy that serves moves, so the app's ready pods do not fall, and the rollout stays
     /// halted).
-    pub fn alloc_generation(&self, i: &InstanceId) -> Option<u64> {
-        let p = self.pod_of(i)?;
-        if i.ordinal >= p.replicas {
+    pub fn alloc_generation(&self, p: &PodModel<'_>, i: &InstanceId) -> Option<u64> {
+        if i.ordinal >= p.slots {
             return None;
         }
         let rows = self.rows_of(i);
+        if p.reserve.is_some() {
+            let mine = |r: &&AllocationRecord| p.fills(r) && (p.stateful || self.keeps(r.machine));
+            return (!rows.iter().any(mine)).then_some(p.generation);
+        }
         if p.stateful {
             return rows.is_empty().then_some(p.generation);
         }

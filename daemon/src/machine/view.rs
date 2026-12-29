@@ -25,6 +25,7 @@
 //! its own result and asks for a full view: a released address is always an explicit removal
 //! or absent from a full view, never left behind.
 
+use crate::state::steps::Stage;
 use crate::state::trial::Part;
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
@@ -61,6 +62,16 @@ pub(crate) const STOP_GATES_KEY: &str = "stop_gates";
 /// machines. A machine whose resolver and proxy loaded a view at or past it reports so.
 pub(crate) const STOP_GATE_AT_KEY: &str = "stop_gate_at";
 const APP_RUNTIMES_KEY: &str = "app_runtimes";
+/// (1.2.12) View `extra` key: the rollouts with steps, by `app/pod`, for the ingress machines. An
+/// endpoint says it only of a pod that is ready, and the ingress has to know the rollout before
+/// there is one.
+const ROLLOUTS_KEY: &str = "rollouts";
+
+/// (1.2.12) The rollout with steps of a pod.
+pub(crate) fn rollout_of(view: &View, app: &str, pod: &str) -> Option<OnTrial> {
+    let value = view.extra.get(ROLLOUTS_KEY)?.get(format!("{app}/{pod}"))?;
+    serde_json::from_value(value.clone()).ok()
+}
 
 pub(crate) fn app_runtime(view: &View, app: &str) -> Option<ViewRuntime> {
     let value = view.extra.get(APP_RUNTIMES_KEY)?.get(app)?;
@@ -312,8 +323,9 @@ struct Trials(HashMap<(String, String), OneTrial>);
 
 struct OneTrial {
     of: crate::state::read::PodTrial,
-    id: String,
-    wave: TrialWave,
+    /// What the ingress machines hear of the version on trial.
+    shown: OnTrial,
+    stage: Stage,
     /// Slots whose pod of the version before serves.
     kept: BTreeSet<u32>,
     /// Some copy serves that is not of a version that failed.
@@ -329,9 +341,17 @@ impl Trials {
         let mut all: HashMap<(String, String), OneTrial> = trials
             .into_iter()
             .map(|of| {
+                let v = &of.versions;
+                let with_steps = v.on_trial(&of.app, &of.pod, of.current, of.replicas);
                 let one = OneTrial {
-                    id: of.trial.id(&of.app, &of.pod),
-                    wave: TrialWave::default(),
+                    shown: with_steps.unwrap_or_else(|| OnTrial {
+                        id: v.trial.id(&of.app, &of.pod),
+                        of: of.replicas,
+                        wave: TrialWave::default(),
+                        failed: v.trial.exited.is_some(),
+                        steps: None,
+                    }),
+                    stage: v.stage(of.current),
                     kept: BTreeSet::new(),
                     sound: false,
                     of,
@@ -352,8 +372,8 @@ impl Trials {
             };
             let part = one.part(rec);
             one.sound |= matches!(part, Part::New | Part::Reserve);
-            if part == Part::New && rec.generation == one.of.trial.generation {
-                one.wave.include(rec);
+            if part == Part::New && rec.generation == one.of.versions.trial.generation {
+                one.shown.wave.include(rec);
             }
             if part == Part::Reserve {
                 one.kept.insert(rec.instance.ordinal);
@@ -371,38 +391,38 @@ impl Trials {
     }
 
     /// Whether `rec` gets nothing: its version failed, or the slot still has the pod of the
-    /// version before and another deploy cut the trial of its version short.
+    /// version before and another deploy cut the trial of its version short. During the steps of a
+    /// rollout the apps that call this one stay with the version before, in whatever slot. Once
+    /// everybody has the new version, only a rollback brings the one before back.
     fn is_out(&self, rec: &AllocationRecord) -> bool {
         self.get(rec).is_some_and(|one| match one.part(rec) {
             Part::Failed => one.sound,
             Part::CutShort => one.sound,
-            Part::Reserve | Part::New => false,
+            Part::Reserve => one.stage == Stage::Kept,
+            Part::New => one.stage == Stage::Steps && !one.kept.is_empty(),
         })
     }
 
     /// What the ingress machines have to know of `rec`, a ready copy of a version on trial.
-    /// Without a pod of the version before that serves there is nothing to judge it by.
+    /// Without a pod of the version before that serves there is nothing to judge it by. A rollout
+    /// with steps goes on all the same, and gives the new version to everybody meanwhile.
     fn on_trial(&self, rec: &AllocationRecord) -> Option<OnTrial> {
-        let one = self.get(rec).filter(|one| !one.kept.is_empty())?;
-        let trial = &one.of.trial;
-        let failed = trial.exited.is_some();
+        let one = self
+            .get(rec)
+            .filter(|one| !one.kept.is_empty() || one.shown.steps.is_some())
+            .filter(|one| one.stage != Stage::Kept)?;
+        let trial = &one.of.versions.trial;
         let part = one.part(rec);
-        let shown =
-            part == Part::New || (part == Part::Failed && failed && trial.failed < rec.generation);
-        (shown && rec.generation == trial.generation && rec.generation == one.of.current).then(
-            || OnTrial {
-                id: one.id.clone(),
-                of: one.of.replicas,
-                wave: one.wave,
-                failed,
-            },
-        )
+        let shown = part == Part::New
+            || (part == Part::Failed && one.shown.failed && trial.failed < rec.generation);
+        (shown && rec.generation == trial.generation && rec.generation == one.of.current)
+            .then(|| one.shown.clone())
     }
 }
 
 impl OneTrial {
     fn part(&self, rec: &AllocationRecord) -> Part {
-        self.of.trial.part(rec.generation, self.of.current)
+        self.of.versions.trial.part(rec.generation, self.of.current)
     }
 }
 
@@ -1029,8 +1049,18 @@ fn build_sections(
             .is_some_and(|&generation| rec.generation <= generation);
         // A stop intent for a deleted pod needs only its old allocation identity. It
         // must never borrow a replacement pod's spec, volume bindings or app environment.
+        // (1.2.12) A pod of an older version runs what that version was declared with.
+        let version = (pod_key.0.clone(), pod_key.1.clone(), rec.generation);
+        let app_of_version;
         let (app, spec) = if retired {
             (&default_app, None)
+        } else if let Some(t) = source.templates.get(&version) {
+            app_of_version = App {
+                env: t.env.clone(),
+                secrets: t.secrets.clone(),
+                ..App::default()
+            };
+            (&app_of_version, Some((t.pod.clone(), None)))
         } else {
             let app = apps.get(&app_name).unwrap_or(&default_app);
             let spec = match pods.get(&pod_key) {
@@ -1311,6 +1341,14 @@ fn build_sections(
     crate::state::update::view_section(state, machine, &mut extra)?;
     if ingress {
         crate::state::ingress::view_section(state, machine, &mut extra)?;
+        let rollouts = state.rollouts_with_steps()?;
+        if !rollouts.is_empty() {
+            let rollouts: BTreeMap<String, OnTrial> = rollouts
+                .into_iter()
+                .map(|((app, pod), shown)| (format!("{app}/{pod}"), shown))
+                .collect();
+            extra.insert(ROLLOUTS_KEY.into(), serde_json::to_value(rollouts)?);
+        }
     }
     if ingress && !route_rows.is_empty() {
         let versions: BTreeMap<_, _> = route_rows

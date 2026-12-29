@@ -139,6 +139,8 @@ pub trait ContainerRuntime: Send + Sync + 'static {
     async fn environment(&self, _id: &ContainerId, _names: &[&str]) -> Result<Vec<String>> {
         Ok(Vec::new())
     }
+    /// A container that was not just created starts through
+    /// `machine::start_occurrences::start_existing`, which mounts its volumes first.
     async fn start(&self, id: &ContainerId) -> Result<()>;
     /// (1.2.5) The first start of the container `create` just made from `spec`. Returns the
     /// one that runs: another, if that one could not start for a reason that is not the pod's.
@@ -1028,7 +1030,7 @@ impl Node {
                 cfg.metadata_url.clone(),
             )),
             started: Arc::new(tokio::sync::watch::channel(0).0),
-            ended: Arc::new(tokio::sync::watch::channel(()).0),
+            ended: Arc::new(tokio::sync::watch::channel(0).0),
             images: Default::default(),
         };
         tasks.extend(

@@ -1,0 +1,7 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+2.0	ready	None	None	None	None	None	-	-
+12.2	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+12.4	rolling_out	20% of visitors get the new version once its pods are ready; pod exitearly:0:1053: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+13.4	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2
+16.8	rolling_out	the new version stays at 20% of visitors: its pod has not passed its ready check since 14:41 UTC; pod exitearly:0:1053: container exited with code 1	20	waiting	50	None	0/1	2/2
+17.4	failed	the new version exited with code 1 (0 of 10 requests failed), the version before keeps serving	None	None	None	None	-	-

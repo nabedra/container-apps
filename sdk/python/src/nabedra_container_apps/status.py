@@ -32,6 +32,7 @@ __all__ = [
     "RunState",
     "DeploymentAction",
     "DeploymentState",
+    "RolloutState",
     "TokenScope",
     "Quantity",
     "ClusterResources",
@@ -40,6 +41,8 @@ __all__ = [
     "Log",
     "CheckResult",
     "AppStatus",
+    "RolloutStatus",
+    "RolloutVersion",
     "Pod",
     "Machine",
     "VolumeStatus",
@@ -71,6 +74,7 @@ MachineState = Literal["joining", "active", "suspect", "unreachable", "draining"
 RunState = Literal["pending", "running", "succeeded", "failed", "cancelled", "skipped", "unknown"]
 DeploymentAction = Literal["created", "updated", "unchanged", "restarted"]
 DeploymentState = Literal["pending", "rolling_out", "ready", "failed", "superseded", "stopped"]
+RolloutState = Literal["starting", "waiting", "kept"]
 TokenScope = Literal[
     "admin", "read", "infrastructure", "deploy", "billing", "join-as-worker", "join-as-controller", "join-auto"
 ]
@@ -496,6 +500,68 @@ class RouteCertificate:
 
 
 @dataclass(frozen=True)
+class RolloutVersion:
+    """One of the two versions of a rollout. ``requests`` were answered by it since the rollout
+    began, and ``errors`` of them broke: no answer, or a status from 500 to 599."""
+
+    revision: int
+    images: list[str]
+    pods: int
+    ready_pods: int
+    requests: int
+    errors: int
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "RolloutVersion")
+        return cls(
+            revision=wire.integer("revision"),
+            images=wire.texts("images"),
+            pods=wire.integer("pods"),
+            ready_pods=wire.integer("ready_pods"),
+            requests=wire.integer("requests"),
+            errors=wire.integer("errors"),
+        )
+
+
+@dataclass(frozen=True)
+class RolloutStatus:
+    """How far the new version of an app is on its way to all visitors (see ``Rollout``).
+
+    ``state``: ``"starting"`` (the pods of this step are not ready yet), ``"waiting"`` (``share``
+    percent of the visitors have the new version) or ``"kept"`` (everybody has it, and the version
+    before stays ready until ``kept_until``). A state this SDK does not know is kept as the string
+    the server sent. ``next`` is the share after this one, ``None`` at 100, and ``next_at`` is when
+    it comes, ``None`` while it waits for ``apps.promote``. ``preview`` is a link that opens the
+    new version whatever the share is, and is worth nothing once the rollout is over. Whoever has
+    it can open the app's new version, so ``repr`` leaves it out.
+    """
+
+    state: RolloutState
+    share: int
+    next: int | None
+    next_at: datetime | None
+    new: RolloutVersion
+    old: RolloutVersion
+    preview: str | None = field(repr=False)
+    kept_until: datetime | None
+
+    @classmethod
+    def _from_wire(cls, data: Any, *, path: str = "") -> Self:
+        wire = _Wire(data, path, "RolloutStatus")
+        return cls(
+            state=cast(RolloutState, wire.text("state")),
+            share=wire.integer("share"),
+            next=wire.opt_integer("next"),
+            next_at=wire.opt_time("next_at"),
+            new=RolloutVersion._from_wire(wire.sub("new"), path=wire.at("new")),
+            old=RolloutVersion._from_wire(wire.sub("old"), path=wire.at("old")),
+            preview=wire.opt_text("preview"),
+            kept_until=wire.opt_time("kept_until"),
+        )
+
+
+@dataclass(frozen=True)
 class AppStatus:
     """An app's reconciliation state for its current generation.
 
@@ -511,6 +577,9 @@ class AppStatus:
 
     ``certificates`` has the certificate of each HTTPS route (only in ``cluster.apps.status``);
     no ``state`` and no ``wait_ready`` waits for one.
+
+    ``rollout`` says how far a new version is, while the steps of a ``Rollout`` run and while the
+    version before is kept after them. Otherwise it is ``None``.
     """
 
     id: str
@@ -528,6 +597,7 @@ class AppStatus:
     state: _AppState
     message: str | None
     certificates: tuple[RouteCertificate, ...] = ()
+    rollout: RolloutStatus | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
@@ -554,6 +624,8 @@ class AppStatus:
                 RouteCertificate._from_wire(item, path=f"certificates[{index}]")
                 for index, item in enumerate(wire.raw("certificates") or ())
             ),
+            rollout=None if wire.raw("rollout") is None else RolloutStatus._from_wire(
+                wire.sub("rollout"), path=wire.at("rollout")),
         )
 
 

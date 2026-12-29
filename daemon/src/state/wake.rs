@@ -76,6 +76,7 @@ pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Resu
         return Ok(());
     }
     let supported = update::supports_1_2_10(c)?;
+    super::held::give_way(c, id, true)?;
     let source: Option<String> = c
         .query_row(
             "SELECT json_extract(spec,'$.source') FROM resource WHERE kind='connection'
@@ -94,6 +95,11 @@ pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Resu
                     "min 0 with a route makes {id:?} sleep at zero pods, and {source:?} connects to it: private traffic does not pass the ingress and cannot wake it"
                 ),
             ));
+        }
+        if let Some(app) = super::held::keeps(c, id, true)? {
+            return Err(Error::conflict(format!(
+                "UDP cannot wake {id:?} from zero pods, and it is used by {app}"
+            )));
         }
         return Err(Error::invalid_at(
             "scale.min",

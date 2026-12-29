@@ -1,0 +1,33 @@
+second	state	share	next	new_ready	old_ready	app	message
+0.0	-	-	-	-	-	ready	-
+5.8	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready
+6.0	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod move:0:127: container running: waiting for the readiness check
+6.5	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 13:59 UTC
+11.8	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:59 UTC
+12.0	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:59 UTC; pod move:1:133: container running: waiting for the readiness check
+12.5	waiting	50	100	2/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:59 UTC
+17.0	waiting	20	50	1/1	2/2	rolling_out	20% of visitors have the new version, 50% with the next promote
+57.3	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 14:00 UTC
+57.5	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 14:00 UTC; pod move:1:141: container running: waiting for the readiness check
+58.0	waiting	50	100	2/2	2/2	rolling_out	50% of visitors have the new version, everybody at 14:00 UTC
+62.5	-	-	-	-	-	rolling_out	-
+62.8	-	-	-	-	-	rolling_out	pod move:0:150: container running: waiting for the readiness check
+63.3	-	-	-	-	-	rolling_out	pod move:1:150: container running: waiting for the readiness check
+63.5	-	-	-	-	-	rolling_out	-
+74.8	-	-	-	-	-	ready	-
+75.5	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready
+75.8	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod move:0:164: container running: waiting for the readiness check
+76.3	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 14:00 UTC
+81.5	starting	100	None	1/2	2/2	rolling_out	everybody gets the new version as its pods get ready
+81.8	starting	100	None	1/2	2/2	rolling_out	everybody gets the new version as its pods get ready; pod move:1:170: container running: waiting for the readiness check
+82.3	waiting	100	None	2/2	2/2	rolling_out	everybody has the new version, which is judged for 10 more seconds
+92.8	-	-	-	-	-	rolling_out	-
+93.0	-	-	-	-	-	rolling_out	pod move:0:176: container running: waiting for the readiness check
+93.5	-	-	-	-	-	rolling_out	-
+104.8	-	-	-	-	-	ready	-
+105.3	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready
+105.6	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod move:0:191: container running: waiting for the readiness check
+106.1	starting	100	None	1/2	2/2	rolling_out	everybody gets the new version as its pods get ready
+106.3	starting	100	None	1/2	2/2	rolling_out	everybody gets the new version as its pods get ready; pod move:1:196: container running: waiting for the readiness check
+106.8	waiting	100	None	2/2	2/2	rolling_out	everybody has the new version, which is judged for 10 more seconds
+116.8	kept	100	None	2/2	2/2	ready	everybody has the new version, the version before stays ready until 14:02 UTC

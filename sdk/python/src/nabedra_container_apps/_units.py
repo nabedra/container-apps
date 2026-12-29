@@ -4,7 +4,7 @@ The spec and result modules import exactly these names:
 
 - ``parse_size(value, *, path="") -> int``: a ``Size`` string or integer bytes to bytes.
 - ``format_size(n) -> str``: bytes to the canonical size string.
-- ``parse_duration_ms(value, *, path="") -> int``: a ``Duration`` string to milliseconds.
+- ``parse_duration_ms(value, *, path="", zero=False) -> int``: a ``Duration`` string to milliseconds.
 - ``format_duration(ms) -> str``: milliseconds to the largest exact ``Duration`` string.
 - ``parse_timeout(value, *, path="") -> float | None``: a ``Timeout`` to seconds.
 - ``datetime_from_ms(ms, *, path="") -> datetime`` / ``ms_from_datetime(dt, *, path="") -> int``:
@@ -132,8 +132,8 @@ def format_size(n: int) -> str:
     return str(n)
 
 
-def parse_duration_ms(value: object, *, path: str = "") -> int:
-    """Exact milliseconds from a duration string, numeric seconds or timedelta."""
+def parse_duration_ms(value: object, *, path: str = "", zero: bool = False) -> int:
+    """Exact milliseconds from a duration string, numeric seconds or timedelta. ``zero``: 0 is one too."""
     if isinstance(value, timedelta):
         if value.microseconds % 1000:
             raise invalid(path, "must be a whole number of milliseconds")
@@ -153,7 +153,7 @@ def parse_duration_ms(value: object, *, path: str = "") -> int:
         ms = int(match.group(1)) * _DURATION_MS[match.group(2)]
     else:
         raise invalid(path, "must be a duration such as '30s', numeric seconds or a timedelta")
-    if ms <= 0:
+    if ms < 0 or (ms == 0 and not zero):
         raise invalid(path, "must be positive")
     if ms > _I64_MAX:
         raise invalid(path, "is too large")

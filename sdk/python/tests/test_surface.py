@@ -18,7 +18,7 @@ from typing import Any
 import nabedra_container_apps as nca
 from support import make_key, pki
 
-DEPLOYMENT = {"status": "", "wait_ready": "*, timeout='5m'"}
+DEPLOYMENT = {"status": "", "wait_ready": "*, timeout='5m', share=None"}
 
 
 def signature_of(params: str) -> list[tuple[str, Any, Any]]:

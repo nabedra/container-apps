@@ -52,6 +52,7 @@ mod decl_webhook; // P5b
 mod deploy; // P2
 pub mod drain; // P6
 pub mod handlers; // P8
+mod held; // 1.2.12 what only the version before uses
 pub mod ingress; // 1.2.6
 pub mod links; // 1.2.5 cluster links
 pub mod pairs; // 1.2.6
@@ -60,6 +61,7 @@ pub mod quota; // 1.2.3 label quotas
 pub mod rollout; // P3
 mod rows; // 1.2.5
 pub mod shortage; // P6
+pub mod steps; // 1.2.12 rollouts with steps
 pub mod tokens; // P1
 pub mod trial; // 1.2.6 the trial of a new version
 pub(crate) mod update; // 1.2.4
@@ -193,6 +195,7 @@ impl StateStore {
         tx.execute_batch(schema::ZONE_PROBE)?;
         tx.execute_batch(schema::MACHINE_PLACEMENT)?;
         tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
+        tx.execute_batch(schema::ROLLOUT_STEPS)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -453,6 +456,14 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
                     tx.execute("DELETE FROM machine_promotion", [])?;
                     continue;
                 }
+                // A leader before 1.2.12 has no rows for them.
+                if matches!(
+                    name.as_str(),
+                    "rollout_step" | "generation_template" | "withdrawn_revision" | "held_resource"
+                ) {
+                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
+                    continue;
+                }
                 // A 1.2.8 leader can still send a snapshot during the update.
                 // It could never have enabled zones, so it has no path evidence.
                 if name == "zone_probe"
@@ -596,6 +607,8 @@ pub struct ClusterSnapshot {
     pub content: u64,
     pub machines: Rows<MachineRecord>,
     pub allocations: Rows<AllocationRecord>,
+    /// (1.2.12) The versions of pods whose version before has slots of its own ([`steps`]).
+    pub versions: Rows<(trial::TrialKey, steps::Versions)>,
     /// Apps without their children.
     pub apps: Rows<App>,
     /// (app, pod spec, generation).
@@ -609,9 +622,9 @@ pub struct ClusterSnapshot {
     pub cron_state: Rows<CronRow>,
     /// Job runs not in a terminal state, with their latest attempt.
     pub active_runs: Rows<ActiveRun>,
-    /// G14: (instance, machine) for every instance whose local persistent volume holds data
-    /// on that machine; the instance is placed there only.
-    pub volume_homes: Rows<(InstanceId, MachineId)>,
+    /// G14: (instance, volume, machine) for every local persistent volume that holds data on that
+    /// machine: a pod of the instance that mounts it is placed there only.
+    pub volume_homes: Rows<(InstanceId, String, MachineId)>,
     // C: extend here
     // extend here: P6 (1.1.0) inputs of the scheduling rules (plan `cluster/app.md`).
     /// Machines that joined as controllers (they hold the handler reservation).
@@ -625,18 +638,15 @@ pub struct ClusterSnapshot {
     pub image_platforms: Rows<(String, BTreeMap<String, Vec<String>>)>,
     // extend here: P7 (1.1.0) rule 3, data (`scheduler::volume_rule`).
     /// (app, volume, slot, zone) of every external persistent disk whose zone is known: the
-    /// slot's pod runs only in that zone.
+    /// slot's pod that mounts it runs only in that zone.
     pub volume_zones: Rows<(String, String, u32, String)>,
-    /// (app, slot, why) of every volume that waits for its handler or failed (slot `None`: a
-    /// shared volume): no machine makes its pods run, so they are no shortage
-    /// (`volumes::volume_waits`).
-    pub volume_waits: Rows<(String, Option<u32>, String)>,
-    /// (instance, machine, bytes, unmounted bytes): the declared size of the local persistent
-    /// volumes each instance stores on its home machine (retained volumes of removed apps
-    /// included), and the part of it the instance's pod does not mount now. All of it is
-    /// reserved there while the instance has no allocation on that machine, the unmounted
-    /// part while it has one.
-    pub volume_home_disk: Rows<(InstanceId, MachineId, u64, u64)>,
+    /// Every volume that waits for its handler or failed: no machine makes the pods that mount it
+    /// run, so they are no shortage (`volumes::volume_waits`).
+    pub volume_waits: Rows<volumes::VolumeWait>,
+    /// (instance, machine, volume, bytes): the declared size of each local persistent volume an
+    /// instance stores on its home machine (retained volumes of removed apps included). It is
+    /// reserved there while no pod of the instance that mounts it is on that machine.
+    pub volume_home_disk: Rows<(InstanceId, MachineId, String, u64)>,
     /// The machines with less than nothing available in some dimension (their host came back
     /// smaller), each with the slots whose volumes it holds (`machines::overcommitted`). They
     /// get no new pod; one of these slots lives there, and comes back when it fits.

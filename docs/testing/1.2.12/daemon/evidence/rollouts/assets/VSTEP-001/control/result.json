@@ -1,0 +1,36 @@
+{
+ "control": true,
+ "deployment": "ready",
+ "sentence_1_first_step": {
+  "step": 5,
+  "seconds": 60.0,
+  "visitors": 2000,
+  "with_2": 1.0,
+  "wanted": [
+   0.03,
+   0.07
+  ],
+  "holds": false,
+  "with_2_by_ingress": {
+   "m1": 1.0,
+   "m2": 1.0
+  },
+  "requests": 12001,
+  "requests_with_2": 0.9701
+ },
+ "last_answer_of_1_after_s": 2.0,
+ "requests": 18990,
+ "failed": 0,
+ "load": {
+  "requests": 18990,
+  "seconds": 94.95,
+  "rate": 200.0,
+  "asked": 200.0,
+  "late_p50": 0.0007,
+  "late_p99": 0.0013,
+  "late_max": 0.0035,
+  "core": 0.082
+ },
+ "slow": null,
+ "fails_1_as_it_should": true
+}

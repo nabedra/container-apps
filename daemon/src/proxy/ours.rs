@@ -184,9 +184,15 @@ fn table(
             pods: super::reachable(&r.upstreams, unreachable),
             trial: r.trial.as_ref().map(|(trial, pods)| protocol::Trial {
                 id: trial.id.clone(),
-                pods: super::reachable(pods, unreachable),
+                // (1.2.12) In a rollout with steps the version before has all its pods: nobody has
+                // to try one that doesn't answer.
+                pods: match trial.steps {
+                    Some(_) => super::outside(pods, unreachable),
+                    None => super::reachable(pods, unreachable),
+                },
                 of: trial.of,
                 wave: trial.wave,
+                steps: trial.steps.clone(),
                 verdict: verdicts.get(&trial.id).cloned().or_else(|| {
                     trial.failed.then(|| TrialCount {
                         id: trial.id.clone(),
@@ -200,6 +206,21 @@ fn table(
         });
     }
     table
+}
+
+/// (1.2.12) The table for a process that doesn't know steps. It would send the new version more
+/// visitors than its share, so it doesn't hear of it before everybody has it. `None`: no route has
+/// steps, and it gets the same table as the others.
+fn without_steps(table: &Table) -> Option<Table> {
+    let steps = |r: &protocol::Route| r.trial.as_ref().is_some_and(|t| t.steps.is_some());
+    if !table.routes.iter().any(steps) {
+        return None;
+    }
+    let mut table = table.clone();
+    for route in table.routes.iter_mut().filter(|r| steps(r)) {
+        route.trial = None;
+    }
+    Some(table)
 }
 
 impl Ours {
@@ -373,11 +394,16 @@ impl Ours {
             .find(|c| c.hello().state == State::Serving)
             .cloned()
             .ok_or_else(|| Error::unavailable("no ingress process answers the daemon"))?;
+        let older = without_steps(table);
+        let of = |client: &Client| match &older {
+            Some(older) if !client.hello().steps => older,
+            _ => &*table,
+        };
         let others = clients
             .into_iter()
             .filter(|c| c.hello().number != serving.hello().number)
             .map(|client| {
-                let (table, given) = (&*table, &*given);
+                let (table, given) = (of(&client), &*given);
                 async move {
                     let load = client.load(table, &given.certificates);
                     if !matches!(tokio::time::timeout(LOAD_FINISHING, load).await, Ok(Ok(_))) {
@@ -389,7 +415,7 @@ impl Ours {
                 }
             });
         let (loaded, _) = tokio::join!(
-            tokio::time::timeout(LOAD, serving.load(table, &given.certificates)),
+            tokio::time::timeout(LOAD, serving.load(of(&serving), &given.certificates)),
             futures_util::future::join_all(others),
         );
         let loaded = loaded

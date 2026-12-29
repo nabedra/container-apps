@@ -305,6 +305,9 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             generation,
             verdict,
         } => super::trial::judge(ctx, app, pod, *started, *generation, verdict),
+        Command::SetShare { app, pod, change } => super::steps::set_share(ctx, app, pod, change),
+        Command::EndKept { app, pod, at } => super::steps::end_kept(ctx, app, pod, *at),
+        Command::Redeploy { batch, revision } => super::batch::redeploy(ctx, batch, *revision),
         Command::ReleaseUnacknowledged {
             instance,
             generation,
@@ -358,7 +361,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             name,
             ciphertext,
             digest,
-        } => workloads::put_secret(ctx, name, ciphertext, digest),
+            token,
+        } => workloads::put_secret(ctx, name, ciphertext, digest, token.as_ref()),
         Command::DeleteSecret { name } => workloads::delete_secret(ctx, name),
         Command::AppendEvent { event_type, data } => {
             if event_type == event_type::NAT_RECONCILE
@@ -402,8 +406,15 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             app,
             stopped,
             observed_at,
-        } => workloads::set_stopped(ctx, app, *stopped, *observed_at),
-        Command::Restart { app, observed_at } => super::deploy::restart(ctx, app, *observed_at),
+        } => {
+            let halt = stopped.then_some(super::steps::Halt::Stop);
+            workloads::set_stopped(ctx, app, halt, *observed_at)
+        }
+        Command::Restart {
+            app,
+            observed_at,
+            token,
+        } => super::deploy::restart(ctx, app, *observed_at, token.as_ref()),
         Command::DeployResources { batch } => super::batch::apply(ctx, batch),
         Command::RollbackApp {
             app,

@@ -75,12 +75,22 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
         }
         let p = model.pod_of(instance);
         let desired = model.desired(instance);
-        // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
-        // is never deleted without its machine's report (G07).
-        let stateful = p.is_none_or(|p| p.stateful);
         let current = p.map(|p| p.generation);
         for r in rows {
             let machine = model.machines.get(&r.machine);
+            // A row whose pod is gone has an unknown volume layout: treat it as stateful, so it
+            // is never deleted without its machine's report (G07).
+            let stateful = model.version_of(r).is_none_or(|p| p.stateful);
+            let ready = ready_in_pod
+                .get(&(instance.app.as_str(), instance.pod.as_str()))
+                .copied()
+                .unwrap_or(0);
+            // 1.2.12: the last version that served stays until a newer one works.
+            if desired
+                && p.is_some_and(|p| rollout::keeps_place(&model, p, rows, r, ready, inputs, now))
+            {
+                continue;
+            }
             // Failure handling: a stateless instance on a machine committed unreachable is
             // deleted without the removal report and scheduled again
             // (ReallocateOnlyWhenCommittedUnreachable: the committed flag, never a hint).
@@ -105,17 +115,16 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
             // not support: a machine read the image's platform after it was placed there
             // (`RecordImagePlatform`). It goes; the scheduler places it where the image runs,
             // or it stays pending.
-            let misplaced = p.is_some_and(|p| {
+            let misplaced = model.version_of(r).is_some_and(|p| {
                 r.generation == p.generation && machine.is_some_and(|m| !p.runs_on(m))
             });
-            let ready = ready_in_pod
-                .get(&(instance.app.as_str(), instance.pod.as_str()))
-                .copied()
-                .unwrap_or(0);
             let needs_release = if !desired || (draining && stateful) || misplaced {
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
                 // stop, then start (its volume moves with it). Or misplaced (above).
                 true
+            } else if let Some(p) = p.filter(|p| p.reserve.is_some()) {
+                // 1.2.12: the version before has slots of its own.
+                rollout::retire_beside(&model, p, rows, r, ready, inputs, now)
             } else if !stateful && rollout::retire_after_trial(&model, r, inputs) {
                 // The version before serves the slot.
                 true
@@ -201,7 +210,7 @@ pub fn unacknowledged_on_suspected(snap: &ClusterSnapshot) -> Vec<(InstanceId, u
                 && !r.instance.pod.contains('.')
                 && snap.suspected.contains(&r.machine)
                 && model.machines.get(&r.machine).is_some_and(|m| m.reachable)
-                && model.pod_of(&r.instance).is_some_and(|p| !p.stateful)
+                && model.version_of(r).is_some_and(|p| !p.stateful)
         })
         .map(|r| (r.instance.clone(), r.generation, r.allocated_at))
         .collect()
@@ -374,8 +383,11 @@ impl LeaderTask for ReconcilerTask {
             if quiet.covers(&snap) {
                 return Ok(None);
             }
-            let inputs = state.rollout_inputs()?;
+            let mut inputs = state.rollout_inputs()?;
             let now = now_ms();
+            if snap.machines.iter().any(|m| !m.reachable) {
+                inputs.lost = state.lost_since(now - rollout::LOST_MS)?;
+            }
             let mut commands = reconcile_with(&snap, &inputs, now);
             // Decision 56: a pod its suspected machine never acknowledged is placed again now.
             let unacknowledged = unacknowledged_on_suspected(&snap);

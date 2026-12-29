@@ -1,0 +1,23 @@
+commit f9d1aef2d56925fc9983e39145c7fbb8334606e5, daemon/ is tree 2bcddf023002ee24e03bb17b7e52cfdacb9ebe50
+changed in daemon/: 0 files
+git hash of daemon/src/ingress/rule.rs 65bbd41a3ab9dc49ae2d6ff493230049ae47154e
+git hash of daemon/src/ingress/trial.rs ee0c789f59e2fad03bd7a1f24d0905b67668aeb1
+sha256 of the program 345889a2392353822cba0d9f6f9a370df9b4840f43a74c1a943c2d54c62933f4
+rustc 1.94.1 (e408947bf 2026-03-25)
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+model name	: AMD Ryzen 9 8945HS w/ Radeon 780M Graphics
+the control has const CAREFUL, 1 lines, as trial.rs has it
+the control has const ENOUGH, 1 lines, as trial.rs has it
+the control has const CHANCE, 1 lines, as trial.rs has it
+the control has const NORMAL, 1 lines, as trial.rs has it
+the control has const SLOT, 1 lines, as trial.rs has it
+the control has fn lock, 3 lines, as trial.rs has it
+the control has fn by_chance, 19 lines, as trial.rs has it
+the control has fn ln_factorial, 6 lines, as rule.rs has it
+the control has fn old, 3 lines, as trial.rs has it
+the control has fn compared, 7 lines, as trial.rs has it
+the control has fn counted, 42 lines, as trial.rs has it
+(1)-(4) 2026-12-29T02:11:37Z
+ended 2026-12-29T02:13:16Z
+(5) 2026-12-29T02:21:35Z, load 3.12 5.07 15.16 1/545 162138
+ended 2026-12-29T02:22:35Z, load 3.76 4.91 14.47 1/535 162378

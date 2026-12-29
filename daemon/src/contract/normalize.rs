@@ -109,7 +109,7 @@ fn field_rank(obj: Obj, name: &str) -> (u8, Obj) {
     let fields: &[&str] = match obj {
         // `apps` is the batch root (`apps[i].`), whose entries are apps.
         Obj::App => &[
-            "apps", "id", "pod_spec", "scale", "routes", "volumes", "labels", "handlers",
+            "apps", "id", "pod_spec", "scale", "routes", "volumes", "labels", "handlers", "rollout",
         ],
         Obj::Pod => &[
             "image",
@@ -259,7 +259,13 @@ impl Normalized {
 /// Validates and normalizes an `App`, with the request's order of the lists it
 /// sorts.
 pub fn app(spec: &wire::App) -> Result<Normalized, Error> {
-    validate::app::normalized_ordered(spec).map(|(v, order)| Normalized::ordered(v, order))
+    let (declared, order) = validate::app::normalized_ordered(spec)?;
+    Ok(Normalized::ordered(declared, order))
+}
+
+/// (1.2.12) A declaration as the cluster has it: it was normalized when it was deployed.
+pub fn stored(declared: Value) -> Normalized {
+    Normalized::new(declared)
 }
 
 /// Validates and normalizes a `Cron`.

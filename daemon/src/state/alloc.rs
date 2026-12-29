@@ -614,11 +614,43 @@ pub(crate) fn allocate(
             pod.replicas
         )));
     }
-    let rows = db::allocs_of_instance(ctx.c, instance)?;
+    // 1.2.12: the version before has slots of its own during the steps of a rollout, while it is
+    // kept and after the rollout failed. A copy of it runs what it ran before.
+    let versions = super::steps::of(ctx.c, &instance.app, &instance.pod)?;
+    let beside = versions.and_then(|v| Some((v.new_pods(current, pod.replicas)?, v.before?)));
+    let before = beside.as_ref().filter(|(_, b)| b.generation == generation);
+    let (app, pod) = match before {
+        Some((_, b)) => (
+            std::rc::Rc::new(App {
+                env: b.env.clone(),
+                secrets: b.secrets.clone(),
+                ..(*app).clone()
+            }),
+            std::rc::Rc::new(b.pod.clone()),
+        ),
+        None => (app, pod),
+    };
+    if let Some((slots, _)) = &beside
+        && generation == current
+        && instance.ordinal >= *slots
+    {
+        return Err(not_desired(format!(
+            "generation {generation} has {slots} pods at this step of its rollout"
+        )));
+    }
+    // Copies of a version that has other slots are not in the way.
+    let mut rows = db::allocs_of_instance(ctx.c, instance)?;
+    let same_slot = |a: &AllocationRecord| {
+        (beside.as_ref())
+            .is_none_or(|(_, b)| (a.generation <= b.generation) == (generation <= b.generation))
+    };
+    rows.retain(same_slot);
     // Rule 4: while the rollout of the current generation is halted, its copies stand beside
     // the older ones that serve and nothing retires them; they are no surge in progress.
     let halted = rollout_halted(ctx.c, instance, current)?.then_some(current);
-    if generation != current {
+    if before.is_some() {
+        // Its slot is empty or its machine is being vacated (G04 below).
+    } else if generation != current {
         // Decision 24 under a halted rollout: a drain moves the copy that serves, an older
         // generation's, off a draining or leaving machine (G04 below: every copy of that
         // generation is being retired). Anything else wants the current generation.
@@ -696,7 +728,8 @@ pub(crate) fn allocate(
             db::allocs_with_prefix(ctx.c, &prefix)?
         };
         let mut per_instance: BTreeMap<&InstanceId, usize> = BTreeMap::new();
-        let surge = |a: &&AllocationRecord| Some(a.generation) != halted && !leftover(a);
+        let surge =
+            |a: &&AllocationRecord| Some(a.generation) != halted && !leftover(a) && same_slot(a);
         for a in pod_rows.iter().filter(surge) {
             *per_instance.entry(&a.instance).or_default() += 1;
         }
@@ -737,18 +770,21 @@ pub(crate) fn allocate(
     }
 
     // A disk can acquire a zone after the scheduler takes its snapshot. Recheck
-    // every physical disk for this slot before committing any replacement.
+    // every physical disk that this copy mounts before committing any replacement.
     if instance.pod == super::volumes::MAIN_POD && !pod.mounts.is_empty() {
-        let incompatible: Option<(String, String)> = ctx
-            .c
-            .query_row(
+        let elsewhere: Vec<(String, String)> = {
+            let mut st = ctx.c.prepare_cached(
                 "SELECT name, zone FROM provisioned_volume
-             WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone<>''
-               AND zone IS NOT ?3 ORDER BY name LIMIT 1",
-                params![instance.app, instance.ordinal, m.info.facts.zone],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()?;
+                 WHERE app=?1 AND slot=?2 AND removed=0 AND zone IS NOT NULL AND zone<>''
+                   AND zone IS NOT ?3 ORDER BY name",
+            )?;
+            let of = params![instance.app, instance.ordinal, m.info.facts.zone];
+            let rows = st.query_map(of, |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        let incompatible = elsewhere
+            .into_iter()
+            .find(|(name, _)| pod.mounts_volume(name));
         if let Some((volume, zone)) = incompatible {
             return Err(Error::conflict(format!(
                 "{instance}: volume {volume:?} requires zone {zone:?}"
@@ -882,8 +918,8 @@ fn instance_stateful(c: &Connection, a: &AllocationRecord) -> Result<bool> {
     if db::pod_allocation_deleted(c, instance, a.generation)? {
         return Ok(true);
     }
-    match db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)? {
-        Some((pod, _)) => is_stateful(c, &instance.app, &pod),
+    match super::steps::version_of(c, a)? {
+        Some(pod) => is_stateful(c, &instance.app, &pod),
         None => Ok(true),
     }
 }

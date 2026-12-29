@@ -1,0 +1,9 @@
+second	app	message	share	state	next	next_at	new_ready	old_ready
+1.7	ready	None	None	None	None	None	-	-
+11.9	rolling_out	20% of visitors get the new version once its pods are ready	20	starting	50	None	0/1	2/2
+12.9	rolling_out	20% of visitors get the new version once its pods are ready; pod stepzero:0:189: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+13.9	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2
+26.1	failed	the app was scaled to 0 during the rollout, so the version before serves everybody when it has pods again: redeploy the app to start the rollout again	None	None	None	None	-	-
+40.9	pending	pod stepzero:0:pending: waiting to be placed on a machine	20	starting	50	None	0/0	2/2
+41.1	rolling_out	20% of visitors get the new version once its pods are ready; pod stepzero:0:300: container running: waiting for the readiness check	20	starting	50	None	0/1	2/2
+41.7	rolling_out	20% of visitors have the new version, 50% with the next promote	20	waiting	50	None	1/1	2/2

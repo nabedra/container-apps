@@ -1707,7 +1707,18 @@ async fn failing_and_recovered_events_and_usage_test() {
                 && r["timestamp"].as_i64().unwrap_or(0) >= ok_from),
         "usage.delivery_recovered comes after usage.delivery_failing and after the receiver began to answer 200",
     );
-    let end_status = admin.get("/v3/usage-webhook").await.unwrap();
+    // This often comes just after a seal, with its batches still on their way. They get until the
+    // next seal. An older batch or a failed delivery ends the wait at once.
+    let period = Duration::from_millis(EVERY_MS as u64);
+    let end_status = wait_until(period, "0 undelivered", || async {
+        let s = admin.get("/v3/usage-webhook").await.unwrap();
+        let on_its_way = s["last_error"].is_null()
+            && s["oldest_undelivered"]
+                .as_i64()
+                .is_some_and(|sealed| now_ms() - sealed < EVERY_MS);
+        (!on_its_way).then_some(s)
+    })
+    .await;
     o.note(format!("GET /v3/usage-webhook at the end: {end_status}"));
     o.check(
         end_status["undelivered"] == 0 && end_status["last_error"].is_null(),

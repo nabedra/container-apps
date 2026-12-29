@@ -52,6 +52,43 @@ CREATE TABLE IF NOT EXISTS machine_placement (
     instance TEXT UNIQUE, token TEXT UNIQUE, machine TEXT UNIQUE
 );";
 
+/// (1.2.12) Rollouts with steps (`state/steps.rs`). They have no rows before every controller
+/// runs 1.2.12.
+pub(crate) const ROLLOUT_STEPS: &str = "
+CREATE TABLE IF NOT EXISTS rollout_step (                    -- beside its rollout_trial row
+    app TEXT NOT NULL, pod TEXT NOT NULL, generation INTEGER NOT NULL,
+    share INTEGER NOT NULL,                                  -- percent of the visitors
+    at INTEGER NOT NULL,                                     -- log index of its last change
+    since INTEGER,                                           -- ms, the pods it needs were all ready
+    held INTEGER NOT NULL DEFAULT 0,                         -- set by hand: until the next promote
+    token TEXT NOT NULL,
+    policy TEXT NOT NULL,                                    -- the declared `rollout`
+    passed INTEGER,                                          -- ms, everybody had it for the hold
+    ending INTEGER NOT NULL DEFAULT 0,                       -- the version before goes, slot by slot
+    exits_new INTEGER NOT NULL DEFAULT 0, exits_old INTEGER NOT NULL DEFAULT 0,
+    hung INTEGER NOT NULL DEFAULT 0,                         -- of exits_new: failed liveness checks
+    requests TEXT,                                           -- counted until it passed
+    PRIMARY KEY (app, pod)
+);
+-- What the pods of an older version run, until the last one is gone and none can come back.
+CREATE TABLE IF NOT EXISTS generation_template (
+    app TEXT NOT NULL, pod TEXT NOT NULL, generation INTEGER NOT NULL,
+    pod_spec TEXT NOT NULL, app_env TEXT NOT NULL, app_secrets TEXT NOT NULL,
+    revision INTEGER NOT NULL,                               -- the last one that declared it
+    pins TEXT NOT NULL,                                      -- its image, as in app_decl.resolved_images
+    grants TEXT NOT NULL,                                    -- names of its connection resources
+    served INTEGER NOT NULL,                                 -- when another version replaced it
+    PRIMARY KEY (app, pod, generation)
+);
+-- What only an older version uses (`state/held.rs`), a connection or a volume, by resource name.
+CREATE TABLE IF NOT EXISTS held_resource (
+    app TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (app, kind, name)
+);
+-- Revisions that `rollback` without a revision does not go back to.
+CREATE TABLE IF NOT EXISTS withdrawn_revision (
+    app TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY (app, revision)
+);";
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

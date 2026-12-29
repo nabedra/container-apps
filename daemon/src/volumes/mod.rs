@@ -103,34 +103,25 @@ pub(crate) fn plan(
             allocs.entry(&a.instance).or_default().push(a);
         }
     }
-    let active_on = |i: &InstanceId| -> Option<MachineId> {
+    // Whether the version of pod `a` mounts the volume `name`. One that does not, the next version
+    // or one that failed and stays for its logs, neither holds the volume nor needs it: else the
+    // disk would wait for that pod for ever, or go to the wrong machine.
+    let mounts = |a: &AllocationRecord, name: &str| snap.mounts(a, name).unwrap_or(true);
+    let active_on = |i: &InstanceId, name: &str| -> Option<MachineId> {
         allocs.get(i).and_then(|v| {
             v.iter()
-                .filter(|a| a.state == AllocationState::Active)
+                .filter(|a| a.state == AllocationState::Active && mounts(a, name))
                 .max_by_key(|a| a.generation)
                 .map(|a| a.machine)
         })
     };
-    // The generation of each app's main pod: a volume left the declaration in the deploy that
-    // started it (a change of the volume set starts a new generation).
-    let generation_of: BTreeMap<&str, u64> = snap
-        .pods
-        .iter()
-        .filter(|(_, p, _)| p.name == MAIN_POD)
-        .map(|(a, _, g)| (a.as_str(), *g))
-        .collect();
-    // Whether a pod of slot `i` that may mount the disk is still on `m` (running or being
+    // Whether a pod of slot `i` that may mount its volume `name` is still on `m` (running or being
     // stopped): the disk is detached only once it is gone (plan `cluster/app/volumes.md`,
-    // "after the slot's pod has stopped and the daemon has unmounted the disk"). A removed
-    // volume is mounted only by the generations before its removal: a pod of the slot's
-    // current generation on the same machine does not hold it, else the disk would wait for
-    // that pod for ever.
-    let any_on = |i: &InstanceId, m: MachineId, removed: bool| -> bool {
-        let current = generation_of.get(i.app.as_str()).copied();
-        allocs.get(i).is_some_and(|v| {
-            v.iter()
-                .any(|a| a.machine == m && (!removed || current.is_none_or(|g| a.generation < g)))
-        })
+    // "after the slot's pod has stopped and the daemon has unmounted the disk").
+    let any_on = |i: &InstanceId, m: MachineId, name: &str| -> bool {
+        allocs
+            .get(i)
+            .is_some_and(|v| v.iter().any(|a| a.machine == m && mounts(a, name)))
     };
     let declared_size = |app: &str, name: &str| -> Option<u64> {
         snap.volumes
@@ -153,11 +144,21 @@ pub(crate) fn plan(
         }
         match (v.kind, v.driver.name.as_str()) {
             (VolumeType::Persistent, "external") => {
-                let Some((_, pod, _)) = snap.pods.iter().find(|(a, p, _)| {
-                    a == app && p.name == MAIN_POD && p.mounts.iter().any(|m| m.volume == v.name)
-                }) else {
+                let main = |(_, p, _): &&(String, Pod, u64)| p.name == MAIN_POD;
+                let Some((_, pod, generation)) = snap.pods.range(|(a, ..)| a.cmp(app)).find(main)
+                else {
                     continue;
                 };
+                // The version before has the slots of the wanted one while it has its own.
+                let before = snap.versions_of(app, MAIN_POD).and_then(|v| {
+                    v.new_pods(*generation, pod.replicas)?;
+                    v.before.as_deref()
+                });
+                if !pod.mounts_volume(&v.name)
+                    && !before.is_some_and(|b| b.pod.mounts_volume(&v.name))
+                {
+                    continue;
+                }
                 let stopped = snap.apps.iter().any(|a| a.name == *app && a.stopped);
                 let desired = if stopped { 0 } else { pod.replicas };
                 // Every desired slot gets its row (`pending` until its pod has a machine, so
@@ -177,7 +178,7 @@ pub(crate) fn plan(
                             app: Some(app.clone()),
                             name: Some(v.name.clone()),
                             slot: Some(slot),
-                            machine: active_on(&instance),
+                            machine: active_on(&instance, &v.name),
                             ..Default::default()
                         },
                     ));
@@ -272,7 +273,7 @@ pub(crate) fn plan(
                             ..Default::default()
                         },
                     ));
-                } else if let Some(m) = instance.as_ref().and_then(|i| active_on(i)) {
+                } else if let Some(m) = instance.as_ref().and_then(|i| active_on(i, &row.name)) {
                     out.push(command(
                         id,
                         VolumeOp::Create,
@@ -298,7 +299,12 @@ pub(crate) fn plan(
                     ));
                     continue;
                 }
-                if any_on(&instance, m, row.removed) {
+                // Its pod's row went without the machine's word: the disk may be mounted there.
+                // Nothing needs it, so it waits for that machine, or for the force above.
+                if row.removed && lost_now(m) {
+                    continue;
+                }
+                if any_on(&instance, m, &row.name) {
                     if !row.removed
                         && declared_size(&row.app, &row.name)
                             .is_some_and(|d| row.size_bytes.is_none_or(|s| d > s))
@@ -307,7 +313,7 @@ pub(crate) fn plan(
                     }
                     continue;
                 }
-                let moved = active_on(&instance).is_some_and(|other| other != m);
+                let moved = active_on(&instance, &row.name).is_some_and(|other| other != m);
                 let leaving = machines.get(&m).is_some_and(|r| {
                     matches!(
                         r.state,
@@ -324,7 +330,7 @@ pub(crate) fn plan(
                 if unretained_removal {
                     out.push(command(id, VolumeOp::Delete, RequestPayload::default()));
                 } else if !row.removed {
-                    if let Some(m) = active_on(&instance) {
+                    if let Some(m) = active_on(&instance, &row.name) {
                         out.push(command(
                             id,
                             VolumeOp::Attach,
@@ -341,9 +347,7 @@ pub(crate) fn plan(
                     if !snap.allocations.iter().any(|a| {
                         a.instance.app == row.app
                             && a.instance.pod == MAIN_POD
-                            && generation_of
-                                .get(row.app.as_str())
-                                .is_none_or(|g| a.generation < *g)
+                            && mounts(a, &row.name)
                     }) {
                         out.push(command(id, VolumeOp::Delete, RequestPayload::default()));
                     }

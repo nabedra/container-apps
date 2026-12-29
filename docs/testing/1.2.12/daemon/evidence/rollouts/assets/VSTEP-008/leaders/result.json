@@ -1,0 +1,956 @@
+{
+ "changes": [
+  [
+   5,
+   20,
+   "time",
+   46.64
+  ],
+  [
+   20,
+   50,
+   "time",
+   91.78
+  ],
+  [
+   50,
+   100,
+   "time",
+   137.11
+  ]
+ ],
+ "in_effect_after_s": 0.99,
+ "steps": [
+  {
+   "step": 5,
+   "seconds": 45.65,
+   "visitors_at_the_start": 0.0558,
+   "visitors_at_the_end": 0.0532,
+   "reached": true
+  },
+  {
+   "step": 20,
+   "seconds": 45.13,
+   "visitors_at_the_start": 0.2112,
+   "visitors_at_the_end": 0.2146,
+   "reached": true
+  },
+  {
+   "step": 50,
+   "seconds": 45.33,
+   "visitors_at_the_start": 0.5021,
+   "visitors_at_the_end": 0.4937,
+   "reached": true
+  }
+ ],
+ "everybody_after_s": 137.11,
+ "ready_after_s": 147.74,
+ "deployment": "ready",
+ "deployment_states": [
+  "ready",
+  "rolling_out"
+ ],
+ "share_in_the_status": [
+  5,
+  20,
+  50,
+  100
+ ],
+ "share_went_down": [],
+ "every_step_once": true,
+ "visitors_had_less": [
+  {
+   "step": 5,
+   "after_the_deploy_s": 11.0,
+   "part": 0.005,
+   "need": 1,
+   "just_killed": true,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 14.0,
+   "part": 0.0,
+   "need": 1,
+   "just_killed": true,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 17.0,
+   "part": 0.0,
+   "need": 1,
+   "just_killed": false,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 20.0,
+   "part": 0.0,
+   "need": 1,
+   "just_killed": false,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 23.0,
+   "part": 0.0,
+   "need": 1,
+   "just_killed": false,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 26.0,
+   "part": 0.0,
+   "need": 1,
+   "just_killed": false,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 29.0,
+   "part": 0.0,
+   "need": 1,
+   "just_killed": false,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 5,
+   "after_the_deploy_s": 32.0,
+   "part": 0.017,
+   "need": 1,
+   "just_killed": false,
+   "new_ready": [
+    0
+   ]
+  },
+  {
+   "step": 50,
+   "after_the_deploy_s": 101.8,
+   "part": 0.401,
+   "need": 2,
+   "just_killed": true,
+   "new_ready": [
+    2,
+    4
+   ]
+  }
+ ],
+ "visitors_had_less_with_enough_pods": [],
+ "visitors_who_went_back": 150,
+ "counted_new": {
+  "went_down": [
+   {
+    "after_the_deploy_s": 33.61,
+    "from": 139,
+    "to": 82,
+    "less_for_s": 6.05
+   },
+   {
+    "after_the_deploy_s": 105.25,
+    "from": 3052,
+    "to": 2944,
+    "less_for_s": 1.35
+   },
+   {
+    "after_the_deploy_s": 124.59,
+    "from": 4818,
+    "to": 2927,
+    "less_for_s": 16.08
+   }
+  ],
+  "last": 8253,
+  "the_load_got": 11068
+ },
+ "api_silent_s": [
+  [
+   11.1,
+   3.0,
+   "TimeoutError('The read operation timed out')"
+  ],
+  [
+   57.0,
+   3.0,
+   "TimeoutError('The read operation timed out')"
+  ],
+  [
+   102.1,
+   3.0,
+   "TimeoutError('The read operation timed out')"
+  ]
+ ],
+ "requests": 34358,
+ "recorded": 34358,
+ "failed": 0,
+ "under_way_at_a_killed_machine": 85,
+ "of_these_sent_to_it": 85,
+ "failures": [],
+ "excused": [
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.111,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.116,
+   0.001
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.121,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.141,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.146,
+   0.001
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.166,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   11.18,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.191,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.206,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.215,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.221,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.225,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.246,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.256,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.266,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.27,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.276,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.281,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.286,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.291,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.296,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.311,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.315,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.346,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.35,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.356,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.365,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.371,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.376,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.386,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   11.405,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "closed",
+   56.936,
+   0.007
+  ],
+  [
+   "m2",
+   0,
+   "ConnectionRefusedError",
+   56.945,
+   0.001
+  ],
+  [
+   "m2",
+   0,
+   "ConnectionRefusedError",
+   56.96,
+   0.0
+  ],
+  [
+   "m2",
+   0,
+   "ConnectionRefusedError",
+   56.966,
+   0.0
+  ],
+  [
+   "m2",
+   0,
+   "ConnectionRefusedError",
+   56.97,
+   0.0
+  ],
+  [
+   "m2",
+   0,
+   "ConnectionRefusedError",
+   56.986,
+   0.0
+  ],
+  [
+   "m2",
+   0,
+   "ConnectionRefusedError",
+   56.996,
+   0.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.006,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.011,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.056,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.066,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.075,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.08,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.09,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.096,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.101,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.106,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.116,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.121,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.141,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.161,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.165,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.186,
+   10.0
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.196,
+   10.001
+  ],
+  [
+   "m2",
+   0,
+   "timeout",
+   57.201,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "closed",
+   102.081,
+   0.003
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.091,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.096,
+   0.001
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.126,
+   0.001
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.13,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.141,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.151,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.156,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.161,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.171,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "ConnectionRefusedError",
+   102.175,
+   0.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.186,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.201,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.216,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.22,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.231,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.241,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.246,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.261,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.276,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.291,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.301,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.311,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.316,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.326,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.336,
+   10.0
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.35,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.356,
+   10.001
+  ],
+  [
+   "m1",
+   0,
+   "timeout",
+   102.366,
+   10.0
+  ]
+ ],
+ "slowest_s": 10.001,
+ "slower_than_3_s": 60,
+ "leaders": [
+  [
+   0.31,
+   "m1"
+  ],
+  [
+   14.83,
+   "m2"
+  ],
+  [
+   60.55,
+   "m1"
+  ],
+  [
+   105.25,
+   "m2"
+  ]
+ ],
+ "load": {
+  "requests": 34358,
+  "seconds": 171.79,
+  "rate": 200.0,
+  "asked": 200.0,
+  "late_p50": 0.0007,
+  "late_p99": 0.0013,
+  "late_max": 0.0032,
+  "core": 0.08
+ },
+ "happened": [
+  {
+   "what": "kill",
+   "machine": "m1",
+   "step": 5,
+   "into_the_step_s": 10.54,
+   "asked": 1798544130.7754862,
+   "gone": 1798544131.2115047,
+   "visitors_left": 1798544131.3118489,
+   "pods": [
+    [
+     "web/main/0",
+     "3"
+    ],
+    [
+     "web/main/2",
+     "2"
+    ]
+   ],
+   "died": 1798544130.9312706,
+   "next_leader": "m2",
+   "next_leader_after_s": 3.38,
+   "started_after_s": 20.0,
+   "failed_boots": 0,
+   "daemon_back_after_s": 21.87,
+   "visitors_back": 1798544153.1849997,
+   "visitors_back_after_s": 21.97
+  },
+  {
+   "what": "kill",
+   "machine": "m2",
+   "step": 20,
+   "into_the_step_s": 10.48,
+   "asked": 1798544176.6220195,
+   "gone": 1798544177.0097165,
+   "visitors_left": 1798544177.110038,
+   "pods": [
+    [
+     "web/main/0",
+     "2"
+    ],
+    [
+     "web/main/3",
+     "2"
+    ]
+   ],
+   "died": 1798544176.7674978,
+   "next_leader": "m1",
+   "next_leader_after_s": 3.28,
+   "started_after_s": 20.0,
+   "failed_boots": 0,
+   "daemon_back_after_s": 21.46,
+   "visitors_back": 1798544199.771028,
+   "visitors_back_after_s": 22.76
+  },
+  {
+   "what": "kill",
+   "machine": "m1",
+   "step": 50,
+   "into_the_step_s": 10.46,
+   "asked": 1798544221.7963185,
+   "gone": 1798544222.1567316,
+   "visitors_left": 1798544222.2570562,
+   "pods": [
+    [
+     "web/main/0",
+     "3"
+    ],
+    [
+     "web/main/2",
+     "2"
+    ],
+    [
+     "web/main/3",
+     "3"
+    ]
+   ],
+   "died": 1798544221.932164,
+   "next_leader": "m2",
+   "next_leader_after_s": 2.75,
+   "started_after_s": 20.0,
+   "failed_boots": 0,
+   "daemon_back_after_s": 21.93,
+   "visitors_back": 1798544244.1861842,
+   "visitors_back_after_s": 22.03
+  }
+ ],
+ "no_request_failed": true,
+ "client_ended_after_s": 0.2,
+ "whole_before": true,
+ "judged": {
+  "kills": [
+   [
+    5,
+    "m1",
+    10.54,
+    20.0
+   ],
+   [
+    20,
+    "m2",
+    10.48,
+    20.0
+   ],
+   [
+    50,
+    "m1",
+    10.46,
+    20.0
+   ]
+  ],
+  "every_step_once": true,
+  "visitors_saw_each_step": [
+   true,
+   true,
+   true
+  ],
+  "share_went_down": [],
+  "longer_than_undisturbed_s": {
+   "everybody_after_s": 0.44,
+   "ready_after_s": 0.03
+  },
+  "visitors_had_less": 9,
+  "with_enough_pods": 0,
+  "holds": true
+ }
+}

@@ -265,6 +265,7 @@ impl DispatchChanges {
             }
             (
                 Command::DeployResources { .. }
+                | Command::Redeploy { .. }
                 | Command::ReportIngress { .. }
                 | Command::Update { .. }
                 | Command::RollbackApp { .. }
@@ -299,7 +300,10 @@ impl DispatchChanges {
                 | Command::SetMaxRuntime { .. }
                 | Command::ExpireApp { .. }
                 | Command::Restart { .. }
-                | Command::PutSecret { .. },
+                | Command::PutSecret { .. }
+                // 1.2.12: a step has pods of its own, and the version before leaves its room.
+                | Command::SetShare { .. }
+                | Command::EndKept { .. },
                 _,
             ) => &[Placement, Reconciliation],
             (
@@ -406,7 +410,9 @@ impl DispatchChanges {
                 Ok(None) => {}
                 Err(error) => tracing::debug!(%error, "cannot prioritize a stop's view build"),
             },
-            Command::JudgeTrial { app, .. } => {
+            Command::JudgeTrial { app, .. }
+            | Command::SetShare { app, .. }
+            | Command::EndKept { app, .. } => {
                 self.endpoints.insert(app.clone(), (index, true));
                 if let Ok(machines) = stopping_machines(c, index) {
                     for machine in machines {
@@ -416,6 +422,7 @@ impl DispatchChanges {
             }
             // The commands that withdraw pods themselves.
             Command::DeployResources { .. }
+            | Command::Redeploy { .. }
             | Command::RollbackApp { .. }
             | Command::RemoveDecl { .. }
             | Command::DisconnectApp { .. }

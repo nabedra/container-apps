@@ -1120,18 +1120,18 @@ async fn periodic_usage(ctx: &super::MachineContext, all: bool) -> Vec<(Instance
     let Ok(list) = ctx.runtime.list().await else {
         return Vec::new();
     };
-    let targets: Vec<(InstanceId, ContainerId)> = list
+    let targets: Vec<(InstanceId, LogIndex, ContainerId)> = list
         .into_iter()
         .filter(|c| c.state == ContainerState::Running)
         .filter_map(|c| {
             let instance = c.alloc().filter(|i| wanted.contains(i))?;
-            Some((instance, c.id))
+            Some((instance, c.allocated_at().unwrap_or_default(), c.id))
         })
         .collect();
     futures_util::stream::iter(targets)
-        .map(|(instance, id)| async move {
+        .map(|(instance, pod, id)| async move {
             match tokio::time::timeout(Duration::from_secs(10), ctx.runtime.stats(&id)).await {
-                Ok(Ok(u)) => Some((instance, u)),
+                Ok(Ok(u)) => Some((instance, Usage { pod, ..u })),
                 _ => None,
             }
         })
@@ -1142,11 +1142,12 @@ async fn periodic_usage(ctx: &super::MachineContext, all: bool) -> Vec<(Instance
 }
 
 async fn resync_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
-    // A resync contributes usage once per reported instance, including during a surge.
+    // A resync contributes usage once per pod, of which an instance has two during a surge.
     let usage: BTreeMap<_, _> = super::metrics(ctx)
         .await
         .unwrap_or_default()
         .into_iter()
+        .map(|(id, u)| ((id, u.pod), u))
         .collect();
     let reported: BTreeSet<InstanceId> = ctx
         .status
@@ -1156,7 +1157,8 @@ async fn resync_usage(ctx: &super::MachineContext) -> Vec<(InstanceId, Usage)> {
         .unwrap_or_default();
     usage
         .into_iter()
-        .filter(|(id, _)| reported.contains(id))
+        .filter(|((id, _), _)| reported.contains(id))
+        .map(|((id, _), u)| (id, u))
         .collect()
 }
 
@@ -1284,12 +1286,10 @@ pub(crate) async fn ingest(
     let mut pending: Vec<((InstanceId, u64), Command)> = Vec::new();
     // Every voter serves the reported usage; the leader also uses it for autoscaling.
     let mut usage: Vec<(InstanceId, Usage)> = report.usage;
-    usage.extend(
-        report
-            .instances
-            .iter()
-            .filter_map(|r| r.usage.map(|u| (r.instance.clone(), u))),
-    );
+    usage.extend(report.instances.iter().filter_map(|r| {
+        let pod = r.allocated_at;
+        Some((r.instance.clone(), Usage { pod, ..r.usage? }))
+    }));
     if !usage.is_empty() {
         let machine = report.machine;
         if let Ok(mut m) = metrics.lock() {
