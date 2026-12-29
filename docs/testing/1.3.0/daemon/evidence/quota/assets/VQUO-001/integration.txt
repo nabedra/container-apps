@@ -1,0 +1,24 @@
+
+running 3 tests
+test quota_bounds_what_a_group_holds ...
+thread 'quota_bounds_what_a_group_holds' (17021) panicked at tests/support/mod.rs:45:13:
+timed out after 60s waiting for: node 0 shows its size
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test sleeping_app_at_a_zero_pod_quota_is_refused ...
+thread 'sleeping_app_at_a_zero_pod_quota_is_refused' (17043) panicked at tests/support/mod.rs:45:13:
+timed out after 60s waiting for: node 0 shows its size
+FAILED
+test wildcard_leader_kill_and_billing_scope ...
+thread 'wildcard_leader_kill_and_billing_scope' (17065) panicked at tests/support/mod.rs:45:13:
+timed out after 60s waiting for: node 0 shows its size
+FAILED
+
+failures:
+
+failures:
+    quota_bounds_what_a_group_holds
+    sleeping_app_at_a_zero_pod_quota_is_refused
+    wildcard_leader_kill_and_billing_scope
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 182.28s
