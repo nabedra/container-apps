@@ -1,0 +1,37 @@
+{"event": "fixture", "time_ns": 1798559683912441195, "prefix": "vnet-route-c7424c", "hosts": ["m1", "m2", "m3"], "binary_sha256": "67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69"}
+{"event": "criterion", "time_ns": 1798559685439293176, "number": 1}
+{"event": "path matrix", "time_ns": 1798559686121548790, "successful": 200, "non_ingress_refused": 20, "third_listener": false}
+{"event": "result", "time_ns": 1798559686121620069, "number": 1, "outcome": "PASS"}
+{"event": "criterion", "time_ns": 1798559686121634467, "number": 2}
+{"event": "surge committed", "time_ns": 1798559688888881239, "phase": "surge-1", "revision": 2, "deployment": "d-2"}
+{"event": "surge ready", "time_ns": 1798559702579063387, "phase": "surge-1", "state": "ready", "pods": ["vnet-route-c7424c-api:0:55", "vnet-route-c7424c-api:1:55", "vnet-route-c7424c-api:2:55"]}
+{"event": "surge retired", "time_ns": 1798559702825851776, "phase": "surge-1"}
+{"event": "positive sample", "time_ns": 1798559705849084233, "phase": "surge-1", "requests": 1896, "errors": 0, "max_start_delay_ms": {"m1": 1.875, "m2": 1.377}, "backend_replies": [["m1", "0", "main-0", 74], ["m1", "0", "main-1", 74], ["m1", "0", "main-2", 74], ["m1", "1", "main-0", 242], ["m1", "1", "main-1", 241], ["m1", "1", "main-2", 243], ["m2", "0", "main-0", 74], ["m2", "0", "main-1", 74], ["m2", "0", "main-2", 74], ["m2", "1", "main-0", 242], ["m2", "1", "main-1", 241], ["m2", "1", "main-2", 243]]}
+{"event": "surge committed", "time_ns": 1798559708058864693, "phase": "surge-2", "revision": 3, "deployment": "d-3"}
+{"event": "surge ready", "time_ns": 1798559721137153425, "phase": "surge-2", "state": "ready", "pods": ["vnet-route-c7424c-api:0:76", "vnet-route-c7424c-api:1:76", "vnet-route-c7424c-api:2:76"]}
+{"event": "surge retired", "time_ns": 1798559721345308474, "phase": "surge-2"}
+{"event": "positive sample", "time_ns": 1798559724369937386, "phase": "surge-2", "requests": 1831, "errors": 0, "max_start_delay_ms": {"m1": 1.933, "m2": 1.745}, "backend_replies": [["m1", "1", "main-0", 77], ["m1", "1", "main-1", 76], ["m1", "1", "main-2", 76], ["m1", "2", "main-0", 229], ["m1", "2", "main-1", 230], ["m1", "2", "main-2", 228], ["m2", "1", "main-0", 76], ["m2", "1", "main-1", 76], ["m2", "1", "main-2", 77], ["m2", "2", "main-0", 228], ["m2", "2", "main-1", 228], ["m2", "2", "main-2", 230]]}
+{"event": "surge committed", "time_ns": 1798559726638512996, "phase": "surge-3", "revision": 4, "deployment": "d-4"}
+{"event": "surge ready", "time_ns": 1798559739195548219, "phase": "surge-3", "state": "ready", "pods": ["vnet-route-c7424c-api:0:102", "vnet-route-c7424c-api:1:102", "vnet-route-c7424c-api:2:102"]}
+{"event": "surge retired", "time_ns": 1798559739385379515, "phase": "surge-3"}
+{"event": "positive sample", "time_ns": 1798559742407636464, "phase": "surge-3", "requests": 1776, "errors": 0, "max_start_delay_ms": {"m1": 1.888, "m2": 1.782}, "backend_replies": [["m1", "2", "main-0", 72], ["m1", "2", "main-1", 72], ["m1", "2", "main-2", 72], ["m1", "3", "main-0", 224], ["m1", "3", "main-1", 225], ["m1", "3", "main-2", 223], ["m2", "2", "main-0", 72], ["m2", "2", "main-1", 72], ["m2", "2", "main-2", 72], ["m2", "3", "main-0", 223], ["m2", "3", "main-1", 225], ["m2", "3", "main-2", 224]]}
+{"event": "result", "time_ns": 1798559742407889707, "number": 2, "outcome": "PASS"}
+{"event": "criterion", "time_ns": 1798559742407900889, "number": 3}
+{"event": "readiness sample", "time_ns": 1798559768815320322, "failed_at": 1798559744737790940, "before": {"host": "m1", "container": "f5ac9be33c6f", "backend": "main-0", "started": "2026-12-29T15:55:26.880231294Z", "restarts": 0, "slot": 0, "id": "vnet-route-c7424c-api:0:102"}, "probe": {"backend": "main-0", "status": 503, "backend_ns": 1798559767145478385}, "withdrawn": true}
+{"event": "liveness replacement", "time_ns": 1798559818957134344, "failed_at": 1798559769007091164, "before": {"host": "m1", "container": "f5ac9be33c6f", "backend": "main-0", "started": "2026-12-29T15:55:26.880231294Z", "restarts": 0, "slot": 0, "id": "vnet-route-c7424c-api:0:102"}, "after": {"host": "m1", "container": "f5ac9be33c6f", "backend": "main-0", "started": "2026-12-29T15:56:58.463575503Z", "restarts": 0, "slot": 0, "id": "vnet-route-c7424c-api:0:102"}, "probe": {"backend": "main-0", "status": 503, "backend_ns": 1798559777140058176}}
+{"event": "positive sample", "time_ns": 1798559822975056465, "phase": "probes", "requests": 1610, "errors": 0, "max_start_delay_ms": {"m1": 2.011, "m2": 2.112}, "backend_replies": [["m1", "3", "main-0", 63], ["m1", "3", "main-1", 371], ["m1", "3", "main-2", 371], ["m2", "3", "main-0", 63], ["m2", "3", "main-1", 371], ["m2", "3", "main-2", 371]]}
+{"event": "readiness quiet window", "time_ns": 1798559822975418099, "requests": {"m1": 42, "m2": 42}, "late": 0, "start_ns": 1798559764737790940, "end_ns": 1798559769007091164, "affected_slot": 0}
+{"event": "result", "time_ns": 1798559822975434010, "number": 3, "outcome": "PASS"}
+{"event": "criterion", "time_ns": 1798559822975441575, "number": 4}
+{"event": "unready release committed", "time_ns": 1798559825343402295, "revision": 5, "deployment": "d-5", "previous_pods": ["vnet-route-c7424c-api:0:102", "vnet-route-c7424c-api:1:102", "vnet-route-c7424c-api:2:102"]}
+{"event": "unready release state", "time_ns": 1798559825350390464, "state": "rolling_out", "placement_elapsed_s": 0.02347421646118164, "deploy_elapsed_s": 0.04873099399264902}
+{"event": "bad readiness probe", "time_ns": 1798559826774943207, "pod": "vnet-route-c7424c-api:0:133", "backend": "main-0", "status": 503, "backend_ns": 1798559826723652051}
+{"event": "unready release state", "time_ns": 1798560426974014785, "state": "failed", "placement_elapsed_s": 601.6474316120148, "deploy_elapsed_s": 601.6723557959922}
+{"event": "unready release retained", "time_ns": 1798560427346755781, "revision": 5, "old_healthy": ["vnet-route-c7424c-api:0:102", "vnet-route-c7424c-api:1:102", "vnet-route-c7424c-api:2:102"], "failed_pods": ["vnet-route-c7424c-api:0:133", "vnet-route-c7424c-api:1:133", "vnet-route-c7424c-api:2:133"], "placement_elapsed_s": 601.647, "deploy_elapsed_s": 602.045}
+{"event": "positive sample", "time_ns": 1798560430420466004, "phase": "bad-release", "requests": 6072, "errors": 0, "max_start_delay_ms": {"m1": 1.615, "m2": 1.605}, "backend_replies": [["m1", "3", "main-0", 1012], ["m1", "3", "main-1", 1012], ["m1", "3", "main-2", 1012], ["m2", "3", "main-0", 1012], ["m2", "3", "main-1", 1012], ["m2", "3", "main-2", 1012]]}
+{"event": "result", "time_ns": 1798560430423131532, "number": 4, "outcome": "PASS"}
+{"event": "criterion", "time_ns": 1798560430423189425, "number": 6}
+{"event": "control stop requested", "time_ns": 1798560430434703657}
+{"event": "control backends removed", "time_ns": 1798560431715385872, "running": 0}
+{"event": "negative control", "time_ns": 1798560451794534466, "requests": 40, "api_failures": {"m1": 20, "m2": 20}}
+{"event": "result", "time_ns": 1798560451797645589, "number": 6, "outcome": "PASS"}

@@ -8,7 +8,7 @@ The plan is [gradual-rollouts.md](../../../plans/1.2.12/gradual-rollouts.md).
 ## What this version does to earlier records
 
 An app that declares no steps keeps the 1.2.6 trial, so no earlier record changes its meaning. These are
-touched by the code and get one new run each:
+touched by the code and get one new run each ([results](daemon/RECHECK.md)):
 
 | Record | Why |
 | --- | --- |
