@@ -50,6 +50,14 @@ Keep the existing host confinement, guest memory size and accounting.
 VBOX-006 has exhausted its attempts. It has no new secret checks or changes
 to its verdict in this round.
 
+## CLI directory upload
+
+VBOX-012 has one attempt left. At `569dd7058` the SDK, v3, streaming and
+edit checks passed. The CLI copy failed before the expected files arrived.
+The CLI set a literal pathspec mode that Git's ignore command refuses.
+The final attempt fixed CLI path selection and compiled on Linux.
+The owner stopped repeats before the CLI directory check ran again.
+
 ## Owner's instructions after the wake measurements
 
 On 2026-12-29 the owner initially allowed one more repair and a check
