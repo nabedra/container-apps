@@ -18,7 +18,9 @@ Use a new private build directory each time. It holds a disposable signing
 key, local logs and binaries. Discard it after cleanup. The builder exports
 the same product commit twice, substitutes a local public key on the two
 exports and bumps the second package version to 1.3.1. The runner serves
-the signed releases over HTTPS. Only the worker gets the disk formatters,
+the signed releases over HTTPS. The worker resolves the existing nonzero
+group ID of `/dev/kvm` in its own group database. The device must already
+allow group reads and writes. Only the worker gets the disk formatters,
 after the guest image has been pinned and included in the signed manifest.
 The cluster uses a manual update request. All four running daemon hashes
 must match the new binary.

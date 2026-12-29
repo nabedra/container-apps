@@ -85,11 +85,13 @@ mount --bind /run/netns /run/netns
 mount --make-shared /run/netns
 test -c /dev/kvm
 test -c /dev/net/tun
-if [ "$(stat -c %g /dev/kvm)" = 0 ]; then
-    getent group kvm >/dev/null || groupadd --system kvm
-    chgrp kvm /dev/kvm
-    chmod g+rw /dev/kvm
-fi
+# The nested systemd must resolve the device's numeric group. Only the
+# disposable worker's group database changes. Leave the device untouched.
+gid=$(stat -c %g /dev/kvm)
+test "$gid" -gt 0
+getent group "$gid" >/dev/null || groupadd --system --gid "$gid" kvm
+test "$(getent group "$gid" | cut -d: -f3)" = "$gid"
+echo "worker resolves KVM group $gid, device mode $(stat -c %a /dev/kvm)"
 for f in mkfs.ext4 mkfs.xfs; do
     printf '%s\n' '#!/bin/sh' 'd=/usr/lib/vbox002' \
         'exec "$d/ld-linux-x86-64.so.2" --library-path "$d" "$d/${0##*/}" "$@"' >"/usr/sbin/$f"

@@ -325,7 +325,8 @@ if __name__ == "__main__":
         categories = ("sandbox installation failed", "sandbox network", "signed release", "sandbox storage",
                       "pull the sandbox image", "extract Docker export", "sandbox image converter",
                       "populate ext4 image", "Failed at step", "NAMESPACE", "Failed to set up",
-                      "Failed to execute", "KVM", "sandbox engine", "permission denied", "Permission denied",
+                      "Failed to execute", "Failed to determine supplementary groups", "216/GROUP",
+                      "KVM", "sandbox engine", "permission denied", "Permission denied",
                       "not available", "incompatible", "Failed to start", "update failed", "Operation not permitted")
         print("worker", {s: log.count(s) for s in categories if s in log})
     print("failed or missing checks", problems)
