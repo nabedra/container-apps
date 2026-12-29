@@ -3,6 +3,7 @@ mod configure;
 mod files;
 mod history;
 mod init;
+mod lifecycle;
 mod process;
 mod protocol;
 mod tunnel;
@@ -48,11 +49,18 @@ fn handle(socket: &mut Channel) -> io::Result<()> {
             new,
         } => files::edit(socket, &path, old, new),
         Request::Connect { v: 1, port } => tunnel::connect(socket, port),
-        Request::Resize { v: 1 } => {
+        Request::Freeze { v: 1 } => lifecycle::freeze(socket),
+        Request::Setup { v: 1 } => lifecycle::setup(socket),
+        Request::Resize {
+            v: 1,
+            cpu,
+            memory,
+            disk,
+        } => {
             let _guard = CONFIG
                 .lock()
                 .map_err(|_| io::Error::other("configuration failed"))?;
-            init::resize()?;
+            lifecycle::resize(cpu, memory, disk)?;
             socket.send(Response::Resized)
         }
         Request::Sync { v: 1 } => {

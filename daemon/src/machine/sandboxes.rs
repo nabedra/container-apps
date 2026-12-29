@@ -60,6 +60,7 @@ pub(super) async fn run(ctx: MachineContext, mut stop: watch::Receiver<bool>) {
     let mut views = ctx.view.subscribe();
     let mut actors: BTreeMap<String, watch::Sender<Assignment>> = BTreeMap::new();
     let mut first = true;
+    let mut last_disks = None;
     loop {
         if *stop.borrow() || *ctx.sandboxes.fenced.read().await {
             return;
@@ -69,8 +70,8 @@ pub(super) async fn run(ctx: MachineContext, mut stop: watch::Receiver<bool>) {
             .view
             .current_confirmed()
             .filter(|(v, confirmed)| *confirmed && v.machine == ctx.me)
-            .and_then(|(v, _)| assignments(&v).ok());
-        if let Some(rows) = wanted {
+            .and_then(|(v, _)| assignments(&v).ok().map(|rows| (rows, v)));
+        if let Some((rows, view)) = wanted {
             if first {
                 if reap(&ctx, &rows).await.is_err() {
                     tokio::select! {
@@ -79,6 +80,15 @@ pub(super) async fn run(ctx: MachineContext, mut stop: watch::Receiver<bool>) {
                     }
                 }
                 first = false;
+            }
+            if let Some(snapshots) = view.extra.get("sandbox_disks")
+                && last_disks.as_ref() != Some(snapshots)
+            {
+                if sandbox::sweep(&ctx.cfg.data_dir, snapshots).await.is_err() {
+                    tracing::warn!("could not reclaim unused sandbox snapshots");
+                } else {
+                    last_disks = Some(snapshots.clone());
+                }
             }
             let mut next = BTreeMap::new();
             let mut active = ctx
@@ -204,8 +214,8 @@ async fn reconcile(
 ) -> Result<Option<SandboxReport>> {
     let t = &a.target;
     let dir = &ctx.cfg.data_dir;
-    // Inspect is read-only. Neither an unconfirmed view nor a failed probe
-    // causes a running sandbox to be booted again.
+    // Neither an unconfirmed view nor a failed probe causes a running
+    // sandbox to be booted again.
     if a.state == SandboxState::Running && a.task.is_none() {
         return match sandbox::inspect(dir, &t.id, t.incarnation).await? {
             Some(vm) => Ok(usage.observe(a, &vm).await),
@@ -239,7 +249,7 @@ async fn reconcile(
         return Ok(None);
     }
     match s.state {
-        SandboxState::Starting => match start(ctx, permit).await {
+        SandboxState::Starting => match start(ctx, permit, view.clone()).await {
             Ok(report) => Ok(Some(report)),
             Err(why) => failed(ctx, t, why).await,
         },
@@ -247,8 +257,8 @@ async fn reconcile(
             sandbox::retire(dir, &t.id, t.incarnation, true).await?;
             Ok(Some(SandboxReport::Removed))
         }
-        SandboxState::Running => match sandbox::inspect(dir, &t.id, t.incarnation).await? {
-            Some(vm) => Ok(Some(task(ctx, &vm, s).await)),
+        SandboxState::Running => match sandbox::run_task(dir, s).await? {
+            Some(report) => Ok(Some(report)),
             None => failed(ctx, t, "the sandbox engine stopped").await,
         },
         _ => Ok(None),
@@ -267,26 +277,13 @@ async fn failed(
 async fn start(
     ctx: &MachineContext,
     permit: Permit,
+    view: watch::Receiver<Assignment>,
 ) -> std::result::Result<SandboxReport, &'static str> {
     let Permit {
         record: s,
         values,
         image_auth,
     } = permit;
-    // WP5 replaces these branches with a disk or memory restore. A failed
-    // restore must never silently turn into a fresh image.
-    if s.fork_of.is_some() {
-        return Err("sandbox fork is unavailable on this machine");
-    }
-    if s.snapshot_id.is_some() {
-        return Err("sandbox snapshot restore is unavailable on this machine");
-    }
-    if s.incarnation > 1 {
-        return Err("sandbox wake is unavailable on this machine");
-    }
-    if s.spec.setup.is_some() {
-        return Err("sandbox setup is unavailable on this machine");
-    }
     let login = match image_auth {
         None => None,
         Some(ImageAuth::AwsRole { region }) => {
@@ -312,48 +309,33 @@ async fn start(
         }
     };
     let spec = sandbox::Spec {
-        id: s.id,
+        id: s.id.clone(),
         incarnation: s.incarnation,
-        hostname: s.name,
+        hostname: s.name.clone(),
         cpu: s.spec.cpu,
         memory_bytes: s.spec.memory,
         disk_bytes: s.spec.disk,
-        image: s.spec.image,
+        image: s.spec.image.clone(),
     };
     // WP6 must install policy before handing a NIC to the engine.
+    let worker = ctx.sandboxes.clone();
     let options = sandbox::BootOptions {
         env: values.environment,
         network: None,
+        setup_key: Some(ctx.secret_cache_key.clone()),
+        setup_current: Some(Box::new(move || {
+            matches!(view.has_changed(), Ok(false))
+                && worker.fenced.try_read().is_ok_and(|fenced| !*fenced)
+        })),
     };
-    let vm = sandbox::start_with(&ctx.cfg, spec, login, options)
+    let ip = options.network.as_ref().map(|n| n.ip);
+    let restarted = sandbox::launch(&ctx.cfg, spec, login, options, s, values.files)
         .await
-        .map_err(
-            |_| "sandbox did not start, check the image, credentials, disk size and runtime",
-        )?;
-    seed(&vm, values.files).await?;
-    Ok(SandboxReport::Running {
-        ip: None,
-        restarted: false,
-    })
-}
-
-async fn seed(vm: &Vm, files: BTreeMap<String, String>) -> std::result::Result<(), &'static str> {
-    for (path, value) in files {
-        vm.put_file(&path, value.as_bytes())
-            .await
-            .map_err(|_| "sandbox file delivery failed, check the guest paths and disk space")?;
-    }
-    Ok(())
-}
-
-async fn task(_ctx: &MachineContext, _vm: &Vm, s: &SandboxRecord) -> SandboxReport {
-    // WP5: acknowledge only after the operation is durable. TaskFailed is
-    // valid here because we have inspected the original VM and changed nothing.
-    let why = match s.task {
-        Some(SandboxTask::Sleep) => "sandbox sleep is unavailable on this machine",
-        Some(SandboxTask::Resize { .. }) => "sandbox resize is unavailable on this machine",
-        Some(SandboxTask::Save { .. }) => "sandbox save is unavailable on this machine",
-        None => "no sandbox task assigned",
-    };
-    SandboxReport::TaskFailed { reason: why.into() }
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::InvalidInput => {
+                "sandbox setup failed, check the script and its inputs"
+            }
+            _ => "sandbox did not start, check the image, credentials, disk size and runtime",
+        })?;
+    Ok(SandboxReport::Running { ip, restarted })
 }

@@ -27,6 +27,16 @@ pub enum Request {
         mtu: Option<u32>,
         #[serde(default)]
         env: crate::configure::Environment,
+        entropy: Option<String>,
+        mac: Option<String>,
+        #[serde(default)]
+        renew: bool,
+    },
+    Freeze {
+        v: u8,
+    },
+    Setup {
+        v: u8,
     },
     Exec {
         v: u8,
@@ -38,6 +48,9 @@ pub enum Request {
     },
     Resize {
         v: u8,
+        cpu: Option<u32>,
+        disk: Option<u64>,
+        memory: Option<u64>,
     },
     Start {
         v: u8,
