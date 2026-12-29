@@ -157,6 +157,7 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
         "restart" => Command::Restart {
             app: id,
             observed_at: None,
+            token: state.read(|c| Ok(crate::state::steps::new_token(c)))?,
         },
         _ => return Err(Error::not_found(format!("no action {verb:?} on an app")).into()),
     };

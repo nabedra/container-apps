@@ -379,6 +379,10 @@ pub enum Command {
         /// Keyed digest for suppressing identical writes.
         #[serde(with = "hex_bytes")]
         digest: Vec<u8>,
+        /// (1.2.12) For the rollouts with steps that the new value starts, once every machine
+        /// knows them: each app has a token derived from it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        token: Option<PreviewToken>,
     },
     /// (M0) Deleting a secret still referenced by a pod is `conflict`.
     DeleteSecret {
@@ -415,6 +419,10 @@ pub enum Command {
     Restart {
         app: String,
         observed_at: Option<LogIndex>,
+        /// (1.2.12) For the rollout with steps that this starts when the version had failed, once
+        /// every machine knows them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        token: Option<PreviewToken>,
     },
     /// One v3 desired-state write, with an optional reviewed dependency fingerprint.
     DeployResources {

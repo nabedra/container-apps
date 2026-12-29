@@ -113,6 +113,8 @@ pub struct Template {
     pub revision: u64,
     /// The names of the connections that it declared (`batch::grant_names`).
     pub grants: Vec<String>,
+    /// Whether it served when another version replaced it.
+    pub served: bool,
 }
 
 impl Template {
@@ -366,16 +368,23 @@ pub(super) fn template(
     pod: &str,
     generation: u64,
 ) -> Result<Option<Template>> {
-    let row: Option<(String, String, String, i64, String)> = c
+    let row: Option<(String, String, String, i64, String, bool)> = c
         .prepare_cached(
-            "SELECT pod_spec, app_env, app_secrets, revision, grants FROM generation_template
-             WHERE app = ?1 AND pod = ?2 AND generation = ?3",
+            "SELECT pod_spec, app_env, app_secrets, revision, grants, served
+             FROM generation_template WHERE app = ?1 AND pod = ?2 AND generation = ?3",
         )?
         .query_row(params![app, pod, db::i(generation)], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
         })
         .optional()?;
-    row.map(|(spec, env, secrets, revision, grants)| {
+    row.map(|(spec, env, secrets, revision, grants, served)| {
         Ok(Template {
             generation,
             pod: serde_json::from_str(&spec)?,
@@ -383,6 +392,7 @@ pub(super) fn template(
             secrets: serde_json::from_str(&secrets)?,
             revision: db::u(revision),
             grants: serde_json::from_str(&grants)?,
+            served,
         })
     })
     .transpose()
@@ -478,8 +488,9 @@ pub(super) fn keep_template(
         .collect();
     ctx.c.execute(
         "INSERT OR IGNORE INTO generation_template
-             (app, pod, generation, pod_spec, app_env, app_secrets, revision, pins, grants)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+             (app, pod, generation, pod_spec, app_env, app_secrets, revision, pins, grants,
+              served)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             app.name,
             row.name,
@@ -489,7 +500,8 @@ pub(super) fn keep_template(
             serde_json::to_string(&app.secrets)?,
             db::i(decl.revision),
             serde_json::to_string(&pins)?,
-            serde_json::to_string(&batch::grant_names(&app.name, &decl.declared))?
+            serde_json::to_string(&batch::grant_names(&app.name, &decl.declared))?,
+            trial::serves(ctx.c, &app.name, &row.name, row.generation)?
         ],
     )?;
     Ok(())
@@ -542,11 +554,7 @@ pub(crate) fn restored(
         match (versions.stage(current), &versions.step) {
             (Stage::Failed, _) => {}
             (Stage::Steps, Some(step)) if versions.before.is_some() => {
-                if let Some(decl) = deploy::load_decl(c, app)? {
-                    withdraw(c, &decl, pod)?;
-                }
-                rollout::put_failed(c, app, pod, current, Some(RESTORED), now)?;
-                trial::put_failed(c, app, pod, current)?;
+                cut_short(c, app, pod, current, RESTORED, now)?;
                 if step.share > 0 {
                     let change =
                         json!({"app_id": app, "from": step.share, "to": 0, "by": "failure"});
@@ -563,17 +571,71 @@ pub(crate) fn restored(
     Ok(())
 }
 
-/// The last pod of the version before is gone: whether the next one is placed all the same.
+/// The rollout to `current` ends as failed while no pod is left. The version before is the one for
+/// everybody from then on.
+fn cut_short(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    current: u64,
+    reason: &str,
+    now: Millis,
+) -> Result<()> {
+    if let Some(decl) = deploy::load_decl(c, app)? {
+        withdraw(c, &decl, pod)?;
+    }
+    rollout::put_failed(c, app, pod, current, Some(reason), now)?;
+    trial::put_failed(c, app, pod, current)
+}
+
+/// The `rollout` that `app` declares.
+fn policy(c: &Connection, app: &str) -> Result<Option<wire::Rollout>> {
+    let declared = deploy::load_decl(c, app)?.map(|mut d| d.declared["rollout"].take());
+    Ok(match declared {
+        Some(policy) => serde_json::from_value(policy)?,
+        None => None,
+    })
+}
+
+/// The last pod of the version before is gone: whether the next one is placed all the same. With
+/// `rollout` a version that has not passed is for nobody outside its steps, so the version before
+/// is also what an app without pods starts again with.
 pub(super) fn comes_back(c: &Connection, app: &str, pod: &str) -> Result<bool> {
     let Some(v) = of(c, app, pod)? else {
         return Ok(false);
     };
-    let wanted = db::get_typed::<Pod>(c, Kind::Pod, app, pod)?;
-    let Some((_, current)) = wanted.filter(|(p, _)| p.replicas > 0) else {
+    let Some((wanted, current)) = db::get_typed::<Pod>(c, Kind::Pod, app, pod)? else {
         return Ok(false);
     };
-    let runs = db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(a, _)| !a.stopped);
-    Ok(runs && v.stage(current) != Stage::Replaced)
+    let stage = v.stage(current);
+    if stage == Stage::Replaced {
+        return Ok(false);
+    }
+    let started = db::get_typed::<App>(c, Kind::App, "", app)?.is_some_and(|(a, _)| !a.stopped);
+    let runs = started && wanted.replicas > 0;
+    Ok(runs || (stage != Stage::Kept && policy(c, app)?.is_some()))
+}
+
+/// Whether the version `reserve` is one to go back to: it serves, or it did until it was replaced
+/// and nothing has gone wrong with it since. The app may be stopped, or just started again.
+fn stands(c: &Connection, app: &str, pod: &str, reserve: u64) -> Result<bool> {
+    if trial::serves(c, app, pod, reserve)? {
+        return Ok(true);
+    }
+    if !template(c, app, pod, reserve)?.is_some_and(|t| t.served) {
+        return Ok(false);
+    }
+    for a in db::allocs_with_prefix(c, &format!("{app}/{pod}/"))? {
+        if a.generation > reserve || a.state != AllocationState::Active {
+            continue;
+        }
+        let detail = rollout::detail_at(c, &a.instance, a.generation, a.allocated_at)?;
+        let fell = |d: &rollout::PodDetail| d.exits > 0 || d.waiting_since != d.created_at;
+        if a.status == CommittedStatus::Failed || detail.as_ref().is_some_and(fell) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// Whether `a` is of a version that is only kept: it serves nobody.
@@ -644,8 +706,8 @@ pub(super) fn replaced(ctx: &Ctx<'_>, decl: &AppDeclRow, pod: &str, why: Why) ->
 }
 
 /// `generation` of `app` was committed with the steps of `policy`: its first share is in force from
-/// this entry on, beside the version before. Without a pod that serves there is no version before,
-/// so everybody gets the new one as soon as it is ready.
+/// this entry on, beside the version before. Without one that [`stands`], everybody gets the new one
+/// as soon as it is ready.
 pub(super) fn begin(
     ctx: &Ctx<'_>,
     app: &str,
@@ -655,7 +717,7 @@ pub(super) fn begin(
     token: &PreviewToken,
 ) -> Result<()> {
     let name = pod.name.as_str();
-    let Some(&share) = policy.steps.first().filter(|_| pod.replicas > 0) else {
+    let Some(&share) = policy.steps.first() else {
         return Ok(());
     };
     let trial = trial::row(ctx.c, app, name)?;
@@ -666,7 +728,7 @@ pub(super) fn begin(
     let Some(reserve) = reserve.filter(|&g| g < generation) else {
         return Ok(());
     };
-    if !trial::serves(ctx.c, app, name, reserve)? {
+    if !stands(ctx.c, app, name, reserve)? {
         return Ok(());
     }
     trial::start(ctx, app, name, generation, reserve)?;
@@ -686,15 +748,16 @@ pub(super) fn begin(
     Ok(())
 }
 
-/// The same version was deployed with `policy`, which applies to the rollout in progress. Without
-/// a route nobody is left to split.
+/// The same version was deployed as `spec` with `policy`, which applies to the rollout in progress.
+/// Without a route nobody is left to split.
 pub(super) fn declared(
     ctx: &Ctx<'_>,
     app: &str,
-    pod: &str,
+    spec: &Pod,
     policy: Option<&wire::Rollout>,
     routed: bool,
 ) -> Result<()> {
+    let pod = spec.name.as_str();
     let Some(step) = load(ctx.c, app, pod)? else {
         return Ok(());
     };
@@ -703,6 +766,9 @@ pub(super) fn declared(
             Some(t) if step.passed.is_some() => end(ctx, app, pod, t.reserve),
             _ => forget_step(ctx.c, app, pod),
         };
+    }
+    if spec.replicas == 0 {
+        return halted(ctx, app, pod, Halt::ScaleToZero);
     }
     let policy = policy.cloned().unwrap_or_else(ended_policy);
     if policy != step.policy {
@@ -716,10 +782,17 @@ pub(super) fn declared(
 
 /// The pods of `app` start again with what they run (a restart, a new secret), as the generation
 /// that this returns. A step goes on with them at its share once they are ready. A version that is
-/// only kept goes: the one that restarts is the one to go back to.
-pub(super) fn restart(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64> {
+/// only kept goes: the one that restarts is the one to go back to. A version that had failed goes
+/// through its steps again, with `token`.
+pub(super) fn restart(
+    ctx: &Ctx<'_>,
+    app: &App,
+    row: &ResourceRow,
+    token: Option<&PreviewToken>,
+) -> Result<u64> {
     let (name, pod) = (app.name.as_str(), row.name.as_str());
     let step = load(ctx.c, name, pod)?;
+    let failed = of(ctx.c, name, pod)?.is_some_and(|v| v.stage(row.generation) == Stage::Failed);
     let kept = step.as_ref().is_some_and(|s| s.passed.is_some());
     if let Some(trial) = trial::row(ctx.c, name, pod)?.filter(|_| kept) {
         end(ctx, name, pod, trial.reserve)?;
@@ -738,15 +811,74 @@ pub(super) fn restart(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u64
                 params![name, pod, db::i(generation)],
             )?;
         }
+        None if failed => {
+            if let Some(policy) = policy(ctx.c, name)? {
+                let token = token.ok_or_else(|| {
+                    Error::conflict(format!(
+                        "the rollout of app {name:?} failed just now: try again"
+                    ))
+                })?;
+                begin(ctx, name, &db::typed(row)?, generation, &policy, token)?;
+            }
+        }
         None => {}
     }
     Ok(generation)
 }
 
-/// The app stops, and its rollout with it: it starts again with the version it declares.
-pub(super) fn stopped(c: &Connection, app: &str, pod: &str) -> Result<()> {
-    forget_step(c, app, pod)?;
-    trial::settle(c, app, pod)
+/// What can start the rollout of an app that nobody deploys brings this, once every machine knows
+/// them.
+pub(crate) fn new_token(c: &Connection) -> Option<PreviewToken> {
+    require(c, "a rollout").ok()?;
+    Some(PreviewToken(uuid::Uuid::new_v4().simple().to_string()))
+}
+
+/// The token of `app` where one command starts the rollouts of several.
+pub(super) fn derived(token: &PreviewToken, app: &str) -> PreviewToken {
+    let d = aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
+        format!("{}\0{app}", token.0).as_bytes(),
+    );
+    PreviewToken(hex::encode(&d.as_ref()[..16]))
+}
+
+/// What leaves an app without pods.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Halt {
+    Stop,
+    MaxRuntime,
+    ScaleToZero,
+}
+
+impl Halt {
+    fn reason(self) -> String {
+        let (what, when) = match self {
+            Halt::Stop => ("was stopped", "starts"),
+            Halt::MaxRuntime => ("reached its `max_runtime`", "starts"),
+            Halt::ScaleToZero => ("was scaled to 0", "has pods"),
+        };
+        format!(
+            "the app {what} during the rollout, so the version before serves everybody when it \
+             {when} again: redeploy the app to start the rollout again"
+        )
+    }
+}
+
+/// The app has no pods from this entry on, and its rollout ends. At a step it has failed, so the
+/// version before is the one that starts again. A version that had passed starts again itself, and
+/// none is kept any more.
+pub(super) fn halted(ctx: &Ctx<'_>, app: &str, pod: &str, halt: Halt) -> Result<()> {
+    let step = load(ctx.c, app, pod)?.filter(|s| s.passed.is_none() && !s.ending);
+    let wanted = db::get_resource(ctx.c, Kind::Pod, app, pod)?;
+    if let (Some(step), Some(wanted)) = (step, wanted)
+        && policy(ctx.c, app)?.is_some()
+        && before(ctx.c, app, pod)?.is_some()
+    {
+        cut_short(ctx.c, app, pod, wanted.generation, &halt.reason(), ctx.at)?;
+        changed(ctx, app, step.share, 0, "failure")?;
+    }
+    forget_step(ctx.c, app, pod)?;
+    trial::settle(ctx.c, app, pod)
 }
 
 // ───────────────────────────── the share ─────────────────────────────

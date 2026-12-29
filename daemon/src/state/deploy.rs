@@ -538,6 +538,9 @@ pub(crate) fn target_status(
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
+    // (1.2.12) The version before of an app with `rollout` starts again after a stop, and the
+    // deployment stays the one that failed.
+    let stays_failed = failed.is_some() && steps::comes_back(c, &t.app, MAIN_POD)?;
     let (state, message) = if decl.as_ref().is_none_or(|d| d.incarnation != t.incarnation) {
         (S::Superseded, Some("app was removed".to_string()))
     } else if generation > t.generation {
@@ -548,7 +551,7 @@ pub(crate) fn target_status(
                 t.generation
             )),
         )
-    } else if stopped || t.activation.is_some_and(|id| id != activation.id) {
+    } else if !stays_failed && (stopped || t.activation.is_some_and(|id| id != activation.id)) {
         (S::Stopped, Some("app activation stopped".to_string()))
     } else if let Some((_, message)) = failed.filter(|(s, _)| s == "failed") {
         (
@@ -619,6 +622,8 @@ pub(crate) fn target_status(
         )
     } else if base_state == S::Ready {
         (S::Ready, base_message.or(sentence))
+    } else if stopped && base_state == S::Failed {
+        (S::Stopped, base_message)
     } else {
         (base_state, base_message)
     };
@@ -1854,7 +1859,9 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
             check_replica_names(MAIN_POD, pod.replicas)?;
             let (g, bumped) = match (&pod_row, &old_pod) {
                 (Some(row), Some(old)) => {
+                    // With steps, other secrets are a new version like any other.
                     if cand.forced
+                        || (secrets_changed && app.rollout.is_some())
                         || workloads::container_view(old)? != workloads::container_view(&pod)?
                     {
                         (row.generation + 1, true)
@@ -1893,6 +1900,14 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
             if woken {
                 super::wake::deployed_awake(ctx, id)?;
             }
+            // Before the slots that this deploy drops go: they may be the last of the version
+            // before, which stays the one to go back to.
+            if bumped
+                && let Some(policy) = &app.rollout
+                && let Some(token) = ctx.batch.as_ref().and_then(|b| b.tokens.get(id))
+            {
+                steps::begin(ctx, id, &pod, g, policy, token)?;
+            }
             // Decision 62 (CON-014): a lower count releases the dropped slots in this commit,
             // also in the middle of a rollout and when this deploy changes the image.
             // No copy at or above the count is left active, whatever the count was before.
@@ -1925,12 +1940,7 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
             }
             if !requires_rollout {
                 let routed = !app.routes.is_empty();
-                steps::declared(ctx, id, MAIN_POD, app.rollout.as_ref(), routed)?;
-            } else if let Some(policy) = &app.rollout
-                && let Some(token) = ctx.batch.as_ref().and_then(|b| b.tokens.get(id))
-                && !a.stopped
-            {
-                steps::begin(ctx, id, &pod, generation, policy, token)?;
+                steps::declared(ctx, id, &pod, app.rollout.as_ref(), routed)?;
             }
         }
         None => {
@@ -2284,7 +2294,12 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
 // ───────────────────────────── Restart ─────────────────────────────
 
 /// Restart at the current revision, recording the new generation as a deployment.
-pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, observed_at: Option<LogIndex>) -> Response {
+pub(crate) fn restart(
+    ctx: &Ctx<'_>,
+    app: &str,
+    observed_at: Option<LogIndex>,
+    token: Option<&PreviewToken>,
+) -> Response {
     let decl = load_decl(ctx.c, app)?.ok_or_else(|| Error::not_found(format!("app {app:?}")))?;
     workloads::check_pod_workload_fence(ctx, app, None, observed_at)?;
     let Some(pod_row) = db::get_resource(ctx.c, Kind::Pod, app, MAIN_POD)? else {
@@ -2304,7 +2319,7 @@ pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, observed_at: Option<LogIndex>) -
     {
         return Err(Error::not_found(format!("pod {app}/{MAIN_POD}")));
     }
-    let generation = steps::restart(ctx, &spec, &pod_row)?;
+    let generation = steps::restart(ctx, &spec, &pod_row, token)?;
     let revision = cluster_revision(ctx.c)?;
     let target = DeploymentTarget {
         app: app.to_string(),

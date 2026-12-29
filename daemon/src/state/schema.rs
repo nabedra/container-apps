@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS generation_template (
     revision INTEGER NOT NULL,                               -- the last one that declared it
     pins TEXT NOT NULL,                                      -- its image, as in app_decl.resolved_images
     grants TEXT NOT NULL,                                    -- names of its connection resources
+    served INTEGER NOT NULL,                                 -- when another version replaced it
     PRIMARY KEY (app, pod, generation)
 );
 -- What only an older version uses (`state/held.rs`), a connection or a volume, by resource name.

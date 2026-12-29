@@ -228,6 +228,11 @@ pub(crate) fn scale(
     if p.replicas == replicas {
         return Ok(Outcome::Done);
     }
+    // An app does not go to sleep before the version before is gone: the autoscaler asked for this
+    // before it knew of the rollout.
+    if replicas == 0 && super::steps::load(ctx.c, app, pod)?.is_some() {
+        return Ok(Outcome::Ignored);
+    }
     // Decision 61: slots the autoscaler adds do not degrade the app before their pod reports.
     if replicas > p.replicas {
         super::lifecycle::slots_added(ctx.c, app, pod, p.replicas, replicas, true)?;
@@ -256,20 +261,27 @@ pub(crate) fn scale(
 /// secret (OneSecretVersionPerGeneration): exactly the apps of
 /// [`super::secrets::apps_to_roll_out`]. Handlers and crons read the current version at
 /// their next run.
-fn roll_out_secret(ctx: &Ctx<'_>, name: &str) -> Result<()> {
+fn roll_out_secret(ctx: &Ctx<'_>, name: &str, token: Option<&PreviewToken>) -> Result<()> {
     for app in super::secrets::apps_to_roll_out(ctx.c, name)? {
         let Some(a) = load_app(ctx.c, &app)? else {
             continue;
         };
         if let Some(row) = db::get_resource(ctx.c, Kind::Pod, &app, super::deploy::MAIN_POD)? {
-            super::steps::restart(ctx, &a, &row)?;
+            let token = token.map(|t| super::steps::derived(t, &app));
+            super::steps::restart(ctx, &a, &row, token.as_ref())?;
         }
     }
     Ok(())
 }
 
 /// An identical keyed digest leaves the version and the running pods unchanged.
-pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8], digest: &[u8]) -> Response {
+pub(crate) fn put_secret(
+    ctx: &Ctx<'_>,
+    name: &str,
+    ciphertext: &[u8],
+    digest: &[u8],
+    token: Option<&PreviewToken>,
+) -> Response {
     use super::secrets as s;
     if name.is_empty() || name.len() > 253 {
         return Err(Error::invalid("bad secret name"));
@@ -285,7 +297,7 @@ pub(crate) fn put_secret(ctx: &Ctx<'_>, name: &str, ciphertext: &[u8], digest: &
         });
     }
     let version = s::write_version(ctx.c, name, ciphertext, digest, ctx.at)?;
-    roll_out_secret(ctx, name)?;
+    roll_out_secret(ctx, name, token)?;
     Ok(Outcome::Secret {
         version,
         updated_at: ctx.at,
@@ -313,12 +325,14 @@ pub(crate) fn delete_secret(ctx: &Ctx<'_>, name: &str) -> Response {
     Ok(Outcome::Done)
 }
 
+/// Stops `app`, or starts it without a `halt`.
 pub(crate) fn set_stopped(
     ctx: &Ctx<'_>,
     app: &str,
-    stopped: bool,
+    halt: Option<super::steps::Halt>,
     observed_at: Option<LogIndex>,
 ) -> Response {
+    let stopped = halt.is_some();
     check_pod_workload_fence(ctx, app, None, observed_at)?;
     let Some(row) = db::get_resource(ctx.c, Kind::App, "", app)? else {
         return Err(Error::not_found(format!("app {app:?}")));
@@ -335,8 +349,8 @@ pub(crate) fn set_stopped(
             row.generation,
         )?;
         super::activation::suspension(ctx, app, stopped)?;
-        if stopped {
-            super::steps::stopped(ctx.c, app, super::deploy::MAIN_POD)?;
+        if let Some(halt) = halt {
+            super::steps::halted(ctx, app, super::deploy::MAIN_POD, halt)?;
         }
     }
     Ok(Outcome::Done)

@@ -148,7 +148,7 @@ pub async fn put(r: Req) -> ApiResult {
         return Err(Error::invalid_at("value", "must be 1 byte to 1 MiB of UTF-8").into());
     }
     let key = idempotency_key(&r)?;
-    let (cluster, _) = super::voter(&r.ctx)?;
+    let (cluster, state) = super::voter(&r.ctx)?;
     let data_key = cluster.identity.keys.vault_key()?;
     let ciphertext = data_key.seal(body.value.as_bytes())?;
     let digest = value_digest(data_key, &name, body.value.as_bytes());
@@ -157,6 +157,7 @@ pub async fn put(r: Req) -> ApiResult {
         name: name.clone(),
         ciphertext,
         digest,
+        token: state.read(|c| Ok(crate::state::steps::new_token(c)))?,
     };
     let outcome = propose(&r, command, key).await?;
     // A retry with the same `Idempotency-Key` committed nothing new; an identical value
