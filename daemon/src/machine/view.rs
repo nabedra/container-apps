@@ -2256,7 +2256,7 @@ fn view_leader(view: &View) -> Option<KnownLeader> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     fn endpoint(ordinal: u32) -> Endpoint {
@@ -2270,7 +2270,7 @@ mod tests {
         }
     }
 
-    fn view(cursor: LogIndex, endpoints: Vec<Endpoint>) -> View {
+    pub fn view(cursor: LogIndex, endpoints: Vec<Endpoint>) -> View {
         View {
             machine: MachineId(1),
             cursor,

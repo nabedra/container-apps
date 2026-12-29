@@ -376,6 +376,11 @@ fn is_provisioned(vol: &Volume) -> bool {
     matches!(vol.driver.name.as_str(), "external" | "nfs")
 }
 
+/// Whether the start of `alloc` may have to mount something.
+pub fn mounts_any(alloc: &ViewAllocation) -> bool {
+    alloc.volumes.iter().any(is_provisioned)
+}
+
 /// Why `alloc` cannot start yet: a provisioned volume it mounts is not ready on this
 /// machine (`None`: every volume is ready, or it mounts none).
 pub fn waiting_for(view: &View, alloc: &ViewAllocation) -> Option<String> {
@@ -440,7 +445,9 @@ pub fn mount_failed(message: &str) -> bool {
 }
 
 /// Mounts the provisioned volumes `alloc` needs (formatting a blank disk first), off the
-/// async workers. Done before its container is created.
+/// async workers. Done before its container is created and before each later start: a machine
+/// that was off has its containers and none of their mounts. `Err`: one is not mounted, and the
+/// container would write to this machine's own disk.
 pub async fn prepare(
     ctx: &super::MachineContext,
     view: &View,
@@ -451,11 +458,16 @@ pub async fn prepare(
         let Some(vol) = alloc.volumes.iter().find(|v| v.name == m.volume) else {
             continue;
         };
-        if let Some(v) = provisioned(view, alloc, vol) {
-            if v.mountable_on(view.machine) {
-                wanted.push(v.clone());
-            }
+        if !is_provisioned(vol) {
+            continue;
         }
+        let v = provisioned(view, alloc, vol)
+            .filter(|v| v.mountable_on(view.machine))
+            .ok_or_else(|| {
+                let name = &vol.name;
+                Error::unavailable(format!("{MOUNT_FAILED_PREFIX}{name}: it is not ready here"))
+            })?;
+        wanted.push(v.clone());
     }
     if wanted.is_empty() {
         return Ok(());
@@ -670,7 +682,10 @@ fn run(cmd: &str, args: &[&str]) -> Result<std::process::Output> {
 }
 
 fn run_ok(cmd: &str, args: &[&str]) -> Result<()> {
-    let out = run(cmd, args)?;
+    succeeded(cmd, &run(cmd, args)?)
+}
+
+fn succeeded(cmd: &str, out: &std::process::Output) -> Result<()> {
     if out.status.success() {
         return Ok(());
     }
@@ -1134,6 +1149,23 @@ fn ensure_mounted(ctx: &super::MachineContext, v: &ViewVolume) -> Result<PathBuf
     }
     let target = mounts_root(cfg).join(component(&v.volume_id)?);
     std::fs::create_dir_all(&target)?;
+    // Before 1.2.12 a container could start without its volume and write here.
+    let hides = !is_mountpoint(&target) && std::fs::read_dir(&target)?.next().is_some();
+    let path = mount(ctx, v, ext, target)?;
+    if hides {
+        tracing::warn!(volume = %v.volume_id, path = %path.display(),
+            "this folder has files from before its volume was mounted: hidden by it, not deleted");
+    }
+    Ok(path)
+}
+
+fn mount(
+    ctx: &super::MachineContext,
+    v: &ViewVolume,
+    ext: &str,
+    target: PathBuf,
+) -> Result<PathBuf> {
+    let cfg = &ctx.cfg;
     let t = target.to_string_lossy().into_owned();
     let device = match &v.nfs {
         Some(nfs) => {
@@ -1179,9 +1211,24 @@ fn record_mount(
     Ok(target)
 }
 
+/// `mount` waits three minutes for a server that does not answer, and the other starts and stops
+/// of this machine wait with it.
+const NFS_SECONDS: &str = "15";
+
 fn mount_nfs(nfs: &str, target: &Path) -> Result<()> {
     let t = target.to_string_lossy();
-    run_ok("mount", &["-t", "nfs4", "-o", "hard,noatime", nfs, &t])
+    let mount = ["mount", "-t", "nfs4", "-o", "hard,noatime", nfs, &t];
+    let out = run("timeout", &[&[NFS_SECONDS], &mount[..]].concat())?;
+    // Stopped as it ended, `mount` may have done its work.
+    if out.status.code() == Some(124) && is_mountpoint(target) {
+        return Ok(());
+    }
+    if out.status.code() == Some(124) {
+        return Err(Error::unavailable(format!(
+            "{nfs} did not answer in {NFS_SECONDS} s"
+        )));
+    }
+    succeeded("mount", &out)
 }
 
 /// Whether [`mount_nfs`] failed because the server has no such folder. Only the server's own
