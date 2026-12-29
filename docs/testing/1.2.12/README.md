@@ -14,7 +14,8 @@ touched by the code and get one new run each:
 | --- | --- |
 | [VROLL-001, VROLL-002](../1.2.6-rollouts/daemon/rubrics/) | The trial shares its code with the steps |
 | [VSC-002](../1.2.11/daemon/rubrics/scaling.csv) | Scaling counts the pods of two versions |
-| [VNET-003](../1.2.0/daemon/STATUS.md) | A version that never gets ready still fails the rollout, and the last healthy one keeps serving |
+| [VNET-003](../1.2.0/daemon/STATUS.md) | The last healthy version keeps serving after a failed update |
+| FT-202 ([last run](../1.2.5/daemon/evidence/recheck/FT-202.md)) | A crash loop and a version that never gets ready still fail the rollout, and the old pods stay. Only these two of its cases are repeated |
 | COR-081 ([last run](../1.2.6-rollouts/daemon/evidence/COR-081.md)) | The code that says which pods get requests changed |
 | COR-082 ([last run](../1.2.6-rollouts/daemon/evidence/COR-082.md)) | How old pods leave and how the ingress shares the requests changed |
 
