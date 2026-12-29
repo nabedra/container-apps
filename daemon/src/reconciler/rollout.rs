@@ -117,7 +117,8 @@ pub(crate) fn keeps_place(
         return false;
     }
     let stays = model.keeps(r.machine);
-    let alone = rows.iter().all(|q| q.generation <= r.generation);
+    // A copy of a version whose trial was cut short never takes the place.
+    let alone = newer().next().is_none() && rows.iter().all(|q| q.generation != p.generation);
     if away {
         return stays && (!alone || inputs.lost.contains(&r.machine));
     }
