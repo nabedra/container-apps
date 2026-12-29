@@ -1369,14 +1369,23 @@ fn build_sections(
             serde_json::json!(versions),
         );
     }
-    if ingress && let Some(automatic) = state.read(crate::state::automatic::view)? {
-        extra.insert(
-            crate::state::automatic::VIEW_KEY.into(),
-            serde_json::to_value(automatic)?,
-        );
-    }
     let certificates = if ingress {
-        certificates_section(state, &routes)?
+        let (automatic, certificates) = state.read(|c| {
+            let automatic = crate::state::automatic::view(c)?;
+            let uploaded = automatic
+                .as_ref()
+                .and_then(|a| a.wildcard.as_ref())
+                .and_then(|w| w.uploaded.as_deref());
+            let certificates = certificates_section(c, &routes, uploaded)?;
+            Ok((automatic, certificates))
+        })?;
+        if let Some(automatic) = automatic {
+            extra.insert(
+                crate::state::automatic::VIEW_KEY.into(),
+                serde_json::to_value(automatic)?,
+            );
+        }
+        certificates
     } else {
         Vec::new()
     };
@@ -1406,13 +1415,14 @@ fn build_sections(
 /// (1.2.1) View section `certificates`, ingress machines only: the public parts of the
 /// stored certificates `select` picks for an `https=true` route of this view, by ID.
 fn certificates_section(
-    state: &crate::state::StateReader,
+    c: &rusqlite::Connection,
     routes: &[Route],
+    wildcard: Option<&str>,
 ) -> Result<Vec<ViewCertificate>> {
-    if !routes.iter().any(|r| r.https == Https::Bool(true)) {
+    if wildcard.is_none() && !routes.iter().any(|r| r.https == Https::Bool(true)) {
         return Ok(Vec::new());
     }
-    let rows = state.read(crate::state::certificates::rows)?;
+    let rows = crate::state::certificates::rows(c)?;
     if rows.is_empty() {
         return Ok(Vec::new());
     }
@@ -1422,6 +1432,7 @@ fn certificates_section(
         .filter(|r| r.https == Https::Bool(true))
         .filter_map(|r| crate::certificates::select::select(&r.domain, &metas))
         .map(|m| m.id.as_str())
+        .chain(wildcard)
         .collect();
     Ok(rows
         .iter()

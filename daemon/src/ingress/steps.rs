@@ -200,7 +200,7 @@ fn cookie(what: String, https: bool) -> Option<HeaderValue> {
 }
 
 /// The values of a cookie that a visitor sent, over HTTP/2 in several headers.
-fn cookies<'a>(headers: &'a HeaderMap, name: &'a str) -> impl Iterator<Item = &'a [u8]> {
+pub(super) fn cookies<'a>(headers: &'a HeaderMap, name: &'a str) -> impl Iterator<Item = &'a [u8]> {
     let all = headers.get_all(header::COOKIE).iter();
     all.flat_map(|line| line.as_bytes().split(|b| *b == b';'))
         .filter_map(|pair| value_of(pair, name))
@@ -214,16 +214,20 @@ fn value_of<'a>(pair: &'a [u8], name: &str) -> Option<&'a [u8]> {
 
 /// Takes the token out of the cookies: the app doesn't get it. All else stays as it was sent.
 pub fn hide_token(headers: &mut HeaderMap) {
+    hide_cookie(headers, PREVIEW);
+}
+
+pub(super) fn hide_cookie(headers: &mut HeaderMap, name: &str) {
     let lines: Vec<HeaderValue> = headers.get_all(header::COOKIE).iter().cloned().collect();
     headers.remove(header::COOKIE);
     for line in lines {
         let pairs = || line.as_bytes().split(|b| *b == b';');
-        if !pairs().any(|pair| value_of(pair, PREVIEW).is_some()) {
+        if !pairs().any(|pair| value_of(pair, name).is_some()) {
             headers.append(header::COOKIE, line);
             continue;
         }
         let kept: Vec<&[u8]> = pairs()
-            .filter(|pair| value_of(pair, PREVIEW).is_none())
+            .filter(|pair| value_of(pair, name).is_none())
             .collect();
         let kept = kept.join(&b';');
         if !kept.trim_ascii().is_empty()
@@ -236,6 +240,10 @@ pub fn hide_token(headers: &mut HeaderMap) {
 
 /// The address without the token, for a visitor who is there already.
 pub fn without_token(uri: &Uri) -> String {
+    without_parameter(uri, PREVIEW)
+}
+
+pub(super) fn without_parameter(uri: &Uri, name: &str) -> String {
     let path = uri.path();
     let mut to = String::with_capacity(path.len() + 2);
     // `//name` and `/\name` would be another host.
@@ -244,7 +252,7 @@ pub fn without_token(uri: &Uri) -> String {
     }
     to.push_str(path);
     let rest = (uri.query().unwrap_or_default().split('&'))
-        .filter(|part| part.split('=').next() != Some(PREVIEW));
+        .filter(|part| part.split('=').next() != Some(name));
     for (at, part) in rest.enumerate() {
         to.push(if at == 0 { '?' } else { '&' });
         to.push_str(part);

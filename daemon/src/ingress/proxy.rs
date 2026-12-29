@@ -1,6 +1,7 @@
 //! (1.2.6) One request: where it goes, what is changed on the way, and what the visitor gets when
 //! there is nobody to answer.
 
+mod sandbox;
 use super::Ingress;
 use super::body::{Answered, Kind, PodsBody, Sent};
 use super::conn::Conn;
@@ -215,7 +216,7 @@ async fn routed(
         return status(StatusCode::BAD_REQUEST);
     };
     let Some(domain) = table::domain(name) else {
-        return status(StatusCode::NOT_FOUND);
+        return sandbox::route(visitor, request, body, sent_host, upgrade, open).await;
     };
     if !visitor.https
         && domain.automatic
@@ -268,9 +269,13 @@ async fn routed(
 /// Sends who opens the link of a rollout to the same address without the token. No cache keeps
 /// this, and the next page doesn't hear where its visitor comes from.
 fn opened(uri: &Uri, pass: Option<HeaderValue>) -> Plain {
+    redirect(steps::without_token(uri), pass)
+}
+
+fn redirect(location: String, pass: Option<HeaderValue>) -> Plain {
     let mut answer = status(StatusCode::SEE_OTHER);
     let headers = answer.headers_mut();
-    if let Ok(to) = HeaderValue::from_str(&steps::without_token(uri)) {
+    if let Ok(to) = HeaderValue::from_str(&location) {
         headers.insert(header::LOCATION, to);
     }
     if let Some(pass) = pass {
@@ -540,7 +545,7 @@ impl Trip<'_> {
                                 fallback = true;
                                 continue;
                             }
-                            return self.answered(answer, connection, pod, upgrades, open);
+                            return self.answered(answer, Some((connection, pod)), upgrades, open);
                         }
                         Err(mut e) => {
                             let unseen = e.take_message().map(Request::into_parts);
@@ -697,8 +702,7 @@ impl Trip<'_> {
     fn answered(
         &self,
         mut answer: Response<Incoming>,
-        mut connection: pool::Connection,
-        pod: Arc<Pod>,
+        mut pool: Option<(pool::Connection, Arc<Pod>)>,
         upgrades: Option<hyper::upgrade::OnUpgrade>,
         open: &mut Option<Open>,
     ) -> Plain {
@@ -709,7 +713,9 @@ impl Trip<'_> {
                 None => status(StatusCode::BAD_GATEWAY),
             };
         }
-        connection.patience = pool::patience(answer.headers().get("keep-alive"));
+        if let Some((connection, _)) = &mut pool {
+            connection.patience = pool::patience(answer.headers().get("keep-alive"));
+        }
         if answer.headers().contains_key(header::TRANSFER_ENCODING) {
             // The chunks say how long it is, whatever else the pod says.
             answer.headers_mut().remove(header::CONTENT_LENGTH);
@@ -721,7 +727,7 @@ impl Trip<'_> {
             answer.headers_mut().remove(header::CONTENT_LENGTH);
         }
         *answer.version_mut() = Version::HTTP_11;
-        answer.map(|body| Kind::Pods(PodsBody::new(body, connection, pod)))
+        answer.map(|body| Kind::Pods(PodsBody::new(body, pool)))
     }
 
     /// Both sides speak another protocol from here on, a WebSocket for example.

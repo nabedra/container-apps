@@ -143,6 +143,10 @@ struct Ear {
 
 #[async_trait::async_trait]
 impl Waker for Ear {
+    async fn sandbox(&self, id: uuid::Uuid) {
+        self.waker.sandbox(id).await;
+    }
+
     async fn wake(&self, app: &str) -> Option<WakeResult> {
         self.waker.wake(app).await
     }
@@ -163,6 +167,11 @@ fn table(
         account_fingerprint: checks.fingerprint.clone(),
         ..Table::default()
     };
+    // A wildcard supplies TLS and names the sandbox namespace. It has no
+    // app route, no HTTP challenge and no TLS-ALPN challenge.
+    if let Some((name, certificate)) = &checks.wildcard {
+        table.domains.entry(name.clone()).or_default().certificate = certificate.clone();
+    }
     for r in routes.iter().filter(|r| !r.domain.is_empty()) {
         let https = r.https != Https::Bool(false);
         if https {

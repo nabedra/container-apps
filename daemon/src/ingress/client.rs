@@ -24,6 +24,9 @@ pub trait Waker: Send + Sync {
     /// comes with a table.
     async fn wake(&self, app: &str) -> Option<WakeResult>;
 
+    /// Connect back to the waiting ingress on a dedicated local socket.
+    async fn sandbox(&self, _id: uuid::Uuid) {}
+
     /// All that the process counted in the trials of new versions.
     fn counted(&self, _trials: Vec<TrialCount>) {}
 }
@@ -297,6 +300,11 @@ fn received(
         FromIngress::Trials(trials) => {
             if let Some(waker) = waker {
                 waker.counted(trials);
+            }
+        }
+        FromIngress::Sandbox(id) => {
+            if let Some(waker) = waker.clone() {
+                tokio::spawn(async move { waker.sandbox(id).await });
             }
         }
         FromIngress::Hello(_) | FromIngress::Unknown(_) => {}

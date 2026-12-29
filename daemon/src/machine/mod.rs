@@ -405,6 +405,8 @@ async fn feed(ctx: MachineContext, mut shutdown: tokio::sync::watch::Receiver<bo
             let ingress = crate::proxy::is_ingress(&v.record);
             if ingress {
                 ctx.proxy.see(&v);
+            } else {
+                keys.dns = Default::default();
             }
             // The voter can advance the endpoint book after the rest of the same view.
             let stamp = (v.cursor, v.sections_hash, v.endpoints_digest, elapsed);

@@ -397,6 +397,18 @@ pub fn domain(host: &str) -> Option<Arc<Domain>> {
     }
 }
 
+/// Certificate selection only. An exact route keeps its own TLS policy, and a
+/// wildcard matches precisely one DNS label. Neither HTTP nor ACME uses this fallback.
+pub fn by_sni(host: &str) -> Option<Arc<Domain>> {
+    domain(host).or_else(|| {
+        let (label, suffix) = host.split_once('.')?;
+        if !crate::contract::validate::is_dns_label(&label.to_ascii_lowercase()) {
+            return None;
+        }
+        domain(&format!("*.{suffix}"))
+    })
+}
+
 /// `example.com:8080` is `example.com`; `[::1]` stays.
 pub fn without_port(host: &str) -> &str {
     match host.rsplit_once(':') {

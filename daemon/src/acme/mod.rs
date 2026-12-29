@@ -461,6 +461,7 @@ impl CertificateTask {
             let room = MAX_CHECKS.saturating_sub(recent.count()) >= 2;
             let early = self.early.remove(&domain);
             let port = match (early, row.port) {
+                _ if domain.starts_with("*.") => 53,
                 (Some(port), _) => port,
                 (None, None) => 80,
                 // The port that worked, or after a failure the other one.
@@ -468,7 +469,7 @@ impl CertificateTask {
                 (None, Some(port)) => port,
             };
             let job = Job {
-                both: room && (row.tries == 0 || early.is_some()),
+                both: port != 53 && room && (row.tries == 0 || early.is_some()),
                 port,
                 row: row.clone(),
             };
@@ -558,6 +559,8 @@ impl CertificateTask {
             .rows
             .values()
             .filter(|row| self.may_ask(row) && row.state == CertificateState::Failing)
+            // Watching web addresses cannot tell us whether the DNS delegation changed.
+            .filter(|row| !row.domain.starts_with("*."))
             // Nothing that is seen at the domain changes what the authority allows, or whether it
             // can be reached.
             .filter(|row| !matches!(row.cause, Some(Cause::Limit | Cause::Unreachable)))
