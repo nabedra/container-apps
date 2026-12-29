@@ -1,0 +1,23 @@
+second	share	state	next	new_ready	old_ready	app	message
+0.0	-	-	-	-	-	ready	-
+0.3	5	starting	20	0/1	4/4	rolling_out	5% of visitors get the new version once its pods are ready; pod race:0:643: container running: waiting for the readiness check
+0.8	5	waiting	20	1/1	4/4	rolling_out	5% of visitors have the new version, 20% with the next promote
+1.0	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote; pod race:1:649: container running: waiting for the readiness check
+1.5	20	waiting	50	2/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+2.0	20	waiting	50	1/1	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+3.0	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+3.3	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote; pod race:1:664: container running: waiting for the readiness check
+3.8	20	waiting	50	2/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+4.0	20	waiting	50	1/1	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+5.3	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote; pod race:1:679: container running: waiting for the readiness check
+5.8	20	waiting	50	2/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+6.0	5	waiting	20	1/1	4/4	rolling_out	5% of visitors have the new version, 20% with the next promote
+6.3	20	waiting	50	1/1	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+7.3	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+7.5	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote; pod race:1:694: container running: waiting for the readiness check
+8.0	20	waiting	50	2/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+8.3	20	waiting	50	1/1	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+9.3	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+9.5	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote; pod race:1:709: container running: waiting for the readiness check
+10.0	20	waiting	50	2/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+10.3	20	waiting	50	1/1	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote

@@ -1,0 +1,13 @@
+Region and zone      us-east-1, us-east-1a
+Machines             3 t3.medium, on demand: a controller and the workers w1 and w2. The control had no w2
+System               the newest Ubuntu 24.04 image of Canonical for amd64
+Program              nca 1.2.12, built from ffa9b08fafbd8503a9463bea1ec1395dcbc9b2fd
+  SHA-256            67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69
+Program, control     nca 1.2.11, release build
+  SHA-256            ec294cb5c63893152e46e16b4df12dd4263a0c1080b3d10fac1f2f6fb8d02506
+Handler of volumes   built from aws-handler/ of ffa9b08fa (tree 69c72e815c883f0b25d3baa0737db87b445802d5), in both runs
+Official run         2026-12-29 11:19:10 to 11:48 UTC, 1783 s with making and deleting the machines
+Control              2026-12-29 11:49:13 to 12:01 UTC, 743 s
+EC2 asked            681 times in the official run, 2.0 s apart, no answer missing
+Mounts of w1 read    once a second, at most 1.05 s apart during the deploys
+Every identifier of AWS in these files is replaced by a name such as disk-a, w1 or file-system.

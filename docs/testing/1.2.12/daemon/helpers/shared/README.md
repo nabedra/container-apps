@@ -39,6 +39,6 @@ with Cluster("vstep001", sys.argv[1], Path(sys.argv[2])) as cluster:   # binary,
 - A check that kills machines calls `room_to_boot()` first: with 13 machines on the laptop none boots any more.
 - `load.sum` says how late the load sent: `late_p99` is 0.002 s on a quiet laptop, and above 0.1 s the laptop was slow.
 - Forming a cluster takes 15 s on a quiet laptop. `python3 selftest.py NCA OUT` uses every part once.
-- Written on it already: the negative controls of [VSTEP-001](../VSTEP-001/control.py) and [VSTEP-007](../VSTEP-007/control.py). On 1.2.11 the second one behaves as its record says with `drain`, not with `kill`.
+- Written on it already: [VSTEP-001](../VSTEP-001/check.py), whole with its negative control (`--control`), and the negative control of [VSTEP-007](../VSTEP-007/control.py). On 1.2.11 the second one behaves as its record says with `drain`, not with `kill`.
 - A cluster by hand: `machines.sh up NAME NCA`, and `machines.sh down NAME`.
 - Evidence stays under 200 KB: `visits.table(began)` and `step.save("step.tsv.gz")`, not the whole load.
