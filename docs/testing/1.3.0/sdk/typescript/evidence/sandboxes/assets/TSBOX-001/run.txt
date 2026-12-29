@@ -1,0 +1,116 @@
+sha256:3cdea5b00ed16677a88e48ba7cef0f0ba1ce0e8a9a5965adfada46e1e11725f3
+mkfs.xfs version 6.18.0
+17e90bdf96e889a3c3516d690c7838c74b288b37
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:3cdea5b00ed16677a88e48ba7cef0f0ba1ce0e8a9a5965adfada46e1e11725f3
+7f6e2cfd522c4e23d14894f202a9fa87cef254d2c231207176c0d32d4f2c7c4d
+35b39579ab4594e2b810f1c0a2237d815578c0432197be8fde2ca08b84ddbefc  host
+210f4c50923f7ecd6700a69341490b9ac49f3fed077951cdd3ecb8626cfe68de  nca
+41f2e61183baba66d092f292e0b82f3730c65092bbe5578af13da275f759f6f7  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+begin fixture
+machine install xfsprogs for mkfs.xfs
+begin no eligible machine
+pending pending no machine of this cluster can run sandboxes. Enable nested virtualization or add a supported Intel type such as m8i.large to aws.Machines ['pending', 'no machine of this cluster can run sandboxes. Enable nested virtualization or add a supported Intel type such as m8i.large to aws.Machines']
+matched no eligible machine
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+prepared default image
+begin plan snippet and named defaults
+snippet 0 0 sample marker True
+matched plan snippet and named defaults
+begin generated defaults
+metadata ['running', '0000000000000001', 2, 4294967296, 21474836480, {}, '10m', '1d'] dates checked against v3 False False
+matched generated defaults
+begin quota
+pending pending team=other holds 0 of its quota of 1 cores and this sandbox needs 2 ['pending', 'team=other holds 0 of its quota of 1 cores and this sandbox needs 2']
+matched quota
+begin setup
+begin setup reuse, metadata, lists
+metadata ['running', '0000000000000001', 2, 4294967296, 21474836480, {'team': 'ml'}, '1h', '30d'] dates checked against v3 False False
+matched setup reuse, metadata, lists
+begin command
+command 9 'first\nthird\n' 'second\n' 'first\nsecond\nthird\n'
+matched command
+begin stream
+stream [[True, 'stdout', 0, 6, '73746172740a', 'start\n', True], [True, 'stderr', 6, 11, '646f6e650a', 'done\n', True]] 0
+matched stream
+begin start resume write stop wait
+reconnected [True, True, None, 6, True, 'ack-hello\n', 'ack-hello\n', 137, False, 'ready\nack-hello\n'] [True, True, None, 6, True, 'ack-hello\n', 'ack-hello\n', 137, False, 'ready\nack-hello\n']
+matched start resume write stop wait
+begin shell
+shell '/case\ncart\nfound\n'
+matched shell
+begin python
+unmatched python AssertionError None [('check.py', 42), ('check.py', 245), ('check.py', 244), ('check.py', 174)]
+begin files
+binary bytes 256 entries [{'name': 'proof', 'directory': False, 'size': 256}]
+matched files
+begin service
+matched service
+begin tunnel
+matched tunnel
+begin no_domain
+TypeScript url ValidationError 400 invalid
+matched no_domain
+begin desktop
+screen bytes 15926 15926 click enter wheel typed [1, 1, 3, 'running shoes'] [1, 1, 3, 'running shoes']
+matched desktop
+begin fork
+live fork running running 0 0
+matched fork
+begin links
+ACME order 1 *.links.test replaces previous False
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 1 lifetime 60 seconds
+ACME order 2 *.links.test replaces previous True
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 2 lifetime 3600 seconds
+verified wildcard on ingress py-3000.links.test serial 2
+link public False HTTP 200 marker True
+link public False HTTP 200 marker True
+link public True HTTP 200 marker True
+link public True HTTP 200 marker True
+matched links
+begin save and snapshot lists
+saved bytes 21474836480 21474836480 labels {'team': 'ml'} stored False
+matched save and snapshot lists
+begin other get
+TypeScript denyGet NotFoundError 404 not_found
+denyGet Python ('NotFoundError', 404, 'not_found') TypeScript NotFoundError 404 not_found
+matched other get
+begin other run
+TypeScript denyRun NotFoundError 404 not_found
+denyRun Python ('NotFoundError', 404, 'not_found') TypeScript NotFoundError 404 not_found
+matched other run
+begin other snapshot
+TypeScript denySnapshot NotFoundError 404 not_found
+denySnapshot Python ('NotFoundError', 404, 'not_found') TypeScript NotFoundError 404 not_found
+matched other snapshot
+begin no unauthorized writes
+matched no unauthorized writes
+begin restore
+restored running running 0 0
+matched restore
+begin snapshot removal
+matched snapshot removal
+begin resize
+metadata ['running', '0000000000000001', 3, 5368709120, 22548578304, {'team': 'ml'}, '1h', '30d'] dates checked against v3 False False
+matched resize
+begin sleep
+sleep ['asleep', 'asleep']
+matched sleep
+begin remove
+matched remove
+matched fixture
+unmatched observations ['python']
