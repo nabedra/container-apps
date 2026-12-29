@@ -9,7 +9,7 @@
 | VBOX-005 | Only granted destinations are reachable | invariant | PASS | [Manual review confirmed 24 expected replies, 57 denials and the app control. The helper misclassified 12 clean proxy closes.](evidence/sandboxes/VBOX-005.md) |
 | VBOX-006 | A restricted secret stays outside the guest | invariant | PARTIAL_PASS | Headers, trust, post-use search and control observed. Client log returned 404 after wake. Wake and fork searches remain open. |
 | VBOX-007 | A team sees only its own work and stays within quota | invariant | PENDING | Run VBOX-007 with its negative control. |
-| VBOX-008 | One replacement recovers the disk | liveness | PENDING | Run VBOX-008 with its negative control. |
+| VBOX-008 | One replacement recovers the disk | liveness | PASS | [EC2 recovery in 7.115 s, live return and no-store control](evidence/sandboxes/VBOX-008.md) with a custom responder and controlled store. |
 | VBOX-009 | A person can take over the agent’s screen | use-case | PENDING | Run VBOX-009 with its negative control. |
 | VBOX-010 | My own tools use the private connection | use-case | PENDING | Run VBOX-010 with its negative control. |
 | VBOX-011 | An agent fixes an app through MCP alone | use-case | PENDING | Run VBOX-011 with its negative control. |
