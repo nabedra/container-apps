@@ -15,7 +15,7 @@
 | VBOX-011 | An agent fixes an app through MCP alone | use-case | PENDING | Run VBOX-011 with its negative control. |
 | VBOX-012 | Files survive transfer and editing | use-case | PENDING | Run VBOX-012 with its negative control. |
 | VBOX-013 | An authorized setup runs once | use-case | PASS | [Two creates shared one setup. Script and digest changes reran it, failed setup retried and both restricted grants were denied.](evidence/sandboxes/VBOX-013.md) |
-| VBOX-014 | A saved disk starts independent machines | use-case | PENDING | Run VBOX-014 with its negative control. |
+| VBOX-014 | A saved disk starts independent machines | use-case | PASS | [Three guests restored the file without the service and kept independent writes. Deleting the save blocked a fourth create.](evidence/sandboxes/VBOX-014.md) |
 | VBOX-015 | A machine grows while it runs | use-case | PASS | [Growth and write confirmed in 2.053 s. All 60 replies arrived and disk shrink was refused.](evidence/sandboxes/VBOX-015.md) |
 | VBOX-016 | A name keeps the machine until removal | liveness | PENDING | Run VBOX-016 with its negative control. |
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
