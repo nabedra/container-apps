@@ -1,0 +1,35 @@
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/v3_usage_records.rs (target/debug/deps/v3_usage_records-cb727925f525a6fa)
+
+running 1 test
+2026-12-29T22:23:12.868192Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:12.926891Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:13.182439Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:13.182577Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:17.237239Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:17.736898Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:34.738327Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:34.789623Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:35.248869Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:23:42.435394Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:24:04.238780Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=3) failed to send a heartbeat: Err(Elapsed(()))
+2026-12-29T22:24:04.247201Z  WARN openraft::core::heartbeat::worker: HeartbeatWorker(id=1, target=2) failed to send a heartbeat: Err(Elapsed(()))
+test records_carry_exact_usage_and_every_label has been running for over 60 seconds
+
+thread 'records_carry_exact_usage_and_every_label' (20353) panicked at tests/support/mod.rs:45:13:
+timed out after 60s waiting for: node 2 shows its size
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test records_carry_exact_usage_and_every_label ... FAILED
+
+failures:
+
+failures:
+    records_carry_exact_usage_and_every_label
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 61.69s
+
+error: test failed, to rerun pass `--test v3_usage_records`
