@@ -13,6 +13,53 @@ use std::time::Duration;
 use tokio::net::UnixStream;
 use tokio::time::{sleep, timeout};
 
+/// The service cgroup also pays for the VMM, vCPU threads and host/KVM
+/// page tables. This bounded overhead comes from the machine system reserve.
+/// The engine's guest RAM configuration always uses the unmodified request.
+pub(super) fn service_memory(memory: u64, cpu: u32) -> Result<u64> {
+    // At most the proportional part of the default system reserve, rounded
+    // down to a host page. This also bounds a fleet of very small guests.
+    let overhead =
+        ((32 << 20) + (u64::from(cpu) << 20) + memory / 128).min(memory / 20) / 4096 * 4096;
+    memory
+        .checked_add(overhead)
+        .ok_or_else(|| invalid("sandbox memory limit overflows"))
+}
+
+// v55 returns a JSON array of error messages, outermost first. Only the
+// specific CPU and saved-format failures permit a disk restart. Keep engine
+// diagnostics (which can include guest input) out of daemon responses.
+fn engine_error(op: &str, message: &str) -> io::Error {
+    let messages = message
+        .split_once(": ")
+        .and_then(|(_, body)| serde_json::from_str::<Vec<String>>(body).ok())
+        .unwrap_or_default();
+    if op == "vm.restore"
+        && messages.iter().any(|m| {
+            matches!(
+                m.as_str(),
+                "Error checking cpu feature compatibility"
+                    | "Error deserialising VM config snapshot"
+                    | "Error deserialising VM state snapshot"
+                    | "Could not find VM config snapshot section"
+            ) || m.starts_with("Error deserialising: ")
+        })
+    {
+        return io::Error::new(io::ErrorKind::Unsupported, "incompatible VM checkpoint");
+    }
+    if op == "vm.snapshot"
+        && messages
+            .iter()
+            .any(|m| m == "VM on-demand memory restore is still in progress")
+    {
+        return io::Error::new(
+            io::ErrorKind::WouldBlock,
+            "sandbox memory restore in progress",
+        );
+    }
+    io::Error::other(format!("sandbox engine rejected {op}"))
+}
+
 const CMDLINE: &str = "root=/dev/vdb ro rootfstype=ext4 rootwait init=/nca-guest quiet loglevel=0 tsc=reliable i8042.noaux i8042.nomux i8042.nopnp i8042.nokbd net.ifnames=0 systemd.show_status=false";
 
 impl Vm {
@@ -62,7 +109,7 @@ impl Vm {
         client
             .request(method, &format!("/api/v1/{op}"), body, &[])
             .await
-            .map_err(|_| io::Error::other(format!("sandbox engine rejected {op}")))
+            .map_err(|e| engine_error(op, &e.message))
     }
 
     pub(super) async fn running(&self) -> Result<bool> {
@@ -178,12 +225,14 @@ impl Vm {
             property_path(&self.disk)?,
             property_path(&snapshots)?
         );
-        let fault = &self.fault_device;
-        let use_fault = restore == Some("OnDemand") && private_fault_device(fault).is_ok();
-        if use_fault {
-            binds.push_str(&format!(" {}:/dev/userfaultfd", property_path(fault)?));
+        let fault = if restore == Some("OnDemand") && Path::new("/dev/userfaultfd").try_exists()? {
+            let fault = private_fault_device(&self.fault_device)?;
+            binds.push_str(&format!(" {}:/dev/userfaultfd", property_path(fault.0)?));
             unit.args(["-p", "DeviceAllow=/dev/userfaultfd rw"]);
-        }
+            Some(fault)
+        } else {
+            None
+        };
         let restore_bind = if restore.is_some() {
             format!(" {}:/restore", property_path(&dir.join("restore"))?)
         } else {
@@ -225,7 +274,7 @@ impl Vm {
             "ReadWritePaths=+/root.ext4 +/snapshots".to_string(),
             format!("RuntimeDirectory={}", self.runtime()),
             format!("CPUQuota={}%", u64::from(spec.cpu) * 100),
-            format!("MemoryMax={}", spec.memory_bytes),
+            format!("MemoryMax={}", service_memory(spec.memory_bytes, spec.cpu)?),
         ] {
             unit.arg("-p").arg(prop);
         }
@@ -259,10 +308,8 @@ impl Vm {
         }
         std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
         std::os::unix::fs::chown(&snapshots, Some(peer.uid()), None)?;
-        if use_fault {
-            std::os::unix::fs::chown(fault, Some(peer.uid()), None)?;
-            // Only the engine's private bind mount needs to survive.
-            fs::remove_file(fault)?;
+        if let Some(fault) = fault {
+            std::os::unix::fs::chown(fault.0, Some(peer.uid()), None)?;
         }
         Ok(())
     }
@@ -321,10 +368,25 @@ fn host_memory() -> u64 {
 
 // The unprivileged engine can fault in snapshot pages without changing
 // vm.unprivileged_userfaultfd or granting a capability to any process.
-fn private_fault_device(path: &Path) -> Result<()> {
+struct FaultDevice<'a>(&'a Path);
+
+impl Drop for FaultDevice<'_> {
+    fn drop(&mut self) {
+        // Even a cancelled launch leaves no named device. Only the private
+        // bind mount survives, until systemd tears down this unit.
+        let _ = fs::remove_file(self.0);
+    }
+}
+
+fn private_fault_device(path: &Path) -> Result<FaultDevice<'_>> {
     use std::os::unix::ffi::OsStrExt;
     let node = fs::metadata("/dev/userfaultfd")?;
-    disk::private(path.parent().unwrap())?;
+    let dir = path.parent().unwrap();
+    disk::private(dir)?;
+    let meta = dir.symlink_metadata()?;
+    if !meta.is_dir() || meta.uid() != 0 || meta.mode() & 0o077 != 0 {
+        return Err(invalid("expected a root-private device directory"));
+    }
     if !node.file_type().is_char_device() {
         return Err(invalid("expected a userfaultfd device"));
     }
@@ -337,5 +399,5 @@ fn private_fault_device(path: &Path) -> Result<()> {
     if unsafe { libc::mknod(name.as_ptr(), libc::S_IFCHR | 0o600, node.rdev()) } < 0 {
         return Err(io::Error::last_os_error());
     }
-    Ok(())
+    Ok(FaultDevice(path))
 }

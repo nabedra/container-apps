@@ -25,7 +25,7 @@ fetch() {
 }
 
 ch=https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v55.0
-fetch "$ch/cloud-hypervisor-static" cloud-hypervisor ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59
+fetch "$ch/cloud-hypervisor-v55.0.tar.xz" engine.tar.xz 20cdf2d0cc5ff73d35ee978dab352563ccac78f83d14c686e204c07497771208
 fetch "$ch/ch-remote-static" ch-remote 2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69
 fetch https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.8.tar.xz \
     linux.tar.xz 12e8d5a973d1ad7c5a5c69882e4022b131ed715db7003fdcd760ddf8c3e51941
@@ -44,6 +44,16 @@ fetch https://musl.libc.org/releases/musl-1.2.6.tar.gz \
     musl.tar.gz d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a
 
 target=x86_64-unknown-linux-musl
+# Use upstream's vendored release tarball, including its locked dependencies.
+mkdir "$tmp/engine"
+tar -xJf "$tmp/src/engine.tar.xz" --strip-components=1 -C "$tmp/engine"
+(
+    cd "$tmp/engine"
+    patch --fuzz=0 -p1 < "$scripts/virtio-mem-cow.patch"
+    CH_EXTRA_VERSION=nca-cow cargo build --frozen --target "$target" --release \
+        -j "$jobs" -p cloud-hypervisor --features mshv --target-dir "$tmp/target"
+)
+install -m 755 "$tmp/target/$target/release/cloud-hypervisor" "$tmp/src/"
 cargo build --manifest-path guest/Cargo.toml --release --locked --target "$target" \
     --target-dir "$tmp/target" -j "$jobs"
 cp "$tmp/target/$target/release/nca-guest" "$tmp/work/"

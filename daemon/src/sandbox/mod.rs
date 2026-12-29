@@ -169,9 +169,8 @@ impl Vm {
             id: id.to_owned(),
             incarnation,
             disk: root.join("boxes").join(id).join("root.ext4"),
-            // The sparse XFS mount is deliberately nodev. Keep the
-            // per-engine device on the daemon data filesystem instead.
-            fault_device: root.parent().unwrap().join("sandbox-devices").join(id),
+            // Both the sandbox and the daemon's data volume can be nodev.
+            fault_device: Path::new("/dev/nca-userfaultfd").join(id),
         }
     }
 

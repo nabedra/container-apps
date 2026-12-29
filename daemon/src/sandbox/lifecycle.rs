@@ -249,7 +249,7 @@ impl Vm {
                 "--runtime",
                 &unit,
                 &format!("CPUQuota={}%", u64::from(cpu) * 100),
-                &format!("MemoryMax={memory}"),
+                &format!("MemoryMax={}", super::engine::service_memory(memory, cpu)?),
             ]))
         })
         .await??;

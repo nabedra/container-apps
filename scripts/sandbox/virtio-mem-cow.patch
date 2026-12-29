@@ -1,0 +1,37 @@
+--- a/vmm/src/vm.rs
++++ b/vmm/src/vm.rs
+@@ -484,5 +484,9 @@
+         || pvmemcontrol
+         || mem.mergeable
+-        || mem.hotplug_size.is_some()
++        // NCA: the unused virtio-mem aperture is a separate anonymous
++        // region. Leave it untouched, including for future hotplug.
++        || (mem.hotplug_size.is_some()
++            && (mem.hotplug_method != HotplugMethod::VirtioMem
++                || mem.hotplugged_size.unwrap_or_default() != 0))
+         || unsupported_zone)
+ }
+--- a/vmm/src/memory_manager.rs
++++ b/vmm/src/memory_manager.rs
+@@ -1138,6 +1138,21 @@
+         saved_regions: &MemoryRangeTable,
+     ) -> Result<(), Error> {
+         let guest_memory = self.guest_memory.memory();
++        // NCA: never overlay a virtio-mem region. Its unplug operation
++        // needs MADV_DONTNEED to return zeroes even for a malformed image.
++        if self.memory_zones.values().any(|zone| {
++            zone.virtio_mem_zone.as_ref().is_some_and(|hot| {
++                let base = hot.region.start_addr().raw_value();
++                let end = base + hot.region.len();
++                saved_regions.ranges().iter().any(|range| {
++                    range.gpa < end && range.gpa.saturating_add(range.length) > base
++                })
++            })
++        }) {
++            return Err(Error::SnapshotMmap(io::Error::other(
++                "copy-on-write restore overlaps virtio-mem",
++            )));
++        }
+         if !is_restore_cow_compatible(&guest_memory, saved_regions) {
+             info!("Restore (mode=copyonwrite): guest RAM unsuitable, falling back to copy");
+             return self.fill_saved_regions(file_path, saved_regions);
