@@ -290,6 +290,25 @@ async fn provision(cfg: &NodeConfig, url: &str) -> Result<(), String> {
     ready(&cfg.data_dir).map(|_| ())
 }
 
+/// Patch the current report in one statement so a concurrent capacity or
+/// reserve update cannot be lost. Use the startup measurement only if the
+/// first write failed and there is still no report. Identity stores bytes.
+fn store_sandbox_status(local: &LocalHandle, initial: &str, message: &str) -> crate::Result<bool> {
+    let conn = local
+        .conn
+        .lock()
+        .map_err(|_| crate::Error::internal("local.db lock poisoned"))?;
+    let changed = conn.execute(
+        "INSERT INTO identity (key, value)
+         VALUES (?1, CAST(json_set(?3, '$.facts.sandboxes', ?2) AS BLOB))
+         ON CONFLICT(key) DO UPDATE
+         SET value = CAST(json_set(CAST(value AS TEXT), '$.facts.sandboxes', ?2) AS BLOB)
+         WHERE json_extract(CAST(value AS TEXT), '$.facts.sandboxes') IS NOT ?2",
+        [cluster::keys::FACTS, message, initial],
+    )?;
+    Ok(changed != 0)
+}
+
 /// Measure and report ordinary capacity immediately, then refresh just the
 /// sandbox fact as the runtime and default disk become available.
 pub(crate) async fn run(
@@ -301,19 +320,23 @@ pub(crate) async fn run(
 ) {
     let facts = facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
     let reserve = cluster::effective_reserve(&cfg, &local);
-    let mut report = FactsReport { facts, reserve };
-    let publish = |report: &FactsReport| {
-        match serde_json::to_vec(report) {
-            Ok(raw) => {
-                if let Err(e) = local.put(cluster::keys::FACTS, &raw) {
-                    tracing::warn!("cannot store this machine's facts: {e}");
-                }
-            }
-            Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
+    let initial = match serde_json::to_string(&FactsReport { facts, reserve }) {
+        Ok(raw) => raw,
+        Err(e) => {
+            tracing::warn!("cannot encode this machine's facts: {e}");
+            return;
         }
-        status.facts_measured();
     };
-    publish(&report);
+    if let Err(e) = local.put(cluster::keys::FACTS, initial.as_bytes()) {
+        tracing::warn!("cannot store this machine's facts: {e}");
+    } else {
+        status.facts_measured();
+    }
+    let advertise = |message: &str| match store_sandbox_status(&local, &initial, message) {
+        Ok(true) => status.facts_measured(),
+        Ok(false) => {}
+        Err(e) => tracing::warn!("cannot store this machine's sandbox status: {e}"),
+    };
     let update = async {
         let mut last = None;
         loop {
@@ -324,12 +347,6 @@ pub(crate) async fn run(
             else {
                 tokio::time::sleep(Duration::from_secs(1)).await;
                 continue;
-            };
-            let mut advertise = |message: &str| {
-                if report.facts.sandboxes.as_deref() != Some(message) {
-                    report.facts.sandboxes = Some(message.into());
-                    publish(&report);
-                }
             };
             // Host group lookups can block on a directory service.
             let host = crate::probe::blocking(facts::sandbox_host)
