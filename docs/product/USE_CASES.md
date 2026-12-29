@@ -52,7 +52,7 @@ I give my agents computers of their own inside my cluster.
 - ⚪ My sandbox sleeps when nobody uses it and picks up where it left off when I return. [VBOX-003, 016][boxes]
 - ⚪ I copy a running sandbox so several agents can try different ideas from the same point. [VBOX-004][boxes]
 - ⚪ I give each team a key and a resource limit so they can create their own sandboxes. [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
-- ⚪ I can resize my machine while it runs and keep it for as long as I want. [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
+- 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. Startup speed, retention and upgrades still need checks.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
 - ⚪ I save a sandbox for later and can recover its disk on another machine if its host fails. [VBOX-008, 014, 025][boxes]
 
 [boxes]: ../testing/1.3.0/daemon/STATUS.md
