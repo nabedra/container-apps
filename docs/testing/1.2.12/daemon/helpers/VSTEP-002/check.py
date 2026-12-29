@@ -127,9 +127,11 @@ def same_at_both(m1, m2, start, end):
     one, two = by_who(m1.between(start, end)), by_who(m2.between(start, end))
     both = one.keys() & two.keys()
     versions = {u: {v.version for v in one[u] + two[u]} for u in both}
+    late = [v.begin - start for u in both if len(versions[u]) > 1 for v in one[u] + two[u] if v.version == "1"]
     return {"users_at_both": len(both), "answers": sum(len(one[u]) + len(two[u]) for u in both),
             "users_with_new": sum("1" not in versions[u] for u in both),
-            "users_with_two_versions": sum(len(got) > 1 for got in versions.values())}
+            "users_with_two_versions": sum(len(got) > 1 for got in versions.values()),
+            "their_last_old_answer_after_s": round(max(late), 3) if late else None}
 
 
 def first_step(visits, version, start, end):
