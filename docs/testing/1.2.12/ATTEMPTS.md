@@ -4,5 +4,6 @@ Two for each record. A fix round that touches a sentence of a record uses one of
 
 | Record | Used | What happened |
 | --- | --- | --- |
+| VSTEP-001 | 1 | Passed on its first run, on the final build `ffa9b08fa` |
 | VSTEP-005 | 1 | Passed on its first run, with the rule of `917a0924d` |
 | VSTEP-008 | 1 | Passed on its first run, on the build of `ffa9b08fa` |
