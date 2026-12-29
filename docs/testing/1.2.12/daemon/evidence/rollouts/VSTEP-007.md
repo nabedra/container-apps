@@ -75,15 +75,39 @@ beyond what the tries differ among themselves.
 
 - After a kill 25 requests in (1) and 15 in (4) took 1.0 s, all begun in the first 1.1 s after it: they were tried at the
   dead pod first. From then on no answer was slow.
-- 18 s after m4 was back from the kill of (1), **m1 and m2 did not reach each other's pods** for about 4 s, though nobody
-  had touched them ([their logs](assets/VSTEP-007/run/machines-that-did-not-answer.txt)). 27 requests of the next app took
-  1.0 s and none failed. It happened once, and in none of the other five clusters whose logs were compared.
+- When the first app after (1) began, **m1 and m2 did not reach each other's pods** for about 4 s
+  ([their logs](assets/VSTEP-007/run/machines-that-did-not-answer.txt)). 27 of its requests took 1.0 s and none failed.
+  m4 had been back for 18 s, but that is not the cause. Machines are peers in WireGuard only while an app needs it, so
+  the end of the last app ended their session, and the next app made both begin a new one at the same moment. If their
+  first messages cross, both answer, neither has a session, and WireGuard tries again only after 5 s. In this run the
+  messages were not recorded, so that is inferred: the last pod of (1) ended at 13:20:16.54, the first of the next app
+  began at 13:20:16.87, and the gap was over at 13:20:21.83. It was recorded [after the run](#after-the-run).
+
+## After the run
+
+Not judged and no attempt: 14:05 to 14:30 UTC on the same day and the same build, with
+[besides.py](../../helpers/VSTEP-007/besides.py) on one new cluster, and then on one of 1.2.11. The load was at most 2.3 in
+the first two rows and 7.5 later. The script had counted wrongly, so it was corrected and read the same recordings again
+([besides](assets/VSTEP-007/besides)).
+
+| What | Observed |
+| --- | --- |
+| m4 killed at 5% with 8 pods of version 1. It had their slots 3 and 5, and slot 3 of version 2 | 8 ready again after **66.7 s**, both new ones image 1 blue. The share stayed at 5%, and 0 of 13,937 requests failed |
+| The same with m4 drained | **Never under 8**. The two that moved were ready after 0.9 and 12.9 s, both image 1 blue. The share stayed at 5%, and 0 of 10,701 requests failed |
+| m4 away and back five times | Twice an app ran all the time: all 645 probes between m1 and m2 were answered. Three times a new app began 15 s after m4 was back: no gap either. The only gap came with an app that began 38 s after the third time, and is the first of the eight below |
+| m1 and m2 become peers again because an app begins | 1.2.12: in **8 of 119** times they had no session at first, six times for 5.1 to 5.3 s and twice, when the second try crossed too, for 10.3 and 10.4 s. 1.2.11: in **1 of 153**, for 5.1 s |
+
+In all 9 the first messages were 0.7 to 2.5 ms apart and both sides had answered
+([1.2.12](assets/VSTEP-007/besides/crossed.txt), [1.2.11](assets/VSTEP-007/besides/1.2.11/crossed.txt)). So 1.2.12 did not
+bring it: `overlay.rs`, `wireguard.rs` and `reach.rs` are the same in both. Whether it is more frequent now is not known:
+m4 had been drained before 113 of the 119, while 1.2.11 had all four machines.
 
 ## Not observed
 
-- **A lost pod whose slot also has a pod of version 2.** At 5% version 2 had the slots 0 and 1, on m1 and m2, which are
-  ingress. The pod that was killed or drained was always that of slot 3, on m4. The API document has another rule for a
-  slot with a new pod, and #972 changed it.
+- **A lost pod whose slot has a pod of version 2 on another machine.** Both pods of a slot were always on the same
+  machine, so both were lost or drained together, also [after the run](#after-the-run).
+- What visitors get while two machines have no session and the only pod is on the other one. No visitors were there in
+  the 9 times above.
 - A pod lost while the version before is kept, after everybody has the new one. The specification names it, the criteria
   do not.
 - The command of version 1: only its image and a variable were compared, as the criteria say.
@@ -106,4 +130,6 @@ cd docs/testing/1.2.12/daemon/helpers/VSTEP-007
 python3 check.py NCA "$(mktemp -d)/run"                                        # 18 minutes
 python3 check.py NCA_1.2.11 "$(mktemp -d)/run" --control --only faileddrain    # 2 minutes
 python3 check.py NCA_1.2.11 "$(mktemp -d)/run" --control --only failed         # 7 minutes
+python3 besides.py NCA "$(mktemp -d)/run"                                      # 15 minutes
+python3 besides.py NCA_1.2.11 "$(mktemp -d)/run" --control                     # 10 minutes
 ```
