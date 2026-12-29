@@ -17,7 +17,7 @@
 | VBOX-013 | An authorized setup runs once | use-case | PASS | [Two creates shared one setup. Script and digest changes reran it, failed setup retried and both restricted grants were denied.](evidence/sandboxes/VBOX-013.md) |
 | VBOX-014 | A saved disk starts independent machines | use-case | PASS | [Three guests restored the file without the service and kept independent writes. Deleting the save blocked a fourth create.](evidence/sandboxes/VBOX-014.md) |
 | VBOX-015 | A machine grows while it runs | use-case | PASS | [Growth and write confirmed in 2.053 s. All 60 replies arrived and disk shrink was refused.](evidence/sandboxes/VBOX-015.md) |
-| VBOX-016 | A name keeps the machine until removal | liveness | PENDING | Run VBOX-016 with its negative control. |
+| VBOX-016 | A name keeps the machine until removal | liveness | PARTIAL_PASS | [Both expiries, explicit removals, oldest-disk recovery and day-31 controls passed. Automatic sleep was excluded.](evidence/sandboxes/VBOX-016.md) |
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
 | VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
 | VBOX-019 | A link shares only the requested service | use-case | PARTIAL_PASS | [Automatic HTTPS, renewal, privacy and forwarding passed. The owner upload lacked the full chain. Both attempts used.](evidence/sandboxes/VBOX-019.md) |
