@@ -8,6 +8,7 @@ use crate::{
     scheduler::pinned_digest,
     types::{ImageRef, RegistryAuth},
 };
+use aws_lc_rs::digest;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::io::{self, Result};
@@ -22,6 +23,21 @@ pub(super) async fn cache(
     auth: Option<&RegistryAuth>,
     builtin: bool,
 ) -> Result<PathBuf> {
+    let source = resolve(cfg, image, auth, builtin).await?;
+    materialize(cfg, &source, auth).await
+}
+
+pub(super) struct Source {
+    pub(super) pinned: ImageRef,
+    key: String,
+}
+
+pub(super) async fn resolve(
+    cfg: &NodeConfig,
+    image: &str,
+    auth: Option<&RegistryAuth>,
+    builtin: bool,
+) -> Result<Source> {
     let docker = Docker::new(cfg.docker_socket.clone());
     let normalized =
         crate::contract::validate::normalize_image(image).map_err(|why| invalid(&why))?;
@@ -44,8 +60,39 @@ pub(super) async fn cache(
         pin
     };
     let pinned = ImageRef(format!("{}@{}", docker::repository(image), digest.0));
+    // An untrusted registry can claim another repository's digest. Never
+    // use that claim to select a private image or the signed default.
+    let key = if builtin {
+        digest.0["sha256:".len()..].to_owned()
+    } else {
+        // A manifest lookup alone need not grant pull access. Check even
+        // when Docker or either of our disk caches already has the image.
+        pull(&docker, &pinned, auth).await?;
+        format!(
+            "repo-{}",
+            hex::encode(digest::digest(&digest::SHA256, pinned.0.as_bytes()))
+        )
+    };
+    Ok(Source { pinned, key })
+}
+
+async fn pull(docker: &Docker, pinned: &ImageRef, auth: Option<&RegistryAuth>) -> Result<()> {
+    docker
+        .pull(pinned, auth)
+        .await
+        .map_err(|_| io::Error::other("could not pull the sandbox image"))?;
+    Ok(())
+}
+
+pub(super) async fn materialize(
+    cfg: &NodeConfig,
+    source: &Source,
+    auth: Option<&RegistryAuth>,
+) -> Result<PathBuf> {
+    let docker = Docker::new(cfg.docker_socket.clone());
+    let pinned = &source.pinned;
     let root = disk::root(&cfg.data_dir);
-    let key = &digest.0["sha256:".len()..];
+    let key = &source.key;
     let path = root.join("images").join(format!("{key}.ext4"));
     if path.is_file() {
         return Ok(path);
@@ -55,17 +102,14 @@ pub(super) async fn cache(
         return Ok(path);
     }
     if !docker
-        .image_present(&pinned)
+        .image_present(pinned)
         .await
         .map_err(|e| io::Error::other(e.message))?
     {
-        docker
-            .pull(&pinned, auth)
-            .await
-            .map_err(|e| io::Error::other(e.message))?;
+        pull(&docker, pinned, auth).await?;
     }
     if docker
-        .image_platform(&pinned)
+        .image_platform(pinned)
         .await
         .map_err(|e| io::Error::other(e.message))?
         .as_deref()
