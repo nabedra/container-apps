@@ -11,18 +11,36 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
-#[command(
-    name = "nca",
-    version,
-    about = "Nabedra Container Apps",
-    after_help = "Set a remote cluster with nca context add or choose one with --context NAME."
+#[command(name = "nca", version)]
+#[cfg_attr(
+    feature = "daemon",
+    command(
+        about = "Nabedra Container Apps: daemon and CLI",
+        after_help = "Admin commands use --context NAME, else the current context, else the local \
+                  daemon's socket (/run/nca/nca.sock, as root)."
+    )
+)]
+#[cfg_attr(
+    not(feature = "daemon"),
+    command(
+        about = "Nabedra Container Apps",
+        after_help = "Set a remote cluster with nca context add or choose one with --context NAME."
+    )
 )]
 pub struct Cli {
     /// Machine-readable output: the API's response body, unchanged.
     #[arg(long, global = true)]
     pub json: bool,
-    /// Remote context from ~/.config/nca/contexts.json (default: the current one, else the
-    /// local socket; `local` names the socket).
+    #[cfg_attr(
+        feature = "daemon",
+        arg(
+            help = "Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; 'local' names the socket)."
+        )
+    )]
+    #[cfg_attr(
+        not(feature = "daemon"),
+        arg(help = "Remote context (default: the current one).")
+    )]
     #[arg(long, global = true)]
     pub context: Option<String>,
     #[command(subcommand)]

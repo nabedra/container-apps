@@ -52,7 +52,7 @@ impl Write for Upload {
 
 async fn upload(c: &Client, source: PathBuf, target: String) -> Result<()> {
     let info = fs::symlink_metadata(&source)?;
-    if !info.is_dir() && !info.is_file() {
+    if linked(&info) || (!info.is_dir() && !info.is_file()) {
         return Err(Error::invalid("copy a regular file or directory"));
     }
     let (tx, rx) = mpsc::channel(4);
@@ -96,12 +96,13 @@ impl Drop for Bare {
 }
 
 fn pack(dir: &Path, writer: impl Write) -> Result<()> {
-    let dir = dir.canonicalize()?;
+    let dir = std::path::absolute(dir)?;
     let mut git = Command::new("git");
     git.current_dir(&dir)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE")
+        .env("GIT_LITERAL_PATHSPECS", "1")
         .args([
             "-c",
             "core.fsmonitor=false",
@@ -164,8 +165,10 @@ fn pack(dir: &Path, writer: impl Write) -> Result<()> {
             for item in fs::read_dir(dir.join(&folder))? {
                 let item = item?;
                 let name = folder.join(item.file_name());
-                let kind = item.file_type()?;
+                let info = item.metadata()?;
+                let kind = info.file_type();
                 if item.file_name().eq_ignore_ascii_case(".git")
+                    || linked(&info)
                     || !kind.is_file() && !kind.is_dir()
                 {
                     continue;
@@ -217,6 +220,9 @@ struct Download {
 }
 impl Read for Download {
     fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        if out.is_empty() {
+            return Ok(0);
+        }
         if self.current.is_empty() {
             self.current = self
                 .rx
@@ -262,7 +268,10 @@ async fn download(c: &Client, target: String, destination: PathBuf) -> Result<()
 /// Staging beside the destination avoids following existing hard links or
 /// truncating a good file when the connection breaks.
 fn save(path: &Path, mut data: impl Read, entry: Option<(u32, u64)>) -> Result<()> {
-    if path.symlink_metadata().is_ok_and(|m| !m.is_file()) {
+    if path
+        .symlink_metadata()
+        .is_ok_and(|m| linked(&m) || !m.is_file())
+    {
         return Err(Error::invalid("destination must be a regular file"));
     }
     let tmp = path.with_file_name(format!(".nca-{}", Uuid::new_v4()));
@@ -297,12 +306,50 @@ fn unsafe_entry() -> Error {
     Error::invalid("unsafe sandbox archive entry")
 }
 
+fn linked(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // A junction is a reparse point too, but may report itself as a directory.
+        meta.file_attributes() & 0x400 != 0
+    }
+    #[cfg(not(windows))]
+    meta.is_symlink()
+}
+
+#[cfg(windows)]
+fn windows_alias(name: &str) -> bool {
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
+    // Device names are aliases even with an extension, and NTFS may give
+    // .git a short directory name.
+    matches!(
+        stem.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
+    ) || stem.starts_with("GIT~")
+        || stem
+            .strip_prefix("COM")
+            .or_else(|| stem.strip_prefix("LPT"))
+            .is_some_and(|n| {
+                matches!(
+                    n,
+                    "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            })
+}
+
 fn directory(path: &Path) -> Result<()> {
     match fs::create_dir(path) {
         Ok(()) => Ok(()),
-        Err(e)
-            if e.kind() == io::ErrorKind::AlreadyExists && fs::symlink_metadata(path)?.is_dir() =>
-        {
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+            let info = fs::symlink_metadata(path)?;
+            if linked(&info) || !info.is_dir() {
+                return Err(unsafe_entry());
+            }
             Ok(())
         }
         Err(e) => Err(e.into()),
@@ -338,6 +385,10 @@ fn extract(root: &Path, data: impl Read) -> Result<()> {
                 || text.eq_ignore_ascii_case(".git")
                 || text.ends_with(['.', ' '])
             {
+                return Err(unsafe_entry());
+            }
+            #[cfg(windows)]
+            if windows_alias(text) {
                 return Err(unsafe_entry());
             }
             destination.push(component);

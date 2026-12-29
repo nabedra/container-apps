@@ -955,7 +955,8 @@ impl std::fmt::Debug for Context {
 }
 
 impl Contexts {
-    /// `$XDG_CONFIG_HOME/nca/contexts.json`, else `$HOME/.config/nca/contexts.json`.
+    /// `nca/contexts.json` below `$XDG_CONFIG_HOME`, else `%LOCALAPPDATA%`
+    /// on Windows or `$HOME/.config` elsewhere.
     pub fn path() -> Result<PathBuf> {
         if let Some(x) = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
             return Ok(PathBuf::from(x).join("nca").join("contexts.json"));
@@ -984,7 +985,7 @@ impl Contexts {
         }
     }
 
-    /// Writes the file `0600` (it holds API keys), atomically.
+    /// Replace atomically. Use 0600 on Unix and inherit the profile's ACL on Windows.
     pub fn save(&self) -> Result<()> {
         use std::io::Write;
         #[cfg(unix)]
