@@ -1,0 +1,8 @@
+before the turns, 14:10:34.455: +0.0 ms m2 first message, +0.7 ms m1 first message, +1.0 ms m1 answer, +1.3 ms m2 answer, +5122.5 ms m1 first message, +5122.8 ms m2 answer
+turn 65, 14:17:06.923: +0.0 ms m1 first message, +1.2 ms m2 first message, +2.2 ms m2 answer, +2.4 ms m1 answer, +5147.9 ms m1 first message, +5148.1 ms m2 answer
+turn 74, 14:17:39.765: +0.0 ms m2 first message, +1.0 ms m1 first message, +1.3 ms m2 answer, +1.5 ms m1 answer, +5283.9 ms m1 first message, +5284.2 ms m2 answer
+turn 75, 14:17:47.351: +0.0 ms m2 first message, +1.4 ms m1 first message, +1.7 ms m2 answer, +2.6 ms m1 answer, +5126.3 ms m1 first message, +5126.3 ms m2 first message, +5126.6 ms m1 answer, +5126.6 ms m2 answer, +10326.5 ms m2 first message, +10327.1 ms m1 answer
+turn 86, 14:18:31.508: +0.0 ms m1 first message, +1.0 ms m2 first message, +1.3 ms m1 answer, +1.7 ms m2 answer, +5174.8 ms m2 first message, +5175.0 ms m1 answer
+turn 87, 14:18:38.978: +0.0 ms m1 first message, +2.5 ms m2 first message, +2.7 ms m2 answer, +2.9 ms m1 answer, +5110.0 ms m1 first message, +5112.9 ms m2 answer
+turn 91, 14:18:56.295: +0.0 ms m1 first message, +1.1 ms m2 first message, +1.5 ms m2 answer, +1.8 ms m1 answer, +5302.3 ms m2 first message, +5302.4 ms m1 first message, +5302.7 ms m2 answer, +5303.3 ms m1 answer, +10400.5 ms m2 first message, +10400.8 ms m1 answer
+turn 96, 14:19:21.957: +0.0 ms m1 first message, +1.9 ms m2 first message, +3.4 ms m2 answer, +3.6 ms m1 answer, +5143.9 ms m1 first message, +5144.1 ms m2 answer

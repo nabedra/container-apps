@@ -1,0 +1,399 @@
+[
+ {
+  "criterion": "-",
+  "part": "kill8",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   13937
+  ],
+  "wanted": [
+   100,
+   13937
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "kill8",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0022,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "pods of version 1 that were ready, by seconds after the kill",
+  "value": [
+   [
+    0.0,
+    6
+   ],
+   [
+    66.72,
+    7
+   ],
+   [
+    66.74,
+    8
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "8 pods of version 1 are ready again, and stay, after (s), counted from the kill of m4",
+  "value": 66.74,
+  "wanted": "at most 120",
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "pods of version 1 that came back",
+  "value": [
+   "image 1 blue, slot 3 on m1 after 66.7 s",
+   "image 1 blue, slot 5 on m2 after 66.7 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "after it: what each of the 8 pods answered",
+  "value": [
+   "239 times image 1 blue",
+   "249 times image 1 blue",
+   "245 times image 1 blue",
+   "249 times image 1 blue",
+   "243 times image 1 blue",
+   "246 times image 1 blue",
+   "246 times image 1 blue",
+   "240 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "ready pods of version 2, by seconds after the kill",
+  "value": [
+   [
+    0.0,
+    3
+   ],
+   [
+    67.65,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "the share all the time",
+  "value": [
+   "5"
+  ],
+  "wanted": [
+   "5"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "what the status says at the end",
+  "value": {
+   "share": 5,
+   "state": "waiting",
+   "old": {
+    "revision": 1,
+    "images": [
+     "172.30.95.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"
+    ],
+    "pods": 8,
+    "ready_pods": 8,
+    "requests": 11891,
+    "errors": 21
+   },
+   "new": {
+    "revision": 3,
+    "images": [
+     "172.30.95.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"
+    ],
+    "pods": 4,
+    "ready_pods": 4,
+    "requests": 477,
+    "errors": 3
+   }
+  },
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "kill8",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 13461,
+   "image 2 green": 476
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "kill8",
+  "what": "the slowest answer around the kill (s)",
+  "value": 1.0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "kill8",
+  "what": "failed requests that had begun when the machine was gone, so in flight there",
+  "value": 0,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "kill8",
+  "what": "other failed requests of 13937",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "web1",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   1996
+  ],
+  "wanted": [
+   100,
+   1996
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "web1",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0023,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "web1",
+  "what": "other failed requests of 1996",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "web2",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   1995
+  ],
+  "wanted": [
+   100,
+   1995
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "web2",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0022,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "web2",
+  "what": "other failed requests of 1995",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "web3",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   1997
+  ],
+  "wanted": [
+   100,
+   1997
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "web3",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0022,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "web3",
+  "what": "other failed requests of 1997",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "the share all the time",
+  "value": [
+   "5"
+  ],
+  "wanted": [
+   "5"
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "drain8",
+  "what": "requests a second, and those that were recorded",
+  "value": [
+   100.0,
+   10701
+  ],
+  "wanted": [
+   100,
+   10701
+  ],
+  "ok": true
+ },
+ {
+  "criterion": "-",
+  "part": "drain8",
+  "what": "how late the latest 1% of them began (s), above 0.1 on a busy laptop",
+  "value": 0.0023,
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "the fewest pods of version 1 that were ready at any moment, by their own logs",
+  "value": 8,
+  "wanted": 8,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "pods of version 1 that were ready, by seconds from 1 s before the drain on",
+  "value": [
+   [
+    0.0,
+    8
+   ],
+   [
+    1.91,
+    9
+   ],
+   [
+    11.99,
+    8
+   ],
+   [
+    13.9,
+    9
+   ],
+   [
+    24.14,
+    8
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "pods of version 1 that moved",
+  "value": [
+   "image 1 blue, slot 3 to m1 after 0.9 s",
+   "image 1 blue, slot 5 to m3 after 12.9 s"
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "after the drain, those that moved: what each of the 2 pods answered",
+  "value": [
+   "523 times image 1 blue",
+   "380 times image 1 blue"
+  ],
+  "wanted": "each one, and only image 1 blue",
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "ready pods of version 2, by seconds from 1 s before the drain on",
+  "value": [
+   [
+    0.0,
+    4
+   ],
+   [
+    2.04,
+    5
+   ],
+   [
+    12.12,
+    4
+   ]
+  ],
+  "wanted": null,
+  "ok": true
+ },
+ {
+  "criterion": "a",
+  "part": "drain8",
+  "what": "the images and colors that all visitors got",
+  "value": {
+   "image 1 blue": 10264,
+   "image 2 green": 437
+  },
+  "wanted": "image 1 blue, image 2 green",
+  "ok": true
+ },
+ {
+  "criterion": "7",
+  "part": "drain8",
+  "what": "other failed requests of 10701",
+  "value": 0,
+  "wanted": 0,
+  "ok": true
+ }
+]
