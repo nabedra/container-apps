@@ -1,0 +1,65 @@
+== 1.2.12: seconds after the first exit of a pod of version d
+  -3.499  app.updated  
+  -3.493  pod.scheduled  
+  -3.493  pod.scheduled  
+  -3.493  pod.scheduled  
+  -3.317  pod.started  
+  -3.317  pod.started  
+  -3.317  pod.started  
+  -3.089  pod.ready  
+  -3.083  pod.ready  
+  -3.076  pod.ready  
+   0.010  pod.failed  container exited with code 1
+   0.010  pod.failed  container exited with code 1
+   0.010  pod.failed  container exited with code 1
+   0.151  pod.started  
+   0.225  pod.started  
+   0.352  pod.started  
+   0.531  app.degraded  the new version exited with code 1 (6 of 148 requests failed), the version before keeps serving
+   0.538  pod.draining  
+   0.538  pod.draining  
+   0.691  pod.ready  
+   1.630  pod.stopped  
+   1.631  pod.stopped  
+-- what the two ingress machines logged
+  -0.074  m1  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.8:8080 why="Connection refused (os error 111)"
+   0.947  m1  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.2.9:8080 why="no connection within 1 s"
+   0.967  m1  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.9:8080 why="no connection within 1 s"
+   1.027  m1  ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/8.221 asked=78 broken=7 why=no connection
+  -0.082  m2  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.2.9:8080 why="Connection refused (os error 111)"
+  -0.062  m2  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.9:8080 why="Connection refused (os error 111)"
+  -0.043  m2  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.8:8080 why="Connection refused (os error 111)"
+   1.018  m2  ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/8.221 asked=78 broken=7 why=no connection
+
+== 1.2.11: seconds after the first exit of a pod of version d
+  -3.729  app.updated  
+  -3.706  pod.scheduled  
+  -3.706  pod.scheduled  
+  -3.706  pod.scheduled  
+  -3.450  pod.started  
+  -3.444  pod.started  
+  -3.444  pod.started  
+  -3.207  pod.ready  
+  -3.204  pod.ready  
+  -3.182  pod.ready  
+   0.005  pod.failed  container exited with code 1
+   0.005  pod.failed  container exited with code 1
+   0.006  pod.failed  container exited with code 1
+   0.159  pod.started  
+   0.189  pod.started  
+   0.333  pod.started  
+   0.526  app.degraded  the new version exited with code 1 (8 of 148 requests failed), the version before keeps serving
+   0.533  pod.draining  
+   0.533  pod.draining  
+   0.653  pod.ready  
+   1.712  pod.stopped  
+   1.712  pod.stopped  
+-- what the two ingress machines logged
+  -0.190  m1  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.8:8080 why="Connection refused (os error 111)"
+  -0.171  m1  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.2.9:8080 why="Connection refused (os error 111)"
+  -0.151  m1  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.9:8080 why="Connection refused (os error 111)"
+   0.910  m1  ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/8.224 asked=77 broken=7 why=no connection
+  -0.181  m2  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.9:8080 why="Connection refused (os error 111)"
+  -0.156  m2  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.2.9:8080 why="Connection refused (os error 111)"
+   0.841  m2  ingress::pool: a pod failed; others are asked first for 10 s pod=100.64.1.8:8080 why="no connection within 1 s"
+   0.899  m2  ingress::trial: a new version breaks requests: they all go to the version before again trial=web/main/8.224 asked=77 broken=7 why=no connection, connection closed without an answer

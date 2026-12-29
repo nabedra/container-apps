@@ -1,0 +1,17 @@
+# Older records checked again on 1.2.12
+
+Steps, promote and rollback touch the code of these records. Their rows are unchanged. Each ran once on the final program,
+on 2026-12-29. **No FAIL is new in 1.2.12:** two are as on 1.2.6, and the third is the same on 1.2.11.
+
+| Record | Status | Note |
+|---|---|---|
+| VNET-003 | PASS | [Evidence](evidence/recheck/VNET-003.md). No request of three rollouts failed (5,503), nor during a version that never got ready (6,072). |
+| COR-081 | PASS | [Evidence](evidence/recheck/COR-081.md). Of 8,202 requests none went to a pod that had not been ready for 5 s or more. The control fails, as it has to. |
+| COR-082 | FAIL | [Evidence](evidence/recheck/COR-082.md). As on 1.2.6: 0 of 20,040 requests failed. The text still asks for 10 s before a new pod gets requests, and the control does not apply any more. |
+| VROLL-001 | FAIL | [Evidence](evidence/recheck/VROLL-001.md). As on 1.2.6: the program meets all 7 sentences, but the control, 1.2.5, meets one that it should fail. |
+| VSC-002 | PASS | [Evidence](evidence/recheck/VSC-002.md). Missing reports and the larger rule are now shown on a live cluster. |
+| VROLL-002 | FAIL | [Evidence](evidence/recheck/VROLL-002.md). As on 1.2.11 here: when a version exits, more requests find no pod than the check allows for. The number that the program names is right, and no visitor lost a request to it. Everything else holds; the control did not run. |
+
+Two cases of FT-202, a crash loop and a version that never gets ready in an app without `rollout`, are in
+[CORE](evidence/recheck/CORE.md#number-8-two-cases-of-ft-202). That is not a new verdict of FT-202: its other cases did not
+run, and its last verdict stays PARTIAL_PASS ([1.2.5](../../1.2.5/daemon/evidence/recheck/FT-202.md)).
