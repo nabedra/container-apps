@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The Docker machines of one check. harness.py runs it. By hand, from Linux or WSL:
 #
-#   machines.sh up NAME BINARY [MACHINES [VOTERS]]   3 or 4 machines in one cluster, m1 and m2 are ingress
+#   machines.sh up NAME BINARY [MACHINES [VOTERS]]   3 or 4 machines in one cluster, m1 and m2 are ingress, or 1
 #   machines.sh down NAME                            removes what `up NAME` made and nothing else
 #   machines.sh guard NAME PID                       waits until PID is gone, then `down NAME`
 #
@@ -79,7 +79,7 @@ formed() { # MACHINES VOTERS
     nca_on m1 machines </dev/null | python3 -c 'import json, sys
 machines = json.load(sys.stdin)["items"]
 sys.exit(len(machines) != int(sys.argv[1]) or any(m["state"] != "active" for m in machines)
-         or sum(bool(m["ingress"]) for m in machines) != 2)' "$1" &&
+         or sum(bool(m["ingress"]) for m in machines) != min(2, len(machines)))' "$1" &&
         nca_on m1 cluster status </dev/null |
         python3 -c 'import json, sys; sys.exit(len(json.load(sys.stdin)["voter_ids"]) != int(sys.argv[1]))' "$2"
 }
@@ -122,7 +122,7 @@ up() { # BINARY MACHINES VOTERS
         if [ "$m" = m2 ]; then set -- "$1" "$2" "$3" --ingress; else set -- "$1" "$2" "$3"; fi
         MX_TIMEOUT=240 join_machine "$m" m1 "$role" "${@:4}" </dev/null || { tail -5 "$LOG" >&2; return 1; }
     done
-    wait_until 180 "$2 active machines, two of them ingress, $3 controllers" formed "$2" "$3" ||
+    wait_until 180 "$2 active machines, the first two of them ingress, $3 controllers" formed "$2" "$3" ||
         { echo "The cluster did not form:" >&2; tail -20 "$LOG" >&2; return 1; }
     echo "$LIVE_SUBNET_PREFIX" >"$LIVE_WORK/subnet"
     echo "nca-$name: $2 machines in $LIVE_SUBNET_PREFIX.0/24 after $((SECONDS - started)) s"
@@ -131,7 +131,8 @@ up() { # BINARY MACHINES VOTERS
 case $action in
 up)
     binary=${3:?the nca binary to run} machines=${4:-3} voters=${5:-3}
-    [[ $machines =~ ^[34]$ && $voters =~ ^[13]$ ]] || { echo "3 or 4 machines, 1 or 3 voters" >&2; exit 2; }
+    [[ $machines =~ ^[134]$ && $voters =~ ^[13]$ && $voters -le $machines ]] ||
+        { echo "1, 3 or 4 machines, 1 or 3 voters" >&2; exit 2; }
     trap 'code=$?; [ $code = 0 ] || down; exit $code' EXIT
     trap 'exit 130' INT TERM HUP
     up "$binary" "$machines" "$voters"

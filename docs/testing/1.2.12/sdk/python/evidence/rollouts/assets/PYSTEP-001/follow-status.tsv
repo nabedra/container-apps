@@ -1,0 +1,36 @@
+second	state	share	next	new_ready	old_ready	app	message
+0.0	-	-	-	-	-	ready	-
+5.3	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod follow:0:28: container running: waiting for the readiness check
+6.0	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 13:56 UTC
+36.2	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:57 UTC
+36.7	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:57 UTC; pod follow:1:33: container running: waiting for the readiness check
+37.2	waiting	50	100	2/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:57 UTC
+67.0	waiting	100	None	2/2	2/2	rolling_out	everybody has the new version, which is judged for 10 more seconds
+78.0	kept	100	None	2/2	2/2	ready	everybody has the new version, the version before stays ready until 13:57 UTC
+84.2	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready
+84.5	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod follow:0:43: container running: waiting for the readiness check
+85.0	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 13:58 UTC
+85.5	-	-	-	-	-	failed	the new version failed 7 of 7 requests (500), the version before keeps serving
+87.7	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready
+88.0	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod follow:0:52: container running: waiting for the readiness check
+88.7	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 13:58 UTC
+92.0	waiting	10	50	0/1	2/2	rolling_out	the new version stays at 10% of visitors: its pod has not passed its ready check since 13:57 UTC; pod follow:0:52: container exited with code 1
+92.2	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 13:58 UTC
+92.5	-	-	-	-	-	failed	the new version exited with code 1 (0 of 110 requests failed), the version before keeps serving
+94.7	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready
+95.0	starting	10	50	0/1	2/2	rolling_out	10% of visitors get the new version once its pods are ready; pod follow:0:65: container running: waiting for the readiness check
+95.5	waiting	10	50	1/1	2/2	rolling_out	10% of visitors have the new version, 50% at 13:58 UTC
+125.5	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:58 UTC
+126.3	waiting	50	100	1/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:58 UTC; pod follow:1:75: container running: waiting for the readiness check
+126.8	waiting	50	100	2/2	2/2	rolling_out	50% of visitors have the new version, everybody at 13:58 UTC
+140.8	-	-	-	-	-	failed	the new version failed 53 of 4291 requests (500), the version before keeps serving
+143.0	-	-	-	-	-	rolling_out	-
+143.3	-	-	-	-	-	rolling_out	pod follow:0:83: container running: waiting for the readiness check
+143.8	-	-	-	-	-	rolling_out	pod follow:1:83: container running: waiting for the readiness check
+144.0	-	-	-	-	-	rolling_out	-
+156.0	-	-	-	-	-	ready	-
+157.3	-	-	-	-	-	rolling_out	-
+157.5	-	-	-	-	-	rolling_out	pod follow:0:98: container running: waiting for the readiness check
+158.0	-	-	-	-	-	rolling_out	pod follow:1:98: container running: waiting for the readiness check
+158.3	-	-	-	-	-	rolling_out	-
+170.0	-	-	-	-	-	ready	-

@@ -1,0 +1,23 @@
+second	share	state	next	new_ready	old_ready	app	message
+2.7	-	-	-	-	-	ready	-
+44.0	-	-	-	-	-	rolling_out	pod latest:0:56: container running: waiting for the readiness check
+44.7	-	-	-	-	-	rolling_out	-
+56.5	-	-	-	-	-	ready	-
+59.0	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready
+59.5	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready; pod latest:0:84: container running: waiting for the readiness check
+60.0	10	waiting	50	2/2	4/4	rolling_out	10% of visitors have the new version, 50% at 13:46 UTC
+80.5	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:47 UTC
+80.8	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:47 UTC; pod latest:2:94: container running: waiting for the readiness check
+81.3	50	waiting	100	4/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:47 UTC
+100.5	100	waiting	None	4/4	4/4	rolling_out	everybody has the new version, which is judged for 10 more seconds
+111.5	100	kept	None	4/4	4/4	ready	everybody has the new version, the version before stays ready until 13:47 UTC
+121.8	-	-	-	-	-	ready	-
+156.3	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready
+156.5	10	starting	50	0/2	4/4	rolling_out	10% of visitors get the new version once its pods are ready; pod latest:0:119: container running: waiting for the readiness check
+157.0	10	waiting	50	2/2	4/4	rolling_out	10% of visitors have the new version, 50% at 13:48 UTC
+177.8	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:48 UTC
+178.1	50	waiting	100	2/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:48 UTC; pod latest:2:133: container running: waiting for the readiness check
+178.6	50	waiting	100	4/4	4/4	rolling_out	50% of visitors have the new version, everybody at 13:48 UTC
+197.8	100	waiting	None	4/4	4/4	rolling_out	everybody has the new version, which is judged for 10 more seconds
+208.8	100	kept	None	4/4	4/4	ready	everybody has the new version, the version before stays ready until 13:49 UTC
+218.8	-	-	-	-	-	ready	-

@@ -1,0 +1,30 @@
+{"loadavg": [
+ 0.6,
+ 1.2],
+"images": {"21": "sha256:b9f9d7ccee2e8ea8b9c4b8aff1c9bc924fecea4710f1b23efe34525f0cf01336", "22": "sha256:13bae7e7498b95832f2f4c0f2014e270527cca27d91b2817cde85601209ce46e"},
+"declared": {"id": "again", "image": "172.30.198.29:5000/again:latest", "command": null, "env": {}, "reserved_cpu": 0.1, "max_cpu": null, "reserved_memory": 67108864, "max_memory": 134217728, "files": {}, "stop_timeout": 5000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": "/health", "metrics_port": null, "routes": [{"domain": "again.test", "path": "/", "https": false}], "volumes": {}, "scale": 4, "max_runtime": null, "rollout": {"steps": [10, 50], "wait": 20000, "keep": 10000, "user_header": null}},
+"commands": [
+ {"what": "push of image 21 as latest", "at": 0.48, "digest": "sha256:b9f9d7ccee2e8ea8b9c4b8aff1c9bc924fecea4710f1b23efe34525f0cf01336"},
+ {"what": "nca deploy -f /tmp/again.json --wait 120s", "at": 0.54, "took": 2.11, "exit": 0, "said": "batch app/again: created (revision 5, deployment d-7)\nCHANGE  KIND   RESOURCE     ROLLOUT\ncreate  app    again        true\ncreate  route  again.test/  false\ndeployment d-7: ready\n"},
+ {"what": "push of image 22 as latest", "at": 13.05, "digest": "sha256:13bae7e7498b95832f2f4c0f2014e270527cca27d91b2817cde85601209ce46e"},
+ {"what": "nca app redeploy again", "at": 13.15, "took": 0.09, "exit": 0, "said": "app again: updated (revision 6, deployment d-8)\nCHANGE  KIND  RESOURCE  ROLLOUT\nupdate  app   again     true\n"},
+ {"what": "nca deploy -f /tmp/again.json", "at": 43.73, "took": 0.11, "exit": 0, "said": "batch app/again: unchanged (revision 6, deployment d-9)\napp again keeps the image it was deployed with. For the newest behind 172.30.198.29:5000/again:latest: nca app redeploy again\n"},
+ {"what": "nca app redeploy again", "at": 74.05, "took": 0.11, "exit": 0, "said": "app again: updated (revision 7, deployment d-10)\n"}],
+"events": [
+ {"second": 0.61, "type": "app.created", "data": {"generation": 1, "revision": 5}},
+ {"second": 1.81, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 13.23, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 6}},
+ {"second": 34.29, "type": "app.rollout", "data": {"by": "time", "from": 10, "to": 50}},
+ {"second": 38.53, "type": "app.rollout", "data": {"by": "failure", "from": 50, "to": 0}},
+ {"second": 38.53, "type": "app.degraded", "data": {"desired_pods": 4, "generation": 2, "message": "the new version failed 54 of 790 requests (500), the version before keeps serving", "ready_pods": 4}},
+ {"second": 74.14, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 7}},
+ {"second": 95.29, "type": "app.rollout", "data": {"by": "time", "from": 10, "to": 50}},
+ {"second": 115.68, "type": "app.rollout", "data": {"by": "time", "from": 50, "to": 100}},
+ {"second": 126.7, "type": "app.ready", "data": {"generation": 3, "ready_pods": 4}}],
+"history": [
+ {"revision": 7, "digests": ["sha256:13bae7e7498b95832f2f4c0f2014e270527cca27d91b2817cde85601209ce46e"]},
+ {"revision": 6, "digests": ["sha256:13bae7e7498b95832f2f4c0f2014e270527cca27d91b2817cde85601209ce46e"]},
+ {"revision": 5, "digests": ["sha256:b9f9d7ccee2e8ea8b9c4b8aff1c9bc924fecea4710f1b23efe34525f0cf01336"]}],
+"requests": 27649,
+"failed": 0,
+"load": {"requests": 27649, "seconds": 138.24, "rate": 200.0, "asked": 200.0, "late_p50": 0.0007, "late_p99": 0.0012, "late_max": 0.0032, "core": 0.081}}

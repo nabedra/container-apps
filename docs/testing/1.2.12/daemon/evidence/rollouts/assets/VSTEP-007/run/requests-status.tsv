@@ -1,0 +1,13 @@
+second	share	state	new_ready	old_ready	wanted	ready	app	message
+0.9	-	-	-	-	1	1	ready	-
+67.9	-	-	-	-	4	1	ready	-
+68.7	-	-	-	-	4	4	ready	-
+161.5	5	starting	0/2	4/4	4	4	rolling_out	5% of visitors get the new version once its pods are ready
+161.7	5	starting	0/2	4/4	4	4	rolling_out	5% of visitors get the new version once its pods are ready; pod requests:0:269: container running: waiting for the readiness check
+162.2	5	waiting	2/2	4/4	4	6	rolling_out	5% of visitors have the new version, 50% with the next promote
+252.8	50	waiting	2/4	4/4	4	6	rolling_out	50% of visitors have the new version, everybody with the next promote
+253.0	50	waiting	2/4	4/4	4	6	rolling_out	50% of visitors have the new version, everybody with the next promote; pod requests:2:302: container running: waiting for the readiness check
+253.8	50	waiting	4/4	4/4	4	8	rolling_out	50% of visitors have the new version, everybody with the next promote
+342.8	100	waiting	4/4	4/4	4	8	rolling_out	everybody has the new version, which is judged for 10 more seconds
+353.8	100	kept	4/4	4/4	4	4	ready	everybody has the new version, the version before stays ready until 13:28 UTC
+374.1	-	-	-	-	4	4	ready	-

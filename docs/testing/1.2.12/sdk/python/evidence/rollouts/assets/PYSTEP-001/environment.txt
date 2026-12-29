@@ -1,0 +1,8 @@
+program  nca-1.2.12-ffa9b08fa, sha256 67cc0ab08277a47509c333392b6ae950f4ef4e74b84affb6e064fec1a3831f69
+         built from ffa9b08fafbd8503a9463bea1ec1395dcbc9b2fd of release/1.2.12
+1.2.11   the release build, sha256 ec294cb5c63893152e46e16b4df12dd4263a0c1080b3d10fac1f2f6fb8d02506
+SDK      sdk/python of the clone, and of 1.2.11 at 180d9d7f0b84385c94140b9893aa4af3be614a1a
+check    a02cad9c80126b0c2fca69fdaba32bc5213bd5dd
+laptop   Linux 6.18.58.1-microsoft-standard-WSL2, 16 threads, Docker 29.1.3, Python 3.14.4
+began    2026-12-29T13:55:16Z, load 0.74 1.03 0.96
+ended    2026-12-29T14:02:13Z, load 1.06 0.85 0.91, exit 0

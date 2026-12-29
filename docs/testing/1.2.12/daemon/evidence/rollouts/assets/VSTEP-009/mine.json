@@ -1,0 +1,27 @@
+{"loadavg": [
+ 0.9],
+"images": {"51": "sha256:966b779f943476f0d20e7f4f960b66409c2adcc6e8602937b47128a1ef3c695b", "52": "sha256:a1f441fdead4f266449d5d0eb100e14c78b525d1d9779007397344efd7d85380"},
+"declared": {"id": "mine", "image": "172.30.198.29:5000/mine:latest", "command": null, "env": {}, "reserved_cpu": 0.1, "max_cpu": null, "reserved_memory": 67108864, "max_memory": 134217728, "files": {}, "stop_timeout": 5000, "labels": {}, "requires": {}, "connects_to": [], "port": 8080, "health": "/health", "metrics_port": null, "routes": [{"domain": "mine.test", "path": "/", "https": false}], "volumes": {}, "scale": 4, "max_runtime": null, "rollout": {"steps": [10, 50], "wait": 20000, "keep": 10000, "user_header": null}},
+"commands": [
+ {"what": "push of image 51 as latest", "at": 0.71, "digest": "sha256:966b779f943476f0d20e7f4f960b66409c2adcc6e8602937b47128a1ef3c695b"},
+ {"what": "nca deploy -f /tmp/mine.json --wait 120s", "at": 0.78, "took": 1.1, "exit": 0, "said": "batch app/mine: created (revision 18, deployment d-17)\nCHANGE  KIND   RESOURCE    ROLLOUT\ncreate  app    mine        true\ncreate  route  mine.test/  false\ndeployment d-17: ready\n"},
+ {"what": "push of image 52 as latest", "at": 5.25, "digest": "sha256:a1f441fdead4f266449d5d0eb100e14c78b525d1d9779007397344efd7d85380"},
+ {"what": "read key: redeploy {}", "at": 6.45, "status": 403, "said": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call POST /v3/apps/{app_id}\",\"request_id\":\"req_2063f2d07e134c11b99ba709594caf49\"}}"},
+ {"what": "read key: redeploy {\"image\": \"172.30.198.29:5000/theirs:v3\"}", "at": 6.45, "status": 403, "said": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call POST /v3/apps/{app_id}\",\"request_id\":\"req_0613d4cb97ef45428ee25b01794fe1bd\"}}"},
+ {"what": "deploy key: redeploy {}", "at": 6.71, "status": 200, "said": "{\"action\":\"updated\",\"app_id\":\"mine\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/mine:latest\\\"]\":{\"after\":\"172.30.198.29:5000/mine@sha256:a1f441fdead4f266449d5d0eb100e14c78b525d1d9779007397344efd7d85380\",\"before\":\"172.30.198.29:5000/mine@sha256:966b779f943476f0d20e7f4f"},
+ {"what": "read key: promote {}", "at": 8.85, "status": 403, "said": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call POST /v3/apps/{app_id}\",\"request_id\":\"req_5d221558be394a48a4de8b7449e53b3b\"}}"},
+ {"what": "read key: promote {\"to\": 50}", "at": 8.85, "status": 403, "said": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call POST /v3/apps/{app_id}\",\"request_id\":\"req_1b61c11eda3b4f01bd85914973ff574a\"}}"},
+ {"what": "read key: rollback {}", "at": 8.85, "status": 403, "said": "{\"error\":{\"code\":\"forbidden\",\"message\":\"scope read cannot call POST /v3/apps/{app_id}\",\"request_id\":\"req_239c209737a0451d8ae4ed11b67d81be\"}}"},
+ {"what": "deploy key: promote {}", "at": 9.09, "status": 200, "said": "{\"state\":\"waiting\",\"share\":50,\"next\":100,\"next_at\":1798552430359,\"new\":{\"revision\":20,\"images\":[\"172.30.198.29:5000/mine@sha256:a1f441fdead4f266449d5d0eb100e14c78b525d1d9779007397344efd7d85380\"],\"pods\":2,\"ready_pods\":2,\"requests\":0,\"errors\":0},\"old\":{\"revision\":18,\"images\":[\"172.30.198.29:5000/mine@"},
+ {"what": "deploy key: rollback {}", "at": 9.12, "status": 200, "said": "{\"action\":\"updated\",\"app_id\":\"mine\",\"changes\":[{\"action\":\"update\",\"diff\":{\"resolved_images[\\\"172.30.198.29:5000/mine:latest\\\"]\":{\"after\":\"172.30.198.29:5000/mine@sha256:966b779f943476f0d20e7f4f960b66409c2adcc6e8602937b47128a1ef3c695b\",\"before\":\"172.30.198.29:5000/mine@sha256:a1f441fdead4f266449d5d0e"}],
+"events": [
+ {"second": 0.86, "type": "app.created", "data": {"generation": 1, "revision": 18}},
+ {"second": 1.78, "type": "app.ready", "data": {"generation": 1, "ready_pods": 4}},
+ {"second": 6.7, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 20}},
+ {"second": 9.08, "type": "app.rollout", "data": {"by": "promote", "from": 10, "to": 50}},
+ {"second": 9.1, "type": "app.rollout", "data": {"by": "rollback", "from": 50, "to": 0}},
+ {"second": 9.1, "type": "app.updated", "data": {"generation": 3, "requires_rollout": true, "revision": 22}}],
+"history": [
+ {"revision": 22, "digests": ["sha256:966b779f943476f0d20e7f4f960b66409c2adcc6e8602937b47128a1ef3c695b"]},
+ {"revision": 20, "digests": ["sha256:a1f441fdead4f266449d5d0eb100e14c78b525d1d9779007397344efd7d85380"]},
+ {"revision": 18, "digests": ["sha256:966b779f943476f0d20e7f4f960b66409c2adcc6e8602937b47128a1ef3c695b"]}]}

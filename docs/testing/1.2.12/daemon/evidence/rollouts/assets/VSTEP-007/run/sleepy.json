@@ -1,0 +1,19 @@
+{"loadavg": [
+ 0.5],
+"marks": {"deploy 1": 0.0, "deploy 2": 1.53, "5%": 2.28},
+"api_errors": [
+],
+"events": [
+ {"second": 0.02, "type": "app.created", "data": {"generation": 1, "revision": 12}},
+ {"second": 0.03, "type": "pod.scheduled", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "sleepy:0:249"}},
+ {"second": 0.23, "type": "pod.started", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "sleepy:0:249"}},
+ {"second": 0.71, "type": "pod.ready", "data": {"generation": 1, "machine_id": "0000000000000001", "pod_id": "sleepy:0:249"}},
+ {"second": 0.71, "type": "app.ready", "data": {"generation": 1, "ready_pods": 1}},
+ {"second": 0.73, "type": "route.ready", "data": {"domain": "sleepy.test", "path": "/", "route_id": "r-276451ce0907"}},
+ {"second": 1.54, "type": "app.updated", "data": {"generation": 2, "requires_rollout": true, "revision": 14}},
+ {"second": 1.55, "type": "pod.scheduled", "data": {"generation": 2, "machine_id": "0000000000000002", "pod_id": "sleepy:0:263"}},
+ {"second": 1.73, "type": "pod.started", "data": {"generation": 2, "machine_id": "0000000000000002", "pod_id": "sleepy:0:263"}},
+ {"second": 2.22, "type": "pod.ready", "data": {"generation": 2, "machine_id": "0000000000000002", "pod_id": "sleepy:0:263"}}],
+"ready_pods": [
+ {"ready": 0.71, "end": null, "image": "1", "color": "blue", "pod": "main-0.24d94d", "container": "7253860e3295", "machine": "m1", "alloc": "sleepy/main/0", "generation": 1},
+ {"ready": 2.22, "end": null, "image": "2", "color": "green", "pod": "main-0.ea8e14", "container": "740e2b0526e5", "machine": "m2", "alloc": "sleepy/main/0", "generation": 2}]}
