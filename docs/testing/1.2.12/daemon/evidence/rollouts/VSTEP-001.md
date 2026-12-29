@@ -27,7 +27,7 @@ and from Docker, and only (6) from the API.
 | 6 | The time of the next change against the change | 3 s | **0.18, 0.14, 0.08 s** early |
 | 6 | Ready pods of both versions at the end of each step | as the pods say | **1 and 4, 2 and 4, 4 and 4** |
 | 6 | Requests of the new version at the end of each step | shown | **525, 2,752, 8,599**, the visitors had 534, 2,787, 8,677 |
-| 6 | Requests of the version before | shown | **11,495, 21,230, 27,396**, the visitors had 11,456, 21,235, 27,322 since its first answer |
+| 6 | Requests of the version before | shown | **11,495, 21,230, 27,396**. The visitors had 11,456, 21,235, 27,322 since the first new answer, and 159 more since the deploy |
 | 6 | Events of the 3 changes | one each | **5 to 20, 20 to 50, 50 to 100**, each once, `by` `time`, and no other |
 | 7 | The app without the declaration: last answer of its old version after its last new pod was ready | under 4 s | **2.0 s**. From 4 s on 2,314 of 2,314 answers were new. 0 of 3,096 failed |
 

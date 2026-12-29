@@ -25,6 +25,7 @@ with Cluster("vstep001", sys.argv[1], Path(sys.argv[2])) as cluster:   # binary,
 | [app.py](app/app.py) | Images `"1"`, `"2"`, any number. Answers name version, image, pod and `COLOR`. `env={"FAIL": "500", "FAIL_SHARE": "0.3"}`, `close`, `hang`, `FAIL_AFTER`, `EXIT_AFTER`, `READY_AFTER`, `CACHE_CONTROL`, `MEMORY`, `LOG`. Addresses `/slow/5`, `/status/404`, `/public` |
 | `cluster.tell(containers, FAIL=500, FAIL_FOR=20)` | Changes running pods, of all versions at the same moment, until their container starts again |
 | `cluster.visitors(host, name=, get=, post=, visitors=, ...)` | [load.py](load.py): `who="cookie"`, `"nothing"` or `"header:X-User"`, `http="1"`, `"2"` or `"both"`, `connections="shared"`, `"own"` or `"new"`, `tls=True`, `path=`, `cookie=`, `header=`, `seconds=`. Its text lists the fields of a line. Several run at once under different names |
+| `load.away("m1")`, `load.away()` | The visitors leave a killed ingress machine, as behind a load balancer, and come back to it |
 | [visits.py](visits.py) | `between`, `where`, `share`, `visitors`, `mixed`, `switches`, `first`, `last`, `failed`, `save`, `table` |
 | `deploy`, `spec`, `ended`, `status`, `pods`, `history`, `events`, `get`, `call` | The API. `call("POST", "/v3/apps/web:promote", {"to": 50})` returns any status without raising. `deploy` takes what the SDK's `App` takes, and `wire={...}` goes over it as JSON |
 | `containers(app)` | The containers on the machines: machine, slot, generation, image, color, start time, restarts |
@@ -35,6 +36,7 @@ with Cluster("vstep001", sys.argv[1], Path(sys.argv[2])) as cluster:   # binary,
 - All times are seconds since 1970 on one clock. A request belongs to the moment at which it began.
 - While others build, a container took 9 to 14 s to stop instead of 0.3 s. Look at the load before blaming the product.
 - `with timed():` around what is timed waits until the laptop's load is below 8 and no other check times something.
+- A check that kills machines calls `room_to_boot()` first: with 13 machines on the laptop none boots any more.
 - `load.sum` says how late the load sent: `late_p99` is 0.002 s on a quiet laptop, and above 0.1 s the laptop was slow.
 - Forming a cluster takes 15 s on a quiet laptop. `python3 selftest.py NCA OUT` uses every part once.
 - Written on it already: [VSTEP-001](../VSTEP-001/check.py), whole with its negative control (`--control`), and the negative control of [VSTEP-007](../VSTEP-007/control.py). On 1.2.11 the second one behaves as its record says with `drain`, not with `kill`.
