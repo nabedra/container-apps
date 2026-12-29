@@ -1,0 +1,10 @@
+UTC	machine	container	line
+11:55:06.4	w1	nca-stored-main-0-g1	START v1 /data ext4 /proc/3249/fd/36 0 whole none 224.11 by=
+11:55:06.4	w1	nca-stored-main-0-g1	START v1 /shared nfs4 file-system.efs.us-east-1.amazonaws.com:/nca/cluster/volume-stored-shared 0 whole none 224.13 by=
+11:55:40.3	w1	nca-stored-main-0-g1	MADE v1 /data 4b02f132944399a049342ae266901f5c117b1122e8391cd93837ec6566efd683
+11:56:17.2	w1	nca-stored-main-0-g1	MADE v1 /shared ce6638f37be16a668209796449800ed03b3c1ed14af53a96bffecde9b838443a
+11:57:21.5	w1	nca-stored-main-0-g1	START v1 /data ext4 /dev/root 0 whole none 12.34 by=
+11:57:22.2	w1	nca-stored-main-0-g1	START v1 /shared ext4 /dev/root 0 whole none 12.94 by=
+11:57:59.8	w1	nca-stored-main-0-g1	MADE v1 /data 8f6b8a7e1cb9aba4ec1a38903f0ac7e3a1aa7c40d65cf649b3b2fa6f638550dc
+11:59:11.9	w1	nca-stored-main-0-g1	START v1 /data ext4 /dev/root 0 whole 8f6b8a7e1cb9aba4ec1a38903f0ac7e3a1aa7c40d65cf649b3b2fa6f638550dc 36.50 by=
+11:59:24.7	w1	nca-stored-main-0-g1	START v1 /shared ext4 /dev/root 0 whole 5d059d10575821dfddd733f68bb2617f42268ecd3bbfac73769d2c3d7b93e253 49.20 by=

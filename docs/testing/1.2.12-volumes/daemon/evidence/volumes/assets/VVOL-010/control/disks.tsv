@@ -1,0 +1,9 @@
+UTC	what	disk	now	last seen as before
+11:54:54.8	EC2	disk-stored	creating	
+11:54:56.8	EC2	disk-stored	available	11:54:54.8
+11:54:58.9	EC2	disk-stored	in-use attached w1	11:54:56.8
+11:55:00.1	mounted on w1	disk-stored	machine, copies	
+11:55:06.3	mounted on w1	disk-stored	machine, container, copies	11:55:06.1
+11:57:15.7	mounted on w1	disk-stored	nowhere	11:56:53.7
+11:58:30.9	EC2	disk-stored	in-use attaching w1	11:58:28.8
+11:58:34.8	EC2	disk-stored	in-use attached w1	11:58:32.8

@@ -131,12 +131,30 @@ fn settle(
     Ok(())
 }
 
-fn eligible(ctx: &MachineContext, key: &AllocKey) -> bool {
-    ctx.view.current().is_some_and(|view| {
-        reconciler::row(&view, key).is_some_and(|a| {
-            a.record.state == AllocationState::Active && !super::view::expired(&view, a, now_ms())
-        })
+fn startable<'a>(view: &'a View, key: &AllocKey) -> Option<&'a ViewAllocation> {
+    reconciler::row(view, key).filter(|a| {
+        a.record.state == AllocationState::Active && !super::view::expired(view, a, now_ms())
     })
+}
+
+fn eligible(ctx: &MachineContext, key: &AllocKey) -> bool {
+    (ctx.view.current()).is_some_and(|view| startable(&view, key).is_some())
+}
+
+/// The only start of a container that was not just created. Docker would start it on this
+/// machine's own disk if a volume it binds were not mounted.
+async fn start_mounted(ctx: &MachineContext, key: &AllocKey, id: &ContainerId) -> Result<bool> {
+    let Some(view) = ctx.view.current() else {
+        return Ok(false);
+    };
+    let Some(alloc) = startable(&view, key) else {
+        return Ok(false);
+    };
+    super::volumes::prepare(ctx, &view, alloc).await?;
+    if !eligible(ctx, key) {
+        return Ok(false);
+    }
+    ctx.runtime.start(id).await.map(|()| true)
 }
 
 async fn inspect(
@@ -156,6 +174,8 @@ async fn inspect(
         }))
 }
 
+/// Starts a container that exists, with its volumes mounted. `false`: its allocation left.
+///
 /// A successful retry must first settle a known earlier physical start. The original intent
 /// remains armed after an ambiguous error until inspection proves a new start or disappearance.
 pub(super) async fn start_existing(
@@ -164,6 +184,10 @@ pub(super) async fn start_existing(
     id: &ContainerId,
     prepare: impl Future<Output = ()>,
 ) -> Result<bool> {
+    if super::joblogs::is_job(&key.instance) {
+        prepare.await;
+        return start_mounted(ctx, key, id).await;
+    }
     let Some(_guard) = ctx.status.lock_restart(id) else {
         return Ok(false);
     };
@@ -197,10 +221,7 @@ pub(super) async fn start_existing(
         });
     }
     prepare.await;
-    if !eligible(ctx, key) {
-        return Ok(false);
-    }
-    let result = ctx.runtime.start(id).await;
+    let result = start_mounted(ctx, key, id).await;
     if let Some(armed) = &previous {
         match inspect(ctx, id, armed).await {
             Ok(Some(receipt)) => settle(ctx, id, Some(receipt))?,
@@ -210,7 +231,7 @@ pub(super) async fn start_existing(
             Ok(None) | Err(_) => {}
         }
     }
-    result.map(|_| true)
+    result
 }
 
 /// Only inspect containers with an armed start. A pre-existing Ready container supplies no

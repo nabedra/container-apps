@@ -1,0 +1,242 @@
+[
+ {
+  "type": "app.updated",
+  "timestamp": 1798544975028,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "requires_rollout": true,
+   "revision": 3
+  }
+ },
+ {
+  "type": "pod.scheduled",
+  "timestamp": 1798544975037,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:0:64"
+  }
+ },
+ {
+  "type": "pod.started",
+  "timestamp": 1798544975220,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:0:64"
+  }
+ },
+ {
+  "type": "pod.ready",
+  "timestamp": 1798544975722,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:0:64"
+  }
+ },
+ {
+  "type": "app.rollout",
+  "timestamp": 1798545035868,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 5,
+   "to": 20
+  }
+ },
+ {
+  "type": "pod.scheduled",
+  "timestamp": 1798545035874,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:1:74"
+  }
+ },
+ {
+  "type": "pod.started",
+  "timestamp": 1798545036054,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:1:74"
+  }
+ },
+ {
+  "type": "pod.ready",
+  "timestamp": 1798545036557,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:1:74"
+  }
+ },
+ {
+  "type": "app.rollout",
+  "timestamp": 1798545095988,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 20,
+   "to": 50
+  }
+ },
+ {
+  "type": "pod.scheduled",
+  "timestamp": 1798545095998,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:2:107"
+  }
+ },
+ {
+  "type": "pod.scheduled",
+  "timestamp": 1798545095998,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:3:107"
+  }
+ },
+ {
+  "type": "pod.started",
+  "timestamp": 1798545096210,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:2:107"
+  }
+ },
+ {
+  "type": "pod.started",
+  "timestamp": 1798545096210,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:3:107"
+  }
+ },
+ {
+  "type": "pod.ready",
+  "timestamp": 1798545096710,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:2:107"
+  }
+ },
+ {
+  "type": "pod.ready",
+  "timestamp": 1798545096719,
+  "data": {
+   "app_id": "web",
+   "generation": 2,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:3:107"
+  }
+ },
+ {
+  "type": "app.rollout",
+  "timestamp": 1798545156050,
+  "data": {
+   "app_id": "web",
+   "by": "time",
+   "from": 50,
+   "to": 100
+  }
+ },
+ {
+  "type": "pod.draining",
+  "timestamp": 1798545227271,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:0:34"
+  }
+ },
+ {
+  "type": "pod.draining",
+  "timestamp": 1798545227271,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:1:34"
+  }
+ },
+ {
+  "type": "pod.draining",
+  "timestamp": 1798545227271,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:2:34"
+  }
+ },
+ {
+  "type": "pod.draining",
+  "timestamp": 1798545227271,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:3:34"
+  }
+ },
+ {
+  "type": "pod.stopped",
+  "timestamp": 1798545228403,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:0:34"
+  }
+ },
+ {
+  "type": "pod.stopped",
+  "timestamp": 1798545228404,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000003",
+   "pod_id": "web:2:34"
+  }
+ },
+ {
+  "type": "pod.stopped",
+  "timestamp": 1798545228405,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000002",
+   "pod_id": "web:1:34"
+  }
+ },
+ {
+  "type": "pod.stopped",
+  "timestamp": 1798545228430,
+  "data": {
+   "app_id": "web",
+   "generation": 1,
+   "machine_id": "0000000000000001",
+   "pod_id": "web:3:34"
+  }
+ }
+]
