@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # The checks of six older records on another build, on Docker machines of this computer.
 #
-#   run.sh ID BINARY OUT      ID: VROLL-001 VROLL-002 VSC-002 VNET-003 COR-081 COR-082; OUT: a new directory
+#   run.sh ID BINARY OUT [CONTROL]    ID: VROLL-001 VROLL-002 VSC-002 VNET-003 COR-081 COR-082; OUT: a new directory
 #
 # Every check is the one of its record, run from a work copy. The copy differs in names (nca-older-*), in taking
 # images that are here instead of pulling them, and in a load limit of 8. What a record says and what
-# its check judges stay as they are. Not run here: the controls that need a build of their own, and k3s beside
-# VROLL-002, whose image is not on this computer. VSC-002 shows its two "deterministic" sentences live (vsc002.py).
+# its check judges stay as they are. CONTROL is for COR-081: a build with every-allocated.patch of 1.2.6. Not run
+# here: the control builds of VROLL-001, VROLL-002 and COR-082, and k3s beside VROLL-002, whose image is not on this
+# computer. VSC-002 shows its two "deterministic" sentences live (vsc002.py).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../../.." && pwd)
-id=${1:?the record} binary=$(realpath "${2:?the nca binary}") out=${3:?a new directory}
+id=${1:?the record} binary=$(realpath "${2:?the nca binary}") out=${3:?a new directory} control=${4:+$(realpath "$4")}
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
 out=$(realpath "$out")
@@ -50,6 +51,7 @@ version=$("$binary" --version)
 {
     echo "$id $version"
     sha256sum "$binary" | cut -d' ' -f1
+    [ -z "$control" ] || echo "control $(sha256sum "$control" | cut -d' ' -f1)"
     git -C "$root" rev-parse HEAD
     uname -r
     nproc
@@ -111,6 +113,15 @@ COR-081 | COR-082)
         round "$p" "$binary" "$OLD/COR-079/enroll.sh" bash "$OLD/COR-081/run.sh" "$p"
         verdict "the run completed" "$(has '^run exit 0$' "$p/uptime.txt")" "$(tail -n 1 "$p/run.log")"
         verdict "every check of analyze.py" "$(has '^analyze exit 0$' "$p/uptime.txt")" ""
+        if [ -n "$control" ]; then
+            c=$out/control
+            round "$c" "$control" "$OLD/COR-079/enroll.sh" bash "$OLD/COR-081/run.sh" "$c"
+            as_control "$c"
+            verdict "control: forwarding to every allocated pod fails the first toggle" \
+                "$(has '^FAIL m1: no request sent 5 s or more after a change' "$c/analyze.log")" \
+                "$(grep -a '^FAIL outside' "$c/analyze.log" | cut -c1-200)"
+            verdict "control: the run itself completed" "$(has '^run ended with 0$' "$c/uptime.txt")" ""
+        fi
     else
         cluster "$name" 172.31.253
         round "$p" "$binary" "$OLD/COR-082/enroll.sh" bash "$OLD/COR-082/run.sh" "$p"
