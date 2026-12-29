@@ -53,7 +53,7 @@ I give my agents computers of their own inside my cluster.
 - I copy a running sandbox so several agents can try different ideas from the same point. [VBOX-004][boxes]
 - I give each team a key and a resource limit so they can create their own sandboxes. [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
 - 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. The missing-image check was inconclusive. Retention and upgrades still need checks.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
-- I save a sandbox for later and can recover its disk on another machine if its host fails. [VBOX-008, 014, 025][boxes]
+- 🟡 I save a sandbox for later and can recover its disk on another machine if its host fails. *A fresh worker recovered the same file from a test store. Live host loss and independent copies of a saved disk still need checks.* [VBOX-008, 014, 025][boxes]
 
 [boxes]: ../testing/1.3.0/daemon/STATUS.md
 [PYBOX-001]: ../testing/1.3.0/sdk/python/STATUS.md
