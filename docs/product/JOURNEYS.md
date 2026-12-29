@@ -40,7 +40,7 @@ Missing today
 | Push a new `latest`, then run `nca app redeploy web` | The newest image goes through the same steps | Why the image can't be pulled |
 
 Missing today
-- No run has gone through all of it. In 1.2.12 the steps, the link, `promote` and `rollback` passed on their own. `redeploy` is still being checked.
+- No run has gone through all of it. In 1.2.12 the steps, the link, `promote`, `rollback` and `redeploy` each passed on their own.
 
 ## 4. Host my customers' apps
 

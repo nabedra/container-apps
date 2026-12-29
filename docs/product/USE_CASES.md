@@ -15,7 +15,7 @@ I run my own apps on Linux machines I control.
 - 🟢 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *Small and Resilient kept their cluster IDs on repeat installation. The same app served HTTPS on new and existing AWS networks. All 9,000 requests succeeded as we isolated each zone in turn, and each deployment finished within 12 seconds.* [VRLT-001–013], [PYRLT-001]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
 - 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
-- 🟡 I release a new version to a few visitors first, then to more, and go back at once if something breaks. *On three machines the steps worked, and so did going back, by hand and by itself when the new version broke. We are still checking that the version before keeps all its pods when a machine dies or the app is scaled, and that all of it works from Python.* [VSTEP-001–008], [PYSTEP-001]
+- 🟢 I release a new version to a few visitors first, then to more, and go back at once if something breaks. [VSTEP-001–008], [PYSTEP-001]
 - 🟢 I try a new version in production before any visitor sees it. [VSTEP-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
 - 🟢 My app grows and shrinks with CPU use, memory use or simultaneous requests, and I can set a minimum or maximum pod count. [VSC-001], [VSC-002], [PYSC-001]
