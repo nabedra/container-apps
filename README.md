@@ -136,6 +136,12 @@ Machines without these can still run apps. The first sandbox also needs the
 signed runtime and image for this release. See the [API](docs/api/v3.md#sandboxes)
 and [verification status](docs/testing/1.3.0/README.md).
 
+For private clusters on AWS, choose an instance type that advertises nested
+virtualization. The helper enables it when launching a compatible worker.
+To recover disks after losing a machine, configure a [sandbox
+store](docs/api/v3.md#keeping-a-disk-after-host-loss) and its controller policy.
+The store keeps encrypted disk blocks, including blocks left by deleted machines.
+
 ## Concepts
 
 ### Machines and roles
