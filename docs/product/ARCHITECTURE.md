@@ -3,7 +3,7 @@
 One program, `nca`, runs on every machine. There is no separate control plane to host.
 
 ```text
- me: Python or CLI                         my users
+ me: SDK, CLI or agent                     my users
         │ HTTPS :7400                         │ HTTP/HTTPS :80 :443
         ▼                                     ▼
  ┌─ controllers ───────────┐         ┌─ ingress machines ─┐
@@ -14,6 +14,7 @@ One program, `nca`, runs on every machine. There is no separate control plane to
              ▼                                 ▼
  ┌─ every machine ───────────────────────────────────────┐
  │ nca ──► Docker ──► pods                               │
+ │     └─► Linux virtual machines on hosts with KVM      │
  └───────────────────────────────────────────────────────┘
 ```
 
@@ -38,6 +39,7 @@ Workers use existing outbound routes or the installer's gateway in each zone. Th
 | Which controllers vote? | NCA aims for one vote below three machines and three votes from then on. Only trusted machines can vote |
 | Is this change accepted? | A majority of the current voters |
 | Where does a pod run, and how many are there? | The leader |
+| Where does my agent work? | The leader chooses a host with KVM, the Linux feature that runs virtual machines. The guest keeps its own disk, programs and command output |
 | Is a pod healthy? Should it restart? | The machine it runs on |
 | Is another machine needed? | The leader asks. My job or webhook starts it |
 | What does it cost? | Not NCA. It reports usage and I set the prices |
@@ -47,6 +49,7 @@ Workers use existing outbound routes or the installer's gateway in each zone. Th
 | I lose | Still works | Stops |
 | --- | --- | --- |
 | A worker | Apps with pods elsewhere | Its own pods, for about a minute. Pods with a local disk wait for the machine |
+| A sandbox host | Saved disks in the optional store | Programs in memory and changes since the last copy. Without the store the only disk is on the lost host |
 | The leader, out of three controllers | Every app | New changes, for about 3 to 4 s |
 | Most voters | Every app that is running | All changes, new pods on other machines and scaling |
 | An ingress machine | Domains that also point at another one | Domains that only point at it |

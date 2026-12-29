@@ -5,7 +5,7 @@ how many pods, a domain, volumes, secrets) and the machines decide where each po
 it, keep it healthy and route traffic to it. It is for teams that want one program per machine
 instead of a separate control plane, and want to describe their infrastructure in Python.
 
-It comes in two parts:
+The daemon and its clients share one API.
 
 - **`nca`**: one binary, installed on every machine. It is the daemon (membership, replicated
   state, scheduling, Docker containers, a WireGuard network between machines, routes with
@@ -13,6 +13,7 @@ It comes in two parts:
 - **`nabedra_container_apps`**: a Python SDK (Python 3.11 or later, standard library only) that
   declares apps and administers a cluster from any computer. It runs nothing itself and keeps no
   state file.
+- [`@nabedra/sandbox`](sdk/typescript/) gives Node.js clients the sandbox operations.
 
 Run `nca setup` on the first machine and `nca join` on each additional one. The CLI and Python client use the [same API](docs/api/v3.md). NCA serves requests, gets and renews certificates, and [updates itself](docs/api/v3.md#updates). You can also [link a cluster to a website](#link-the-cluster-to-a-website).
 
@@ -111,6 +112,47 @@ nca job runs report
 ```
 
 Use the `review_token` from the preview with the same file and credentials. If a reviewed dependency changed, preview again. A direct `nca deploy -f release.json` skips review.
+
+## Give an agent a Linux machine
+
+```python
+from nabedra_container_apps import Cluster
+
+with Cluster.from_env() as cluster:
+    with cluster.sandboxes.create() as box:
+        box.write("/tmp/answer.py", "print(6 * 7)\n")
+        result = box.run("python3 /tmp/answer.py")
+        print(result.exit_code, result.stdout)
+```
+
+In 1.3.0 a sandbox is a virtual machine with its own kernel and writable disk.
+The inner `with` block removes it on exit. To come back later, use
+`box = cluster.sandboxes.create("dev")` outside that block, then
+`cluster.sandboxes.get("dev")` from a new client. Remove it with `box.remove()`.
+
+Run `nca machines` first. A sandbox needs an x86-64 Linux host with kernel
+6.8 or newer, access to `/dev/kvm`, the XFS and ext4 formatting tools, IPv4
+and nftables support for filtering traffic in both directions on an interface.
+Machines without these can still run apps. The first sandbox also needs the
+signed runtime and image for this release. See the [API](docs/api/v3.md#sandboxes)
+and [verification status](docs/testing/1.3.0/README.md).
+
+For private clusters on AWS, choose an instance type that advertises nested
+virtualization. The helper enables it when launching a compatible worker.
+To recover disks after losing a machine, configure a [sandbox
+store](docs/api/v3.md#keeping-a-disk-after-host-loss) and its controller policy.
+The store keeps encrypted disk blocks, including blocks left by deleted machines.
+
+An agent that supports the Model Context Protocol (MCP) can start `nca` as a
+local process. With a saved context called `ml`, use this client configuration.
+
+```json
+{"mcpServers":{"sandbox":{"command":"nca","args":["--context","ml","mcp"]}}}
+```
+
+Give that context a sandbox key scoped to the team's labels. To limit a session
+to an existing machine, add `"--box","dev"` to the arguments. The agent can
+still change or delete that machine. See [the tool list](docs/api/v3.md#agent-tools).
 
 ## Concepts
 
@@ -459,6 +501,7 @@ nca link list
 ```text
 daemon/        Rust daemon and CLI (crate nabedra-container-apps, binary nca)
 sdk/python/    Python SDK (nabedra-container-apps on PyPI)
+sdk/typescript/ The sandbox SDK for Node.js
 aws-handler/   The image behind aws.Machines, aws.Nat and aws.Volumes, and their IAM policies
 docs/api/      Admin API contract
 docs/product/  Use cases, journeys and architecture
