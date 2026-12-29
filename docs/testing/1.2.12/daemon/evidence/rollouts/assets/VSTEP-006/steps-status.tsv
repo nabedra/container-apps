@@ -1,0 +1,14 @@
+second	share	state	next	new_ready	old_ready	app	message
+0.0	-	-	-	-	-	ready	-
+10.3	5	starting	20	0/1	4/4	rolling_out	5% of visitors get the new version once its pods are ready; pod steps:0:51: container running: waiting for the readiness check
+10.9	5	waiting	20	1/1	4/4	rolling_out	5% of visitors have the new version, 20% with the next promote
+193.0	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+193.3	20	waiting	50	1/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote; pod steps:1:71: container running: waiting for the readiness check
+193.8	20	waiting	50	2/2	4/4	rolling_out	20% of visitors have the new version, 50% with the next promote
+218.3	20	waiting	30	2/2	4/4	rolling_out	20% of visitors have the new version, 30% with the next promote
+233.3	30	waiting	60	2/3	4/4	rolling_out	30% of visitors have the new version, 60% with the next promote
+233.6	30	waiting	60	2/3	4/4	rolling_out	30% of visitors have the new version, 60% with the next promote; pod steps:2:82: container running: waiting for the readiness check
+234.1	30	waiting	60	3/3	4/4	rolling_out	30% of visitors have the new version, 60% with the next promote
+247.3	60	waiting	100	3/4	4/4	rolling_out	60% of visitors have the new version, everybody with the next promote
+247.6	60	waiting	100	3/4	4/4	rolling_out	60% of visitors have the new version, everybody with the next promote; pod steps:3:87: container running: waiting for the readiness check
+248.1	60	waiting	100	4/4	4/4	rolling_out	60% of visitors have the new version, everybody with the next promote

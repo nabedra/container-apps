@@ -1,0 +1,36 @@
+GET / at m1: 200
+  Content-Type: text/plain
+  Content-Length: 44
+  X-Version: 1
+  X-Image: 1
+  X-Color: -
+  X-Pod: main-1.539b04
+  Set-Cookie: nca-rollout=0442; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax
+  Date: Tue, 29 Dec 2026 12:18:30 GMT
+GET /public at m1: 200
+  Content-Type: text/plain
+  Content-Length: 44
+  X-Version: 1
+  X-Image: 1
+  X-Color: -
+  X-Pod: main-2.890f88
+  Cache-Control: public, max-age=60
+  Date: Tue, 29 Dec 2026 12:18:30 GMT
+GET / at m2: 200
+  Content-Type: text/plain
+  Content-Length: 44
+  X-Version: 1
+  X-Image: 1
+  X-Color: -
+  X-Pod: main-0.22cea9
+  Set-Cookie: nca-rollout=3086; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax
+  Date: Tue, 29 Dec 2026 12:18:30 GMT
+GET /public at m2: 200
+  Content-Type: text/plain
+  Content-Length: 44
+  X-Version: 1
+  X-Image: 1
+  X-Color: -
+  X-Pod: main-1.539b04
+  Cache-Control: public, max-age=60
+  Date: Tue, 29 Dec 2026 12:18:30 GMT

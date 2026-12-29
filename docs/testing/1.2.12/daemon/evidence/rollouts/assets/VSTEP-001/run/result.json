@@ -1,0 +1,486 @@
+{
+ "steps": [
+  5,
+  20,
+  50
+ ],
+ "wait_s": 60,
+ "keep_s": 60,
+ "times": {
+  "deployed": 1798544975.0187523,
+  "visitors_saw": [
+   1798544975.8152,
+   1798545035.9048,
+   1798545096.01,
+   1798545156.0695
+  ],
+  "events": [
+   [
+    5,
+    20,
+    1798545035.868
+   ],
+   [
+    20,
+    50,
+    1798545095.988
+   ],
+   [
+    50,
+    100,
+    1798545156.05
+   ]
+  ]
+ },
+ "1": {
+  "steps": [
+   {
+    "step": 5,
+    "seconds": 60.09,
+    "visitors": 2000,
+    "with_2": 0.0445,
+    "wanted": [
+     0.03,
+     0.07
+    ],
+    "holds": true,
+    "with_2_by_ingress": {
+     "m1": 0.0445,
+     "m2": 0.0445
+    },
+    "requests": 12018,
+    "requests_with_2": 0.0446
+   },
+   {
+    "step": 20,
+    "seconds": 60.11,
+    "visitors": 2000,
+    "with_2": 0.1875,
+    "wanted": [
+     0.17,
+     0.23
+    ],
+    "holds": true,
+    "with_2_by_ingress": {
+     "m1": 0.1875,
+     "m2": 0.1875
+    },
+    "requests": 12021,
+    "requests_with_2": 0.1878
+   },
+   {
+    "step": 50,
+    "seconds": 60.06,
+    "visitors": 2000,
+    "with_2": 0.4925,
+    "wanted": [
+     0.46,
+     0.54
+    ],
+    "holds": true,
+    "with_2_by_ingress": {
+     "m1": 0.4925,
+     "m2": 0.4925
+    },
+    "requests": 12012,
+    "requests_with_2": 0.4923
+   }
+  ],
+  "holds": true
+ },
+ "2": {
+  "seconds": [
+   60.09,
+   60.11,
+   60.06
+  ],
+  "seconds_at_most": [
+   60.62,
+   60.14,
+   60.08
+  ],
+  "visitors_saw_it_after_the_earliest_s": [
+   0.53,
+   0.04,
+   0.02,
+   0.02
+  ],
+  "wanted": [
+   60,
+   75
+  ],
+  "event_after_visitors_saw_it_s": [
+   -0.037,
+   -0.022,
+   -0.02
+  ],
+  "holds": true
+ },
+ "3": {
+  "steps": [
+   {
+    "step": 5,
+    "need": 1,
+    "new_ready": [
+     [
+      0.0,
+      1
+     ]
+    ],
+    "old_ready": [
+     [
+      0.0,
+      4
+     ]
+    ],
+    "all_ready_after_s": 0.0,
+    "holds": true
+   },
+   {
+    "step": 20,
+    "need": 2,
+    "new_ready": [
+     [
+      0.0,
+      1
+     ],
+     [
+      0.65,
+      2
+     ]
+    ],
+    "old_ready": [
+     [
+      0.0,
+      4
+     ]
+    ],
+    "all_ready_after_s": 0.65,
+    "holds": true
+   },
+   {
+    "step": 50,
+    "need": 4,
+    "new_ready": [
+     [
+      0.0,
+      2
+     ],
+     [
+      0.7,
+      3
+     ],
+     [
+      0.71,
+      4
+     ]
+    ],
+    "old_ready": [
+     [
+      0.0,
+      4
+     ]
+    ],
+    "all_ready_after_s": 0.71,
+    "holds": true
+   }
+  ],
+  "holds": true
+ },
+ "4": {
+  "last_answer_of_1_after_the_last_step_s": -0.0,
+  "last_request_of_1_after_the_last_step_s": -0.0,
+  "passed_after_the_last_step_s": [
+   10.88,
+   11.15
+  ],
+  "old_pods": 4,
+  "old_ready_when_passed": 4,
+  "old_ready_in_the_status_while_kept": [
+   4
+  ],
+  "first_old_pod_told_to_stop_after_it_passed_s": [
+   60.12,
+   60.38
+  ],
+  "last_old_pod_gone_after_it_passed_s": [
+   61.18,
+   61.45
+  ],
+  "kept_until_after_it_passed_s": [
+   59.85,
+   60.12
+  ],
+  "containers_left": [
+   [
+    "m2",
+    "web/main/0",
+    "2",
+    2
+   ],
+   [
+    "m3",
+    "web/main/1",
+    "2",
+    2
+   ],
+   [
+    "m2",
+    "web/main/2",
+    "2",
+    2
+   ],
+   [
+    "m1",
+    "web/main/3",
+    "2",
+    2
+   ]
+  ],
+  "holds": true
+ },
+ "5": {
+  "requests": 56677,
+  "recorded": 56677,
+  "failed": 0,
+  "examples": [],
+  "load": {
+   "requests": 56677,
+   "seconds": 283.38,
+   "rate": 200.0,
+   "asked": 200.0,
+   "late_p50": 0.0007,
+   "late_p99": 0.0013,
+   "late_max": 0.0031,
+   "core": 0.077
+  },
+  "by_ingress": {
+   "m1": 28323,
+   "m2": 28354
+  },
+  "holds": true
+ },
+ "6": {
+  "steps": [
+   {
+    "step": 5,
+    "answers": 231,
+    "states": [
+     "waiting"
+    ],
+    "next": [
+     20
+    ],
+    "next_at_minus_the_change_s": [
+     -0.18,
+     -0.18
+    ],
+    "next_at_missing_for_s": 0.22,
+    "at_the_end": {
+     "new": {
+      "revision": 3,
+      "images": [
+       "172.30.74.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"
+      ],
+      "pods": 1,
+      "ready_pods": 1,
+      "requests": 525,
+      "errors": 0
+     },
+     "old": {
+      "revision": 1,
+      "images": [
+       "172.30.74.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"
+      ],
+      "pods": 4,
+      "ready_pods": 4,
+      "requests": 11495,
+      "errors": 0
+     },
+     "message": "5% of visitors have the new version, 20% at 11:50 UTC"
+    },
+    "the_load_got": {
+     "new": [
+      534,
+      534
+     ],
+     "old": [
+      11456,
+      11615
+     ]
+    },
+    "ready_by_the_pods": [
+     1,
+     4
+    ],
+    "old_ready_all_the_time": true,
+    "requests_are_right": true,
+    "holds": true
+   },
+   {
+    "step": 20,
+    "answers": 232,
+    "states": [
+     "waiting"
+    ],
+    "next": [
+     50
+    ],
+    "next_at_minus_the_change_s": [
+     -0.14,
+     -0.14
+    ],
+    "next_at_missing_for_s": 0.11,
+    "at_the_end": {
+     "new": {
+      "revision": 3,
+      "images": [
+       "172.30.74.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"
+      ],
+      "pods": 2,
+      "ready_pods": 2,
+      "requests": 2752,
+      "errors": 0
+     },
+     "old": {
+      "revision": 1,
+      "images": [
+       "172.30.74.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"
+      ],
+      "pods": 4,
+      "ready_pods": 4,
+      "requests": 21230,
+      "errors": 0
+     },
+     "message": "20% of visitors have the new version, 50% at 11:51 UTC"
+    },
+    "the_load_got": {
+     "new": [
+      2787,
+      2787
+     ],
+     "old": [
+      21235,
+      21394
+     ]
+    },
+    "ready_by_the_pods": [
+     2,
+     4
+    ],
+    "old_ready_all_the_time": true,
+    "requests_are_right": true,
+    "holds": true
+   },
+   {
+    "step": 50,
+    "answers": 231,
+    "states": [
+     "waiting"
+    ],
+    "next": [
+     100
+    ],
+    "next_at_minus_the_change_s": [
+     -0.08,
+     -0.08
+    ],
+    "next_at_missing_for_s": 0.16,
+    "at_the_end": {
+     "new": {
+      "revision": 3,
+      "images": [
+       "172.30.74.29:5000/app@sha256:4ed0933e6bf5c017409f5360c1b2ed7f426bac846658fdc46f4331e46fbc5bad"
+      ],
+      "pods": 4,
+      "ready_pods": 4,
+      "requests": 8599,
+      "errors": 0
+     },
+     "old": {
+      "revision": 1,
+      "images": [
+       "172.30.74.29:5000/app@sha256:72960bf96e4e13c34bb0e9c3504c85af4af0afa3eb848f4fda19e3730904862a"
+      ],
+      "pods": 4,
+      "ready_pods": 4,
+      "requests": 27396,
+      "errors": 0
+     },
+     "message": "50% of visitors have the new version, everybody at 11:52 UTC"
+    },
+    "the_load_got": {
+     "new": [
+      8677,
+      8677
+     ],
+     "old": [
+      27322,
+      27481
+     ]
+    },
+    "ready_by_the_pods": [
+     4,
+     4
+    ],
+    "old_ready_all_the_time": true,
+    "requests_are_right": true,
+    "holds": true
+   }
+  ],
+  "deployment": "ready",
+  "events": [
+   {
+    "app_id": "web",
+    "by": "time",
+    "from": 5,
+    "to": 20
+   },
+   {
+    "app_id": "web",
+    "by": "time",
+    "from": 20,
+    "to": 50
+   },
+   {
+    "app_id": "web",
+    "by": "time",
+    "from": 50,
+    "to": 100
+   }
+  ],
+  "api_errors": [],
+  "holds": true
+ },
+ "7": {
+  "deployment": "ready",
+  "new_pods_ready": 4,
+  "last_answer_of_1_after_the_last_pod_was_ready_s": 2.0,
+  "answers_from_4_s_on": {
+   "2": 2314
+  },
+  "failed": 0,
+  "load": {
+   "requests": 3096,
+   "seconds": 30.95,
+   "rate": 100.0,
+   "asked": 100.0,
+   "late_p50": 0.001,
+   "late_p99": 0.0023,
+   "late_max": 0.0031,
+   "core": 0.048
+  },
+  "during": "the step of 20 %",
+  "holds": true
+ },
+ "slow": null,
+ "holds": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true,
+  "5": true,
+  "6": true,
+  "7": true
+ }
+}
