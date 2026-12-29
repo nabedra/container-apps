@@ -43,15 +43,19 @@ case $status in
 esac
 [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail "$image:$version has no digest: '$digest'"
 
-# As a cluster pulls it: without a login, by its digest, for each processor.
+# As a cluster pulls it: without a login, by its digest, for each processor. Docker's older image store, which
+# GitHub's runners have, keeps one processor for a digest ("cannot overwrite digest"), so each goes before the next.
 nobody=$(mktemp -d)
 for platform in linux/amd64 linux/arm64; do
   for attempt in 1 2 3; do
-    docker --config "$nobody" pull -q --platform "$platform" "$image@$digest" && continue 2
+    if docker --config "$nobody" pull -q --platform "$platform" "$image@$digest"; then
+      docker image rm "$image@$digest" >/dev/null
+      continue 2
+    fi
     sleep $((attempt * 10))
   done
-  fail "$image@$digest can't be pulled for $platform without a login, so no cluster could use it. A new package starts" \
-    "out private: set it to public under https://github.com/orgs/${name%%/*}/packages/container/${name##*/}/settings" \
+  fail "$image@$digest can't be pulled for $platform without a login, so no cluster could use it. If Docker says" \
+    "unauthorized above, the package is private, as a new one is: set it to public under https://github.com/orgs/${name%%/*}/packages/container/${name##*/}/settings" \
     "and run this workflow again by hand for the same tag"
 done
 docker run --rm --platform linux/amd64 "$image@$digest" sh -c 'command -v nca-aws'
