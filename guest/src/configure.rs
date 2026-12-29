@@ -80,6 +80,11 @@ pub fn apply(request: Request) -> io::Result<()> {
         init::ip(&["-4", "addr", "flush", "dev", "eth0"])?;
         init::ip(&["addr", "add", &format!("{ip}/{prefix}"), "dev", "eth0"])?;
         if let Some(gw) = gateway {
+            if prefix == 32 {
+                // Every destination, even the neighbouring app, must go
+                // through the host's forwarding and grant checks.
+                init::ip(&["route", "replace", &format!("{gw}/32"), "dev", "eth0"])?;
+            }
             init::ip(&[
                 "route",
                 "replace",

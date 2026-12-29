@@ -2,6 +2,7 @@
 //! cannot block another box. Calls use the same authenticated transport as
 //! the pod reconciler. Never print peer errors, guest replies or boot data.
 mod activity;
+mod network;
 
 use super::MachineContext;
 use crate::api::peer::{SANDBOX_ASSIGNMENT, SANDBOX_REPORT};
@@ -20,6 +21,7 @@ use tokio::time::{sleep, timeout};
 
 #[derive(Default)]
 pub(crate) struct Worker {
+    pub(super) network: network::Network,
     // Writers wait for every in-flight operation before fencing local units.
     fenced: RwLock<bool>,
     active: Mutex<BTreeMap<String, Arc<activity::Activity>>>,
@@ -53,7 +55,7 @@ async fn reap(ctx: &MachineContext, wanted: &[Assignment]) -> Result<()> {
     if failed {
         return Err(Error::unavailable("sandbox retirement incomplete"));
     }
-    Ok(())
+    ctx.sandboxes.network.sweep(&live).await
 }
 
 pub(super) async fn run(ctx: MachineContext, mut stop: watch::Receiver<bool>) {
@@ -216,7 +218,8 @@ async fn reconcile(
     let dir = &ctx.cfg.data_dir;
     // Neither an unconfirmed view nor a failed probe causes a running
     // sandbox to be booted again.
-    if a.state == SandboxState::Running && a.task.is_none() {
+    let network = &ctx.sandboxes.network;
+    if a.state == SandboxState::Running && a.task.is_none() && network.ready(a) {
         return match sandbox::inspect(dir, &t.id, t.incarnation).await? {
             Some(vm) => Ok(usage.observe(a, &vm).await),
             None => failed(ctx, t, "the sandbox engine stopped").await,
@@ -255,12 +258,30 @@ async fn reconcile(
         },
         SandboxState::Removing => {
             sandbox::retire(dir, &t.id, t.incarnation, true).await?;
+            network.close(t).await?;
             Ok(Some(SandboxReport::Removed))
         }
-        SandboxState::Running => match sandbox::run_task(dir, s).await? {
-            Some(report) => Ok(Some(report)),
-            None => failed(ctx, t, "the sandbox engine stopped").await,
-        },
+        SandboxState::Running => {
+            if a.task.is_none() {
+                let Some(vm) = sandbox::inspect(dir, &t.id, t.incarnation).await? else {
+                    return failed(ctx, t, "the sandbox engine stopped").await;
+                };
+                // Reattach a surviving VM after a daemon restart. Its
+                // namespace and trusted root survive the daemon too.
+                network.prepare(ctx, &permit).await?;
+                crate::net::sandboxes::enable(&t.id, t.incarnation).await?;
+                return Ok(usage.observe(a, &vm).await);
+            }
+            match sandbox::run_task(dir, s).await? {
+                Some(report) => {
+                    if matches!(report, SandboxReport::Asleep) {
+                        network.close(t).await?;
+                    }
+                    Ok(Some(report))
+                }
+                None => failed(ctx, t, "the sandbox engine stopped").await,
+            }
+        }
         _ => Ok(None),
     }
 }
@@ -271,6 +292,7 @@ async fn failed(
     why: &'static str,
 ) -> Result<Option<SandboxReport>> {
     sandbox::retire(&ctx.cfg.data_dir, &t.id, t.incarnation, false).await?;
+    ctx.sandboxes.network.close(t).await?;
     Ok(Some(SandboxReport::Failed { reason: why.into() }))
 }
 
@@ -279,10 +301,17 @@ async fn start(
     permit: Permit,
     view: watch::Receiver<Assignment>,
 ) -> std::result::Result<SandboxReport, &'static str> {
+    let (link, proxy) = ctx
+        .sandboxes
+        .network
+        .prepare(ctx, &permit)
+        .await
+        .map_err(|_| "sandbox network unavailable, check bridge, nftables and TAP support")?;
     let Permit {
         record: s,
         values,
         image_auth,
+        ..
     } = permit;
     let login = match image_auth {
         None => None,
@@ -317,11 +346,11 @@ async fn start(
         disk_bytes: s.spec.disk,
         image: s.spec.image.clone(),
     };
-    // WP6 must install policy before handing a NIC to the engine.
     let worker = ctx.sandboxes.clone();
     let options = sandbox::BootOptions {
         env: values.environment,
-        network: None,
+        network: Some(link),
+        proxy: Some(proxy),
         setup_key: Some(ctx.secret_cache_key.clone()),
         setup_current: Some(Box::new(move || {
             matches!(view.has_changed(), Ok(false))

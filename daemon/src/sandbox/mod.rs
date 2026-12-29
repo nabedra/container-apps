@@ -47,6 +47,7 @@ pub struct Spec {
 pub struct BootOptions {
     pub env: BTreeMap<String, String>,
     pub network: Option<Network>,
+    pub(crate) proxy: Option<std::sync::Arc<crate::net::egress::Proxy>>,
     pub(crate) setup_key: Option<crate::auth::DataKey>,
     pub(crate) setup_current: Option<Box<dyn Fn() -> bool + Send + Sync>>,
 }
@@ -351,6 +352,17 @@ async fn start_locked(
     });
     let configured = async {
         record.restarted = boot?;
+        if let Some(proxy) = &options.proxy {
+            proxy
+                .trust(&vm)
+                .await
+                .map_err(|_| invalid("sandbox trust installation failed"))?;
+        }
+        if options.network.is_some() {
+            crate::net::sandboxes::enable(&spec.id, spec.incarnation)
+                .await
+                .map_err(|_| invalid("sandbox network unavailable"))?;
+        }
         if !wake && fork.is_none() && (preparation.is_none() || script.is_some()) {
             for (path, value) in files {
                 vm.put_file(&path, value.as_bytes()).await?;
