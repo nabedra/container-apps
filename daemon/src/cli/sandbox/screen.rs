@@ -27,7 +27,8 @@ pub(super) async fn open(g: &Global, client: Client, name: &str) -> Result<()> {
     let socket = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await?;
     let host = socket.local_addr()?.to_string();
     let key = uuid::Uuid::new_v4().simple();
-    let url = format!("http://{host}/{key}/vnc.html?autoconnect=1&path={key}/websockify");
+    // noVNC resolves this path next to vnc.html, under the same prefix.
+    let url = format!("http://{host}/{key}/vnc.html?autoconnect=1&path=websockify");
     let screen = Arc::new(Screen {
         client,
         target: format!("{endpoint}/connect?port=6080"),
