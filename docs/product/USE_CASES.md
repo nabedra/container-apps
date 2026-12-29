@@ -84,7 +84,7 @@ I give my agents computers of their own inside my cluster.
 [VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
 [VZERO-003]: ../testing/1.2.10/daemon/evidence/sleep_and_wake/VZERO-003.md
 [VSTART-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSTART-001.md
-[VUPD-001]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-001.md
+[VUPD-001]: ../testing/1.3.0/daemon/evidence/self_update/VUPD-001.md
 [VUPD-002]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-002.md
 [VUPD-003]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-003.md
 [VUPD-004]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-004.md

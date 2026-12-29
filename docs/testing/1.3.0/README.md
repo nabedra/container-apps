@@ -30,7 +30,7 @@ in VBOX-022 cover different transitions.
 
 | Record | Shared behavior |
 | --- | --- |
-| [VUPD-001](../1.2.4/daemon/rubrics/self_update.csv) | Apps keep serving and deploys succeed during rolling updates |
+| [VUPD-001](../1.2.4/daemon/rubrics/self_update.csv) | Apps keep serving and deploys succeed during rolling updates. [PASS on five machines](daemon/evidence/self_update/VUPD-001.md) |
 | [VNET-001 of 1.2.0](../1.2.0/daemon/rubrics/networking.csv) | App network grants keep their existing meaning. [PASS including IP reuse](daemon/evidence/networking/VNET-001.md) |
 | [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic. [PASS for all seven steps and the control](daemon/evidence/network_metering/VNET-001.md) |
 | [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits. [PARTIAL_PASS on three Docker machines, in-process setup blocked](daemon/evidence/quota/VQUO-001.md) |
