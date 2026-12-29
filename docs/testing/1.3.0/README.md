@@ -68,9 +68,10 @@ visible. No test ran again and no attempt was restored.
   update mechanism in VBOX-022, with a shortened check interval as in VUPD-002 if needed.
 - VBOX-022 specifies “the latest released 1.2.x, recording its tag and digest”. The owner
   also wants compatibility with “the latest version of the 1.2 series” while that work
-  continues. On 2026-12-29 GitHub had no 1.2 tag. Exercise the latest 1.2 branch tip
-  in that case, recording the commit and release build digest. Identify the result as
-  a branch rehearsal and leave verification of a published 1.2 build open.
+  continues. When the rubric was frozen, GitHub had no 1.2 tag. By the time of the
+  [upgrade check](daemon/evidence/sandboxes/VBOX-022.md), the tag `v1.2.12` existed
+  but its release workflow had failed. The rehearsal used a signed build from that
+  exact tag. Verification of a published binary remains open.
 - The plans exclude GPU, ARM and Windows guests, public IPs, inbound UDP, SSH without
   the client, app-initiated guest connections, AWS volumes inside guests and streams
   over cluster links. Windows client support is included.
