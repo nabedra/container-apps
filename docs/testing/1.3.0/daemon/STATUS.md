@@ -21,7 +21,7 @@
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
 | VBOX-018 | A team can account for its sandbox usage | invariant | FAIL | [All 17 reservation intervals matched. A 10 MiB download counted 12,050,062 ingress bytes and the app upload did not finish.](evidence/sandboxes/VBOX-018.md) |
 | VBOX-019 | A link shares only the requested service | use-case | PARTIAL_PASS | [Automatic HTTPS, renewal, privacy and forwarding passed. The owner upload lacked the full chain. Both attempts used.](evidence/sandboxes/VBOX-019.md) |
-| VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
+| VBOX-020 | A cluster link manages sandboxes without streams | use-case | FAIL | [The public API omitted all 49 sandbox events. Linked operations, leader change and both stream refusals passed.](evidence/sandboxes/VBOX-020.md) |
 | VBOX-021 | Each guest is confined to its own resources | invariant | FAIL | [Both live engines used the same user ID.](evidence/sandboxes/VBOX-021.md) |
 | VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | FAIL | [Both updates preserved all 7,424 requests and 38 deploys. A ready worker failed the first guest start, leaving wake unverified.](evidence/sandboxes/VBOX-022.md) |
 | VBOX-023 | Commands, shells and Python return their results | use-case | PASS | [Ordered output, background control, shell and Python state passed. Timeout prevented the final write.](evidence/sandboxes/VBOX-023.md) |

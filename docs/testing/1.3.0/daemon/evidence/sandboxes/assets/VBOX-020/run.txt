@@ -1,0 +1,184 @@
+mkfs.xfs version 6.18.0
+3f8b8ff85787523ce76bb2a4649291ba9be63197
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+9de197d961e7cae59fb787740755396515045964bf39db899995b896d5c90464
+074bb728961e0fba4b6a885e54867541ebe584a3d8b3777cee6a917698c3df56  host
+d36890946ae71c29ff79f7b7c0cd56329ee13e31e6d477448d3c081c198de619  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+guest host ready
+second joined
+third joined
+three voters 0000000000000001
+link bound
+direct POST /v3/sandboxes 202
+observed queued {'id': 'sb_000000000001', 'state': 'pending', 'machine': None, 'labels': {}, 'cpu': 1, 'memory': 1099511627776, 'disk': 2147483648} reason True
+capacity reason no machine has room: needs 0.25 CPU, 1Ti memory, 2Gi disk on amd64
+direct DELETE /v3/sandboxes/queued 200
+linked POST /v3/sandboxes 409 conflict
+linked GET /v3/sandboxes/bad-setup 200
+observed bad-setup {'id': 'sb_000000000002', 'state': 'failed', 'machine': '0000000000000001', 'labels': {}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason True
+failed reason contains setup True
+linked DELETE /v3/sandboxes/bad-setup 200
+observed a {'id': 'sb_000000000003', 'state': 'starting', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+direct POST /v3/sandboxes 201
+direct GET /v3/sandboxes/a 200
+observed a {'id': 'sb_000000000003', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'starting', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+linked POST /v3/sandboxes 201
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 200
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+direct POST /v3/sandboxes 400 invalid
+rejected length 8 unchanged True
+linked POST /v3/sandboxes 400 invalid
+rejected length 8 unchanged True
+direct POST /v3/sandboxes 400 invalid
+rejected length 41 unchanged True
+linked POST /v3/sandboxes 400 invalid
+rejected length 41 unchanged True
+direct POST /v3/sandboxes 409 conflict
+rejected length 1 unchanged True
+linked POST /v3/sandboxes 409 conflict
+rejected length 1 unchanged True
+direct GET /v3/sandboxes?label=suite%3Dtwins 200
+linked GET /v3/sandboxes?label=suite%3Dtwins 200
+filtered [2, 2]
+direct GET /v3/sandboxes?label=suite%3Dabsent 200
+linked GET /v3/sandboxes?label=suite%3Dabsent 200
+filtered [0, 0]
+direct PUT /v3/sandboxes/a/files?path=/tmp/sample 204
+direct GET /v3/sandboxes/a/files?path=/tmp/sample 200
+direct PUT /v3/sandboxes/a/files?path=/tmp/archive&tar=true 204
+direct GET /v3/sandboxes/a/files?path=/tmp/archive&tar=true 200
+binary round trips True True
+direct POST /v3/sandboxes/a/commands 200
+direct POST /v3/sandboxes/a/commands/cmd_81cd58189b3f4e3f9cb656936fbe3761/input 204
+direct GET /v3/sandboxes/a/commands 200
+direct GET /v3/sandboxes/a/commands/cmd_81cd58189b3f4e3f9cb656936fbe3761/output?from=6&follow=false 200
+live command 1 from 6 'got-sample\n'
+direct DELETE /v3/sandboxes/a/commands/cmd_81cd58189b3f4e3f9cb656936fbe3761 204
+direct POST /v3/sandboxes/a/urls 200
+private URL matches host and port True
+direct POST /v3/sandboxes/a:resize 200
+observed a {'id': 'sb_000000000003', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+direct POST /v3/sandboxes/a:save 200
+direct GET /v3/sandbox-snapshots 200
+saved bytes 3221225472 stored False
+direct DELETE /v3/sandbox-snapshots/saved-direct 200
+direct POST /v3/sandboxes/a:fork 201
+observed copy-direct {'id': 'sb_000000000006', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+direct DELETE /v3/sandboxes/copy-direct 200
+direct POST /v3/sandboxes/a:sleep 200
+observed a {'id': 'sb_000000000003', 'state': 'asleep', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+direct POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands 200
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/connect?port=8167 400 invalid
+direct GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/connect?port=8167 101
+direct tunnel echo True
+direct DELETE /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_fe653a81427f4dd7a9df1dc2b534d77d 204
+linked PUT /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/sample 204
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/sample 200
+linked PUT /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/archive&tar=true 204
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/archive&tar=true 200
+binary round trips True True
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands 200
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_59e070bb0016460b936efc7b7ce59ecb/input 204
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands 200
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_59e070bb0016460b936efc7b7ce59ecb/output?from=6&follow=false 200
+live command 2 from 6 'got-sample\n'
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_59e070bb0016460b936efc7b7ce59ecb/output?follow=true 400 invalid
+direct follow 200 first 'ready\n'
+linked DELETE /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_59e070bb0016460b936efc7b7ce59ecb 204
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/urls 200
+private URL matches host and port True
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:resize 200
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:save 200
+linked GET /v3/sandbox-snapshots 200
+saved bytes 3221225472 stored False
+linked DELETE /v3/sandbox-snapshots/saved-linked 200
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:fork 201
+observed copy-linked {'id': 'sb_000000000008', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+linked DELETE /v3/sandboxes/copy-linked 200
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:sleep 200
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'asleep', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+compared fields ['created', 'fork', 'resize', 'sleep', 'snapshot']
+old leader 0000000000000001 handoff 0000000000000002 true
+new leader 0000000000000002
+linked GET /v3/sandboxes 200
+persisted [('sb_000000000003', 'asleep', {'suite': 'twins'}), ('sb_000000000004', 'asleep', {'suite': 'twins'})]
+direct DELETE /v3/sandboxes/a 200
+linked DELETE /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 200
+direct GET /v3/sandboxes/a 404 not_found
+linked GET /v3/sandboxes/a 404 not_found
+linked POST /v3/sandboxes 201
+observed a {'id': 'sb_000000000009', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+reuse sb_000000000003 sb_000000000009
+linked DELETE /v3/sandboxes/a 200
+direct GET /v3/events?limit=1000 200
+all public events 7 sandbox events 0
+sandbox.created sb_000000000001 pending None
+sandbox.waiting sb_000000000001 pending None
+sandbox.removed sb_000000000001 pending None
+sandbox.created sb_000000000002 pending None
+sandbox.starting sb_000000000002 starting 0000000000000001
+sandbox.failed sb_000000000002 failed 0000000000000001
+sandbox.removing sb_000000000002 removing 0000000000000001
+sandbox.removed sb_000000000002 removing 0000000000000001
+sandbox.created sb_000000000003 pending None
+sandbox.starting sb_000000000003 starting 0000000000000001
+sandbox.running sb_000000000003 running 0000000000000001
+sandbox.created sb_000000000004 pending None
+sandbox.starting sb_000000000004 starting 0000000000000001
+sandbox.running sb_000000000004 running 0000000000000001
+sandbox.url_changed sb_000000000003 running 0000000000000001
+sandbox.resizing sb_000000000003 running 0000000000000001
+sandbox.resized sb_000000000003 running 0000000000000001
+sandbox.saving sb_000000000003 running 0000000000000001
+sandbox.saved sb_000000000003 None None
+sandbox.snapshot_removed ss_000000000005 None None
+sandbox.created sb_000000000006 pending None
+sandbox.starting sb_000000000006 starting 0000000000000001
+sandbox.running sb_000000000006 running 0000000000000001
+sandbox.removing sb_000000000006 removing 0000000000000001
+sandbox.removed sb_000000000006 removing 0000000000000001
+sandbox.sleeping sb_000000000003 running 0000000000000001
+sandbox.asleep sb_000000000003 asleep 0000000000000001
+sandbox.url_changed sb_000000000004 running 0000000000000001
+sandbox.resizing sb_000000000004 running 0000000000000001
+sandbox.resized sb_000000000004 running 0000000000000001
+sandbox.saving sb_000000000004 running 0000000000000001
+sandbox.saved sb_000000000004 None None
+sandbox.snapshot_removed ss_000000000007 None None
+sandbox.created sb_000000000008 pending None
+sandbox.starting sb_000000000008 starting 0000000000000001
+sandbox.running sb_000000000008 running 0000000000000001
+sandbox.removing sb_000000000008 removing 0000000000000001
+sandbox.removed sb_000000000008 removing 0000000000000001
+sandbox.sleeping sb_000000000004 running 0000000000000001
+sandbox.asleep sb_000000000004 asleep 0000000000000001
+sandbox.removing sb_000000000003 removing 0000000000000001
+sandbox.removed sb_000000000003 removing 0000000000000001
+sandbox.removing sb_000000000004 removing 0000000000000001
+sandbox.removed sb_000000000004 removing 0000000000000001
+sandbox.created sb_000000000009 pending None
+sandbox.starting sb_000000000009 starting 0000000000000001
+sandbox.running sb_000000000009 running 0000000000000001
+sandbox.removing sb_000000000009 removing 0000000000000001
+sandbox.removed sb_000000000009 removing 0000000000000001
+stored sandbox events 49 visible 0
+mismatch public lifecycle events
+sb_000000000001 ordered ['created', 'waiting', 'removed']
+sb_000000000002 ordered ['created', 'starting', 'failed', 'removing', 'removed']
+sb_000000000003 ordered ['created', 'starting', 'running', 'url_changed', 'resizing', 'resized', 'saving', 'saved', 'sleeping', 'asleep', 'removing', 'removed']
+sb_000000000004 ordered ['created', 'starting', 'running', 'url_changed', 'resizing', 'resized', 'saving', 'saved', 'sleeping', 'asleep', 'removing', 'removed']
+sb_000000000006 ordered ['created', 'starting', 'running', 'removing', 'removed']
+sb_000000000008 ordered ['created', 'starting', 'running', 'removing', 'removed']
+sb_000000000009 ordered ['created', 'starting', 'running', 'removing', 'removed']
+VBOX-020 mismatches ['public lifecycle events']
