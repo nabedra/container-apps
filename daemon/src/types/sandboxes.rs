@@ -116,6 +116,18 @@ pub struct SandboxRecord {
     pub ip: Option<Ipv4Addr>,
     pub incarnation: u64,
     pub copied_at: Option<Millis>,
+    /// Opaque immutable store manifest. A generation with no copied_at can
+    /// seed an incremental upload but can never authorize disk release.
+    #[serde(default)]
+    pub generation: Option<String>,
+    #[serde(default)]
+    pub restore: bool,
+    /// A sleeping worker must acknowledge removal before its disk space is free.
+    #[serde(default)]
+    pub evicting: bool,
+    /// Uploads can finish out of order. Remember when the VM actually slept.
+    #[serde(default)]
+    pub slept_at: Option<Millis>,
     pub restarted_at: Option<Millis>,
     pub created_at: Millis,
     pub used_at: Millis,
@@ -153,6 +165,14 @@ pub(crate) fn sandbox_address(host: &str) -> Option<(&str, u16, &str)> {
 }
 
 impl SandboxRecord {
+    pub fn has_copy(&self) -> bool {
+        self.copied_at.is_some() && self.generation.is_some()
+    }
+
+    pub fn can_release(&self) -> bool {
+        self.state == SandboxState::Asleep && self.has_copy()
+    }
+
     pub fn holds_cpu(&self) -> bool {
         (matches!(self.state, SandboxState::Starting | SandboxState::Running) || self.stopping_vm)
             && self.machine.is_some()
@@ -185,7 +205,15 @@ pub struct SandboxSnapshot {
     pub size: u64,
     pub machines: Vec<MachineId>,
     pub stored: bool,
+    #[serde(default)]
+    pub generation: Option<String>,
     pub created_at: Millis,
+}
+
+impl SandboxSnapshot {
+    pub fn has_copy(&self) -> bool {
+        self.stored && self.generation.is_some()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -271,6 +299,10 @@ pub enum SandboxOp {
         id: String,
         version: LogIndex,
     },
+    Evict {
+        id: String,
+        version: LogIndex,
+    },
     Report {
         id: String,
         machine: MachineId,
@@ -294,10 +326,17 @@ pub enum SandboxReport {
     Saved {
         size: u64,
         stored: bool,
+        #[serde(default)]
+        generation: Option<String>,
+        #[serde(default)]
+        bucket: Option<String>,
     },
     Copied {
         at: Millis,
+        generation: String,
+        bucket: String,
     },
+    CopyFailed,
     /// The VM has stopped. Disk remains until Removed.
     Failed {
         reason: String,

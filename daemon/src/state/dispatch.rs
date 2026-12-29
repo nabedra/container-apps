@@ -394,10 +394,12 @@ impl DispatchChanges {
                         Some(*machine)
                     }
                     (_, Outcome::Sandbox { sandbox }) => sandbox.machine,
-                    (SandboxOp::Expire { id, .. }, _) => super::sandboxes::by_id(c, id)
-                        .ok()
-                        .flatten()
-                        .and_then(|s| s.machine),
+                    (SandboxOp::Expire { id, .. } | SandboxOp::Evict { id, .. }, _) => {
+                        super::sandboxes::by_id(c, id)
+                            .ok()
+                            .flatten()
+                            .and_then(|s| s.machine)
+                    }
                     _ => None,
                 };
                 if let Some(machine) = target {

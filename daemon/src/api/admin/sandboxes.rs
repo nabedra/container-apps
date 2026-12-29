@@ -222,7 +222,7 @@ impl<'a> Access<'a> {
                 }
                 match goal {
                     Goal::Use
-                        if s.state == Asleep
+                        if (s.state == Asleep && !s.evicting)
                             || (s.state == Running
                                 && s.task.is_none()
                                 && !touched

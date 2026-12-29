@@ -24,6 +24,7 @@ pub(crate) const ASSIGNMENT_SECRETS_PATH: &str = "/peer/v1/assignment-secrets";
 pub(crate) const SANDBOX_ASSIGNMENT: &str = "/peer/v1/sandbox-assignment";
 pub(crate) const SANDBOX_REPORT: &str = "/peer/v1/sandbox-report";
 pub(crate) const SANDBOX_WEB: &str = "/peer/v1/sandbox-web/connect";
+pub(crate) const SANDBOX_STORAGE: &str = "/peer/v1/sandbox-storage";
 /// (1.2.1) An ingress machine fetches the keys of the certificates its view selects.
 pub(crate) const INGRESS_CERTIFICATE_KEYS_PATH: &str = "/peer/v1/ingress-certificate-keys";
 
@@ -50,6 +51,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(SANDBOX_ASSIGNMENT, post(sandbox_assignment))
         .route(SANDBOX_REPORT, post(sandbox_report))
         .route(SANDBOX_WEB, get(sandbox_web))
+        .route(SANDBOX_STORAGE, post(sandbox_storage))
         .route(
             "/peer/v1/sandboxes/{id}/{incarnation}/{*action}",
             axum::routing::any(super::sandbox::worker),
@@ -138,6 +140,7 @@ async fn peer_auth(
                 | SANDBOX_ASSIGNMENT
                 | SANDBOX_REPORT
                 | SANDBOX_WEB
+                | SANDBOX_STORAGE
                 | INGRESS_CERTIFICATE_KEYS_PATH
                 | AUTOMATIC_CERTIFICATES_PATH
                 | crate::usage::REPORT_PATH
@@ -394,6 +397,46 @@ async fn sandbox_assignment(
         }
     }
     ok(&permit)
+}
+
+async fn sandbox_storage(
+    State(ctx): State<ApiContext>,
+    axum::Extension(PeerMachine(machine, key_id)): axum::Extension<PeerMachine>,
+    body: Bytes,
+) -> ApiResult {
+    if body.len() > 8192 {
+        return Err(Error::invalid("sandbox storage batch too large").into());
+    }
+    let request = parse_body(&body)?;
+    let (cluster, state) = voter(&ctx)?;
+    let raft = cluster
+        .raft
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not a voter"))?;
+    if state.sandbox_config()?.store.is_none() {
+        return Err(Error::invalid("no sandbox store configured").into());
+    }
+    let signer = &ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("no signer"))?
+        .ecr;
+    let (region, keys) = signer.store_role().await?;
+    raft.read_barrier().await?;
+    let vault = cluster.identity.keys.vault_key()?.clone();
+    let id = cluster.identity.cluster;
+    let reader = state.clone();
+    let reply = http::blocking_read(&SANDBOX_READS, move || {
+        let signer = crate::state::sandboxes::worker::storage::Signer {
+            cluster: id,
+            vault: &vault,
+            region: &region,
+            keys: &keys,
+        };
+        reader.storage_grants(machine, &key_id, request, &signer)
+    })
+    .await?;
+    ok(&reply)
 }
 
 /// The certificate supplies the machine. Apply checks ownership, incarnation

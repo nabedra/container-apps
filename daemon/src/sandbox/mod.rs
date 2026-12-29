@@ -10,7 +10,7 @@ mod memory;
 mod retire;
 mod setup;
 pub use guest::Output;
-pub(crate) use lifecycle::{launch, run_task, sweep};
+pub(crate) use lifecycle::{copy_source, launch, recovery_file, run_task, sweep};
 pub(crate) use retire::{local_units, retire};
 
 use crate::{
@@ -50,6 +50,7 @@ pub struct BootOptions {
     pub(crate) proxy: Option<std::sync::Arc<crate::net::egress::Proxy>>,
     pub(crate) setup_key: Option<crate::auth::DataKey>,
     pub(crate) setup_current: Option<Box<dyn Fn() -> bool + Send + Sync>>,
+    pub(crate) recovered: Option<std::sync::Arc<fs::File>>,
 }
 
 impl BootOptions {
@@ -268,10 +269,11 @@ async fn start_locked(
     let root = disk::root(&cfg.data_dir);
     let _guard = disk::lock(&root, &spec.id).await?;
     let vm = Vm::new(&root, &spec.id, spec.incarnation);
+    let remote = options.recovered.is_some();
     let wake = spec.incarnation > 1;
     let mut resume_disk = false;
     if let Some(old) = vm.read()? {
-        if old.phase == Phase::Removed
+        if (old.phase == Phase::Removed && !(remote && old.spec.incarnation < spec.incarnation))
             || old.spec.incarnation > spec.incarnation
             || (old.spec.incarnation == spec.incarnation
                 && (old.spec != spec || matches!(old.phase, Phase::Stopped | Phase::Sleeping)))
@@ -284,18 +286,18 @@ async fn start_locked(
             }
             return Err(invalid("sandbox stopped; assign a new incarnation"));
         }
-        if old.spec.image != spec.image || old.spec.disk_bytes != spec.disk_bytes {
+        if !remote && (old.spec.image != spec.image || old.spec.disk_bytes != spec.disk_bytes) {
             return Err(invalid(
                 "cannot replace an existing sandbox disk during start",
             ));
         }
         resume_disk = vm.disk.try_exists()? && (wake || assignment.is_none());
-        if !resume_disk && old.phase != Phase::Starting {
+        if !remote && !resume_disk && old.phase != Phase::Starting {
             return Err(invalid("sandbox disk is missing"));
         }
         vm.halt().await?;
     } else {
-        if wake && assignment.is_some() {
+        if !remote && wake && assignment.is_some() {
             return Err(invalid("missing sandbox disk for wake"));
         }
         disk::private(vm.disk.parent().unwrap())?;
@@ -314,10 +316,16 @@ async fn start_locked(
     let fork = assignment.and_then(|s| s.fork_of.as_deref());
     let mut script = assignment.and_then(|s| s.spec.setup.as_deref());
     let mut preparation = None;
-    if wake && assignment.is_some() && !resume_disk {
+    if !remote && wake && assignment.is_some() && !resume_disk {
         return Err(invalid("sandbox disk is missing"));
     }
-    if let Some(id) = fork {
+    if let Some(source) = options.recovered.clone() {
+        // The entire authenticated disk was rebuilt in an anonymous XFS
+        // file. The atomic clone publishes it only under the incarnation lock.
+        let target = vm.disk.clone();
+        let bytes = spec.disk_bytes;
+        tokio::task::spawn_blocking(move || disk::clone_from(&source, &target, bytes)).await??;
+    } else if let Some(id) = fork {
         vm.fork_from(&root, id, spec).await?;
     } else if let Some(id) = assignment.and_then(|s| s.snapshot_id.as_deref()) {
         vm.clone_root(&lifecycle::saved(&root, id)?, spec.disk_bytes)
@@ -337,11 +345,11 @@ async fn start_locked(
         }
     }
     let boot = tokio::time::timeout(Duration::from_secs(60), async {
-        if fork.is_some() || (wake && assignment.is_some()) {
+        if !remote && (fork.is_some() || (wake && assignment.is_some())) {
             return vm.restore(spec, &runtime, options, fork.is_some()).await;
         }
         vm.boot(spec, &runtime, options).await?;
-        Ok(false)
+        Ok(remote && wake)
     })
     .await
     .unwrap_or_else(|_| {

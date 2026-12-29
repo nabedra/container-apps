@@ -47,6 +47,29 @@ network_modules() {
   { [ -d /sys/module/br_netfilter ] || modprobe br_netfilter; } &&
     { [ -d /sys/module/wireguard ] || modprobe wireguard; }
 }
+sandbox_tools() {
+  # A single invitation can be used across several instance types. Check the
+  # CPU of this worker before looking for the extra modules and disk tools.
+  grep -qw vmx /proc/cpuinfo || return 0
+  step "installing sandbox tools"
+  set --
+  has mkfs.xfs || set -- "$@" xfsprogs
+  has mkfs.ext4 || set -- "$@" e2fsprogs
+  if ! modprobe -a kvm_intel xfs loop tun; then
+    case "$system" in
+      ubuntu:*) set -- "$@" "linux-modules-extra-$(uname -r)" ;;
+      amazon-linux:*|amzn:*) set -- "$@" "kernel-modules-extra-$(uname -r)" ;;
+    esac
+  fi
+  if [ "$#" -gt 0 ]; then
+    if has apt-get; then
+      apt install "$@" || { apt update && apt install "$@"; }
+    elif has dnf; then
+      dnf -q -y --setopt=timeout=20 install "$@"
+    fi
+    modprobe -a kvm_intel xfs loop tun
+  fi
+}
 packages() {
   if has apt-get; then
     # The NFS client brings a port mapper that NFS 4 doesn't use. It must not listen on the network.
@@ -114,6 +137,9 @@ elif ! has mount.nfs4; then
   elif has dnf; then dnf -q -y --setopt=timeout=20 install nfs-utils
   fi
 fi
+# A custom image missing these tools can still run apps. The machine reports
+# its actual sandbox capability to the cluster after joining.
+sandbox_tools
 step "starting Docker"
 again docker_runs
 

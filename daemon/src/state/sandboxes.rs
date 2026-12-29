@@ -141,7 +141,9 @@ pub(super) fn deploy(ctx: &Ctx<'_>, id: &str, declared: &Value) -> Response {
             }
         }
         if config(ctx.c)?.store != spec.store && ctx.c.query_row(
-            "SELECT EXISTS(SELECT 1 FROM sandbox WHERE json_extract(record,'$.copied_at') IS NOT NULL)
+            "SELECT EXISTS(SELECT 1 FROM sandbox WHERE json_extract(record,'$.copied_at') IS NOT NULL
+                 OR json_extract(record,'$.generation') IS NOT NULL
+                 OR json_extract(record,'$.task.kind')='save')
              OR EXISTS(SELECT 1 FROM sandbox_snapshot WHERE json_extract(record,'$.stored'))",[],|r|r.get::<_,bool>(0))? {
             return Err(Error::conflict("the current store still holds sandbox disks"));
         }
@@ -348,6 +350,7 @@ fn remove(ctx: &Ctx<'_>, mut s: SandboxRecord) -> Response {
         return delete(ctx, &s);
     }
     s.stopping_vm = s.holds_cpu();
+    s.evicting = false;
     s.state = SandboxState::Removing;
     s.reason = None;
     store(ctx, s, Some("sandbox.removing"))
@@ -366,6 +369,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, op: &SandboxOp) -> Response {
         SandboxOp::Place { id, version, .. }
         | SandboxOp::Waiting { id, version, .. }
         | SandboxOp::Expire { id, version }
+        | SandboxOp::Evict { id, version }
         | SandboxOp::Report { id, version, .. } => {
             let Some(s) = by_id(ctx.c, id)?.filter(|s| s.version == *version) else {
                 return Ok(Outcome::Ignored);
@@ -387,7 +391,7 @@ pub(crate) fn restored(c: &Connection) -> Result<()> {
     c.execute_batch(super::schema::SANDBOXES)?;
     c.execute("DELETE FROM sandbox_holding", [])?;
     for mut saved in snapshots(c)? {
-        if !saved.stored {
+        if !saved.has_copy() {
             c.execute("DELETE FROM sandbox_snapshot WHERE id=?1", [&saved.id])?;
         } else {
             saved.machines.clear();
@@ -407,7 +411,9 @@ pub(crate) fn restored(c: &Connection) -> Result<()> {
                 Some(id) => snapshot_by_id(c, id)?.is_none(),
                 None => false,
             };
-        if lost_source || (s.machine.is_some() && s.copied_at.is_none()) {
+        s.restore = s.has_copy();
+        s.evicting = false;
+        if lost_source || (s.machine.is_some() && !s.restore) {
             s.state = SandboxState::Failed;
             s.reason = Some("the disk was on a machine outside the restored cluster".into());
             s.fork_of = None;
