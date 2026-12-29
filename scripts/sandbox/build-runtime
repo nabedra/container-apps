@@ -1,0 +1,61 @@
+#!/bin/bash
+# Stage the five files consumed by the release signer. No KVM, loop device,
+# privileged container or host mount of a guest filesystem is needed.
+set -euo pipefail
+umask 022
+[[ $# == 1 && $(uname -sm) == 'Linux x86_64' ]] || {
+    echo 'usage: scripts/sandbox/build-runtime OUT (Linux x86_64)' >&2
+    exit 2
+}
+scripts=$(dirname "$(realpath "$0")")
+out=$(realpath -m "$1")
+cd "$scripts/../.."
+mkdir -p "$out"
+[[ -z $(find "$out" -mindepth 1 -print -quit) ]] || { echo "OUT must be empty" >&2; exit 1; }
+jobs=${JOBS:-$(nproc)}
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || exit 2
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/src" "$tmp/work"
+
+fetch() {
+    local url=$1 file=$2 digest=$3
+    curl -fsSL --proto '=https' --retry 4 --retry-all-errors "$url" -o "$tmp/src/$file"
+    (cd "$tmp/src" && echo "$digest  $file" | sha256sum -c -)
+}
+
+ch=https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v55.0
+fetch "$ch/cloud-hypervisor-static" cloud-hypervisor ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59
+fetch "$ch/ch-remote-static" ch-remote 2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69
+fetch https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.8.tar.xz \
+    linux.tar.xz 12e8d5a973d1ad7c5a5c69882e4022b131ed715db7003fdcd760ddf8c3e51941
+fetch https://raw.githubusercontent.com/cloud-hypervisor/linux/d5e944466b7626f26129301803d78d45223493a0/arch/x86/configs/ch_defconfig \
+    ch_defconfig 114f14d5fe1615efc201d1599fc16daf78276c420855b52b2ad49ccff73d1da1
+fetch https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.7p2.tar.gz \
+    openssh.tar.gz 16f91007ae0b9730bafaa2d5f2ecf085e03e815d2c4283c325b4bfbb20d12460
+licenses=https://raw.githubusercontent.com/cloud-hypervisor/cloud-hypervisor/v55.0/LICENSES
+fetch "$licenses/Apache-2.0.txt" Apache-2.0 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+fetch "$licenses/BSD-3-Clause.txt" BSD-3-Clause a6d3ebd1c2f37d4fd83d0676621f695fc0cc2d8c6e646cdbb831b46e0650c208
+fetch https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.10/LICENSE.txt \
+    openssl.LICENSE 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a
+fetch https://raw.githubusercontent.com/madler/zlib/v1.4/LICENSE \
+    zlib.LICENSE e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
+fetch https://musl.libc.org/releases/musl-1.2.6.tar.gz \
+    musl.tar.gz d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a
+
+target=x86_64-unknown-linux-musl
+cargo build --manifest-path guest/Cargo.toml --release --locked --target "$target" \
+    --target-dir "$tmp/target" -j "$jobs"
+cp "$tmp/target/$target/release/nca-guest" "$tmp/work/"
+cp LICENSE "$tmp/work/nca.LICENSE"
+builder=$(docker build -q - < "$scripts/Dockerfile")
+docker run --rm --network none --user "$(id -u):$(id -g)" -e JOBS="$jobs" \
+    -v "$tmp/src:/src:ro" -v "$tmp/work:/work" -v "$scripts:/scripts:ro" \
+    "$builder" bash -ec '
+        bash /scripts/kernel
+        bash /scripts/openssh
+        bash /scripts/tools
+        bash /scripts/notice nca.LICENSE > NOTICE
+    '
+install -m 755 "$tmp/src/"{cloud-hypervisor,ch-remote} "$out/"
+install -m 644 "$tmp/work/"{vmlinux,tools.ext4,NOTICE} "$out/"

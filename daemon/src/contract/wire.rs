@@ -1161,6 +1161,8 @@ pub struct Machine {
     pub cloud: Option<String>,
     pub instance_id: Option<String>,
     pub instance_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandboxes: Option<String>,
     pub labels: Labels,
     pub architecture: String,
     pub daemon_version: String,

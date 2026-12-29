@@ -14,6 +14,8 @@
 # binary holds its digest (NCA_AWS_IMAGE): a cluster that updates itself gets the helper that belongs
 # to its version. An image that is already there is kept, also in a run by hand. The run stops before
 # the binaries when the image can't be pulled without a login.
+# From 1.3.0 the signed manifest also covers nca-sandbox-x86_64.tar.zst
+# and the digest of the public, versioned default sandbox image.
 name: release
 
 on:
@@ -82,6 +84,45 @@ jobs:
           fi
           bash scripts/release/aws_image.sh "${TAG#v}"
 
+  sandbox:
+    needs: signing-key
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      reference: ${{ steps.runtime.outputs.reference }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Pin the public image and build the x86_64 runtime
+        id: runtime
+        run: |
+          set -euo pipefail
+          # A manual rebuild of a pre-sandbox release has no runtime.
+          if [[ ! -e scripts/sandbox/build-runtime && "$TAG" == v1.2.* ]]; then exit 0; fi
+          image=ghcr.io/nabedra/nca-sandbox
+          tag="$image:${TAG#v}"
+          if ! docker pull --platform linux/amd64 "$tag"; then
+            echo "::error::Publish the default linux/amd64 sandbox image at $tag and allow anonymous pulls before signing this release"
+            exit 1
+          fi
+          ref=$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$image@sha256:")
+          [[ "$ref" =~ ^ghcr\.io/nabedra/nca-sandbox@sha256:[0-9a-f]{64}$ ]]
+          docker pull --platform linux/amd64 "$ref"
+          echo "reference=$ref" >> "$GITHUB_OUTPUT"
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --target x86_64-unknown-linux-musl
+          sudo apt-get -q update
+          sudo apt-get -q install -y musl-tools e2fsprogs zstd
+          bash scripts/release/sandbox.sh dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.runtime.outputs.reference != ''
+        with:
+          name: sandbox-runtime
+          path: dist/nca-sandbox-x86_64.tar.zst
+          if-no-files-found: error
+
   build:
     needs: image
     strategy:
@@ -119,6 +160,10 @@ jobs:
           mkdir -p dist
           objcopy --only-keep-debug daemon/target/release/nca "dist/$ASSET.debug"
           strip --strip-all -o "dist/$ASSET" daemon/target/release/nca
+          if [ "$(stat -c %s "dist/$ASSET")" -gt 40000000 ]; then
+            echo "::error::$ASSET exceeds the 40,000,000 byte ceiling"
+            exit 1
+          fi
           chmod 0755 "dist/$ASSET"
           test "$(uname -m)" = "$ARCH"
           file "dist/$ASSET"
@@ -136,7 +181,7 @@ jobs:
           if-no-files-found: error
 
   attach:
-    needs: build
+    needs: [build, sandbox]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -153,15 +198,26 @@ jobs:
         working-directory: dist
         run: |
           sha256sum nca-linux-amd64 nca-linux-arm64 > SHA256SUMS
+          if [ -f nca-sandbox-x86_64.tar.zst ]; then
+            sha256sum nca-sandbox-x86_64.tar.zst >> SHA256SUMS
+          fi
           cat SHA256SUMS
       - name: Write and sign release.json
         env:
           KEY: ${{ secrets.NCA_RELEASE_SIGNING_KEY }}
+          IMAGE: ${{ needs.sandbox.outputs.reference }}
         run: |
           key="$RUNNER_TEMP/release-signing.key"
           trap 'rm -f "$key"' EXIT
           (umask 077 && printf '%s\n' "$KEY" > "$key")
-          python3 scripts/release/sign_release.py dist --version "${TAG#v}" --key "$key"
+          args=()
+          if [[ -n "$IMAGE" ]]; then
+            args=(--sandbox-image "$IMAGE")
+          elif [[ "$TAG" != v1.2.* ]]; then
+            echo "::error::Missing signed runtime input for $TAG"
+            exit 1
+          fi
+          python3 scripts/release/sign_release.py dist --version "${TAG#v}" --key "$key" "${args[@]}"
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -171,6 +227,10 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" \
               --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
           fi
+          assets=()
+          if [[ -f dist/nca-sandbox-x86_64.tar.zst ]]; then
+            assets=(dist/nca-sandbox-x86_64.tar.zst)
+          fi
           gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS \
             dist/nca-linux-amd64.debug dist/nca-linux-arm64.debug \
-            dist/release.json dist/release.json.sig --clobber
+            dist/release.json dist/release.json.sig "${assets[@]}" --clobber

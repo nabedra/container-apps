@@ -16,8 +16,8 @@ use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
 /// Largest `release.json`, and largest signature file.
-const MAX_MANIFEST: usize = 64 * 1024;
-const MAX_SIGNATURE: usize = 1024;
+pub(super) const MAX_MANIFEST: usize = 64 * 1024;
+pub(super) const MAX_SIGNATURE: usize = 1024;
 /// Time for one small file, from the name lookup to its last byte. Both together end well
 /// before a client of `POST /v3/update:start` gives up.
 const SMALL_TIMEOUT: Duration = Duration::from_secs(10);
@@ -72,6 +72,16 @@ impl Source {
             url: url.trim_end_matches('/').to_string(),
             policy,
         }
+    }
+
+    /// Fetch even the manifest from this daemon's own release. GitHub's
+    /// latest release can have moved on while a worker was offline.
+    pub(super) fn installed_version(mut self) -> Self {
+        self.url = self
+            .asset_url(crate::VERSION, "")
+            .trim_end_matches('/')
+            .to_owned();
+        self
     }
 
     /// The bytes of `release.json` and of its signature file, not verified.
@@ -137,22 +147,41 @@ impl Source {
     /// Downloads the binary `asset` of `version` to `path` (replaced), and leaves it there,
     /// synced to disk and executable, only when its size and SHA-256 are the signed ones.
     pub async fn download(&self, version: &str, asset: &Asset, path: &Path) -> Result<(), String> {
-        let got = tokio::time::timeout(DOWNLOAD_TIMEOUT, self.stream(version, asset, path))
-            .await
-            .unwrap_or_else(|_| {
-                Err(format!(
-                    "{} did not arrive within {} minutes",
-                    asset.name,
-                    DOWNLOAD_TIMEOUT.as_secs() / 60
-                ))
-            });
+        self.download_file(version, asset, path, true).await
+    }
+
+    pub(super) async fn download_file(
+        &self,
+        version: &str,
+        asset: &Asset,
+        path: &Path,
+        executable: bool,
+    ) -> Result<(), String> {
+        let got = tokio::time::timeout(
+            DOWNLOAD_TIMEOUT,
+            self.stream(version, asset, path, executable),
+        )
+        .await
+        .unwrap_or_else(|_| {
+            Err(format!(
+                "{} did not arrive within {} minutes",
+                asset.name,
+                DOWNLOAD_TIMEOUT.as_secs() / 60
+            ))
+        });
         if got.is_err() {
             let _ = std::fs::remove_file(path);
         }
         got
     }
 
-    async fn stream(&self, version: &str, asset: &Asset, path: &Path) -> Result<(), String> {
+    async fn stream(
+        &self,
+        version: &str,
+        asset: &Asset,
+        path: &Path,
+        executable: bool,
+    ) -> Result<(), String> {
         let name = &asset.name;
         let response = self
             .open(&self.asset_url(version, name), name)
@@ -226,9 +255,11 @@ impl Source {
             ));
         }
         file.flush().await.map_err(write)?;
-        file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .await
-            .map_err(write)?;
+        if executable {
+            file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o755))
+                .await
+                .map_err(write)?;
+        }
         file.sync_all().await.map_err(write)
     }
 

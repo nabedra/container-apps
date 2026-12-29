@@ -35,6 +35,9 @@ pub struct Release {
     pub version: String,
     pub updates_from: Vec<String>,
     pub assets: BTreeMap<String, Asset>,
+    /// Older releases carry only daemon binaries. 1.2 daemons ignore this field.
+    #[serde(default)]
+    pub sandbox: Option<super::sandbox::Bundle>,
 }
 
 impl Release {

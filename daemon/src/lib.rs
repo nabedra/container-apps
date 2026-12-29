@@ -38,6 +38,7 @@ pub mod probe;
 pub mod proxy;
 pub mod raft;
 pub mod reconciler;
+pub mod sandbox;
 pub mod scaling;
 pub mod scheduler;
 pub mod state;
@@ -871,28 +872,17 @@ impl Node {
         // metadata); the status sender reports them while they differ from the cluster's, from
         // the moment they are stored (the send loop would otherwise see them at its resync).
         let status = machine::status::StatusSender::new(local.clone());
-        {
-            let (cfg, local, status) = (cfg.clone(), local.clone(), status.clone());
-            tasks.push(tokio::spawn(async move {
-                let facts =
-                    machine::facts::measure(&cfg.data_dir, cfg.metadata_url.as_deref()).await;
-                let reserve = cluster::effective_reserve(&cfg, &local);
-                let report = types::FactsReport { facts, reserve };
-                match serde_json::to_vec(&report) {
-                    Ok(raw) => {
-                        if let Err(e) = local.put(cluster::keys::FACTS, &raw) {
-                            tracing::warn!("cannot store this machine's facts: {e}");
-                        }
-                    }
-                    Err(e) => tracing::warn!("cannot encode this machine's facts: {e}"),
-                }
-                status.facts_measured();
-            }));
-        }
         let tls = auth::PeerTls::new(&identity)?;
         let signer = Arc::new(auth::signed::Signer::new(&identity.cert)?);
         let authorization = Arc::new(machine::authorization::Authorizer::load(&identity, &local)?);
         let view = machine::view::ViewCache::load(&local)?;
+        tasks.push(tokio::spawn(update::sandbox::run(
+            cfg.clone(),
+            local.clone(),
+            status.clone(),
+            view.clone(),
+            shutdown_rx.clone(),
+        )));
         let block = cluster::load_block(&local)?
             .ok_or_else(|| Error::internal("local.db lacks this machine's block"))?;
         // DECISIONS 50: a restart does not touch the data plane. The overlay authorization

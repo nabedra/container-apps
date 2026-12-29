@@ -1,0 +1,89 @@
+b4997b9ac3bd0e963b9931f74a10c141c846fb5c
+8fec06942bf2b11f8c24f09c01917cad45f5ab2d27f4569c35b87b4dd86552a5  good/nca-linux-amd64
+a8efe407824ea75147f74aa00bbc47fd5798e3484d06b2429a98bab89894d50a  host
+683a6becf6b79a890460d3e94ad9892388a4b5266343ccae9708df4259827af7  good/nca-sandbox-x86_64.tar.zst
+Unmodified integration driver
+09faa4a1bc61754093241c2965639c846d01748fec43ecc0106c3dc052716d35
+{
+  "version": "1.3.0",
+  "updates_from": [
+    "1.2.12"
+  ],
+  "assets": {
+    "linux-amd64": {
+      "name": "nca-linux-amd64",
+      "sha256": "8fec06942bf2b11f8c24f09c01917cad45f5ab2d27f4569c35b87b4dd86552a5",
+      "size": 134475992
+    }
+  },
+  "sandbox": {
+    "archive": {
+      "name": "nca-sandbox-x86_64.tar.zst",
+      "sha256": "683a6becf6b79a890460d3e94ad9892388a4b5266343ccae9708df4259827af7",
+      "size": 25358600
+    },
+    "image": "127.0.0.1:33197/wp1/base@sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18",
+    "files": {
+      "cloud-hypervisor": "ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59",
+      "ch-remote": "2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69",
+      "vmlinux": "75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9",
+      "tools.ext4": "0da4f79ddc1b4ee16fa8d765a5f9dc8355327feb90de419477b191981b7756e6",
+      "NOTICE": "1a63068285236f26c1ad0d7104fdff7cb5b4662c093151415390350f8772748b"
+    }
+  }
+}
+registry default sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+case xfs, host xfs
+ready
+"GET /release.json HTTP/1.1" 200 -
+"GET /release.json.sig HTTP/1.1" 200 -
+"GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact preparing the sandbox runtime and default image
+sandbox fact ready
+signed image 127.0.0.1:33197/wp1/base@sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18
+source before f317a3a68023da6e1eaaf79490be84148172b0d95f3fe0fe438302679150e040
+running exe ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59
+running root/kernel 75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9
+running root/tools.ext4 0da4f79ddc1b4ee16fa8d765a5f9dc8355327feb90de419477b191981b7756e6
+pid1=systemd kernel=7.2.8 marker=original
+/dev/root /.nca ext4 ro,relatime
+0cba68d80eddfce22a211fb9eaab9d06cf127f68842c62508493fa60bad0d718  /.nca/nca-guest
+touch: cannot touch '/.nca/vbox-write': Read-only file system
+writable=changed
+source after f317a3a68023da6e1eaaf79490be84148172b0d95f3fe0fe438302679150e040
+sandbox filesystem xfs
+all five installed hashes and signed digest matched
+xfs boot passed
+registry default sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+case ext4, host ext4
+ready
+"GET /release.json HTTP/1.1" 200 -
+"GET /release.json.sig HTTP/1.1" 200 -
+"GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact install xfsprogs for mkfs.xfs
+sandbox fact preparing the sandbox runtime and default image
+sandbox fact ready
+signed image 127.0.0.1:33197/wp1/base@sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18
+source before 7ac5a9fc992b3c429e1a9b7e98946e6f22499ecb5d045284c51e2591179e4a76
+running exe ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59
+running root/kernel 75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9
+running root/tools.ext4 0da4f79ddc1b4ee16fa8d765a5f9dc8355327feb90de419477b191981b7756e6
+pid1=systemd kernel=7.2.8 marker=original
+/dev/root /.nca ext4 ro,relatime
+0cba68d80eddfce22a211fb9eaab9d06cf127f68842c62508493fa60bad0d718  /.nca/nca-guest
+touch: cannot touch '/.nca/vbox-write': Read-only file system
+writable=changed
+source after 7ac5a9fc992b3c429e1a9b7e98946e6f22499ecb5d045284c51e2591179e4a76
+sandbox filesystem xfs
+all five installed hashes and signed digest matched
+ext4 boot passed
+Registry manifest requests
+29/Dec/2026:18:53:16 +0000 HEAD /v2/wp1/base/manifests/default HTTP/1.1 200
+29/Dec/2026:18:53:24 +0000 HEAD /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+29/Dec/2026:18:53:24 +0000 GET /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+29/Dec/2026:18:53:51 +0000 HEAD /v2/wp1/base/manifests/default HTTP/1.1 200
+29/Dec/2026:18:54:02 +0000 HEAD /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
+29/Dec/2026:18:54:02 +0000 GET /v2/wp1/base/manifests/sha256:9342a8d97e2dd7ba2f77d3f9748d19658d76799631cadfab82a12267669a0b18 HTTP/1.1 200
