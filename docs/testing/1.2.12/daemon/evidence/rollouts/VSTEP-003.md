@@ -55,7 +55,7 @@ version gave **156 of 12,001** answers in the 60 s, to 26 of 2,000 visitors. The
 - The [plan](../../../../../../plans/1.2.12/gradual-rollouts.md): "All requests go to the version before with the commit.
   Then the declaration is that revision again, and its pods are replaced through the 10-second trial, as any deploy."
 - **By the letter:** at 1 s after the return 4 containers had started, 0.226, 0.228, 0.228 and 0.236 s after it. They
-  were ready after 0.871 to 0.905 s, and gave 3 of the 25 answers between then and 1 s. So the sentence is false.
+  were ready after 0.871 to 0.905 s, and gave 3 of some 25 answers between then and 1 s. So the sentence is false.
 - **The reading:** the way back needs no new container. It fails if the new version still answers when the first new
   container starts, or if anything but the 4 containers from before the rollout answers until a new one is ready.
 - As agreed, that second part was to count from 1 s after the return. **That stretch was empty,** because the new
