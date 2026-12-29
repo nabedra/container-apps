@@ -1,4 +1,12 @@
-# VBOX-024 · PASS
+# VBOX-024 · FAIL
+
+The later [PERF-001 measurement](../performance/PERF-001.md) of the complete
+release build at `46e0a0fa0` was 41,179,968 bytes. This exceeds the
+40,000,000-byte limit in this record by 1,179,968 bytes. It supersedes the
+earlier size observation below. The signed boot and refusal results still
+stand. Both attempts on this record are spent.
+
+## Earlier runtime result
 
 Both Linux guests booted the signed release on 2026-12-29 after the image
 converter fix. The first run covers the two rejection controls, ordinary
