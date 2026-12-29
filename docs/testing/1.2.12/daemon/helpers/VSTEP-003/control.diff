@@ -1,0 +1,14 @@
+diff --git a/daemon/src/ingress/steps.rs b/daemon/src/ingress/steps.rs
+index bfa183630..077c61943 100644
+--- a/daemon/src/ingress/steps.rs
++++ b/daemon/src/ingress/steps.rs
+@@ -82,7 +82,8 @@ impl Share {
+     /// `ready` pods of `of` are there: the new version never gets a larger share than that.
+     pub fn new(steps: &Steps, id: &str, ready: usize, of: u32) -> Self {
+         let ready = ready as u64 * u64::from(PLACES) / u64::from(of.max(1));
+-        let percent = steps.share.min(100);
++        // Negative control of VSTEP-003: 0% is read as 1%.
++        let percent = steps.share.clamp(1, 100);
+         let hash = digest::digest(&digest::SHA256, id.as_bytes());
+         let k = (part(&hash, 8) % 4000) as u32;
+         Share {
