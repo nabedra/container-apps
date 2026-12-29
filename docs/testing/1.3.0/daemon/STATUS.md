@@ -1,0 +1,29 @@
+# daemon 1.3.0 sandboxes
+
+| ID | Name | Kind | Status | Note |
+| --- | --- | --- | --- | --- |
+| VBOX-001 | First command in a new machine | use-case | PENDING | Run VBOX-001 with its negative control. |
+| VBOX-002 | A command outlives its caller | invariant | PENDING | Run VBOX-002 with its negative control. |
+| VBOX-003 | The next use wakes the same programs | liveness | PENDING | Run VBOX-003 with its negative control. |
+| VBOX-004 | Five agents start at the same point | use-case | PENDING | Run VBOX-004 with its negative control. |
+| VBOX-005 | Only granted destinations are reachable | invariant | PENDING | Run VBOX-005 with its negative control. |
+| VBOX-006 | A restricted secret stays outside the guest | invariant | PENDING | Run VBOX-006 with its negative control. |
+| VBOX-007 | A team sees only its own work and stays within quota | invariant | PENDING | Run VBOX-007 with its negative control. |
+| VBOX-008 | One replacement recovers the disk | liveness | PENDING | Run VBOX-008 with its negative control. |
+| VBOX-009 | A person can take over the agent’s screen | use-case | PENDING | Run VBOX-009 with its negative control. |
+| VBOX-010 | My own tools use the private connection | use-case | PENDING | Run VBOX-010 with its negative control. |
+| VBOX-011 | An agent fixes an app through MCP alone | use-case | PENDING | Run VBOX-011 with its negative control. |
+| VBOX-012 | Files survive transfer and editing | use-case | PENDING | Run VBOX-012 with its negative control. |
+| VBOX-013 | An authorized setup runs once | use-case | PENDING | Run VBOX-013 with its negative control. |
+| VBOX-014 | A saved disk starts independent machines | use-case | PENDING | Run VBOX-014 with its negative control. |
+| VBOX-015 | A machine grows while it runs | use-case | PENDING | Run VBOX-015 with its negative control. |
+| VBOX-016 | A name keeps the machine until removal | liveness | PENDING | Run VBOX-016 with its negative control. |
+| VBOX-017 | Only capable machines take work | invariant | PENDING | Run VBOX-017 with its negative control. |
+| VBOX-018 | A team can account for its sandbox usage | invariant | PENDING | Run VBOX-018 with its negative control. |
+| VBOX-019 | A link shares only the requested service | use-case | PENDING | Run VBOX-019 with its negative control. |
+| VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
+| VBOX-021 | Each guest is confined to its own resources | invariant | PENDING | Run VBOX-021 with its negative control. |
+| VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | PENDING | Run VBOX-022 with its negative control. |
+| VBOX-023 | Commands, shells and Python return their results | use-case | PENDING | Run VBOX-023 with its negative control. |
+| VBOX-024 | Only verified runtime files start a sandbox | invariant | PENDING | Run VBOX-024 with its negative control. |
+| VBOX-025 | The provider adds a capable machine and stores changed blocks | use-case | PENDING | Run VBOX-025 with its negative control. |
