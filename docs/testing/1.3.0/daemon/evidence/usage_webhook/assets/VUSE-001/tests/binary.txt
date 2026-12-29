@@ -1,0 +1,5 @@
+RESULT test binary daemon/target/debug/deps/v3_usage_records-cb727925f525a6fa, sha256 220392400e1645d4194d772710409335b8de6d3b3222bdcabd24c6bc4b6fff3b
+no_usage_rows_without_a_webhook: test
+records_carry_exact_usage_and_every_label: test
+
+2 tests, 0 benchmarks
