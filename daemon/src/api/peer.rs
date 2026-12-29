@@ -60,6 +60,7 @@ pub fn routes(ctx: ApiContext) -> Router {
         .route(AUTOMATIC_ANSWERS_PATH, post(automatic_answers))
         .route(TAKEN_PORTS_PATH, post(taken_ports))
         .route(IMAGE_PRESENT_PATH, post(image_present))
+        .route(PODS_PASS_PATH, post(pods_pass))
         .route(crate::raft::net::USAGE_PATH, post(usage))
         .route(crate::raft::net::METRIC_PATH, post(metric))
         .route(crate::usage::REPORT_PATH, post(usage_report))
@@ -404,6 +405,23 @@ async fn image_present(
         .as_ref()
         .ok_or_else(|| Error::unavailable("not initialised"))?;
     ok(&machine.runtime.image_present(&asked.image).await?)
+}
+
+/// (1.2.12) Asked of the machine of a pod by the leader ([`crate::reconciler::rollout`]).
+pub(crate) const PODS_PASS_PATH: &str = "/peer/v1/pods-pass";
+
+async fn pods_pass(
+    State(ctx): State<ApiContext>,
+    me: Option<axum::Extension<PeerMachine>>,
+    body: Bytes,
+) -> ApiResult {
+    caller(me)?;
+    let asked: crate::machine::health::PodsPass = parse_body(&body)?;
+    let machine = ctx
+        .machine
+        .as_ref()
+        .ok_or_else(|| Error::unavailable("not initialised"))?;
+    ok(&crate::machine::health::pass_now(machine, asked.pods).await?)
 }
 
 async fn taken_ports(

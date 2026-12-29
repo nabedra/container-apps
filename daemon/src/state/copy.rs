@@ -60,6 +60,8 @@ enum Table {
     ZoneProbe,
     Updating,
     IngressProblem,
+    Step,
+    Template,
 }
 
 struct Source {
@@ -101,7 +103,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 24] = [
+const SOURCES: [Source; 26] = [
     source(
         Table::Resource,
         "resource",
@@ -149,6 +151,12 @@ const SOURCES: [Source; 24] = [
     whole(Table::ZoneProbe, "zone_probe"),
     whole(Table::Updating, "update_machine"),
     whole(Table::IngressProblem, "ingress_problem"),
+    source(Table::Step, "rollout_step", "app || char(1) || pod"),
+    source(
+        Table::Template,
+        "generation_template",
+        "app || char(1) || pod",
+    ),
 ];
 
 const _: () = {
@@ -552,13 +560,26 @@ impl Copy {
                 super::trial::trials(c, Some(one))?,
             );
         }
+        for key in [Table::Trial, Table::Step, Table::Template]
+            .into_iter()
+            .flat_map(|table| t.keys(table))
+        {
+            let one = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
+            changed |= snap.versions.put(
+                |((app, pod), _)| (app.as_str(), pod.as_str()).cmp(&one),
+                super::steps::versions(c, Some(one))?,
+            );
+        }
         if t.any(Table::ImagePlatform) {
             // The platform of an image became known: that of any app's, and of any cron's, which
             // is read beside the snapshot (`job_inputs`).
             snap.image_platforms = read::image_platforms(c)?.into_iter().collect();
             changed = true;
         } else {
-            for app in t.keys(Table::AppDecl) {
+            let older = t
+                .keys(Table::Template)
+                .filter_map(|key| key.split(SEP).next());
+            for app in t.keys(Table::AppDecl).chain(older) {
                 let images = read::image_platforms_of(c, app)?;
                 changed |= snap.image_platforms.put(
                     |(a, _)| a.as_str().cmp(app),
@@ -596,16 +617,16 @@ impl Copy {
 
         let homes: BTreeSet<&str> = t.keys(Table::VolumeHome).map(app_of).collect();
         for &app in &homes {
-            let of = |(i, _): &(InstanceId, MachineId)| i.app.as_str().cmp(app);
-            rooms.extend(snap.volume_homes.range(of).map(|(_, m)| *m));
+            let of = |(i, ..): &(InstanceId, String, MachineId)| i.app.as_str().cmp(app);
+            rooms.extend(snap.volume_homes.range(of).map(|(.., m)| *m));
             changed |= snap.volume_homes.put(of, db::volume_homes(c, Some(app))?);
         }
         disks.extend(homes);
         // What a slot holds beyond its allocation follows from its app's declaration, the pod
         // and the volumes made of it, and the declaration its pod was placed with.
         for app in disks.iter().copied().chain(t.keys(Table::AppDecl)) {
-            let of = |(i, _): &(InstanceId, MachineId)| i.app.as_str().cmp(app);
-            rooms.extend(snap.volume_homes.range(of).map(|(_, m)| *m));
+            let of = |(i, ..): &(InstanceId, String, MachineId)| i.app.as_str().cmp(app);
+            rooms.extend(snap.volume_homes.range(of).map(|(.., m)| *m));
         }
         all_rooms |= all_disks;
         if all_disks {
@@ -634,7 +655,7 @@ impl Copy {
                     volumes::volume_zones(c, Some(app))?,
                 );
                 changed |= snap.volume_waits.put(
-                    |(a, ..)| a.as_str().cmp(app),
+                    |w| w.app.as_str().cmp(app),
                     volumes::volume_waits(c, Some(app))?,
                 );
             }

@@ -32,6 +32,8 @@ pub(crate) struct ViewCoreSource {
     pub allocations: Vec<AllocationRecord>,
     pub apps: BTreeMap<String, String>,
     pub pods: BTreeMap<(String, String), String>,
+    /// (1.2.12) What the pods of an older version here run, by app, pod and generation.
+    pub templates: BTreeMap<(String, String, u64), super::steps::Template>,
     pub retired_pods: BTreeMap<(String, String), u64>,
     /// The ports each withdrawn (stopping) pod of this machine was placed with. They outlive
     /// its spec, which is gone or replaced once its app is removed or deployed again.
@@ -46,21 +48,23 @@ pub(crate) struct ViewCoreSource {
 pub struct PodTrial {
     pub app: String,
     pub pod: String,
-    pub trial: super::trial::Trial,
+    pub versions: super::steps::Versions,
     pub current: u64,
     pub replicas: u32,
 }
 
 fn pod_trials(c: &Connection) -> Result<Vec<PodTrial>> {
     let mut out = Vec::new();
-    for ((app, pod), trial) in super::trial::trials(c, None)? {
-        if super::trial::routed(c, &app, &pod)?
-            && let Some((spec, current)) = db::get_typed::<Pod>(c, Kind::Pod, &app, &pod)?
+    for (key, trial) in super::trial::trials(c, None)? {
+        if super::trial::routed(c, &key.0, &key.1)?
+            && let Some((spec, current)) = db::get_typed::<Pod>(c, Kind::Pod, &key.0, &key.1)?
         {
+            let versions = super::steps::beside(c, &key, trial)?;
+            let (app, pod) = key;
             out.push(PodTrial {
                 app,
                 pod,
-                trial,
+                versions,
                 current,
                 replicas: spec.replicas,
             });
@@ -378,6 +382,13 @@ impl StateReader {
                     pod_specs.insert((app.to_owned(), name.to_owned()), raw);
                 }
             }
+            let mut templates = BTreeMap::new();
+            for r in &allocations {
+                let (i, generation) = (&r.instance, r.generation);
+                if let Some(t) = super::steps::template(c, &i.app, &i.pod, generation)? {
+                    templates.insert((i.app.clone(), i.pod.clone(), generation), t);
+                }
+            }
             let mut withdrawn_ports = BTreeMap::new();
             let mut query = c.prepare_cached(
                 "SELECT p.instance, p.generation, p.allocated_at, p.ports FROM allocation a
@@ -401,6 +412,7 @@ impl StateReader {
                 allocations,
                 apps: app_specs,
                 pods: pod_specs,
+                templates,
                 retired_pods,
                 withdrawn_ports,
                 stop_gates: super::alloc::stop_gates(c, Some(machine), false)?,
@@ -487,6 +499,16 @@ impl StateReader {
                 pod_trials(c)?,
             ))
         })
+    }
+
+    /// (1.2.12) The rollouts with steps of the apps that have a route, by app and pod.
+    pub(crate) fn rollouts_with_steps(&self) -> Result<Vec<(super::trial::TrialKey, OnTrial)>> {
+        let trials = self.read(pod_trials)?;
+        let of = |t: PodTrial| {
+            let shown = t.versions.on_trial(&t.app, &t.pod, t.current, t.replicas)?;
+            Some(((t.app, t.pod), shown))
+        };
+        Ok(trials.into_iter().filter_map(of).collect())
     }
 
     pub fn allocations_of_app(&self, app: &str) -> Result<Vec<AllocationRecord>> {
@@ -930,6 +952,7 @@ pub(super) fn snapshot_from(
         volume_zones: super::volumes::volume_zones(c, None)?.into(),
         volume_waits: super::volumes::volume_waits(c, None)?.into(),
         volume_home_disk: super::volumes::volume_home_disk(c, None)?.into(),
+        versions: super::steps::versions(c, None)?.into(),
         quotas,
         ..Default::default()
     };
@@ -1297,8 +1320,8 @@ fn platforms_from(c: &Connection, raw: &str) -> Result<BTreeMap<String, Vec<Stri
 }
 
 /// The image architectures of `app` (the one accessor of `app_decl.resolved_images` for
-/// the architecture rule): image (declared or pinned) -> architectures, `[]` or no entry for
-/// any.
+/// the architecture rule), and of its older versions that still have pods: image (declared or
+/// pinned) -> architectures, `[]` or no entry for any.
 pub(crate) fn image_platforms_of(
     c: &Connection,
     app: &str,
@@ -1310,10 +1333,13 @@ pub(crate) fn image_platforms_of(
             |r| r.get(0),
         )
         .optional()?;
-    match raw {
-        Some(raw) => platforms_from(c, &raw),
-        None => Ok(BTreeMap::new()),
+    let mut out = BTreeMap::new();
+    for raw in raw.into_iter().chain(super::steps::template_pins(c, app)?) {
+        for (image, platforms) in platforms_from(c, &raw)? {
+            out.entry(image).or_insert(platforms);
+        }
     }
+    Ok(out)
 }
 
 /// [`image_platforms_of`] for every app.
@@ -1326,6 +1352,12 @@ pub(crate) fn image_platforms(
     for row in rows {
         let (app, raw) = row?;
         let p = platforms_from(c, &raw)?;
+        if !p.is_empty() {
+            out.insert(app, p);
+        }
+    }
+    for app in super::steps::template_apps(c)? {
+        let p = image_platforms_of(c, &app)?;
         if !p.is_empty() {
             out.insert(app, p);
         }

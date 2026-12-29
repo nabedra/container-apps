@@ -330,6 +330,26 @@ async fn unplaced_pods(r: &Req, app: &str) -> crate::Result<Vec<wire::Pod>> {
         .collect())
 }
 
+/// (1.2.12) Adds to a rollout of `app` that is not over the link that opens the new version, and what
+/// the ingress machines counted so far.
+pub(super) fn complete_rollout(
+    r: &Req,
+    app: &str,
+    rollout: &mut wire::RolloutStatus,
+) -> crate::Result<()> {
+    let (_, state) = voter(&r.ctx)?;
+    let Some((id, preview)) = state.read(|c| crate::state::steps::counted(c, app))? else {
+        return Ok(());
+    };
+    rollout.preview = preview;
+    let metrics = r.ctx.metrics.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(count) = metrics.trial(&id).map(|count| count.requests()) {
+        (rollout.new.requests, rollout.new.errors) = (count.new, count.new_broken);
+        (rollout.old.requests, rollout.old.errors) = (count.old, count.old_broken);
+    }
+    Ok(())
+}
+
 /// `GET /v3/apps/{app_id}/status`. A `pending` app's `message` is the reason of its first pod
 /// that has no machine (decision 31).
 pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
@@ -351,6 +371,9 @@ pub async fn status(Path(id): Path<String>, r: Req) -> ApiResult {
     }
     let (reader, app) = (state.clone(), id.clone());
     status.certificates = blocking(move || reader.app_certificates(&app)).await?;
+    if let Some(rollout) = &mut status.rollout {
+        complete_rollout(&r, &id, rollout)?;
+    }
     http::ok(&status)
 }
 

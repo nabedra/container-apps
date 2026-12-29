@@ -1,11 +1,12 @@
 //! Owner: P2 (P9: metrics_push). Apps: list, get, remove, actions and history.
 
-use super::deploy::{propose, read_barrier};
+use super::deploy::{outcome_value, propose, read_barrier, receipt};
 use super::events::cluster_pagination;
 use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::contract::{validate, wire};
 use crate::error::Error;
+use crate::state::volumes::MAIN_POD;
 use crate::types::*;
 use axum::extract::Path;
 use axum::http::Uri;
@@ -104,7 +105,7 @@ pub async fn remove(uri: Uri, r: Req) -> ApiResult {
     http::ok(&propose(&r, &uri, cmd).await?)
 }
 
-/// `POST /v3/apps/{app_id}:start|stop|restart|rollback`.
+/// `POST /v3/apps/{app_id}:start|stop|restart|rollback|promote|redeploy|set-max-runtime`.
 pub async fn action(uri: Uri, r: Req) -> ApiResult {
     let id = r.id()?.to_string();
     let verb = r.verb().unwrap_or_default().to_string();
@@ -134,12 +135,14 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
         };
         return http::ok(&propose(&r, &uri, cmd).await?);
     }
-    if verb != "rollback" {
-        // `{}` (or nothing) for the other actions.
-        if !r.body.iter().all(u8::is_ascii_whitespace) {
-            let _: wire::Empty = r.json()?;
-        }
+    match verb.as_str() {
+        "rollback" => return rollback(&uri, &r, &id).await,
+        "promote" => return promote(&uri, &r, &id).await,
+        "redeploy" => return super::batch::redeploy(&uri, &r, &id).await,
+        _ => {}
     }
+    // `{}` (or nothing) for the other actions.
+    let _: wire::Empty = r.json_or_default()?;
     // Only declared apps have these actions.
     let (_, state) = voter(&r.ctx)?;
     if state.app_decl(&id)?.is_none() {
@@ -154,17 +157,8 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
         "restart" => Command::Restart {
             app: id,
             observed_at: None,
+            token: state.read(|c| Ok(crate::state::steps::new_token(c)))?,
         },
-        "rollback" => {
-            let body: wire::RollbackRequest = r.json()?;
-            Command::RollbackApp {
-                app: id,
-                revision: body
-                    .revision
-                    .ok_or_else(|| Error::invalid_at("revision", "required"))?,
-                expected_revision: http::if_match(&r.headers)?,
-            }
-        }
         _ => return Err(Error::not_found(format!("no action {verb:?} on an app")).into()),
     };
     let out = propose(&r, &uri, cmd).await?;
@@ -172,6 +166,65 @@ pub async fn action(uri: Uri, r: Req) -> ApiResult {
         return http::ok(&json!({}));
     }
     http::ok(&out)
+}
+
+/// The answer that the key of `r` has already, for an action that reads the state before it is
+/// proposed: after its commit that says something else. So the state is read first, and the
+/// answer looked up before the reading counts.
+fn answered(r: &Req, uri: &Uri) -> crate::Result<Option<Value>> {
+    let Some(saved) = receipt(r, uri)? else {
+        return Ok(None);
+    };
+    let outcome: Response = serde_json::from_value(saved).map_err(Error::internal)?;
+    outcome_value(outcome?).map(Some)
+}
+
+/// `:rollback`: to a revision, or (1.2.12) to the version before.
+async fn rollback(uri: &Uri, r: &Req, id: &str) -> ApiResult {
+    let body: wire::RollbackRequest = r.json_or_default()?;
+    let expected = http::if_match(&r.headers)?;
+    read_barrier(r).await?;
+    let (_, state) = voter(&r.ctx)?;
+    let actor = r.caller.token_id();
+    let target = crate::state::batch::rollback_target(state, id, body.revision, &actor, expected);
+    if let Some(answer) = answered(r, uri)? {
+        return http::ok(&answer);
+    }
+    let (revision, expected_revision) = target?;
+    let cmd = Command::RollbackApp {
+        app: id.to_string(),
+        revision,
+        expected_revision,
+    };
+    http::ok(&propose(r, uri, cmd).await?)
+}
+
+/// (1.2.12) `:promote`: the next step of a rollout, or the share `to`.
+async fn promote(uri: &Uri, r: &Req, id: &str) -> ApiResult {
+    let wire::PromoteRequest { to, from } = r.json_or_default()?;
+    read_barrier(r).await?;
+    let (_, state) = voter(&r.ctx)?;
+    // Before it is proposed: only an app with a rollout proves that every controller knows the
+    // command.
+    let known = match state.app_decl(id)? {
+        Some(_) => state.read(|c| crate::state::steps::promote(c, id, MAIN_POD, to, from)),
+        None => Err(not_found(id)),
+    };
+    let rollout = match answered(r, uri)? {
+        Some(answer) => answer,
+        None => {
+            known?;
+            let cmd = Command::SetShare {
+                app: id.to_string(),
+                pod: MAIN_POD.to_string(),
+                change: ShareChange::Promote { to, from },
+            };
+            propose(r, uri, cmd).await?
+        }
+    };
+    let mut rollout = serde_json::from_value(rollout).map_err(Error::internal)?;
+    super::apps_read::complete_rollout(r, id, &mut rollout)?;
+    http::ok(&rollout)
 }
 
 /// `GET /v3/apps/{app_id}/history`.

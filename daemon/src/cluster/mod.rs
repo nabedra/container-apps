@@ -1616,23 +1616,10 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
         .map(|i| i.parse::<InstanceId>().map(|i| (i.app, i.pod)))
         .collect::<Result<_>>()?;
     // Child rows (secret pins, receipts) cascade.
-    tx.execute_batch(
-        "DELETE FROM allocation_extra; DELETE FROM allocation; DELETE FROM rollout_trial;",
-    )?;
-    // The rows of a generation that is no longer held nor current go with its last
-    // allocation (`state::db::delete_alloc`); a job attempt's pod name holds a `.`.
-    for (app, pod) in pods.iter().filter(|(_, pod)| !pod.contains('.')) {
-        for table in ["generation_digest", "pinned_secret"] {
-            tx.execute(
-                &format!(
-                    "DELETE FROM {table} WHERE app = ?1 AND pod = ?2 AND NOT EXISTS (
-                         SELECT 1 FROM resource WHERE kind = 'pod' AND app = ?1 AND name = ?2
-                         AND generation <= {table}.generation)"
-                ),
-                rusqlite::params![app, pod],
-            )?;
-        }
-    }
+    tx.execute_batch("DELETE FROM allocation_extra; DELETE FROM allocation;")?;
+    // A job attempt's pod name holds a `.`.
+    let pods = pods.into_iter().filter(|(_, pod)| !pod.contains('.'));
+    crate::state::steps::restored(&tx, pods, now)?;
     crate::state::webhook::reset_for_new_group(&tx)?;
     reset_machine_bound_state(&tx, now)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;
@@ -1684,7 +1671,9 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
 /// empty leaving machine (`machine.left`), exactly as a forced removal does
 /// (`state::machines::remove`):
 ///
-/// - its stateless pods are placed again on machines as they join;
+/// - its stateless pods are placed again on machines as they join, each app with the version it
+///   declares, or with the one before when that one's rollout had failed or was at its steps
+///   (`state::steps::restored`);
 /// - a slot of a declared local persistent volume whose data was on it keeps its `volume_home`
 ///   naming the machine that is gone, so the slot stays pending and its volume status says the
 ///   data was on a machine that is gone (way out: remove the volume or the app and declare it

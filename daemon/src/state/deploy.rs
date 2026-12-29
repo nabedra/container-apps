@@ -28,8 +28,8 @@
 
 use super::ResourceRow;
 use super::apply::Ctx;
-use super::db;
 use super::workloads;
+use super::{db, steps};
 use crate::contract::normalize::RequestOrder;
 use crate::contract::wire;
 use crate::error::{Error, Result};
@@ -231,7 +231,7 @@ pub(crate) fn history(
     Ok(out)
 }
 
-fn revision_row(
+pub(super) fn revision_row(
     c: &Connection,
     kind: &str,
     id: &str,
@@ -363,17 +363,38 @@ fn stopped_flag(row: &ResourceRow) -> bool {
 }
 
 /// `AppStatus.pending_pods`: the pods of the app's current generation `generation` that are
-/// wanted now and have no allocation. A slot with no allocation at all is wanted now. A slot
-/// that still runs only an older generation waits for the rollout's replacement, which is placed
-/// when there is room, so the slots waiting for one add one pending pod while no replacement is
-/// under way, and none while one is; a stateful slot is replaced in place (stop, then start) and waits for its old
-/// copy to be gone, after which it has no allocation and counts like any empty slot.
+/// wanted now and have no allocation. While the version before has slots of its own (1.2.12,
+/// `versions`), these are the slots of either version that have none. Else a slot with no
+/// allocation at all is wanted now. A slot that still runs only an older generation waits for the
+/// rollout's replacement, which is placed when there is room, so the slots waiting for one add one
+/// pending pod while no replacement is under way, and none while one is; a stateful slot is
+/// replaced in place (stop, then start) and waits for its old copy to be gone, after which it has
+/// no allocation and counts like any empty slot.
 pub(super) fn pending_pods(
     allocs: &[AllocationRecord],
     generation: u64,
     wanted: u32,
     stateful: bool,
+    versions: Option<&steps::Versions>,
 ) -> u32 {
+    if let Some(v) = versions
+        && let Some(new) = v.new_pods(generation, wanted)
+    {
+        let works = |a: &AllocationRecord| {
+            a.state == AllocationState::Active && a.status == CommittedStatus::Ready
+        };
+        let failed = v.stage(generation) == steps::Stage::Failed;
+        let missing = |slots: u32, new: bool| {
+            let has = |n: &u32| {
+                allocs.iter().any(|a| {
+                    let its = (a.generation == generation) == new;
+                    a.instance.ordinal == *n && (its || (failed && works(a)))
+                })
+            };
+            u32::try_from((0..slots).filter(|n| !has(n)).count()).unwrap_or(u32::MAX)
+        };
+        return missing(new, true).saturating_add(missing(wanted, false));
+    }
     let mut rows: BTreeMap<u32, Vec<&AllocationRecord>> = BTreeMap::new();
     for a in allocs {
         rows.entry(a.instance.ordinal).or_default().push(a);
@@ -396,7 +417,8 @@ pub(super) fn pending_pods(
 /// The `AppStatus` counts describe the app as it runs now: `desired_pods` is the
 /// declared (or autoscaled) count, also while the app is stopped; `ready_pods` and
 /// `running_pods` count every pod of the app that serves or runs, an older generation's pod
-/// included until it is retired; `pending_pods` is [`pending_pods`]. The deployment state
+/// included until it is retired (one that is only kept for a rollback runs and does not serve);
+/// `pending_pods` is [`pending_pods`]. The deployment state
 /// keeps its own stricter rule, about the target's generation only: `ready` once every
 /// desired slot runs a ready pod of that generation and no older pod is left.
 pub(crate) fn target_status(
@@ -430,11 +452,20 @@ pub(crate) fn target_status(
     let counted = |a: &&AllocationRecord| {
         a.state == AllocationState::Active && !unreachable.contains(&a.machine)
     };
+    let versions = steps::of(c, &t.app, MAIN_POD)?;
+    // Of a rollout that passed, only the pods that are kept for a rollback are left.
+    let kept = versions
+        .as_ref()
+        .filter(|v| {
+            let step = v.step.as_ref();
+            step.is_some_and(|s| s.passed.is_some() && s.generation == generation)
+        })
+        .map_or(0, |v| v.trial.reserve);
     let running = allocs.iter().filter(counted).count();
     let serving = allocs
         .iter()
         .filter(counted)
-        .filter(|a| a.status == CommittedStatus::Ready)
+        .filter(|a| a.status == CommittedStatus::Ready && a.generation > kept)
         .count();
     // Portless replicas have no probe to distinguish a running worker from a
     // crash loop between exits. Keep the process visible as running, but wait
@@ -447,7 +478,7 @@ pub(crate) fn target_status(
     // generation and of any generation.
     let mut live_slots = BTreeSet::new();
     let mut live_any = BTreeSet::new();
-    for a in &allocs {
+    for a in allocs.iter().filter(|a| a.generation > kept) {
         if a.generation < t.generation {
             older_left = true;
         }
@@ -486,12 +517,19 @@ pub(crate) fn target_status(
         desired_pods: replicas,
         ready_pods: count(serving),
         running_pods: count(running),
-        pending_pods: pending_pods(&allocs, generation, wanted, stateful),
+        pending_pods: pending_pods(&allocs, generation, wanted, stateful, versions.as_ref()),
         stopped,
         state: S::Pending,
         message: None,
         certificates: Vec::new(),
-        rollout: None,
+        rollout: match generation == t.generation {
+            true => steps::status(c, &t.app, versions.as_ref())?,
+            false => None,
+        },
+    };
+    let sentence = match (&status.rollout, &versions) {
+        (Some(rollout), Some(v)) => Some(steps::sentence(c, &t.app, v, rollout, now)?),
+        _ => None,
     };
     let failed: Option<(String, Option<String>)> = c
         .query_row(
@@ -500,6 +538,9 @@ pub(crate) fn target_status(
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
+    // (1.2.12) The version before of an app with `rollout` starts again after a stop, and the
+    // deployment stays the one that failed.
+    let stays_failed = failed.is_some() && steps::comes_back(c, &t.app, MAIN_POD)?;
     let (state, message) = if decl.as_ref().is_none_or(|d| d.incarnation != t.incarnation) {
         (S::Superseded, Some("app was removed".to_string()))
     } else if generation > t.generation {
@@ -510,7 +551,7 @@ pub(crate) fn target_status(
                 t.generation
             )),
         )
-    } else if stopped || t.activation.is_some_and(|id| id != activation.id) {
+    } else if !stays_failed && (stopped || t.activation.is_some_and(|id| id != activation.id)) {
         (S::Stopped, Some("app activation stopped".to_string()))
     } else if let Some((_, message)) = failed.filter(|(s, _)| s == "failed") {
         (
@@ -524,10 +565,9 @@ pub(crate) fn target_status(
         (S::Ready, None)
     } else if !placed_slots.is_empty() {
         // (P3) Why it is not ready yet: a new pod's reported reason (a pull failure, an exit).
-        (
-            S::RollingOut,
-            super::rollout::problem(c, &t.app, MAIN_POD, t.generation)?,
-        )
+        let problem = super::rollout::problem(c, &t.app, MAIN_POD, t.generation)?;
+        let both = sentence.iter().cloned().chain(problem).collect::<Vec<_>>();
+        (S::RollingOut, (!both.is_empty()).then(|| both.join("; ")))
     } else {
         (S::Pending, None)
     };
@@ -580,6 +620,10 @@ pub(crate) fn target_status(
                 u64::from(wanted),
             )?),
         )
+    } else if base_state == S::Ready {
+        (S::Ready, base_message.or(sentence))
+    } else if stopped && base_state == S::Failed {
+        (S::Stopped, base_message)
     } else {
         (base_state, base_message)
     };
@@ -701,13 +745,18 @@ struct Candidate {
     stored: Option<AppDeclRow>,
     /// The request's index of each sorted `handlers` / `routes` entry (empty: a rollback).
     order: RequestOrder,
+    why: steps::Why,
+    /// A new version whether or not anything differs.
+    forced: bool,
 }
 
 impl Candidate {
     fn changed(&self) -> bool {
-        self.stored
-            .as_ref()
-            .is_none_or(|s| s.normalized_hash != self.hash)
+        self.forced
+            || self
+                .stored
+                .as_ref()
+                .is_none_or(|s| s.normalized_hash != self.hash)
     }
     /// The path of an error about this app: the batch prefix, and the request's own index
     /// in place of a normalized (sorted) `handlers[n]` or `routes[n]`.
@@ -785,6 +834,8 @@ pub(super) fn deploy_apps(ctx: &Ctx<'_>, apps: &[&AppDecl]) -> Response {
             hash,
             stored,
             order: d.order.clone(),
+            why: steps::Why::Deploy,
+            forced: ctx.batch.as_ref().is_some_and(|b| b.redeploy),
         });
     }
     commit(ctx, "batch", current, candidates)
@@ -823,7 +874,10 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
         }
         let incarnation = match &cand.stored {
             Some(s) => s.incarnation,
-            None => next_meta(ctx.c, "incarnation_seq")?,
+            None => {
+                steps::created(ctx, &cand.id)?;
+                next_meta(ctx.c, "incarnation_seq")?
+            }
         };
         // (1.2.3) A relabel cuts the app's usage records here.
         if let Some(s) = &cand.stored {
@@ -1610,6 +1664,57 @@ fn replicas(scale: Option<&wire::Scale>, current: Option<u32>) -> u32 {
     }
 }
 
+/// What the pods of `app` run, without their number.
+fn pod_template(app: &wire::App, spec: &wire::PodSpec, pins: &StoredPins) -> Pod {
+    let (startup, readiness, liveness) = probes(spec);
+    let mounts = app.volumes.iter().map(|(path, v)| Mount {
+        volume: v.name.clone(),
+        path: path.clone(),
+        read_only: false,
+    });
+    Pod {
+        files: spec.files.clone(),
+        name: MAIN_POD.into(),
+        image: pinned(pins, &spec.image),
+        image_credentials: spec.image_credentials.clone(),
+        replicas: 0,
+        resources: Some(resources(spec, 0)),
+        placement: (!spec.requires.is_empty()).then(|| Placement {
+            selector: Some(MachineSelector {
+                labels: spec.requires.clone(),
+                architecture: None,
+            }),
+            ..Default::default()
+        }),
+        command: spec.command.clone().unwrap_or_default(),
+        args: Vec::new(),
+        env: plain_env(spec, true),
+        ports: (spec.port != 0).then_some(spec.port).into_iter().collect(),
+        mounts: mounts.collect(),
+        startup: (spec.port != 0).then_some(startup),
+        readiness: (spec.port != 0).then_some(readiness),
+        liveness: (spec.port != 0).then_some(liveness),
+        lifecycle: Some(Lifecycle {
+            grace_period: format!("{}ms", spec.stop_timeout),
+            ..Default::default()
+        }),
+        autoscaling: None,
+    }
+}
+
+/// The containers that a declaration asks for: two that differ here are two versions. `None`: the
+/// declaration has no pods, or this daemon cannot read it.
+pub(super) fn containers(declared: &Value, pins: &StoredPins) -> Option<Value> {
+    let app = parse_declared("", declared).ok()?;
+    let spec = app.pod_spec.as_ref()?;
+    containers_of(&pod_template(&app, spec, pins), &secret_env(spec)).ok()
+}
+
+/// See [`containers`].
+pub(super) fn containers_of(pod: &Pod, secrets: &BTreeMap<String, String>) -> Result<Value> {
+    Ok(json!({"pod": workloads::container_view(pod)?, "secrets": secrets}))
+}
+
 /// Writes one resource row with the generation rule for non-pod rows (+1 on change).
 fn upsert_row(ctx: &Ctx<'_>, kind: Kind, app: &str, name: &str, spec: &Value) -> Result<()> {
     let generation = match db::get_resource(ctx.c, kind, app, name)? {
@@ -1659,9 +1764,9 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
 
     // ── (volume, X, <name>)
     let mut wanted_volumes = BTreeSet::new();
-    let mut mounts = Vec::new();
     for (path, v) in &app.volumes {
         wanted_volumes.insert(v.name.clone());
+        super::held::declared(c, id, Kind::Volume, &v.name)?;
         let (kind, scope, driver) = match v.kind {
             wire::VolumeType::Ephemeral => (VolumeType::Ephemeral, VolumeScope::Pod, "local"),
             wire::VolumeType::Local => (VolumeType::Persistent, VolumeScope::Pod, "local"),
@@ -1696,26 +1801,12 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                 params![id, v.name],
             )?;
         }
-        mounts.push(Mount {
-            volume: v.name.clone(),
-            path: path.clone(),
-            read_only: false,
-        });
     }
     for row in db::list_kind_app(c, Kind::Volume, id)? {
-        if wanted_volumes.contains(&row.name) {
-            continue;
-        }
-        let v: Volume = db::typed(&row)?;
-        if v.retain && keeps_data(&v) {
-            // The data outlives the declaration: the row stays, unmounted.
-            retain_volume(ctx, id, &row.name)?;
-        } else {
-            super::volumes::volume_removed(ctx, id, &row.name, false)?;
-            if super::volumes::local_cleanup_pending(ctx.c, id, &row.name)? {
-                continue;
-            }
-            workloads::delete_key(ctx, &(Kind::Volume, id.to_string(), row.name))?;
+        if !wanted_volumes.contains(&row.name)
+            && !super::held::hold(c, id, Kind::Volume, &row.name)?
+        {
+            drop_volume(ctx, id, row)?;
         }
     }
     // A redeploy retries the app's failed volume requests (plan `cluster/app/volumes.md`).
@@ -1757,42 +1848,22 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
     match &app.pod_spec {
         Some(spec) => {
             let old_pod: Option<Pod> = pod_row.as_ref().map(db::typed).transpose()?;
-            let (startup, readiness, liveness) = probes(spec);
             let mut pod = Pod {
-                files: spec.files.clone(),
-                name: MAIN_POD.into(),
-                image: pinned(pins, &spec.image),
-                image_credentials: spec.image_credentials.clone(),
                 replicas: replicas(app.scale.as_ref(), old_pod.as_ref().map(|p| p.replicas)),
-                resources: Some(resources(spec, 0)),
-                placement: (!spec.requires.is_empty()).then(|| Placement {
-                    selector: Some(MachineSelector {
-                        labels: spec.requires.clone(),
-                        architecture: None,
-                    }),
-                    ..Default::default()
-                }),
-                command: spec.command.clone().unwrap_or_default(),
-                args: Vec::new(),
-                env: plain_env(spec, true),
-                ports: (spec.port != 0).then_some(spec.port).into_iter().collect(),
-                mounts,
-                startup: (spec.port != 0).then_some(startup),
-                readiness: (spec.port != 0).then_some(readiness),
-                liveness: (spec.port != 0).then_some(liveness),
-                lifecycle: Some(Lifecycle {
-                    grace_period: format!("{}ms", spec.stop_timeout),
-                    ..Default::default()
-                }),
                 autoscaling: match &app.scale {
                     Some(wire::Scale::Autoscale(policy)) => Some(materialize_autoscale(policy)?),
                     _ => None,
                 },
+                ..pod_template(app, spec, pins)
             };
             check_replica_names(MAIN_POD, pod.replicas)?;
             let (g, bumped) = match (&pod_row, &old_pod) {
                 (Some(row), Some(old)) => {
-                    if workloads::container_view(old)? != workloads::container_view(&pod)? {
+                    // With steps, other secrets are a new version like any other.
+                    if cand.forced
+                        || (secrets_changed && app.rollout.is_some())
+                        || workloads::container_view(old)? != workloads::container_view(&pod)?
+                    {
                         (row.generation + 1, true)
                     } else {
                         (row.generation, false)
@@ -1813,6 +1884,12 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                     .as_ref()
                     .map_or(1, |p| p.min_replicas.max(1));
             }
+            if let (Some(row), Some(old), Some(decl)) = (&pod_row, &old_app, &cand.stored)
+                && (bumped || secrets_changed)
+            {
+                steps::keep_template(ctx, old, row, decl)?;
+                steps::replaced(ctx, decl, MAIN_POD, cand.why)?;
+            }
             if let Some(p) = &mut pod.autoscaling {
                 p.paused = old_pod
                     .as_ref()
@@ -1822,6 +1899,14 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
             db::write_resource(c, Kind::Pod, id, MAIN_POD, &serde_json::to_value(&pod)?, g)?;
             if woken {
                 super::wake::deployed_awake(ctx, id)?;
+            }
+            // Before the slots that this deploy drops go: they may be the last of the version
+            // before, which stays the one to go back to.
+            if bumped
+                && let Some(policy) = &app.rollout
+                && let Some(token) = ctx.batch.as_ref().and_then(|b| b.tokens.get(id))
+            {
+                steps::begin(ctx, id, &pod, g, policy, token)?;
             }
             // Decision 62 (CON-014): a lower count releases the dropped slots in this commit,
             // also in the middle of a rollout and when this deploy changes the image.
@@ -1852,6 +1937,10 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
                     .ok_or_else(|| Error::internal("materialized pod vanished"))?;
                 generation = workloads::bump_pod(ctx, &a, &row)?;
                 requires_rollout = true;
+            }
+            if !requires_rollout {
+                let routed = !app.routes.is_empty();
+                steps::declared(ctx, id, &pod, app.rollout.as_ref(), routed)?;
             }
         }
         None => {
@@ -1932,6 +2021,21 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
     })
 }
 
+/// No version of `app` uses the volume `row` any more: it goes, or its data stays if it was
+/// declared so.
+pub(super) fn drop_volume(ctx: &Ctx<'_>, app: &str, row: ResourceRow) -> Result<()> {
+    let v: Volume = db::typed(&row)?;
+    if v.retain && keeps_data(&v) {
+        // The data outlives the declaration: the row stays, unmounted.
+        return retain_volume(ctx, app, &row.name);
+    }
+    super::volumes::volume_removed(ctx, app, &row.name, false)?;
+    if super::volumes::local_cleanup_pending(ctx.c, app, &row.name)? {
+        return Ok(());
+    }
+    workloads::delete_key(ctx, &(Kind::Volume, app.to_string(), row.name))
+}
+
 /// Call site for the volumes package (P7): a persistent or shared volume of `app` with
 /// `retain` lost its declaration (removed from the app, or the app removed). Its row and its
 /// data stay; P7 records it as `retained` in `provisioned_volume`. extend here: P7
@@ -1978,6 +2082,14 @@ pub(crate) fn rollback_app(
     super::batch::validate_incoming(ctx.c, app, &old.spec)?;
     super::batch::replace_grants(ctx.c, "app", app, &old.spec)?;
     let hash = effective_hash(&old.spec, &old.resolved_images);
+    let (mut why, mut forced) = (steps::Why::Rollback, false);
+    if let Some(v) = steps::of(ctx.c, app, MAIN_POD)?
+        && let Some(before) = &v.before
+        && Some(before.containers()?) == containers(&old.spec, &old.resolved_images)
+    {
+        why = steps::Why::Back;
+        forced = v.stage(pod_generation(ctx.c, app)?) != steps::Stage::Replaced;
+    }
     let result = commit(
         ctx,
         "app",
@@ -1991,8 +2103,11 @@ pub(crate) fn rollback_app(
             hash,
             stored: Some(stored),
             order: RequestOrder::default(),
+            why,
+            forced,
         }],
     )?;
+    super::held::release(ctx, app)?;
     super::responders::validate(ctx.c)?;
     Ok(result)
 }
@@ -2034,6 +2149,7 @@ pub(super) fn check_version(
 pub(super) fn disconnect_app(ctx: &Ctx<'_>, id: &str, version: Option<u64>) -> Response {
     check_version(ctx.c, "app", id, version)?;
     let c = ctx.c;
+    super::held::disconnect(c, id)?;
     let sources = grant_sources(c, id)?;
     let revision = cluster_revision(c)? + 1;
     let mut changes = Vec::new();
@@ -2070,6 +2186,9 @@ pub(super) fn disconnect_app(ctx: &Ctx<'_>, id: &str, version: Option<u64>) -> R
         c.execute(sql, params![spec.to_string(), hash, db::i(revision), key])?;
         append_revision(ctx, kind, key, revision, &spec, &pins)?;
         super::batch::replace_grants(c, public_kind, key, &spec)?;
+        if kind == "app" {
+            super::held::release(ctx, key)?;
+        }
     }
     let outcome = remove_app(ctx, id)?;
     let Outcome::Removed { revision, removed } = outcome else {
@@ -2103,6 +2222,7 @@ fn referrers(c: &Connection, app: &str) -> Result<Vec<String>> {
     for source in grant_sources(c, app)? {
         users.insert(match source.strip_prefix("_job-") {
             Some(job) => format!("job {job:?}"),
+            None if super::held::only_before(c, &source, app)? => super::held::before(&source),
             None => format!("app {source:?}"),
         });
     }
@@ -2119,6 +2239,7 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
         });
     }
     super::batch::replace_grants(ctx.c, "app", app, &Value::Null)?;
+    super::held::give_way(ctx.c, app, false)?;
     let users = referrers(ctx.c, app)?;
     if !users.is_empty() {
         return Err(Error::conflict(format!(
@@ -2156,6 +2277,8 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
         .execute("DELETE FROM app_decl WHERE app = ?1", [app])?;
     ctx.c
         .execute("DELETE FROM app_activation WHERE app = ?1", [app])?;
+    steps::removed(ctx.c, app)?;
+    super::held::removed(ctx.c, app)?;
     let revision = bump_cluster_revision(ctx)?;
     ctx.event(
         event_type::APP_DELETED,
@@ -2170,7 +2293,12 @@ pub(super) fn remove_app(ctx: &Ctx<'_>, app: &str) -> Response {
 // ───────────────────────────── Restart ─────────────────────────────
 
 /// Restart at the current revision, recording the new generation as a deployment.
-pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, observed_at: Option<LogIndex>) -> Response {
+pub(crate) fn restart(
+    ctx: &Ctx<'_>,
+    app: &str,
+    observed_at: Option<LogIndex>,
+    token: Option<&PreviewToken>,
+) -> Response {
     let decl = load_decl(ctx.c, app)?.ok_or_else(|| Error::not_found(format!("app {app:?}")))?;
     workloads::check_pod_workload_fence(ctx, app, None, observed_at)?;
     let Some(pod_row) = db::get_resource(ctx.c, Kind::Pod, app, MAIN_POD)? else {
@@ -2190,7 +2318,7 @@ pub(crate) fn restart(ctx: &Ctx<'_>, app: &str, observed_at: Option<LogIndex>) -
     {
         return Err(Error::not_found(format!("pod {app}/{MAIN_POD}")));
     }
-    let generation = workloads::bump_pod(ctx, &spec, &pod_row)?;
+    let generation = steps::restart(ctx, &spec, &pod_row, token)?;
     let revision = cluster_revision(ctx.c)?;
     let target = DeploymentTarget {
         app: app.to_string(),

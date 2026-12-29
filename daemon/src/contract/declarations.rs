@@ -104,21 +104,33 @@ pub fn authorize_route(
             allowed(c, &record.labels, &format!("app/{id}")).map(drop)
         }
         ("GET", ["v3", "jobs", id]) => allowed(c, &record.labels, &format!("job/{id}")).map(drop),
+        // (1.2.12) What a rollback or a redeploy results in is checked where it is made.
+        ("POST", ["v3", "apps", action]) => match action.rsplit_once(':') {
+            Some((id, "promote" | "redeploy" | "rollback")) => {
+                allowed(c, &record.labels, &format!("app/{id}")).map(drop)
+            }
+            _ => Err(deny()),
+        },
         ("GET", ["v3", "deployments", id]) => {
             let seq = id
                 .strip_prefix("d-")
                 .and_then(|v| v.parse::<i64>().ok())
                 .ok_or_else(deny)?;
-            let resources: String = c
+            let (kind, resources): (String, String) = c
                 .query_row(
-                    "SELECT resource_id FROM deployment WHERE seq=? AND kind='batch'",
+                    "SELECT kind, resource_id FROM deployment
+                     WHERE seq=? AND kind IN ('app', 'batch')",
                     [seq],
-                    |r| r.get(0),
+                    |r| Ok((r.get(0)?, r.get(1)?)),
                 )
                 .optional()?
                 .ok_or_else(deny)?;
             for item in resources.split(',') {
-                allowed(c, &record.labels, item)?;
+                match kind.as_str() {
+                    // A rollback or a redeploy names its app alone.
+                    "app" => allowed(c, &record.labels, &format!("app/{item}"))?,
+                    _ => allowed(c, &record.labels, item)?,
+                };
             }
             Ok(())
         }
@@ -455,7 +467,7 @@ fn split_image(pod: &mut Map<String, Value>) -> Result<()> {
 }
 
 /// The stored form of a built-in image is not a reference anybody may write.
-fn check_reference(path: &str, reference: &str) -> Result<()> {
+pub(crate) fn check_reference(path: &str, reference: &str) -> Result<()> {
     if crate::builtin::word(reference).is_some() {
         return Err(Error::invalid_at(
             path,

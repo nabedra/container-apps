@@ -21,7 +21,15 @@ pub(super) async fn run(
             let began = Instant::now();
             let end = ctx.runtime.follow(&news).await;
             tracing::debug!("the runtime's events ended: {end:?}");
-            if began.elapsed() > RETRY.1 {
+            let followed = began.elapsed() > RETRY.1;
+            if followed || end.is_ok() {
+                // It stops, and its containers next. A look at them now would wait for its return.
+                ctx.ended.send_if_modified(|times| {
+                    *times += 1;
+                    false
+                });
+            }
+            if followed {
                 wait = RETRY.0;
             }
             tokio::time::sleep(wait).await;
@@ -31,7 +39,7 @@ pub(super) async fn run(
     let pass_on = async {
         loop {
             news.notified().await;
-            ctx.ended.send_replace(());
+            ctx.ended.send_modify(|_| ());
             tokio::time::sleep(GAP).await;
         }
     };

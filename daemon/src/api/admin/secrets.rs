@@ -57,20 +57,22 @@ pub(super) async fn propose(
     raft.propose(command, key).await?
 }
 
-/// The `Outcome::Secret` of a `PutSecret`, also out of a replayed receipt.
-pub(super) fn secret_outcome(o: Outcome) -> crate::Result<(u64, crate::types::Millis)> {
+/// The `Outcome::Secret` of a `PutSecret` of `name`, also out of a replayed receipt.
+fn written(name: String, o: Outcome) -> crate::Result<SecretInfo> {
     match o {
         Outcome::Secret {
             version,
             updated_at,
+            old_value_in,
             ..
-        } => Ok((version, updated_at)),
+        } => Ok(SecretInfo {
+            name,
+            version,
+            updated_at,
+            old_value_in,
+        }),
         Outcome::Replayed { response } => match serde_json::from_value(response) {
-            Ok(Outcome::Secret {
-                version,
-                updated_at,
-                ..
-            }) => Ok((version, updated_at)),
+            Ok(o @ Outcome::Secret { .. }) => written(name, o),
             _ => Err(Error::internal(
                 "the stored answer of this Idempotency-Key is not a secret write",
             )),
@@ -112,6 +114,7 @@ fn info(row: SecretInfoRow) -> SecretInfo {
         name: row.name,
         version: row.version,
         updated_at: row.updated_at,
+        old_value_in: Vec::new(),
     }
 }
 
@@ -148,7 +151,7 @@ pub async fn put(r: Req) -> ApiResult {
         return Err(Error::invalid_at("value", "must be 1 byte to 1 MiB of UTF-8").into());
     }
     let key = idempotency_key(&r)?;
-    let (cluster, _) = super::voter(&r.ctx)?;
+    let (cluster, state) = super::voter(&r.ctx)?;
     let data_key = cluster.identity.keys.vault_key()?;
     let ciphertext = data_key.seal(body.value.as_bytes())?;
     let digest = value_digest(data_key, &name, body.value.as_bytes());
@@ -157,6 +160,7 @@ pub async fn put(r: Req) -> ApiResult {
         name: name.clone(),
         ciphertext,
         digest,
+        token: state.read(|c| Ok(crate::state::steps::new_token(c)))?,
     };
     let outcome = propose(&r, command, key).await?;
     // A retry with the same `Idempotency-Key` committed nothing new; an identical value
@@ -166,12 +170,7 @@ pub async fn put(r: Req) -> ApiResult {
         let result = if *changed { "ok" } else { "unchanged" };
         r.audit_outcome("secret.set", &subject, result);
     }
-    let (version, updated_at) = secret_outcome(outcome)?;
-    http::ok(&SecretInfo {
-        name,
-        version,
-        updated_at,
-    })
+    http::ok(&written(name, outcome)?)
 }
 
 /// `DELETE /v3/secrets/{name}`: `409` while referenced; missing is `removed: false`.

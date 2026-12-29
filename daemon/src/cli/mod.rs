@@ -3013,6 +3013,16 @@ pub async fn secret(g: &Global, c: SecretCmd) -> Result<()> {
                 format!("secret {name}: version {}", col(&v, "/version")),
                 &v,
             );
+            for app in v["old_value_in"].as_array().into_iter().flatten() {
+                let app = app.as_str().unwrap_or_default();
+                if !g.json {
+                    eprintln!(
+                        "warning: the version before of app {app:?} goes on with the old value \
+                         until its rollout is over; `nca app rollback {app}` brings it back with \
+                         the new one"
+                    );
+                }
+            }
         }
         SecretCmd::List => {
             let rows = list(&cl, "/v3/secrets").await?;

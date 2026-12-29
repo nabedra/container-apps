@@ -379,6 +379,10 @@ pub enum Command {
         /// Keyed digest for suppressing identical writes.
         #[serde(with = "hex_bytes")]
         digest: Vec<u8>,
+        /// (1.2.12) For the rollouts with steps that the new value starts, once every machine
+        /// knows them: each app has a token derived from it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        token: Option<PreviewToken>,
     },
     /// (M0) Deleting a secret still referenced by a pod is `conflict`.
     DeleteSecret {
@@ -415,6 +419,10 @@ pub enum Command {
     Restart {
         app: String,
         observed_at: Option<LogIndex>,
+        /// (1.2.12) For the rollout with steps that this starts when the version had failed, once
+        /// every machine knows them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        token: Option<PreviewToken>,
     },
     /// One v3 desired-state write, with an optional reviewed dependency fingerprint.
     DeployResources {
@@ -765,6 +773,54 @@ pub enum Command {
         recipient_key: String,
         generation: LogIndex,
     },
+    /// 1.2.12: another share of the visitors gets the new version, in a rollout with steps
+    /// (`state/steps.rs`). A promote answers [`Outcome::Rollout`].
+    SetShare {
+        app: String,
+        pod: String,
+        change: ShareChange,
+    },
+    /// 1.2.12: the version before was kept long enough after everybody got the new one: its pods
+    /// stop. `at` names the rollout's last change of the share. Proposed by the leader only.
+    EndKept {
+        app: String,
+        pod: String,
+        at: LogIndex,
+    },
+    /// 1.2.12: deploys the app of `batch` as a new version, even when it differs in nothing from
+    /// revision `revision`, which the app must still have.
+    Redeploy {
+        batch: DeploymentBatch,
+        revision: u64,
+    },
+}
+
+/// (1.2.12) Why the share of a rollout with steps changes ([`Command::SetShare`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "by", rename_all = "snake_case")]
+pub enum ShareChange {
+    /// Somebody said so: to the next step, whose clock then runs, or to a share that stays until
+    /// the next promote. `from`: the share the caller saw.
+    Promote { to: Option<u32>, from: Option<u32> },
+    /// The step that began at entry `at` is over. The leader saw every ingress machine in
+    /// `ingress` finish observing `wave`; apply checks everything else again.
+    Time {
+        at: LogIndex,
+        wave: TrialWave,
+        ingress: Vec<MachineId>,
+    },
+}
+
+/// (1.2.12) Opens the new version of an app to whoever has it (`nca-preview`), 128 random bits in
+/// hex: never printed.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct PreviewToken(pub String);
+
+impl fmt::Debug for PreviewToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PreviewToken")
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -975,6 +1031,10 @@ pub struct DeploymentBatch {
     /// The exact provider inputs checked against EC2 before proposing a zone policy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zone_check: Option<ZoneCheck>,
+    /// (1.2.12) By app: the token of the rollout that its new version starts, for an app that
+    /// declares `rollout`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tokens: BTreeMap<String, PreviewToken>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1697,6 +1757,11 @@ pub enum Outcome {
     Deployment {
         deployment: Value,
     },
+    /// (1.2.12) `SetShare` by a promote: the rollout as it is after this entry
+    /// (`wire::RolloutStatus`).
+    Rollout {
+        rollout: Value,
+    },
     /// `RemoveDecl`.
     Removed {
         revision: u64,
@@ -1720,6 +1785,9 @@ pub enum Outcome {
         version: u64,
         updated_at: Millis,
         changed: bool,
+        /// (1.2.12) The apps whose version before goes on with an older value.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        old_value_in: Vec<String>,
     },
     // end of 1.1.0 outcomes
     /// (1.2.1) `PutCertificate`: the stored ID, whether this entry stored it (`false`: the
@@ -1901,6 +1969,12 @@ pub struct Pod {
     pub liveness: Option<HealthCheck>,
     pub lifecycle: Option<Lifecycle>,
     pub autoscaling: Option<Autoscaling>,
+}
+
+impl Pod {
+    pub fn mounts_volume(&self, name: &str) -> bool {
+        self.mounts.iter().any(|m| m.volume == name)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2445,7 +2519,8 @@ pub mod event_type {
             MACHINE_DRAINED = "machine.drained",
             MACHINE_IDLE = "machine.idle", MACHINE_LEFT = "machine.left",
             APP_CREATED = "app.created", APP_UPDATED = "app.updated", APP_READY = "app.ready",
-            APP_DEGRADED = "app.degraded", APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
+            APP_DEGRADED = "app.degraded", APP_ROLLOUT = "app.rollout",
+            APP_STOPPED = "app.stopped", APP_DELETED = "app.deleted",
             POD_SCHEDULED = "pod.scheduled", POD_STARTED = "pod.started", POD_READY = "pod.ready",
             POD_FAILED = "pod.failed", POD_DRAINING = "pod.draining", POD_STOPPED = "pod.stopped",
             CAPACITY_NEEDED = "capacity.needed", CAPACITY_FAILED = "capacity.failed",
@@ -2610,6 +2685,12 @@ impl ContainerStatus {
             .get(labels::GENERATION)
             .and_then(|s| s.parse().ok())
     }
+    /// Which placement of its slot it is, on its labels (`nca.allocated_at`).
+    pub fn allocated_at(&self) -> Option<LogIndex> {
+        self.labels
+            .get(labels::ALLOCATED_AT)
+            .and_then(|s| s.parse().ok())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2682,6 +2763,10 @@ pub struct Usage {
     pub memory_bytes: u64,
     pub rx_bytes: u64,
     pub tx_bytes: u64,
+    /// (1.2.12) The `allocated_at` of the pod that was measured: a slot has two of them while two
+    /// versions run. 0: an older daemon measured it.
+    #[serde(default)]
+    pub pod: LogIndex,
 }
 
 // ───────────────────────────── host network (trait HostNet) and proxy ─────────────────────────────
@@ -2886,7 +2971,19 @@ pub enum TrialVerdict {
     Passed {
         wave: TrialWave,
         ingress: Vec<MachineId>,
+        /// (1.2.12) Of a rollout with steps: the ingress machines forget them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        requests: Option<RolloutRequests>,
     },
+}
+
+/// (1.2.12) What the two versions of a rollout with steps were asked since it began.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RolloutRequests {
+    pub new: u64,
+    pub new_broken: u64,
+    pub old: u64,
+    pub old_broken: u64,
 }
 
 /// (1.2.6) What an ingress machine needs to know of the trial of a new version.
@@ -2952,6 +3049,17 @@ pub struct TrialCount {
     /// How the requests broke, the most frequent way first.
     #[serde(default)]
     pub why: String,
+}
+
+impl TrialCount {
+    pub(crate) fn requests(&self) -> RolloutRequests {
+        RolloutRequests {
+            new: self.asked,
+            new_broken: self.broken,
+            old: self.old_asked,
+            old_broken: self.old_broken,
+        }
+    }
 }
 
 /// (D) Names one endpoint in a view: one allocation's address on one machine. A view lists

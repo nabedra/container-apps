@@ -39,6 +39,16 @@ pub fn exit_message(code: Option<i64>, times: u32) -> String {
     }
 }
 
+/// The message of a container that ended with its machine or its Docker, or had exited when nca came
+/// back. It is no [`exit_message`]: it says nothing about the version of the pod and counts for no
+/// rollout.
+pub fn unwatched_message(exit: &str) -> String {
+    format!("the machine, its Docker or its nca stopped or restarted: {exit}")
+}
+
+/// The message of a pod whose container hangs and is started again (`Starting`).
+pub const HANGS: &str = "liveness check failed: restarting";
+
 /// The exit code in an [`exit_message`].
 pub fn exit_code(message: &str) -> Option<i64> {
     let rest = message.strip_prefix(EXIT_PREFIX)?;
@@ -243,7 +253,7 @@ pub(super) fn pin_allocation(
     let template = if let Some((job, run)) = instance.pod.split_once('.') {
         super::jobs::attempt_job(c, &instance.app, job, run)?.and_then(|j| j.resources)
     } else {
-        let pod = db::get_typed::<Pod>(c, Kind::Pod, &instance.app, &instance.pod)?.map(|(p, _)| p);
+        let pod = super::steps::runs(c, &instance.app, &instance.pod, generation)?;
         if let Some(p) = &pod {
             c.execute(
                 "INSERT OR REPLACE INTO allocation_ports VALUES (?1,?2,?3,?4)",
@@ -350,9 +360,12 @@ pub(crate) fn record_detail(
     if served
         && let Some(message) = next.message.as_deref()
         && (next.exits > old.exits
-            || (status == InstanceStatus::Failed
-                && next.message != old.message
-                && unknown_exit(message)))
+            || (next.message != old.message
+                && match status {
+                    InstanceStatus::Failed => unknown_exit(message),
+                    InstanceStatus::Starting => message == HANGS,
+                    _ => false,
+                }))
     {
         super::trial::exited(ctx, &a, message)?;
     }
@@ -409,18 +422,12 @@ pub(crate) fn set_state(
                     |r| r.get(0),
                 )
                 .optional()?;
-            if current.as_deref() == Some("failed") {
+            if current.as_deref() == Some("failed")
+                || !super::steps::failed(ctx, app, pod, generation)?
+            {
                 return Ok(Outcome::Ignored);
             }
-            ctx.c.execute(
-                "DELETE FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation < ?3",
-                params![app, pod, db::i(generation)],
-            )?;
-            ctx.c.execute(
-                "INSERT OR REPLACE INTO rollout_state (app, pod, generation, state, message, since)
-                 VALUES (?1, ?2, ?3, 'failed', ?4, ?5)",
-                params![app, pod, db::i(generation), message, ctx.at],
-            )?;
+            put_failed(ctx.c, app, pod, generation, message, ctx.at)?;
             if super::trial::failed(ctx, app, pod, generation, message)? {
                 super::lifecycle::trial_failed(ctx, app, message.unwrap_or_default())?;
             }
@@ -441,6 +448,27 @@ pub(crate) fn set_state(
             "rollout state must be failed or cleared, not {other:?}"
         ))),
     }
+}
+
+/// The `failed` row of `generation`, in place of those of earlier generations.
+pub(super) fn put_failed(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    generation: u64,
+    message: Option<&str>,
+    at: Millis,
+) -> crate::Result<()> {
+    c.execute(
+        "DELETE FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation < ?3",
+        params![app, pod, db::i(generation)],
+    )?;
+    c.execute(
+        "INSERT OR REPLACE INTO rollout_state (app, pod, generation, state, message, since)
+         VALUES (?1, ?2, ?3, 'failed', ?4, ?5)",
+        params![app, pod, db::i(generation), message, at],
+    )?;
+    Ok(())
 }
 
 /// Every `rollout_state` row: (app, pod, generation).
@@ -574,8 +602,8 @@ fn pinned_image(c: &Connection, a: &AllocationRecord) -> crate::Result<String> {
             .unwrap_or_default());
     }
     Ok(
-        match db::get_typed::<Pod>(c, Kind::Pod, &a.instance.app, &a.instance.pod)? {
-            Some((pod, _)) => format!("{}@{digest}", crate::docker::repository(&pod.image)),
+        match super::steps::runs(c, &a.instance.app, &a.instance.pod, a.generation)? {
+            Some(pod) => format!("{}@{digest}", crate::docker::repository(&pod.image)),
             None => digest.clone(),
         },
     )
@@ -652,7 +680,8 @@ pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
         .iter()
         .filter(|a| listed_by_app_pods(&a.instance))
         .count() as u64;
-    if wanted == 0 || placed == 0 {
+    let versions = super::steps::of(c, app, MAIN_POD)?;
+    if wanted == 0 || (placed == 0 && versions.is_none()) {
         return Ok(placed + u64::from(wanted));
     }
     allocs.retain(|a| a.instance.pod == MAIN_POD);
@@ -664,7 +693,8 @@ pub fn listed_pod_count(c: &Connection, app: &str) -> crate::Result<u64> {
     } else {
         false
     };
-    let pending = super::deploy::pending_pods(&allocs, generation, wanted, stateful);
+    let pending =
+        super::deploy::pending_pods(&allocs, generation, wanted, stateful, versions.as_ref());
     Ok(placed.saturating_add(u64::from(pending)))
 }
 

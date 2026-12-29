@@ -172,28 +172,29 @@ pub(super) fn instances_of(app: Option<&str>) -> [String; 2] {
     }
 }
 
-/// G14: (instance, machine) of every `volume_home` row (of `app`), one per instance.
+/// G14: (instance, volume, machine) of every `volume_home` row (of `app`), one per instance and
+/// volume name.
 pub(super) fn volume_homes(
     c: &Connection,
     app: Option<&str>,
-) -> Result<Vec<(InstanceId, MachineId)>> {
+) -> Result<Vec<(InstanceId, String, MachineId)>> {
     let mut st = c.prepare_cached(
-        "SELECT instance, MIN(machine) FROM volume_home
-         WHERE instance >= ?1 AND instance < ?2 GROUP BY instance",
+        "SELECT instance, volume, MIN(machine) FROM volume_home
+         WHERE instance >= ?1 AND instance < ?2 GROUP BY instance, volume",
     )?;
     let rows = st.query_map(instances_of(app), |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        Ok((r.get::<_, String>(0)?, r.get(1)?, r.get::<_, String>(2)?))
     })?;
     let mut out = Vec::new();
     for r in rows {
-        let (i, m) = r?;
+        let (i, volume, m) = r?;
         let i = i
             .parse()
             .map_err(|_| Error::internal("bad instance in volume_home"))?;
         let m = m
             .parse()
             .map_err(|_| Error::internal("bad machine id in volume_home"))?;
-        out.push((i, m));
+        out.push((i, volume, m));
     }
     out.sort_unstable();
     Ok(out)
@@ -284,9 +285,10 @@ pub(super) fn pod_allocation_deleted(
     Ok(retired != 0 && generation <= retired)
 }
 
-/// Drops the `generation_digest` and `pinned_secret` rows of a pod that no allocation row
-/// holds any more: every generation of a deleted pod, and the generations below the current
-/// one of a live pod. A generation still held (a row still stopping) keeps its rows.
+/// Drops the `generation_digest`, `pinned_secret` and `generation_template` rows of a pod that no
+/// allocation row holds any more: every generation of a deleted pod, and the generations below the
+/// current one of a live pod. A generation still held (a row still stopping) keeps its rows, and
+/// so does the version before while a pod of it can come back.
 pub(crate) fn gc_generation_rows(c: &Connection, app: &str, pod: &str) -> Result<()> {
     let current: Option<i64> = c
         .query_row(
@@ -302,23 +304,23 @@ pub(crate) fn gc_generation_rows(c: &Connection, app: &str, pod: &str) -> Result
     let gens: Vec<i64> = {
         let mut st = c.prepare_cached(
             "SELECT generation FROM generation_digest WHERE app = ?1 AND pod = ?2
-             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2",
+             UNION SELECT generation FROM pinned_secret WHERE app = ?1 AND pod = ?2
+             UNION SELECT generation FROM generation_template WHERE app = ?1 AND pod = ?2",
         )?;
         let rows = st.query_map(params![app, pod], |r| r.get(0))?;
         rows.collect::<rusqlite::Result<Vec<i64>>>()?
     };
+    let before = super::steps::before(c, app, pod)?;
     for g in gens {
-        if held.contains(&u(g)) || current.is_some_and(|cur| g >= cur) {
+        if held.contains(&u(g)) || current.is_some_and(|cur| g >= cur) || before == Some(u(g)) {
             continue;
         }
-        c.execute(
-            "DELETE FROM generation_digest WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-            params![app, pod, g],
-        )?;
-        c.execute(
-            "DELETE FROM pinned_secret WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-            params![app, pod, g],
-        )?;
+        for table in ["generation_digest", "pinned_secret", "generation_template"] {
+            c.prepare_cached(&format!(
+                "DELETE FROM {table} WHERE app = ?1 AND pod = ?2 AND generation = ?3"
+            ))?
+            .execute(params![app, pod, g])?;
+        }
     }
     Ok(())
 }

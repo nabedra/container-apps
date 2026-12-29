@@ -123,7 +123,7 @@ Each ingress machine judges alone and turns back at once, without a leader, as t
 
 For ten seconds nobody noticed that the version before cannot be restarted. For hours it matters.
 
-- **Its settings are kept.** Today only the newest template of an app is stored. A pod of an older version that has to be placed again would run the old image with the new command and variables. From now on the template (pod, app variables, secret references) of each version is stored until its last pod is gone, and placement and machines use the template of the pod's own version.
+- **Its settings are kept.** Today only the newest template of an app is stored. A pod of an older version that has to be placed again would run the old image with the new command and variables. From now on the template (pod, app variables, secret references) of each version is stored until its last pod is gone, and placement and machines use the template of the pod's own version. What the new declaration has no more stays as long: the connections and the volumes with their data, and its secrets, its image login and the apps it connects to cannot be deleted. What a pod needs (its disks, their zone, one copy per slot) is read from the version of that pod.
 - **It heals and grows.** While a rollout has steps or keeps the version before, and also after a rollout failed, each version has its own full set of slots: a pod of the version before that is lost, drained or added by scaling is placed again with that version.
 - **Scaling.** The load of a slot is the sum of its two pods for CPU, requests and custom metrics, and the larger one for memory. An app may also shrink during a step. It does not sleep until the version before is gone.
 
@@ -132,15 +132,23 @@ For ten seconds nobody noticed that the version before cannot be restarted. For 
 | Case | Rule |
 |---|---|
 | No route, or a `local` or `persistent` volume | `rollout` is refused at the deploy: there is nobody to split, or the two versions would need the same disk |
-| The first deploy of an app, or an app without a running pod | No version before, so no steps: everybody at once |
+| The first deploy of an app, or an app without a running pod | No version before, so no steps: everybody at once. After a failed rollout the version before is there also without pods |
 | Only the scale, the routes, the labels or `rollout` itself changed | No new version, no steps. A changed `rollout` applies to the rollout in progress: its share stays, the next step is the first one above it |
-| `restart`, a rotated secret | The same version. The 10-second trial, no steps |
+| `restart`, a rotated secret | A version that has passed: the 10-second trial, no steps. During a step: only the pods of the new version restart, and its visitors get the version before until they are ready again. After a failed rollout: from the first step |
+| No pod of the version before works | A deploy, `restart` or rotated secret goes to everybody at once: a fix must not wait behind steps while everybody gets errors |
+| The new version connects no more to an app, and that app is deleted or gives up its port or its UDP | `409 conflict` while the version before needs it: the message names the app whose `promote` or `rollback` ends that. An app without `rollout` never refuses it, and its connection closes |
+| The new version has a volume no more | The volume goes, or is retained, when the last pod of the version before is gone. The new version is not tied to it: neither to its zone nor to its machine |
+| A rotated secret that the version before uses | Its running pods keep the old value. The answer of the write and the CLI name the app, and `rollback` or the end of the rollout ends that |
 | A deploy during a step | The new one starts at the first step. The version in between goes, the last one that passed stays |
 | A deploy while the version before is kept | The kept one stops at once. The current one is what `rollback` goes back to |
 | `rollback` during a step or while it is kept | All requests go to the version before with the commit. Then the declaration is that revision again, and its pods are replaced through the 10-second trial, as any deploy |
 | `rollback` with nothing to go back to | `409 conflict` |
 | `rollback` without a revision, later | The newest earlier revision that has other containers and did not fail or get rolled back |
-| `stop` during a rollout | Ends it. `start` starts the declared version for everybody |
+| A backup made during a rollout is restored | Before the new version passed, everybody gets the version before and the rollout has failed; `redeploy` starts it again. After that everybody gets the new one |
+| `stop`, a scale of 0 or the end of `max_runtime` during a step | The rollout has failed, and the status says what ended it. The app starts again with the version before; `redeploy` begins at the first step |
+| The same after a failed rollout | The app starts again with the version before |
+| The same while the version before is kept | The new one has passed: the app starts again with it, and nothing is kept |
+| `rollout` taken out of the declaration during a rollout | Everybody gets the new version after the 10-second trial, also from a share set by `promote` |
 | `promote` without a rollout, or when everybody has it | `409 conflict` |
 | `promote` by two people at once | The body may have `from`: the share the caller saw. `409 conflict` if it changed |
 | Not every machine is on 1.2.12 yet | A deploy with `rollout`, `promote` and `redeploy` are refused with `409 conflict` until the update is over. Everything else works as before |
@@ -194,7 +202,10 @@ rollout_step (app, pod, generation, share, since /* ms */, at /* log index of th
               held, token, passed /* ms, everybody had it for the hold */,
               exits_new, exits_old, PRIMARY KEY (app, pod))
 -- the template of each version that still has a pod
-generation_template (app, pod, generation, pod_spec, app_env, app_secrets, PRIMARY KEY (app, pod, generation))
+generation_template (app, pod, generation, pod_spec, app_env, app_secrets, grants, served /* it had everybody */,
+                     PRIMARY KEY (app, pod, generation))
+-- what only the version before declares: a connection or a volume
+held_resource (app, kind, name, PRIMARY KEY (app, kind, name))
 -- revisions that rollback must not go back to
 withdrawn_revision (app, revision, PRIMARY KEY (app, revision))
 ```

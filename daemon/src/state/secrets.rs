@@ -192,6 +192,8 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
 pub(crate) enum SecretUser {
     /// The app's pods.
     App(String),
+    /// (1.2.12) Pods of an app's version before, or the pull of their image.
+    Before(String),
     Handler {
         app: String,
         event: String,
@@ -215,6 +217,7 @@ impl fmt::Display for SecretUser {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SecretUser::App(a) => write!(f, "app {a:?}"),
+            SecretUser::Before(a) => write!(f, "app {a:?}, whose version before still uses it"),
             SecretUser::Handler { app, event } => write!(f, "handler {event:?} of app {app:?}"),
             SecretUser::Cron(c) => write!(f, "cron {c:?}"),
             SecretUser::Webhook(w) => write!(f, "webhook {w:?}"),
@@ -262,7 +265,8 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
     Ok(out)
 }
 
-/// Every reference in the declarations and unfinished runs, sorted and deduplicated.
+/// Every reference in the declarations, the older versions of apps that are still needed and
+/// unfinished runs, sorted and deduplicated.
 /// The one reference lookup: `DeleteSecret` refuses while it is non-empty. Another package
 /// that adds a place where a secret can be referenced extends this function (and
 /// [`declared_secret_refs`]) instead of keeping its own check.
@@ -286,6 +290,12 @@ pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>
                     id: id.clone(),
                 },
             });
+        }
+    }
+    for app in super::steps::template_apps(c)? {
+        let versions = super::steps::needed(c, &app)?;
+        if versions.iter().any(|v| v.reads(name) || v.pulls_with(name)) {
+            users.insert(SecretUser::Before(app));
         }
     }
     for (id, cron) in unfinished_runs_naming(c, name)? {
