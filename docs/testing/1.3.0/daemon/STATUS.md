@@ -3,7 +3,7 @@
 | ID | Name | Kind | Status | Note |
 | --- | --- | --- | --- | --- |
 | VBOX-001 | First command in a new machine | use-case | PARTIAL_PASS | [120 replies, p95 471 and 938 ms. HTTP 409 left the delayed fetch unverified.](evidence/sandboxes/VBOX-001.md) |
-| VBOX-002 | A command outlives its caller | invariant | PENDING | Run VBOX-002 with its negative control. |
+| VBOX-002 | A command outlives its caller | invariant | BLOCKED | [Worker ready, then sandbox creation returned HTTP 409 before either command or the control ran.](evidence/sandboxes/VBOX-002.md) |
 | VBOX-003 | The next use wakes the same programs | liveness | FAIL | [Command, SSH and TCP preserved the server. Default and 30 s timers missed sleep deadlines. Wake p95 was 945 ms at 1 GiB and 1,091 ms at 4 GiB. HTTPS setup timed out.](evidence/sandboxes/VBOX-003.md) |
 | VBOX-004 | Five agents start at the same point | use-case | BLOCKED | [The controller missed the 180 s readiness deadline. No source, copies or control ran.](evidence/sandboxes/VBOX-004.md) |
 | VBOX-005 | Only granted destinations are reachable | invariant | PASS | [Manual review confirmed 24 expected replies, 57 denials and the app control. The helper misclassified 12 clean proxy closes.](evidence/sandboxes/VBOX-005.md) |

@@ -68,7 +68,7 @@ def wait_for(label, sample, seconds=100):
 
 
 def initial():
-    with client(1) as c:
+    with client(1, "300s") as c:
         last = None
 
         def ready():
@@ -80,7 +80,7 @@ def initial():
                 print("worker runtime", last)
             return machines if worker.sandboxes == "ready" else None
 
-        machines = wait_for("worker ready", ready, 180)
+        machines = wait_for("worker ready", ready, 600)
         roles = sorted((m.role, m.daemon_version) for m in machines)
         print("initial", roles)
         assert roles == [("controller", "1.3.0")] * 3 + [("worker", "1.3.0")]
