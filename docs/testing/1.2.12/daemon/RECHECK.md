@@ -15,3 +15,6 @@ on 2026-12-29. **No FAIL is new in 1.2.12:** two are as on 1.2.6, and the third 
 Two cases of FT-202, a crash loop and a version that never gets ready in an app without `rollout`, are in
 [CORE](evidence/recheck/CORE.md#number-8-two-cases-of-ft-202). That is not a new verdict of FT-202: its other cases did not
 run, and its last verdict stays PARTIAL_PASS ([1.2.5](../../1.2.5/daemon/evidence/recheck/FT-202.md)).
+
+The repository's own suites ran once on the final commit: [SUITES](evidence/recheck/SUITES.md). Three tests did not pass, and
+none of the three is new in 1.2.12.
