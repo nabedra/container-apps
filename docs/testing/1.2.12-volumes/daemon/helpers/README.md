@@ -24,5 +24,6 @@ helpers/run.sh NCA_8cd695fc1 OUT --control VVOL-009
   they write. Then they write a numbered line a second with fsync.
 - A disk is attached and detached by its link in `/dev/disk/by-id`, which is where the daemon looks for the disk of a provider.
 - The daemon forgets earlier failed starts once a container has run for a minute, and until then a container that dies may wait up to
-  5 minutes for its restart. VVOL-007 lets each app run for 75 s before a case.
-- A disk is adopted only while its app has no pod, so VVOL-009 removes the app first.
+  5 minutes for its restart. VVOL-007 tries that on purpose: it kills the container at most 10 s after the case before.
+- A disk is adopted only while its app has no pod, so VVOL-009 removes the app first. The refusal does not say why, which stays an
+  open point after 1.2.12.

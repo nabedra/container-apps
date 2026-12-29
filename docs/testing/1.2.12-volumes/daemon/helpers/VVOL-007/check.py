@@ -13,9 +13,12 @@ SENTENCES = {
     "4": "That start has every earlier line and the file",
 }
 FAULT = 120
+SOON = 10  # The container is killed at most this long after the app is ready again from the case before. A daemon that still
+#            counts the failed starts of that case would wait minutes with the next one.
 
 
-def case(kit, app, how, control):
+def case(kit, app, how, control, back_at=None):
+    """Returns the moment the app was ready again, or None. `back_at` is that of the case before."""
     what = f"{'disk missing' if app == 'disk' else 'folder refused'}, {how}"
     volume, = kit.volumes(app)
     external = volume.get("external_id") or ""
@@ -38,6 +41,10 @@ def case(kit, app, how, control):
         broken()
         kit.m("docker", "kill", cid)
         since = time.time()
+        if back_at:  # without it the app did not come back in time, and (3) of the case before says so
+            say(f"{what}: killed {since - back_at:.1f} s after the app was ready again")
+            if since - back_at > SOON:
+                raise RuntimeError(f"killed later than {SOON} s after the case before: this run does not try the case")
         time.sleep(0.5)
         mark = kit.mark()
         # the daemon may have started it before this line: `after` below would miss that, `running` would not
@@ -72,6 +79,7 @@ def case(kit, app, how, control):
     starts = kit.after(mark, app)
     bad = [b for b in (kit.good(s, mark) for s in starts) if b]
     kit.check("4", f"{what}: everything is there", starts and not bad, "; ".join(bad) or [f"{s.fs} {s.lines} lines" for s in starts])
+    return None if took is None else back + took
 
 
 def run(kit, control):
@@ -83,10 +91,7 @@ def run(kit, control):
         case(kit, "disk", "machine restarted", control)
         return
     for app in ("disk", "folder"):
-        for how in ("machine restarted", "container killed"):
-            # The daemon forgets earlier failures once a container has run for a minute. Each case begins with none.
-            until(f"{app} has run for 75 s", lambda: min(kit.started().get(app, [1e12])) < time.time() - 75, 300, 2)
-            case(kit, app, how, control)
+        case(kit, app, "container killed", control, case(kit, app, "machine restarted", control))
 
 
 if __name__ == "__main__":

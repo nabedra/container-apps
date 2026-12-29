@@ -17,7 +17,9 @@ ROUTE = {"routes": [{"domain": "steps.test", "https": False}], "rollout": {"step
 
 
 def ready(kit, apps):
-    return Counter((a, p["generation"]) for a in apps for p in kit.pods(a) if p["ready"])
+    """How many pods of each version are ready. The new version of `slot` and `slotdisk` exits after 1 s and is started again and
+    again, and its pod is ready for that second, so it is not counted: which moment is looked at would decide."""
+    return Counter((a, p["generation"]) for a in apps for p in kit.pods(a) if p["ready"] and (a == "steps" or p["generation"] == 1))
 
 
 def event(kit, apps, before, what, doing, slots=None):
