@@ -369,6 +369,10 @@ fn is_time_key(key: &str) -> bool {
 fn col(v: &Value, pointers: &str) -> String {
     match field(v, pointers) {
         None => "-".into(),
+        // The last machines column can carry the full remedy, including paths like /dev/kvm.
+        Some(Value::String(status)) if pointers == "/sandboxes" => {
+            status.replace(char::is_control, " ")
+        }
         Some(x) => {
             let last = pointers.rsplit('/').next().unwrap_or("");
             if is_time_key(last) {
