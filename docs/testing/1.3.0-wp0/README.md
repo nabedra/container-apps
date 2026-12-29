@@ -13,6 +13,18 @@ The pause ends when the original can do work again. Use the 19th fastest of 20
 observations for the 95th percentile. Retain all observations, including failures.
 The 100 sequential and 20 concurrent starts belong to the separate product check VBOX-001.
 
+## What these measurements cover
+
+The guest can answer a command over its serial console early in boot. The start
+timer ends at that answer. Only the twentieth boot then starts systemd and runs
+a Docker container, outside the timer. The memory trials use the early console
+too. These results leave the time to a working Docker service, desktop, network
+and end-to-end NCA request for the product checks.
+
+The first copy at each size captures a newly booted guest. Later copies follow a
+wake and reuse unchanged memory. Read the first pause and the 95th percentile
+together when estimating how long a user might wait.
+
 The owner asked for 1.3.0 work in parallel with 1.2.12 and authorized AWS for checks
 that need it. Start from the common commit 9717a5c2d and bring in subsequent 1.2 changes
 through a PR before the compatibility check. Keep the two timed runs separate.
