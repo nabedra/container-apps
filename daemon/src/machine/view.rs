@@ -1338,6 +1338,7 @@ fn build_sections(
     }
     // (1.1.0, P10) How the usage of each pod here is attributed (kind, resource, labels now).
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
+    crate::state::sandboxes::worker::view_section(state, machine, &mut extra)?;
     crate::state::update::view_section(state, machine, &mut extra)?;
     if ingress {
         crate::state::ingress::view_section(state, machine, &mut extra)?;
@@ -2036,6 +2037,7 @@ impl ViewCache {
 /// of this daemon acts as a member again (the next start forgets the old identity), and the
 /// daemon, once stopped, comes back answering only its Unix socket (`nca status`, `nca join`).
 pub async fn fence(ctx: &super::MachineContext) {
+    super::sandboxes::fence(ctx).await;
     tracing::warn!("this machine was removed from the cluster: removing all nca containers");
     while let Err(e) = crate::cluster::mark_left(&ctx.local) {
         tracing::warn!("recording that this machine left failed: {e}");
