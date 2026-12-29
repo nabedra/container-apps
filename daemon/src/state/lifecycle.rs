@@ -249,11 +249,10 @@ fn observe_app(
         ("stopped", Some(event_type::APP_STOPPED))
     } else if stopped || !desired_replicas {
         ("pending", None)
-    } else if seen.ready(pods)
-        && !(was_degraded && (serves.at_a_step() || failed_trial(ctx.c, app, pods)?))
+    } else if (seen.ready(pods)
+        && !(was_degraded && (serves.at_a_step() || failed_trial(ctx.c, app, pods)?)))
+        || (prior.as_deref() == Some(SHORT) && serves.at_a_step() && seen.serving(pods, &fresh))
     {
-        ("ready", Some(event_type::APP_READY))
-    } else if prior.as_deref() == Some(SHORT) && serves.at_a_step() && seen.serving(pods, &fresh) {
         ("ready", Some(event_type::APP_READY))
     } else if prior.as_deref() == Some("ready") {
         if seen.serving(pods, &fresh) {
