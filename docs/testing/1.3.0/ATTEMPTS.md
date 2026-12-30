@@ -127,3 +127,14 @@ the existing access checks, redact private data and preserve old event
 names and formats. Align supported filter names in the daemon and the
 Python SDK, and describe the public lifecycle events in the API reference.
 Compile only. Do not repeat the live check.
+
+## Release workflow on 2026-12-30
+
+PERF-001 has one ordinary attempt left. VBOX-024 has no attempts left,
+including the additional host-readiness repair. Both results stand.
+The workflow still rejected the exact x86_64 size the owner accepted.
+Apply that decision only to packaging the `v1.3.0` Linux amd64 asset.
+Carry the workflow's selected Rust toolchain into the external engine
+build directory. Keep all other size limits and signature checks.
+No product, runtime, rubric, comparison or evidence changes. No build,
+publication or repeat check.
