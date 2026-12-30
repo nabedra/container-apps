@@ -76,19 +76,36 @@ def unit(box):
     return "nca-sandbox@" + box.id + ".service"
 
 
+def group(box):
+    return Path("/sys/fs/cgroup" + shell("systemctl", "show", "-p", "ControlGroup", "--value", unit(box)))
+
+
+def waits(box):
+    """Milliseconds the engine used the CPU, was held back by its CPU quota, and waited for memory and the disk."""
+    at, row = group(box), {}
+    try:
+        stat = dict(line.split() for line in (at / "cpu.stat").read_text().splitlines())
+        row = {"CPU used": int(stat["usage_usec"]), "held back by the CPU quota": int(stat.get("throttled_usec", 0))}
+        for name in ("memory", "io"):
+            row["waiting for " + name] = int((at / f"{name}.pressure").read_text().split("total=")[1].split()[0])
+    except (OSError, IndexError):
+        pass
+    return row
+
+
 def health(label, box):
     """The engine's unit, its memory limits and what the kernel counted against them."""
     fields = dict(line.split("=", 1) for line in shell(
-        "systemctl", "show", "-p", "ActiveState,Result,ExecMainStatus,MemoryHigh,MemoryMax,ControlGroup", unit(box)).splitlines())
-    group = Path("/sys/fs/cgroup" + fields.pop("ControlGroup", "/none"))
+        "systemctl", "show", "-p", "ActiveState,Result,ExecMainStatus,MemoryHigh,MemoryMax", unit(box)).splitlines())
+    at = group(box)
     row = {}
     for name in ("current", "peak"):
         try:
-            row[name] = f"{int((group / f'memory.{name}').read_text()) >> 20} MiB"
+            row[name] = f"{int((at / f'memory.{name}').read_text()) >> 20} MiB"
         except (OSError, ValueError) as error:
             row[name] = type(error).__name__
     try:
-        row["events"] = (group / "memory.events").read_text().split()
+        row["events"] = (at / "memory.events").read_text().split()
     except OSError as error:
         row["events"] = type(error).__name__
     print(" ", label, box.name, *(f"{k}={v}" for k, v in fields.items()), *(f"{k}={v}" for k, v in row.items()))
@@ -128,14 +145,14 @@ def trouble(box, since):
 
 @contextmanager
 def saving(box):
-    """When the engine writes the source's memory file during a fork, seen from outside every 5 ms."""
+    """When the engine fills the source's memory file during a fork, seen from outside every 5 ms, and what held it up."""
     path = Path("ready/data/sandboxes/boxes") / box.id / "snapshots/memory-ranges"
-    began, rows, done = time.time_ns(), [], threading.Event()
+    before, began, rows, done = waits(box), time.time_ns(), [], threading.Event()
 
     def watch():
         while not done.wait(.005):
             try:
-                size = path.stat().st_size
+                size = path.stat().st_blocks * 512  # the file has its full length from the start
             except OSError:
                 continue
             if not rows or rows[-1][1] != size:
@@ -149,6 +166,8 @@ def saving(box):
         thread.join()
         print("  memory file:", *([f"first seen {ms(rows[0][0])} ms after the call, last grown {ms(rows[-1][0])} ms, {rows[-1][1] >> 20} MiB"]
                                   if rows else ["not seen"]))
+        after = waits(box)
+        print("  the source's engine during the fork, ms:", *(f"{key} {round((after[key] - before[key]) / 1000)}," for key in after if key in before))
 
 
 class Beats:
