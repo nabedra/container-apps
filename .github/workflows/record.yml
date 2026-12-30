@@ -1,9 +1,10 @@
 # VBOX-010 on real Linux, macOS and Windows hosts, started by hand:
 #   gh workflow run record.yml --ref test/130r-clients -f record=VBOX-010 -f ref=BRANCH -f command=offline
-#   ... -f command='full ADDRESS CA_SHA256 linux,macos,windows'
+#   ... -f command='full linux,macos,windows', which ec2.py does once it can also start the cluster
 # It takes the place of record.yml on a test branch that is never merged, since GitHub starts by hand only
 # workflows whose name is on the default branch. No secret is an input: a job makes a key pair and
-# uploads its public half, and the cluster's side answers with a credential sealed to it.
+# uploads its public half, and the cluster's side answers with a credential sealed to it. The address and
+# the authority of the cluster, both public, come in cluster.json on the branch test/130r-cluster-RUN.
 name: record
 run-name: clients ${{ inputs.record }} on ${{ inputs.ref }}
 on:
@@ -18,7 +19,7 @@ on:
         required: true
         type: string
       command:
-        description: offline, driver, or probe or full ADDRESS CA_SHA256 SYSTEMS
+        description: offline, driver, probe or full, then the systems
         required: true
         default: offline
         type: string
@@ -44,13 +45,10 @@ jobs:
           COMMAND: ${{ inputs.command }}
         run: |
           set -euo pipefail
-          read -r mode address ca systems <<<"$COMMAND"
+          read -r mode systems <<<"$COMMAND"
           [[ $mode == offline || $mode == driver || $mode == probe || $mode == full ]]
-          if [[ $mode == probe || $mode == full ]]; then
-            [[ $address =~ ^[0-9.]+$ && $ca =~ ^[0-9a-f]{64}$ && $systems =~ ^[a-z,]+$ ]]
-          else
-            systems=${address:-linux,macos,windows}
-          fi
+          systems=${systems:-linux,macos,windows}
+          [[ $systems =~ ^[a-z,]+$ ]]
           jq -cn --arg s "$systems" '
             {linux:{os:"linux",runner:"ubuntu-24.04",build:"ubuntu-22.04",target:"",asset:"nca-linux-amd64"},
              macos:{os:"macos",runner:"macos-15",build:"macos-15",target:"aarch64-apple-darwin",asset:"nca-macos-arm64"},
@@ -92,7 +90,7 @@ jobs:
 
   client:
     needs: plan
-    if: ${{ !startsWith(inputs.command, 'driver') }}
+    if: startsWith(inputs.command, 'offline')
     strategy:
       fail-fast: false
       matrix:
@@ -157,21 +155,23 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # With a cluster the clients come from the cache of an `offline` run at the same commit of the product.
   check:
     needs: [plan, client]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !startsWith(inputs.command, 'driver') && (needs.client.result == 'success' || needs.client.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.systems) }}
     name: check ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       PYTHONUNBUFFERED: "1"
       PYTHONUTF8: "1"
       PYTHONDONTWRITEBYTECODE: "1"
       CHECK: docs/testing/1.3.0/daemon/helpers/VBOX-010/native.py
-      CLIENT: client/${{ matrix.asset }}
+      CLIENT: dist/${{ matrix.asset }}
       COMMAND: ${{ inputs.command }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -181,10 +181,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/cache/restore@v4
         with:
-          name: ${{ matrix.asset }}
-          path: client
+          path: dist
+          key: vbox010-${{ matrix.asset }}-${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
       - name: Make this job's key pair
         if: ${{ !startsWith(inputs.command, 'offline') }}
         shell: bash
@@ -215,13 +216,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p public result
-          read -r mode address ca systems <<<"$COMMAND"
+          read -r mode _ <<<"$COMMAND"
           if [[ $mode == offline ]]; then
             python "$CHECK" offline "$CLIENT" result
           else
+            for _ in $(seq 360); do
+              if gh api -H 'Accept: application/vnd.github.raw' \
+                "repos/$GITHUB_REPOSITORY/contents/cluster.json?ref=test/130r-cluster-$GITHUB_RUN_ID" >cluster.json 2>/dev/null; then
+                break
+              fi
+              sleep 10
+            done
+            address=$(jq -r .address cluster.json)
+            ca=$(jq -r .ca cluster.json)
+            [[ $address =~ ^[0-9.]+$ && $ca =~ ^[0-9a-f]{64}$ ]]
             python "$CHECK" "$mode" "$CLIENT" result "$address" "$ca"
           fi
       - name: Scan what is uploaded for keys
