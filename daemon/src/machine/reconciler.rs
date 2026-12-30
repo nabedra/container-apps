@@ -1951,6 +1951,8 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
     let mut pulls = Pulls::default();
     let mut stops = Stops::default();
     let mut limits = JoinSet::new();
+    let (unlimited, watched) = tokio::sync::watch::channel(Vec::new());
+    tokio::spawn(super::memory_order::run(watched));
     let mut volumes = loop {
         match super::volume_observer::Observer::open(&ctx.local) {
             Ok(observer) => break observer,
@@ -2011,6 +2013,12 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                         tracing::warn!(%error, "could not recover observed pod restarts");
                     }
                     limit_cpus(&ctx, &mut limits, &mut memory, &view, &observed, now);
+                    let pods = super::memory_order::unlimited(&view, &observed);
+                    unlimited.send_if_modified(|last| {
+                        let changed = *last != pods;
+                        *last = pods;
+                        changed
+                    });
                     volumes.reconcile(&ctx, &observed).await;
                     // A container that has run for a minute ends its start backoff.
                     for c in &observed {

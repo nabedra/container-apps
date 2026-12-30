@@ -10,7 +10,7 @@ use super::events::cluster_pagination;
 use super::{Req, voter};
 use crate::api::http::{self, ApiResult};
 use crate::error::Error;
-use crate::state::quota::{self, QuotaView};
+use crate::state::quota::{self, Limits, QuotaView};
 use crate::types::*;
 use axum::extract::Path;
 use axum::http::{Method, Uri};
@@ -39,6 +39,8 @@ fn dto(v: &QuotaView) -> Value {
         "cpu_milli": v.limits.cpu_milli,
         "memory_bytes": v.limits.memory_bytes,
         "pods": v.limits.pods,
+        "reserved_cpu_milli": v.limits.reserved_cpu_milli,
+        "reserved_memory_bytes": v.limits.reserved_memory_bytes,
         "explicit": v.explicit,
         "held": {
             "pods": h.pods,
@@ -61,6 +63,10 @@ struct QuotaBody {
     memory_bytes: Option<u64>,
     #[serde(default)]
     pods: Option<u64>,
+    #[serde(default)]
+    reserved_cpu_milli: Option<u64>,
+    #[serde(default)]
+    reserved_memory_bytes: Option<u64>,
 }
 
 /// Proposes `cmd` with the request's idempotency key; the committed (or replayed) outcome.
@@ -116,12 +122,24 @@ pub async fn put(Path((key, value)): Path<(String, String)>, uri: Uri, r: Req) -
     } else {
         r.json()?
     };
+    let limits = Limits {
+        reserved_cpu_milli: body.reserved_cpu_milli,
+        reserved_memory_bytes: body.reserved_memory_bytes,
+        ..Limits::default()
+    };
+    if limits.on_reserved() {
+        read_barrier(&r).await?;
+        let (_, state) = voter(&r.ctx)?;
+        state.read(|c| quota::require(c, &limits))?;
+    }
     let cmd = Command::SetQuota {
         key: key.clone(),
         value: value.clone(),
         cpu_milli: body.cpu_milli,
         memory_bytes: body.memory_bytes,
         pods: body.pods,
+        reserved_cpu_milli: body.reserved_cpu_milli,
+        reserved_memory_bytes: body.reserved_memory_bytes,
     };
     propose(&r, &uri, cmd).await?;
     r.audit("quota.set", &subject(&key, &value));

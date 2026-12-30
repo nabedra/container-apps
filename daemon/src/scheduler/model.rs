@@ -42,8 +42,8 @@ pub(crate) struct PodModel<'a> {
     pub own: Option<BTreeSet<u32>>,
     /// (1.3.1) The older versions that have the other ones.
     pub older: Vec<PodModel<'a>>,
-    /// What one replica reserves: `cpu`/`memory`, and as disk its own request plus the
-    /// declared `size` of its local volumes (rule 1, "Fit").
+    /// What one replica counts for: `cpu`/`memory` ([`crate::state::least`]), and as disk its own
+    /// request plus the declared `size` of its local volumes (rule 1, "Fit").
     pub request: Quantity,
     /// Architectures its image supports (rule 2); `None` or empty: any.
     pub platforms: Option<&'a [String]>,
@@ -179,7 +179,7 @@ impl<'a> Model<'a> {
                     .or_else(|| volumes.get(&("", name)))
                     .copied()
             });
-            let mut request = pod_request(pod);
+            let mut request = snap.counting.of(pod_request(pod));
             request.disk_bytes = request.disk_bytes.saturating_add(volume_disk);
             let platforms = snap
                 .image_platforms

@@ -349,7 +349,12 @@ impl<'a> Index<'a> {
                 let (cpu, memory) = if crate::state::handlers::is_handler_run(&r.instance) {
                     (0, 0)
                 } else {
-                    (cpu, r.memory_bytes)
+                    let held = snap.counting.of(Quantity {
+                        cpu_milli: cpu,
+                        memory_bytes: r.memory_bytes,
+                        ..Default::default()
+                    });
+                    (held.cpu_milli, held.memory_bytes)
                 };
                 slot.add(
                     &r.instance.app,

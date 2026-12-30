@@ -427,15 +427,21 @@ pub enum QuotaCmd {
     Set {
         #[arg(value_name = "KEY=VALUE")]
         selector: String,
-        /// CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5.
+        /// CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5. A pod without one doesn't start.
         #[arg(long)]
         cpu: Option<f64>,
-        /// Memory, counted at each pod's max_memory, e.g. 32Gi.
+        /// Memory, counted at each pod's max_memory, e.g. 32Gi. A pod without one doesn't start.
         #[arg(long)]
         memory: Option<String>,
         /// Number of pods.
         #[arg(long)]
         pods: Option<u64>,
+        /// CPU cores, counted at what each pod reserves and at least 0.05, e.g. 4.
+        #[arg(long)]
+        reserved_cpu: Option<f64>,
+        /// Memory, counted at what each pod reserves and at least 64Mi, e.g. 8Gi.
+        #[arg(long)]
+        reserved_memory: Option<String>,
     },
     /// The limits in force for a label pair and what its apps and jobs hold now.
     Get {

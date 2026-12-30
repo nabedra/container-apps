@@ -1283,9 +1283,9 @@ fn held_now(c: &Connection) -> Result<HashMap<Key, Held>> {
         let h = Held {
             pods: 1,
             reserved_cpu_milli: cpu,
-            max_cpu_milli: max_cpu.map_or(cpu, |m| (m * 1000.0).round().max(0.0) as u64),
+            max_cpu_milli: max_cpu.map_or(cpu, |m| (m.abs() * 1000.0).round() as u64),
             reserved_memory: mem,
-            max_memory: max_mem.map_or(mem, db::u),
+            max_memory: max_mem.map_or(mem, i64::unsigned_abs),
             disk: 0,
         };
         out.entry((

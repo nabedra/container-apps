@@ -102,6 +102,17 @@ CREATE TABLE IF NOT EXISTS disk_slot (
     PRIMARY KEY (app, pod, ordinal)
 );";
 
+/// (1.3.1) Both are tables of their own: a 1.3.0 controller copies the tables it knows from a
+/// snapshot, column by column, and leaves the others out.
+pub(crate) const RESERVED_LIMITS: &str = "
+-- A row: machines count each pod with a least (`state/least.rs`), since that log index.
+CREATE TABLE IF NOT EXISTS pod_least (id INTEGER PRIMARY KEY CHECK (id = 1), since INTEGER NOT NULL);
+-- The limits of a quota on what its group reserves, beside its row in `quota`; NULL: unlimited.
+CREATE TABLE IF NOT EXISTS quota_reserved (
+    label_key TEXT NOT NULL, label_value TEXT NOT NULL, cpu_milli INTEGER, memory_bytes INTEGER,
+    PRIMARY KEY (label_key, label_value)
+);";
+
 /// The hot reservation and metering path never reads environment, files or setup scripts.
 macro_rules! sandbox_tables {
     () => {
@@ -348,6 +359,7 @@ CREATE TABLE IF NOT EXISTS allocation_ports (
     PRIMARY KEY (instance, generation, allocated_at),
     FOREIGN KEY (instance, generation, allocated_at)
         REFERENCES allocation (instance, generation, allocated_at) ON DELETE CASCADE);
+-- Below 0 (1.3.1): no maximum, and what the pod's machine has.
 CREATE TABLE IF NOT EXISTS allocation_limits (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     max_cpu REAL NOT NULL, max_memory INTEGER NOT NULL,

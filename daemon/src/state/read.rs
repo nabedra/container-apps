@@ -980,6 +980,7 @@ pub(super) fn snapshot_from(
         versions: super::steps::versions(c, None)?.into(),
         disk_slots: super::disk_slots::rows(c, None)?.into(),
         quotas,
+        counting: super::least::Counting::read(c)?,
         ..Default::default()
     };
     let mut overcommitted = Vec::new();
