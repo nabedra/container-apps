@@ -543,6 +543,11 @@ def agent(cluster):
         assert not r.exit_code and r.stdout == "notes: cart fixed\n"
 
 
+def read_port(box, port):
+    """What the guest receives. The proxy may accept a connection that it then refuses, and close it without a byte."""
+    return box.run(f"""python3 -c 'import socket; s = socket.create_connection(("10.0.5.20", {port}), 8); print(s.recv(80).decode().strip())'""")
+
+
 def listed(cluster):
     cluster.deploy(App("db", image="busybox:latest"))
     with cluster.sandboxes.create(
@@ -557,24 +562,24 @@ def listed(cluster):
         sample = box.run('curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user')
         allowed = box.run('curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://github.com/user')
         wild = box.run("curl -s https://registry.npmjs.org/wild")
-        private = box.run("""python3 -c 'import socket; print(socket.create_connection(("10.0.5.20",5432),10).recv(80).decode().strip())'""")
+        private = read_port(box, 5432)
         print("curl sees", box.run("curl -sS -o /dev/null -w 'HTTP/%{http_version} %{http_code}' https://api.github.com/user").output)
-        # Only these: a name beside the listed ones and another port of the listed address.
+        # Only these: a name beside the listed ones and another port of the listed address. Both send every caller
+        # some bytes, so an empty answer means that the guest did not reach them.
         other = box.run('curl -s --max-time 15 -H "Authorization: Bearer $GITHUB_TOKEN" https://gist.github.com/user')
-        port = box.run("""python3 -c 'import socket; socket.create_connection(("10.0.5.20",5433),5)'""")
+        port = read_port(box, 5433)
         print("stand-in", masked, "resolver", bind.exit_code, "example", sample.exit_code, repr(sample.output),
               "github.com", repr(allowed.output), "wildcard", repr(wild.output), "port", repr(private.output))
-        print("unlisted name", other.exit_code, repr(other.output), "unlisted port", port.exit_code)
+        print("unlisted name", other.exit_code, repr(other.stdout), "unlisted port", port.exit_code, repr(port.stdout))
         assert masked and bind.exit_code == 0
         assert sample.exit_code == 0 and sample.output == "user"
         assert allowed.output == "user" and wild.output == "wild" and private.output == "listed\n"
-        assert other.exit_code != 0 and not other.stdout and port.exit_code != 0
+        assert not other.stdout and not port.stdout.strip()
     with cluster.sandboxes.create(internet=False) as box:
-        nothing = [box.run(c).exit_code for c in (
-            "curl -s --max-time 10 --resolve github.com:443:11.55.0.1 https://github.com/user",
-            """python3 -c 'import socket; socket.create_connection(("10.0.5.20",5432),5)'""")]
-        print("internet=False", nothing)
-        assert all(nothing)
+        web = box.run("curl -sk --max-time 10 --resolve github.com:443:11.55.0.1 https://github.com/user")
+        port = read_port(box, 5432)
+        print("internet=False: web", web.exit_code, repr(web.stdout), "port", port.exit_code, repr(port.stdout))
+        assert not web.stdout and not port.stdout.strip()
 
 
 def lifetime(cluster):
