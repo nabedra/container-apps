@@ -160,10 +160,12 @@ def asked(cluster):
     scale = cluster.machine_scale.get()
     print("scale", scale.min, scale.max, "workers", scale.workers, "joining", scale.joining, "problem", scale.problem)
     expected = Path("aws-image").read_text().strip()
-    print("requests for a machine", len(runs), [(r.trigger, r.state, r.image == expected) for r in runs])
+    resolved = api("jobs/aws-machines").get("resolved_image")
+    machines = len(cluster.machines.list())
+    print("requests for a machine", len(runs), [(r.trigger, r.state, r.image == expected) for r in runs],
+          "helper image of this commit", resolved == expected, "machines", machines)
     assert (scale.min, scale.max, scale.workers, scale.joining) == (1, 20, 0, 0)
-    assert all(r.image == expected for r in runs)
-    assert len(cluster.machines.list()) == 1
+    assert resolved == expected and machines == 1
 
 
 def metadata(box, labels, generated=False):
