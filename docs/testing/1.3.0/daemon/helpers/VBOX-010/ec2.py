@@ -71,6 +71,10 @@ class Clients:
             "run", "list", "--repo", REPOSITORY, "--workflow", "record.yml", "--branch", self.test, "--limit", "20",
             "--json", "databaseId"))}
 
+    def cancel(self):
+        if self.about()["status"] != "completed":
+            gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
+
     def about(self):
         """This run as GitHub has it: started by this account, by hand, from this commit, first attempt."""
         run = api(f"actions/runs/{self.id}")
@@ -83,17 +87,17 @@ class Clients:
         free host in 15 minutes. Nothing has run by then, so the hosts are asked for again."""
         end = time.monotonic() + 60 * minutes
         while set(self.halves) != set(self.systems):
-            if time.monotonic() > end or self.about()["status"] == "completed":
-                gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
-                sys.exit(f"no host in time, only {sorted(self.halves)}: nothing started on AWS")
             jobs = {j["name"]: j for j in api(f"actions/runs/{self.id}/jobs")["jobs"]}
             lost = [s for s in self.systems if (j := jobs.get("check " + s)) and j["conclusion"] == "cancelled"
                     and not j["runner_name"]]
-            if lost:
+            if lost and time.monotonic() < end:
                 print("no free host for", lost, "in run", self.id, flush=True)
-                gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
+                self.cancel()
                 self.start()
                 continue
+            if time.monotonic() > end or self.about()["status"] == "completed":
+                self.cancel()
+                sys.exit(f"no host in time, only {sorted(self.halves)}: nothing started on AWS")
             for row in api(f"actions/runs/{self.id}/artifacts?per_page=50")["artifacts"]:
                 name = re.fullmatch(r"public-(linux|macos|windows)-1", row["name"])
                 if not name or name[1] in self.halves or row["workflow_run"]["id"] != self.id:
@@ -125,7 +129,7 @@ class Clients:
                 break
             time.sleep(10)
         else:
-            gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
+            self.cancel()
         for job in api(f"actions/runs/{self.id}/jobs")["jobs"]:
             print(job["name"], job["conclusion"], flush=True)
 
