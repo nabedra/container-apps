@@ -309,6 +309,8 @@ impl Vm {
             format!("User={account}"),
             format!("Group={account}"),
             format!("RootDirectory={}", property_path(&jail)?),
+            // The hand-over runs on the host, only the engine in the jail.
+            "RootDirectoryStartOnly=yes".into(),
             format!(
                 "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4{restore_bind}",
                 property_path(&runtime.engine)?,
