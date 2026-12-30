@@ -13,17 +13,30 @@ use std::time::Duration;
 use tokio::net::UnixStream;
 use tokio::time::{sleep, timeout};
 
+/// Room for file pages above the limit that slows the engine down.
+const FILE_ROOM: u64 = 256 << 20;
+
 /// The service cgroup also pays for the VMM, vCPU threads and host/KVM
 /// page tables. This bounded overhead comes from the machine system reserve.
 /// The engine's guest RAM configuration always uses the unmodified request.
-pub(super) fn service_memory(memory: u64, cpu: u32) -> Result<u64> {
+///
+/// The kernel charges the engine for the file pages of its disk and of its
+/// memory file too, and can't reclaim them before they are on disk. With one
+/// hard limit, a guest that uses all of its RAM gets killed for writing to its
+/// disk. So the first limit only slows the engine until pages are written, and
+/// the hard one is `FILE_ROOM` above it. The bound is fixed because the first
+/// limit holds the engine near itself whatever the guest's size. The guest
+/// can't use this room as RAM.
+pub(super) fn memory_limits(memory: u64, cpu: u32) -> Result<[String; 2]> {
     // At most the proportional part of the default system reserve, rounded
     // down to a host page. This also bounds a fleet of very small guests.
     let overhead =
         ((32 << 20) + (u64::from(cpu) << 20) + memory / 128).min(memory / 20) / 4096 * 4096;
-    memory
-        .checked_add(overhead)
-        .ok_or_else(|| invalid("sandbox memory limit overflows"))
+    let high = memory.checked_add(overhead);
+    match (high, high.and_then(|h| h.checked_add(FILE_ROOM))) {
+        (Some(high), Some(max)) => Ok([format!("MemoryHigh={high}"), format!("MemoryMax={max}")]),
+        _ => Err(invalid("sandbox memory limit overflows")),
+    }
 }
 
 // v55 returns a JSON array of error messages, outermost first. Only the
@@ -262,6 +275,7 @@ impl Vm {
                 "RestrictAddressFamilies=AF_UNIX",
             ]);
         }
+        let [high, max] = memory_limits(spec.memory_bytes, spec.cpu)?;
         for prop in [
             format!("User={account}"),
             format!("Group={account}"),
@@ -276,7 +290,8 @@ impl Vm {
             "ReadWritePaths=+/root.ext4 +/snapshots".to_string(),
             format!("RuntimeDirectory={}", self.runtime()),
             format!("CPUQuota={}%", u64::from(spec.cpu) * 100),
-            format!("MemoryMax={}", service_memory(spec.memory_bytes, spec.cpu)?),
+            high,
+            max,
         ] {
             unit.arg("-p").arg(prop);
         }
