@@ -186,7 +186,10 @@ def select_context(name, key):
 
 
 def configure():
-    SSH_DIR.mkdir(mode=0o700, exist_ok=True)
+    if WINDOWS:  # Python's 0700 there adds an OWNER RIGHTS entry that OpenSSH refuses
+        SSH_DIR.mkdir(exist_ok=True)
+    else:
+        SSH_DIR.mkdir(mode=0o700, exist_ok=True)
     CONFIG.write_text(UNRELATED, newline="\n")
     if not WINDOWS:
         CONFIG.chmod(0o600)
@@ -299,12 +302,11 @@ def editor(host, folder, kernel, remote="linux", seconds=600):
     shown = Process(program, *where, "--new-window", "--folder-uri", f"vscode-remote://ssh-remote+{host}{folder}")
     while not result.exists() and CLOCK() - start < seconds + 60:
         time.sleep(.5)
-    if not result.exists():
+    seen = json.loads(result.read_text()) if result.exists() else dict(error="the editor wrote no result")
+    if seen.get("error"):
         for log in sorted(base.glob("data/logs/**/*Remote - SSH*.log")):
             say(log.name, json.dumps([x for x in clean(log.read_bytes()[-6000:]).splitlines() if "oken" not in x][-40:]))
         say("editor output", json.dumps(clean(b"".join(shown.errors[-10:])).splitlines()))
-        raise TimeoutError("the editor wrote no result")
-    seen = json.loads(result.read_text())
     ok = (seen.get("remote") == "ssh-remote" and seen.get("folder", "").startswith(f"vscode-remote://ssh-remote+{host}/")
           and seen.get("edited") and seen.get("saved") and seen.get("before", "").strip() == "before"
           and seen.get("after", "").split("\n")[:2] == ["before", line] and not seen.get("error"))
@@ -436,6 +438,8 @@ def offline():
         p = run(*args, "dry", "echo ok", expect=None)
         check(name + " to the practice host", p.stdout.strip() == b"ok", exit=p.returncode,
               error=clean(p.stderr)[-200:])
+    if FAILED:
+        return
     line = attempt("VS Code", editor, "dry", folder, False, OS, 300)
     if line:
         p = run("ssh", "dry", f"cat {folder}/note.txt" if not WINDOWS else "type project\\note.txt")

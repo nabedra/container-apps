@@ -33,8 +33,10 @@ native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the contr
 - **Ends within 5 s.** Counted from before the revoke request leaves the
   runner, or from the key's expiry by the controller's clock less the error
   of the clock comparison.
-- **rsync on Windows** comes from MSYS2 together with its own ssh, which
-  reads the same config. macOS uses the rsync it ships with.
+- **rsync on Windows** comes from MSYS2 with its own ssh. MSYS2 has a home
+  directory of its own, so `db_home: windows` in its `/etc/nsswitch.conf`
+  lets that ssh find the files under the Windows profile. macOS uses the
+  rsync it ships with.
 
 [clients.yml](clients.yml) is the workflow. Put it in place of
 `.github/workflows/record.yml` on a test branch that is never merged.

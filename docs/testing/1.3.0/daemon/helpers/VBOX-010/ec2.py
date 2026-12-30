@@ -2,7 +2,7 @@
 
 ec2.py SETTINGS_ROOT OUT PREBUILT TEST_BRANCH BRANCH SYSTEMS [probe]
 
-It uses the shared runner for the machine and only adds the group that already opens ports 80 and 443.
+The shared runner starts the machine with ports 80 and 443 open.
 When the cluster is ready it starts the workflow and gives the machine the public halves of that run,
 and of no other. Nothing secret passes through this program.
 """
@@ -39,28 +39,10 @@ def gh(*args, raw=False):
     return p.stdout if raw else p.stdout.decode()
 
 
-class Public:
-    """The EC2 client, with the web group of the test stack on every new machine."""
-
-    def __init__(self, client, group):
-        self.client, self.group = client, group
-
-    def __getattr__(self, name):
-        return getattr(self.client, name)
-
-    def run_instances(self, **request):
-        assert request["MetadataOptions"] == {"HttpTokens": "required", "HttpPutResponseHopLimit": 1}
-        assert request["InstanceInitiatedShutdownBehavior"] == "terminate"
-        request["SecurityGroupIds"] = [*request["SecurityGroupIds"], self.group]
-        return self.client.run_instances(**request)
-
-
 class Runner(shared.Runner):
     def __init__(self, settings, plan):
         super().__init__(settings)
-        if not self.account.web:
-            self.stop("the stack has no web group")
-        self.ec2, self.plan = Public(self.ec2, self.account.web), plan
+        self.plan = plan
 
     def watch(self, run, ids, minutes):
         threading.Thread(target=self.clients, args=(run, ids), daemon=True).start()
@@ -79,6 +61,7 @@ class Runner(shared.Runner):
             time.sleep(5)
         ca = json.loads(self.read(inbox + "ready.json"))["ca"]
         machine, = self.machines(("instance-id", ids))
+        assert machine["MetadataOptions"]["HttpPutResponseHopLimit"] == 1
         address = machine["PublicIpAddress"]
         assert re.fullmatch(r"[0-9a-f]{64}", ca)
         head = gh("api", f"repos/{REPOSITORY}/git/ref/heads/{test}", "--jq", ".object.sha").strip()
@@ -135,7 +118,7 @@ def main():
         record="VBOX-010", commit=f"origin/{branch}", out=Path(out).expanduser().resolve(), type="m8i.2xlarge",
         minutes=MINUTES, build=[], prebuilt=Path(prebuilt), file=[], image=[image], package=[],
         stage=Path.home() / "nca130-restored-stage", proof=Path.home() / "nca130-fixture", disk=60, wait=30,
-        spot=False, quiet=False)
+        spot=False, quiet=False, public=True)
     shared.signal.signal(shared.signal.SIGTERM, lambda *_: sys.exit(143))
     shared.signal.signal(shared.signal.SIGHUP, lambda *_: sys.exit(129))
     runner = Runner(Path(settings), (test, branch, systems, probe))
