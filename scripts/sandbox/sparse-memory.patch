@@ -1,0 +1,268 @@
+diff --git a/vmm/src/api/mod.rs b/vmm/src/api/mod.rs
+index 83199e0..5eaf204 100644
+--- a/vmm/src/api/mod.rs
++++ b/vmm/src/api/mod.rs
+@@ -272,6 +272,9 @@ pub struct VmRemoveDeviceData {
+ pub struct VmSnapshotConfig {
+     /// The snapshot destination URL
+     pub destination_url: String,
++    /// NCA: write guest memory past the page cache, for a VM that runs on.
++    #[serde(default)]
++    pub direct: bool,
+ }
+ 
+ #[derive(Clone, Deserialize, Serialize, Default, Debug)]
+@@ -877,7 +880,7 @@ pub trait RequestHandler {
+ 
+     fn vm_resume(&mut self) -> Result<(), VmError>;
+ 
+-    fn vm_snapshot(&mut self, destination_url: &str) -> Result<(), VmError>;
++    fn vm_snapshot(&mut self, destination_url: &str, direct: bool) -> Result<(), VmError>;
+ 
+     fn vm_restore(&mut self, restore_cfg: RestoreConfig) -> Result<(), VmError>;
+ 
+@@ -2072,7 +2075,7 @@ impl ApiAction for VmSnapshot {
+             info!("API request event: VmSnapshot {config:?}");
+ 
+             let response = vmm
+-                .vm_snapshot(&config.destination_url)
++                .vm_snapshot(&config.destination_url, config.direct)
+                 .map_err(ApiError::VmSnapshot)
+                 .map(|_| ApiResponsePayload::Empty);
+ 
+diff --git a/vmm/src/lib.rs b/vmm/src/lib.rs
+index eed0caf..e89110e 100644
+--- a/vmm/src/lib.rs
++++ b/vmm/src/lib.rs
+@@ -2583,7 +2583,7 @@ impl RequestHandler for Vmm {
+         }
+     }
+ 
+-    fn vm_snapshot(&mut self, destination_url: &str) -> result::Result<(), VmError> {
++    fn vm_snapshot(&mut self, destination_url: &str, direct: bool) -> result::Result<(), VmError> {
+         match self.vm {
+             VmOwnership::Owned(ref mut vm) => {
+                 if vm.restoring() {
+@@ -2591,6 +2591,7 @@ impl RequestHandler for Vmm {
+                 }
+                 // Drain console_info so that FDs are not reused
+                 let _ = self.console_info.take();
++                vm.set_direct_snapshot(direct);
+                 vm.snapshot()
+                     .map_err(VmError::Snapshot)
+                     .and_then(|snapshot| {
+diff --git a/vmm/src/memory_manager.rs b/vmm/src/memory_manager.rs
+index 35e6a73..8653d4a 100644
+--- a/vmm/src/memory_manager.rs
++++ b/vmm/src/memory_manager.rs
+@@ -10,7 +10,7 @@ use std::fs::{File, OpenOptions};
+ use std::io::{self, Seek, SeekFrom};
+ use std::mem::{self, MaybeUninit, zeroed};
+ use std::num::NonZeroUsize;
+-use std::ops::{BitAnd, Not, Sub};
++use std::ops::{BitAnd, Not, Range, Sub};
+ use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+ use std::os::unix::io::{AsRawFd, FromRawFd, RawFd};
+ use std::path::{Path, PathBuf};
+@@ -382,6 +382,10 @@ pub struct MemoryManager {
+     user_provided_zones: bool,
+     snapshot_memory_ranges: MemoryRangeTable,
+     cow_source: Option<CowSource>,
++    // NCA: some guest memory is mapped from a file, whatever its region says.
++    file_mapped: bool,
++    // NCA: write snapshots with direct I/O.
++    pub direct_snapshot: bool,
+     memory_zones: MemoryZones,
+     log_dirty: bool, // Enable dirty logging for created RAM regions
+     arch_mem_regions: Vec<ArchMemRegion>,
+@@ -1170,6 +1174,7 @@ impl MemoryManager {
+                 "snapshot memory file is shorter than the saved ranges",
+             )));
+         }
++        self.file_mapped = true;
+         do_mmap_cow_saved_regions(&guest_memory, &memory_file, saved_regions, self.thp)?;
+         // Landlock applies after the restore, so the pagemap is opened here.
+         self.cow_source = match PageMap::open() {
+@@ -2509,6 +2514,8 @@ impl MemoryManager {
+             user_provided_zones,
+             snapshot_memory_ranges: MemoryRangeTable::default(),
+             cow_source: None,
++            file_mapped: false,
++            direct_snapshot: false,
+             memory_zones,
+             guest_ram_mappings: Vec::new(),
+             uffd_handler: None,
+@@ -2585,6 +2592,51 @@ impl MemoryManager {
+         }
+     }
+ 
++    // NCA: the parts of a saved range that hold a page. The rest of a private
++    // anonymous mapping was never written, or was discarded, and reads as zero.
++    // None means that a missing page may still hold data: a copy-on-write
++    // restore reads it from its file, an on-demand restore has yet to fetch it.
++    fn present_ranges(
++        &self,
++        guest_memory: &GuestMemory,
++        range: &MemoryRange,
++    ) -> Option<Vec<Range<u64>>> {
++        const ANONYMOUS: i32 = libc::MAP_PRIVATE | libc::MAP_ANONYMOUS;
++        let page_size = get_page_size();
++        if self.file_mapped
++            || self.restoring()
++            || !range.gpa.is_multiple_of(page_size)
++            || !range.length.is_multiple_of(page_size)
++        {
++            return None;
++        }
++        let region = guest_memory.find_region(GuestAddress(range.gpa))?;
++        let end = region.start_addr().raw_value() + region.len();
++        if region.file_offset().is_some()
++            || region.flags() & ANONYMOUS != ANONYMOUS
++            || range.gpa.checked_add(range.length)? > end
++        {
++            return None;
++        }
++        let host_addr = guest_memory
++            .get_host_address(GuestAddress(range.gpa))
++            .ok()?;
++        let present = PageMap::open()
++            .and_then(|pagemap| pagemap.private_ranges(host_addr as u64, range.length))
++            .inspect_err(|e| warn!("Snapshot: writing all guest memory: {e}"))
++            .ok()?;
++        // One write costs about as much as the bytes of a small gap.
++        const GAP: u64 = 256 << 10;
++        let mut parts: Vec<Range<u64>> = Vec::new();
++        for next in present {
++            match parts.last_mut() {
++                Some(last) if next.start - last.end <= GAP => last.end = next.end,
++                _ => parts.push(next),
++            }
++        }
++        Some(parts)
++    }
++
+     fn memfd_create(name: &ffi::CStr, flags: u32) -> Result<RawFd, io::Error> {
+         // SAFETY: FFI call with correct arguments
+         let res = unsafe { libc::syscall(libc::SYS_memfd_create, name.as_ptr(), flags) };
+@@ -3836,7 +3888,10 @@ impl Transportable for MemoryManager {
+             && source.ranges == self.snapshot_memory_ranges
+         {
+             match clone_file_range(&source.file, &memory_file, total_len) {
+-                Ok(()) => return write_private_pages(&guest_memory, source, &mut memory_file),
++                Ok(()) => {
++                    set_direct(&memory_file, self.direct_snapshot);
++                    return write_private_pages(&guest_memory, source, &mut memory_file);
++                }
+                 Err(e) => {
+                     warn!("Snapshot: restore source not cloned, writing all guest memory: {e}");
+                 }
+@@ -3879,15 +3934,24 @@ impl Transportable for MemoryManager {
+             }
+ 
+             if !wrote_sparse {
+-                // Dense fallback: anonymous mmap or hugetlbfs (no
+-                // SEEK_HOLE).
+-                write_guest_range(
+-                    &guest_memory,
+-                    &mut memory_file,
+-                    file_cursor,
+-                    range.gpa,
+-                    range.length,
+-                )?;
++                // NCA: the file has its full length already, so what is not
++                // written stays a hole.
++                let present = sparse_layout
++                    .then(|| self.present_ranges(&guest_memory, range))
++                    .flatten();
++                set_direct(&memory_file, self.direct_snapshot);
++                // Dense fallback: hugetlbfs (no SEEK_HOLE) or memory that a
++                // missing page does not prove empty.
++                for part in present.unwrap_or_else(|| vec![0..range.length]) {
++                    write_guest_range(
++                        &guest_memory,
++                        &mut memory_file,
++                        file_cursor + part.start,
++                        range.gpa + part.start,
++                        part.end - part.start,
++                    )?;
++                }
++                set_direct(&memory_file, false);
+             }
+ 
+             file_cursor += range.length;
+@@ -3971,6 +4035,26 @@ impl Migratable for MemoryManager {
+     }
+ }
+ 
++// NCA: turns direct I/O for `file` on or off. Returns whether that changed it.
++//
++// The guest waits while its memory is written. In the page cache those pages
++// count against the memory limit of this process, and the kernel stops a
++// writer that dirties more than a fifth of what the limit leaves free. So the
++// snapshot of a VM that is to run on asks for direct I/O.
++fn set_direct(file: &File, on: bool) -> bool {
++    // SAFETY: FFI calls on a file that is open.
++    let flags = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFL) };
++    let wanted = if on {
++        flags | libc::O_DIRECT
++    } else {
++        flags & !libc::O_DIRECT
++    };
++    // SAFETY: as above.
++    flags >= 0
++        && wanted != flags
++        && unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETFL, wanted) } == 0
++}
++
+ // Streams guest memory `[gpa, gpa + length)` into `file` at `file_offset`.
+ fn write_guest_range(
+     guest_memory: &GuestMemory,
+@@ -3986,11 +4070,18 @@ fn write_guest_range(
+     // Manual partial-write loop preserves the workaround for
+     // https://github.com/rust-vmm/vm-memory/issues/174
+     while offset < length {
+-        let bytes_written = guest_memory
+-            .write_volatile_to(GuestAddress(gpa + offset), file, (length - offset) as usize)
++        let written = guest_memory.write_volatile_to(
++            GuestAddress(gpa + offset),
++            file,
++            (length - offset) as usize,
++        );
++        // NCA: a file system may want a coarser alignment for direct I/O.
++        if written.is_err() && set_direct(file, false) {
++            continue;
++        }
++        offset += written
+             .context("Error writing memory snapshot region")
+-            .map_err(MigratableError::MigrateSend)?;
+-        offset += bytes_written as u64;
++            .map_err(MigratableError::MigrateSend)? as u64;
+     }
+     Ok(())
+ }
+diff --git a/vmm/src/vm.rs b/vmm/src/vm.rs
+index bbe1b1a..9b64360 100644
+--- a/vmm/src/vm.rs
++++ b/vmm/src/vm.rs
+@@ -2707,6 +2707,10 @@ impl Vm {
+         self.memory_manager.lock().unwrap().restoring()
+     }
+ 
++    pub fn set_direct_snapshot(&self, direct: bool) {
++        self.memory_manager.lock().unwrap().direct_snapshot = direct;
++    }
++
+     pub fn device_tree(&self) -> Arc<Mutex<DeviceTree>> {
+         self.device_manager.lock().unwrap().device_tree()
+     }
+diff --git a/cloud-hypervisor/src/bin/ch-remote.rs b/cloud-hypervisor/src/bin/ch-remote.rs
+--- a/cloud-hypervisor/src/bin/ch-remote.rs
++++ b/cloud-hypervisor/src/bin/ch-remote.rs
+@@ -750,6 +750,7 @@
+ fn snapshot_config(url: &str) -> String {
+     let snapshot_config = api::VmSnapshotConfig {
+         destination_url: String::from(url),
++        direct: false,
+     };
+ 
+     serde_json::to_string(&snapshot_config).unwrap()

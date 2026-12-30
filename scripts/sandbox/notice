@@ -18,7 +18,9 @@ Nabedra sandbox runtime, x86_64
 nca-guest is distributed under the license below.
 Cloud Hypervisor and ch-remote v55.0 (Apache-2.0 and BSD-3-Clause)
 Nabedra modified Cloud Hypervisor to map private base RAM copy-on-write
-when the virtio-mem device is empty. See scripts/sandbox/virtio-mem-cow.patch.
+when the virtio-mem device is empty, and to leave memory that the guest never
+used out of a snapshot. See virtio-mem-cow.patch and sparse-memory.patch in
+scripts/sandbox.
 https://github.com/cloud-hypervisor/cloud-hypervisor/tree/v55.0
 Linux 7.2.8 (GPL-2.0-only)
 https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.8.tar.xz
