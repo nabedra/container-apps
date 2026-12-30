@@ -54,8 +54,11 @@ out. The line `dropped` gives the MiB in the page cache before and after, for th
 the file that holds the volume. `disk_read_mib` in every group is what the machine's disk delivered
 meanwhile. The line `checkpoint` shows the disk settings that the engine really used.
 
-The volume is a file on the machine's disk, so the host can hold its pages in memory even when the
-engine asks for direct I/O. Only the wakes with an emptied cache show what direct I/O costs.
+The volume is a file on the machine's disk, mounted through a loop device. The product does the same
+where the data directory is not on XFS with reflink, such as Ubuntu's ext4. The host then holds the
+file's pages in memory, even when the engine asks for direct I/O, and a wake soon after a sleep reads
+nothing from the disk. The saved memory itself is a reflink and never has pages of its own in the
+cache. So the wakes with an emptied cache also stand for a data directory that is on XFS already.
 
 **Exit status.** Every part prints a line `"case":"part"` with its own exit status and what failed, and
 the last line lists them all. A failed part does not stop the others. A timed wake that loses its box
