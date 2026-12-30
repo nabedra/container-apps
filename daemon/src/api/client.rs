@@ -17,15 +17,20 @@
 
 use crate::auth::provider;
 use crate::error::{ErrorBody, ErrorCode};
-use crate::types::{LogStream, ViewDelta};
+use crate::types::LogStream;
+#[cfg(feature = "daemon")]
+use crate::types::ViewDelta;
 use crate::{Error, Result};
 use bytes::Bytes;
-use http_body_util::{BodyExt, Full, Limited};
+use futures_util::TryStreamExt;
+use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
 use hyper::body::Incoming;
 use hyper_util::rt::TokioIo;
 use rustls::pki_types::CertificateDer;
 use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
+#[cfg(feature = "daemon")]
+use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -40,7 +45,9 @@ pub const MAX_BODY: usize = 64 * 1024 * 1024;
 /// Largest single line [`ndjson`] buffers before it gives up on the stream.
 pub const MAX_LINE: usize = 4 * 1024 * 1024;
 /// Larger peer views are decoded on the blocking pool.
+#[cfg(feature = "daemon")]
 const INLINE_VIEW_BYTES: usize = 64 * 1024;
+#[cfg(feature = "daemon")]
 static VIEW_DECODERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 
 /// The local daemon's socket.
@@ -50,6 +57,7 @@ pub const DEFAULT_PORT: u16 = 7400;
 
 #[derive(Clone, Debug)]
 pub enum Endpoint {
+    #[cfg(feature = "daemon")]
     Unix(PathBuf),
     /// TLS; the CA is pinned through [`Client::tls`] (contexts, peers) or, when that is
     /// `None`, the native roots are used.
@@ -107,6 +115,7 @@ impl std::fmt::Debug for Client {
 
 impl Client {
     /// The local daemon over `/run/nca/nca.sock`.
+    #[cfg(feature = "daemon")]
     pub fn local(socket: PathBuf) -> Client {
         Client {
             endpoint: Endpoint::Unix(socket),
@@ -159,6 +168,7 @@ impl Client {
         .await
     }
 
+    #[cfg(feature = "daemon")]
     pub(crate) async fn request_view(&self, path: &str) -> Result<ViewDelta> {
         // A process may host several nodes. Limit concurrent decoding work while its
         // runtime continues driving peer I/O. A timed-out job keeps its permit until it ends.
@@ -188,20 +198,21 @@ impl Client {
     ) -> Result<T> {
         let is_read = method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD");
         let work = async {
-            let bytes = match self.pool() {
-                Some((pool, addr)) => {
-                    self.pooled(&pool, addr, method, path, body, headers, is_read)
-                        .await?
+            #[cfg(feature = "daemon")]
+            if let Some((pool, addr)) = self.pool() {
+                let bytes = self
+                    .pooled(&pool, addr, method, path, body, headers, is_read)
+                    .await?;
+                return decode(bytes).await;
+            }
+            let bytes = {
+                let resp = self.send(method, path, body, headers).await?;
+                let status = resp.status();
+                let bytes = read_limited(resp.into_body(), MAX_BODY).await?;
+                if !status.is_success() {
+                    return Err(decode_error(status.as_u16(), &bytes));
                 }
-                None => {
-                    let resp = self.send(method, path, body, headers).await?;
-                    let status = resp.status();
-                    let bytes = read_limited(resp.into_body(), MAX_BODY).await?;
-                    if !status.is_success() {
-                        return Err(decode_error(status.as_u16(), &bytes));
-                    }
-                    bytes
-                }
+                bytes
             };
             decode(bytes).await
         };
@@ -285,6 +296,7 @@ impl Client {
     /// The keep-alive pool of the daemon this client speaks for, when it is a peer API client
     /// of a running daemon (its TLS config is that daemon's machine certificate config).
     /// The CLI, contexts, joins and tests use one connection per request as before.
+    #[cfg(feature = "daemon")]
     fn pool(&self) -> Option<(Arc<crate::raft::net::Pool>, SocketAddr)> {
         let Endpoint::Tls { addr, .. } = &self.endpoint else {
             return None;
@@ -298,6 +310,7 @@ impl Client {
 
     /// [`Client::request`] over a pooled connection: the answer's bytes on success.
     #[allow(clippy::too_many_arguments)]
+    #[cfg(feature = "daemon")]
     async fn pooled(
         &self,
         pool: &Arc<crate::raft::net::Pool>,
@@ -332,16 +345,93 @@ impl Client {
         }
     }
 
-    async fn send(
+    pub(super) async fn send(
         &self,
         method: &str,
         path: &str,
         body: Option<&serde_json::Value>,
         headers: &[(&str, &str)],
     ) -> Result<hyper::Response<Incoming>> {
+        let mut extra = headers.to_vec();
+        let data = if let Some(value) = body {
+            extra.push(("content-type", "application/json"));
+            Bytes::from(serde_json::to_vec(value)?)
+        } else {
+            Bytes::new()
+        };
+        let payload = Full::new(data)
+            .map_err(|never| match never {})
+            .boxed_unsync();
+        self.send_body(method, path, &extra, payload).await
+    }
+
+    /// The client never retries a write to a guest. Read each chunk only as
+    /// HTTP drains the preceding ones. No overall timeout on large transfers.
+    pub async fn upload(&self, method: &str, path: &str, data: LogStream) -> Result<()> {
+        let body = StreamBody::new(data.map_ok(hyper::body::Frame::data)).boxed_unsync();
+        let resp = self
+            .send_body(
+                method,
+                path,
+                &[("content-type", "application/octet-stream")],
+                body,
+            )
+            .await?;
+        let status = resp.status();
+        let answer = read_limited(resp.into_body(), 1 << 20).await?;
+        if !status.is_success() {
+            return Err(decode_error(status.as_u16(), &answer));
+        }
+        Ok(())
+    }
+
+    /// One authenticated, full-duplex connection, preserving any bytes read
+    /// with the upgrade. Neither direction carries HTTP after the handshake.
+    pub async fn tunnel(
+        &self,
+        path: &str,
+        headers: &[(&str, &str)],
+    ) -> Result<(hyper::HeaderMap, TokioIo<hyper::upgrade::Upgraded>)> {
+        let mut extra = headers.to_vec();
+        extra.extend([("connection", "Upgrade"), ("upgrade", "tcp")]);
+        let open = async {
+            let mut response = self.send("GET", path, None, &extra).await?;
+            let status = response.status();
+            if status != hyper::StatusCode::SWITCHING_PROTOCOLS {
+                let answer = read_limited(response.into_body(), 1 << 20).await?;
+                return Err(decode_error(status.as_u16(), &answer));
+            }
+            if !response
+                .headers()
+                .get("upgrade")
+                .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"tcp"))
+                || !response.headers().get_all("connection").iter().any(|v| {
+                    v.as_bytes()
+                        .split(|b| *b == b',')
+                        .any(|p| p.trim_ascii().eq_ignore_ascii_case(b"upgrade"))
+                })
+            {
+                return Err(Error::unavailable("invalid sandbox tunnel upgrade"));
+            }
+            let socket = hyper::upgrade::on(&mut response).await?;
+            Ok((response.into_parts().0.headers, TokioIo::new(socket)))
+        };
+        tokio::time::timeout(REQUEST_TIMEOUT, open)
+            .await
+            .map_err(|_| Error::unavailable("opening sandbox tunnel timed out"))?
+    }
+
+    async fn send_body(
+        &self,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        payload: UnsyncBoxBody<Bytes, Error>,
+    ) -> Result<hyper::Response<Incoming>> {
         let m = hyper::Method::from_bytes(method.as_bytes())
             .map_err(|_| Error::invalid(format!("bad method {method:?}")))?;
         let host = match &self.endpoint {
+            #[cfg(feature = "daemon")]
             Endpoint::Unix(_) => "localhost".to_string(),
             Endpoint::Tls { addr, server_name } if server_name.contains(':') => {
                 format!("[{server_name}]:{}", addr.port())
@@ -370,19 +460,13 @@ impl Client {
         for (k, v) in headers {
             b = b.header(*k, *v);
         }
-        let payload = match body {
-            Some(v) => {
-                b = b.header(hyper::header::CONTENT_TYPE, "application/json");
-                Bytes::from(serde_json::to_vec(v)?)
-            }
-            None => Bytes::new(),
-        };
         let req = b
-            .body(Full::new(payload))
+            .body(payload)
             .map_err(|e| Error::invalid(format!("bad request {method} {path}: {e}")))?;
         let is_read = req.method() == hyper::Method::GET || req.method() == hyper::Method::HEAD;
 
         match &self.endpoint {
+            #[cfg(feature = "daemon")]
             Endpoint::Unix(sock) => {
                 let io =
                     tokio::time::timeout(CONNECT_TIMEOUT, tokio::net::UnixStream::connect(sock))
@@ -421,6 +505,7 @@ impl Client {
 
 const UNREACHABLE_LOCAL: &str = "cannot reach the local daemon at ";
 
+#[cfg(feature = "daemon")]
 fn unreachable_local(sock: &Path, why: &str) -> Error {
     Error::unavailable(format!(
         "{UNREACHABLE_LOCAL}{} ({why}); is it installed and running, and are you root?",
@@ -442,7 +527,7 @@ pub fn is_cut(e: &Error) -> bool {
 
 async fn exchange<S>(
     io: S,
-    req: hyper::Request<Full<Bytes>>,
+    req: hyper::Request<UnsyncBoxBody<Bytes, Error>>,
     is_read: bool,
 ) -> Result<hyper::Response<Incoming>>
 where
@@ -452,7 +537,7 @@ where
         .await
         .map_err(|e| Error::unavailable(format!("http handshake: {e}")))?;
     tokio::spawn(async move {
-        if let Err(e) = conn.await {
+        if let Err(e) = conn.with_upgrades().await {
             tracing::debug!(error = %e, "client connection closed");
         }
     });
@@ -486,9 +571,11 @@ fn decode_response<T: serde::de::DeserializeOwned>(
     } else {
         bytes
     };
+    #[cfg(feature = "daemon")]
     let parsing = std::time::Instant::now();
     let decoded = serde_json::from_slice(text)
         .map_err(|e| Error::unavailable(format!("{method} {path}: undecodable response: {e}")));
+    #[cfg(feature = "daemon")]
     if text.len() > INLINE_VIEW_BYTES {
         crate::probe::VIEW_PARSE.since(parsing);
         crate::probe::VIEW_WIRE_BYTES.add(text.len() as u64);
@@ -868,10 +955,15 @@ impl std::fmt::Debug for Context {
 }
 
 impl Contexts {
-    /// `$XDG_CONFIG_HOME/nca/contexts.json`, else `$HOME/.config/nca/contexts.json`.
+    /// `nca/contexts.json` below `$XDG_CONFIG_HOME`, else `%LOCALAPPDATA%`
+    /// on Windows or `$HOME/.config` elsewhere.
     pub fn path() -> Result<PathBuf> {
         if let Some(x) = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
             return Ok(PathBuf::from(x).join("nca").join("contexts.json"));
+        }
+        #[cfg(windows)]
+        if let Some(dir) = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+            return Ok(PathBuf::from(dir).join("nca").join("contexts.json"));
         }
         let home = std::env::var_os("HOME")
             .filter(|v| !v.is_empty())
@@ -893,27 +985,34 @@ impl Contexts {
         }
     }
 
-    /// Writes the file `0600` (it holds API keys), atomically.
+    /// Replace atomically. Use 0600 on Unix and inherit the profile's ACL on Windows.
     pub fn save(&self) -> Result<()> {
         use std::io::Write;
+        #[cfg(unix)]
         use std::os::unix::fs::OpenOptionsExt;
         let path = Self::path()?;
         let dir = path
             .parent()
             .ok_or_else(|| Error::internal("contexts path has no parent"))?;
         std::fs::create_dir_all(dir)?;
-        let tmp = dir.join(".contexts.json.tmp");
-        let _ = std::fs::remove_file(&tmp);
-        let mut f = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&tmp)?;
-        f.write_all(&serde_json::to_vec_pretty(self)?)?;
-        f.sync_all()?;
-        drop(f);
-        std::fs::rename(&tmp, &path)?;
-        crate::install::sync_dir(&path)?;
+        let tmp = dir.join(format!(".contexts.{}.tmp", uuid::Uuid::new_v4()));
+        let mut options = std::fs::OpenOptions::new();
+        #[cfg(unix)]
+        options.mode(0o600);
+        let mut f = options.write(true).create_new(true).open(&tmp)?;
+        let save = || -> Result<()> {
+            f.write_all(&serde_json::to_vec_pretty(self)?)?;
+            f.sync_all()?;
+            drop(f);
+            std::fs::rename(&tmp, &path)?;
+            #[cfg(unix)]
+            std::fs::File::open(dir)?.sync_all()?;
+            Ok(())
+        };
+        if let Err(e) = save() {
+            let _ = std::fs::remove_file(tmp);
+            return Err(e);
+        }
         Ok(())
     }
 }

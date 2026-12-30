@@ -1,9 +1,14 @@
 //! Admin API declarations, validation, wire types and handshake constants (`docs/api/v3.md`).
 
+#[cfg(feature = "daemon")]
 pub mod declarations;
+#[cfg(feature = "daemon")]
 pub mod normalize; // P2
+#[cfg(feature = "daemon")]
 pub mod units; // P0
+#[cfg(feature = "daemon")]
 pub mod validate; // P2, P4, P5, P10 (one file each)
+#[cfg(feature = "daemon")]
 pub mod wire; // P0
 
 /// The admin API version.
@@ -36,6 +41,7 @@ static UPDATING: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::ne
 
 /// Sets the versions accepted beside this daemon's own: `versions` of the update target the
 /// cluster's state names, none without a target. Only `update::accept` calls this.
+#[cfg(feature = "daemon")]
 pub(crate) fn accept_versions(versions: Vec<String>) {
     if let Ok(mut accepted) = UPDATING.write()
         && *accepted != versions

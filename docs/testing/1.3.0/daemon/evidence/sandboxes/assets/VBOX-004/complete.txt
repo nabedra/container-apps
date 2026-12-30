@@ -1,0 +1,401 @@
+kernel: renamed VMGENCTR 1 times
+kernel: renamed VM_GEN_COUNTER 1 times
+e2fsck 1.47.2 (1-Jan-2025)
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  /home/dev/stage/vmlinux
+40f65d51b39f5298baafa09fb48219279433e061840fd43521360552d8290831  /home/dev/stage/tools.ext4
+4d2d786157cd5a174e84c6da574b101709a1ff4bf08ed0eda7e799b3ce1ae86e  /home/dev/build/unseeded/vmlinux
+340a89f535cb1055c88406326375eae2c921d4cb195ae58fa22c7ffb194837eb  /home/dev/build/unseeded/tools.ext4
+mkfs.xfs version 6.18.0
+== control, commit 4579711ddbe5793f2b18df9760a8ebd4dcc4bdd3
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+docker 29.1.3, 8 CPUs, MemTotal:       32308548 kB
+fixture image vbox023-python:da3428a54 sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+3559e6ccf6043a3f7edff0e2d5314cb345ac461b6a9c20f0de3229a6ee76839a  nca
+50407b740831801e1dae9f3696a010e9c297f056764d590142f31c8f776bf781  vbox013
+93b4a57348165116ed1679c0ed5b2c1ff4b888db3be83121c3b76f666237ae56  host
+3559e6ccf6043a3f7edff0e2d5314cb345ac461b6a9c20f0de3229a6ee76839a  good/nca-linux-amd64
+1bc98bd0ca44fe50f51156d1464c11339089146f06abb8d65126cdc7e729998f  good/nca-sandbox-x86_64.tar.zst
+03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037  cloud-hypervisor
+4d2d786157cd5a174e84c6da574b101709a1ff4bf08ed0eda7e799b3ce1ae86e  vmlinux
+340a89f535cb1055c88406326375eae2c921d4cb195ae58fa22c7ffb194837eb  tools.ext4
+nca-guest 4613f3929644322156d55007099f60aa808fd43a38a3377e4176b4fa412230b5  -
+crw-rw---- 1 root kvm  10, 232 Dec 30 05:50 /dev/kvm
+crw------- 1 root root 10, 200 Dec 30 05:50 /dev/net/tun
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 05:52:49] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 05:52:49] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 05:52:49] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+ready after 8 s
+  machine: 29994 of 31551 MiB available, dirty 3 MiB; volume 2877 MiB used; load 2.05322265625 1.25244140625 0.51025390625
+7.2.8
+  before unseeded ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=1116733440 MemoryMax=1385168896 current=259 MiB peak=259 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 228 MiB, the first MiB after 71.7 ms, the last after 133.4 ms
+  meanwhile, ms: CPU used 30, held back by the CPU quota 0, waiting for memory 0, waiting for io 42,
+  resident, MiB: the source's server 104 - the source on the host before 228 after 228 swapped 0 - saved by its engine 228
+  running program: copied after beat 6469 - draws since: copy 25 original 56 - the first is the same True - repeated from the original 16 last after 500.5 ms - first draw of the copy 337.9 ms after the point on its clock
+fork unseeded-1 state running answered in 512.2 ms
+  after unseeded ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=1116733440 MemoryMax=1385168896 current=272 MiB peak=273 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after unseeded-1 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=1116733440 MemoryMax=1385168896 current=171 MiB peak=171 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 29844 of 31551 MiB available, dirty 3 MiB; volume 3111 MiB used; load 0.8056640625 1.04638671875 0.4921875
+  before unseeded ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=1116733440 MemoryMax=1385168896 current=272 MiB peak=273 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 228 MiB, the first MiB after 77.1 ms, the last after 133.4 ms
+  meanwhile, ms: CPU used 27, held back by the CPU quota 0, waiting for memory 0, waiting for io 50,
+  resident, MiB: the source's server 104 - the source on the host before 228 after 228 swapped 0 - saved by its engine 228
+  running program: copied after beat 6543 - draws since: copy 24 original 54 - the first is the same True - repeated from the original 15 last after 502.1 ms - first draw of the copy 336.1 ms after the point on its clock
+fork unseeded-2 state running answered in 505.3 ms
+  after unseeded ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=1116733440 MemoryMax=1385168896 current=272 MiB peak=274 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after unseeded-2 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=1116733440 MemoryMax=1385168896 current=173 MiB peak=173 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 29804 of 31551 MiB available, dirty 3 MiB; volume 3340 MiB used; load 0.8056640625 1.04638671875 0.4921875
+guest kernel and driver: [    0.006160] random: crng init done
+  first command: first 32 bytes distinct 2 of 2 - draws compared 6144 - in common {'unseeded+unseeded-1': 2025}
+  running program: first 32 bytes distinct 1 of 2 - draws compared 6622 - in common {'unseeded+unseeded-1': 16}
+  first command: first 32 bytes distinct 2 of 2 - draws compared 6144 - in common {'unseeded+unseeded-2': 2028}
+  running program: first 32 bytes distinct 1 of 2 - draws compared 6621 - in common {'unseeded+unseeded-2': 15}
+ok control: the random-state check rejects a copy without reseeding: unseeded-1: first command rejected, running program rejected; unseeded-2: first command rejected, running program rejected;
+the original's address 100.64.0.2 - beats a copy sent under the original's name: 1 [66119.5 ms, number 6476, address 100.64.0.3]
+ok no beat of a copy left under the original's address:
+fork began_ms call_ms longest_gap_ms same_gap_on_guest_clock_ms beats_lost server_mib host_before_mib host_after_mib swapped_mib saved_mib gaps_from_15_ms
+unseeded-1 64613.0 512.2 73.2 73.1 0 104 228 228 0 228 73.2
+unseeded-2 65411.0 505.3 81.9 81.9 0 104 228 228 0 228 81.9
+beats 6604 lost 0 - before the first fork: longest gap 11.4 ms of 6461
+all gaps in ms: 0-15: 6601, 15-20: 0, 20-50: 0, 50-100: 2, 100-200: 0, 200-500: 0, 500-1000: 0, 1000-2000: 0, 2000-5000: 0, 5000-: 0,
+longest gap of each fork, sorted, ms: 73.2 81.9
+ok control: the heartbeat shows a pause of 1.5 s: 1504.7 ms on the host's clock, 1504.5 ms on the guest's own clock
+3 of 3 observations hold
+VBOX-004 control PASSED
+mkfs.xfs version 6.18.0
+== fork, commit 4579711ddbe5793f2b18df9760a8ebd4dcc4bdd3
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+docker 29.1.3, 8 CPUs, MemTotal:       32308548 kB
+fixture image ghcr.io/nabedra/nca-sandbox:pyimport-local sha256:fd37189969123a5f0b4722ab7718c7e7c716fd0c312d8c0bc9a0b9a67f1076a9
+3559e6ccf6043a3f7edff0e2d5314cb345ac461b6a9c20f0de3229a6ee76839a  nca
+50407b740831801e1dae9f3696a010e9c297f056764d590142f31c8f776bf781  vbox013
+eac6e2e65fee777336be93235a4ae9b4005c55748a53a4abdf9edcdae75db16c  host
+3559e6ccf6043a3f7edff0e2d5314cb345ac461b6a9c20f0de3229a6ee76839a  good/nca-linux-amd64
+b9255ee8c8664233395d416f70351862703ccfdbfdec89f0d4816fb5e9f75372  good/nca-sandbox-x86_64.tar.zst
+03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+40f65d51b39f5298baafa09fb48219279433e061840fd43521360552d8290831  tools.ext4
+nca-guest 746fbc6a432b4ae1b8db4f563650a4697d4e7e2b7a2e7e5a7132636ab32648de  -
+crw-rw---- 1 root kvm  10, 232 Dec 30 05:54 /dev/kvm
+crw------- 1 root root 10, 200 Dec 30 05:50 /dev/net/tun
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 05:54:12] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 05:54:12] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 05:54:12] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+ready after 23 s
+  machine: 29902 of 31551 MiB available, dirty 3 MiB; volume 4711 MiB used; load 1.759765625 1.23779296875 0.57421875
+browser exit 0 
+ok the page has an empty default and an unsaved value: Fork http://127.0.0.1:17004/ default '' typed 36 characters
+ok the source's marker and counter: origin 41
+ok at least 1 GiB resident in the source's server: 1066 MiB
+ok the source runs in the staged engine: 03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037
+total        used        free      shared  buff/cache   available
+Mem:            1980        1512          52          16         565         468
+Swap:              0           0           0
+1
+7.2.8
+ 05:54:39 up 0 min,  0 user,  load average: 1.36, 0.28, 0.09
+[    0.008823] random: crng init done
+VMGENCTR:00
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2096 MiB peak=2100 MiB events=['low', '0', 'high', '1609', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 82.3 ms, the last after 569.4 ms
+  meanwhile, ms: CPU used 246, held back by the CPU quota 0, waiting for memory 0, waiting for io 206,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 790 - draws since: copy 99 original 434 - the first is the same False - repeated from the original 0 - first draw of the copy 3756.4 ms after the point on its clock
+fork copy-1 state running answered in 4390.9 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1614', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-1 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1399 MiB peak=1399 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27869 of 31551 MiB available, dirty 3 MiB; volume 6741 MiB used; load 1.55029296875 1.22216796875 0.58349609375
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1614', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.0 ms, the last after 534.1 ms
+  meanwhile, ms: CPU used 234, held back by the CPU quota 0, waiting for memory 0, waiting for io 171,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 1244 - draws since: copy 93 original 416 - the first is the same False - repeated from the original 0 - first draw of the copy 3615.5 ms after the point on its clock
+fork copy-2 state running answered in 4210.1 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1615', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-2 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1401 MiB peak=1403 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27772 of 31551 MiB available, dirty 4 MiB; volume 8750 MiB used; load 1.55029296875 1.22216796875 0.58349609375
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1615', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.0 ms, the last after 612.0 ms
+  meanwhile, ms: CPU used 236, held back by the CPU quota 0, waiting for memory 0, waiting for io 249,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 1680 - draws since: copy 93 original 425 - the first is the same False - repeated from the original 0 - first draw of the copy 3789.7 ms after the point on its clock
+fork copy-3 state running answered in 4400.7 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1616', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-3 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1383 MiB peak=1383 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27657 of 31551 MiB available, dirty 4 MiB; volume 10756 MiB used; load 1.505859375 1.21826171875 0.5859375
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1616', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 82.2 ms, the last after 658.2 ms
+  meanwhile, ms: CPU used 218, held back by the CPU quota 0, waiting for memory 0, waiting for io 121,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 2124 - draws since: copy 94 original 384 - the first is the same False - repeated from the original 0 - first draw of the copy 3381.7 ms after the point on its clock
+fork copy-4 state running answered in 4039.4 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1617', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-4 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1394 MiB peak=1394 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27632 of 31551 MiB available, dirty 3 MiB; volume 12763 MiB used; load 1.6259765625 1.248046875 0.59912109375
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1617', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 115.8 ms, the last after 665.6 ms
+  meanwhile, ms: CPU used 353, held back by the CPU quota 0, waiting for memory 0, waiting for io 213,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 2533 - draws since: copy 147 original 449 - the first is the same False - repeated from the original 0 - first draw of the copy 3480.2 ms after the point on its clock
+fork copy-5 state running answered in 4396.4 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2096 MiB peak=2100 MiB events=['low', '0', 'high', '1620', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-5 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1396 MiB peak=1398 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27334 of 31551 MiB available, dirty 4 MiB; volume 14774 MiB used; load 1.9765625 1.3271484375 0.62841796875
+ok 6 machines: sb_000000000001 sb_000000000002 sb_000000000003 sb_000000000004 sb_000000000005 sb_000000000006
+  first command: first 32 bytes distinct 6 of 6 - draws compared 20480 - in common 0
+  running program: first 32 bytes distinct 10 of 10 - draws compared 3508 - in common 0
+ok first random samples are distinct:
+ok a program that was running shares no random bytes either:
+ok distinct ssh host key: d6d91c81e508b932 53dcaa2e3524b996 e2990e021ec6c96c 05a3e577a12c9ccd 7b5755b80df349b1 ebd9d7c29f9bf5c8
+ok distinct machine id: 68f942e59ab64b3abf36b0dfbc7183d0 d722f916370f4ed7b7b95476df7bc17a b0ae39a314824d67be38108cc6fd9f5c 40406f51554d4326aa86f82498dd0e11 f44ca34fb7b34801b6fbb029f4a6ff25 650433fdd2034e50aed8eea33522abac
+ok distinct hostname: source copy-1 copy-2 copy-3 copy-4 copy-5
+ok distinct address: 100.64.0.2 100.64.0.3 100.64.0.4 100.64.0.5 100.64.0.6 100.64.0.7
+[    0.008823] random: crng init done
+[   34.925440] random: crng reseeded due to virtual machine fork
+VMGENCTR:00
+ok source has the original page, files, service and counter: marker True file True service True counter 41 tab True loaded once True typed True
+ok source holds the same 1 GiB: 1066 MiB, rounds 312
+  read source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2096 MiB peak=2100 MiB events=['low', '0', 'high', '1653', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+ok copy-1 has the original page, files, service and counter: marker True file True service True counter 41 tab True loaded once True typed True
+ok copy-1 holds the same 1 GiB: 1066 MiB, rounds 367
+  read copy-1 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2033 MiB peak=2098 MiB events=['low', '0', 'high', '45', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+ok copy-2 has the original page, files, service and counter: marker True file True service True counter 41 tab True loaded once True typed True
+ok copy-2 holds the same 1 GiB: 1066 MiB, rounds 438
+  read copy-2 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1971 MiB peak=2098 MiB events=['low', '0', 'high', '49', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+ok copy-3 has the original page, files, service and counter: marker True file True service True counter 41 tab True loaded once True typed True
+ok copy-3 holds the same 1 GiB: 1066 MiB, rounds 485
+  read copy-3 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2098 MiB events=['low', '0', 'high', '76', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+ok copy-4 has the original page, files, service and counter: marker True file True service True counter 41 tab True loaded once True typed True
+ok copy-4 holds the same 1 GiB: 1066 MiB, rounds 544
+  read copy-4 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2096 MiB peak=2099 MiB events=['low', '0', 'high', '122', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+ok copy-5 has the original page, files, service and counter: marker True file True service True counter 41 tab True loaded once True typed True
+ok copy-5 holds the same 1 GiB: 1066 MiB, rounds 591
+  read copy-5 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2099 MiB events=['low', '0', 'high', '88', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  machine: 26925 of 31551 MiB available, dirty 0 MiB; volume 14791 MiB used; load 1.703125 1.3359375 0.65869140625
+ok source changed: marker disk-1 counter 42
+ok copy-1 changed: marker disk-2 counter 43
+ok copy-2 changed: marker disk-3 counter 44
+ok copy-3 changed: marker disk-4 counter 45
+ok copy-4 changed: marker disk-5 counter 46
+ok copy-5 changed: marker disk-6 counter 47
+ok before a removal source keeps its values: disk-1 42 service True
+ok before a removal copy-1 keeps its values: disk-2 43 service True
+ok before a removal copy-2 keeps its values: disk-3 44 service True
+ok before a removal copy-3 keeps its values: disk-4 45 service True
+ok before a removal copy-4 keeps its values: disk-5 46 service True
+ok before a removal copy-5 keeps its values: disk-6 47 service True
+ok copy-3 is gone, the others are listed: 5
+ok after the removal source keeps its values: disk-1 42 service True
+ok after the removal copy-1 keeps its values: disk-2 43 service True
+ok after the removal copy-2 keeps its values: disk-3 44 service True
+ok after the removal copy-4 keeps its values: disk-5 46 service True
+ok after the removal copy-5 keeps its values: disk-6 47 service True
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2096 MiB peak=2100 MiB events=['low', '0', 'high', '1686', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 82.2 ms, the last after 476.9 ms
+  meanwhile, ms: CPU used 236, held back by the CPU quota 0, waiting for memory 0, waiting for io 175,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 6670 - draws since: copy 87 original 426 - the first is the same False - repeated from the original 0 - first draw of the copy 3703.8 ms after the point on its clock
+fork copy-6 state running answered in 4180.2 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1691', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-6 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1349 MiB peak=1349 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27062 of 31551 MiB available, dirty 2 MiB; volume 14789 MiB used; load 2.2353515625 1.45751953125 0.70556640625
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2093 MiB peak=2100 MiB events=['low', '0', 'high', '1691', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.1 ms, the last after 380.0 ms
+  meanwhile, ms: CPU used 240, held back by the CPU quota 0, waiting for memory 0, waiting for io 100,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 7129 - draws since: copy 85 original 431 - the first is the same False - repeated from the original 0 - first draw of the copy 3581.1 ms after the point on its clock
+fork copy-7 state running answered in 4144.0 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1692', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-7 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1360 MiB peak=1360 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27052 of 31551 MiB available, dirty 3 MiB; volume 14789 MiB used; load 2.376953125 1.5 0.7236328125
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1692', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.1 ms, the last after 380.2 ms
+  meanwhile, ms: CPU used 218, held back by the CPU quota 0, waiting for memory 0, waiting for io 84,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 7593 - draws since: copy 88 original 421 - the first is the same False - repeated from the original 0 - first draw of the copy 3565.2 ms after the point on its clock
+fork copy-8 state running answered in 4071.6 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1693', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-8 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1370 MiB peak=1370 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27056 of 31551 MiB available, dirty 3 MiB; volume 14790 MiB used; load 2.42724609375 1.52490234375 0.736328125
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1693', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 82.2 ms, the last after 395.4 ms
+  meanwhile, ms: CPU used 219, held back by the CPU quota 0, waiting for memory 0, waiting for io 115,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 8048 - draws since: copy 84 original 421 - the first is the same False - repeated from the original 0 - first draw of the copy 3598.9 ms after the point on its clock
+fork copy-9 state running answered in 4091.0 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1694', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-9 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1361 MiB peak=1363 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27048 of 31551 MiB available, dirty 4 MiB; volume 14791 MiB used; load 2.392578125 1.533203125 0.7431640625
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1694', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 76.9 ms, the last after 389.4 ms
+  meanwhile, ms: CPU used 221, held back by the CPU quota 0, waiting for memory 0, waiting for io 125,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 8503 - draws since: copy 88 original 424 - the first is the same False - repeated from the original 0 - first draw of the copy 3588.3 ms after the point on its clock
+fork copy-10 state running answered in 4061.3 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1696', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-10 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1358 MiB peak=1360 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27055 of 31551 MiB available, dirty 3 MiB; volume 14792 MiB used; load 2.36083984375 1.541015625 0.75
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2093 MiB peak=2100 MiB events=['low', '0', 'high', '1696', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.1 ms, the last after 523.5 ms
+  meanwhile, ms: CPU used 209, held back by the CPU quota 0, waiting for memory 0, waiting for io 203,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 8961 - draws since: copy 86 original 386 - the first is the same False - repeated from the original 0 - first draw of the copy 3369.3 ms after the point on its clock
+fork copy-11 state running answered in 3908.6 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1697', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-11 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1319 MiB peak=1319 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27039 of 31551 MiB available, dirty 3 MiB; volume 14795 MiB used; load 2.732421875 1.6318359375 0.78369140625
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2093 MiB peak=2100 MiB events=['low', '0', 'high', '1697', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.1 ms, the last after 374.5 ms
+  meanwhile, ms: CPU used 222, held back by the CPU quota 0, waiting for memory 0, waiting for io 141,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 9380 - draws since: copy 88 original 422 - the first is the same False - repeated from the original 0 - first draw of the copy 3556.4 ms after the point on its clock
+fork copy-12 state running answered in 4075.5 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1698', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-12 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1357 MiB peak=1357 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27044 of 31551 MiB available, dirty 2 MiB; volume 14797 MiB used; load 2.67333984375 1.63818359375 0.79052734375
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2093 MiB peak=2100 MiB events=['low', '0', 'high', '1698', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.1 ms, the last after 395.0 ms
+  meanwhile, ms: CPU used 225, held back by the CPU quota 0, waiting for memory 0, waiting for io 112,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 9836 - draws since: copy 89 original 425 - the first is the same False - repeated from the original 0 - first draw of the copy 3573.7 ms after the point on its clock
+fork copy-13 state running answered in 4111.8 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1698', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-13 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1368 MiB peak=1369 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27040 of 31551 MiB available, dirty 3 MiB; volume 14797 MiB used; load 2.5390625 1.62744140625 0.7919921875
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1698', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.2 ms, the last after 381.3 ms
+  meanwhile, ms: CPU used 230, held back by the CPU quota 0, waiting for memory 0, waiting for io 166,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 10294 - draws since: copy 92 original 427 - the first is the same False - repeated from the original 0 - first draw of the copy 3582.2 ms after the point on its clock
+fork copy-14 state running answered in 4085.7 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1699', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-14 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1362 MiB peak=1362 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27044 of 31551 MiB available, dirty 4 MiB; volume 14798 MiB used; load 2.41552734375 1.61669921875 0.79345703125
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1699', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.0 ms, the last after 390.2 ms
+  meanwhile, ms: CPU used 222, held back by the CPU quota 0, waiting for memory 0, waiting for io 190,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2006 swapped 0 - saved by its engine 2006
+  running program: copied after beat 10755 - draws since: copy 90 original 424 - the first is the same False - repeated from the original 0 - first draw of the copy 3582.7 ms after the point on its clock
+fork copy-15 state running answered in 4095.6 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1700', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-15 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1363 MiB peak=1363 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27042 of 31551 MiB available, dirty 4 MiB; volume 14799 MiB used; load 2.3017578125 1.6064453125 0.794921875
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1700', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2006 MiB, the first MiB after 77.1 ms, the last after 385.1 ms
+  meanwhile, ms: CPU used 275, held back by the CPU quota 0, waiting for memory 1, waiting for io 194,
+  resident, MiB: the source's server 1066 - the source on the host before 2006 after 2008 swapped 0 - saved by its engine 2006
+  running program: copied after beat 11213 - draws since: copy 92 original 461 - the first is the same False - repeated from the original 0 - first draw of the copy 3926.0 ms after the point on its clock
+fork copy-16 state running answered in 4480.2 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2096 MiB peak=2100 MiB events=['low', '0', 'high', '1736', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-16 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1429 MiB peak=1429 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27000 of 31551 MiB available, dirty 5 MiB; volume 14800 MiB used; load 2.197265625 1.59619140625 0.79638671875
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1736', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2008 MiB, the first MiB after 77.0 ms, the last after 400.5 ms
+  meanwhile, ms: CPU used 214, held back by the CPU quota 0, waiting for memory 0, waiting for io 89,
+  resident, MiB: the source's server 1066 - the source on the host before 2008 after 2008 swapped 0 - saved by its engine 2008
+  running program: copied after beat 11711 - draws since: copy 86 original 400 - the first is the same False - repeated from the original 0 - first draw of the copy 3396.8 ms after the point on its clock
+fork copy-17 state running answered in 3881.4 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1739', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-17 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1350 MiB peak=1350 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27002 of 31551 MiB available, dirty 3 MiB; volume 14803 MiB used; load 2.10107421875 1.5859375 0.7978515625
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1739', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2008 MiB, the first MiB after 77.0 ms, the last after 600.3 ms
+  meanwhile, ms: CPU used 192, held back by the CPU quota 0, waiting for memory 0, waiting for io 144,
+  resident, MiB: the source's server 1066 - the source on the host before 2008 after 2008 swapped 0 - saved by its engine 2008
+  running program: copied after beat 12145 - draws since: copy 89 original 375 - the first is the same False - repeated from the original 0 - first draw of the copy 3300.3 ms after the point on its clock
+fork copy-18 state running answered in 3790.8 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1741', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-18 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1353 MiB peak=1353 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27054 of 31551 MiB available, dirty 3 MiB; volume 14804 MiB used; load 2.10107421875 1.5859375 0.7978515625
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1741', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2008 MiB, the first MiB after 82.3 ms, the last after 390.6 ms
+  meanwhile, ms: CPU used 215, held back by the CPU quota 0, waiting for memory 0, waiting for io 103,
+  resident, MiB: the source's server 1066 - the source on the host before 2008 after 2008 swapped 0 - saved by its engine 2008
+  running program: copied after beat 12554 - draws since: copy 92 original 419 - the first is the same False - repeated from the original 0 - first draw of the copy 3523.2 ms after the point on its clock
+fork copy-19 state running answered in 4055.5 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2095 MiB peak=2100 MiB events=['low', '0', 'high', '1742', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-19 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1367 MiB peak=1367 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27028 of 31551 MiB available, dirty 2 MiB; volume 14804 MiB used; load 2.41357421875 1.65966796875 0.826171875
+  before source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1742', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  the source's engine wrote 2008 MiB, the first MiB after 77.0 ms, the last after 384.3 ms
+  meanwhile, ms: CPU used 217, held back by the CPU quota 0, waiting for memory 0, waiting for io 176,
+  resident, MiB: the source's server 1066 - the source on the host before 2008 after 2008 swapped 0 - saved by its engine 2008
+  running program: copied after beat 13008 - draws since: copy 84 original 420 - the first is the same False - repeated from the original 0 - first draw of the copy 3596.3 ms after the point on its clock
+fork copy-20 state running answered in 4076.8 ms
+  after source ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=2094 MiB peak=2100 MiB events=['low', '0', 'high', '1743', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  after copy-20 ActiveState=active Result=success ExecMainStatus=0 MemoryHigh=2198863872 MemoryMax=2467299328 current=1344 MiB peak=1344 MiB events=['low', '0', 'high', '0', 'max', '0', 'oom', '0', 'oom_kill', '0', 'oom_group_kill', '0', 'sock_throttled', '0']
+  host kernel: nothing new
+  machine: 27019 of 31551 MiB available, dirty 3 MiB; volume 14805 MiB used; load 2.541015625 1.69873046875 0.84326171875
+  first command: first 32 bytes distinct 21 of 21 - draws compared 81920 - in common 0
+  running program: first 32 bytes distinct 40 of 40 - draws compared 15274 - in common 0
+ok distinct random samples in all 20 copies:
+ok after all forks source keeps its values: disk-1 42 service True
+ok after all forks copy-1 keeps its values: disk-2 43 service True
+ok after all forks copy-2 keeps its values: disk-3 44 service True
+ok after all forks copy-4 keeps its values: disk-5 46 service True
+ok after all forks copy-5 keeps its values: disk-6 47 service True
+ok the original page is still there: typed True
+ok the original still holds its 1 GiB: 1066 MiB
+ok the original was never restarted: running None
+the original's address 100.64.0.2 - beats a copy sent under the original's name: 5 [13215.6 ms, number 834, address 100.64.0.3] [18047.7 ms, number 1283, address 100.64.0.4] [23073.2 ms, number 1723, address 100.64.0.5] [27679.6 ms, number 2168, address 100.64.0.6] [32575.5 ms, number 2592, address 100.64.0.7]
+ok no beat of a copy left under the original's address:
+fork began_ms call_ms longest_gap_ms same_gap_on_guest_clock_ms beats_lost server_mib host_before_mib host_after_mib swapped_mib saved_mib gaps_from_15_ms
+copy-1 7864.0 4390.9 503.5 503.4 0 1066 2006 2006 0 2006 503.5
+copy-2 12898.1 4210.1 480.2 480.2 0 1066 2006 2006 0 2006 480.2
+copy-3 17714.8 4400.7 550.9 550.8 0 1066 2006 2006 0 2006 550.9
+copy-4 22687.1 4039.4 602.2 602.2 0 1066 2006 2006 0 2006 602.2
+copy-5 27313.8 4396.4 571.1 571.1 0 1066 2006 2006 0 2006 571.1,16.3
+copy-6 69273.3 4180.2 412.2 412.2 0 1066 2006 2006 0 2006 412.2
+copy-7 74258.8 4144.0 318.7 318.8 0 1066 2006 2006 0 2006 318.7
+copy-8 79203.4 4071.6 322.8 322.8 0 1066 2006 2006 0 2006 322.8
+copy-9 84053.6 4091.0 335.8 335.8 0 1066 2006 2006 0 2006 335.8
+copy-10 88922.8 4061.3 332.0 332.0 0 1066 2006 2006 0 2006 332.0,15.4
+copy-11 93810.9 3908.6 464.9 465.0 0 1066 2006 2006 0 2006 464.9
+copy-12 98445.3 4075.5 309.9 309.9 0 1066 2006 2006 0 2006 309.9
+copy-13 103299.7 4111.8 335.9 335.9 0 1066 2006 2006 0 2006 335.9
+copy-14 108199.2 4085.7 328.6 328.6 0 1066 2006 2006 0 2006 328.6
+copy-15 113115.6 4095.6 333.1 333.1 0 1066 2006 2006 0 2006 333.1
+copy-16 118003.9 4480.2 323.2 323.2 0 1066 2006 2008 0 2006 323.2
+copy-17 123287.6 3881.4 338.6 338.6 0 1066 2008 2008 0 2008 338.6
+copy-18 127949.4 3790.8 541.8 541.7 0 1066 2008 2008 0 2008 541.8
+copy-19 132552.7 4055.5 324.0 324.0 0 1066 2008 2008 0 2008 324.0
+copy-20 137403.6 4076.8 324.5 323.8 0 1066 2008 2008 0 2008 324.5
+beats 13635 lost 0 - before the first fork: longest gap 32.6 ms of 781
+all gaps in ms: 0-15: 13603, 15-20: 6, 20-50: 5, 50-100: 0, 100-200: 0, 200-500: 15, 500-1000: 5, 1000-2000: 0, 2000-5000: 0, 5000-: 0,
+longest gap of each fork, sorted, ms: 309.9 318.7 322.8 323.2 324.0 324.5 328.6 332.0 333.1 335.8 335.9 338.6 412.2 464.9 480.2 503.5 541.8 550.9 571.1 602.2
+ok 20 forks measured: 20
+ok at least 1 GiB resident at every fork, in the server, on the host and in what was saved: 1066 2006 2006 2006 MiB at the least
+ok p95 pause of the source at most 1 s: 571.1 ms, number 19 of 20 - longest 602.2
+54 of 54 observations hold
+VBOX-004 fork PASSED

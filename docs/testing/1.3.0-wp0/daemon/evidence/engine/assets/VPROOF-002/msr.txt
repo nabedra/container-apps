@@ -1,0 +1,12 @@
+     80 Detected faulty MSR 0x480 while getting MSRs
+     80 Detected faulty MSR 0x485 while getting MSRs
+     80 Detected faulty MSR 0x486 while getting MSRs
+     80 Detected faulty MSR 0x488 while getting MSRs
+     80 Detected faulty MSR 0x48a while getting MSRs
+     80 Detected faulty MSR 0x48b while getting MSRs
+     80 Detected faulty MSR 0x48c while getting MSRs
+     80 Detected faulty MSR 0x48d while getting MSRs
+     80 Detected faulty MSR 0x48e while getting MSRs
+     80 Detected faulty MSR 0x48f while getting MSRs
+     80 Detected faulty MSR 0x490 while getting MSRs
+     80 Detected faulty MSR 0x491 while getting MSRs

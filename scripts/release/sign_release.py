@@ -14,6 +14,10 @@ version: an empty list means that no running cluster can move to it.
 The key is a PEM private key made with `openssl genpkey -algorithm ed25519`. The signature is
 checked against `--trusted` (default: the public keys in daemon/release-keys, which this
 release's own daemon trusts) before anything is written.
+
+When DIR contains nca-sandbox-x86_64.tar.zst, supply --sandbox-image
+repository@sha256:<digest>. Both the archive hash and each installed file's
+hash are signed. Local release sources use the same files as GitHub.
 """
 
 import argparse
@@ -22,12 +26,17 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 PLATFORMS = ("linux-amd64", "linux-arm64")
+SANDBOX = "nca-sandbox-x86_64.tar.zst"
+MEMBERS = {"cloud-hypervisor", "ch-remote", "vmlinux", "tools.ext4", "NOTICE"}
+MAX_SIZE = 1 << 30
 
 
 def openssl(*args):
@@ -37,6 +46,39 @@ def openssl(*args):
 
 def fail(message):
     sys.exit(f"sign_release: {message}")
+
+
+def sha256(stream):
+    digest = hashlib.sha256()
+    while chunk := stream.read(1024 * 1024):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sandbox_bundle(path, image):
+    if not image or not re.fullmatch(
+            r"[a-z0-9][a-z0-9._/-]*(?::[0-9]+/[a-z0-9._/-]+)?@sha256:[0-9a-f]{64}", image):
+        fail(f"{SANDBOX} needs --sandbox-image repository@sha256:<64 lowercase hex digits>")
+    if not path.is_file() or not 0 < path.stat().st_size <= MAX_SIZE:
+        fail(f"missing or oversized {SANDBOX}: build the runtime first")
+    files = {}
+    left = MAX_SIZE
+    with path.open("rb") as stream:
+        archive = {"name": SANDBOX, "sha256": sha256(stream), "size": stream.tell()}
+    with subprocess.Popen(["zstd", "-dc", "--", str(path)], stdout=subprocess.PIPE) as decoder:
+        with decoder.stdout as stream, tarfile.open(fileobj=stream, mode="r|") as tar:
+            for entry in tar:
+                if (entry.name not in MEMBERS or entry.name in files or not entry.isfile()
+                        or not 0 < entry.size <= left):
+                    fail(f"invalid member in {SANDBOX}: {entry.name!r}")
+                left -= entry.size
+                files[entry.name] = sha256(tar.extractfile(entry))
+            # Drain the final tar padding before checking the decoder's exit.
+            while stream.read(65536):
+                pass
+        if decoder.wait() or set(files) != MEMBERS:
+            fail(f"incomplete or corrupt {SANDBOX}")
+    return {"archive": archive, "image": image, "files": files}
 
 
 def updates_from(version, given):
@@ -52,6 +94,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("dir", type=pathlib.Path)
     p.add_argument("--version", required=True)
+    p.add_argument("--sandbox-image", help="default sandbox image pinned by registry digest")
     p.add_argument("--key", type=pathlib.Path, required=True)
     p.add_argument("--updates-from", nargs="*")
     p.add_argument("--trusted", type=pathlib.Path, nargs="+",
@@ -62,12 +105,12 @@ def main():
     for platform in PLATFORMS:
         binary = a.dir / f"nca-{platform}"
         if binary.is_file():
-            data = binary.read_bytes()
-            assets[platform] = {
-                "name": binary.name,
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "size": len(data),
-            }
+            with binary.open("rb") as stream:
+                assets[platform] = {
+                    "name": binary.name,
+                    "sha256": sha256(stream),
+                    "size": stream.tell(),
+                }
     if not assets:
         fail(f"{a.dir} holds none of {', '.join('nca-' + x for x in PLATFORMS)}")
     release = {
@@ -75,6 +118,8 @@ def main():
         "updates_from": updates_from(a.version, a.updates_from),
         "assets": assets,
     }
+    if a.sandbox_image or (a.dir / SANDBOX).exists():
+        release["sandbox"] = sandbox_bundle(a.dir / SANDBOX, a.sandbox_image)
     manifest = (json.dumps(release, indent=2) + "\n").encode()
 
     with tempfile.TemporaryDirectory() as tmp:

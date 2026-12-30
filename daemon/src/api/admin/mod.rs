@@ -27,6 +27,7 @@ pub mod machine_scale; // 1.2.2
 pub mod machines; // P6 (P9: cluster_metrics, metrics)
 mod placements;
 pub mod runs; // P4 (P10: run usage)
+pub mod sandboxes;
 pub mod scope; // P1
 pub mod secrets; // P5
 pub mod shortages; // 1.2.6
@@ -85,6 +86,23 @@ pub fn router(ctx: ApiContext) -> Router {
         .route("/v3/events", get(events::events))
         .route("/v3/backup", get(local::backup_download))
         .route("/v3/restore-authority", get(local::restore_authority))
+        .route(
+            "/v3/sandboxes",
+            get(sandboxes::list).post(sandboxes::create),
+        )
+        .route(
+            "/v3/sandboxes/{name}",
+            get(sandboxes::get)
+                .post(sandboxes::action)
+                .delete(sandboxes::remove),
+        )
+        .route("/v3/sandbox-snapshots", get(sandboxes::snapshots))
+        .route("/v3/sandboxes/{name}/urls", post(sandboxes::url))
+        .merge(super::sandbox::routes())
+        .route(
+            "/v3/sandbox-snapshots/{name}",
+            delete(sandboxes::remove_snapshot),
+        )
         // apps
         .route("/v3/apps", get(apps_write::list))
         .route(
@@ -227,6 +245,7 @@ pub fn router(ctx: ApiContext) -> Router {
 /// The minimum a route requires.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gate {
+    Sandbox,
     /// `A`.
     Admin,
     /// `R` (admin too).
@@ -249,6 +268,7 @@ impl Gate {
         use Scope::*;
         match self {
             Gate::Admin => scope == Admin,
+            Gate::Sandbox => matches!(scope, Admin | Sandbox),
             Gate::Read => matches!(scope, Admin | Read),
             Gate::ReadOrInfra => matches!(scope, Admin | Read | Infrastructure),
             Gate::InfraOrAdmin | Gate::TokenCreator => matches!(scope, Admin | Infrastructure),
@@ -259,6 +279,7 @@ impl Gate {
 
 /// The actions (`POST {item}:{verb}`) of each item route.
 const VERBS: &[(&str, &[&str])] = &[
+    ("/v3/sandboxes/{name}", &["resize", "sleep", "fork", "save"]),
     (
         "/v3/apps/{app_id}",
         &[
@@ -290,6 +311,12 @@ pub fn gate(
 ) -> Gate {
     use Gate::*;
     let t = template;
+    if matches!(t, "/v3/sandboxes" | "/v3/sandbox-snapshots")
+        || t.starts_with("/v3/sandboxes/")
+        || t.starts_with("/v3/sandbox-snapshots/")
+    {
+        return Sandbox;
+    }
     if t == "/v3/join" {
         return Join;
     }
@@ -640,7 +667,11 @@ fn authorize(
                 req.method()
             )));
         }
-    } else if !gate.allows(caller_scope) {
+    } else if !gate.allows(caller_scope)
+        && !(caller_scope == Scope::Sandbox
+            && template == "/v3/info"
+            && req.method() == Method::GET)
+    {
         return Err(Error::forbidden(format!(
             "scope {} cannot call {} {template}",
             caller_scope.as_str(),

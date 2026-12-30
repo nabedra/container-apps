@@ -24,6 +24,8 @@
 //! truncation bit, and the client asks again over TCP, where up to 65,535 bytes fit (an app's
 //! name answers every ready pod: about 4,000 addresses).
 
+pub(crate) mod challenge;
+
 use crate::Result;
 use crate::types::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -98,6 +100,7 @@ pub fn table_from_view(view: &View) -> DnsTable {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DnsAskers {
     pub by_ip: HashMap<Ipv4Addr, Arc<BTreeSet<String>>>,
+    boxes: BTreeMap<Ipv4Addr, super::sandboxes::Local>,
     /// Per-caller service addresses. Refreshed with the grant section even
     /// when the endpoint digest is unchanged (for instance at zero pods).
     private: HashMap<Ipv4Addr, HashMap<String, Vec<Ipv4Addr>>>,
@@ -117,8 +120,19 @@ pub(crate) fn askers_with_services(view: &View, policy: &super::service::Policy)
             .or_default()
             .insert(grant.app.to_ascii_lowercase(), vec![*destination.ip()]);
     }
+    let mut by_ip = crate::net::name_grants(view);
+    for ip in policy.boxes.local.keys() {
+        let apps = policy
+            .boxes
+            .grants
+            .get(ip)
+            .map(|g| g.apps.clone())
+            .unwrap_or_default();
+        by_ip.insert(*ip, Arc::new(apps));
+    }
     DnsAskers {
-        by_ip: crate::net::name_grants(view),
+        by_ip,
+        boxes: policy.boxes.local.clone(),
         private,
     }
 }
@@ -343,9 +357,6 @@ impl Server {
             Ok(q) => q,
             Err(()) => return Some(Some(error_reply(query, &h, RCODE_FORMERR))),
         };
-        if !in_zone(&q.name) {
-            return None;
-        }
         // The watch's lock is held for the clone of an `Arc` only.
         let state = self.state.borrow().clone();
         let found = state.table.records.get(&q.name);
@@ -354,6 +365,20 @@ impl Server {
             IpAddr::V6(ip) => ip.to_ipv4_mapped(),
         };
         let grants = ip.and_then(|ip| state.askers.by_ip.get(&ip));
+        if let Some(policy) = ip.and_then(|ip| state.askers.boxes.get(&ip)) {
+            let allowed = if in_zone(&q.name) {
+                name_app(&q.name)
+                    .is_some_and(|(app, bare)| bare && grants.is_some_and(|g| g.contains(app)))
+            } else {
+                policy.dns(&q.name)
+            };
+            if !allowed || h.opcode != 0 || q.qclass != CLASS_IN || q.name.contains('?') {
+                return Some(Some(error_reply(query, &h, RCODE_NXDOMAIN)));
+            }
+        }
+        if !in_zone(&q.name) {
+            return None;
+        }
         let private = ip.and_then(|ip| state.askers.private.get(&ip));
         // `None`: not answered here, forwarded unchanged like any other name.
         let found = match grants {

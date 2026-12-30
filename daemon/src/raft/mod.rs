@@ -499,16 +499,27 @@ impl RaftHandle {
         // The check and the write share a critical section with membership edits.
         // A second departure cannot rely on the same first majority.
         let commands = proposal_commands(&entry.command)?;
-        let _membership = if commands.iter().any(|cmd| {
-            matches!(
-                cmd,
-                Command::DrainCell { .. }
-                    | Command::StartDrain { .. }
-                    | Command::RemoveMachine { .. }
-                    | Command::SetMachineState { .. }
-                    | Command::Update { .. }
-            )
-        }) {
+        let sandbox = commands.iter().any(crate::state::sandboxes::needs_support);
+        // Serialize the first use of a new log representation with enrollment
+        // of older readers. Later sandbox commands use the ordinary fast path.
+        let activate = sandbox && !self.inner.store.reader().sandbox_format_active()?;
+        let _membership = if activate
+            || commands.iter().any(|cmd| {
+                if let Command::RegisterMachine { info, .. }
+                | Command::RegisterAutomaticMachine { info, .. } = cmd
+                {
+                    return !crate::update::release::compare(&info.daemon_version, "1.3.0")
+                        .is_some_and(|o| o.is_ge());
+                }
+                matches!(
+                    cmd,
+                    Command::DrainCell { .. }
+                        | Command::StartDrain { .. }
+                        | Command::RemoveMachine { .. }
+                        | Command::SetMachineState { .. }
+                        | Command::Update { .. }
+                )
+            }) {
             let guard = self.inner.membership_lock.lock().await;
             let metrics = self.require_leader()?;
             if !voters::stable(&metrics) {
@@ -528,6 +539,9 @@ impl RaftHandle {
         } else {
             None
         };
+        if activate {
+            self.inner.store.reader().ensure_sandbox_support()?;
+        }
         // G09_QuorumPreserved at the leave itself: wherever it was asked (the voter's own
         // `leave`, a forwarded one, `machines.leave`), the leader decides it.
         for command in commands {
@@ -682,6 +696,9 @@ impl RaftHandle {
         idempotency: Option<IdempotencyKey>,
         read_your_write: bool,
     ) -> Result<Response> {
+        if crate::state::sandboxes::needs_support(&command) {
+            self.inner.store.reader().ensure_sandbox_support()?;
+        }
         let mut leaders = self.leader_watch();
         // A proposal that arrives during an election waits for the new leader, within its
         // own budget, rather than failing at once. A retry happens only when nothing was

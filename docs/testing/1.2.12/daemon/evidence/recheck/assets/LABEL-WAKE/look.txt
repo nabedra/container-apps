@@ -1,0 +1,49 @@
+Not counted: 8 runs and 8 pods for each build. `shortage` entries within 1.5 s after a label, and all events and commands.
+== with shortage entries: {'open': 25, 'close': 25, 'emit': 1}
+   {'wake': 'pod01'} label + 12 ms: close id 1 | next allocate + 27499
+   {'wake': 'run02'} label + 12 ms: close id 2 | next allocate + 21659
+   {'wake': 'run03'} label + 431 ms: close id 3 | next allocate + 14736
+   {'wake': 'run04'} label + 8 ms: close id 4 | next allocate + 7525
+   {'wake': 'pod05'} label + 31 ms: close id 5 | next allocate + 6240
+   {'wake': 'pod06'} label + 28 ms: close id 6 | next allocate + 28
+   {'wake': 'pod07'} label + 28 ms: close id 7 | next allocate + 6247
+   {'wake': 'pod08'} label + 12 ms: close id 8 | next allocate + 13290
+   {'wake': 'run09'} label + 7 ms: close id 9 | next allocate + 7074
+   {'wake': 'pod10'} label + 11 ms: close id 10 | next allocate + 5985
+   {'wake': 'pod11'} label + 49 ms: close id 11 | next allocate + 27243
+   {'wake': 'run12'} label + 15 ms: close id 12 | next allocate + 20880
+   {'wake': 'run13'} label + 928 ms: close id 13 | next allocate + 14121
+   {'wake': 'run14'} label + 10 ms: close id 14 | next allocate + 6795
+   {'wake': 'pod15'} label + 815 ms: close id 15 | next allocate + 25408
+   {'wake': 'run16'} label + 852 ms: close id 16 | next allocate + 19445
+   {'wake': 'again0'} label + 14 ms: close id 17 | next allocate + 12212
+   {'wake': 'again1'} label + 9 ms: close id 19 | next allocate + 22643
+   {'wake': 'again2'} label + 891 ms: close id 20 | next allocate + 12120
+   {'wake': 'again3'} label + 782 ms: close id 21 | next allocate + 23002
+   {'wake': 'again4'} label + 9 ms: close id 22 | next allocate + 11716
+   {'wake': 'again5'} label + 11 ms: close id 23 | next allocate + 11
+   {'stay': 'yes'} label + 447 ms: close id 24 | next allocate + 19008
+   {'stay': 'yes'} label + 9 ms: close id 25 | next allocate + 4709
+   {'wake': 'never'} label + 740 ms: close id 18 | next allocate + None
+   events: {'app.created': 13, 'app.deleted': 12, 'app.ready': 12, 'app.updated': 1, 'capacity.needed': 1, 'machine.joined': 3, 'machine.ready': 3, 'pod.draining': 13, 'pod.ready': 12, 'pod.scheduled': 14, 'pod.started': 14, 'pod.stopped': 13, 'run.started': 13, 'run.succeeded': 12}
+   commands: {'allocate': 14, 'deploy_resources': 27, 'expire_idempotency': 3, 'label_machine': 44, 'record_job_attempt': 52, 'record_pod_detail': 82, 'record_pod_start': 14, 'record_status': 56, 'record_view_loaded': 36, 'release': 13, 'remove_decl': 24, 'shortage': 51, 'webhook_protocol': 3}
+== without shortage entries: {'open': 25, 'close': 25, 'emit': 1}
+   {'wake': 'pod01'} label + 761 ms: close id 1 | next allocate + 30665
+   {'wake': 'pod05'} label + 295 ms: close id 5 | next allocate + 7197
+   {'wake': 'pod06'} label + 77 ms: close id 6 | next allocate + 980
+   {'wake': 'pod07'} label + 1088 ms: close id 7 | next allocate + 7992
+   {'wake': 'run12'} label + 1255 ms: close id 12 | next allocate + 22158
+   {'wake': 'run13'} label + 493 ms: close id 13 | next allocate + 15396
+   {'wake': 'run14'} label + 1164 ms: close id 14 | next allocate + 8067
+   {'wake': 'pod15'} label + 1381 ms: close id 15 | next allocate + 25284
+   {'wake': 'run16'} label + 1418 ms: close id 16 | next allocate + 19321
+   {'wake': 'again0'} label + 210 ms: close id 17 | next allocate + 12113
+   {'wake': 'again1'} label + 528 ms: close id 19 | next allocate + 24432
+   {'wake': 'again2'} label + 1472 ms: close id 20 | next allocate + 13376
+   {'wake': 'again3'} label + 869 ms: close id 21 | next allocate + 24771
+   {'wake': 'again4'} label + 1331 ms: close id 22 | next allocate + 13233
+   {'wake': 'again5'} label + 1091 ms: close id 23 | next allocate + 10994
+   {'stay': 'yes'} label + 685 ms: close id 24 | next allocate + 20589
+   {'stay': 'yes'} label + 1103 ms: close id 25 | next allocate + 6006
+   events: {'app.created': 13, 'app.deleted': 12, 'app.ready': 12, 'app.updated': 1, 'capacity.needed': 1, 'machine.joined': 3, 'machine.ready': 3, 'pod.draining': 13, 'pod.ready': 12, 'pod.scheduled': 14, 'pod.started': 14, 'pod.stopped': 13, 'run.started': 13, 'run.succeeded': 12}
+   commands: {'allocate': 14, 'deploy_resources': 27, 'expire_idempotency': 3, 'label_machine': 44, 'record_job_attempt': 51, 'record_pod_detail': 80, 'record_pod_start': 15, 'record_status': 55, 'record_view_loaded': 36, 'release': 13, 'remove_decl': 25, 'shortage': 51, 'webhook_protocol': 3}

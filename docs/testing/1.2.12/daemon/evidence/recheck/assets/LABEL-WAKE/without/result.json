@@ -1,0 +1,140 @@
+{
+ "leader at the start": "m1",
+ "began": 1798599397.9379199,
+ "load": 1.02490234375,
+ "counted until": 1798599676.1014116,
+ "leader after the tries": "m1",
+ "never": {
+  "waited s": 97.3,
+  "started": [],
+  "run": "pending",
+  "pod": [
+   "pending"
+  ],
+  "message": [
+   "no eligible machine satisfies required labels wake=never (no machine has room: needs 0.05 CPU, 64Mi memory, 0 disk on amd64)"
+  ],
+  "then": {
+   "set": 1798599773.4781907,
+   "instances": {
+    "run": "_crons/neverrun.r-4227506a721bad1d/1",
+    "pod": "neverpod/main/0"
+   },
+   "assigned after ms": {
+    "run": [
+     228
+    ],
+    "pod": [
+     225
+    ]
+   }
+  }
+ },
+ "leader at the end": "m1",
+ "terms": [
+  2
+ ],
+ "again": [
+  {
+   "name": "again0",
+   "kind": "run",
+   "instance": "_crons/again0.r-c1477a9029e30e1c/1",
+   "first to": "m1",
+   "status": 200,
+   "same answer": "6/6",
+   "with another key": "3/3",
+   "starts": 1,
+   "ends": 1,
+   "state": "succeeded",
+   "attempt": 1,
+   "assignments": 1,
+   "label entries": 4
+  },
+  {
+   "name": "again1",
+   "kind": "pod",
+   "instance": "again1/main/0",
+   "first to": "m2",
+   "status": 200,
+   "same answer": "6/6",
+   "with another key": "3/3",
+   "starts": 1,
+   "ends": 0,
+   "assignments": 1,
+   "label entries": 4
+  },
+  {
+   "name": "again2",
+   "kind": "run",
+   "instance": "_crons/again2.r-a0974995936c2ac4/1",
+   "first to": "m3",
+   "status": 200,
+   "same answer": "6/6",
+   "with another key": "3/3",
+   "starts": 1,
+   "ends": 1,
+   "state": "succeeded",
+   "attempt": 1,
+   "assignments": 1,
+   "label entries": 4
+  },
+  {
+   "name": "again3",
+   "kind": "pod",
+   "instance": "again3/main/0",
+   "first to": "m1",
+   "status": 200,
+   "same answer": "6/6",
+   "with another key": "3/3",
+   "starts": 1,
+   "ends": 0,
+   "assignments": 1,
+   "label entries": 4
+  },
+  {
+   "name": "again4",
+   "kind": "run",
+   "instance": "_crons/again4.r-61affed26ae68a7c/1",
+   "first to": "m2",
+   "status": 200,
+   "same answer": "6/6",
+   "with another key": "3/3",
+   "starts": 1,
+   "ends": 1,
+   "state": "succeeded",
+   "attempt": 1,
+   "assignments": 1,
+   "label entries": 4
+  },
+  {
+   "name": "again5",
+   "kind": "pod",
+   "instance": "again5/main/0",
+   "first to": "m3",
+   "status": 200,
+   "same answer": "6/6",
+   "with another key": "3/3",
+   "starts": 1,
+   "ends": 0,
+   "assignments": 1,
+   "label entries": 4
+  }
+ ],
+ "taken away": {
+  "kept for s": 12.1,
+  "container is the same": true,
+  "ends": 0,
+  "app": "ready",
+  "later ones that started without it": 0,
+  "instances": [
+   "stay/main/1",
+   "_crons/stayrun.r-6cf7938a60519138/1"
+  ],
+  "label back": 1798599768.6710293,
+  "assigned after ms": [
+   32,
+   35
+  ]
+ },
+ "not true": []
+}

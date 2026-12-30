@@ -182,7 +182,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
                 });
             }
         }
-        DeclKind::MachineScale | DeclKind::Updates => {}
+        DeclKind::MachineScale | DeclKind::Updates | DeclKind::Sandboxes => {}
     }
     out
 }
@@ -190,6 +190,7 @@ pub(crate) fn declared_secret_refs(kind: DeclKind, declared: &Value) -> Vec<Decl
 /// One user of a secret, as a removal refusal names it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum SecretUser {
+    Sandbox(String),
     /// The app's pods.
     App(String),
     /// (1.2.12) Pods of an app's version before, or the pull of their image.
@@ -217,6 +218,7 @@ impl fmt::Display for SecretUser {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             SecretUser::App(a) => write!(f, "app {a:?}"),
+            SecretUser::Sandbox(s) => write!(f, "sandbox {s:?}"),
             SecretUser::Before(a) => write!(f, "app {a:?}, whose version before still uses it"),
             SecretUser::Handler { app, event } => write!(f, "handler {event:?} of app {app:?}"),
             SecretUser::Cron(c) => write!(f, "cron {c:?}"),
@@ -272,6 +274,12 @@ fn declarations_mentioning(c: &Connection, name: &str) -> Result<Vec<(DeclKind, 
 /// [`declared_secret_refs`]) instead of keeping its own check.
 pub(crate) fn secret_users(c: &Connection, name: &str) -> Result<Vec<SecretUser>> {
     let mut users = BTreeSet::new();
+    let mut st = c.prepare_cached(
+        "SELECT s.name FROM sandbox s,json_each(s.record,'$.requires.secrets') e WHERE e.value=?1",
+    )?;
+    for row in st.query_map([name], |r| r.get(0))? {
+        users.insert(SecretUser::Sandbox(row?));
+    }
     for (kind, id, declared) in declarations_mentioning(c, name)? {
         for r in declared_secret_refs(kind, &declared) {
             if r.secret != name {
@@ -440,7 +448,7 @@ impl ImagePull {
     }
 
     /// The kind a worker's view names.
-    fn auth(&self) -> ImageAuth {
+    pub(super) fn auth(&self) -> ImageAuth {
         match self {
             ImagePull::Login { .. } => ImageAuth::Login,
             ImagePull::AwsKeys { .. } => ImageAuth::AwsKeys,
@@ -644,7 +652,11 @@ pub(crate) fn image_auth(spec: &str) -> Result<Option<ImageAuth>> {
 }
 
 /// The current value of secret `name`, opened with the data key.
-fn open_current(conn: &Connection, key: &crate::auth::DataKey, name: &str) -> Result<String> {
+pub(super) fn open_current(
+    conn: &Connection,
+    key: &crate::auth::DataKey,
+    name: &str,
+) -> Result<String> {
     let secret = db::get_secret(conn, name)?.ok_or_else(|| {
         Error::unavailable(format!(
             "secret {name:?} of the image credentials is missing"
@@ -709,31 +721,47 @@ impl StateReader {
                     secrets.environment.insert(variable, open(tx, key, &version)?);
                 }
             }
-            let ecr = match pins.image {
-                Some(ImagePull::Login { server, username, password }) => {
-                    secrets.registry = Some(WorkerRegistryAuth {
-                        server,
-                        username,
-                        password: open_current(tx, key, &password)?,
-                    });
-                    None
-                }
-                Some(ImagePull::AwsKeys { server, access_key, secret_key, region }) => {
-                    Some(EcrKeysRequest {
-                        server,
-                        keys: crate::ecr::AwsKeys {
-                            id: access_key,
-                            secret: open_current(tx, key, &secret_key)?,
-                            token: None,
-                        },
-                        region,
-                    })
-                }
-                Some(ImagePull::AwsRole { .. }) | None => None,
-            };
+            let ecr = registry(tx, key, pins.image, &mut secrets)?;
             Ok((secrets, ecr))
         })
     }
+}
+
+pub(super) fn registry(
+    tx: &Connection,
+    key: &crate::auth::DataKey,
+    image: Option<ImagePull>,
+    secrets: &mut WorkerSecrets,
+) -> Result<Option<EcrKeysRequest>> {
+    Ok(match image {
+        Some(ImagePull::Login {
+            server,
+            username,
+            password,
+        }) => {
+            secrets.registry = Some(WorkerRegistryAuth {
+                server,
+                username,
+                password: open_current(tx, key, &password)?,
+            });
+            None
+        }
+        Some(ImagePull::AwsKeys {
+            server,
+            access_key,
+            secret_key,
+            region,
+        }) => Some(EcrKeysRequest {
+            server,
+            keys: crate::ecr::AwsKeys {
+                id: access_key,
+                secret: open_current(tx, key, &secret_key)?,
+                token: None,
+            },
+            region,
+        }),
+        Some(ImagePull::AwsRole { .. }) | None => None,
+    })
 }
 
 fn open(conn: &Connection, key: &crate::auth::DataKey, version: &Version) -> Result<String> {

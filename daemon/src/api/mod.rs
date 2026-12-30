@@ -23,6 +23,7 @@ pub mod http;
 mod pagination;
 pub mod peer;
 pub(crate) mod relay;
+pub(crate) mod sandbox;
 
 use crate::Result;
 use crate::types::*;
@@ -207,11 +208,15 @@ struct Stops {
 /// follows reconnects (to another controller) from the last cursor it read.
 async fn until_stop(
     axum::extract::State(stops): axum::extract::State<Stops>,
-    req: axum::extract::Request,
+    mut req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
     use axum::response::IntoResponse;
     let stop = stops.hard;
+    // An upgraded connection lives outside the HTTP response body.
+    if req.headers().contains_key(axum::http::header::UPGRADE) {
+        req.extensions_mut().insert(sandbox::Shutdown(stop.clone()));
+    }
     // A read still running when the shutdown begins (a held long-poll such as a machine's
     // view poll) changes nothing: it is answered `503` then, and its caller asks another
     // controller. A write keeps until the hard stop, which lets it end with its outcome.

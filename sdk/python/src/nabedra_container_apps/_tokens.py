@@ -10,7 +10,7 @@ from typing import Any, Literal, get_args
 from ._common import OPAQUE_ID as _OPAQUE_ID, check_opaque_id, duration_ms, items_of, malformed, masked, scrubbed
 from ._transport import Transport, seg
 from ._units import Duration, invalid
-from .specs import _check_dns_label, _sequence
+from .specs import _check_dns_label, _check_labels, _sequence
 from .status import Token, TokenScope
 
 __all__ = ["TokenCollection", "issue"]
@@ -55,15 +55,19 @@ class TokenCollection:
     def create(
         self,
         *,
-        scope: Literal["admin", "read", "infrastructure", "deploy", "billing"],
+        scope: Literal["admin", "read", "infrastructure", "deploy", "billing", "sandbox"],
         expires_in: Duration | None = None,
         workloads: Sequence[str] | None = None,
+        labels: Mapping[str, str] | None = None,
+        secrets: Sequence[str] | None = None,
+        connects_to: Sequence[str] | None = None,
     ) -> Token:
         """Issue an API key. A deploy key requires an explicit app/id or job/id allowlist. A
         billing key, for a usage receiver, may call the quota routes, ``usage.get``,
-        ``apps.list``, ``apps.stop`` and ``apps.start``, and nothing else."""
+        ``apps.list``, ``apps.stop`` and ``apps.start``, and nothing else. A sandbox key requires
+        at least one label and can use only the secrets and apps named here."""
         if scope not in get_args(TokenScope) or scope in _JOIN_SCOPES:
-            raise invalid("scope", "must be admin, read, infrastructure, deploy or billing")
+            raise invalid("scope", "must be admin, read, infrastructure, deploy, billing or sandbox")
         body: dict[str, Any] = {
             "scope": scope, "expires_in": None if expires_in is None else duration_ms(expires_in, "expires_in"),
         }
@@ -83,6 +87,19 @@ class TokenCollection:
             body["workloads"] = allowed
         elif workloads is not None:
             raise invalid("workloads", "only applies to deploy keys")
+        if scope == "sandbox":
+            body["labels"] = _check_labels(labels, "labels")
+            if not body["labels"]:
+                raise invalid("labels", "give a sandbox key at least one label")
+            for field, names in (("secrets", secrets), ("connects_to", connects_to)):
+                body[field] = [
+                    _check_dns_label(name, f"{field}[{i}]")
+                    for i, name in enumerate(_sequence(names, field, "names"))
+                ]
+        else:
+            for field, value in (("labels", labels), ("secrets", secrets), ("connects_to", connects_to)):
+                if value is not None:
+                    raise invalid(field, "only applies to sandbox keys")
         return issue(self._transport, "/v3/tokens", body)
 
     def list(self) -> builtins.list[Token]:

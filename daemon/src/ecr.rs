@@ -74,6 +74,8 @@ pub struct EcrTokens {
     endpoint: Option<String>,
     metadata_url: Option<String>,
     cache: Mutex<HashMap<CacheKey, Cached>>,
+    // Per-controller, never shared across cluster contexts or written to disk.
+    store_role: tokio::sync::Mutex<Option<(String, AwsKeys, i64)>>,
 }
 
 impl fmt::Debug for EcrTokens {
@@ -93,7 +95,37 @@ impl EcrTokens {
             endpoint,
             metadata_url,
             cache: Mutex::new(HashMap::new()),
+            store_role: tokio::sync::Mutex::new(None),
         }
+    }
+
+    pub(crate) async fn store_role(&self) -> Result<(String, AwsKeys)> {
+        let metadata = self.metadata_url.as_deref();
+        #[cfg(feature = "integration-faults")]
+        if std::env::var_os("NCA_TEST_S3_ENDPOINT").is_some() && metadata.is_none() {
+            return Err(Error::invalid(
+                "the test S3 endpoint requires a metadata fixture",
+            ));
+        }
+        let mut cached = self.store_role.lock().await;
+        let now = crate::types::now_ms();
+        if let Some((region, keys, until)) = cached.as_ref()
+            && now < *until
+        {
+            return Ok((region.clone(), keys.clone()));
+        }
+        let missing = || Error::unavailable("check the controller region and instance role");
+        let instance = crate::machine::facts::aws_instance(metadata)
+            .await
+            .ok_or_else(missing)?;
+        let region = instance.region.ok_or_else(missing)?;
+        let role = instance.role.map_err(|_| missing())?;
+        let until = role
+            .expires_at
+            .map_or(now + 60_000, |t| t.saturating_sub(180_000))
+            .min(now + 300_000);
+        *cached = Some((region.clone(), role.keys.clone(), until));
+        Ok((region, role.keys))
     }
 
     /// A pull login for `host` signed with `keys`. `region` overrides the host's region.
@@ -360,16 +392,91 @@ fn sign<'a>(
         "AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{}",
         sha256_hex(canonical_request.as_bytes())
     );
-    let k_date = hmac_sha256(format!("AWS4{}", keys.secret).as_bytes(), date.as_bytes());
-    let k_region = hmac_sha256(k_date.as_ref(), region.as_bytes());
-    let k_service = hmac_sha256(k_region.as_ref(), service.as_bytes());
-    let k_signing = hmac_sha256(k_service.as_ref(), b"aws4_request");
-    let signature =
-        hex::encode(hmac_sha256(k_signing.as_ref(), string_to_sign.as_bytes()).as_ref());
+    let signature = signature(keys, date, region, service, &string_to_sign);
     format!(
         "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed_headers}, Signature={signature}",
         keys.id
     )
+}
+
+fn signature(
+    keys: &AwsKeys,
+    date: &str,
+    region: &str,
+    service: &str,
+    string_to_sign: &str,
+) -> String {
+    let k_date = hmac_sha256(format!("AWS4{}", keys.secret).as_bytes(), date.as_bytes());
+    let k_region = hmac_sha256(k_date.as_ref(), region.as_bytes());
+    let k_service = hmac_sha256(k_region.as_ref(), service.as_bytes());
+    let k_signing = hmac_sha256(k_service.as_ref(), b"aws4_request");
+    hex::encode(hmac_sha256(k_signing.as_ref(), string_to_sign.as_bytes()).as_ref())
+}
+
+fn query_value(value: &str) -> String {
+    use std::fmt::Write;
+    let mut encoded = String::new();
+    for c in value.bytes() {
+        if c.is_ascii_alphanumeric() || b"-_.~".contains(&c) {
+            encoded.push(c as char);
+        } else {
+            let _ = write!(encoded, "%{c:02X}");
+        }
+    }
+    encoded
+}
+
+/// Path-style S3 also supports bucket names containing dots over TLS.
+/// Only controller-constructed, unreserved ASCII paths reach this function.
+pub(crate) fn s3_url(keys: &AwsKeys, region: &str, path: &str, put: bool) -> Result<String> {
+    let token = keys
+        .token
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| Error::unavailable("missing controller role session"))?;
+    if region.is_empty()
+        || !region
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+    {
+        return Err(Error::invalid("invalid AWS region"));
+    }
+    let domain = if region.starts_with("cn-") {
+        "amazonaws.com.cn"
+    } else {
+        "amazonaws.com"
+    };
+    let endpoint = format!("https://s3.{region}.{domain}");
+    #[cfg(feature = "integration-faults")]
+    let endpoint = std::env::var("NCA_TEST_S3_ENDPOINT")
+        .map(|s| s.trim_end_matches('/').to_owned())
+        .unwrap_or(endpoint);
+    let host = Endpoint::parse(&endpoint)?.authority;
+    let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+    let date = &stamp[..8];
+    let scope = format!("{date}/{region}/s3/aws4_request");
+    let (method, headers, signed) = if put {
+        (
+            "PUT",
+            format!("host:{host}\nif-none-match:*\n"),
+            "host;if-none-match",
+        )
+    } else {
+        ("GET", format!("host:{host}\n"), "host")
+    };
+    let query = format!(
+        "X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential={}&X-Amz-Date={stamp}&X-Amz-Expires=120&X-Amz-Security-Token={}&X-Amz-SignedHeaders={}",
+        query_value(&format!("{}/{scope}", keys.id)),
+        query_value(token),
+        query_value(signed)
+    );
+    let canonical = format!("{method}\n{path}\n{query}\n{headers}\n{signed}\nUNSIGNED-PAYLOAD");
+    let message = format!(
+        "AWS4-HMAC-SHA256\n{stamp}\n{scope}\n{}",
+        sha256_hex(canonical.as_bytes())
+    );
+    let sig = signature(keys, date, region, "s3", &message);
+    Ok(format!("{endpoint}{path}?{query}&X-Amz-Signature={sig}"))
 }
 
 /// Keep the signing credentials on the controller. Only the exact set of zones and

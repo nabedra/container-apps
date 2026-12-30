@@ -1,0 +1,36 @@
+mkfs.xfs version 6.18.0
+da3428a544948d3b083a6277b68ee23fa8770c98
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+016744ab102120f46e3be83ef0a2b7d2570d5bcb165b27abe229e6d7766173ef
+c67ba78d114034432c9ca9f489a7bd99540cf38613c16a6c814383adefcfc204  host
+e24faacd15a616f3cff304fd4ff8f32b555987c96279edcd2cb3fecabb2c2c4f  good/nca-linux-amd64
+2d6c708571f6e2a1b14b10983ae8a851ad465045af55b517c60b19f3c7c92ffa  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+b37a8cf005774e54925e40c185c5d31481c5ed3973179f613bb7feb979d138a8  tools.ext4
+96b11aa2e957ba2b9a3b3be64d44b4abfbe25dd9525d0af997452890394e1590  -
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [29/Dec/2026 19:15:55] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [29/Dec/2026 19:15:55] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [29/Dec/2026 19:15:55] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+https://10.90.23.1:7400 v3 running machine 0000000000000001
+live Cloud Hypervisor, load 2.43115234375
+first_s 0.017597576006664895 running_at_first True end_s 2.0239133900031447 [('stdout', 'one=/fixture\n'), ('stderr', 'two=created\n'), ('stdout', 'three\n'), ('stderr', 'four\n')]
+stdout 'one=/fixture\nthree\n' stderr 'two=created\nfour\n' combined 'one=/fixture\ntwo=created\nthree\nfour\n' exit 9 9
+background bytes 600 tail lines 50 first line-26 last line-75
+input refresh, reply 'ack-refresh\n'
+live before stop True after stop exit 137
+shell exits 0 0 second '/fixture\nkept\nfrom-function\n'
+load exit 0 plot exit 0 value 42 images 1
+error exit 1 traceback True ZeroDivisionError True reuse exit 0 totals [10, 12, 20]
+PNG (640, 480) RGBA 22930 bytes e42a5c858ca3f045bbcf062b68e381cec5e40432999b72f4a199b6d0ac932876
+timeout True exit 124 output 'started\n' return_s 2.0120066609961214
+checked_s 31.01739847699355 final write 'absent\n'
+sandbox removed
+VBOX-023 PASS

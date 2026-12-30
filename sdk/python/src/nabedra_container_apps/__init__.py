@@ -1,4 +1,4 @@
-"""Nabedra Container Apps Python SDK (1.2.12).
+"""Nabedra Container Apps Python SDK (1.3.0).
 
 Declares apps and administers a cluster through the admin API v3 over HTTPS with one endpoint
 and one ``nca_v1`` API key. Standard library only; importing it does no I/O.
@@ -63,6 +63,7 @@ from .specs import (  # noqa: E402
     PrivateImage,
     Rollout,
     Route,
+    Sandboxes,
     Secret,
     Updates,
     UsageWebhook,
@@ -128,6 +129,7 @@ __all__ += [
     "Login",
     "UsageWebhook",
     "MachineScale",
+    "Sandboxes",
     "Updates",
     # results
     "Quantity",
@@ -183,6 +185,10 @@ from ._deployment import Deployment, Preview  # noqa: E402
 from ._machine_scale import MachineScaleCollection  # noqa: E402
 from ._machines import MachineCollection  # noqa: E402
 from ._quotas import QuotaCollection  # noqa: E402
+from ._commands import Command, CommandCollection, CommandOutput, CommandResult, CommandStream, Shell  # noqa: E402
+from ._forward import Browser, Forward, Screen  # noqa: E402
+from ._sandbox_files import SandboxFile, SandboxFiles  # noqa: E402
+from ._sandboxes import Sandbox, SandboxCollection, SandboxSnapshot, SnapshotCollection  # noqa: E402
 from ._secrets import SecretCollection  # noqa: E402
 from ._tokens import TokenCollection  # noqa: E402
 from ._updates import UpdateCollection  # noqa: E402
@@ -206,6 +212,21 @@ __all__ += [
     "TokenCollection",
     "UsageCollection",
     "QuotaCollection",
+    "SandboxCollection",
+    "Sandbox",
+    "SandboxSnapshot",
+    "SnapshotCollection",
+    "SandboxFiles",
+    "SandboxFile",
+    "CommandCollection",
+    "Command",
+    "CommandOutput",
+    "CommandResult",
+    "CommandStream",
+    "Shell",
+    "Browser",
+    "Forward",
+    "Screen",
     "UpdateCollection",
     "LinkCollection",
     "WebhookCollection",

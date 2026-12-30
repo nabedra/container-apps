@@ -834,6 +834,10 @@ pub struct ShortageFailed {
 pub struct TokenCreate {
     #[serde(default)]
     pub workloads: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub connects_to: Vec<String>,
     pub scope: Scope,
     #[serde(default)]
     pub expires_in: Option<u64>,
@@ -859,6 +863,7 @@ pub enum Scope {
     /// and start (`api::admin::quotas::billing_allows`).
     Billing,
     JoinAuto,
+    Sandbox,
 }
 
 impl Scope {
@@ -883,6 +888,7 @@ impl Scope {
             Scope::JoinAsController => "join-as-controller",
             Scope::JoinAuto => "join-auto",
             Scope::Billing => "billing",
+            Scope::Sandbox => "sandbox",
         }
     }
 }
@@ -1161,6 +1167,8 @@ pub struct Machine {
     pub cloud: Option<String>,
     pub instance_id: Option<String>,
     pub instance_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandboxes: Option<String>,
     pub labels: Labels,
     pub architecture: String,
     pub daemon_version: String,
@@ -1221,6 +1229,8 @@ pub struct Token {
     /// A deploy token's workloads (`app/web`, `job/report`); absent for other scopes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workloads: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox: Option<crate::types::SandboxGrant>,
 }
 
 impl fmt::Debug for Token {
@@ -1400,6 +1410,7 @@ pub struct Deployment {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeploymentKind {
+    Sandboxes,
     App,
     Batch,
     Cron,
@@ -1407,6 +1418,19 @@ pub enum DeploymentKind {
     MachineScale,
     UsageWebhook,
     Updates,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Sandboxes {
+    pub domain: Option<String>,
+    pub store: Option<SandboxStore>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SandboxStore {
+    pub bucket: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

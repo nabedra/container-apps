@@ -1,0 +1,51 @@
+mkfs.xfs version 6.18.0
+rootfs.ext4: OK
+1765534d99d9f28382d0de7fe9151c3d955ad2c3
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+12caad08494bf03431ea1909847aca8427d6856be6dd011272436436fb679059  nca
+d081c39d4a71ea16a2eca5ad0b27e19fe7bb1ae4d9ca25e72c57703c8eebb254  host
+683a6becf6b79a890460d3e94ad9892388a4b5266343ccae9708df4259827af7  good/nca-sandbox-x86_64.tar.zst
+arch API arm64 use an x86_64 machine for sandboxes | CLI 0000000000000001  controller  leader  active  10.90.17.1:7400  -     arm64  1.3.0    true     2026-12-29T19:05:56Z  no: use an x86_64 machine for sandboxes
+kernel API amd64 upgrade the host Linux kernel to 6.8 or later | CLI 0000000000000001  controller  leader  active  10.90.17.1:7400  -     amd64  1.3.0    true     2026-12-29T19:05:58Z  no: upgrade the host Linux kernel to 6.8 or later
+kvm API amd64 enable nested virtualization and allow access to /dev/kvm | CLI 0000000000000001  controller  leader  active  10.90.17.1:7400  -     amd64  1.3.0    true     2026-12-29T19:05:59Z  no: enable nested virtualization and allow access to /dev/k…
+Traceback (most recent call last):
+  File "docs/testing/1.3.0/daemon/helpers/VBOX-017/check.py", line 213, in main
+    facts(case, proc, NOW() + 40)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "docs/testing/1.3.0/daemon/helpers/VBOX-017/check.py", line 100, in facts
+    assert row.endswith(" yes" if expected == "ready" else " no: " + expected)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+ext4 API amd64 install e2fsprogs for mkfs.ext4 | CLI 0000000000000001  controller  leader  active  10.90.17.1:7400  -     amd64  1.3.0    true     2026-12-29T19:06:00Z  no: install e2fsprogs for mkfs.ext4
+xfs API amd64 install xfsprogs for mkfs.xfs | CLI 0000000000000001  controller  leader  active  10.90.17.1:7400  -     amd64  1.3.0    true     2026-12-29T19:06:02Z  no: install xfsprogs for mkfs.xfs
+no capable machine pending None no machine of this cluster can run sandboxes. Enable nested virtualization or add a supported Intel type such as m8i.large to aws.Machines
+load 2.06298828125
+10.90.24.1 - - [29/Dec/2026 19:06:03] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [29/Dec/2026 19:06:03] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [29/Dec/2026 19:06:03] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+join API amd64 ready | CLI 0000000000000002  worker      -       active  10.90.17.2:7400  -     amd64  1.3.0    false    2026-12-29T19:06:24Z  yes
+join to observed ready_s 22.7775881520065
+running 0000000000000002 after ready_s 1.7091568089963403 after join started_s 24.48674496100284
+worker {'capacity': {'cpu': 4.0, 'memory': 25201336320, 'disk': 17112760320}, 'allocatable': {'cpu': 3.75, 'memory': 23404398592, 'disk': 15401484288}, 'allocated': {'cpu': 1.0, 'memory': 4294967296, 'disk': 4294967296}, 'available': {'cpu': 2.75, 'memory': 19109431296, 'disk': 11106516992}, 'responder_reserved': {'cpu': 0.0, 'memory': 0, 'disk': 0}, 'responder_allocated': {'cpu': 0.0, 'memory': 0, 'disk': 0}}
+load 2.14501953125
+vcpus=4 affinity [8, 10, 12, 14] cpu.max 400000 100000 usage_usec 9217933 48887562 wall_s 10.000940186000662 cpu_s/s 3.966589966764288
+removed parallel allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}
+memory ready, available {'cpu': 3.75, 'memory': 3221225472, 'disk': 15401484288}
+memory pending None no machine has room: needs 1 CPU, 4Gi memory, 4Gi disk on amd64
+removed memory allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}
+cpu ready, available {'cpu': 0.75, 'memory': 23404398592, 'disk': 15401484288}
+cpu pending None no machine has room: needs 1 CPU, 4Gi memory, 4Gi disk on amd64
+removed cpu allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}
+disk ready, available {'cpu': 3.75, 'memory': 23404398592, 'disk': 3221225472}
+disk pending None no machine has room: needs 1 CPU, 4Gi memory, 4Gi disk on amd64
+removed disk allocated {'cpu': 0.0, 'memory': 0, 'disk': 0}
+Traceback (most recent call last):
+  File "docs/testing/1.3.0/daemon/helpers/VBOX-017/check.py", line 239, in <module>
+    main()
+    ~~~~^^
+  File "docs/testing/1.3.0/daemon/helpers/VBOX-017/check.py", line 228, in main
+    assert not failed, failed
+           ^^^^^^^^^^
+AssertionError: ['kvm']

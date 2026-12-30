@@ -1,0 +1,175 @@
+cloud-hypervisor: OK
+ch-remote: OK
+rootfs.ext4: OK
+vmlinux: OK
+meta-data=<workspace>/wp0.0hA7X4/backing isize=512    agcount=4, agsize=1572864 blks
+         =                       sectsz=512   attr=2, projid32bit=1
+         =                       crc=1        finobt=1, sparse=1, rmapbt=1
+         =                       reflink=1    bigtime=1 inobtcount=1 nrext64=1
+         =                       exchange=0   metadir=0
+data     =                       bsize=4096   blocks=6291456, imaxpct=25
+         =                       sunit=0      swidth=0 blks
+naming   =version 2              bsize=4096   ascii-ci=0, ftype=1, parent=0
+log      =internal log           bsize=4096   blocks=16384, version=2
+         =                       sectsz=512   sunit=0 blks, lazy-count=1
+realtime =none                   extsz=4096   blocks=0, rtextents=0
+         =                       rgcount=0    rgsize=0 extents
+         =                       zoned=0      start=0 reserved=0
+cloud-hypervisor:   0.013445s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.015915s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.012613 seconds
+cloud-hypervisor:   0.516480s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.513180 seconds
+guest: [    0.000001] clocksource: kvm-clock: mask: 0xffffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+guest: [    0.000004] tsc: Detected 3992.214 MHz processor
+guest: [    0.001223] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+guest: [    0.167618] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+guest: [    0.169500] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x7317447590f, max_idle_ns: 881590930875 ns
+guest: [    0.169505] Calibrating delay loop (skipped) preset value.. 7984.42 BogoMIPS (lpj=15968856)
+guest: [    0.183374] clocksource: Switched to clocksource kvm-clock
+guest: [    0.187482] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+guest: [    0.261000] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x7317447590f, max_idle_ns: 881590930875 ns
+guest: [    0.261041] clocksource: Switched to clocksource tsc
+guest: [    0.478447] Run /wp0-init as init process
+cloud-hypervisor:   0.016157s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.020305s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.015553 seconds
+cloud-hypervisor:   0.175449s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.170699 seconds
+cloud-hypervisor:   0.012748s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014585s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.011235 seconds
+cloud-hypervisor:   0.116722s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.113373 seconds
+cloud-hypervisor:   0.013734s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.015404s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.012121 seconds
+cloud-hypervisor:   0.131965s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.128683 seconds
+cloud-hypervisor:   0.013702s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.015646s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.011893 seconds
+cloud-hypervisor:   0.137764s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.134012 seconds
+cloud-hypervisor:   0.014226s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.016176s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.012804 seconds
+cloud-hypervisor:   0.175811s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.172440 seconds
+cloud-hypervisor:   0.012363s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014399s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.010963 seconds
+cloud-hypervisor:   0.182250s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.178816 seconds
+cloud-hypervisor:   0.012246s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014491s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.011228 seconds
+cloud-hypervisor:   0.121672s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.118410 seconds
+cloud-hypervisor:   0.011549s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014461s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.011034 seconds
+cloud-hypervisor:   0.137866s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.134440 seconds
+cloud-hypervisor:   0.014452s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.016199s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.013078 seconds
+cloud-hypervisor:   0.115587s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.112466 seconds
+cloud-hypervisor:   0.014041s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.015763s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.012230 seconds
+cloud-hypervisor:   0.166436s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.162904 seconds
+cloud-hypervisor:   0.012395s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014143s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.010640 seconds
+cloud-hypervisor:   0.151798s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.148296 seconds
+cloud-hypervisor:   0.012638s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014460s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.010976 seconds
+cloud-hypervisor:   0.167660s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.164177 seconds
+cloud-hypervisor:   0.010898s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.012515s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.009211 seconds
+cloud-hypervisor:   0.150512s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.147209 seconds
+cloud-hypervisor:   0.010517s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.012327s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.009424 seconds
+cloud-hypervisor:   0.119465s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.116562 seconds
+cloud-hypervisor:   0.014392s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.016256s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.012620 seconds
+cloud-hypervisor:   0.128365s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.124729 seconds
+cloud-hypervisor:   0.034345s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.037191s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.033141 seconds
+cloud-hypervisor:   0.496810s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.492762 seconds
+cloud-hypervisor:   0.014850s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.016723s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.013179 seconds
+cloud-hypervisor:   0.117716s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.114173 seconds
+cloud-hypervisor:   0.011018s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.012981s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.009737 seconds
+cloud-hypervisor:   0.112777s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.109534 seconds
+cloud-hypervisor:   0.015090s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.016858s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.012976 seconds
+cloud-hypervisor:   0.117535s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.113654 seconds
+guest: sha256:acdd5d0c91a94d857f2c2b16b1c1dfb8ad2189830dbd74e06f32389164adaa3b
+cloud-hypervisor:   0.012131s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014497s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.010766 seconds
+cloud-hypervisor:   0.119902s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.116171 seconds
+cloud-hypervisor:   0.007419s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.650582s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006377s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.018851s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007939s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.010668s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008555s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008855s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.019201s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007831s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008354s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008029s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007032s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008140s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008706s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006469s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.023746s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007902s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008694s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008536s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008377s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.010714s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008476s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008430s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007958s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008500s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008239s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.011374s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008199s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007576s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009482s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008517s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007442s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006664s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007817s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.010105s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007601s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007287s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007697s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007647s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.030664s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.032479s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x40] 0.028494 seconds
+cloud-hypervisor:   0.191321s: <vcpu0> WARN:devices/src/legacy/debug_port.rs:74 -- [Debug I/O port: Kernel code 0x41] 0.187336 seconds
+cloud-hypervisor:   0.338970s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.086527s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.011058s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.015805s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009648s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009977s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006409s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007296s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009636s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008872s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009596s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009231s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009514s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009790s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008205s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008016s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006900s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007134s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.014631s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008714s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.010351s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.010142s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008550s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.010538s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008253s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008352s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009689s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.011511s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.012877s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006026s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008273s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009284s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.007900s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008332s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008958s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.009371s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008730s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.008320s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006427s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation
+cloud-hypervisor:   0.006326s: <vcpu0> WARN:vmm/src/cpu.rs:273 -- Kernel lacks CONFIG_SCHED_CORE support - no SMT isolation

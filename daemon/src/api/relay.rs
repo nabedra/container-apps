@@ -39,6 +39,19 @@ pub(crate) async fn relay_to_voter_as(
         .as_ref()
         .ok_or_else(|| Error::unavailable("this machine runs no Raft instance"))?;
     let voters = relay.admin_relays(voter_addrs(ctx))?;
+    if super::sandbox::is_stream_route(req.uri().path()) {
+        let addr = *voters
+            .first()
+            .ok_or_else(|| Error::unavailable("no voter reachable"))?;
+        let answer = super::sandbox::to_voter(ctx, cluster, addr, req, local_operator).await;
+        if !answer
+            .as_ref()
+            .is_ok_and(|r| r.status() != axum::http::StatusCode::SERVICE_UNAVAILABLE)
+        {
+            relay.admin_relay_failed(addr, voters[1 % voters.len()])?;
+        }
+        return answer;
+    }
     let (parts, body) = req.into_parts();
     let body = http::read_body(body, http::ADMIN_BODY_LIMIT).await?;
     // The voter answers and logs under the id this daemon gave the request.

@@ -62,6 +62,9 @@ enum Table {
     IngressProblem,
     Step,
     Template,
+    Sandbox,
+    Snapshot,
+    SandboxHolding,
 }
 
 struct Source {
@@ -103,7 +106,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 26] = [
+const SOURCES: [Source; 29] = [
     source(
         Table::Resource,
         "resource",
@@ -157,6 +160,9 @@ const SOURCES: [Source; 26] = [
         "generation_template",
         "app || char(1) || pod",
     ),
+    source(Table::Sandbox, "sandbox", "id"),
+    source(Table::Snapshot, "sandbox_snapshot", "id"),
+    source(Table::SandboxHolding, "sandbox_holding", "machine"),
 ];
 
 const _: () = {
@@ -466,6 +472,24 @@ impl Copy {
         // changed.
         let mut rooms: BTreeSet<MachineId> = BTreeSet::new();
         let mut all_rooms = false;
+        for id in t.keys(Table::Sandbox) {
+            if let Some(machine) = super::sandboxes::by_id(c, id)?.and_then(|s| s.machine) {
+                rooms.insert(machine);
+            }
+            changed |= snap
+                .sandboxes
+                .put(|s| s.id.as_str().cmp(id), super::sandboxes::by_id(c, id)?);
+        }
+        for id in t.keys(Table::Snapshot) {
+            changed |= snap.sandbox_snapshots.put(
+                |s| s.id.as_str().cmp(id),
+                super::sandboxes::snapshot_by_id(c, id)?,
+            );
+        }
+        all_rooms |= t.any(Table::Snapshot);
+        for machine in t.keys(Table::SandboxHolding) {
+            rooms.insert(machine.parse()?);
+        }
 
         for key in t.keys(Table::Resource) {
             let mut parts = key.splitn(3, SEP);
@@ -732,6 +756,9 @@ impl Copy {
                 .chain(t.keys(Table::AppDecl))
                 .collect();
             changed |= self.quota.refresh(c, apps, t.keys(Table::Decl))?;
+            if t.any(Table::SandboxHolding) && t.any(Table::Sandbox) {
+                self.quota.refresh_sandboxes(c)?;
+            }
         }
         snap.quotas = self.quota.book.clone();
         Ok(changed)

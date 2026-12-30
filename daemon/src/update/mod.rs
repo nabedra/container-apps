@@ -9,6 +9,7 @@
 pub mod cluster;
 pub mod machine;
 pub mod release;
+pub mod sandbox;
 pub mod source;
 
 use crate::types::View;

@@ -1,0 +1,35 @@
+mkfs.xfs version 6.18.0
+74ba457fd9b16cbeb2c2bf6e91429a6a680421d7
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+ae959ca460ee6a4e03174aebc65c247476563f908c265fd83454878cce06d421
+988d71df496c404289c0d0eeb259d864c211a6feb4b3ef4165b875cdff860677  host
+40c402483055ac0fca4fd08e295aa27181029faecefe5f4d61ef8a391e78ab80  nca
+cf710efc874f72f8571d9e99836f0e2be28935cd363a7d2ce951b4c4d86f8fe9  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 4.83935546875
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+source live, synced bytes and SHA-256 16777216 341aacac661ccb210720bedaa9ead5d668fe5ea41a73532fc147c71e34040df1
+saved list [('saved-disk', {'team': 'fixture', 'work': 'snapshots'}, 2147483648)]
+changed source 7 d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed same in-memory marker True
+source and save reserved/max CPU and memory bytes 0.25 1.0 1073741824 1073741824
+save only reserved/max CPU and memory bytes 0.0 0.0 0 0
+CLI box new third --from saved-disk exit 0
+first initial bytes, SHA-256 and service probe 16777216 341aacac661ccb210720bedaa9ead5d668fe5ea41a73532fc147c71e34040df1 refused
+second initial bytes, SHA-256 and service probe 16777216 341aacac661ccb210720bedaa9ead5d668fe5ea41a73532fc147c71e34040df1 refused
+third initial bytes, SHA-256 and service probe 16777216 341aacac661ccb210720bedaa9ead5d668fe5ea41a73532fc147c71e34040df1 refused
+before snapshot removal, separate readbacks ['first', 'second', 'third']
+after snapshot removal, separate readbacks ['first', 'second', 'third']
+deleted name absent True
+fourth create from deleted snapshot HTTP 404
+VBOX-014 PASS

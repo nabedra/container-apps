@@ -1,0 +1,39 @@
+---- with the fix, nca 1.3.0 sha256 75d61f09d56b452be677c61611444aa3c7d07ce4c6d177a9f3b9a6101f71f96d, leader m1 and m1 after the tries, load 0.7 to 7.93, compilers in 0 tries, the clock moved by at most 0.0 ms
+run: answer to assignment   median     1,    -1 to     2 ms (20)
+     label sent to the leader median     2,     0 to     2 ms (10)
+     label sent to another   median     1,    -1 to     2 ms (10)
+     label entry to assignment median    11,     6 to   223 ms (20)
+     answer to container start median   421,   254 to   817 ms (20)
+     label request to answer   median    12,     8 to   225 ms (20)
+PASS with, run: 20 of 20 were assigned and measured
+PASS with, run: the median is at most 100 ms
+PASS with, run: each is at most 300 ms
+pod: answer to assignment   median     1,    -4 to     3 ms (20)
+     label sent to the leader median     2,     0 to     3 ms (10)
+     label sent to another   median     0,    -4 to     2 ms (10)
+     label entry to assignment median    13,     7 to   510 ms (20)
+     answer to container start median   176,   152 to   703 ms (20)
+     label request to answer   median    15,     8 to   512 ms (20)
+PASS with, pod: 20 of 20 were assigned and measured
+PASS with, pod: the median is at most 100 ms
+PASS with, pod: each is at most 300 ms
+PASS with: everything else holds, (3) and (4) too 
+---- without the fix, nca 1.3.0 sha256 3cd50bfcf85dc90e19746b8c78cc4cf4f1e14d16f489807ac1d8fee6980f5654, leader m1 and m1 after the tries, load 0.45 to 1.25, compilers in 0 tries, the clock moved by at most 0.0 ms
+run: answer to assignment   median   492,    12 to   978 ms (20)
+     label sent to the leader median   545,    87 to   978 ms (10)
+     label sent to another   median   416,    12 to   887 ms (10)
+     label entry to assignment median   502,    21 to   986 ms (20)
+     answer to container start median   813,   392 to  1336 ms (20)
+     label request to answer   median    12,     8 to    20 ms (20)
+PASS without, run: 20 of 20 were assigned and measured
+PASS without, run: the median is at least 300 ms, so the check sees the fault
+pod: answer to assignment   median   489,    18 to   947 ms (20)
+     label sent to the leader median   526,   120 to   901 ms (10)
+     label sent to another   median   448,    18 to   947 ms (10)
+     label entry to assignment median   499,    29 to   952 ms (20)
+     answer to container start median   660,   192 to  1104 ms (20)
+     label request to answer   median    12,     7 to    17 ms (20)
+PASS without, pod: 20 of 20 were assigned and measured
+PASS without, pod: the median is at least 300 ms, so the check sees the fault
+without: not true of the rest: nothing
+==== PASS

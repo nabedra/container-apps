@@ -6,6 +6,7 @@ use crate::Result;
 use crate::contract::wire::Scope;
 use crate::error::{Error, ErrorCode};
 use crate::state::StateReader;
+use crate::types::{Labels, SandboxGrant};
 use base64::Engine;
 
 const PREFIX: &str = "ncal_";
@@ -23,6 +24,7 @@ pub struct LinkToken {
     pub scope: Scope,
     /// The workloads of a `deploy` link (`app/web`, `job/report`); empty for other scopes.
     pub workloads: Vec<String>,
+    pub sandbox: Option<SandboxGrant>,
 }
 
 impl std::fmt::Debug for LinkToken {
@@ -43,6 +45,12 @@ struct Wire {
     scope: String,
     #[serde(default)]
     workloads: Vec<String>,
+    #[serde(default)]
+    labels: Labels,
+    #[serde(default)]
+    secrets: Vec<String>,
+    #[serde(default)]
+    connects_to: Vec<String>,
 }
 
 fn bad(reason: impl std::fmt::Display) -> Error {
@@ -77,8 +85,23 @@ impl LinkToken {
         let scope = crate::state::tokens::parse_scope(&t.scope)
             .filter(|s| !s.is_join())
             .ok_or_else(|| {
-                bad("has a scope a link cannot have (admin, deploy, read, infrastructure, billing)")
+                bad("use admin, deploy, read, infrastructure, billing or sandbox scope")
             })?;
+        let sandbox = if scope == Scope::Sandbox {
+            let grant = SandboxGrant {
+                labels: t.labels,
+                secrets: t.secrets,
+                connects_to: t.connects_to,
+            };
+            crate::state::tokens::validate_sandbox_grant(&grant)
+                .map_err(|_| bad("a sandbox link needs valid labels, secret and app names"))?;
+            Some(grant)
+        } else {
+            if !t.labels.is_empty() || !t.secrets.is_empty() || !t.connects_to.is_empty() {
+                return Err(bad("labels, secrets and connects_to require sandbox scope"));
+            }
+            None
+        };
         match (scope, t.workloads.is_empty()) {
             (Scope::Deploy, true) => return Err(bad("has the scope deploy and no workloads")),
             (Scope::Deploy, false) | (_, true) => {}
@@ -89,6 +112,7 @@ impl LinkToken {
             code: t.code,
             scope,
             workloads: t.workloads,
+            sandbox,
         })
     }
 

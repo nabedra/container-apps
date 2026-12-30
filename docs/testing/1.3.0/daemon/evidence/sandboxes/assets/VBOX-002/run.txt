@@ -1,0 +1,30 @@
+ead859b76bcee51412cb0eba78c53560b1c12099
+a717efd518d94250b9c38ee62d9d26f253bf4b087dc5f81296dba3dcda56cd17  1.3.0/nca-linux-amd64
+10f2a3ef78a20112b59bbec4e112a7f70eb169cf0027a1ab3764d060ad249f23  1.3.1/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  1.3.0/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+dfca383ce74e9d39cab670a164b4ea87f7ac01b5999e91eb386f83d6660d637b  NOTICE
+6.18.58.1-microsoft-standard-WSL2 x86_64
+29.1.3
+load before setup 7.44
+guest image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+worker resolves KVM group 991, device mode 660
+mkfs.xfs version 6.18.0
+xfs
+shared
+systemd 257 (257.13-1~deb13u1)
+worker runtime install xfsprogs for mkfs.xfs
+worker runtime preparing the sandbox runtime and default image
+worker runtime ready
+initial [('controller', '1.3.0'), ('controller', '1.3.0'), ('controller', '1.3.0'), ('worker', '1.3.0')]
+setup ConflictError 409 [('_common.py', 74), ('_sandboxes.py', 142), ('_transport.py', 1064), ('_transport.py', 1099), ('_transport.py', 1526)]
+worker {}
+failed or missing checks ['setup']
+
+Worker requests from the private release source access log
+worker source end /nca-sandbox-x86_64.tar.zst 200 count 1
+worker source end /release.json 200 count 1
+worker source end /release.json.sig 200 count 1

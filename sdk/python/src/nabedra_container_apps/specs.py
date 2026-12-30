@@ -7,6 +7,7 @@ order. Mapping entries are ordered by key. Stateful checks belong to admission.
 from __future__ import annotations
 
 import datetime as _dt
+import ipaddress
 import json
 import math
 import re
@@ -22,7 +23,7 @@ from ._units import JSON, Duration, Size, format_duration, format_size, invalid,
 from .errors import ValidationError
 
 if TYPE_CHECKING:
-    from .aws import IAM
+    from .aws import IAM, Bucket
 
 __all__ = [
     "Secret",
@@ -39,6 +40,7 @@ __all__ = [
     "UsageWebhook",
     "MachineScale",
     "Updates",
+    "Sandboxes",
 ]
 
 _T = TypeVar("_T")
@@ -85,12 +87,18 @@ _EVENT_TYPES = frozenset(
         "usage.delivery_failing", "usage.delivery_recovered",
         "update.available", "update.started", "update.machine_updated", "update.machine_failed",
         "update.finished", "update.stopped",
+        "sandbox.created", "sandbox.waiting", "sandbox.starting", "sandbox.running",
+        "sandbox.sleeping", "sandbox.asleep", "sandbox.waking", "sandbox.resizing",
+        "sandbox.resized", "sandbox.url_changed", "sandbox.saving", "sandbox.saved",
+        "sandbox.copied", "sandbox.copy_failed", "sandbox.evicting", "sandbox.detached",
+        "sandbox.failed", "sandbox.operation_failed", "sandbox.removing", "sandbox.removed",
+        "sandbox.snapshot_lost", "sandbox.snapshot_removed",
     }
 )  # fmt: skip
 # What an infrastructure responder may listen to, beside every volume request. ``capacity.*`` was
 # always allowed, so it stays although it also matches ``capacity.failed``.
 _ACTIONABLE = ("capacity.needed", "capacity.*", "machine.idle", "machine.lost")
-_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage", "update")
+_EVENT_PREFIXES = ("app", "pod", "machine", "capacity", "volume", "route", "run", "certificate", "usage", "update", "sandbox")
 
 _MONTH_DAYS = (0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)  # by month number; February 29 apart
 # The five fields of a cron expression (admin API v3), as the daemon has them (``jobs::CRONTAB_FIELDS``):
@@ -783,27 +791,56 @@ class _Spec:
 # ── Secret ─────────────────────────────────────────────────────────────────────────────────
 
 
+def _hostname(value: object, path: str) -> str:
+    if not isinstance(value, str) or len(value) > 253 or not all(_DOMAIN_LABEL.fullmatch(p) for p in value.split(".")):
+        raise invalid(path, "supply a lowercase DNS name")
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return value
+    raise invalid(path, "supply a host name instead of an IP address")
+
+
 class Secret(_Spec):
     """Reference to a stored secret by name, never its value (plan: ``secrets.md``). Values are
-    set with ``cluster.secrets.set()``. Wire form: ``{"secret": "<name>"}``."""
+    set with ``cluster.secrets.set()``. In a sandbox, ``only_for`` limits substitution to
+    HTTPS headers sent to those hosts. The guest sees a placeholder."""
 
     name: str
 
-    def __init__(self, name: str) -> None:
-        self._set(name=_check_dns_label(name, "name"))
+    only_for: tuple[str, ...] | None
+
+    def __init__(self, name: str, *, only_for: Sequence[str] | None = None) -> None:
+        checked = _check_dns_label(name, "name")
+        hosts = None
+        if only_for is not None:
+            hosts = tuple(_sequence(only_for, "only_for", "host names"))
+            if not hosts:
+                raise invalid("only_for", "supply at least one HTTPS host name")
+            for i, host in enumerate(hosts):
+                path = _index("only_for", i)
+                _hostname(_check_string(host, path).removeprefix("*."), path)
+        self._set(name=checked, only_for=hosts)
+
+    def _unrestricted(self, path: str) -> None:
+        if self.only_for is not None:
+            raise invalid(_field(path, "only_for"), "only applies to sandbox env and files")
 
     def to_dict(self) -> JSON:
-        return {"secret": self.name}
+        result: JSON = {"secret": self.name}
+        if self.only_for is not None:
+            result["only_for"] = list(self.only_for)
+        return result
 
     @classmethod
     def _read(cls, data: object, path: str) -> Self:
-        fields = _Fields(data, path, ("secret",))
+        fields = _Fields(data, path, ("secret", "only_for"))
         name = fields.need("secret")
         # The wire field is "secret", the constructor's argument "name": check at the wire path.
-        return fields.build(path, lambda: cls(_check_dns_label(_now(name), "secret")))
+        return fields.build(path, lambda: cls(_check_dns_label(_now(name), "secret"), only_for=fields.get("only_for")))
 
     def __repr__(self) -> str:
-        return f"Secret({self.name!r})"
+        return _call("Secret", [self.name], [("only_for", self.only_for, None)])
 
 
 def _read_env_value(value: object, path: str) -> Any:
@@ -1418,6 +1455,8 @@ def _contents(value: object, field: str) -> Mapping[str, str | Secret]:
                 raise invalid(at, "combined file content exceeds 1 MiB")
         elif not isinstance(item, Secret):
             raise invalid(at, "must be a string or Secret")
+        else:
+            item._unrestricted(at)
         result[name] = item
     return MappingProxyType(result)
 
@@ -1443,6 +1482,7 @@ def _secret_reference(value: object, path: str) -> Secret:
     without quoting it."""
     if not isinstance(value, Secret):
         raise invalid(path, _LITERAL_SECRET)
+    value._unrestricted(path)
     return value
 
 
@@ -2121,6 +2161,7 @@ class Webhook(_Resource):
         secret = _now(secret)
         if not isinstance(secret, Secret):
             raise invalid("secret", "must be a Secret reference")
+        secret._unrestricted("secret")
         self._set(id=id, url=url, events=patterns, secret=secret,
                   infrastructure=_check_bool(infrastructure, "infrastructure"))
 
@@ -2173,6 +2214,7 @@ class UsageWebhook(_Resource):
         secret = _now(secret)
         if not isinstance(secret, Secret):
             raise invalid("secret", "must be a Secret reference")
+        secret._unrestricted("secret")
         ms = _check_duration(_now(every), "every")
         if not _EVERY_MIN_MS <= ms <= _EVERY_MAX_MS:
             raise invalid("every", "must be from 10s to 1h")
@@ -2298,3 +2340,36 @@ class Updates(_Resource):
 
     def __repr__(self) -> str:
         return _call("Updates", [], [("automatic", self.automatic, True), ("source", self.source, None)])
+
+
+class Sandboxes(_Resource):
+    """Optional cluster-wide domain and storage for sandbox disks."""
+
+    domain: str | None
+    store: Bucket | None
+
+    def __init__(self, *, domain: str | None = None, store: Bucket | None = None) -> None:
+        from .aws import Bucket
+
+        if domain is not None:
+            domain = _hostname(domain, "domain")
+            if "." not in domain or len(domain) > 206:
+                raise invalid("domain", "supply a DNS domain with at least two labels and at most 206 characters")
+        store = _now(store)
+        if store is not None and not isinstance(store, Bucket):
+            raise invalid("store", "supply an aws.Bucket")
+        self._set(domain=domain, store=store)
+
+    def to_dict(self) -> JSON:
+        return {"domain": self.domain, "store": self.store.to_dict() if self.store else None}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        from .aws import Bucket
+
+        fields = _Fields(data, path, ("domain", "store"))
+        store = None if fields.get("store") is None else fields.spec("store", Bucket._read)
+        return fields.build(path, lambda: cls(domain=fields.get("domain"), store=store))
+
+    def __repr__(self) -> str:
+        return _call("Sandboxes", [], [("domain", self.domain, None), ("store", self.store, None)])

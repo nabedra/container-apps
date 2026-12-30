@@ -89,6 +89,26 @@ CREATE TABLE IF NOT EXISTS withdrawn_revision (
     app TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY (app, revision)
 );";
 
+/// The hot reservation and metering path never reads environment, files or setup scripts.
+macro_rules! sandbox_tables {
+    () => {
+        "
+CREATE TABLE IF NOT EXISTS sandbox (
+    id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, record TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS sandbox_forks ON sandbox(json_extract(record, '$.fork_of'));
+CREATE INDEX IF NOT EXISTS sandbox_sources ON sandbox(json_extract(record, '$.snapshot_id'));
+CREATE UNIQUE INDEX IF NOT EXISTS sandbox_saves ON sandbox(json_extract(record, '$.task.name'));
+CREATE TABLE IF NOT EXISTS sandbox_snapshot (
+    id TEXT PRIMARY KEY, name TEXT UNIQUE NOT NULL, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sandbox_holding (
+    id TEXT PRIMARY KEY, machine TEXT NOT NULL, labels TEXT NOT NULL,
+    cpu_milli INTEGER NOT NULL, memory_bytes INTEGER NOT NULL, disk_bytes INTEGER NOT NULL,
+    metered_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS sandbox_machine ON sandbox_holding(machine);"
+    };
+}
+pub(crate) const SANDBOXES: &str = sandbox_tables!();
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);
@@ -96,7 +116,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);    
 ";
 
 /// The state machine. Snapshot and backup are `VACUUM INTO`.
-pub const STATE_DB: &str = "
+pub const STATE_DB: &str = concat!(sandbox_tables!(),"
 CREATE TABLE IF NOT EXISTS resource   (kind TEXT, app TEXT NOT NULL DEFAULT '', name TEXT, spec TEXT NOT NULL,
                          generation INTEGER NOT NULL,
                          version INTEGER NOT NULL DEFAULT 0,                           -- (B3) If-Match of the row
@@ -556,7 +576,7 @@ CREATE TABLE IF NOT EXISTS pair_secret (
 -- that wrote it, so the highest is the newest.
 CREATE TABLE IF NOT EXISTS shortage_failure (shortage INTEGER PRIMARY KEY, message TEXT NOT NULL,
                          idx INTEGER NOT NULL);
-";
+");
 
 /// Every machine, never replicated: identity, cached view, daemon-local events and
 /// webhooks, delivery attempts, unacknowledged status reports. (M0: the plan names the

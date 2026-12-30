@@ -1,0 +1,14 @@
+item,bytes
+nca_binary,41179968
+k3s_binary,74305720
+nomad_binary,135620816
+nca_installed,41181184
+nca_ingress,41185280
+nca_ingress_state,12288
+nca_etc,8192
+nca_var,1818624
+nca_image_store_growth,0
+nca_disk_total,84205568
+k3s_installed,74313728
+k3s_rancher,246415360
+k3s_disk_ready,320729088

@@ -68,6 +68,8 @@ import threading
 import time
 import uuid
 import weakref
+from collections.abc import Iterable
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Literal, Mapping, Sequence, Union
 from urllib.parse import quote
@@ -720,6 +722,19 @@ class _Answer:
     conn: _Conn | None = None
     reader: _Body | None = None
 
+    def chunks(self, timeout: float) -> Iterator[bytes]:
+        """Read a file response with an idle deadline and bounded buffering."""
+        assert self.reader is not None
+        data = bytearray()
+        try:
+            while self.reader.read_into(data, time.monotonic() + timeout):
+                yield bytes(data)
+                data.clear()
+        except _Cancelled:
+            raise TransportError("the client is closed") from None
+        except (OSError, ValueError, _Deadline, _Protocol) as error:
+            raise TransportError(f"file transfer interrupted: {_describe(error)}") from None
+
 
 class _AttemptFailed(Exception):
     """One attempt got no complete answer. ``sent``: every request byte was written, so the
@@ -1178,6 +1193,90 @@ class Transport:
             raise TransportError("the client is closed")
         return stream
 
+    @contextmanager
+    def transfer(
+        self, method: str, path: str, *, query: Query | None = None,
+        data: bytes | Iterable[bytes] | None = None, content_type: str = "application/octet-stream",
+        upgrade: bool = False, redact: Sequence[str] = (),
+    ) -> Iterator[_Answer]:
+        """One dedicated connection for a tunnel, file or command mutation.
+
+        A guest operation has no Raft receipt. Never retry it, even on a stale
+        connection or 503. Each upload chunk gets a fresh idle deadline.
+        """
+        self._check_request(method, path, None)
+        self._check_usable()
+        target = path + self._query(query)
+        self._ensure_handshake(self._call_deadline())
+        conn = None
+        try:
+            try:
+                deadline = time.monotonic() + self.timeout
+                conn = _Conn(_connect(self._endpoint, self._ctx, deadline, self._closed_event.is_set),
+                             self._closed_event.is_set)
+                payload = data if isinstance(data, bytes) else None
+                chunked = data is not None and payload is None
+                key = uuid.uuid4().hex if method != "GET" else None
+                head = self._head(method, target, payload, key, None, True, content_type=content_type,
+                                  chunked=chunked, upgrade=upgrade)
+                conn.send_all(head, payload, deadline)
+                if data is not None and not isinstance(data, bytes):
+                    for part in data:
+                        if part:
+                            conn.send_all(f"{len(part):x}\r\n".encode(), part + b"\r\n", time.monotonic() + self.timeout)
+                    conn.send_all(b"0\r\n\r\n", None, time.monotonic() + self.timeout)
+                deadline = time.monotonic() + self._sandbox_timeout()
+                status, headers, http11 = _read_head(conn, deadline)
+                self._check_cluster_header(conn, headers, redact)
+                reader = _Body(conn, method, status, headers, http11)
+                if upgrade and status == 101:
+                    if not http11 or headers.get("upgrade", "").lower() != "tcp" or "upgrade" not in {
+                        token.strip().lower() for token in headers.get("connection", "").split(",")
+                    }:
+                        raise _Protocol("invalid TCP upgrade")
+                    answer = _Answer(status, headers, conn=conn)
+                elif not upgrade and method == "GET" and status == 200:
+                    answer = _Answer(status, headers, conn=conn, reader=reader)
+                else:
+                    body = bytearray()
+                    while reader.read_into(body, deadline):
+                        if len(body) > MAX_BODY:
+                            raise _Protocol("the answer is too large")
+                    if not 200 <= status < 300:
+                        try:
+                            error_body = _decode_json(body)
+                        except NotJSON:
+                            error_body = None
+                        raise self._wire_error(status, error_body, headers.get("x-request-id"), redact)
+                    if method == "GET":
+                        raise _Protocol("unexpected transfer status")
+                    answer = _Answer(status, headers, bytes(body))
+            except _VerifyFailed as error:
+                raise TransportError(f"TLS verification of {self.endpoint} failed: {error.reason}") from None
+            except _Cancelled:
+                raise TransportError("the client is closed") from None
+            except (OSError, ValueError, _Deadline, _Protocol) as error:
+                reason = self.mask(_describe(error), redact)
+                if method != "GET" and conn is not None:
+                    raise UnknownOutcomeError(f"{method} {path}: {reason}. Check before repeating the write") from None
+                raise TransportError(f"{method} {path}: {reason}") from None
+            yield answer
+        finally:
+            if conn is not None:
+                conn.close()
+
+    def guest_write(
+        self, method: str, path: str, body: Any = None, *, query: Query | None = None,
+        redact: Sequence[str] = (),
+    ) -> Any:
+        with self.transfer(method, path, query=query, data=self._encode_body(body),
+                           content_type="application/json", redact=redact) as answer:
+            return self._success(answer, "non_repeatable", redact).data
+
+    def _sandbox_timeout(self) -> float:
+        # A wake can take 60 s. Keep explicit shorter client budgets.
+        return 65.0 if self.timeout == 30.0 else self.timeout
+
     # ── helpers ─────────────────────────────────────────────────────────────────────────────
     @staticmethod
     def _check_request(method: str, path: str, write: WriteKind | None) -> str:
@@ -1217,18 +1316,24 @@ class Transport:
             seconds = min(seconds, max(0.0, budget))
         return time.monotonic() + seconds
 
-    def _head(self, method: str, target: str, payload: bytes | None, key: str | None, if_match: int | None, stream: bool) -> bytes:
+    def _head(
+        self, method: str, target: str, payload: bytes | None, key: str | None, if_match: int | None,
+        stream: bool, *, content_type: str | None = None, chunked: bool = False, upgrade: bool = False,
+    ) -> bytes:
+        accept = "*/*" if content_type else ("application/x-ndjson" if stream else "application/json")
         lines = [
             f"{method} {target} HTTP/1.1",
             f"Host: {self._endpoint.authority}",
             f"User-Agent: nabedra-container-apps-python/{__version__}",
-            f"Accept: {'application/x-ndjson' if stream else 'application/json'}",
+            f"Accept: {accept}",
             f"X-NCA-API-Version: {API_VERSION}",
             f"X-Request-Id: req_{uuid.uuid4().hex}",
             f"Authorization: Bearer {self._key.bearer()}",
         ]
-        if payload is not None:
-            lines.append("Content-Type: application/json; charset=utf-8")
+        if chunked:
+            lines.extend([f"Content-Type: {content_type}", "Transfer-Encoding: chunked"])
+        elif payload is not None:
+            lines.append(f"Content-Type: {content_type or 'application/json; charset=utf-8'}")
             lines.append(f"Content-Length: {len(payload)}")
         elif method != "GET":
             lines.append("Content-Length: 0")
@@ -1236,7 +1341,10 @@ class Transport:
             lines.append(f"Idempotency-Key: {key}")
         if if_match is not None:
             lines.append(f"If-Match: {if_match}")
-        lines.append("Connection: close" if stream else "Connection: keep-alive")
+        if upgrade:
+            lines.extend(["Connection: Upgrade", "Upgrade: tcp"])
+        else:
+            lines.append("Connection: close" if stream else "Connection: keep-alive")
         return ("\r\n".join(lines) + "\r\n\r\n").encode("latin-1")
 
     def _take_conn(self, deadline: float) -> tuple[_Conn, bool]:
@@ -1361,7 +1469,8 @@ class Transport:
             now = time.monotonic()
             if now >= call_deadline:
                 break
-            deadline = min(now + self.timeout, call_deadline)
+            timeout = self._sandbox_timeout() if path.startswith("/v3/sandboxes") else self.timeout
+            deadline = min(now + timeout, call_deadline)
             answer: _Answer | None = None
             cancelled = False
             while True:

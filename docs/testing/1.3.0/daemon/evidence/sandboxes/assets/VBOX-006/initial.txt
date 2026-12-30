@@ -1,0 +1,27 @@
+mkfs.xfs version 6.18.0
+97e7e895476817f3426a0903916f7e663a09f5c9
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+827b26e70b502434afd979e71fadb6a6c34e956df6ba36248137795717b93b5e
+b10bd6b06f6173edd859cea2fd690f2cffc7efd9de55626afe5c29863fc62be8  host
+4857447e4f017ab42c43b0bb471cee33056621603b3b7a4295ee33b648b60a19  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 1.6640625
+App only_for rejected before deployment 1
+Job only_for rejected before deployment 1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+distinct guest roots 2
+first TLS own, peer, stand-in 1 0 1
+second TLS own, peer, stand-in 1 0 1
+guest error lines ['75', '48']
+TimeoutError None [('check.py', 180), ('check.py', 168), ('check.py', 142), ('check.py', 55)]

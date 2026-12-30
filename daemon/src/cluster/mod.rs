@@ -1620,6 +1620,7 @@ fn reset_restored_state(path: &Path, authority: &recovery::Claim) -> Result<Rest
     // A job attempt's pod name holds a `.`.
     let pods = pods.into_iter().filter(|(_, pod)| !pod.contains('.'));
     crate::state::steps::restored(&tx, pods, now)?;
+    crate::state::sandboxes::restored(&tx)?;
     crate::state::webhook::reset_for_new_group(&tx)?;
     reset_machine_bound_state(&tx, now)?;
     let pagination_epoch = (uuid::Uuid::new_v4().as_u128() % i64::MAX as u128) as i64 + 1;

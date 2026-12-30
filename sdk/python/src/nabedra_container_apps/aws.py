@@ -35,7 +35,9 @@ from .specs import (
     _check_plain_text,
     _Credentials,
     _Fields,
+    _Spec,
     _field,
+    _hostname,
     _index,
     _is_control,
     _key,
@@ -47,7 +49,36 @@ from .specs import (
     _string_keys,
 )
 
-__all__ = ["IAM", "Machines", "Nat", "Volumes"]
+__all__ = ["Bucket", "IAM", "Machines", "Nat", "Volumes"]
+
+
+class Bucket(_Spec):
+    """An existing S3 bucket in the controllers' region for sandbox disks.
+
+    Pass it as ``Sandboxes(store=aws.Bucket("acme-sandboxes"))``. Replace ``BUCKET``
+    in ``aws-handler/policies/sandboxes.json`` with the bucket name and attach that
+    policy to the controllers' role only. Workers need no bucket permissions.
+    """
+
+    name: str
+
+    def __init__(self, name: str) -> None:
+        name = _hostname(_now(name), "bucket")
+        if not 3 <= len(name) <= 63:
+            raise invalid("bucket", "supply an S3 bucket name of 3 to 63 characters")
+        self._set(name=name)
+
+    def to_dict(self) -> JSON:
+        return {"bucket": self.name}
+
+    @classmethod
+    def _read(cls, data: object, path: str) -> Self:
+        fields = _Fields(data, path, ("bucket",))
+        return fields.build(path, lambda: cls(fields.need("bucket")))
+
+    def __repr__(self) -> str:
+        return f"aws.Bucket({self.name!r})"
+
 
 _REGION = re.compile(r"[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+")
 
@@ -305,7 +336,9 @@ def Machines(
     if there is one, and else from the default named here.
 
     ``types``: one EC2 instance type or a list, ARM types too. Of several, the smallest one that
-    fits the waiting pods is started: ``["m7i.large", "m7i.2xlarge"]``.
+    fits the waiting pods is started: ``["m7i.large", "m7i.2xlarge"]``. The helper enables
+    nested virtualization on x86_64 types where EC2 offers it. Only those types are
+    considered for a waiting sandbox. Other types can still run apps.
 
     ``os``: the system of the machines, ``"ubuntu:24.04"`` by default. Also ``"ubuntu:22.04"``,
     ``"ubuntu:26.04"``, ``"debian:12"``, ``"debian:13"`` and ``"amazon-linux:2023"``; a name alone

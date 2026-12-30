@@ -1,0 +1,34 @@
+{
+  "name": "@nabedra/sandbox",
+  "version": "1.3.0",
+  "description": "Run commands, Python and a browser in Nabedra Container Apps sandboxes from Node.js.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nabedra/container-apps.git",
+    "directory": "sdk/typescript"
+  },
+  "engines": { "node": ">=20.11" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@types/node": "^22.15.0",
+    "ignore": "^7.0.18",
+    "tar": "^7.5.24"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  },
+  "publishConfig": { "access": "public" }
+}

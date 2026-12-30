@@ -1,0 +1,53 @@
+mkfs.xfs version 6.18.0
+15285a4b5e132cb7b7a8432a0071f5adb8b97dc7
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+5cc6cdfb8595893563a5125708177b2012746f7efa7503eedf5a62ae84d3fc64
+d0b8f0e7e0bebc819a19d3bcf99a924147c91db676db7dd03e62736a7dd5a345  host
+763af498ffe22292e5f81867d02297b27caa86b83cb6e477b9999f0c36553e01  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 5.3388671875
+machine install xfsprogs for mkfs.xfs
+waiting for capable capacity
+capacity.needed sandbox True {'cpu': 0.25, 'disk': '2Gi', 'memory': '1Gi'}
+first worker
+worker (None,) state pending reason no machine
+worker ('preparing the sandbox runtime and default image',) state pending reason no machine
+worker ('ready',) state pending reason no machine
+worker ('ready',) state starting reason None
+worker ('ready',) state running reason None
+initial copy
+nonzero blocks 109 uploads 109 aligned candidates 8
+aligned disk offset 432013312 bytes 4194304 dataset sha256 195c4e1ec86953778f2de797d3c2fe465e31710296bc1934df6c8f4cb3b00859
+periodic 1
+capture interval 240.018 manifest interval 225.895 changed nonzero [0, 2, 64, 103, 110] block uploads 5 unchanged nonzero 105
+periodic 2
+capture interval 240.01 manifest interval 240.16 changed nonzero [0] block uploads 1 unchanged nonzero 109
+save
+manifest after seconds 0.477 acknowledged after 0.493
+sleep
+manifest after seconds 2.699 acknowledged after 2.88
+replay against another bucket 403
+retire original worker
+restore on fresh worker
+restored dataset sha256 195c4e1ec86953778f2de797d3c2fe465e31710296bc1934df6c8f4cb3b00859 block downloads 110
+deny bucket role
+save failure visible True stored False local snapshot True
+sleep failure visible True copied False disk retained True assigned True drain refused True
+store counters {'controller_role_calls': 6, 'PUT_block': 117, 'plaintext': 0, 'PUT_manifest': 5, 'GET_manifest': 10, 'cross_bucket': 1, 'GET_block': 110, 'denied': 16}
+all accepted URLs signed for 120 seconds, no plaintext markers, no worker role requests
+sandbox c7i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox m7i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox r7i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox c8i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox m8i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox r8i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox x8i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)
+sandbox i7i.xlarge enabled ordinary ('m7a.large', None) ('m7g.large', None)

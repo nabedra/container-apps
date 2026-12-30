@@ -21,6 +21,8 @@ use std::time::Duration;
 use uuid::Uuid;
 
 pub use ipnet::Ipv4Net;
+mod sandboxes;
+pub use sandboxes::*;
 
 pub type Labels = BTreeMap<String, String>;
 pub type Env = BTreeMap<String, String>;
@@ -208,6 +210,9 @@ impl fmt::Display for Entry {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Command {
+    Sandbox {
+        op: Box<SandboxOp>,
+    },
     /// Commits the cell intent and drains its machines in one apply transaction.
     DrainCell {
         name: String,
@@ -651,6 +656,8 @@ pub enum Command {
         scope: String,
         /// The workloads of a `deploy` link.
         workloads: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sandbox: Option<Box<SandboxGrant>>,
     },
     /// What the leader learnt from a link's website; proposed by the leader only. Answers
     /// [`Outcome::Applied`]: `false` when the link is gone.
@@ -865,6 +872,8 @@ pub struct TokenGrant {
     pub scope: crate::contract::wire::Scope,
     pub state: TokenState,
     pub labels: Labels,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox: Option<Box<SandboxGrant>>,
     pub created_by: Option<TokenId>,
     /// Two-step issuance: the token is `inactive` until confirmed or this time passes.
     pub pending_until: Option<Millis>,
@@ -883,6 +892,7 @@ impl TokenGrant {
             scope,
             state: TokenState::Active,
             labels,
+            sandbox: None,
             created_by: None,
             pending_until: None,
             sealed_response: None,
@@ -1153,6 +1163,7 @@ pub struct DeploymentTarget {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeclKind {
+    Sandboxes,
     App,
     Cron,
     Webhook,
@@ -1173,6 +1184,7 @@ impl DeclKind {
             DeclKind::MachineScale => "machine_scale",
             DeclKind::UsageWebhook => "usage_webhook",
             DeclKind::Updates => "updates",
+            DeclKind::Sandboxes => "sandboxes",
         }
     }
 }
@@ -1239,6 +1251,9 @@ pub struct MachineFacts {
     pub zone: Option<String>,
     pub instance_id: Option<String>,
     pub instance_type: Option<String>,
+    /// "ready" only after installation. Absent on daemons before 1.3.0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sandboxes: Option<String>,
 }
 
 /// Capacity a machine holds back from pods (`nca join --reserve-*`, `NodeConfig.reserve`).
@@ -1724,6 +1739,9 @@ pub type Response = std::result::Result<Outcome, Error>;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Outcome {
+    Sandbox {
+        sandbox: Box<SandboxRecord>,
+    },
     Done,
     Placements {
         placements: Vec<LaunchPlacement>,
@@ -2540,6 +2558,18 @@ pub mod event_type {
             UPDATE_MACHINE_UPDATED = "update.machine_updated",
             UPDATE_MACHINE_FAILED = "update.machine_failed",
             UPDATE_FINISHED = "update.finished", UPDATE_STOPPED = "update.stopped",
+            SANDBOX_CREATED = "sandbox.created", SANDBOX_WAITING = "sandbox.waiting",
+            SANDBOX_STARTING = "sandbox.starting", SANDBOX_RUNNING = "sandbox.running",
+            SANDBOX_SLEEPING = "sandbox.sleeping", SANDBOX_ASLEEP = "sandbox.asleep",
+            SANDBOX_WAKING = "sandbox.waking", SANDBOX_RESIZING = "sandbox.resizing",
+            SANDBOX_RESIZED = "sandbox.resized", SANDBOX_URL_CHANGED = "sandbox.url_changed",
+            SANDBOX_SAVING = "sandbox.saving", SANDBOX_SAVED = "sandbox.saved",
+            SANDBOX_COPIED = "sandbox.copied", SANDBOX_COPY_FAILED = "sandbox.copy_failed",
+            SANDBOX_EVICTING = "sandbox.evicting", SANDBOX_DETACHED = "sandbox.detached",
+            SANDBOX_FAILED = "sandbox.failed", SANDBOX_OPERATION_FAILED = "sandbox.operation_failed",
+            SANDBOX_REMOVING = "sandbox.removing", SANDBOX_REMOVED = "sandbox.removed",
+            SANDBOX_SNAPSHOT_LOST = "sandbox.snapshot_lost",
+            SANDBOX_SNAPSHOT_REMOVED = "sandbox.snapshot_removed",
         }
         internal {
             NAT_RECONCILE = "nat.reconcile",

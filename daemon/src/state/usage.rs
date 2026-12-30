@@ -174,6 +174,100 @@ fn metered_since(c: &Connection) -> Result<Option<Millis>> {
     )
 }
 
+struct SandboxHolding {
+    id: String,
+    machine: String,
+    labels: String,
+    machine_labels: String,
+    cpu: u64,
+    memory: u64,
+    disk: u64,
+    from: Millis,
+}
+
+fn sandbox_holdings(
+    c: &Connection,
+    id: Option<&str>,
+    machine: Option<MachineId>,
+    mut visit: impl FnMut(SandboxHolding) -> Result<()>,
+) -> Result<()> {
+    let (clause, key) = if let Some(id) = id {
+        (" WHERE h.id=?1", id.to_owned())
+    } else if let Some(machine) = machine {
+        (" WHERE h.machine=?1", machine.to_string())
+    } else {
+        (" WHERE ?1='' ", String::new())
+    };
+    let mut statement = c.prepare_cached(&format!(
+        "SELECT h.id,h.machine,h.labels,json_extract(m.info,'$.labels'),h.cpu_milli,
+            h.memory_bytes,h.disk_bytes,h.metered_at
+         FROM sandbox_holding h JOIN machine m ON m.id=h.machine{clause} ORDER BY h.id"
+    ))?;
+    let mut rows = statement.query([key])?;
+    while let Some(r) = rows.next()? {
+        visit(SandboxHolding {
+            id: r.get(0)?,
+            machine: r.get(1)?,
+            labels: r.get(2)?,
+            machine_labels: r
+                .get::<_, Option<String>>(3)?
+                .unwrap_or_else(|| "{}".into()),
+            cpu: db::u(r.get(4)?),
+            memory: db::u(r.get(5)?),
+            disk: db::u(r.get(6)?),
+            from: r.get(7)?,
+        })?;
+    }
+    Ok(())
+}
+
+/// Settle before growth, sleep, wake or removal. A sleeping disk continues its
+/// own clock, and a pending create has no holding from which to accrue usage.
+pub(super) fn settle_sandbox(ctx: &Ctx<'_>, id: &str) -> Result<()> {
+    meter_boxes(ctx, Some(id), None)
+}
+
+pub(super) fn meter_sandboxes(ctx: &Ctx<'_>, machine: Option<MachineId>) -> Result<()> {
+    meter_boxes(ctx, None, machine)
+}
+
+fn meter_boxes(ctx: &Ctx<'_>, id: Option<&str>, machine: Option<MachineId>) -> Result<()> {
+    let Some(since) = metered_since(ctx.c)? else {
+        return Ok(());
+    };
+    sandbox_holdings(ctx.c, id, machine, |h| {
+        let from = h.from.max(since);
+        if from >= ctx.at {
+            return Ok(());
+        }
+        for (day, ms) in split_days(from, ctx.at) {
+            let mut row = UsageRow::default();
+            if h.cpu > 0 {
+                row.set_quantities(reserved_q("sandbox", h.cpu, h.memory, ms));
+            }
+            row.disk_mib_ms =
+                u64::try_from(u128::from(h.disk) * u128::from(ms) / MIB).unwrap_or(u64::MAX);
+            upsert(
+                ctx,
+                &DayRow {
+                    day: &day,
+                    kind: "sandbox",
+                    resource_id: &h.id,
+                    machine_id: &h.machine,
+                    labels: &h.labels,
+                    machine_labels: &h.machine_labels,
+                    q: row.quantities(),
+                },
+                false,
+            )?;
+        }
+        ctx.c
+            .prepare_cached("UPDATE sandbox_holding SET metered_at=?2 WHERE id=?1")?
+            .execute(params![h.id, ctx.at])?;
+        Ok(())
+    })
+}
+
 // ───────────────────────────── RecordUsage ─────────────────────────────
 
 /// `RecordUsage`: the reports, then the volumes, then the fill of removed machines.
@@ -272,7 +366,7 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport, since: Option<Millis>) -> Result<(
     let committed = committed.map_or(0, db::u);
     for row in r.rows.iter().filter(|_| rows_wanted) {
         // (1.2.3) A machine's capacity is metered by apply ([`meter_machines`]), not reported.
-        if !matches!(row.kind.as_str(), "app" | "cron")
+        if !matches!(row.kind.as_str(), "app" | "cron" | "sandbox")
             || crate::usage::parse_day(&row.day).is_none()
             || (row.seq != 0 && row.seq <= committed)
             || trimmed(ctx, &machine, row)?
@@ -288,7 +382,19 @@ fn record_one(ctx: &Ctx<'_>, r: &UsageReport, since: Option<Millis>) -> Result<(
                 machine_id: &machine,
                 labels: &labels_json(&row.labels)?,
                 machine_labels: &labels_json(&row.machine_labels)?,
-                q: row.quantities(),
+                q: if row.kind == "sandbox" {
+                    // The worker is authoritative only for measured quantities.
+                    UsageRow {
+                        pod_ms: 0,
+                        cpu_reserved_core_ms: 0,
+                        memory_reserved_mib_ms: 0,
+                        disk_mib_ms: 0,
+                        ..row.clone()
+                    }
+                    .quantities()
+                } else {
+                    row.quantities()
+                },
             },
             true,
         )?;
@@ -1137,6 +1243,28 @@ fn held_now(c: &Connection) -> Result<HashMap<Key, Held>> {
     let attributed = attribution(c, &pods)?;
     let mut machines: HashMap<String, String> = HashMap::new();
     let mut out: HashMap<Key, Held> = HashMap::new();
+    sandbox_holdings(c, None, None, |h| {
+        let held = Held {
+            pods: u64::from(h.cpu > 0),
+            reserved_cpu_milli: h.cpu,
+            max_cpu_milli: h.cpu * 4,
+            reserved_memory: h.memory,
+            max_memory: h.memory,
+            disk: h.disk,
+        };
+        out.entry((
+            "machine".into(),
+            h.machine,
+            "{}".into(),
+            h.machine_labels.clone(),
+        ))
+        .or_default()
+        .add(&held);
+        out.entry(("sandbox".into(), h.id, h.labels, h.machine_labels))
+            .or_default()
+            .add(&held);
+        Ok(())
+    })?;
     for (instance, _, _, machine, cpu, mem, max_cpu, max_mem) in &allocs {
         if !machines.contains_key(machine) {
             let labels = machine
@@ -1420,6 +1548,7 @@ pub(crate) fn seal(ctx: &Ctx<'_>, batch_records: u32) -> Response {
         return Ok(Outcome::Done);
     };
     // Machines' capacity up to this entry, so their records end exactly here.
+    meter_sandboxes(ctx, None)?;
     meter_machines(ctx)?;
     let (series, mut next_seq) = ensure_series(ctx.c)?;
     let cluster_id = db::settings(ctx.c)?

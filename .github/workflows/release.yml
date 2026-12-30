@@ -14,6 +14,8 @@
 # binary holds its digest (NCA_AWS_IMAGE): a cluster that updates itself gets the helper that belongs
 # to its version. An image that is already there is kept, also in a run by hand. The run stops before
 # the binaries when the image can't be pulled without a login.
+# From 1.3.0 the signed manifest also covers nca-sandbox-x86_64.tar.zst
+# and the digest of the public, versioned default sandbox image.
 name: release
 
 on:
@@ -90,6 +92,51 @@ jobs:
           fi
           bash .workflow/scripts/release/aws_image.sh "${TAG#v}"
 
+  sandbox:
+    needs: signing-key
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      reference: ${{ steps.publish.outputs.reference }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Publish and pin the public sandbox image
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A manual rebuild of a pre-sandbox release has no runtime.
+          if [[ ! -e scripts/sandbox/build-runtime && "$TAG" == v1.2.* ]]; then exit 0; fi
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' daemon/Cargo.toml | head -n 1)
+          if [[ "v$version" != "$TAG" ]]; then
+            echo "::error::tag $TAG does not match daemon/Cargo.toml version $version"
+            exit 1
+          fi
+          bash scripts/release/publish_image.sh sandbox "$version"
+      - name: Build the x86_64 runtime
+        if: steps.publish.outputs.reference != ''
+        run: |
+          set -euo pipefail
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --target x86_64-unknown-linux-musl
+          sudo apt-get -q update
+          sudo apt-get -q install -y musl-tools e2fsprogs zstd
+          # The engine builds outside the checkout containing rust-toolchain.toml.
+          RUSTUP_TOOLCHAIN="$channel" bash scripts/release/sandbox.sh dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.publish.outputs.reference != ''
+        with:
+          name: sandbox-runtime
+          path: dist/nca-sandbox-x86_64.tar.zst
+          if-no-files-found: error
+
   build:
     needs: image
     strategy:
@@ -127,6 +174,15 @@ jobs:
           mkdir -p dist
           objcopy --only-keep-debug daemon/target/release/nca "dist/$ASSET.debug"
           strip --strip-all -o "dist/$ASSET" daemon/target/release/nca
+          limit=40000000
+          if [[ "$TAG" == v1.3.0 && "$ASSET" == nca-linux-amd64 ]]; then
+            limit=41179968
+          fi
+          size=$(stat -c %s "dist/$ASSET")
+          if [ "$size" -gt "$limit" ]; then
+            echo "::error::$ASSET is $size bytes and exceeds the $limit byte ceiling"
+            exit 1
+          fi
           chmod 0755 "dist/$ASSET"
           test "$(uname -m)" = "$ARCH"
           file "dist/$ASSET"
@@ -143,8 +199,14 @@ jobs:
             dist/${{ matrix.asset }}.debug
           if-no-files-found: error
 
+  laptops:
+    needs: signing-key
+    uses: ./.github/workflows/laptop.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+
   attach:
-    needs: build
+    needs: [build, sandbox, laptops]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -161,15 +223,29 @@ jobs:
         working-directory: dist
         run: |
           sha256sum nca-linux-amd64 nca-linux-arm64 > SHA256SUMS
+          if [ -f nca-sandbox-x86_64.tar.zst ]; then
+            sha256sum nca-sandbox-x86_64.tar.zst >> SHA256SUMS
+          fi
+          if [[ "$TAG" != v1.2.* ]]; then
+            sha256sum nca-macos-amd64 nca-macos-arm64 nca-windows-amd64.exe >> SHA256SUMS
+          fi
           cat SHA256SUMS
       - name: Write and sign release.json
         env:
           KEY: ${{ secrets.NCA_RELEASE_SIGNING_KEY }}
+          IMAGE: ${{ needs.sandbox.outputs.reference }}
         run: |
           key="$RUNNER_TEMP/release-signing.key"
           trap 'rm -f "$key"' EXIT
           (umask 077 && printf '%s\n' "$KEY" > "$key")
-          python3 scripts/release/sign_release.py dist --version "${TAG#v}" --key "$key"
+          args=()
+          if [[ -n "$IMAGE" ]]; then
+            args=(--sandbox-image "$IMAGE")
+          elif [[ "$TAG" != v1.2.* ]]; then
+            echo "::error::Missing signed runtime input for $TAG"
+            exit 1
+          fi
+          python3 scripts/release/sign_release.py dist --version "${TAG#v}" --key "$key" "${args[@]}"
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -177,8 +253,15 @@ jobs:
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --draft --verify-tag --title "$TAG" \
-              --notes "Linux binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
+              --notes "NCA binaries for $TAG. Verify with: sha256sum -c SHA256SUMS"
+          fi
+          assets=()
+          if [[ -f dist/nca-sandbox-x86_64.tar.zst ]]; then
+            assets=(dist/nca-sandbox-x86_64.tar.zst)
+          fi
+          if [[ "$TAG" != v1.2.* ]]; then
+            assets+=(dist/nca-macos-amd64 dist/nca-macos-arm64 dist/nca-windows-amd64.exe)
           fi
           gh release upload "$TAG" dist/nca-linux-amd64 dist/nca-linux-arm64 dist/SHA256SUMS \
             dist/nca-linux-amd64.debug dist/nca-linux-arm64.debug \
-            dist/release.json dist/release.json.sig --clobber
+            dist/release.json dist/release.json.sig "${assets[@]}" --clobber

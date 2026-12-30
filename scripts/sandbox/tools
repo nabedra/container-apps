@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+
+mkdir -p tools/{image,dev,empty,bin}
+install -m 755 /bin/busybox.static tools/bin/busybox
+ln -s busybox tools/bin/sh
+install -m 755 nca-guest tools/nca-guest
+for binary in tools/nca-guest tools/bin/{busybox,sshd,sshd-auth,sshd-session,ssh-keygen,sftp-server}; do
+    readelf -lW "$binary" > headers
+    if grep -q INTERP headers; then echo "$binary has an interpreter" >&2; exit 1; fi
+    readelf -dW "$binary" > dynamic
+    if grep -q NEEDED dynamic; then echo "$binary needs shared libraries" >&2; exit 1; fi
+done
+
+# Read-only ext4, without a journal. Make a build independent of source file
+# times, the numeric builder uid/gid, and the filesystem UUID/hash seed.
+export E2FSPROGS_FAKE_TIME=$SOURCE_DATE_EPOCH
+find tools -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+mkfs.ext4 -q -F -b 4096 -m 0 -O ^has_journal -L nca-tools \
+    -U 28189566-4b54-4b99-8406-1564d2856d32 \
+    -E hash_seed=889fb119-a38b-457e-81db-a32f421bbb6d,lazy_itable_init=0 \
+    -d tools tools.ext4 32M
+(
+    cd tools
+    while read -r path; do
+        printf 'set_inode_field /%s uid 0\nset_inode_field /%s gid 0\n' "$path" "$path"
+        printf 'set_inode_field /%s ctime @%s\n' "$path" "$SOURCE_DATE_EPOCH"
+    done < <(find . -mindepth 1 -printf '%P\n' | sort)
+) > fields
+debugfs -w -f fields tools.ext4 >/dev/null
+e2fsck -fn tools.ext4

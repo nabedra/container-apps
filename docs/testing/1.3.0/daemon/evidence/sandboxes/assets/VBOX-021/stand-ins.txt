@@ -1,0 +1,27 @@
+Rehearsal on 2026-12-30 at ec8491404, before attempt 1. Stand-in services only: no sandbox engine is judged here.
+"separate" must pass, "shared" must fail like the engines of the failed run, "wide" has a wider device rule.
+
+host kvm 0o660 kvm
+stand-ins separate
+comparison {'uid': [63858, 63858, 63858, 63858], 'gid': [63858, 63858, 63858, 63858], 'groups': [63858], 'disk': 63858} {'uid': [62549, 62549, 62549, 62549], 'gid': [62549, 62549, 62549, 62549], 'groups': [62549], 'disk': 62549} []
+separate-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 63858, "other_open": false, "own_bind": true, "own_open": true}
+separate-nodes ok {"nodes": {"/dev/kvm": {"group": 63858, "host_group": 991, "host_mode": "0o660", "mode": "0o600", "open": true, "owner": 63858, "same_as": []}, "/dev/net/tun": {"group": 63858, "host_group": 0, "host_mode": "0o666", "mode": "0o600", "open": false, "owner": 63858, "same_as": []}}, "wrong": []}
+separate-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+separate-handles ok {"other_handle": "EACCES", "other_kvm": "EACCES", "other_tun": "EACCES", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+separate-devices ok {"closed": true, "groups": [], "inside": {"/dev/fuse": "EPERM", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/kvm rw", "/dev/net/tun rw"]}
+stand-ins shared
+comparison {'uid': [62389, 62389, 62389, 62389], 'gid': [62389, 62389, 62389, 62389], 'groups': [991, 62389], 'disk': 62389} {'uid': [62389, 62389, 62389, 62389], 'gid': [62389, 62389, 62389, 62389], 'groups': [991, 62389], 'disk': 62389} ['shared user', 'shared group', 'host group', 'shared disk owner']
+shared-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 62389, "other_open": false, "own_bind": true, "own_open": true}
+shared-nodes failed {"nodes": {"/dev/kvm": {"group": 991, "host_group": 991, "host_mode": "0o660", "mode": "0o660", "open": true, "owner": 0, "same_as": ["host", "peer"]}, "/dev/net/tun": {"group": 0, "host_group": 0, "host_mode": "0o666", "mode": "0o666", "open": false, "owner": 0, "same_as": ["host", "peer"]}}, "wrong": ["/dev/kvm", "/dev/net/tun"]}
+shared-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+shared-handles failed {"other_handle": "match", "other_kvm": "accessible", "other_tun": "accessible", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+shared-devices failed {"closed": true, "groups": ["991"], "inside": {"/dev/fuse": "EPERM", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/kvm rw", "/dev/net/tun rw"]}
+stand-ins wide
+comparison {'uid': [63525, 63525, 63525, 63525], 'gid': [63525, 63525, 63525, 63525], 'groups': [63525], 'disk': 63525} {'uid': [64388, 64388, 64388, 64388], 'gid': [64388, 64388, 64388, 64388], 'groups': [64388], 'disk': 64388} []
+wide-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 63525, "other_open": false, "own_bind": true, "own_open": true}
+wide-nodes ok {"nodes": {"/dev/kvm": {"group": 63525, "host_group": 991, "host_mode": "0o660", "mode": "0o600", "open": true, "owner": 63525, "same_as": []}, "/dev/net/tun": {"group": 63525, "host_group": 0, "host_mode": "0o666", "mode": "0o600", "open": false, "owner": 63525, "same_as": []}}, "wrong": []}
+wide-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+wide-handles ok {"other_handle": "EACCES", "other_kvm": "EACCES", "other_tun": "EACCES", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+wide-devices failed {"closed": true, "groups": [], "inside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/fuse rw", "/dev/kvm rw", "/dev/net/tun rw"]}
+stand-in killed for memory {'high': None, 'max': 67108864, 'swap': 0, 'peak': 67108864, 'events': {'low': 0, 'high': 0, 'max': 37, 'oom': 1, 'oom_kill': 1, 'oom_group_kill': 0, 'sock_throttled': 0}, 'anon': 1290240, 'shmem': 0, 'file': 0} on the host 1
+stand-ins ok

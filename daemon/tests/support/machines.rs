@@ -119,6 +119,7 @@ impl Spec {
                 zone: self.zone.clone(),
                 instance_id: None,
                 instance_type: None,
+                sandboxes: None,
             },
             reserve: self.reserve.clone(),
         }

@@ -85,11 +85,8 @@ pub struct PodsBody {
 }
 
 impl PodsBody {
-    pub fn new(body: Incoming, connection: Connection, pod: Arc<Pod>) -> Self {
-        let mut body = PodsBody {
-            body,
-            from: Some((connection, pod)),
-        };
+    pub fn new(body: Incoming, from: Option<(Connection, Arc<Pod>)>) -> Self {
+        let mut body = PodsBody { body, from };
         body.look_for_the_end();
         body
     }

@@ -24,6 +24,7 @@ pub(crate) mod digest;
 pub(crate) mod handler_rule;
 pub(crate) mod liveness;
 pub(crate) mod model;
+pub(crate) mod sandboxes;
 pub(crate) mod volume_rule;
 
 pub use digest::{RuntimeResolver, pinned_digest};
@@ -80,6 +81,7 @@ struct Slot<'a> {
     cpu: u64,
     memory: u64,
     disk: u64,
+    sleeping: sandboxes::Sleeping<'a>,
     gpu: u64,
     rows: u64,
     addresses: u64,
@@ -110,6 +112,7 @@ impl<'a> Slot<'a> {
             cpu: 0,
             memory: 0,
             disk: 0,
+            sleeping: Default::default(),
             gpu: 0,
             rows: 0,
             addresses: address_capacity(&m.block),
@@ -192,6 +195,10 @@ impl<'a> Slot<'a> {
     /// Rule 1 ("Fit") against what is available, rule 2, the data rule hook, and the
     /// hard constraints (`FreshTarget`). A machine never takes a pod over its allocatable.
     fn fits(&self, i: &InstanceId, p: &PodModel<'_>) -> bool {
+        self.fits_with_disk(i, p, self.disk)
+    }
+
+    fn fits_with_disk(&self, i: &InstanceId, p: &PodModel<'_>, disk: u64) -> bool {
         let a = &self.allocatable;
         let q = self.need(i, p);
         // A machine with less than nothing available takes no new pod, whatever the pod needs.
@@ -203,7 +210,7 @@ impl<'a> Slot<'a> {
         if self.rows >= self.addresses
             || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
             || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
-            || (q.disk_bytes > 0 && self.disk.saturating_add(q.disk_bytes) > a.disk_bytes)
+            || (q.disk_bytes > 0 && disk.saturating_add(q.disk_bytes) > a.disk_bytes)
             || self.gpu.saturating_add(u64::from(q.gpu)) > u64::from(a.gpu)
         {
             return false;
@@ -261,6 +268,7 @@ struct Index<'a> {
     /// Keep a rollout or drain in its zone unless recovery selected a move.
     destinations: BTreeMap<InstanceId, &'a str>,
     slots: Vec<Slot<'a>>,
+    can_reclaim: bool,
     /// The largest allocatable CPU and memory of any candidate ([`Slot::room`]).
     largest: Quantity,
     /// (domain, app, pod) -> replicas of the pod in that domain.
@@ -353,6 +361,8 @@ impl<'a> Index<'a> {
                 );
             }
         }
+        sandboxes::account(snap, &mut slots, &pos);
+        let can_reclaim = slots.iter().any(|slot| slot.sleeping.bytes > 0);
         // Local persistent volumes keep their disk reserved on the machine storing them
         // while their replica runs elsewhere or not at all, retained volumes of removed apps
         // included (P7: the same rows as the apply-side `machines::homed_volume_disk`; a
@@ -375,6 +385,7 @@ impl<'a> Index<'a> {
             }
         }
         Index {
+            can_reclaim,
             zones: &snap.zones,
             destinations: {
                 destinations.extend(model.moves.clone());
@@ -415,6 +426,10 @@ impl<'a> Index<'a> {
     /// On a protected placement, only the least-populated zones can compete.
     /// Ordinary placement keeps the legacy machine-first order.
     fn best(&self, i: &InstanceId, p: &PodModel<'_>) -> Option<usize> {
+        self.best_with_disk(i, p, false)
+    }
+
+    fn best_with_disk(&self, i: &InstanceId, p: &PodModel<'_>, reclaim: bool) -> Option<usize> {
         let key = (i.app.as_str(), i.pod.as_str());
         let least = self.least(i, p);
         self.slots
@@ -435,7 +450,12 @@ impl<'a> Index<'a> {
                         return false;
                     }
                 }
-                s.fits(i, p)
+                if reclaim {
+                    s.sleeping.bytes > 0
+                        && s.fits_with_disk(i, p, s.disk.saturating_sub(s.sleeping.bytes))
+                } else {
+                    s.fits(i, p)
+                }
             })
             .min_by_key(|(_, s)| {
                 let here = s.pods.get(&key).map_or(0, BTreeSet::len);
@@ -487,6 +507,7 @@ struct Placed {
 /// One pass over the pending instances: the placements it makes and the instances that fit
 /// on no machine.
 struct Pass<'s> {
+    book: crate::state::quota::QuotaBook,
     missing: BTreeMap<InstanceId, String>,
     placed: Vec<Placed>,
     unplaced: Vec<(InstanceId, &'s PodModel<'s>)>,
@@ -526,14 +547,32 @@ impl<'s> Placer<'s, '_> {
         // G14 (rule 3, data): an ordinal whose local persistent volume holds data on a
         // machine goes back to that machine only; while it cannot (not eligible, or
         // full) it waits. That is not a shortage another machine could answer.
-        let chosen = match self.model.home(i, p) {
+        let home = self.model.home(i, p);
+        let chosen = match home {
             Some(home) => match self.index.slot_of(home) {
                 Some(n) if self.index.slots.get(n).is_some_and(|s| s.fits(i, p)) => Some(n),
-                _ => return Try::Held,
+                _ => None,
             },
             None => self.index.best(i, p),
         };
         let Some(n) = chosen else {
+            if self.index.can_reclaim {
+                let target = match home {
+                    Some(m) => self.index.slot_of(m).filter(|&n| {
+                        let s = &self.index.slots[n];
+                        s.fits_with_disk(i, p, s.disk.saturating_sub(s.sleeping.bytes))
+                    }),
+                    None => self.index.best_with_disk(i, p, true),
+                };
+                if let Some(n) = target {
+                    let slot = &mut self.index.slots[n];
+                    slot.reclaim(slot.need(i, p).disk_bytes);
+                    return Try::Held;
+                }
+            }
+            if home.is_some() {
+                return Try::Held;
+            }
             if let Some((zone, n)) = self.index.least(i, p) {
                 self.out.missing.insert(i.clone(), zone.to_owned());
                 // Reserve the shortage's place in the distribution as well. A
@@ -631,6 +670,7 @@ fn pass<'s>(
         index,
         book: snap.quotas.clone(),
         out: Pass {
+            book: Default::default(),
             missing: BTreeMap::new(),
             placed: Vec::new(),
             unplaced: Vec::new(),
@@ -689,6 +729,7 @@ fn pass<'s>(
             }
         }
     }
+    to.out.book = to.book;
     to.out
 }
 
@@ -711,7 +752,8 @@ fn schedule_with<'s>(
     // Decision 56: no new placement on a machine the leader does not know alive.
     let mut index = Index::build(snap, model, |m| snap.placeable(m));
     let mut out = Vec::new();
-    for placed in pass(snap, model, &mut index, Some(digests)).placed {
+    let result = pass(snap, model, &mut index, Some(digests));
+    for placed in result.placed {
         let Placed {
             instance,
             machine,
@@ -737,6 +779,10 @@ fn schedule_with<'s>(
                 digest,
             }
         });
+    }
+    out.extend(sandboxes::decide(snap, &mut index, result.book).commands);
+    for slot in index.slots {
+        slot.sleeping.evict(&mut out);
     }
     out
 }
@@ -812,6 +858,16 @@ pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
             }
         })
         .collect()
+}
+
+pub(crate) fn sandbox_demand(snap: &ClusterSnapshot) -> Vec<crate::state::shortage::PendingPod> {
+    if !sandboxes::pending(snap) {
+        return Vec::new();
+    }
+    let model = Model::build(snap);
+    let mut index = Index::build(snap, &model, MachineRecord::eligible);
+    let result = pass(snap, &model, &mut index, None);
+    sandboxes::decide(snap, &mut index, result.book).demand
 }
 
 /// A pod of an app that should run and has no machine (a `Pod` with
@@ -1155,6 +1211,18 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
     let mut copies: BTreeMap<(&InstanceId, u64), BTreeSet<MachineId>> = BTreeMap::new();
     let mut on: BTreeMap<MachineId, Vec<(&InstanceId, u64)>> = BTreeMap::new();
     let mut busy: BTreeSet<MachineId> = BTreeSet::new();
+    busy.extend(
+        snap.sandboxes
+            .iter()
+            .filter(|s| !s.can_release())
+            .filter_map(|s| s.machine),
+    );
+    busy.extend(
+        snap.sandbox_snapshots
+            .iter()
+            .filter(|s| !s.has_copy())
+            .flat_map(|s| s.machines.iter().copied()),
+    );
     for r in &snap.allocations {
         if r.state != AllocationState::Active {
             continue;
@@ -1329,8 +1397,9 @@ impl LeaderTask for SchedulerTask {
         let quiet = self.quiet.clone();
         let pass = placement_work(move || -> crate::Result<_> {
             let snap = state.snapshot()?;
+            let mut expired = sandboxes::expired(&snap, now_ms());
             if quiet.covers(&snap) {
-                return Ok(None);
+                return Ok((!expired.is_empty()).then_some((snap, expired)));
             }
             // Halted rollouts: what a drain moves for them (`Model::alloc_generation`). A
             // rollout that halts after this read is re-checked by `apply(Allocate)`.
@@ -1339,13 +1408,15 @@ impl LeaderTask for SchedulerTask {
             let model = Model::build(&snap)
                 .with_failed_rollouts(rollouts.failed)
                 .with_trials(trials);
-            let commands = if model.versions().any(|p| model.waits(p)) {
+            let commands = if sandboxes::pending(&snap) || model.versions().any(|p| model.waits(p))
+            {
                 let digests = digests(&state, &snap, &model)?;
                 schedule_with(&snap, &model, &digests)
             } else {
                 Vec::new()
             };
-            Ok(Some((snap, commands)))
+            expired.extend(commands);
+            Ok(Some((snap, expired)))
         });
         let Some((snap, commands)) = pass.await?? else {
             return Ok(());

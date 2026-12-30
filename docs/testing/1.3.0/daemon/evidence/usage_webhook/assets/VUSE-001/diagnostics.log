@@ -1,0 +1,13 @@
+RESULT run: https://github.com/nabedra/container-apps/actions/runs/52622459421
+== start at 2026-12-29T22:07:35Z  22:07:35 up 11 min,  0 user,  load average: 2.21, 1.30, 0.71; free on /: 80G
+RESULT check commit 6874b8db85051bc8dfa53e30c527b93401ffa08b; files that differ from F outside docs/: 0
+RESULT release binary built here: 41192128 bytes, sha256 e644d3a5a2843a56895f81e8cd07e8131aeaf546efcad6982de49207f01a40c6, nca 1.3.0
+== live: up at 2026-12-29T22:07:35Z  22:07:35 up 11 min,  0 user,  load average: 2.21, 1.30, 0.71; free on /: 80G
+== live: scenario at 2026-12-29T22:08:04Z  22:08:04 up 11 min,  0 user,  load average: 1.63, 1.25, 0.72; free on /: 80G
+== live: down at 2026-12-29T22:09:37Z  22:09:37 up 13 min,  0 user,  load average: 1.32, 1.20, 0.75; free on /: 80G
+RESULT Docker objects left with prefix nca-rel-live: 0
+== tests: both at 2026-12-29T22:09:39Z  22:09:39 up 13 min,  0 user,  load average: 1.32, 1.20, 0.75; free on /: 80G
+RESULT test binary daemon/target/debug/deps/v3_usage_records-cb727925f525a6fa, sha256 220392400e1645d4194d772710409335b8de6d3b3222bdcabd24c6bc4b6fff3b
+== control at 2026-12-29T22:18:12Z  22:18:12 up 22 min,  0 user,  load average: 1.22, 2.91, 2.00; free on /: 79G
+RESULT test binary daemon/target/debug/deps/v3_usage_records-cb727925f525a6fa, sha256 348ce3f42e36c1ac1401871c31063d7356f8f02488135703475a713656517fab
+== end at 2026-12-29T22:24:13Z  22:24:13 up 28 min,  0 user,  load average: 2.05, 3.27, 2.49; free on /: 79G

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Keep the server's re-exec helpers beside it, independent of the image ABI.
+set -euo pipefail
+mkdir openssh
+cd openssh
+tar -xzf /src/openssh.tar.gz --strip-components=1
+LDFLAGS="-static" CFLAGS="-O2" ./configure --prefix=/.nca --sbindir=/.nca/bin \
+    --libexecdir=/.nca/bin --sysconfdir=/run/nca/ssh --with-privsep-user=nobody \
+    --with-privsep-path=/.nca/empty --without-shadow \
+    --with-default-path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/.nca/bin
+targets=(sshd sshd-session sshd-auth sftp-server ssh-keygen)
+make -s -j"$JOBS" "${targets[@]}"
+mkdir -p ../tools/bin
+for target in "${targets[@]}"; do
+    strip -o "../tools/bin/$target" "$target"
+done
+cp LICENCE ../openssh.LICENCE

@@ -1,0 +1,19 @@
+#!/bin/bash
+# nca-guest accepts commands before systemd starts. Only browser users
+# need to wait for the display and the first CDP page.
+set -euo pipefail
+until [[ -S /run/systemd/private ]]; do
+    if (( SECONDS >= 30 )); then echo 'systemd did not start' >&2; exit 1; fi
+    sleep .05
+done
+systemctl start nca-browser.service
+cdp() {
+    curl --noproxy '*' -fs --max-time 1 "http://127.0.0.1:9222/json/$1" | jq -e "$2" >/dev/null
+}
+until cdp version '.webSocketDebuggerUrl' && cdp list 'any(.[]; .type == "page")'; do
+    if (( SECONDS >= 60 )) || ! systemctl is-active --quiet nca-browser.service; then
+        echo 'Chromium did not start. See journalctl -u nca-browser.service' >&2
+        exit 1
+    fi
+    sleep .1
+done

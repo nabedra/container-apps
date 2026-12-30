@@ -1,0 +1,252 @@
+# VBOX-010 on real Linux, macOS and Windows hosts, started by hand:
+#   gh workflow run record.yml --ref test/130r-clients -f record=VBOX-010 -f ref=BRANCH -f command=offline
+#   ... -f command='full linux,macos,windows', which ec2.py does once it can also start the cluster
+# It takes the place of record.yml on a test branch that is never merged, since GitHub starts by hand only
+# workflows whose name is on the default branch. No secret is an input: a job makes a key pair and
+# uploads its public half, and the cluster's side answers with a credential sealed to it. The address and
+# the authority of the cluster, both public, come in cluster.json on the branch test/130r-cluster-RUN.
+name: record
+run-name: clients ${{ inputs.record }} on ${{ inputs.ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      record:
+        description: Record ID
+        required: true
+        type: string
+      ref:
+        description: Branch that holds the product and the check
+        required: true
+        type: string
+      command:
+        description: offline, dry, driver, probe or full, then the systems
+        required: true
+        default: offline
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      systems: ${{ steps.plan.outputs.systems }}
+      builds: ${{ steps.plan.outputs.builds }}
+      commit: ${{ steps.plan.outputs.commit }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - id: plan
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: |
+          set -euo pipefail
+          read -r mode systems <<<"$COMMAND"
+          [[ $mode == offline || $mode == dry || $mode == driver || $mode == probe || $mode == full ]]
+          systems=${systems:-linux,macos,windows}
+          [[ $systems =~ ^[a-z,]+$ ]]
+          jq -cn --arg s "$systems" '
+            {linux:{os:"linux",runner:"ubuntu-24.04",build:"ubuntu-22.04",target:"",asset:"nca-linux-amd64"},
+             macos:{os:"macos",runner:"macos-15",build:"macos-15",target:"aarch64-apple-darwin",asset:"nca-macos-arm64"},
+             windows:{os:"windows",runner:"windows-2025",build:"windows-2025",target:"x86_64-pc-windows-msvc",asset:"nca-windows-amd64.exe"}}
+            | [.[$s | split(",")[]]]' | sed 's/^/systems=/' >>"$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          echo "key=$(git rev-parse HEAD:daemon | cut -c1-16)-$(git rev-parse HEAD:rust-toolchain.toml | cut -c1-8)" >>"$GITHUB_OUTPUT"
+
+  # What the cluster's machine runs, for `ec2.py`: the driver and an unoptimized nca.
+  driver:
+    needs: plan
+    if: startsWith(inputs.command, 'driver')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          (cd daemon && cargo fetch --locked)
+          mkdir ../shim
+          printf '#!/bin/bash\nargs=()\nfor a; do [[ $a == --offline ]] || args+=("$a"); done\nexec "$HOME/.cargo/bin/cargo" "${args[@]}" -j 4\n' >../shim/cargo
+          chmod +x ../shim/cargo
+          sed -i 's/ -j 2$//' docs/testing/1.3.0/daemon/helpers/VBOX-024/build.sh
+          PATH="$(realpath ../shim):$PATH" bash docs/testing/1.3.0/daemon/helpers/VBOX-010/build.sh ../build
+          mkdir -p dist/target/debug
+          cp ../build/target/debug/{nca,vbox013} dist/target/debug/
+          sha256sum dist/target/debug/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: driver
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
+  client:
+    needs: plan
+    if: startsWith(inputs.command, 'offline')
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.systems) }}
+    name: build ${{ matrix.asset }}
+    runs-on: ${{ matrix.build }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - name: Look for the client of an earlier run
+        id: earlier
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: vbox010-${{ matrix.asset }}-${{ needs.plan.outputs.key }}
+      - name: Make NASM available for AWS-LC
+        if: runner.os == 'Windows' && steps.earlier.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command nasm.exe -ErrorAction SilentlyContinue)) {
+            choco install nasm --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Add-Content -Path $env:GITHUB_PATH -Value "$env:ProgramFiles\NASM"
+          }
+      # The two commands of laptop.yml, and for Linux those of release.yml.
+      - name: Build the client as a release does
+        if: steps.earlier.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -euo pipefail
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          mkdir -p dist
+          if [[ -z "$TARGET" ]]; then
+            rustup toolchain install "$channel" --profile minimal
+            cd daemon
+            cargo build --release --locked --config 'profile.release.strip="none"'
+            strip --strip-all -o "../dist/$ASSET" target/release/nca
+          else
+            rustup toolchain install "$channel" --profile minimal --target "$TARGET"
+            cd daemon
+            cargo build --locked --release --no-default-features --target "$TARGET" --bin nca
+            binary=nca
+            [[ "$ASSET" != *.exe ]] || binary=nca.exe
+            cp "target/$TARGET/release/$binary" "../dist/$ASSET"
+          fi
+      - name: Keep the client for later runs
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: vbox010-${{ matrix.asset }}-${{ needs.plan.outputs.key }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 3
+
+  # With a cluster the clients come from the cache of an `offline` run at the same commit of the product.
+  check:
+    needs: [plan, client]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !startsWith(inputs.command, 'driver') && (needs.client.result == 'success' || needs.client.result == 'skipped') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.systems) }}
+    name: check ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: "1"
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      CHECK: docs/testing/1.3.0/daemon/helpers/VBOX-010/native.py
+      CLIENT: dist/${{ matrix.asset }}
+      COMMAND: ${{ inputs.command }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: vbox010-${{ matrix.asset }}-${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Make this job's key pair
+        if: ${{ !startsWith(inputs.command, 'offline') }}
+        shell: bash
+        run: python "$CHECK" key public
+      - name: Publish its public half
+        if: ${{ !startsWith(inputs.command, 'offline') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: public-${{ matrix.os }}-${{ github.run_attempt }}
+          path: public/${{ matrix.os }}.pem
+          if-no-files-found: error
+          retention-days: 1
+      - name: Prepare Linux
+        if: matrix.os == 'linux'
+        run: |
+          chmod +x "$CLIENT"
+          sudo apt-get -q update
+          sudo apt-get -q install -y xvfb rsync libnss3 libgbm1 libasound2t64 libgtk-3-0t64 libxkbfile1
+          (Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &)
+      - name: Prepare macOS
+        if: matrix.os == 'macos'
+        run: chmod +x "$CLIENT"
+      - name: Install rsync from MSYS2
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed rsync openssh && sed -i 's/^db_home:.*/db_home: windows/' /etc/nsswitch.conf"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p public result
+          read -r mode _ <<<"$COMMAND"
+          if [[ $mode == offline || $mode == dry ]]; then
+            python "$CHECK" offline "$CLIENT" result
+          else
+            for _ in $(seq 360); do
+              if gh api -H 'Accept: application/vnd.github.raw' \
+                "repos/$GITHUB_REPOSITORY/contents/cluster.json?ref=test/130r-cluster-$GITHUB_RUN_ID" >cluster.json 2>/dev/null; then
+                break
+              fi
+              sleep 10
+            done
+            address=$(jq -r .address cluster.json)
+            ca=$(jq -r .ca cluster.json)
+            [[ $address =~ ^[0-9.]+$ && $ca =~ ^[0-9a-f]{64}$ ]]
+            python "$CHECK" "$mode" "$CLIENT" result "$address" "$ca"
+          fi
+      - name: Scan what is uploaded for keys
+        id: scan
+        if: always()
+        shell: bash
+        run: python scripts/run/scan.py result
+      - name: Upload the measurements
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: result-${{ matrix.os }}
+          path: result/run.txt
+          if-no-files-found: warn
+          retention-days: 7

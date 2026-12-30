@@ -1,0 +1,59 @@
+mkfs.xfs version 6.18.0
+b6af36880db2375371767b3c1af66721488f37b6
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+019c84effde0e8581e3c96d3a220e97aa4b82f3e324d07143af89dbc6348ce10
+59ff45a17596006d66b92eb23703942617d1704174fc8d2b8e6b80ef7f7b4784  host
+2cc8e8e19f7e1462db563f174646586fe2f30682e41d3b823f1add6bdfc279a8  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 3.306640625
+OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026
+rsync  version 3.5.2  protocol version 33
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [29/Dec/2026 23:15:13] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [29/Dec/2026 23:15:13] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [29/Dec/2026 23:15:13] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+{"case": "context owner", "ok": true}
+{"case": "quota", "ok": true, "limits": [3000, 5368709120, 3]}
+{"case": "sandbox scope revoke", "ok": true}
+{"case": "context revoke", "ok": true}
+{"case": "MCP tools/list", "ok": true, "count": 10}
+{"case": "ssh-config twice", "ok": true, "identical": true, "box_entries": 1, "unrelated": true}
+{"case": "sandbox new laptop", "ok": true, "exit": 0}
+{"case": "ready laptop", "ok": true, "state": "running", "seconds": 3.0}
+{"case": "box list", "ok": true, "count": 1}
+{"case": "run exit 37", "ok": true, "exit": 37}
+{"case": "nca box ssh laptop", "ok": true, "exit": 0}
+{"case": "ssh laptop", "ok": true, "exit": 0}
+{"case": "scp", "ok": true, "size": 1048576, "source": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83", "guest": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "rsync", "ok": true, "size": 1048576, "local": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "distinct SSH session identities", "ok": true, "observed": 2}
+{"case": "verified same SSH host", "ok": true, "matches": 2, "strict": true}
+revoke load 4.9013671875
+{"case": "private listeners", "ok": true, "host_forward_only_loopback": true, "guest_loopback_and_port": [[true, 18210]]}
+{"case": "revoke live", "ok": true, "echoed": 14}
+{"case": "revoke disconnect", "ok": true, "seconds": {"ssh": 0.0867, "output": 0.4457, "forward": 0.5183}, "ssh_exit": 255, "output_exit": 1}
+{"case": "revoke reconnect", "ok": true, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "revoke server still live", "ok": true}
+{"case": "sandbox scope expire", "ok": true}
+{"case": "context expire", "ok": true}
+expire load 4.9013671875
+{"case": "expire live", "ok": true, "echoed": 14}
+{"case": "expire disconnect", "ok": true, "seconds": {"ssh": 0.4439, "output": 0.7143, "forward": 0.834}, "ssh_exit": 255, "output_exit": 1}
+{"case": "expire reconnect", "ok": true, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "expire server still live", "ok": true}
+{"case": "sandbox new minimal", "ok": true, "exit": 0}
+{"case": "ready minimal", "ok": true, "state": "running", "seconds": 2.68}
+{"case": "nca box ssh minimal", "ok": false, "exit": 1}
+{"case": "ssh minimal", "ok": false, "exit": 1}
+Linux incomplete cases ['nca box ssh minimal', 'ssh minimal']

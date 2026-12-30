@@ -45,6 +45,7 @@ class MachineType:
     architectures: frozenset[str]
     cpu: float
     memory: int
+    nested_virtualization: bool = False
 
     def holds(self, pod: Need) -> bool:
         return self.cpu >= pod.cpu and self.memory >= pod.memory
@@ -58,8 +59,9 @@ def _estimate(raw: dict[str, Any]) -> tuple[float, int]:
     return raw["VCpuInfo"]["DefaultVCpus"] - 0.25, int((counted * 0.95 - 512) * MIB)
 
 
-def describe_types(aws: Aws, names: tuple[str, ...], fleet: Fleet, policy: str) -> list[MachineType]:
-    """The listed types, in the owner's order."""
+def describe_types(aws: Aws, names: tuple[str, ...], fleet: Fleet, policy: str, *,
+                   sandbox: bool = False) -> list[MachineType]:
+    """The eligible types, in the owner's order. EC2 advertises features per type and region."""
     found: dict[str, dict[str, Any]] = {}
     for start in range(0, len(names), 100):  # AWS takes 100 in one call
         try:
@@ -78,13 +80,21 @@ def describe_types(aws: Aws, names: tuple[str, ...], fleet: Fleet, policy: str) 
         raw = found.get(name)
         if raw is None:
             raise Refused(f"AWS has no instance type {name} in {aws.region}; correct the types of aws.Machines")
+        processor = raw.get("ProcessorInfo") or {}
+        architectures = frozenset(processor.get("SupportedArchitectures") or [])
+        nested = "x86_64" in architectures and "nested-virtualization" in (processor.get("SupportedFeatures") or [])
+        if sandbox and not nested:
+            continue
         cpu, memory = _estimate(raw)
         seen = fleet.measured(name)
         if seen is not None:
             cpu, memory = seen.cpu, seen.memory
         if cpu <= 0 or memory <= 0:
             raise Refused(f"a machine of type {name} is too small for any pod; use a larger type in aws.Machines")
-        out.append(MachineType(name, frozenset(raw.get("ProcessorInfo", {}).get("SupportedArchitectures", [])), cpu, memory))
+        out.append(MachineType(name, architectures, cpu, memory, nested))
+    if sandbox and not out:
+        raise Refused(f"no type in {quoted(names)} supports sandboxes in {aws.region}; add an x86_64 type with "
+                      "nested virtualization such as m8i.large to aws.Machines")
     return out
 
 

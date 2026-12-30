@@ -1,0 +1,15 @@
+[Unit]
+Description=Sandbox window manager
+Requires=nca-display.service
+After=nca-display.service
+
+[Service]
+User=dev
+Environment=DISPLAY=:0
+ExecStart=/usr/bin/dbus-run-session -- /usr/bin/openbox --startup /usr/bin/xterm
+ExecStartPost=/bin/sh -c 'until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id"; do sleep .05; done'
+TimeoutStartSec=30
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

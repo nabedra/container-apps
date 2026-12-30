@@ -11,19 +11,36 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
-#[command(
-    name = "nca",
-    version,
-    about = "Nabedra Container Apps: daemon and CLI",
-    after_help = "Admin commands use --context NAME, else the current context, else the local \
+#[command(name = "nca", version)]
+#[cfg_attr(
+    feature = "daemon",
+    command(
+        about = "Nabedra Container Apps: daemon and CLI",
+        after_help = "Admin commands use --context NAME, else the current context, else the local \
                   daemon's socket (/run/nca/nca.sock, as root)."
+    )
+)]
+#[cfg_attr(
+    not(feature = "daemon"),
+    command(
+        about = "Nabedra Container Apps",
+        after_help = "Set a remote cluster with nca context add or choose one with --context NAME."
+    )
 )]
 pub struct Cli {
     /// Machine-readable output: the API's response body, unchanged.
     #[arg(long, global = true)]
     pub json: bool,
-    /// Remote context from ~/.config/nca/contexts.json (default: the current one, else the
-    /// local socket; `local` names the socket).
+    #[cfg_attr(
+        feature = "daemon",
+        arg(
+            help = "Remote context from ~/.config/nca/contexts.json (default: the current one, else the local socket; 'local' names the socket)."
+        )
+    )]
+    #[cfg_attr(
+        not(feature = "daemon"),
+        arg(help = "Remote context (default: the current one).")
+    )]
     #[arg(long, global = true)]
     pub context: Option<String>,
     #[command(subcommand)]
@@ -41,6 +58,7 @@ pub enum Command {
     /// With a token from a platform's website it also links the cluster to that website, which can
     /// then control it as far as the token says. On a controller of a cluster that already runs,
     /// `nca setup TOKEN` only adds the link.
+    #[cfg(feature = "daemon")]
     Setup {
         /// Link the cluster to the website that gave out this token (ncal_...).
         token: Option<String>,
@@ -51,8 +69,10 @@ pub enum Command {
     ///
     /// Paste the invitation at the hidden prompt, pipe it in or use --invite-file PATH.
     /// The invitation contains a controller address. Installs and starts the daemon if needed.
+    #[cfg(feature = "daemon")]
     Join(JoinArgs),
     /// Stop and remove the daemon (--purge: also its data, containers and network setup).
+    #[cfg(feature = "daemon")]
     Uninstall {
         /// Also delete the data, the node config, every container `nca` created, the Docker network, the
         /// nftables tables and network devices the daemon created.
@@ -60,14 +80,19 @@ pub enum Command {
         purge: bool,
     },
     /// This daemon's state and, when reachable, the cluster's.
+    #[cfg(feature = "daemon")]
     Status,
     /// systemctl start nca
+    #[cfg(feature = "daemon")]
     Start,
     /// systemctl stop nca (containers keep running)
+    #[cfg(feature = "daemon")]
     Stop,
     /// systemctl restart nca
+    #[cfg(feature = "daemon")]
     Restart,
     /// The daemon's journal (journalctl -u nca).
+    #[cfg(feature = "daemon")]
     Logs {
         #[arg(long, short)]
         follow: bool,
@@ -76,6 +101,7 @@ pub enum Command {
     Version,
     /// Run the daemon in the foreground (systemd ExecStart).
     #[command(hide = true)]
+    #[cfg(feature = "daemon")]
     Daemon {
         #[arg(long)]
         config: Option<PathBuf>,
@@ -84,26 +110,46 @@ pub enum Command {
     /// Remote clusters: one endpoint and one API key each.
     #[command(subcommand)]
     Context(ContextCmd),
+    /// Create, use and manage private Linux sandboxes.
+    #[command(subcommand, visible_alias = "sandbox")]
+    Box(super::sandbox::BoxCmd),
+    /// Serve sandbox tools over Model Context Protocol (MCP) on stdin and stdout.
+    ///
+    /// Uses the selected context. Without --box the agent can create, fork
+    /// and manage sandboxes within that context's permissions.
+    Mcp {
+        /// Allow only this existing sandbox, including removal. Disable create and fork.
+        #[arg(long = "box", value_name = "NAME")]
+        sandbox: Option<String>,
+    },
     // ── Cluster ──
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Cluster(ClusterCmd),
     /// Cluster events (one page, or --follow).
+    #[cfg(feature = "daemon")]
     Events(EventsArgs),
     /// Daemon-local webhooks of this machine (http allowed).
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     LocalWebhook(WebhookCmd),
     /// Cluster webhooks. Register through deploy.
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Webhook(ClusterWebhookCmd),
     // ── Machines ──
     /// List machines.
+    #[cfg(feature = "daemon")]
     Machines(MachinesArgs),
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Machine(MachineCmd),
     // ── Apps ──
     /// List apps.
+    #[cfg(feature = "daemon")]
     Apps(LabelArgs),
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     App(AppCmd),
     // ── Quotas ──
     /// The label quota of one label pair: what its apps and jobs may hold.
@@ -112,38 +158,50 @@ pub enum Command {
     /// List label quotas.
     Quotas,
     /// Apply a v3 JSON batch with a resources array.
+    #[cfg(feature = "daemon")]
     Deploy(DeployArgs),
     /// List jobs.
+    #[cfg(feature = "daemon")]
     Jobs,
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Job(JobCmd),
     // ── Credentials ──
     #[command(subcommand)]
     Token(TokenCmd),
     /// Websites that control this cluster (added with `nca setup TOKEN`).
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Link(LinkCmd),
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Secret(SecretCmd),
     /// Certificates you already hold, served on the routes whose domains they cover.
     #[command(subcommand, name = "cert", visible_alias = "certificate")]
+    #[cfg(feature = "daemon")]
     Cert(CertCmd),
     // ── Volumes ──
     /// List physical volumes, including retained disks.
+    #[cfg(feature = "daemon")]
     Volumes(VolumesArgs),
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Volume(VolumeCmd),
     /// The cluster's bounds on its workers (declared with `nca deploy`, kind machine_scale).
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     MachineScale(MachineScaleCmd),
     /// The cluster's usage webhook (declared with `nca deploy`, kind usage_webhook).
     #[command(subcommand)]
+    #[cfg(feature = "daemon")]
     Usage(UsageCmd),
     /// Update nca on every machine to the release its source offers, if it is a newer one.
+    #[cfg(feature = "daemon")]
     Update(UpdateArgs),
     /// Puts the previous binary back when an update does not come up. Run by the unit
     /// nca-update-guard, which an update starts; it does nothing without an update.
     #[command(hide = true)]
+    #[cfg(feature = "daemon")]
     UpdateGuard {
         #[arg(long)]
         data_dir: std::path::PathBuf,
@@ -151,6 +209,7 @@ pub enum Command {
     /// The process that answers ports 80 and 443. Run by the unit nca-ingress@, which the daemon
     /// writes.
     #[command(hide = true)]
+    #[cfg(feature = "daemon")]
     Ingress {
         #[arg(long, required_unless_present = "switch")]
         number: Option<u64>,
@@ -619,6 +678,8 @@ pub enum RunCmd {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum TokenScope {
     Admin,
+    /// Create and use sandboxes matching the supplied labels.
+    Sandbox,
     Read,
     Infrastructure,
     Deploy,
@@ -630,6 +691,7 @@ impl TokenScope {
     pub fn as_str(self) -> &'static str {
         match self {
             TokenScope::Admin => "admin",
+            TokenScope::Sandbox => "sandbox",
             TokenScope::Read => "read",
             TokenScope::Infrastructure => "infrastructure",
             TokenScope::Deploy => "deploy",
@@ -649,6 +711,15 @@ pub enum TokenCmd {
         /// Allow an existing app/ID or job/ID (repeatable, deploy scope only).
         #[arg(long = "workload")]
         workloads: Vec<String>,
+        /// Required label KEY=VALUE on every sandbox (repeatable).
+        #[arg(long = "label")]
+        labels: Vec<String>,
+        /// Allow the sandbox to use a named secret (repeatable).
+        #[arg(long = "secret")]
+        secrets: Vec<String>,
+        /// Allow the sandbox to connect to a named app (repeatable).
+        #[arg(long)]
+        connects_to: Vec<String>,
     },
     List,
     Revoke {

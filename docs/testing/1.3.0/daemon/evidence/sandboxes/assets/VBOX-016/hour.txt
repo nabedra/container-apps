@@ -1,0 +1,49 @@
+mkfs.xfs version 6.18.0
+1399819731a27e8e56013d510456a8822e37e3b5
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+00069c3b1caa49a3cc62cb960e97ae1db6c652ba087d7a2ca06fb0e2ed3737e7
+b035fc83e53e6e352e1ed301045a9946654b10ea9c27794ca5f9e57789da0790  host
+2fcf139176fe17c6d8affd4f56a3b886fb56bb02fca5d127e37013d5e658b2da  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+sleep_after 1h 
+load 1.85205078125
+controller install xfsprogs for mkfs.xfs
+controller ready
+eviction
+saved sleeping disks 2 charged bytes 8589934592
+replacement running oldest/recent local False True charged bytes 8589934592
+restored marker True downloaded blocks 104 local disk True
+begin
+custom sleep/removal 1h 30d last use from 1798600748956 1798600748974
+removal
+available bytes 9388530073
+without store pending charged bytes 10737418240 request 4294967296
+removed running charged before/after 10737418240 6442450944 disk present False
+removed asleep charged before/after 6442450944 2147483648 disk present False
+lifetime
+before sleep 1h remaining ms 5000 state running used_at after its use ms 0
+slept by itself 1h after its last use, delay ms 2900 seen after ms 2920 events [('sandbox.created', -375), ('sandbox.starting', -364), ('sandbox.running', -28), ('sandbox.sleeping', 3601540), ('sandbox.asleep', 3602900)]
+both deadlines off, same running guests True minimum age ms 3599709
+removal defaults None 1d
+use after ms 82800438 used_at delta ms 4 visible after ms 28
+use after ms 82801403 used_at delta ms 4 visible after ms 27
+metadata after ms [82801405, 82800006] states ['asleep', 'asleep']
+both deadlines off, same running guests True minimum age ms 169201574
+before expiry 1 days, remaining ms 4998 state asleep
+expired 1 days, delay ms 351 disk present False
+both deadlines off, same running guests True minimum age ms 172801921
+before expiry 30 days, remaining ms 4998 state asleep
+expired 30 days, delay ms 956 disk present False
+both deadlines off, same running guests True minimum age ms 2682000162
+day 31 named marker True state running
+exit status of each part {'eviction': 0, 'begin': 0, 'removal': 0, 'lifetime': 0} failed []
+{"case": "engines", "started": 13, "clean": 13, "oom_kill": 0, "oom": 0, "at_max": 0, "slowed": 237, "unread": ["unable to open database file"], "stuck": [], "failed": [], "kernel": []}
+receiver {'controller_role_calls': 2, 'PUT_block': 210, 'plaintext': 0, 'PUT_manifest': 3, 'GET_manifest': 5, 'GET_block': 104}

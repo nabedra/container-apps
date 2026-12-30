@@ -1,0 +1,129 @@
+Dry run of the stand-in, 2026-12-30, EC2 m8i.2xlarge. The denials and the screen events were left out and nothing was judged.
+commit e6e64f852d7736b912a8dd3a01a0e32464b5a325, files changed on top of it:
+ M docs/testing/1.3.0/daemon/helpers/VBOX-009/check.py
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+docker 29.1.3
+vCPUs 8
+MemTotal:       32308536 kB
+model name	: Intel(R) Xeon(R) 6975P-C
+3828e0d892f1e0c546de0ec87d19af5a0ebdf8eb804b4785269e68e2c961a75a  debug/nca
+4b81bbe8522a1b619090f855bf82b64229a10143e92370ae70f05834cf98f8ea  debug/vbox013
+dfca383ce74e9d39cab670a164b4ea87f7ac01b5999e91eb386f83d6660d637b  NOTICE
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+
+Starting a virtual machine with a desktop. This takes about a minute.
+stand-in: typed in the field and clicked a wrong number
+stand-in: read and clicked 5
+stand-in: closed the viewer tab
+VBOX-009 DRY RUN of the stand-in, nothing judged: the page heard the click
+Cleaning up, at most a minute.
+Finished, nothing is left running. Output: /home/dev/out/tab
+tab exit 0
+mkfs.xfs version 6.18.0
+e6e64f852d7736b912a8dd3a01a0e32464b5a325
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+4b81bbe8522a1b619090f855bf82b64229a10143e92370ae70f05834cf98f8ea
+ce75f2182a713d62c5c1f541883968f927d33badf58bb63587d98534563684df  host
+28fd2a85821477d83e1817e4390d9b795288ef18fa4653d5a5f579603ed3df4c  nca
+3828e0d892f1e0c546de0ec87d19af5a0ebdf8eb804b4785269e68e2c961a75a  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by stand-in tab
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+dry run, not judged: scripted click {"ignored": 8}
+Handover ready
+dry run, not judged: handback {"asked": [{"number": 2, "clicked": 3, "trusted": true, "at": 3896, "screen": [420, 576]}, {"number": 5, "clicked": 5, "trusted": true, "at": 6146, "screen": [680, 576]}], "same": {"session": true, "mark": true, "url": true, "started": true, "tab": true}, "loads": 1, "typed": " by hand"}
+dry run, not judged: after {"size": [1280, 800], "rgb": [20, 140, 82], "marker": [80, 166], "pixels": 6000, "bytes": 47160, "sha256": "5697eec66cd0b9d8c3f42f79eee9c268c6053d7be6f8bd7e2c79261f93653021"}
+dry run, not judged: live viewer {"before": 0, "at_handback": 1}
+Handover observed in 0.13 s
+VBOX-009 DRY RUN of the stand-in, nothing judged: the page heard the click
+afterwards: 0 viewers, the browser inside is open on the same page
+Starting a virtual machine with a desktop. This takes about a minute.
+stand-in: read and clicked 5
+stand-in: closed the browser inside the sandbox
+stand-in: closed the viewer tab
+VBOX-009 DRY RUN of the stand-in, nothing judged: the page heard the click
+Cleaning up, at most a minute.
+Finished, nothing is left running. Output: /home/dev/out/close
+close exit 0
+mkfs.xfs version 6.18.0
+e6e64f852d7736b912a8dd3a01a0e32464b5a325
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+4b81bbe8522a1b619090f855bf82b64229a10143e92370ae70f05834cf98f8ea
+1bc1f1f015cde8dbc2d629e021868c0198eabd29bab023f3f090bf6f79fe52d6  host
+dd1bdba35a7502bd667748c85a1101cbef24b29bb7aa63d5bca82c94d49e7f86  nca
+3828e0d892f1e0c546de0ec87d19af5a0ebdf8eb804b4785269e68e2c961a75a  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by stand-in close
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+dry run, not judged: scripted click {"ignored": 8}
+Handover ready
+dry run, not judged: handback {"asked": [{"number": 5, "clicked": 5, "trusted": true, "at": 3670, "screen": [680, 576]}], "same": {"session": true, "mark": true, "url": true, "started": true, "tab": true}, "loads": 1, "typed": ""}
+dry run, not judged: after {"size": [1280, 800], "rgb": [20, 140, 82], "marker": [80, 166], "pixels": 6000, "bytes": 45264, "sha256": "4e6ce167017a3fa0df874625ac306e4e888d41fe087512d9f93ee461c33f4ed2"}
+dry run, not judged: live viewer {"before": 0, "at_handback": 1}
+Handover observed in 0.17 s
+VBOX-009 DRY RUN of the stand-in, nothing judged: the page heard the click
+afterwards: 0 viewers, the browser inside is closed
+Starting a virtual machine with a desktop. This takes about a minute.
+stand-in: reloaded the page inside
+stand-in: closed the viewer tab
+VBOX-009 DRY RUN of the stand-in, nothing judged: the page inside was loaded again before the number was clicked
+Cleaning up, at most a minute.
+Exit code 1. Output: /home/dev/out/reload
+reload exit 1
+mkfs.xfs version 6.18.0
+e6e64f852d7736b912a8dd3a01a0e32464b5a325
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+4b81bbe8522a1b619090f855bf82b64229a10143e92370ae70f05834cf98f8ea
+e2e8f4c03f89a93d56c00e06813b1cf1a88c6a9f67861c2b9cc4bed873ed6904  host
+a8b159ea4f9d78d75507897ca98a18ea638cc27d80845a045408f1fb6cb2cb91  nca
+3828e0d892f1e0c546de0ec87d19af5a0ebdf8eb804b4785269e68e2c961a75a  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by stand-in reload
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+dry run, not judged: scripted click {"ignored": 8}
+Handover ready
+dry run, not judged: handback {"asked": [], "same": {"session": false, "mark": false, "url": true, "started": false, "tab": true}, "loads": 2, "typed": ""}
+VBOX-009 DRY RUN of the stand-in, nothing judged: the page inside was loaded again before the number was clicked

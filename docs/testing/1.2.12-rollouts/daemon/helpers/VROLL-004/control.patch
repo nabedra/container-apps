@@ -1,0 +1,13 @@
+diff --git a/daemon/src/machine/health.rs b/daemon/src/machine/health.rs
+index 4ac1e9abe..6009e807d 100644
+--- a/daemon/src/machine/health.rs
++++ b/daemon/src/machine/health.rs
+@@ -204,6 +204,8 @@ const FAILURE_COMMIT_WAIT: Duration = Duration::from_secs(10);
+ /// lost). Waits until the view shows the pod failed, another report replaced the failure, or
+ /// [`FAILURE_COMMIT_WAIT`] passed.
+ async fn report_ready(ctx: &super::MachineContext, alloc: &ViewAllocation) {
++    // Control of VROLL-004: the ready check has passed, and the cluster hears of it 10 s later.
++    tokio::time::sleep(Duration::from_secs(10)).await;
+     let r = &alloc.record;
+     let key = super::reconciler::AllocKey::of(alloc);
+     let failure_pending = || {
