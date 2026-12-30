@@ -1,10 +1,10 @@
 #!/bin/bash
 # Keep VBOX-003's KVM, bridge and mount isolation. Its owner wildcard is
-# supplied only after both automatic certificates have been observed.
+# supplied after both automatic certificates, or alone in a fresh cluster (owner).
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 launcher=$(realpath "$1")/vbox019.sh
-[[ ${5:-all} == all || ${5:-all} == remaining ]]
+[[ ${5:-all} =~ ^(all|remaining|owner)$ ]]
 sed -e "s|^here=.*|here=$here|" \
     -e 's/vbox003/vbox019/g; s/wake\.test/links.test/g; s/40G/16G/g' \
     -e '/^    openssl req/i\    bash "$here/web-root.sh"' \

@@ -121,12 +121,15 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.used_at = s.used_at.max(ctx.at);
                     event_type::SANDBOX_RUNNING
                 }
-                SandboxReport::Used
+                // The time of the use, not of this report. Otherwise each use
+                // would move the sleep and removal deadlines by up to a minute.
+                SandboxReport::Used { at }
                     if s.state == Running
                         && s.task.is_none()
+                        && (*at).min(ctx.at) > s.used_at
                         && ctx.at.saturating_sub(s.used_at) >= 60_000 =>
                 {
-                    s.used_at = ctx.at;
+                    s.used_at = (*at).min(ctx.at);
                     return store(ctx, s, None);
                 }
                 SandboxReport::Idle

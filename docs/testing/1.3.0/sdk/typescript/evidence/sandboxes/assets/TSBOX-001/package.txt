@@ -1,11 +1,40 @@
-
-added 10 packages in 2s
+added 10 packages in 404ms
 nabedra-sandbox-1.3.0.tgz
 8b06d829f0a6af81c6c68c5d7a57b8382db40e1de1d887b192dd15aa38d22474  nabedra-sandbox-1.3.0.tgz
 
-added 11 packages in 1s
+added 11 packages in 554ms
 v22.22.1
 Version 5.9.3
 snippet compiled
+members of Secret: name onlyFor
+members of AuthenticationError: code requestId path status name message stack
+members of ConflictError: code requestId path status name message stack
+members of ContainerAppsError: code requestId path status name message stack
+members of ForbiddenError: code requestId path status name message stack
+members of NotFoundError: code requestId path status name message stack
+members of TransportError: code requestId path status name message stack
+members of UnavailableError: code requestId path status name message stack
+members of UnknownOutcomeError: code requestId path status name message stack
+members of ValidationError: code requestId path status name message stack
+members of Command: #private id command background at first next exitCode timedOut stream wait logs output write stop
+members of CommandCollection: #private get list
+members of CommandOutput: id stream offset next at data text
+members of CommandResult: stdout stderr output id exitCode timedOut next truncated value images error
+members of CommandStream: #private id next truncated exitCode timedOut value images error close
+members of LogOptions: fromOffset tail
+members of RunOptions: cwd timeout
+members of Shell: #private commands run
+members of StreamOptions: follow fromOffset tail
+members of Browser: #private cdpUrl close
+members of Forward: #private host remotePort port localPort closed close
+members of Screen: #private screenshot click type key scroll
+members of SandboxFile: name directory size
+members of CreateOptions: name image snapshot setup env files labels internet connectsTo sleepAfter removeAfter cpu memory disk
+members of PrivateImage: ref credentials
+members of Resources: cpu memory disk
+members of Sandbox: #private files read write edit upload download screen id name state reason machine labels createdAt usedAt restartedAt copiedAt cpu memory disk sleepAfter removeAfter refresh start shell python forward browser url fork save resize sleep remove #private commands run
+members of SandboxCollection: #private snapshots create get list remove
+members of SnapshotCollection: #private list remove
+members of Cluster: #private sandboxes endpoint clusterId closed close
 declarations AuthenticationError Browser Cluster Command CommandCollection CommandOutput CommandResult CommandStream ConflictError ContainerAppsError CreateOptions Duration ForbiddenError Forward Labels LogOptions NotFoundError PrivateImage Resources RunOptions Sandbox SandboxCollection SandboxFile SandboxSnapshot Screen Secret Shell SnapshotCollection StreamOptions TransportError UnavailableError UnknownOutcomeError ValidationError
 runtime AuthenticationError Cluster ConflictError ContainerAppsError ForbiddenError NotFoundError Secret TransportError UnavailableError UnknownOutcomeError ValidationError cluster constructor endpoint clusterId closed close

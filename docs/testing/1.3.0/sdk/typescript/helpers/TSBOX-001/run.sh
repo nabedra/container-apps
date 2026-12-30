@@ -1,5 +1,5 @@
 #!/bin/bash
-# run.sh BUILD XFS_TOOLS RUNTIME BASE_IMAGE PACKAGED_PROJECT
+# run.sh BUILD XFS_TOOLS RUNTIME BASE_IMAGE PACKAGED_PROJECT [boot]
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common=$(realpath docs/testing/1.3.0/daemon/helpers)
@@ -17,9 +17,9 @@ sed -e "s|^here=.*|here=$common/VBOX-019|" \
     -e 's/-CA ca.crt -CAkey ca.key/-CA web-root.crt -CAkey web-root.key/' \
     -e 's/sha256sum host good/sha256sum host nca good/' \
     -e "s|bash \"\$here/run.sh\"|bash \"$launcher\"|g" \
-    -e "s|python3 -I -B -u .*|python3 -I -B -u '$here/check.py' '$project'|" \
+    -e "s|python3 -I -B -u .*|python3 -I -B -u '$here/check.py' '$project' \"\$2\"|" \
     "$common/VBOX-003/run.sh" >"$launcher"
 tag="tsbox001-$$:fixture"
 docker build --network=none --pull=false --quiet --build-arg BASE="$4" -t "$tag" - <"$here/Dockerfile"
 trap 'docker image rm "$tag" >/dev/null' EXIT
-bash "$launcher" "$1" "$2" "$3" "$tag"
+bash "$launcher" "$1" "$2" "$3" "$tag" "${6:-all}"

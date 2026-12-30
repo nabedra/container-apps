@@ -14,7 +14,12 @@ const api = {
     const {box,exitCode,output} = await import("./snippet.mjs");
     return [metadata(box),exitCode,output];
   },
-  async surface() { return Object.keys(cluster); },
+  // Names only: reading a property could send a request.
+  async names() {
+    return { cluster:members(cluster), "cluster.sandboxes":members(cluster.sandboxes),
+      "cluster.sandboxes.snapshots":members(cluster.sandboxes.snapshots), box:members(box),
+      "box.screen":members(box.screen), command:members(box.commands.get("x")) };
+  },
   async create(opts) {
     box = await cluster.sandboxes.create(opts);
     return metadata(box);
@@ -31,6 +36,7 @@ const api = {
   async removeName(name) { await cluster.sandboxes.remove(name); },
   async list(labels) { return (await cluster.sandboxes.list({labels})).map(x => x.name).sort(); },
   async run(cmd, opts) { return box.run(cmd, opts); },
+  async reread(name,id) { return (await cluster.sandboxes.get(name)).commands.get(id).wait(); },
   async stream(cmd) {
     const lines = await box.run(cmd, {stream:true});
     const rows = [];
@@ -42,7 +48,7 @@ const api = {
     job = await box.start(cmd);
     return await logs("ready\n");
   },
-  async resume() {
+  async resume(cmd) {
     const {name,id} = box;
     const jobId = job.id;
     cluster.close();
@@ -54,7 +60,8 @@ const api = {
     const ack = await logs("ack-hello\n",6);
     await job.stop();
     const result = await job.wait({fromOffset:6});
-    return [id === box.id, row.background, row.exitCode, row.next, row.at instanceof Date,
+    return [id === box.id, row.command === cmd, row.background, row.exitCode, row.first, row.next, row.timedOut,
+      row.at instanceof Date,
       ack, result.output, result.exitCode, result.timedOut, await job.output];
   },
   async shell(a,b) { const sh=box.shell(); return [await sh.run(a),await sh.run(b)]; },
@@ -81,14 +88,14 @@ const api = {
   async url(port,publicAccess) { return box.url(port,{public:publicAccess}); },
   async fork(cmd) {
     const child=await box.fork();
-    try { return [child.id !== box.id,child.state,await child.run(cmd)]; }
+    try { return [child.id !== box.id,metadata(child),await child.run(cmd)]; }
     finally { await child.remove(); }
   },
   async save(name) { snap=await box.save(name); return snap; },
   async snapshots(labels) { return cluster.sandboxes.snapshots.list({labels}); },
   async restore(cmd) {
     const restored=await cluster.sandboxes.create({snapshot:snap.name});
-    try { return [restored.id !== box.id,restored.state,await restored.run(cmd)]; }
+    try { return [restored.id !== box.id,metadata(restored),await restored.run(cmd)]; }
     finally { await restored.remove(); }
   },
   async denyGet() { await other.sandboxes.get(box.name); },
@@ -96,9 +103,16 @@ const api = {
   async denySnapshot() { await other.sandboxes.create({name:"stolen-ts",snapshot:snap.name}); },
   async forget() { await cluster.sandboxes.snapshots.remove(snap.name); },
   async resize(opts) { return metadata(await box.resize(opts)); },
+  async refresh() { return metadata(await box.refresh()); },
   async sleep() { await box.sleep(); return [box.state,(await box.refresh()).state]; },
   async remove() { await box.remove(); },
 };
+function members(object) {
+  const found = new Set();
+  for (let o=object; o && o !== Object.prototype; o=Object.getPrototypeOf(o))
+    for (const name of Object.getOwnPropertyNames(o)) if (name !== "constructor") found.add(name);
+  return [...found];
+}
 async function logs(part,offset) {
   for (let i=0;i<200;i++) {
     const s = await job.logs(offset ? {fromOffset:offset} : {tail:50});
@@ -110,7 +124,7 @@ async function logs(part,offset) {
 for await (const line of createInterface({input:process.stdin})) {
   const [op,...args]=JSON.parse(line);
   try { console.log(JSON.stringify({ok:await api[op](...args) ?? null})); }
-  catch(e) { console.log(JSON.stringify({error:[e.name,e.status,e.code,e.message]})); }
+  catch(e) { console.log(JSON.stringify({error:[e.name,e.status,e.code,e.message,e.path]})); }
 }
 cluster.close();
 other?.close();

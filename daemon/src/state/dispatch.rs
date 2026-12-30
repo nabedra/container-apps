@@ -222,11 +222,13 @@ impl DispatchChanges {
         command: &Command,
         response: &Response,
     ) {
+        // This skips what changed nothing, and knows that a label write answers `Replayed` also
+        // when it commits. Nothing that answers so opens or passes a stop gate.
+        self.include_command(c, index, command, response);
         if !matches!(
             response,
             Err(_) | Ok(Outcome::Ignored | Outcome::Replayed { .. })
         ) {
-            self.include_command(c, index, command, response);
             // Once for the entry: a batch may stop many pods.
             if let Err(error) = self.include_stop_gates(c, index) {
                 tracing::debug!(%error, "cannot prioritize stop gate view builds");
