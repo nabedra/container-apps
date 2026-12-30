@@ -198,6 +198,8 @@ worker = App("worker", image="ghcr.io/acme/worker:2", port=None,
 report = Job("report", image="ghcr.io/acme/report:2", schedule="0 3 * * *")
 ```
 
+A pod may take at most what it reserves, or `max_cpu` and `max_memory` if you set them. `None` takes that maximum away: the pod may then use all that is free on its machine. Without a memory maximum, a program that leaks memory takes what its machine has free before it is stopped.
+
 Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 GiB. A rollout starts a new replica beside every old one, as far as there is room, so for a moment it uses up to twice that. Room for one more is enough: then the replicas are replaced in turn. A missing maximum caps that resource at the reservation. A portless worker becomes ready when its process runs. Its two-hour budget starts when the first replica runs. After expiration the cluster suspends the app and gives its processes five minutes to shut down.
 
 ### Release to a few visitors first

@@ -10,6 +10,7 @@
 //! query value is percent-encoded. Secret values (registry passwords, env) never reach a log
 //! line: only the container name and status codes are logged.
 
+use crate::contract::validate::MIN_MEMORY;
 use crate::types::*;
 use crate::{ContainerRuntime, Error, Result};
 use async_trait::async_trait;
@@ -1286,7 +1287,8 @@ fn container_state(s: &str) -> ContainerState {
 // ── Reservations and burst limits (plans/1.1.0/cluster/app/pod_spec.md) ──
 //
 // A pod reserves `cpu` and `memory`; `max_cpu`/`max_memory` (else the reservation) are hard
-// caps. The scheduler keeps the reservations of a machine's pods within its allocatable
+// caps. A pod declared without one (1.3.1) has no `NanoCpus` or no `Memory` and all the other
+// options. The scheduler keeps the reservations of a machine's pods within its allocatable
 // resources. Docker options used, and what each does and does not guarantee:
 //
 // - `NanoCpus` = the CPU cap. CFS quota: the container never runs more than that many CPUs'
@@ -1302,7 +1304,8 @@ fn container_state(s: &str) -> ContainerState {
 //   on cgroup v2 runc maps shares to `cpu.weight` (1-10000) with rounding, so reservations
 //   below about 0.03 cores all get weight 1; an idle machine lets every pod burst to its cap.
 // - `Memory` = `MemorySwap` = the hard limit: above it the kernel reclaims the container's
-//   own page cache and then OOM-kills inside the container. No swap is added on top.
+//   own page cache and then OOM-kills inside the container. No swap is added on top. Without
+//   it the machine's memory is the limit, swap included if the machine has any.
 // - `MemoryReservation` = the reservation (`memory.low` on cgroup v2, the soft limit on v1).
 //   Under machine-wide memory pressure the kernel reclaims (page cache, swap) from cgroups
 //   above their protection first. Not guaranteed: on cgroup v2 the protection only counts
@@ -1310,7 +1313,7 @@ fn container_state(s: &str) -> ContainerState {
 //   `/docker` unprotected unless the host configures them), and anonymous memory without
 //   swap cannot be reclaimed at all, so this is best effort.
 // - `OomScoreAdj` ([`burst_oom_score_adj`]) on pods that may burst (limit above the
-//   reservation): when the machine runs out of memory, the kernel OOM killer picks the
+//   reservation, or none): when the machine runs out of memory, the OOM killer picks the
 //   process with the highest `rss + adj * total / 1000`; with `adj = 1000 * (1 - reserved
 //   / total)` that is `total + (rss - reserved)`, so a process above its pod's reservation
 //   outranks every process within one (pods without a burst keep adj 0 and can never pass
@@ -1568,22 +1571,27 @@ impl ContainerRuntime for Docker {
         if let Some(shares) = cpu_shares(spec.cpu_reserved_milli) {
             host["CpuShares"] = json!(shares);
         }
-        if spec.memory_bytes > 0 {
+        let limited = spec.memory_bytes > 0;
+        let reserved = if limited {
             host["Memory"] = json!(spec.memory_bytes);
             // The limit is hard: no swap on top of it.
             host["MemorySwap"] = json!(spec.memory_bytes);
-            let reserved = spec.memory_reserved_bytes.min(spec.memory_bytes);
-            if reserved > 0 {
-                host["MemoryReservation"] = json!(reserved);
-            }
-            if reserved > 0 && reserved < spec.memory_bytes {
-                match self.mem_total().await {
-                    Ok(total) => host["OomScoreAdj"] = json!(burst_oom_score_adj(reserved, total)),
-                    Err(e) => tracing::warn!(
-                        container = %name,
-                        "no OOM preference for a pod that may burst above its memory: {e}"
-                    ),
-                }
+            spec.memory_reserved_bytes.min(spec.memory_bytes)
+        } else {
+            spec.memory_reserved_bytes.max(MIN_MEMORY)
+        };
+        if reserved > 0 {
+            host["MemoryReservation"] = json!(reserved);
+        }
+        if reserved > 0 && (reserved < spec.memory_bytes || !limited) {
+            match self.mem_total().await {
+                Ok(total) => host["OomScoreAdj"] = json!(burst_oom_score_adj(reserved, total)),
+                // Nothing else protects the others from it: the pod starts when Docker answers.
+                Err(e) if !limited => return Err(e),
+                Err(e) => tracing::warn!(
+                    container = %name,
+                    "no OOM preference for a pod that may burst above its memory: {e}"
+                ),
             }
         }
         let mut body = json!({

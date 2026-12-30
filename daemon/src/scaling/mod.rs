@@ -602,6 +602,11 @@ impl<'a> Beside<'a> {
     }
 }
 
+/// What a rule on CPU or memory takes for the maximum of a pod that has none, unless the pod
+/// reserves more.
+const NO_MAXIMUM_CPU_MILLI: u64 = 2_000;
+const NO_MAXIMUM_MEMORY: u64 = 1 << 30;
+
 /// The most one pod of the template `pod` can use: millicores or bytes. The deployed template
 /// supplies both limits, defaulting to the reservation. Older templates can have just a simple
 /// capacity or the record of an allocation.
@@ -609,7 +614,9 @@ fn maximum_of(pod: &Pod, cpu: bool, a: &AllocationRecord) -> u64 {
     let resources = pod.resources.as_ref();
     let cap = crate::contract::wire::PodResources::from_template(resources);
     if cpu {
-        if cap.max_cpu > 0.0 {
+        if cap.unlimited_cpu {
+            cpu_milli(cap.reserved_cpu).max(NO_MAXIMUM_CPU_MILLI)
+        } else if cap.max_cpu > 0.0 {
             cpu_milli(cap.max_cpu)
         } else {
             resources
@@ -617,6 +624,8 @@ fn maximum_of(pod: &Pod, cpu: bool, a: &AllocationRecord) -> u64 {
                 .map(cpu_milli)
                 .unwrap_or(a.cpu_milli)
         }
+    } else if cap.unlimited_memory {
+        cap.reserved_memory.max(NO_MAXIMUM_MEMORY)
     } else if cap.max_memory > 0 {
         cap.max_memory
     } else {

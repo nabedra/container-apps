@@ -335,6 +335,7 @@ CREATE TABLE IF NOT EXISTS allocation_ports (
     PRIMARY KEY (instance, generation, allocated_at),
     FOREIGN KEY (instance, generation, allocated_at)
         REFERENCES allocation (instance, generation, allocated_at) ON DELETE CASCADE);
+-- Below 0 (1.3.1): no maximum, and what the pod's machine has.
 CREATE TABLE IF NOT EXISTS allocation_limits (
     instance TEXT NOT NULL, generation INTEGER NOT NULL, allocated_at INTEGER NOT NULL,
     max_cpu REAL NOT NULL, max_memory INTEGER NOT NULL,
