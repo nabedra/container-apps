@@ -1,58 +1,89 @@
-# VBOX-018 · FAIL
+# VBOX-018 · every sentence observed
 
-The guest downloaded 10,485,760 bytes once. The signed ingress count grew
-by 12,050,062 bytes, 515,726 above the 11 MiB limit. The granted app upload
-also stopped before completion. All 17 reservation intervals matched exactly.
+On 2026-12-30 every sentence and the control were observed in one run. The
+three transfers finished and each counter grew by what was sent. All 14 signed
+windows matched the events to the millisecond.
 
-[Run and SHA-256 hashes](assets/VBOX-018/run.txt) ·
+[Passing run and hashes](assets/VBOX-018/second.txt) ·
+[Machine](assets/VBOX-018/second-machine.txt) ·
 [Fixture and commands](../../helpers/VBOX-018/README.md)
 
-One run on 2026-12-29 used `ee860a6f6f5085a0a24c206192ee33042ed865b3`.
-One WSL Linux 6.18.58.1 x86_64 controller hosted the KVM guest on sparse
-80 GiB XFS, with systemd 259 and Docker 29.1.3. Load was 0.92. The app
-runtime and ingress used integration doubles. A Docker container listened
-at the assigned app address. The external listener ran in an isolated
-routed namespace. The running driver with the fixture trust root had SHA-256
-`04d31a64d9c7d2897312a5626c0fd8c26079365e01cbd5205711c5c549ef8e34`.
-The engine and tools disk came from the restored runtime at `b27530db2`.
+The product is `63f97d169`, the helpers are `6823b919b`. One EC2 m8i.2xlarge
+with nested KVM (Ubuntu 26.04, Linux 7.0.0-1021-aws, systemd 259, Docker
+29.1.3) built the programs and ran one controller. It cost $0.05 and nothing
+was left. The app runtime and ingress are integration doubles. The guest, the
+Linux firewall and its counters, the webhook and its signatures are real.
 
-The 10 s webhook delivered 18 distinct batches. The SDK verified all 18
-and rejected one copy with one byte changed in the ID. No price fields
-appeared. The outbox drained. The second request stayed pending for
-30,032 ms with no machine, disk holding, quota usage or webhook records.
+## Reservations
 
-| Reservation events | Duration in ms | Reserved / maximum cores | RAM in MiB | Pods | Disk in MiB |
+| Between these events | ms | Reserved / maximum cores | RAM in MiB | Pods | Disk in MiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Placement to resize request | 32,622 | 1 / 4 | 4,096 | 1 | 20,480 |
-| Resize request to asleep | 54,274 | 2 / 8 | 8,192 | 1 | 40,960 |
-| Asleep to next placement | 30,036 | 0 / 0 | 0 | 0 | 40,960 |
-| Next placement to removal | 32,482 | 2 / 8 | 8,192 | 1 | 40,960 |
+| Placement to resize request | 30,453 | 1 / 4 | 4,096 | 1 | 20,480 |
+| Resize request to asleep | 46,868 | 2 / 8 | 8,192 | 1 | 40,960 |
+| Asleep to next placement | 30,031 | 0 / 0 | 0 | 0 | 40,960 |
+| Next placement to removal | 30,674 | 2 / 8 | 8,192 | 1 | 40,960 |
 
-The quota readings and signed holdings matched at each step, including
-zero after removal. The 17 windows were contiguous. Each measured duration
-agreed with its event overlap to 0 ms against a 25 ms allowance. Expected
-and measured sums both came to 206,134 reserved core-ms, 844,324,864
-reserved MiB-ms, 119,378 pod-ms and 5,451,898,880 disk MiB-ms.
-
-| Transfer | Required counter growth in bytes | Observed growth in bytes |
+| Sum | From the events | In the signed records |
 | --- | ---: | ---: |
-| External upload | 10,485,760–11,534,336 | 10,884,858 |
-| Granted db app upload | 10,485,760–11,534,336 | 2,076,300 |
-| External download | 10,485,760–11,534,336 | 9,656,374 + 2,393,688 = 12,050,062 |
+| Reserved core-ms | 185,537 | 185,537 |
+| Reserved MiB-ms | 759,959,552 | 759,959,552 |
+| Pod-ms | 107,995 | 107,995 |
+| Disk MiB-ms, sleep included | 5,029,867,520 | 5,029,867,520 |
 
-The app command exited 1. Its listener logged readiness only. A complete
-10 MiB private transfer and its accounting remain unverified. The external
-listener and guest confirmed both full payloads. The kernel counters in
-`daemon/src/net/meter.rs` count packet bytes, including headers and any
-retransmissions. The saved output has no packet trace or guest error text
-to attribute either network result to a specific cause.
+- The windows had no gap and no overlap. The largest difference in one window
+  was 0 ms, against 25 ms allowed.
+- The quota and the signed holdings were right at each of the five settled
+  steps: 1 of 4 cores, 2 of 8 cores, disk only, 2 of 8 cores, nothing.
+- All 14 records name `sb_000000000001`, `team=red`, `work=meter` and the
+  machine labels `ingress=true`, `pool=west`. The run prints each one.
+- The second request stayed pending for 30,026 ms with no machine, no disk, no
+  quota use and no record.
+- No record of any kind has a price or an unknown field. Nothing was left to
+  deliver.
 
-The helper also rejected the first machine label set because it expected
-only `pool=west`. The first machine legitimately adds `ingress=true` in
-`daemon/src/cluster/mod.rs`. The printed sample has both, resource
-`sb_000000000001` and labels `team=red`, `work=meter`. Only the first
-identity tuple was retained, so the other 16 cannot be audited individually.
+Control: the SDK accepted all 15 deliveries, 15 different batches, and refused
+the copy with one changed byte.
 
-No rerun. A future check should use the machine's full labels, retain each
-identity tuple and collect transfer errors and packet counts to distinguish
-network overhead from reporting errors.
+## Transfers
+
+Each moved 10,485,760 bytes once. The allowed growth is 10,485,760 to 11,534,336.
+
+| Transfer | Counter | Growth in the signed records | Packets | Sent again |
+| --- | --- | ---: | ---: | ---: |
+| Upload to the outside | egress | 10,884,858 | 7,673 | 0 |
+| Upload to the granted app | private | 10,884,912 | 7,674 | 0 |
+| Download from the outside | ingress | 10,495,662 | 188 | 0 |
+
+The signed growth equals the growth of `nca_meter` in the kernel, read right
+before and after each transfer. The rest above 10 MiB is packet and HTTP headers. The
+guest and both listeners reported no error.
+
+## What changed since the failed run
+
+- **The app upload was a product defect**, repaired by `0e7398e45`. The kernel
+  told the guest to skip its gateway, and the guard on its cable then dropped
+  every later packet to that app.
+- **The download was the fixture.** The outside sender runs on the same host
+  as the guest. Several CPUs handled its one connection, packets overtook each
+  other and TCP sent some again. The meter rightly counts bytes on the wire.
+  The fixture now gives that link one CPU (`rps_cpus` of `outside` is 4), as a
+  network card does for one connection. The bounds did not change. Without
+  this, a diagnosis on EC2 saw up to 379 segments sent again in one download.
+- **The expected labels were incomplete.** The first machine is an ingress too.
+
+## Seen besides
+
+- **One window lasted 30,005 ms instead of 10 s.** It covers the 16.1 s in
+  which the guest's 8 GiB were saved. The batch numbers go on without a gap, so
+  the daemon closed no window in that time. Its quantities are exact and the
+  next windows were on time. The daemon's log was not kept, so the cause is not
+  proven. The state and the saved memory share one disk.
+- **The engine reached its memory limit 156 times during that sleep** and was
+  not killed (`oom_kill` 0, unit result success).
+
+## Earlier attempt
+
+**2026-12-29, FAIL** at `ee860a6f6` on WSL Ubuntu. [Output](assets/VBOX-018/run.txt).
+All 17 windows matched. The download counted 12,050,062 bytes, the app upload
+stopped at 2,076,300, and the check expected only `pool=west`. Signatures, the
+changed byte, prices, the pending request and the external upload passed.
