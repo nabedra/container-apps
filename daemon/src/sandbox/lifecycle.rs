@@ -46,11 +46,15 @@ pub(crate) async fn copy_source(
         return fs::File::open(saved(&root, snapshot)?);
     }
     let path = vm.disk.with_file_name("transfer");
-    if asleep && record.phase == Phase::Sleeping {
+    if asleep && matches!(record.phase, Phase::Sleeping | Phase::Stopped) {
         let disk = vm.disk.clone();
         let copy = path.clone();
-        tokio::task::spawn_blocking(move || disk::clone_disk(&disk, &copy, record.spec.disk_bytes))
-            .await??;
+        // An engine that ended during a resize may have left a larger disk.
+        tokio::task::spawn_blocking(move || {
+            let size = fs::metadata(&disk)?.len();
+            disk::clone_disk(&disk, &copy, size)
+        })
+        .await??;
     } else if !asleep && record.phase == Phase::Running {
         vm.freeze_copy(&path, record.spec.disk_bytes).await?;
     } else {
