@@ -201,13 +201,14 @@ def configure():
     other = run("ssh", "-G", "unrelated").stdout.decode().splitlines()
     entry = run("ssh", "-G", BOX + ".box").stdout.decode().splitlines()
     preserved = (second.decode().endswith(UNRELATED) and "port 2222" in other
-                 and "hostname unrelated.invalid" in other and not any("proxycommand" in o for o in other))
+                 and "hostname unrelated.invalid" in other
+                 and not any(o.split()[0] == "proxycommand" or "box connect" in o for o in other))
     works = "stricthostkeychecking true" in entry and any(
         e.startswith("proxycommand ") and "box connect" in e for e in entry)
     check("ssh-config twice", first == second and count == 1 and preserved and works,
           identical=first == second, box_entries=count, unrelated=preserved, entry=works,
           kept=second.decode().endswith(UNRELATED),
-          read=[o for o in other if o.split()[0] in ("hostname", "port", "user", "proxycommand", "identityfile")])
+          read=[o for o in other if o.split()[0] in ("hostname", "port", "user") or "proxycommand" in o])
 
 
 def versions():
