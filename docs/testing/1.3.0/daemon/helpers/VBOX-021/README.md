@@ -23,9 +23,15 @@ node or have a wider device rule must fail.
 
 * Both guests request one vCPU, 1 GiB RAM and 2 GiB disk. Compare the
   SDK allocation with live VM configuration, disk length and service
-  limits. For this size the service includes a 41 MiB system reserve
-  (32 MiB plus 1 MiB per CPU and 1/128 of RAM). Inspect every live
-  engine thread for syscall filtering and privileges.
+  limits. For this size MemoryHigh includes a 41 MiB system reserve
+  (32 MiB plus 1 MiB per CPU and 1/128 of RAM). MemoryMax adds `HEADROOM`,
+  which must be copied from the launcher under test. `excess` compares both,
+  the peak and the kills with the allocation, and must first refuse seven
+  wrong values. Inspect every live engine thread for syscall filtering
+  and privileges.
+* Read memory.events of both services after the pressure, while one is
+  being saved and at the end. No process may have been killed for memory,
+  by either service or anywhere on the host.
 * `mixed` compares the two live identities: users, groups, further
   groups and disk owners. Before each run it must refuse the values of the
   failed run of 2026-12-29 (one user and group, 61208, and host group 991)
@@ -38,8 +44,9 @@ node or have a wider device rule must fail.
 * Paths of the peer do not exist in an engine's root, so the reader also gets
   unopened handles to both disks, the database and both KVM nodes. Now only
   owner and mode decide: it must open its own two and be refused the others.
-* Each engine must have a KVM node of its own: its user, mode 0600, the
-  host's device number, not the host's node and not the peer's. No further
+* Each engine must have its own KVM, TUN and, once woken, userfaultfd node:
+  its user, mode 0600, the host's device number, not the host's node and
+  not the peer's. No further
   host group may remain. `devices.py` opens host devices as root inside the
   service's cgroup, so only the device rule can refuse: KVM and tun open,
   the host's disks, loop control, FUSE and userfaultfd do not. Outside

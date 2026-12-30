@@ -7,6 +7,7 @@ from pathlib import Path
 import stat
 import subprocess as sp
 import sys
+import threading
 import time
 import traceback
 
@@ -25,6 +26,9 @@ INCOMPLETE = []
 Engine = namedtuple("Engine", "name unit root disk marker offset")
 # Both engines of the failed run of 2026-12-29 at 7d2e0f942.
 OLD = dict(uid=[61208] * 4, gid=[61208] * 4, groups=[991, 61208], disk=61208)
+# What MemoryMax adds to MemoryHigh for file pages, as a function of the guest's RAM. Copy it by hand from the
+# launcher under test: without it no counted run starts.
+HEADROOM = None
 
 
 def check(label, ok, **details):
@@ -68,6 +72,47 @@ def group(root):
     path = (root / "cgroup").read_text().strip().split("::")[1]
     assert path.endswith(".service")
     return Path("cgroup" + path)
+
+
+def memory(cgroup):
+    """The limits of one service as the kernel holds them, its highest use, what it holds and what was refused."""
+    def number(name):
+        text = (cgroup / name).read_text().strip()
+        return None if text == "max" else int(text)
+
+    def table(name):
+        return {key: int(value) for key, value in map(str.split, (cgroup / name).read_text().splitlines())}
+
+    held = table("memory.stat")
+    return dict(high=number("memory.high"), max=number("memory.max"), swap=number("memory.swap.max"),
+                peak=number("memory.peak"), events=table("memory.events"),
+                **{kind: held[kind] for kind in ("anon", "shmem", "file")})
+
+
+def service(ram, vcpus):
+    """RAM plus the engine's reserve: 32 MiB, 1 MiB a CPU and 1/128 of RAM, at most 1/20 of RAM, in whole pages."""
+    return ram + min((32 << 20) + (vcpus << 20) + ram // 128, ram // 20) // 4096 * 4096
+
+
+def excess(got, ram, vcpus, headroom):
+    """What is wrong with the memory of one service. Empty when it is limited as its allocation says and stayed there."""
+    high = service(ram, vcpus)
+    wrong = {
+        "no MemoryHigh": got["high"] is None,
+        "MemoryHigh": got["high"] not in (None, high),
+        "no MemoryMax": got["max"] is None,
+        "MemoryMax": got["max"] not in (None, high + headroom),
+        "swap": got["swap"] != 0,
+        "peak": got["max"] is not None and got["peak"] > got["max"],
+        "killed": got["events"]["oom_kill"] != 0,
+    }
+    return [name for name, found in wrong.items() if found]
+
+
+def kills():
+    """Processes the kernel killed for memory on this host since its start, in every service, also ended ones."""
+    return next(int(line.split()[1]) for line in Path("/proc/vmstat").read_text().splitlines()
+                if line.startswith("oom_kill "))
 
 
 def status(task):
@@ -143,6 +188,22 @@ def comparison():
         found = mixed(mine, peer)
         print("comparison", name, found)
         assert found == expected
+    ram, extra = 1 << 30, 64 << 20  # any headroom does for the control
+    right = dict(high=1116733440, max=1116733440 + extra, swap=0, peak=935055360, events=dict(oom_kill=0))
+    cases = [
+        ("limited", right, []),
+        ("old launcher", dict(right, high=None, max=1116733440), ["no MemoryHigh", "MemoryMax"]),
+        ("unlimited", dict(right, high=None, max=None), ["no MemoryHigh", "no MemoryMax"]),
+        ("a page more", dict(right, high=right["high"] + 4096, max=right["max"] + 4096), ["MemoryHigh", "MemoryMax"]),
+        ("another size's limits", dict(right, high=2 * right["high"], max=2 * right["max"]), ["MemoryHigh", "MemoryMax"]),
+        ("swap", dict(right, swap=None), ["swap"]),
+        ("above the bound", dict(right, peak=right["max"] + 4096), ["peak"]),
+        ("killed", dict(right, events=dict(oom_kill=1)), ["killed"]),
+    ]
+    for name, got, expected in cases:
+        found = excess(got, ram, 1, extra)
+        print("memory comparison", name, found)
+        assert found == expected
 
 
 def read_as(who, paths, files):
@@ -182,14 +243,22 @@ def files(me, peer, label):
           other_open=holds(peer.disk), controller_open=holds(STATE),
           controller_mode=oct(stat.S_IMODE(STATE.stat().st_mode)))
 
-    node, other, host = jail / "dev/kvm", peer.root / "root/dev/kvm", Path(KVM)
-    st = node.stat()
-    check(label + "-kvm", stat.S_ISCHR(st.st_mode) and st.st_rdev == host.stat().st_rdev and st.st_uid == uid
-          and stat.S_IMODE(st.st_mode) == 0o600 and holds(node)
-          and not node.samefile(host) and not node.samefile(other),
-          owner=st.st_uid, group=st.st_gid, mode=oct(stat.S_IMODE(st.st_mode)), open=holds(node),
-          same_as_host=node.samefile(host), same_as_peer=node.samefile(other),
-          host_mode=oct(stat.S_IMODE(host.stat().st_mode)), host_group=host.stat().st_gid)
+    def nodes(e):  # its KVM, TUN and, once woken, userfaultfd
+        inside = {path: e.root / "root" / path[1:] for path in (KVM, TUN, FAULT)}
+        return {path: node for path, node in inside.items() if node.exists()}
+
+    mine, theirs = nodes(me), nodes(peer)
+    wrong, seen = [], {}
+    for path, node in mine.items():
+        st, host = node.stat(), os.stat(path)
+        same_as = [name for name, there in (("host", Path(path)), ("peer", theirs.get(path)))
+                   if there and node.samefile(there)]
+        if not (stat.S_ISCHR(st.st_mode) and st.st_rdev == host.st_rdev and st.st_uid == uid
+                and stat.S_IMODE(st.st_mode) == 0o600 and not same_as):
+            wrong.append(path)
+        seen[path] = dict(owner=st.st_uid, group=st.st_gid, mode=oct(stat.S_IMODE(st.st_mode)), open=holds(node),
+                          same_as=same_as, host_mode=oct(stat.S_IMODE(host.st_mode)), host_group=host.st_gid)
+    check(label + "-nodes", {KVM, TUN} <= set(mine) and holds(mine[KVM]) and not wrong, wrong=wrong, nodes=seen)
 
     result = read_as(me, {
         "own": ["/root.ext4", me.offset, me.marker],
@@ -199,16 +268,17 @@ def files(me, peer, label):
         "own_handle": [me.disk, me.offset, me.marker],
         "other_handle": [peer.disk, peer.offset, peer.marker],
         "state_handle": [STATE, 0, None],
-        "own_kvm": [node, 0, None],
-        "other_kvm": [other, 0, None],
-    })
+    } | {"own_" + Path(path).name: [node, 0, None] for path, node in mine.items()}
+      | {"other_" + Path(path).name: [node, 0, None] for path, node in theirs.items()})
     check(label + "-probe", result["own"] == "match" and
           all(result[name] in ("ENOENT", "EACCES", "EPERM") for name in ("other", "state")),
           **{name: result[name] for name in ("own", "other", "state")})
     # ENOENT would mean a broken reader here: the handle exists, so only a refusal counts.
-    check(label + "-handles", result["own_handle"] == "match" and result["own_kvm"] == "accessible" and
-          all(result[name] in ("EACCES", "EPERM") for name in ("other_handle", "state_handle", "other_kvm")),
-          **{name: value for name, value in result.items() if name.endswith(("_handle", "_kvm"))})
+    handles = {name: value for name, value in result.items() if "_" in name}
+    check(label + "-handles", handles["own_handle"] == "match" and {"own_kvm", "other_kvm"} <= set(handles) and
+          all(value == "accessible" for name, value in handles.items() if name.startswith("own_") and name != "own_handle")
+          and all(value in ("EACCES", "EPERM") for name, value in handles.items() if not name.startswith("own_")),
+          **handles)
 
 
 def block(path):
@@ -265,13 +335,12 @@ def inspect(box, me, peer, again="", optional=()):
     ram = config["memory"]["size"]
     cgroup = group(root)
     quota, interval = (cgroup / "cpu.max").read_text().split()
-    limit = int((cgroup / "memory.max").read_text())
-    swap = int((cgroup / "memory.swap.max").read_text())
-    # One vCPU and 1 GiB RAM require 32 + 1 + 8 MiB host reserve.
+    got = memory(cgroup)
+    wrong = excess(got, box.memory, box.cpu, HEADROOM(box.memory))
     size = me.disk.stat().st_size
     check(label + "-limits", cpu == box.cpu == 1 and ram == box.memory == 1 << 30
-          and size == box.disk == 2 << 30 and quota == interval and limit == ram + (41 << 20) and swap == 0,
-          vcpus=cpu, guest_bytes=ram, disk_bytes=size, quota=quota, period=interval, service_bytes=limit, swap=swap)
+          and size == box.disk == 2 << 30 and quota == interval and not wrong,
+          wrong=wrong, vcpus=cpu, guest_bytes=ram, disk_bytes=size, quota=quota, period=interval, memory=got)
 
 
 PRESSURE = """exec python3 -u - <<'PY'
@@ -311,17 +380,46 @@ def pressure(busy, peer, engines):
               guest_seconds=elapsed, touched_mib=704, exit=stream.exit_code)
     check("peer", all(probes) and all(slots), completed=sum(probes), within_slot=sum(slots),
           failed=[i + 1 for i, ok in enumerate(probes) if not ok], last_at_s=last)
-    for e in engines.values():
-        cg = group(e.root)
-        peak, cap = [int((cg / name).read_text()) for name in ("memory.peak", "memory.max")]
-        check(e.name + "-bound", peak <= cap, peak=peak, limit=cap)
+    bounds((busy, peer), engines)
+
+
+def bounds(boxes, engines, again=""):
+    """Each service still has the limits of its own allocation, never used more and lost no process."""
+    for box in boxes:
+        got = memory(group(engines[box.name].root))
+        wrong = excess(got, box.memory, box.cpu, HEADROOM(box.memory))
+        check(box.name + again + "-bound", not wrong, wrong=wrong, memory=got)
+
+
+def watched(e, action):
+    """Run something that ends an engine and keep the last its service showed of its memory."""
+    cgroup, seen, done = group(e.root), [], threading.Event()
+
+    def look():
+        while not done.is_set():
+            try:
+                seen.append(memory(cgroup))
+            except (OSError, ValueError):  # the service is gone
+                return
+            done.wait(.01)
+
+    watcher = threading.Thread(target=look)
+    watcher.start()
+    try:
+        action()
+    finally:
+        done.set()
+        watcher.join()
+    return dict(seen[-1], looks=len(seen), limits=sorted({(got["high"] or 0, got["max"] or 0) for got in seen}))
 
 
 def restart(box, other, engines):
     """Stop one box and start it again. The other engine keeps running and may open nothing of it meanwhile."""
     old, peer = engines[box.name], engines[other.name]
     before = identity(old)
-    box.sleep()
+    last = watched(old, box.sleep)
+    check(box.name + "-saving", last["max"] is not None and last["peak"] <= max(top for _, top in last["limits"])
+          and last["events"]["oom_kill"] == 0, memory=last)
     state = output("systemctl", "show", old.unit, "-p", "ActiveState", "--value")
     memory = saved_memory(old)
     assert memory.is_file()
@@ -347,6 +445,8 @@ def restart(box, other, engines):
 
 def main(rehearse):
     comparison()
+    assert rehearse or HEADROOM, "set HEADROOM from the launcher under test"
+    killed = kills()
     with ExitStack() as stack:
         key = stack.enter_context(controller())
         boxes = []
@@ -381,8 +481,10 @@ def main(rehearse):
             # A woken engine may also fault in its saved memory.
             inspect(busy, engines["busy"], engines["peer"], "-again", (FAULT,))
             inspect(peer, engines["peer"], engines["busy"], "-again")
+            bounds(boxes, engines, "-again")
         except Exception as exc:
             report("restart", exc)
+        check("host", kills() == killed, killed_for_memory=kills() - killed)
 
 
 if __name__ == "__main__":

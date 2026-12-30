@@ -25,7 +25,8 @@ time.sleep(600)"""
 
 def start(case, n, shared, extra):
     name = f"vbox021-{case}-{n}"
-    home, node = Path.cwd() / name, Path("/dev") / name
+    home = Path.cwd() / name
+    nodes = {path: Path("/dev", name + "-" + Path(path).name) for path in (check.KVM, check.TUN)}
     jail = home / "jail"
     jail.mkdir(parents=True)
     for path in (home, jail):
@@ -41,18 +42,21 @@ def start(case, n, shared, extra):
              "CapabilityBoundingSet=", "BindReadOnlyPaths=/usr", f"RootDirectory={jail}",
              *(f"DeviceAllow={path} rw" for path in (check.KVM, check.TUN, *extra))]
     if shared:
-        props += [f"SupplementaryGroups={os.stat(check.KVM).st_gid}", f"BindPaths={check.KVM} {disk}:/root.ext4"]
+        props += [f"SupplementaryGroups={os.stat(check.KVM).st_gid}",
+                  f"BindPaths={check.KVM} {check.TUN} {disk}:/root.ext4"]
     else:
-        os.mknod(node, stat.S_IFCHR | 0o600, os.stat(check.KVM).st_rdev)
-        props.append(f"BindPaths={node}:/dev/kvm {disk}:/root.ext4")
+        for path, node in nodes.items():
+            os.mknod(node, stat.S_IFCHR | 0o600, os.stat(path).st_rdev)
+        props.append(" ".join([f"BindPaths={disk}:/root.ext4", *(f"{node}:{path}" for path, node in nodes.items())]))
     sp.run(["systemd-run", "--collect", "--quiet", "--service-type=exec", "--unit", name,
             *(word for prop in props for word in ("-p", prop)), "/usr/bin/python3", "-c", HOLD], check=True)
     root = Path("/proc", check.output("systemctl", "show", name, "-p", "MainPID", "--value"))
     e = check.Engine(name, name + ".service", root, disk, name, 0)
     uid = check.identity(e)["uid"][0]
     if not shared:
-        os.chown(node, uid, uid)
-        node.unlink()
+        for node in nodes.values():
+            os.chown(node, uid, uid)
+            node.unlink()
     deadline = time.monotonic() + 10
     while not any(os.readlink(fd).startswith("/dev/kvm") for fd in (root / "fd").iterdir()):
         assert time.monotonic() < deadline
@@ -80,8 +84,29 @@ def rehearse(case, expected, shared=False, extra=()):
         for n in (1, 2):
             name = f"vbox021-{case}-{n}"
             sp.run(["systemctl", "stop", name], stderr=sp.DEVNULL)
-            Path("/dev", name).unlink(missing_ok=True)
+            for node in Path("/dev").glob(name + "-*"):
+                node.unlink()
             shutil.rmtree(name, ignore_errors=True)
+
+
+def killed():
+    """The control of the memory counters: a service at its limit loses a child, and both counters say so."""
+    name, before = "vbox021-memory", check.kills()
+    try:
+        sp.run(["systemd-run", "--collect", "--quiet", "--service-type=exec", "--unit", name, "-p", "MemoryMax=64M",
+                "-p", "MemorySwapMax=0", "-p", "OOMPolicy=continue", "/bin/sh", "-c",
+                "/usr/bin/python3 -c 'bytearray(200 << 20)'; exec sleep 600"], check=True)
+        root = Path("/proc", check.output("systemctl", "show", name, "-p", "MainPID", "--value"))
+        deadline = time.monotonic() + 20
+        while (root / "comm").read_text() != "sleep\n":
+            assert time.monotonic() < deadline
+            time.sleep(.05)
+        got = check.memory(check.group(root))
+        print("stand-in killed for memory", got, "on the host", check.kills() - before)
+        assert got["events"]["oom_kill"] == 1 == check.kills() - before
+        assert "killed" in check.excess(got, 1 << 30, 1, 0)
+    finally:
+        sp.run(["systemctl", "stop", name], stderr=sp.DEVNULL)
 
 
 def plumbing(box, e):
@@ -92,7 +117,8 @@ def plumbing(box, e):
         assert (check.group(e.root) / "cgroup.procs").exists()
         print(turn, "sockets, namespace and cgroup found")
         if turn == "started":
-            box.sleep()
+            last = check.watched(e, box.sleep)
+            print("looked at its memory", last["looks"], "times while it was saved")
             assert box.state == "asleep" and check.saved_memory(e).is_file() and not e.root.exists()
             assert box.run("cat /marker").stdout == e.marker
             e = check.engine(box, e.offset)
@@ -102,7 +128,8 @@ def main():
     host = os.stat(check.KVM)
     print("host kvm", oct(stat.S_IMODE(host.st_mode)), grp.getgrgid(host.st_gid).gr_name)
     rehearse("separate", [])
-    rehearse("shared", ["kvm", "handles", "devices", "shared user", "shared group", "host group", "shared disk owner"],
+    rehearse("shared", ["nodes", "handles", "devices", "shared user", "shared group", "host group", "shared disk owner"],
              shared=True)
     rehearse("wide", ["devices"], extra=("/dev/fuse",))
+    killed()
     print("stand-ins ok")
