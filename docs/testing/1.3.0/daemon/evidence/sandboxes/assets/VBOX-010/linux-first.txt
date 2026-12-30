@@ -1,0 +1,49 @@
+system Linux-7.0.0-1020-azure-x86_64-with-glibc2.39 x86_64
+client 223291dcddb92026ec3dbbf650a18a0dfbafee1630c6ede348381c06e48de671 41088024 bytes
+nca 1.3.0 (admin API v3)
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024 at /usr/bin/ssh
+rsync  version 3.2.8  protocol version 31
+credential received for the expected cluster
+{"case": "context owner", "ok": true}
+{"case": "quota", "ok": true, "limits": [3000, 5368709120, 3]}
+{"case": "sandbox key main", "ok": true}
+{"case": "context main", "ok": true}
+{"case": "MCP tools/list", "ok": true, "count": 10}
+{"case": "ssh-config twice", "ok": true, "identical": true, "box_entries": 1, "unrelated": true, "entry": true, "kept": true, "read": ["user runner", "hostname unrelated.invalid", "port 2222", "identityfile ~/.ssh/id_rsa", "identityfile ~/.ssh/id_ecdsa", "identityfile ~/.ssh/id_ecdsa_sk", "identityfile ~/.ssh/id_ed25519", "identityfile ~/.ssh/id_ed25519_sk", "identityfile ~/.ssh/id_xmss", "identityfile ~/.ssh/id_dsa"]}
+{"case": "sandbox new linux-laptop", "ok": true, "exit": 0}
+{"case": "ready linux-laptop", "ok": true, "state": "running", "seconds": 0.81}
+{"case": "box list with linux-laptop", "ok": true, "names": ["linux-laptop"]}
+{"case": "run exit 37", "ok": true, "exit": 37}
+{"case": "nca box ssh linux-laptop", "ok": true, "exit": 0}
+{"case": "ssh linux-laptop", "ok": true, "exit": 0}
+{"case": "scp", "ok": true, "size": 1048576, "source": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83", "guest": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "rsync", "ok": true, "size": 1048576, "local": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "distinct SSH session identities", "ok": true, "observed": 2}
+{"case": "verified same SSH host", "ok": true, "matches": 2}
+{"case": "no session key left behind", "ok": true, "left": []}
+VS Code 1.151.1 c1deb877948ed2fc
+extensions ms-vscode-remote.remote-ssh@0.128.0 nca-check.vbox010@0.0.1
+{"case": "VS Code Remote SSH edit and read", "ok": true, "seconds": 30.5, "version": "1.151.1", "remote": "ssh-remote", "folder": "vscode-remote://ssh-remote+linux-laptop.box/root/project", "before": "before\n", "edited": true, "saved": true, "after": "before\nedited from linux over Remote SSH\n", "kernel": "7.2.8"}
+{"case": "the sandbox holds the edit", "ok": true, "note": ["before", "edited from linux over Remote SSH"], "kernel": "7.2.8", "server_processes": "5"}
+{"case": "sandbox key revoke", "ok": true}
+{"case": "context revoke", "ok": true}
+{"case": "private listeners", "ok": true, "forward": ["127.0.0.1"], "guest": [[true, 18210]], "public_address": {"443": "open", "22": "closed", "18210": "closed"}}
+{"case": "revoke live", "ok": true, "echoed": 14}
+{"case": "revoke disconnect", "ok": true, "seconds": {"ssh": 0.792, "output": 0.431, "forward": 0.802}, "ssh_exit": 255, "output_exit": 1, "clock_doubt": 0.053}
+{"case": "revoke reconnect", "ok": true, "nca_ssh_exit": 255, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "revoke server still live", "ok": true}
+{"case": "sandbox key expire", "ok": true}
+{"case": "context expire", "ok": true}
+{"case": "administrator key refused", "ok": true, "revoke": 200, "exit": 1, "error": "error: unauthenticated: invalid or expired credential (request req_97e6bd1405bb4d238963ec7bf20ec9ef)"}
+{"case": "expire live", "ok": true, "echoed": 14}
+{"case": "expire disconnect", "ok": true, "seconds": {"ssh": 0.404, "output": 0.968, "forward": 0.388}, "ssh_exit": 255, "output_exit": 1, "clock_doubt": 0.052}
+{"case": "expire reconnect", "ok": true, "nca_ssh_exit": 255, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "expire server still live", "ok": true}
+{"case": "sandbox new linux-minimal", "ok": true, "exit": 0}
+{"case": "ready linux-minimal", "ok": true, "state": "running", "seconds": 0.96}
+{"case": "box list with linux-minimal", "ok": true, "names": ["linux-minimal"]}
+{"case": "nca box ssh linux-minimal", "ok": true, "exit": 0}
+{"case": "ssh linux-minimal", "ok": true, "exit": 0}
+{"case": "image without sshd", "ok": true, "image": "BusyBox v1.38.0 (2026-05-13 02:21:49 UTC) multi-call binary.", "sshd_on_its_disk": [], "tools_disk": "/.nca/bin/sshd"}
+cluster side told 200
+linux incomplete cases []

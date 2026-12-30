@@ -184,7 +184,7 @@ class Runner:
         image = self.ssm.get_parameter(Name=self.check.IMAGE.format("26.04"))["Parameter"]["Value"]
         request = dict(
             ImageId=image, InstanceType=args.type, MinCount=1, MaxCount=1, UserData=script,
-            SecurityGroupIds=[self.account.group], IamInstanceProfile={"Name": self.account.profile},
+            SecurityGroupIds=[self.account.group, *([self.account.web] if args.public else [])], IamInstanceProfile={"Name": self.account.profile},
             CpuOptions={"NestedVirtualization": "enabled"}, InstanceInitiatedShutdownBehavior="terminate",
             MetadataOptions={"HttpTokens": "required", "HttpPutResponseHopLimit": 1},
             BlockDeviceMappings=[{"DeviceName": "/dev/sda1", "Ebs": {
@@ -277,6 +277,8 @@ class Runner:
                 return None
 
     def run(self, args, command):
+        if args.public and not self.account.web:
+            self.stop("--public needs the stack's web group, which this stack does not have")
         if args.type not in PRICES:
             self.stop(f"--type is one of {', '.join(PRICES)}")
         if not self.check.RECORD.match(args.record) or not 5 <= args.minutes <= 240 or not 30 <= args.disk <= 300:
@@ -432,6 +434,7 @@ def main():
     p.add_argument("--disk", type=int, default=60, help="GB")
     p.add_argument("--wait", type=int, default=30, help="minutes to wait while AWS has no room")
     p.add_argument("--spot", action="store_true", help="half the price; AWS may take the machine back")
+    p.add_argument("--public", action="store_true", help="the internet reaches ports 80 and 443, as `# public: yes`")
     p.add_argument("--quiet", action="store_true", help="for timed checks: send the output only at the end")
     args = p.parse_args(argv)
     if args.action == "run" and not (args.record and args.out and command):

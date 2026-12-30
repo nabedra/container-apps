@@ -1,0 +1,90 @@
+== attempt 1
+01:48:27 machine at 62 s: check starts
+mkfs.xfs version 6.18.0
+68c92577dc864b7bddb9c8eb51a0cf1bca357df4
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+f7550c1ba5d1b6f1fd4a2f194cc8e4f06a0aa352070ac3e314e4ccec7e615982
+be68f1bd8d508ea1d76df3bdd7c0e92f2a8bf8093c2c366e5e32f13b2440a56a  host
+133d537fb76587837f31a0c126ad11edab53364611106420326aa8e95a29f745  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+BusyBox image: 457 files, named sshd: 0
+machine preparing the sandbox runtime and default image
+01:48:59 the clients know the cluster
+machine ready
+serving linux
+sealed one key for linux 7868b985d1c8c3543aa8dbea7f2e5cb68d2b3531a285df351984b1dfd1bfe450
+linux revoke 200
+linux revoke-owner 200
+01:51:24 machine at 239 s: end passed (check, exit 0)
+done ['linux'] keys revoked at the end 3 of 3
+sandboxes left []
+01:51:52 machine terminated, 0 disks and 0 objects left; 4.6 minutes, $0.037
+== attempt 2
+02:00:12 machine at 62 s: check starts
+mkfs.xfs version 6.18.0
+759a67c90d2d4272a5e6642df6e7fa883c11677c
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+f7550c1ba5d1b6f1fd4a2f194cc8e4f06a0aa352070ac3e314e4ccec7e615982
+53e690dadefe546d06392dcb03bed325a8a3b32a27f43dc2cdad0d7379d74984  host
+133d537fb76587837f31a0c126ad11edab53364611106420326aa8e95a29f745  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+BusyBox image: 457 files, named sshd: 0
+machine preparing the sandbox runtime and default image
+02:00:45 the clients know the cluster
+machine ready
+serving linux,windows
+sealed one key for linux bec0087293850428d66fdf22b01d1ec6938af295a052fc325317af56a8ef333d
+linux revoke 200
+linux revoke-owner 200
+sealed one key for windows 9ea27e7133f11790451f580d3e79cdd0d38dad3b22c92e856689fcd7edb98f09
+windows revoke 200
+windows revoke-owner 200
+02:04:44 machine at 338 s: end passed (check, exit 0)
+done ['linux', 'windows'] keys revoked at the end 4 of 4
+sandboxes left []
+02:05:14 machine terminated, 0 disks and 0 objects left; 6.1 minutes, $0.049
+== attempt 3
+02:22:03 machine at 62 s: check starts
+mkfs.xfs version 6.18.0
+58b32b430515727c89e061957e3076670a253625
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+f7550c1ba5d1b6f1fd4a2f194cc8e4f06a0aa352070ac3e314e4ccec7e615982
+92aacc2f0bdc982cc5ea769075868be4a32c039d1ae4f96205b0e7523d9efb9b  host
+133d537fb76587837f31a0c126ad11edab53364611106420326aa8e95a29f745  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+BusyBox image: 457 files, named sshd: 0
+machine preparing the sandbox runtime and default image
+02:22:36 the clients know the cluster
+machine ready
+serving macos
+sealed one key for macos 21d78c4de984a92ba04221bc51f14e6283bfb0fd303b75607608e2a97c468caa
+macos revoke 200
+macos revoke-owner 200
+02:25:01 machine at 246 s: end passed (check, exit 0)
+done ['macos'] keys revoked at the end 3 of 3
+sandboxes left []
+02:25:32 machine terminated, 0 disks and 0 objects left; 4.6 minutes, $0.037

@@ -1,5 +1,8 @@
 #!/bin/bash
 # bash run.sh BUILD_DIR WP0_FIXTURE STAGE UBUNTU_IMAGE
+# With NAME SYSTEMS SECONDS INBOX after them it only serves the cluster to native.py on other hosts.
+# NAME is the address they use, SYSTEMS as linux,macos,windows. INBOX is a folder or an s3:// prefix
+# where the public halves arrive as SYSTEM.pem and where ready.json goes.
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common="$here/../VBOX-024"
@@ -13,14 +16,18 @@ if [[ $1 == --check ]]; then
     mkdir -m700 "$HOME"
     # Allow for conversion of the local Ubuntu base image before creating any guest.
     sed 's/time.monotonic() + 180/time.monotonic() + 600/' "$here/../VBOX-023/fixture.py" >bin/fixture.py
+    if [[ -n ${2:-} ]]; then
+        export API_NAME=$2
+        exec python3 -I -B -u "$here/serve.py" "$3" "$4"
+    fi
     exec python3 -I -B -u "$here/check.py"
-    exit
 fi
 if [[ $1 != --inside ]]; then
     bin=$(realpath "$1")/target/debug
     proof=$(realpath "$2")
     stage=$(realpath "$3")
     image=$4
+    serve=("${@:5}")
     work=$(mktemp -d /var/tmp/vbox024.XXXXXXXX)/work
     mkdir "$work"
     reg=vbox024-registry-$$
@@ -52,7 +59,16 @@ if [[ $1 != --inside ]]; then
     (cd "$stage" && sha256sum cloud-hypervisor vmlinux tools.ext4)
     debugfs -R 'cat /nca-guest' "$stage/tools.ext4" 2>/dev/null | sha256sum
     grep -E '^tag now sha256:' "$work/build-info"
-    sudo -n unshare --net bash "$here/run.sh" --inside "$work"
+    listed=$(docker create "$repo:default")
+    docker export "$listed" | tar t >"$work/busybox.files"
+    docker rm "$listed" >/dev/null
+    echo "BusyBox image: $(wc -l <"$work/busybox.files") files, named sshd: $(grep -c sshd "$work/busybox.files" || true)"
+    if ((${#serve[@]})); then
+        bash "$here/relay.sh" "$work" "${serve[3]}" &
+        relay=$!
+        trap 'kill $relay; wait $relay || true; bash "$common/run.sh" "$work" cleanup' EXIT
+    fi
+    sudo -n unshare --net bash "$here/run.sh" --inside "$work" "${serve[@]:0:3}"
     exit
 fi
 cd "$2"
@@ -64,10 +80,11 @@ if compgen -G '/run/netns/nca-sb_*' >/dev/null ||
     echo 'another cluster owns the first sandbox unit' >&2
     exit 1
 fi
-truncate -s 16G ready/volume
+truncate -s "$([[ -n ${3:-} ]] && echo 40G || echo 16G)" ready/volume
 ./formatter -q -m reflink=1 ready/volume
 mount -t xfs -o loop,nodev,nosuid ready/volume ready/data
 cleanup() {
+    jobs -p | xargs -r kill
     for box in ready/data/sandboxes/boxes/sb_*; do
         id=$(basename "$box")
         if [[ $id =~ ^sb_[0-9a-f]{12}$ ]] && systemctl is-active --quiet "nca-sandbox@$id.service"; then
@@ -86,4 +103,8 @@ ip addr add 10.90.24.1/32 dev lo
 ip netns add "vbox010-$$"
 ip netns del "vbox010-$$"
 [[ $(findmnt -no PROPAGATION /run/netns) == shared ]]
-unshare --mount --propagation unchanged bash "$here/run.sh" --check
+if [[ -n ${3:-} ]]; then
+    # The namespace has no route. Two sockets in the file system lead out of it.
+    python3 -I -B "$here/relay.py" "$PWD/api.sock" 10.90.23.1:7400 "$PWD/side.sock" 10.90.23.1:8080 &
+fi
+unshare --mount --propagation unchanged bash "$here/run.sh" --check "${@:3}"
