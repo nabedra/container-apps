@@ -1,4 +1,5 @@
 """VBOX-002. Run once from run.sh in a private four-machine cluster. `rehearse` leaves out the leader change and the update."""
+from datetime import datetime, timezone
 import hashlib
 import multiprocessing as mp
 import os
@@ -61,7 +62,7 @@ def wait_for(label, sample, seconds=100):
     start = time.monotonic()
     while time.monotonic() - start < seconds:
         if result := sample():
-            print(label, "after", round(time.monotonic() - start, 1), "s")
+            print(label, "after", round(time.monotonic() - start, 1), "s, at", datetime.now(timezone.utc))
             return result
         time.sleep(.5)
     raise TimeoutError(f"{label}: not within {seconds} s")
@@ -311,7 +312,6 @@ def failure(phase, exc):
     if isinstance(exc, sp.CalledProcessError):
         print("command said", exc.stdout.strip(), exc.stderr.strip())
     problems.append(phase)
-
 
 
 if __name__ == "__main__":
