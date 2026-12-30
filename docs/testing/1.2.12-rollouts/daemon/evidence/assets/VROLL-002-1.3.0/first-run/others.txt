@@ -1,0 +1,38 @@
+(a) as it was, 5 of 5: PASS
+(a) one more broken than on the wire, 7 of 5: FAIL
+(a) one more asked than on the wire, 5 of 7: FAIL
+(a) 3 more broken, 8 of 5: FAIL
+(a) 12 more asked, 5 of 17: FAIL
+(a) none broken, 0 of 0: FAIL
+(a) all twice, 10 of 10: FAIL
+(b) as it was, 6 of 29: PASS
+(b) one more broken than on the wire, 8 of 29: FAIL
+(b) one more asked than on the wire, 6 of 34: FAIL
+(b) 3 more broken, 9 of 29: FAIL
+(b) 12 more asked, 6 of 41: FAIL
+(b) none broken, 0 of 23: FAIL
+(b) all twice, 12 of 58: FAIL
+(c) as it was, 5 of 5: PASS
+(c) one more broken than on the wire, 7 of 5: FAIL
+(c) one more asked than on the wire, 5 of 7: FAIL
+(c) 3 more broken, 8 of 5: FAIL
+(c) 12 more asked, 5 of 17: FAIL
+(c) none broken, 0 of 0: FAIL
+(c) all twice, 10 of 10: FAIL
+(d) as it was, 8 of 152: PASS
+(d) one more broken than on the wire, 9 of 152: FAIL
+(d) one more asked than on the wire, 8 of 153: FAIL
+(d) 3 more broken, 11 of 152: FAIL
+(d) 12 more asked, 8 of 164: FAIL
+(d) none broken, 0 of 144: FAIL
+(d) all twice, 16 of 304: FAIL
+(d) the broken ones not among the asked, 8 of 144: FAIL
+(e) as it was, 6 of 6: NOT OBSERVED
+(f) as it was, 11 of 397: PASS
+(f) one more broken than on the wire, 19 of 397: FAIL
+(f) one more asked than on the wire, 11 of 405: FAIL
+(f) 3 more broken, 14 of 397: FAIL
+(f) 12 more asked, 11 of 409: FAIL
+(f) none broken, 0 of 386: FAIL
+(f) all twice, 22 of 794: FAIL
+CONTROL DID NOT HOLD

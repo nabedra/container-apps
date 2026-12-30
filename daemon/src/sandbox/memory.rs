@@ -94,21 +94,37 @@ impl Vm {
     async fn try_snapshot(&self, copy: Option<(&Vm, u64)>) -> Result<()> {
         clear(&self.snapshot_dir())?;
         self.sync().await?;
+        // The guest stands still until save_paused resumes it. A thread and
+        // runtime of its own keep that independent of the daemon's other
+        // tasks, which may block a worker on the disk for seconds, and of a
+        // caller that gives up.
+        let vm = self.clone();
+        let copy = copy.map(|(child, size)| (child.disk.clone(), size));
+        tokio::task::spawn_blocking(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?
+                .block_on(vm.save_paused(copy))
+        })
+        .await?
+    }
+
+    async fn save_paused(&self, copy: Option<(PathBuf, u64)>) -> Result<()> {
         let result = async {
             self.request("PUT", "vm.pause", None).await?;
-            if let Some((child, size)) = copy {
+            if let Some((path, size)) = &copy {
                 // The pause finished every disk request. Copy the disk before
-                // the engine queues its memory: the reflink writes back what
+                // the engine writes its memory: the reflink writes back what
                 // is still dirty, and must not wait behind gigabytes.
-                let source = disk::open(&self.disk)?;
-                let path = child.disk.clone();
-                tokio::task::spawn_blocking(move || disk::reflink(&source, &path, size)).await??;
+                disk::reflink(&disk::open(&self.disk)?, path, *size)?;
             }
             self.request(
                 "PUT",
                 "vm.snapshot",
                 Some(&json!({
-                    "destination_url": "file:///snapshots"
+                    "destination_url": "file:///snapshots",
+                    // Only a fork's original waits to go on.
+                    "direct": copy.is_some()
                 })),
             )
             .await?;
@@ -188,6 +204,15 @@ impl Vm {
             }
             .await;
             if let Err(e) = saved {
+                // The record can say Sleeping although its write failed. The
+                // guest goes on only once it says Running again.
+                if self.read()?.is_some_and(|r| r.phase == Phase::Sleeping) {
+                    record.phase = Phase::Running;
+                    if let Err(e) = self.persist(record).await {
+                        record.phase = Phase::Sleeping;
+                        return Err(e);
+                    }
+                }
                 record.phase = Phase::Running;
                 self.request("PUT", "vm.resume", None).await?;
                 return Err(e);
@@ -204,8 +229,13 @@ impl Vm {
         if restore.try_exists()? {
             fs::remove_dir_all(&restore)?;
         }
-        if !checkpoint.is_dir() {
-            return Err(invalid("missing memory checkpoint"));
+        // A wake that was cut short has used it up, or a part of it.
+        if PARTS
+            .iter()
+            .chain(&["cpu"])
+            .any(|name| !checkpoint.join(name).is_file())
+        {
+            return Ok(None);
         }
         if fs::read_to_string(checkpoint.join("cpu"))? != model()? {
             return Ok(None);
@@ -234,6 +264,16 @@ impl Vm {
         } else if cfg["net"].as_array().is_some_and(|n| !n.is_empty()) {
             return Err(invalid("missing network policy"));
         }
+        let grown = cfg["memory"]["hotplugged_size"].as_u64().unwrap_or(0) > 0;
+        if grown {
+            // This memory comes back page by page. With io_uring the engine's
+            // disk thread doesn't sleep on a missing page: it tries again
+            // without end and takes the CPU from the thread that brings the
+            // page. Linux AIO sleeps.
+            for disk in cfg["disks"].as_array_mut().into_iter().flatten() {
+                disk["disable_io_uring"] = json!(true);
+            }
+        }
         // Keep the sealed checkpoint retryable through launch and restore
         // failures. Only the config needs an incarnation-specific copy.
         disk::private(&restore)?;
@@ -245,15 +285,13 @@ impl Vm {
         fs::set_permissions(path, fs::Permissions::from_mode(0o444))?;
         fs::set_permissions(&restore, fs::Permissions::from_mode(0o555))?;
         let memory = &cfg["memory"];
-        Ok(Some(
-            if memory["hotplugged_size"].as_u64().unwrap_or(0) > 0 {
-                Layout::Grown
-            } else if memory["hotplug_size"].is_null() {
-                Layout::Static
-            } else {
-                Layout::Growable
-            },
-        ))
+        Ok(Some(if grown {
+            Layout::Grown
+        } else if memory["hotplug_size"].is_null() {
+            Layout::Static
+        } else {
+            Layout::Growable
+        }))
     }
 
     pub(super) async fn restore(
@@ -307,12 +345,23 @@ impl Vm {
             return Err(invalid("cannot restore programs in the fork"));
         }
         // Invalidate before any vCPU can change the matching disk.
-        fs::remove_dir_all(self.checkpoint())?;
+        let checkpoint = self.checkpoint();
+        if checkpoint.try_exists()? {
+            fs::remove_dir_all(checkpoint)?;
+        }
         File::open(self.disk.parent().unwrap())?.sync_all()?;
         if restored {
-            self.request("PUT", "vm.resume", None).await?;
-            guest::configure(self, &spec.hostname, options).await?;
-            return Ok(false);
+            let answered = async {
+                self.request("PUT", "vm.resume", None).await?;
+                guest::configure(self, &spec.hostname, options).await
+            };
+            match answered.await {
+                Ok(()) => return Ok(false),
+                Err(e) if fork => return Err(e),
+                // The guest may have written to its disk, so its saved
+                // programs can't be used twice. Its files can.
+                Err(_) => self.halt().await?,
+            }
         }
         self.boot(spec, runtime, options).await?;
         Ok(true)

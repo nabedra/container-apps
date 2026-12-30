@@ -186,6 +186,7 @@ impl<'a> Access<'a> {
         use SandboxState::*;
         let mut changes = self.state.changes();
         let mut touched = false;
+        let mut waking = false;
         loop {
             changes.borrow_and_update();
             self.recheck()?;
@@ -220,7 +221,13 @@ impl<'a> Access<'a> {
                     )
                     .with_details(view(&s)));
                 }
+                waking |= matches!(s.state, Pending | Starting);
                 match goal {
+                    // This call's wake failed. The next use tries again.
+                    Goal::Use if waking && s.state == Asleep && s.reason.is_some() => {
+                        return Err(Error::conflict(s.reason.as_deref().unwrap_or_default())
+                            .with_details(view(&s)));
+                    }
                     Goal::Use
                         if (s.state == Asleep && !s.evicting)
                             || (s.state == Running
@@ -228,14 +235,12 @@ impl<'a> Access<'a> {
                                 && !touched
                                 && now_ms().saturating_sub(s.used_at) >= 60_000) =>
                     {
-                        self.propose(
-                            SandboxRequest::Wake {
-                                name: s.name.clone(),
-                            },
-                            Some(s.id),
-                            None,
-                        )
-                        .await?;
+                        let wake = SandboxRequest::Wake {
+                            name: s.name.clone(),
+                        };
+                        // It may be over before the next read.
+                        waking = matches!(self.propose(wake, Some(s.id), None).await?,
+                            Outcome::Sandbox { sandbox } if sandbox.state == Pending);
                         touched = true;
                         continue;
                     }
