@@ -28,7 +28,7 @@ The template of the pod has the limit 0, which the machines already read as "non
 What is left:
 
 - A pod that fills its machine in many processes within 2 seconds, or within 5 seconds after its container was made, can still get a neighbour stopped.
-- Pods with a maximum above their reservation can still show the old behaviour, up to that maximum. That stays as it is for now.
+- Pods with a maximum above their reservation can still show the old behaviour, up to that maximum. That stays as it is for now. To let their processes go first too, without stopping the whole pod, was tried and dropped: the neighbour then ran on, but the machine did not answer for about 3 minutes, as long as the leak lasted.
 
 **Lists.** An older SDK expects a number for each pod. It gets all that the pod's machine has, which is the most the pod can take. Two new fields, `unlimited_cpu` and `unlimited_memory`, tell a newer SDK that there is no maximum, and it shows `None`.
 
