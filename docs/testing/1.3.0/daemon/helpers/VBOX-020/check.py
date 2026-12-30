@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import secrets
 import socket
 import sqlite3
 import ssl
@@ -22,9 +23,13 @@ from pathlib import Path
 from urllib.parse import quote
 
 here = Path(__file__).resolve().parent
-sys.path[:0] = [str(here.parent / "VBOX-023"),
-                str(here.parents[3] / "1.2.5/daemon/helpers/shared")]
+sys.path[:0] = [str(here), str(here.parent / "VBOX-023"),
+                str(here.parents[3] / "1.2.5/daemon/helpers/shared"),
+                str(here.parents[5] / "sdk/python/src")]
+import events as lifecycle
 from fixture import HOME, Local, api
+from nabedra_container_apps import Cluster, ForbiddenError, Job, Secret, ValidationError, Webhook
+from nabedra_container_apps.specs import _EVENT_TYPES
 from website import Site
 
 
@@ -42,6 +47,11 @@ stream_headers = {"Connection": "Upgrade", "Upgrade": "tcp"}
 faults = []
 history = {}
 outcomes = {}
+causes = []
+latest = {}
+# Private values of the check. None may appear in an event.
+private = {word: "canary-" + word + "-" + secrets.token_hex(8)
+           for word in ("env", "setup", "output", "command", "file", "path")}
 
 
 def check(condition, label):
@@ -81,6 +91,33 @@ def direct(method, path, body=None, home=HOME):
             conn.sock.sendall(b"hello\n")
             return 101, r.fp.readline(40)
         return r.status, r.read()
+
+
+def unit(identity):
+    """What the host runs, whatever the API says."""
+    return sp.run(["systemctl", "is-active", "nca-sandbox@" + identity + ".service"],
+                  capture_output=True, text=True).stdout.strip()
+
+
+def now():
+    return time.time_ns() // 1_000_000
+
+
+def step(kind, row, state=None, machine=lifecycle.HOST, **data):
+    """One event a request must produce. Without a state it is about a saved disk."""
+    fields = {k: row[k] for k in ("id", "name", "labels")}
+    if state:
+        fields.update({k: row[k] for k in ("cpu", "memory", "disk")}, state=state, machine=machine)
+    return {"type": "sandbox." + kind, "data": fields | data}
+
+
+def placed(row, *more):
+    return [step("created", row, "pending", None), step("starting", row, "starting"), *more]
+
+
+def caused(begin, *steps):
+    """Record what a request that began at `begin` and has just been answered must have produced."""
+    causes.append({"begin": begin, "end": now() + 1, "steps": list(steps)})
 
 
 def status(home):
@@ -165,7 +202,8 @@ def fixture():
         site = QuietSite("site", ".", "https://10.90.24.1:8444/link", "10.90.24.1:8444", "hold")
         site.start()
         stack.callback(site.stop)
-        link = api("links", {"token": site.token("test")})
+        private["link token"] = site.token("test")
+        link = api("links", {"token": private["link token"]})
         assert link["scope"] == "admin"
         until(lambda: site.state()["links"]["test"]["bound"])
         print("link bound")
@@ -211,12 +249,19 @@ def observe(row):
     print("observed", row["name"], data, "reason", bool(row["reason"]))
     check(re.fullmatch("sb_[0-9a-f]{12}", row["id"]), "ID format")
     history.setdefault(row["id"], []).append(data)
+    latest[row["name"]] = row
+    if row["state"] in ("running", "asleep"):
+        engine = unit(row["id"])
+        print("engine of", row["id"], engine)
+        check((engine == "active") == (row["state"] == "running"), "engine " + row["state"])
     return row
 
 
 def main_box(conn, name):
     path = boxes + "/" + name
-    body = dict(size, name=name, labels=labels, setup="sleep 2")
+    body = dict(size, name=name, labels=labels, env={"PRIVATE": private["env"]},
+                setup="sleep 2 # " + private["setup"])
+    begin = now()
     with ThreadPoolExecutor(1) as pool:
         future = pool.submit(call, conn, "POST", boxes, body, 201)
         seen = None
@@ -232,6 +277,7 @@ def main_box(conn, name):
     row = observe(call(conn, "GET", path))
     check(row["id"] == created["id"] and row["state"] == "running" and row["machine"]
           and row["labels"] == labels and row["name"] == name, "created and running")
+    caused(begin, *placed(row, step("running", row, "running")))
     return row
 
 
@@ -254,8 +300,8 @@ def names():
 
 
 def files(conn, path):
-    raw = b"\xff\x01test"
-    f = path + "/files?path=/tmp/sample"
+    raw = b"\xff\x01test" + private["file"].encode()
+    f = path + "/files?path=/tmp/sample-" + private["path"]
     call(conn, "PUT", f, raw, 204)
     single = call(conn, "GET", f, mode="raw")
     archive = io.BytesIO()
@@ -287,7 +333,7 @@ PY"""
 
 def commands(conn, path):
     cmds = path + "/commands"
-    cmd = call(conn, "POST", cmds, {"command": "echo ready; while read line; do echo got-$line; done",
+    cmd = call(conn, "POST", cmds, {"command": "echo ready; while read line; do echo got-$line; done # " + private["command"],
                                     "background": True})["id"]
     current = cmds + "/" + cmd
     call(conn, "POST", current + "/input", b"sample\n", 204)
@@ -350,21 +396,34 @@ def control(label, operation):
 
 
 def remove(conn, name):
+    row = latest.pop(name)
+    begin = now()
     check(call(conn, "DELETE", boxes + "/" + name) == {"removed": True}, "removed " + name)
+    if row["machine"]:
+        caused(begin, step("removing", row, "removing"), step("removed", row, "removing"))
+    else:
+        caused(begin, step("removed", row, "pending", None))
+    code, engine = direct("GET", boxes + "/" + name)[0], unit(row["id"])
+    print("after removal", row["id"], code, "engine", engine)
+    check(code == 404 and engine != "active", "gone " + name)
 
 
 def queued():
     body = dict(size, name="queued", memory=1 << 40)
+    begin = now()
     row = observe(call(direct, "POST", boxes, body, 202))
+    caused(begin, step("created", row, "pending", None), step("waiting", row, "pending", None))
     check(row["state"] == "pending" and row["reason"], "pending reason")
     print("capacity reason", row["reason"] if re.fullmatch(r"[a-zA-Z0-9 ,.:()_-]+", row["reason"]) else "present")
     remove(direct, "queued")
 
 
 def rejected_setup():
-    body = dict(size, name="bad-setup", setup="exit 19")
+    body = dict(size, name="bad-setup", setup="echo " + private["output"] + "; exit 19")
+    begin = now()
     error = call(linked, "POST", boxes, body, 409)
     row = observe(call(linked, "GET", boxes + "/bad-setup"))
+    caused(begin, *placed(row, step("failed", row, "failed")))
     check(row["state"] == "failed" and row["reason"] and "setup" in row["reason"].lower()
           and row["id"] == error["details"]["id"], "failed setup reason")
     print("failed reason contains setup", "setup" in row["reason"].lower())
@@ -373,17 +432,25 @@ def rejected_setup():
 
 def save(conn, path):
     name = "saved-" + conn.__name__
+    box = latest[path.split("/")[-1]]
+    begin = now()
     row = call(conn, "POST", path + ":save", {"name": name})
+    caused(begin, step("saving", box, "running"),
+           step("saved", box, snapshot=name, snapshot_id=row["id"], size=row["size"]))
     listing = call(conn, "GET", snaps)
     check(listing["items"] == [row] and row["size"] > 0 and row["labels"] == labels, "snapshot")
     print("saved bytes", row["size"], "stored", row["stored"])
     outcomes[conn]["snapshot"] = (row["size"], row["stored"], row["labels"])
+    begin = now()
     check(call(conn, "DELETE", snaps + "/" + name) == {"removed": True}, "snapshot deletion")
+    caused(begin, step("snapshot_removed", row))
 
 
 def fork(conn, path):
     name = "copy-" + conn.__name__
+    begin = now()
     row = observe(call(conn, "POST", path + ":fork", {"name": name}, 201))
+    caused(begin, *placed(row, step("running", row, "running")))
     check(row["state"] == "running" and row["name"] == name, "forked child")
     outcomes[conn]["fork"] = stable(row)
     remove(conn, name)
@@ -395,22 +462,30 @@ def stable(row):
 
 
 def resize(conn, path):
+    old = latest[path.split("/")[-1]]
+    begin = now()
     row = observe(call(conn, "POST", path + ":resize", {"disk": 3 << 30}))
+    caused(begin, step("resizing", old, "running"), step("resized", row, "running"))
     check(row["disk"] == 3 << 30 and row["state"] == "running", "resize")
     outcomes[conn]["resize"] = stable(row)
 
 
 def url(conn, path):
     name = path.split("/")[-1]
+    begin = now()
     result = call(conn, "POST", path + "/urls", {"port": 3000, "public": False})
+    caused(begin, step("url_changed", latest[name], "running"))
     expected = "https://" + name + "-3000.box.test/?nca="
     ok = result["url"].startswith(expected) and len(result["url"]) > len(expected)
     check(ok, "private URL")
+    private["URL token of " + conn.__name__] = result["url"].split("?nca=")[1]
     print("private URL matches host and port", ok)
 
 
 def sleep(conn, path):
+    begin = now()
     row = observe(call(conn, "POST", path + ":sleep", {}))
+    caused(begin, step("sleeping", row, "running"), step("asleep", row, "asleep"))
     check(row["state"] == "asleep", "sleep")
     outcomes[conn]["sleep"] = stable(row)
 
@@ -433,37 +508,161 @@ def handoff(controllers):
     check(after == before and len(before) == 2, "leader state and labels")
 
 
-def evidence():
-    visible = []
-    path = "/v3/events?limit=1000"
+def pages(conn, query="", **options):
+    """Every page of the public listing, as an API client reads it."""
+    rows, token = [], None
     while True:
-        page = call(direct, "GET", path)
-        visible.extend(page["items"])
+        path = "/v3/events?limit=20" + query + ("&page_token=" + quote(token, safe="") if token else "")
+        code, raw = conn("GET", path, **options)
+        assert code == 200, code
+        page = decode(raw)
+        rows += page["items"]
         token = page.get("next_page_token")
         if not token:
-            break
-        path = "/v3/events?limit=1000&page_token=" + quote(token, safe="")
-    public = [(r["type"], r["data"]) for r in visible if r["type"].startswith("sandbox.")]
-    print("all public events", len(visible), "sandbox events", len(public))
+            return rows
+
+
+def plain(event):
+    """An SDK event in the wire's own terms."""
+    return {"id": event.id, "type": event.type, "data": event.data,
+            "timestamp": round(event.timestamp.timestamp() * 1000)}
+
+
+def short(rows):
+    return [{k: r[k] for k in ("id", "type", "data", "timestamp")} for r in rows]
+
+
+def watched(client, types, seconds=4):
+    """Everything a watch from the first event yields before it is closed."""
+    with client.watch(events=types, cursor=0) as stream:
+        threading.Timer(seconds, stream.close).start()
+        return [plain(event) for event in stream]
+
+
+class Live(threading.Thread):
+    """A watch opened before the first sandbox and read while the sandboxes change."""
+
+    def __init__(self, client):
+        super().__init__(daemon=True)
+        self.stream = client.watch(events=["sandbox.*"])
+        self.rows, self.lag, self.error = [], [], None
+        self.start()
+
+    def run(self):
+        try:
+            for event in self.stream:
+                self.rows.append(plain(event))
+                self.lag.append(now() - self.rows[-1]["timestamp"])
+        except Exception as exc:
+            self.error = type(exc).__name__
+
+
+def refused(client, types, error):
+    try:
+        with client.watch(events=types, cursor=0) as stream:
+            threading.Timer(4, stream.close).start()
+            next(iter(stream), None)
+    except error as exc:
+        return exc.status
+    return None
+
+
+def python_filters(client, public, everything):
+    for types in (["sandbox.running"], ["sandbox.asleep", "sandbox.failed"], ["sandbox.*"],
+                  ["sandbox.snapshot_lost"], None):
+        rows = watched(client, types)
+        want = [e for e in (everything if types is None else public)
+                if types in (None, ["sandbox.*"]) or e["type"] in types]
+        print("Python watch", types, "events", len(rows), "expected", len(want))
+        # A watch of everything can also see what this function itself causes.
+        same = rows[:len(want)] == want if types is None else rows == want
+        check(same and bool(want) == (types != ["sandbox.snapshot_lost"]), "Python filter " + str(types))
+    code = refused(client, ["sandbox.unknown"], ValidationError)
+    print("Python watch of an unknown type", code)
+    check(code == 400, "unknown type")
+    scoped = client.tokens.create(scope="sandbox", labels=labels, secrets=[], connects_to=[])
+    with Cluster("10.90.23.1:7400", api_key=scoped.value) as team:
+        code = refused(team, ["sandbox.*"], ForbiddenError)
+    print("Python watch with a sandbox key", code)
+    check(code == 403, "sandbox key")
+    client.tokens.revoke(scoped.id)
+    # The declarations carry their own list of types.
+    names = sorted(t for t in _EVENT_TYPES if t.startswith("sandbox."))
+    source = (here.parents[5] / "daemon/src/types.rs").read_text()
+    catalog = sorted(set(re.findall(r'SANDBOX_[A-Z_]+ = "(sandbox\.[a-z_]+)"', source)))
+    hook = dict(url="https://hook.test/", secret=Secret("hook"))
+    Job("listener", image="busybox", on=names)
+    Webhook("listener", events=["sandbox.*"], **hook)
+    try:
+        Webhook("listener", events=["sandbox.unknown"], **hook)
+        unknown = "accepted"
+    except ValidationError:
+        unknown = "refused"
+    print("Python declarations know", len(names), "of", len(catalog), "types, unknown type", unknown)
+    check(names == catalog and len(names) == 22 and unknown == "refused", "Python declarations")
+
+
+def private_data(raw, stored):
+    for word, value in private.items():
+        print("private", word, "in events", raw.count(value))
+        check(value and value not in raw, "private " + word)
+    # The same search finds what the events should show, and the canaries where they are kept.
+    kept = [word for word in ("env", "setup") if private[word] in stored]
+    print("label in events", raw.count(labels["suite"]), "canaries in the private records", kept)
+    check(labels["suite"] in raw and kept == ["env", "setup"], "private search")
+
+
+def evidence(client, live, homes, stored):
+    # The first request sees every write answered so far.
+    everything = pages(direct)
+    public = [e for e in everything if e["type"].startswith("sandbox.")]
+    for cause in causes:
+        print("cause", json.dumps(cause))
+    for event in short(public):
+        print("public", json.dumps(event))
+    print("all public events", len(everything), "sandbox events", len(public))
+    faults.extend(lifecycle.judge(short(public), causes))
     with closing(sqlite3.connect("file:ready/data/state.db?mode=ro", uri=True)) as db:
-        events = [(kind, json.loads(data)) for kind, data in db.execute(
-            "select type,data from event where type like 'sandbox.%' order by seq")]
-    for kind, data in events:
-        print(kind, data.get("id"), data.get("state"), data.get("machine"))
-    print("stored sandbox events", len(events), "visible", len(public))
-    check(events and public == events, "public lifecycle events")
+        committed = [{"id": seq, "type": kind, "data": json.loads(data), "timestamp": ts}
+                     for seq, kind, ts, data in db.execute(
+                         "select seq,type,ts,data from event where type like 'sandbox.%' order by seq")]
+    print("committed sandbox events", len(committed), "equal to the public ones", committed == short(public))
+    check(committed and committed == short(public), "committed events")
+    for home in homes:
+        same = pages(direct, home=home)[:len(everything)] == everything
+        print("controller", status(home)["machine"], "shows the same events", same)
+        check(same, "events of every controller")
+    for query, kinds in [("&types=sandbox.*", None), ("&types=sandbox.running", ["sandbox.running"]),
+                         ("&types=sandbox.asleep,sandbox.failed", ["sandbox.asleep", "sandbox.failed"])]:
+        rows = [pages(c, query) for c in (direct, linked)]
+        want = [e for e in public if not kinds or e["type"] in kinds]
+        print("listing", query[1:], "direct", len(rows[0]), "linked", len(rows[1]), "expected", len(want))
+        check(want and rows == [want, want], "listing " + query)
+    try:
+        until(lambda: len(live.rows) >= len(public) or live.error, 10)
+    except TimeoutError:
+        pass
+    live.stream.close()
+    live.join(10)
+    print("live Python watch", len(live.rows), "error", live.error, "slowest ms", max(live.lag, default=None),
+          "same", live.rows == short(public))
+    check(live.rows == short(public) and not live.error, "live watch")
+    control("Python filters", lambda: python_filters(client, short(public), short(everything)))
+    private_data(json.dumps(everything, ensure_ascii=False), stored)
     for identity, rows in history.items():
-        own = [(k, d) for k, d in events if d.get("id") == identity]
-        kinds = [k.split(".")[1] for k, _ in own]
-        print(identity, "ordered", kinds)
-        check(kinds and kinds[0] == "created" and kinds[-1] == "removed", "event bounds")
+        own = [e for e in public if e["data"].get("id") == identity]
         for r in rows:
-            check(any(all(data.get(k) == v for k, v in r.items()) for _, data in own),
+            check(any(all(e["data"].get(k) == v for k, v in r.items()) for e in own),
                   "event state " + identity)
-        for state in {r["state"] for r in rows}:
-            expected = "waiting" if state == "pending" and rows[-1]["state"] == "pending" else state
-            if expected != "pending":
-                check(expected in kinds, "event " + expected)
+
+
+def records():
+    """The private records of the sandboxes that exist now, only to prove the canaries are there."""
+    with closing(sqlite3.connect("file:ready/data/state.db?mode=ro", uri=True)) as db:
+        for i, (address,) in enumerate(db.execute("select json_extract(record,'$.ip') from sandbox")):
+            if address:
+                private[f"address {i}"] = address
+        return "".join(row for row, in db.execute("select record from sandbox"))
 
 
 def run(controllers):
@@ -477,6 +676,7 @@ def run(controllers):
             originals[conn] = row["id"]
             outcomes[conn] = {"created": stable(row)}
     check(any(row["state"] == "starting" for rows in history.values() for row in rows), "starting")
+    stored = records()
     control("name checks", names)
     for conn, name in fixtures.items():
         path = boxes + "/" + name
@@ -493,18 +693,26 @@ def run(controllers):
     errors = [call(c, "GET", boxes + "/a", expected=404) for c in fixtures]
     check(errors[0]["code"] == errors[1]["code"] == "not_found"
           and errors[0]["message"] == errors[1]["message"], "missing resource")
+    begin = now()
     new = observe(call(linked, "POST", boxes, dict(size, name="a", labels=labels), 201))
+    caused(begin, *placed(new, step("running", new, "running")))
     print("reuse", originals.get(direct), new["id"])
     check(originals.get(direct) and new["id"] != originals[direct], "name reuse")
     remove(linked, "a")
     check(not api("sandboxes")["items"] and not api("sandbox-snapshots")["items"], "empty")
+    return stored
 
 
 if __name__ == "__main__":
     try:
         with fixture() as (controllers, site):
-            control("operations", lambda: run(controllers))
-            control("events", evidence)
+            key = api("tokens", {"scope": "admin"})
+            api("tokens/" + key["id"] + ":confirm", {})
+            private["API key"] = key["value"]
+            with Cluster("10.90.23.1:7400", api_key=key["value"], timeout="60s") as client:
+                live = Live(client)
+                stored = control("operations", lambda: run(controllers))
+                control("events", lambda: evidence(client, live, controllers or [HOME], stored or ""))
     except Exception as exc:
         report("fixture", exc)
         sys.exit(2)

@@ -1,0 +1,125 @@
+mkfs.xfs version 6.18.0
+5426bd917aec29c81c4aaf68c8dffe83c85346dc
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+f18809c4afb40e9b0390c80b81fb3ec246aaaeb4291b6f8f2640129f2223987e
+716330b73e1837ee0d9bf6d0fbcfacc455d92cba51d09e133222dccd1eb21e8c  host
+554a65a580ae11979ace55a3beb6b9e827eb20eddd53b50f54e0fc579d6af99f  nca
+2752e8e07cc981e8dc46946a89f072e311b22d221bd4ee0bcb9e851124b4b359  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 2.3369140625 wildcard *.links.test ingress 10.90.23.1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 01:27:11] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:27:11] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:27:11] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+serving north 8111 8222
+owner case alone, no domain declared yet
+leaf alone 400 the chain is incomplete: missing the certificate of "fixture-web". Ask your CA for the full chain file
+full chain stored uploaded ready *.links.test issuer fixture-web
+TLS pending north-8111.links.test SSLError None 1
+verified wildcard on ingress north-8111.links.test serial 256111154044328348143038378259910913977705738666
+before the link challenge lookup UDP 53 PermissionError
+before the link challenge lookup TCP 53 TimeoutError
+before the link packets dropped UDP, TCP [0, 0] to [1, 1]
+north-8111.links.test link 303 query removed True cookies 1
+north-8111.links.test cookie only 200 marker north:8111 matched True
+supplied wildcard fresh north-8111.links.test 404
+north-8111.links.test link 303 query removed True cookies 1
+north-8111.links.test cookie only 200 marker north:8111 matched True
+after the link challenge lookup UDP 53 PermissionError
+after the link challenge lookup TCP 53 TimeoutError
+after the link packets dropped UDP, TCP [1, 1] to [2, 2]
+ACME orders during the owner case 0 requests in this cluster 0
+ACME order 1 *.links.test replaces previous False
+without the upload: ACME orders 1 signed 0 lookup UDP PermissionError TCP TimeoutError packets dropped UDP, TCP [2, 2] to [3, 5]
+reported: 10.90.24.1 couldn't verify *.links.test. Delegate _acme-challenge.links.test to ingress and open TCP and UDP port 53, or supply a wildcard with nca cert add
+without the upload: the same private address gives SSLError
+rule removed, challenge lookup UDP 53 answered, code 0
+rule removed, challenge lookup TCP 53 answered, code 0
+ACME totals 1 orders 0 signed failure False
+VBOX-019 PASS
+
+=== whole record
+mkfs.xfs version 6.18.0
+5426bd917aec29c81c4aaf68c8dffe83c85346dc
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+f18809c4afb40e9b0390c80b81fb3ec246aaaeb4291b6f8f2640129f2223987e
+ad6c2052502140d156bdf7dcb85cca23bcb9ba99da1d08925d865f45e15f2bdb  host
+702b56764f8042b3962e4a84fff520aaf87502f1f8a72f2cb0fa187996b203bd  nca
+2752e8e07cc981e8dc46946a89f072e311b22d221bd4ee0bcb9e851124b4b359  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 1.74951171875 wildcard *.links.test ingress 10.90.23.1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 01:27:51] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:27:51] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:27:51] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+serving north 8111 8222
+serving south 8111 8222
+no domain 400 configure True forward True
+no domain forward 200 north:8111 matched True
+ACME order 1 *.links.test replaces previous False
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 1 lifetime 60 seconds
+TLS pending north-8111.links.test SSLError None 1
+verified wildcard on ingress north-8111.links.test serial 1
+ACME order 2 *.links.test replaces previous True
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 2 lifetime 3600 seconds
+verified wildcard on ingress north-8111.links.test serial 2
+north-8111.links.test link 303 query removed True cookies 1
+north-8111.links.test cookie only 200 marker north:8111 matched True
+north-8222.links.test link 303 query removed True cookies 1
+north-8222.links.test cookie only 200 marker north:8222 matched True
+south-8111.links.test link 303 query removed True cookies 1
+south-8111.links.test cookie only 200 marker south:8111 matched True
+forced cookie north-8111.links.test to north-8222.links.test 404
+forced cookie north-8111.links.test to south-8111.links.test 404
+forced cookie north-8222.links.test to north-8111.links.test 404
+forced cookie north-8222.links.test to south-8111.links.test 404
+forced cookie south-8111.links.test to north-8111.links.test 404
+forced cookie south-8111.links.test to north-8222.links.test 404
+north-8111.links.test fresh 404 marker north:8111 matched False
+north-8222.links.test fresh 404 marker north:8222 matched False
+south-8111.links.test fresh 404 marker south:8111 matched False
+south-8222.links.test fresh 200 marker south:8222 matched True
+leaf alone 400 the chain is incomplete: missing the certificate of "fixture-web". Ask your CA for the full chain file
+full chain stored uploaded ready *.links.test issuer fixture-web
+verified wildcard on ingress north-8111.links.test serial 42459063571323781101760045637409685390731280501
+before the link challenge lookup UDP 53 PermissionError
+before the link challenge lookup TCP 53 TimeoutError
+before the link packets dropped UDP, TCP [0, 0] to [1, 1]
+north-8111.links.test link 303 query removed True cookies 1
+north-8111.links.test cookie only 200 marker north:8111 matched True
+supplied wildcard fresh north-8111.links.test 404
+north-8111.links.test link 303 query removed True cookies 1
+north-8111.links.test cookie only 200 marker north:8111 matched True
+after the link challenge lookup UDP 53 PermissionError
+after the link challenge lookup TCP 53 TimeoutError
+after the link packets dropped UDP, TCP [1, 1] to [2, 2]
+ACME orders during the owner case 0 requests in this cluster 16
+ACME totals 2 orders 2 signed failure False
+VBOX-019 PASS
+exit owner 0, whole 0

@@ -83,15 +83,18 @@ def manifest(root):
             for p in sorted(root.rglob("*"))}
 
 
-def uploaded(box, root, reference):
-    remote = guest(box, f"""
+TREE = """
 from pathlib import Path
 from hashlib import sha256
 import json
-root = Path({root!r})
+root = Path({!r})
 print(json.dumps({{str(p.relative_to(root)): None if p.is_dir() else
                   [p.stat().st_size, sha256(p.read_bytes()).hexdigest()] for p in sorted(root.rglob('*'))}}))
-""")
+"""
+
+
+def uploaded(box, root, reference):
+    remote = guest(box, TREE.format(root))
     print("uploaded", root, remote)
     assert remote == reference
 
@@ -127,13 +130,19 @@ def v3(method, path, folder, data=None, observe=None):
             return answer.read()
 
 
-def v3_folder(box, reference):
+def packed(source):
+    """A tar of the whole folder except .git, without any ignore rule."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as archive:
-        for path in sorted(SOURCE.rglob("*")):
-            archive.add(path, arcname=str(path.relative_to(SOURCE)), recursive=False)
+        for path in sorted(source.rglob("*")):
+            if path.relative_to(source).parts[0] != ".git":
+                archive.add(path, arcname=str(path.relative_to(source)), recursive=False)
+    return buf.getvalue()
+
+
+def v3_folder(box, reference):
     root = "/v3-folder"
-    v3("PUT", root, True, buf.getvalue())
+    v3("PUT", root, True, packed(SOURCE))
     uploaded(box, root, reference)
     data = v3("GET", root, True)
     result = {}
@@ -211,25 +220,53 @@ print(json.dumps(offsets))
     assert result == reference and progress == {"upload": True, "download": True}
 
 
+TRACKED = ["keep.dat", "docs/keep.dat", "build/pinned.txt"]
+IGNORED = ["skip.dat", "k*.dat", "docs/skip.dat", "build/out.bin"]
+
+
+def project(env):
+    """A Git folder where tracked and ignored files match the same rules, at the top and nested."""
+    source = Path("project")
+    for name in TRACKED + IGNORED + ["plain.txt"]:
+        (source / name).parent.mkdir(parents=True, exist_ok=True)
+        (source / name).write_text("contents of " + name + "\n")
+    (source / ".gitignore").write_text("*.dat\nbuild/\n")
+
+    def git(*args):
+        return sp.run(["git", "--literal-pathspecs", *args], cwd=source, env=env, capture_output=True,
+                      text=True, check=True).stdout.splitlines()
+
+    git("init", "-q")
+    git("add", "-f", *TRACKED)
+    assert git("ls-files") == sorted(TRACKED)
+    assert git("ls-files", "--others", "--ignored", "--exclude-standard") == sorted(IGNORED)
+    print("git", git("--version")[0], "tracked", TRACKED, "ignored", IGNORED)
+    return source
+
+
 def cli(box):
     env = dict(os.environ, HOME=str(Path.cwd()), NCA_SOCKET=str(HOME / "nca.sock"))
-    source = Path("project")
-    source.mkdir()
-    tracked = b"tracked fixture\n"
-    (source / "keep.dat").write_bytes(tracked)
-    (source / "skip.dat").write_bytes(b"ignored\n")
-    (source / ".gitignore").write_text("*.dat\n")
-    for args in (["init", "-q"], ["add", "-f", "keep.dat"], ["check-ignore", "-q", "skip.dat"],
-                 ["ls-files", "--error-unmatch", "keep.dat"]):
-        sp.run(["git", *args], cwd=source, env=env, capture_output=True, check=True)
+    source = project(env)
+    wanted = manifest(source)
+    for path in list(wanted):
+        if path in IGNORED or path.split("/")[0] == ".git":
+            del wanted[path]
     result = sp.run(["./nca", "--context", "local", "box", "cp", "project", box.name + ":/copy"],
-                    capture_output=True, env=env, timeout=60)
+                    capture_output=True, env=env, timeout=60, text=True)
     print("nca box cp exit", result.returncode)
+    for name in ("stdout", "stderr"):
+        # The message can name the private work directory. Keep the rest.
+        print("nca box cp", name, repr(getattr(result, name).replace(str(Path.cwd()), "WORK")))
     assert result.returncode == 0
-    names = sorted(entry.name for entry in box.files("/copy"))
-    print("copy entries", names)
-    assert "keep.dat" in names and "skip.dat" not in names
-    assert box.read("/copy/keep.dat", binary=True) == tracked
+    copied = guest(box, TREE.format("/copy"))
+    print("copied", copied)
+    print("tracked present", all(p in copied for p in TRACKED), "ignored present", [p for p in IGNORED if p in copied])
+    assert copied == wanted
+    # Control. The v3 route has no ignore rules, so the same comparison has to notice the ignored files.
+    v3("PUT", "/whole", True, packed(source))
+    whole = guest(box, TREE.format("/whole"))
+    print("control, without the ignore rules", sorted(set(whole) & set(IGNORED)), "same", whole == wanted)
+    assert sorted(set(whole) & set(IGNORED)) == sorted(IGNORED) and whole != wanted
 
 
 def report(label, exc):
@@ -240,15 +277,18 @@ def report(label, exc):
 
 
 def main():
-    while os.getloadavg()[0] >= 8:
+    only = sys.argv[1:] == ["cli"]
+    # Only the paused transfers depend on time.
+    while not only and os.getloadavg()[0] >= 8:
         time.sleep(2)
     print("load", os.getloadavg()[0], "running CLI SHA-256", digest(Path("nca").read_bytes()))
-    reference = fixture()
+    reference = None if only else fixture()
+    seed = {} if only else {"files": SEED}
     with controller() as key, Cluster("10.90.23.1:7400", api_key=key, timeout="120s") as admin, worker():
-        with admin.sandboxes.create("files-test", cpu=1, memory="1Gi", disk="2Gi", files=SEED) as box:
+        with admin.sandboxes.create("files-test", cpu=1, memory="1Gi", disk="2Gi", **seed) as box:
             print("controller 0000000000000001 sandbox machine", box.machine)
             assert box.machine == "0000000000000002"
-            for check, args in [(text, ()), (sdk, (reference, True)), (sdk, (reference, False)),
+            for check, args in [(cli, ())] if only else [(text, ()), (sdk, (reference, True)), (sdk, (reference, False)),
                                 (v3_folder, (reference,)), (v3_files, (reference,)), (cli, ())]:
                 label = check.__name__ + (("-folder" if args[-1] else "-files") if check is sdk else "")
                 print("case", label)
@@ -266,4 +306,4 @@ if __name__ == "__main__":
     if ERRORS:
         print("failed", ERRORS)
         sys.exit(1)
-    print("VBOX-012 PASS")
+    print("VBOX-012", "CLI copy" if sys.argv[1:] else "every case", "passed")

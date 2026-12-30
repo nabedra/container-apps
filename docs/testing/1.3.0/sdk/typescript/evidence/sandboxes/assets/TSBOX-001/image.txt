@@ -1,0 +1,48 @@
+===== dry run of the image
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+sha256:cb45568a6efff8ffd09669e6b252eea9c59a49ea14222c63f49834e051751f3e
+curl: (56) Recv failure: Connection reset by peer
+mkfs.xfs version 6.18.0
+feabf335289e9170c53aa7bd181dbbda8fe463b5
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:cb45568a6efff8ffd09669e6b252eea9c59a49ea14222c63f49834e051751f3e
+c0ca166fe2000a01e0df1b9fe012ad2f97b8d96dba637739e0cb9c2c82f1a40b
+17ee29954c6699672219c51fbf431392cab9a9193220302760c25e9264cb68e1  host
+5525f95d34d6f01a536cdd1f83392fd735514461ec78fdc2a36888f2b40c08cf  nca
+7ae4ace3fffaf4f726c46550984030cb9cd48d683f7af781c47146f900d3e019  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+begin dry run
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 02:00:37] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:00:37] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:00:37] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+prepared default image
+Ubuntu 24.04.5 LTS
+Python 3.12.3
+v24.24.0
+total 52
+-rw-r--r-- 1 root root 52411 Dec 30 01:00 fontlist-v330.json
+
+slow guest, shipped list: exit 0, 17.2 s, next 0, stderr ''
+Ubuntu 24.04.5 LTS
+Python 3.12.3
+v24.24.0
+
+slow guest, list removed: exit 0, 24.7 s, next 63, stderr 'Matplotlib is building the font cache; this may take a moment.\n'
+Node client lists []
+matched dry run
+0 values compared between the SDKs
+wrong []

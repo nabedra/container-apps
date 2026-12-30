@@ -31,7 +31,34 @@ request to observe capacity waiting and an explicit exit 19 to fail setup.
 The TCP control requires a byte exchange after the HTTP upgrade. The
 follow control reads output while the command is still alive.
 
-After the operations, read every page of public events. Compare them with
-the observed transitions and with the committed sandbox events read from
-the first controller's database in read-only mode. The database is a
-diagnostic source. The criterion concerns visible API behaviour.
+## Events
+
+Each request records what it must cause: the sandbox, the event types in
+order, the state, machine, labels and size of each, and the clock before
+the request and after its answer. This list comes from the answers of the
+sandbox routes and the plan of the check, never from the event log.
+systemd says whether the engine of a sandbox runs when the API reports it
+running, asleep or removed.
+
+After the operations the check reads every page of `GET /v3/events`.
+`events.py` compares the sandbox events with the recorded causes: the same
+types in the same order for each ID, the same data, a time within the
+request and exactly the documented fields. It then spoils the transcript in
+one place at a time, for example by removing one event, and requires that
+the comparison notices each of them. The run prints both lists, so the
+comparison can be repeated without a cluster:
+
+```bash
+python3 "$h/events.py" docs/testing/1.3.0/daemon/evidence/sandboxes/assets/VBOX-020/second.txt
+```
+
+The public list must also equal the committed events in the first
+controller's database, read in read-only mode, and the list each of the
+three controllers shows. Type filters are read directly, through the link
+and with `Cluster.watch(events=...)` of the Python SDK. One Python watch
+stays open from before the first sandbox until the end, across the leader
+change. The check plants random values in an environment variable, a setup
+script, its output, a command, a file and its path. It searches all public
+events for them, for the guests' addresses, the URL tokens, the link token
+and the API key. As the control, the same search must find a label in the
+events and the first two values in the private sandbox records.
