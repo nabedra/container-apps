@@ -117,17 +117,7 @@ impl super::ClusterSnapshot {
         let Some(slot) = self.disk_slots.get(i) else {
             return next;
         };
-        let before = slot.template.as_deref();
-        let before = before.filter(|t| t.generation == old.generation);
-        let declared = || {
-            let mut pods = self.pods.iter();
-            pods.find(|(app, p, _)| *app == i.app && p.name == i.pod)
-        };
-        if let Some(pod) = (before.map(|t| &t.pod)).or_else(|| Some(&declared()?.1)) {
-            let machine = self.machines.iter().find(|m| m.id == old.machine);
-            let gone = super::quota::placed(pod.resources.as_ref(), machine);
-            next.quotas.release(i, &gone);
-        }
+        next.quotas.release(i);
         let slot = DiskSlot {
             phase: match slot.phase {
                 Phase::Fetch => Phase::Try,
@@ -1024,13 +1014,9 @@ pub(super) fn sentence(
         return Ok(Some(counts));
     };
     // What `next` waits for before the pod of slot `i` stops.
-    let waits = |what: &str, i: &InstanceId, slot: &DiskSlot, next: &Pod| -> Result<String> {
-        let old = slot.template.as_ref().map_or(&declared, |t| &t.pod);
-        let machine = slot.machine.map(|m| db::get_machine(c, m)).transpose()?;
-        let machine = machine.flatten();
-        let gone = super::quota::placed(old.resources.as_ref(), machine.as_ref());
+    let waits = |what: &str, i: &InstanceId, next: &Pod| -> Result<String> {
         let need = super::quota::need(next.resources.as_ref());
-        if let Some(why) = super::quota::blocked_without(c, i, &gone, &need)? {
+        if let Some(why) = super::quota::blocked_without(c, i, &need)? {
             return Ok(format!(
                 "{counts}; {what} when the quota has room: without the pod that stops, {why}"
             ));
@@ -1048,13 +1034,13 @@ pub(super) fn sentence(
     };
     if let Some((i, slot)) = rows.iter().find(runs_on) {
         let again = slot.template.as_ref().map_or(&declared, |t| &t.pod);
-        return waits("the restart goes on", i, slot, again).map(Some);
+        return waits("the restart goes on", i, again).map(Some);
     }
     let Some((i, fetch)) = rows.iter().find(|(_, s)| s.phase == Phase::Fetch) else {
         return Ok(Some(counts));
     };
     if fetch.fetched {
-        return waits("the new one starts", i, fetch, &declared).map(Some);
+        return waits("the new one starts", i, &declared).map(Some);
     }
     let machine = fetch.machine.map_or(String::new(), |m| m.to_string());
     let last = match &fetch.message {
