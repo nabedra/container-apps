@@ -182,6 +182,7 @@ def disconnect(n):
         reader.close()
     print("caller controller", n, "client exit", child.exitcode, "acknowledged bytes", end_of(parts))
     assert child.exitcode == -9
+    time.sleep(2)  # output that nobody reads
     return cmd, parts
 
 
