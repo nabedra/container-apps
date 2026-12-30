@@ -144,16 +144,23 @@ class Beats:
                 proc.wait(timeout=10)
 
     def of(self, host):
-        rows = []
+        """The original's beats, and those a copy sent before it had its own name. A copy goes on later than the
+        original, so its numbers are behind."""
+        rows, strays, last = [], [], 0
         for line in self.path.read_text().splitlines()[1:]:
             fields = line.split()
-            if len(fields) == 4 and fields[1] == host:
-                rows.append((int(fields[0]), int(fields[2]), int(fields[3])))
-        return rows
+            if len(fields) == 5 and fields[1] == host:
+                arrival, number, at = int(fields[0]), int(fields[3]), int(fields[4])
+                if number > last:
+                    rows.append((arrival, number, at, fields[2]))
+                    last = number
+                else:
+                    strays.append((arrival, number, at, fields[2]))
+        return rows, strays
 
     def gaps(self, host):
         """(arrival of the beat before, gap on the host's clock, gap on the guest's clock, beats lost in between)"""
-        rows = self.of(host)
+        rows, _ = self.of(host)
         return [(a[0], b[0] - a[0], b[2] - a[2], b[1] - a[1] - 1) for a, b in zip(rows, rows[1:])]
 
 
@@ -203,6 +210,7 @@ class Forks:
         self.windows = []  # host times around every fork call
         self.commands = {}  # name -> (first sample, all draws) of the first command in a guest
         self.programs = {}  # the same of the program that was running when the copy was made
+        self.beside = {}  # what the original's program drew first after the same moment
         self.original = {}  # draws of the original's program
         self.born = int(time.time())
 
@@ -254,18 +262,21 @@ class Forks:
               *(f"last after {ms(row[1] - point[1])} ms" for row in twice[-1:]),
               f"- first draw of the copy {ms(new[0][1] - point[1])} ms after the point on its clock")
         self.programs[copy.name] = new[0][2], {row[2] for row in new}
-        self.programs.setdefault(self.source.name, (after[0][2], set()))[1].update(row[2] for row in theirs)
+        self.programs.setdefault(self.source.name, (None, set()))[1].update(row[2] for row in theirs)
+        self.beside[copy.name] = after[0][2]
 
     def random_state(self, names):
         """The check the control has to fail: equal first samples, or any draw two guests have in common."""
         good = []
         for kind, rows in (("first command", self.commands), ("running program", self.programs)):
             rows = {name: rows[name] for name in names}
-            firsts = [first for first, _ in rows.values()]
+            firsts = [first for first, _ in rows.values() if first]
+            if kind == "running program":  # each copy against the original at that moment
+                firsts += [self.beside[name] for name in names if name in self.beside]
             shared = {f"{a}+{b}": len(rows[a][1] & rows[b][1]) for a, b in combinations(rows, 2) if rows[a][1] & rows[b][1]}
             print(f"  {kind}: first 32 bytes distinct", len(set(firsts)), "of", len(firsts), "- draws compared",
                   sum(len(draws) for _, draws in rows.values()), "- in common", shared or 0)
-            good.append(all(firsts) and len(set(firsts)) == len(firsts) and not shared)
+            good.append(len(firsts) > 1 and len(set(firsts)) == len(firsts) and not shared)
         return good
 
 
@@ -274,6 +285,12 @@ def pauses(live, forks, out):
     host = forks.source.name
     gaps = live.gaps(host)
     start = gaps[0][0]
+    beats, strays = live.of(host)
+    (out / "beats.txt").write_text("arrival_ns number guest_ns address\n" + "".join(" ".join(map(str, row)) + "\n" for row in beats))
+    own = {row[3] for row in beats}
+    print("the original's address", *own, "- beats a copy sent under the original's name:", len(strays),
+          *(f"[{ms(a - start)} ms, number {n}, address {where}]" for a, n, _, where in strays[:20]))
+    see("no beat of a copy left under the original's address", len(own) == 1 and not any(row[3] in own for row in strays))
     rows, longest = [], []
     for i, (name, began, ended) in enumerate(forks.windows):
         limit = min([ended + 10**9] + [w[1] for w in forks.windows[i + 1:i + 2]])
@@ -296,10 +313,10 @@ def pauses(live, forks, out):
     return order
 
 
-def fork_check(admin, live, out, copies, total):
+def fork_check(admin, live, out, copies, total, ram):
     boxes = admin.sandboxes
     with ExitStack() as stack:
-        source = begin(stack, boxes, "source", MIB, cpu=1, memory="2Gi", disk="8Gi")
+        source = begin(stack, boxes, "source", MIB, cpu=1, memory=ram, disk="8Gi")
         try:
             started = source.run("nca-browser", timeout="90s")
             print("browser exit", started.exit_code, started.stderr[-500:])
@@ -379,7 +396,8 @@ def control(admin, live, out):
         source = begin(stack, admin.sandboxes, "unseeded", 64, cpu=1, memory="1Gi", disk="2Gi")
         print(source.run("uname -r; uptime").stdout.strip())
         kernel()
-        time.sleep(5)
+        # A young kernel renews its random state every few seconds, one that is up for a minute every 30.
+        until(lambda: float(source.run("cat /proc/uptime").stdout.split()[0]) > 65, 90, "a minute of uptime")
         forks = Forks(source)
         copies = [forks.fork(stack, f"unseeded-{i}") for i in (1, 2)]
         print("guest kernel and driver:", copies[0].run(KERNEL).stdout.strip() or "no line of a reseed after a fork, no vmgenid device")
@@ -390,12 +408,11 @@ def control(admin, live, out):
             *(f"{name}: first command {'rejected' if not a else 'accepted'}, running program {'rejected' if not b else 'accepted'};"
               for name, (a, b) in results.items()))
         pauses(live, forks, out)
-        socket, = Path("/run").glob(f"nca-{source.id}-*/api.sock")
-        call = ["curl", "-fsS", "--unix-socket", str(socket), "-X", "PUT"]
+        # The machine agent resumes a VM that somebody else paused, so stop the whole engine instead.
         began = time.time_ns()
-        said = [shell(*call, "http://localhost/api/v1/vm.pause")]
+        said = [shell("systemctl", "kill", "--signal=SIGSTOP", unit(source))]
         time.sleep(1.5)
-        said.append(shell(*call, "http://localhost/api/v1/vm.resume"))
+        said.append(shell("systemctl", "kill", "--signal=SIGCONT", unit(source)))
         time.sleep(1)
         worst = max((gap for gap in live.gaps(source.name) if gap[0] + gap[1] > began), key=lambda gap: gap[1])
         see("control: the heartbeat shows a pause of 1.5 s", 1.45e9 <= worst[1] <= 2.5e9, ms(worst[1]), "ms on the host's clock,", ms(worst[2]),
@@ -408,6 +425,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--copies", type=int, default=5)
     parser.add_argument("--forks", type=int, default=20)
+    parser.add_argument("--memory", default="2Gi")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     began = time.monotonic()
@@ -418,7 +436,7 @@ def main():
             if args.mode == "control":
                 control(admin, live, args.out)
             else:
-                fork_check(admin, live, args.out, args.copies, args.forks)
+                fork_check(admin, live, args.out, args.copies, args.forks, args.memory)
     false = [what for what, ok in seen if not ok]
     print(f"{len(seen) - len(false)} of {len(seen)} observations hold", *(["- false:", "; ".join(false)] if false else []))
     print("VBOX-004", args.mode, "FAILED" if false else "PASSED")

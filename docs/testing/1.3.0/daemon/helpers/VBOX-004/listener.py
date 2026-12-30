@@ -1,4 +1,4 @@
-"""In the origin's network namespace. Writes the kernel's arrival time of every beat: NANOSECONDS HOST NUMBER GUEST_NS."""
+"""In the origin's network namespace. Writes the kernel's arrival time of every beat: NANOSECONDS HOST ADDRESS NUMBER GUEST_NS."""
 import socket
 import struct
 

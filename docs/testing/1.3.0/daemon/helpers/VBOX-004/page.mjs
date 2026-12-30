@@ -29,7 +29,10 @@ async function call(method, params) {
 async function evaluate(expression) {
   return (await call("Runtime.evaluate", {expression, awaitPromise: true, returnByValue: true})).result.value;
 }
-await evaluate(`new Promise(done => document.readyState === "complete" ? done(1) : addEventListener("load", () => done(1)))`);
+while (!await evaluate(`document.readyState === "complete" && !!document.getElementById("draft")`)) {
+  if (Date.now() > deadline) throw Error("the page did not load");
+  await new Promise(done => setTimeout(done, 100));
+}
 if (fill) {
   await evaluate(`document.getElementById("draft").focus()`);
   await call("Input.insertText", {text: crypto.randomUUID()});

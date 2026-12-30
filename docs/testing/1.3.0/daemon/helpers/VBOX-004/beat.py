@@ -2,6 +2,7 @@
 
 The guest's own clock may stand still with the guest, so listener.py outside times the beats. The draws show what
 a program that was already running gets after a copy. Only their digests leave the guest."""
+import fcntl
 import hashlib
 import os
 import socket
@@ -12,12 +13,21 @@ out.setblocking(False)
 random = os.open("/dev/urandom", os.O_RDONLY)
 log = open("/run/beats", "w", buffering=1)
 number, due = 0, time.monotonic()
+
+
+def address():
+    try:
+        return socket.inet_ntoa(fcntl.ioctl(out, 0x8915, b"eth0".ljust(40, b"\0"))[20:24])  # SIOCGIFADDR
+    except OSError:
+        return "none"
+
+
 while True:
     draw = os.read(random, 32)
     at = time.monotonic_ns()
     number += 1
     try:
-        out.sendto(f"{socket.gethostname()} {number} {at}".encode(), ("11.55.0.1", 17005))
+        out.sendto(f"{socket.gethostname()} {address()} {number} {at}".encode(), ("11.55.0.1", 17005))
     except OSError:
         pass  # the listener sees the missing number
     log.write(f"{number} {at} {hashlib.sha256(draw).hexdigest()[:32]}\n")
