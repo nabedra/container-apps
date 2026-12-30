@@ -241,6 +241,39 @@ pub fn all_details(c: &Connection) -> crate::Result<BTreeMap<DetailKey, PodDetai
     details_where(c, "", &[])
 }
 
+/// The maximum of a pod, cores and bytes, as `allocation_limits` has it. Below 0: no maximum, on a
+/// machine that has this much. Whoever sums the most that pods can take leaves the sign out.
+pub(super) type Limits = (f64, i64);
+
+/// The [`Limits`] of a pod with `resources` on a machine with this `capacity`.
+pub(super) fn limits_on(resources: Option<&Resources>, capacity: &Quantity) -> Limits {
+    let caps = crate::contract::wire::PodResources::from_template(resources);
+    let (mut max_cpu, mut max_memory) = (caps.max_cpu, db::i(caps.max_memory));
+    if caps.unlimited_cpu {
+        max_cpu = -max_cpu.max(capacity.cpu_milli as f64 / 1000.0);
+    }
+    if caps.unlimited_memory {
+        max_memory = -max_memory.max(db::i(capacity.memory_bytes));
+    }
+    (max_cpu, max_memory)
+}
+
+/// The [`Limits`] of a placed pod.
+pub(super) fn limits_of(c: &Connection, a: &AllocationRecord) -> crate::Result<Option<Limits>> {
+    let mut st = c.prepare_cached(
+        "SELECT max_cpu, max_memory FROM allocation_limits
+         WHERE instance = ?1 AND generation = ?2 AND allocated_at = ?3",
+    )?;
+    let key = params![
+        a.instance.to_string(),
+        db::i(a.generation),
+        db::i(a.allocated_at)
+    ];
+    Ok(st
+        .query_row(key, |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()?)
+}
+
 /// Capture the ports and resource limits of the template that owns this copy.
 /// [`allocated`] (the hook of `alloc::insert_alloc`) calls this when a pod is placed.
 pub(super) fn pin_allocation(
@@ -268,20 +301,9 @@ pub(super) fn pin_allocation(
         }
         pod.and_then(|p| p.resources)
     };
-    let caps = crate::contract::wire::PodResources::from_template(template.as_ref());
-    let (mut max_cpu, mut max_memory) = (caps.max_cpu, db::i(caps.max_memory));
-    if caps.unlimited_cpu || caps.unlimited_memory {
-        // Below 0: no maximum, on a machine that has this much. Whoever sums the most that pods
-        // can take leaves the sign out.
-        let machine = db::get_machine(c, machine)?;
-        let capacity = machine.map(|m| m.info.capacity).unwrap_or_default();
-        if caps.unlimited_cpu {
-            max_cpu = -max_cpu.max(capacity.cpu_milli as f64 / 1000.0);
-        }
-        if caps.unlimited_memory {
-            max_memory = -max_memory.max(db::i(capacity.memory_bytes));
-        }
-    }
+    let machine = db::get_machine(c, machine)?;
+    let capacity = machine.map(|m| m.info.capacity).unwrap_or_default();
+    let (max_cpu, max_memory) = limits_on(template.as_ref(), &capacity);
     c.execute(
         "INSERT OR REPLACE INTO allocation_limits VALUES (?1,?2,?3,?4,?5)",
         params![
@@ -670,10 +692,7 @@ fn allocation_resources(
 ) -> crate::Result<crate::contract::wire::PodResources> {
     let reserved_cpu = a.cpu_milli as f64 / 1000.;
     let reserved_memory = a.memory_bytes;
-    let (max_cpu,max_memory):(f64,i64) = c.prepare_cached(
-        "SELECT max_cpu,max_memory FROM allocation_limits WHERE instance=?1 AND generation=?2 AND allocated_at=?3")?
-        .query_row(params![a.instance.to_string(),db::i(a.generation),db::i(a.allocated_at)],
-            |r| Ok((r.get(0)?,r.get(1)?))).optional()?.unwrap_or((reserved_cpu,db::i(reserved_memory)));
+    let (max_cpu, max_memory) = limits_of(c, a)?.unwrap_or((reserved_cpu, db::i(reserved_memory)));
     Ok(crate::contract::wire::PodResources {
         reserved_cpu,
         reserved_memory,

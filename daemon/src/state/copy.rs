@@ -772,6 +772,11 @@ impl Copy {
                 .chain(t.keys(Table::Limits))
                 .map(app_of)
                 .chain(t.keys(Table::AppDecl))
+                // What is kept for a slot. The keys are of the app and the pod.
+                .chain(
+                    t.keys(Table::DiskSlot)
+                        .map(|k| k.split_once(SEP).map_or(k, |(app, _)| app)),
+                )
                 .collect();
             changed |= self.quota.refresh(c, apps, t.keys(Table::Decl))?;
             if t.any(Table::SandboxHolding) && t.any(Table::Sandbox) {

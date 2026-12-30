@@ -90,8 +90,8 @@ pub struct DiskSlot {
 }
 
 /// What the pod of the last version that worked in a slot had on its machine. No other pod, job or
-/// sandbox gets it while another version is tried there, and no quota that came since keeps that
-/// version out.
+/// sandbox gets it while another version is tried there. Its quotas count it as well
+/// (`state/quota.rs`), and one that was lowered since does not keep that version out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Kept {
     pub machine: MachineId,
@@ -186,7 +186,7 @@ impl super::ClusterSnapshot {
         let Some(slot) = self.disk_slots.get(i) else {
             return next;
         };
-        next.quotas.release(i);
+        next.quotas.keep(i);
         let slot = DiskSlot {
             phase: match slot.phase {
                 Phase::Fetch => Phase::Try,
@@ -343,10 +343,13 @@ pub(super) fn kept_on(c: &Connection, machine: MachineId) -> Result<Vec<(Instanc
     Ok(out)
 }
 
-/// Keeps `room` for what slot `i` runs.
-fn keep(c: &Connection, i: &InstanceId, room: &Kept) -> Result<()> {
+/// Keeps `room` for what slot `i` runs. `most`: the maximums that its quotas count
+/// ([`rollout::Limits`]).
+fn keep(c: &Connection, i: &InstanceId, room: &Kept, most: Option<rollout::Limits>) -> Result<()> {
+    let (max_cpu, max_memory) = most.unzip();
     c.execute(
-        "UPDATE disk_slot SET kept = ?4, kept_cpu = ?5, kept_memory = ?6
+        "UPDATE disk_slot SET kept = ?4, kept_cpu = ?5, kept_memory = ?6, kept_max_cpu = ?7,
+                kept_max_memory = ?8
          WHERE app = ?1 AND pod = ?2 AND ordinal = ?3",
         params![
             i.app,
@@ -354,7 +357,9 @@ fn keep(c: &Connection, i: &InstanceId, room: &Kept) -> Result<()> {
             i.ordinal,
             room.machine.to_string(),
             db::i(room.cpu_milli),
-            db::i(room.memory_bytes)
+            db::i(room.memory_bytes),
+            max_cpu,
+            max_memory
         ],
     )?;
     Ok(())
@@ -719,7 +724,7 @@ pub(super) fn replace(
     }
     let stopped = alloc::stop_intent(ctx, old)?;
     if matches!(stopped, Outcome::Done) {
-        keep(ctx.c, i, &Kept::of(old))?;
+        keep(ctx.c, i, &Kept::of(old), rollout::limits_of(ctx.c, old)?)?;
         if next {
             enter(ctx, i, Phase::Try, None)?;
         }
@@ -755,12 +760,18 @@ pub(super) fn placed(
 }
 
 /// The declared version is tried in slot `i` on `machine`, and no pod has stopped for it: the app
-/// slept or was stopped. From now on there is room for the version before too, if there is any.
+/// slept or was stopped. From now on there is room for the version before too, if there is any on the
+/// machine and in the quotas of the app.
 fn keep_if_room(ctx: &Ctx<'_>, i: &InstanceId, slot: &DiskSlot, machine: MachineId) -> Result<()> {
     let (Some(before), Some(m)) = (&slot.template, db::get_machine(ctx.c, machine)?) else {
         return Ok(());
     };
-    let q = alloc::resources_quantity(before.pod.resources.as_ref())?;
+    let resources = before.pod.resources.as_ref();
+    let need = super::quota::need(resources);
+    if super::quota::blocked_without(ctx.c, i, &need)?.is_some() {
+        return Ok(());
+    }
+    let q = alloc::resources_quantity(resources)?;
     let room = Kept {
         machine,
         cpu_milli: q.cpu_milli,
@@ -770,7 +781,8 @@ fn keep_if_room(ctx: &Ctx<'_>, i: &InstanceId, slot: &DiskSlot, machine: Machine
     let volumes = super::machines::Volumes::Running;
     let (cpu, memory, _) = super::machines::machine_resources(ctx.c, &m, volumes)?.available();
     if i128::from(more.cpu_milli) <= cpu && i128::from(more.memory_bytes) <= memory {
-        keep(ctx.c, i, &room)?;
+        let most = rollout::limits_on(resources, &m.info.capacity);
+        keep(ctx.c, i, &room, Some(most))?;
         // What this entry places next reads the room again.
         ctx.allocations.borrow_mut().clear();
     }
