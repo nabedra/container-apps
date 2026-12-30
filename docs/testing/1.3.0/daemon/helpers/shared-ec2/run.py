@@ -1,4 +1,4 @@
-"""Run one check on its own EC2 machine with nested KVM, or `status` and `clean`. README.md has an example."""
+"""Run one check on its own EC2 machine with nested KVM, or `share`, `status` and `clean`. README.md has an example."""
 import argparse
 import contextlib
 import datetime as dt
@@ -88,7 +88,7 @@ class Runner:
         for key in keys:
             self.s3.delete_object(Bucket=self.bucket, Key=key)
 
-    def share(self, label, fingerprint, produce):
+    def upload(self, label, fingerprint, produce):
         """Upload once what `produce` writes, compressed and under its own hash. Give the hash."""
         index = CACHE / f"{hashlib.sha256(f'{self.bucket} {fingerprint}'.encode()).hexdigest()}.sha256"
         with locked(index.stem):
@@ -121,21 +121,47 @@ class Runner:
         path = path.expanduser().resolve(strict=True)
         rows = [(str(p.relative_to(path)), p.lstat()) for p in sorted(path.rglob("*"))]
         mark = json.dumps([(name, s.st_size, s.st_mtime_ns, s.st_mode) for name, s in rows])
-        return self.share(label, mark, ["tar", "-S", "--sort=name", "--mtime=@0", "--owner=0", "--group=0",
-                                        "--numeric-owner", "-C", path, "-cf", "-", "."])
+        return self.upload(label, mark, ["tar", "-S", "--sort=name", "--mtime=@0", "--owner=0", "--group=0",
+                                         "--numeric-owner", "-C", path, "-cf", "-", "."])
 
     def image(self, name):
         found = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", name], capture_output=True,
                                text=True, env={"PATH": os.environ["PATH"]})
         if found.returncode:
             self.stop(f"the laptop has no image {name}")
-        return self.share(name, f"{name} {found.stdout}", ["docker", "save", "--platform", "linux/amd64", name])
+        return self.upload(name, f"{name} {found.stdout}", ["docker", "save", "--platform", "linux/amd64", name])
 
     def file(self, path):
         path = path.resolve(strict=True)
         with path.open("rb") as file:
             digest = hashlib.file_digest(file, "sha256").hexdigest()
-        return self.share(path.name, digest, ["cat", path]), digest
+        return self.upload(path.name, digest, ["cat", path]), digest
+
+    def inputs(self, args):
+        """Upload what is not there yet. Give the machine's list of it and the hashes of the single files."""
+        rows, given = [], {}
+        if args.stage:
+            rows.append(("dir", self.folder("the staged runtime", args.stage), "-", "/home/dev/stage"))
+        if args.proof:
+            rows.append(("dir", self.folder("the proof directory", args.proof), "-", "/home/dev/proof"))
+        for name in dict.fromkeys(["registry:2.8.3", "busybox:latest", *args.image]):
+            rows.append(("image", self.image(name), "-", "-"))
+        files = [entry.partition("=")[::2] for entry in args.file]
+        if args.prebuilt:
+            target = args.prebuilt.expanduser() / "target"
+            files += [(str(p), f"../build/target/{kind}/{p.name}") for kind in ("debug", "release")
+                      for p in sorted((target / kind).glob("*")) if p.is_file() and os.access(p, os.X_OK)]
+        for path, to in files:
+            if not to or not re.fullmatch(r"[\w./@+-]+", to):
+                self.stop("--file is LOCAL=REMOTE, REMOTE without spaces and relative to the repository")
+            source = Path(path).expanduser()
+            packed, given[to] = self.file(source)
+            rows.append(("file", packed, "755" if os.access(source, os.X_OK) else "644", to))
+        return rows, given
+
+    def share(self, args):
+        """Upload the inputs of later runs without starting anything."""
+        self.inputs(args)
 
     # Machines.
 
@@ -269,26 +295,10 @@ class Runner:
         channel = re.search(r'channel = "([\w.-]+)"', self.check.git("show", f"{commit}:rust-toolchain.toml"))[1]
         for script in args.build:
             self.check.git("cat-file", "-e", f"{commit}:{script}")
+        if args.out.exists():
+            self.stop("--out has to be a new folder")
         args.out.mkdir(mode=0o700, parents=True)
-
-        rows, given = [], {}
-        if args.stage:
-            rows.append(("dir", self.folder("the staged runtime", args.stage), "-", "/home/dev/stage"))
-        if args.proof:
-            rows.append(("dir", self.folder("the proof directory", args.proof), "-", "/home/dev/proof"))
-        for name in dict.fromkeys(["registry:2.8.3", "busybox:latest", *args.image]):
-            rows.append(("image", self.image(name), "-", "-"))
-        files = [entry.partition("=")[::2] for entry in args.file]
-        if args.prebuilt:
-            target = args.prebuilt.expanduser() / "target"
-            files += [(str(p), f"../build/target/{kind}/{p.name}") for kind in ("debug", "release")
-                      for p in sorted((target / kind).glob("*")) if p.is_file() and os.access(p, os.X_OK)]
-        for path, to in files:
-            if not to or not re.fullmatch(r"[\w./@+-]+", to):
-                self.stop("--file is LOCAL=REMOTE, REMOTE without spaces and relative to the repository")
-            source = Path(path).expanduser()
-            packed, given[to] = self.file(source)
-            rows.append(("file", packed, "755" if os.access(source, os.X_OK) else "644", to))
+        rows, given = self.inputs(args)
 
         run = f"{MINE}{dt.datetime.now(dt.timezone.utc):%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}"
         job = dict(AT=f"s3://{self.bucket}/runs/{run}", SHARED=f"s3://{self.bucket}/{SHARED}", COMMIT=commit,
@@ -360,7 +370,7 @@ class Runner:
         self.delete(old)
         return len(old)
 
-    def status(self):
+    def status(self, _):
         for machine in self.alive():
             tags = {t["Key"]: t["Value"] for t in machine["Tags"]}
             minutes = (now() - machine["LaunchTime"].timestamp()) / 60
@@ -370,7 +380,7 @@ class Runner:
         print(f"{len(self.objects(SHARED + '/'))} shared uploads; ${self.account.limit - spent:.2f} of the month's "
               f"${self.account.limit:.0f} remain")
 
-    def clean(self):
+    def clean(self, _):
         """End what outlived its time, then remove the shared uploads and the results nobody fetched."""
         self.account.sweep()
         with locked("clean"):
@@ -404,9 +414,9 @@ def main():
         at = argv.index("--")
         argv, command = argv[:at], argv[at + 1:]
     home = Path.home()
-    p = argparse.ArgumentParser(description=__doc__, usage="run.py SETTINGS_ROOT [status|clean] [options] -- COMMAND ...")
+    p = argparse.ArgumentParser(description=__doc__, usage="run.py SETTINGS_ROOT [share|status|clean] [options] -- COMMAND ...")
     p.add_argument("settings_root", type=Path, help="the folder of the Nabedra repositories")
-    p.add_argument("action", nargs="?", choices=["run", "status", "clean"], default="run")
+    p.add_argument("action", nargs="?", choices=["run", "share", "status", "clean"], default="run")
     p.add_argument("--record", help="for the names and the report")
     p.add_argument("--commit", default="HEAD", help="pushed commit or origin/BRANCH (default: HEAD of this clone)")
     p.add_argument("--out", type=Path, help="new folder for the results")
@@ -435,7 +445,7 @@ def main():
         if args.action == "run":
             runner.run(args, command)
         else:
-            getattr(runner, args.action)()
+            getattr(runner, args.action)(args)
     except runner.check.Stop as stop:
         sys.exit(f"shared-ec2: {stop}")
 

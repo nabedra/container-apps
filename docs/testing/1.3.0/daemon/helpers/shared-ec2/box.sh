@@ -133,7 +133,7 @@ do_repo() {
 do_rust() {
     if [[ -z $BUILDS ]]; then return; fi
     as_dev "curl -fsS --retry 5 -o ~/rustup-init https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init &&
-        chmod 755 ~/rustup-init && ~/rustup-init -y -q --no-modify-path --profile minimal \
+        chmod 755 ~/rustup-init && RUSTUP_INIT_SKIP_PATH_CHECK=yes ~/rustup-init -y -q --no-modify-path --profile minimal \
         --default-toolchain $CHANNEL -c clippy -c rustfmt"
 }
 do_build() {
