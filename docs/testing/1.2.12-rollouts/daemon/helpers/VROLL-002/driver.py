@@ -17,7 +17,9 @@ sys.path.append(str(HERE))
 import driver as old  # noqa: E402
 import wire  # noqa: E402
 
-AFTER = 3.5  # the capture goes on so long after the verdict: longer than anybody waits for an answer
+# The capture goes on so long after the verdict. A request is over 3 s after it was sent at the latest, and tcpdump can
+# keep the last second of packets to itself when it is stopped: with 3.5 s one machine's packets ended after 2.6 s.
+AFTER = 6.0
 
 
 class Cluster(old.Cluster):

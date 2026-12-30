@@ -1,0 +1,400 @@
+{
+ "what": "An uncounted try of VROLL-002 (e) on nca 1.3.0 (1c67938a9): the version that never answers took over. Times in s from its deploy.",
+ "deploy_utc": "2026-12-30T04:32:41.290+00:00",
+ "state": "ready",
+ "events": [
+  [
+   0.002,
+   "app.updated",
+   null,
+   2
+  ],
+  [
+   0.033,
+   "pod.scheduled",
+   "0000000000000001",
+   2
+  ],
+  [
+   0.033,
+   "pod.scheduled",
+   "0000000000000002",
+   2
+  ],
+  [
+   0.033,
+   "pod.scheduled",
+   "0000000000000003",
+   2
+  ],
+  [
+   0.412,
+   "pod.started",
+   "0000000000000002",
+   2
+  ],
+  [
+   0.412,
+   "pod.started",
+   "0000000000000001",
+   2
+  ],
+  [
+   0.438,
+   "pod.started",
+   "0000000000000003",
+   2
+  ],
+  [
+   0.756,
+   "pod.ready",
+   "0000000000000001",
+   2
+  ],
+  [
+   0.764,
+   "pod.ready",
+   "0000000000000003",
+   2
+  ],
+  [
+   0.76,
+   "pod.ready",
+   "0000000000000002",
+   2
+  ],
+  [
+   13.87,
+   "pod.draining",
+   "0000000000000001",
+   1
+  ],
+  [
+   13.87,
+   "pod.draining",
+   "0000000000000002",
+   1
+  ],
+  [
+   13.87,
+   "pod.draining",
+   "0000000000000003",
+   1
+  ],
+  [
+   15.21,
+   "pod.stopped",
+   "0000000000000002",
+   1
+  ],
+  [
+   15.21,
+   "pod.stopped",
+   "0000000000000001",
+   1
+  ],
+  [
+   15.213,
+   "pod.stopped",
+   "0000000000000003",
+   1
+  ]
+ ],
+ "next_version_deployed": 30.114,
+ "next_version_took_over": 42.466,
+ "machines": {
+  "m1": {
+   "old_version_first_answer_sent": -22.091,
+   "old_version_answers_before_the_deploy": 1326,
+   "old_version_slow_answers_before_the_deploy": [
+    {
+     "sent": -22.091,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -22.051,
+     "took": 1.004,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.991,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.951,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.891,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.85,
+     "took": 1.006,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.791,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.749,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.69,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.65,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.59,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.551,
+     "took": 1.006,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.49,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.45,
+     "took": 1.004,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.389,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.349,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.29,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.249,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.189,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.149,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    }
+   ],
+   "log_failed_connections": [
+    [
+     -21.09,
+     "100.64.1.2:8080",
+     "no connection within 1 s"
+    ]
+   ],
+   "log_trial_ended": [],
+   "requests_to_the_new_version_on_the_wire": {
+    "refused": 7,
+    "silent": 313
+   },
+   "visitors_until_the_next_version": {
+    "G 200": 629,
+    "P 200": 126,
+    "G no answer": 877,
+    "P no answer": 175
+   }
+  },
+  "m2": {
+   "old_version_first_answer_sent": -22.081,
+   "old_version_answers_before_the_deploy": 1326,
+   "old_version_slow_answers_before_the_deploy": [
+    {
+     "sent": -22.041,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.999,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.94,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.899,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.839,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.799,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.741,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.7,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.639,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.6,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.54,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.5,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.439,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.399,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.341,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.3,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.241,
+     "took": 1.003,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.2,
+     "took": 1.002,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.14,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.1,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    },
+    {
+     "sent": -21.041,
+     "took": 1.001,
+     "method": "G",
+     "status": 200
+    }
+   ],
+   "log_failed_connections": [
+    [
+     -21.04,
+     "100.64.0.2:8080",
+     "no connection within 1 s"
+    ]
+   ],
+   "log_trial_ended": [],
+   "requests_to_the_new_version_on_the_wire": {
+    "silent": 320
+   },
+   "visitors_until_the_next_version": {
+    "G 200": 629,
+    "P 200": 126,
+    "G no answer": 876,
+    "P no answer": 175
+   }
+  }
+ }
+}
