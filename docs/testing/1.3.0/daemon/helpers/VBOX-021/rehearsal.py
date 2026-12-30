@@ -112,9 +112,9 @@ def window(case, mode, more, expected):
             shutil.rmtree(folder)
         check.FAILURES.clear()
         got = {line for line in found["wrong"] if line.endswith("/kvm")}
-        assert (found["wrong"] == [] and not expected) or got == {
-            f"{who} got ['opened'] at {folder}/kvm" for who in expected}, found
-        assert expected or not got
+        assert got == {f"{who} got ['opened'] at {folder}/kvm" for who in expected}, found
+        assert expected or not found["wrong"], found
+        assert "not handed over" not in found["wrong"], found
     finally:
         sp.run(["systemctl", "stop", name], stderr=sp.DEVNULL)
         shutil.rmtree(name, ignore_errors=True)

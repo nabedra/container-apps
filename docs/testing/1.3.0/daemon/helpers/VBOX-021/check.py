@@ -351,14 +351,18 @@ def starting(label, box_id, running=(), nodes=Path("/dev/nca-sandbox"), judge=Tr
         answers = {name: answer(name, times) for name in requests if name != "witness"}
         if not judge:
             print(label, "open for ms", [round((b - a) * 1000, 1) for a, b in times],
-                  "tried in time", {name: got["inside"]["rounds"] for name, got in answers.items()})
+                  "tried in time", {name: got["inside"]["rounds"] for name, got in answers.items()},
+                  "through the process", {name: sum(got["inside"]["results"].get("through its process", {}).values())
+                                          for name, got in answers.items()})
             return
         wrong = [] if opened else ["the node was never seen open"]
         if any(state[2][:2] != [["0o700", 0]] * 2 for state in opened):
             wrong.append("the folders are not root's alone")
-        last = next((state[2][2:] for state in reversed(states) if state[2][2]), None)
-        if not last or any(node is None or node[0] != "0o600" or node[1] == 0 for node in last):
+        last = next((state[2][2:] for state in reversed(states) if all(state[2])), None)  # before their removal
+        if not last or any(mode != "0o600" or owner == 0 for mode, owner in last):
             wrong.append("not handed over")
+        if box_id.startswith("sb_0") and "through its process" not in answers["nobody"]["inside"]["results"]:
+            wrong.append("nobody never tried through the process")
         for name, got in answers.items():
             wrong += reached(name, got, requests[name]["paths"][0], targets)
         wrong += [e.name + " has a mount of it" for e in running if box_id in (e.root / "mountinfo").read_text()]
