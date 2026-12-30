@@ -1,25 +1,22 @@
 # TSBOX-001
 
 The usual place is the [shared EC2 runner](../../../../daemon/helpers/shared-ec2/README.md): about 10 minutes and
-$0.07. On the laptop it needs an exclusive KVM and ingress slot and the
-[VBOX-019 host and signing prerequisites](../../../../daemon/helpers/VBOX-019/README.md).
-Node 22, TypeScript 5.9.3, the offline npm cache and the system Python with cryptography are used. The machine on EC2
-has no npm cache, so package the SDK on the laptop and send the finished project.
-
-From the root of a pushed clone, with a new package directory outside of it:
+$0.08, packaging included. From the root of a pushed clone:
 
 ```bash
 h=docs/testing/1.3.0; t=$h/sdk/typescript/helpers/TSBOX-001; image=ghcr.io/nabedra/nca-sandbox:pyimport-local
-bash $t/package.sh ../package
-tar -C ../package -czf ../project.tgz project
 python3 -I -B -u $h/daemon/helpers/shared-ec2/run.py "$settings_root" --record TSBOX-001 --out ../out \
-    --image $image --package nodejs --package python3-cryptography --file ../project.tgz=scratch/project.tgz \
+    --image $image --package nodejs --package npm --package python3-cryptography \
     --build $h/daemon/helpers/VBOX-019/build.sh -- \
-    "tar -xzf scratch/project.tgz -C ~ && bash $t/run.sh ../build ../proof ../stage $image ~/project"
+    "OFFLINE= bash $t/package.sh ../package && bash $t/run.sh ../build ../proof ../stage $image ../package/project"
 ```
 
-`run.sh ... ~/project boot` is a dry run without any assertion of the record: the default image boots, and a guest held
-to 10% of a CPU makes the first Matplotlib import with the image's font list and again without it.
+On the laptop it needs an exclusive KVM and ingress slot, the
+[VBOX-019 host and signing prerequisites](../../../../daemon/helpers/VBOX-019/README.md), Node 22, TypeScript 5.9.3 in
+the offline npm cache (leave `OFFLINE=` out) and the system Python with cryptography.
+
+`run.sh ... boot` is a dry run without any assertion of the record: the default image boots, and two fresh guests held
+to 10% of a CPU make the first Matplotlib import, one with the image's font list and one without it.
 
 The packaged client runs in a new npm project. The plan snippet is
 extracted verbatim and exported for inspection. The fixture adds a

@@ -623,20 +623,18 @@ def boot():
     fixture.before_ready = lambda: None
     with edge.servers(), fixture.controller() as key, client(key) as py, typescript(key) as ts:
         warmup(py)
-        with py.sandboxes.create("dry",env=ENV) as box:
-            print(box.run(". /etc/os-release; echo $PRETTY_NAME; python3 --version; node --version; systemctl is-system-running; "
-                          "systemctl --failed --plain --no-legend; ls -l /root/.cache/matplotlib; nca-browser; echo browser $?").output)
-            sp.run(["systemctl","set-property","--runtime",f"nca-sandbox@{box.id}.service","CPUQuota=10%"],check=True)
-            seen = []
-            for name,call in (("shipped list",lambda: box.python(FIRST_CELL)),
-                              ("list removed",lambda: box.run("rm -r /root/.cache/matplotlib; "
-                                                              "python3 -c 'import matplotlib.pyplot'"))):
+        seen = []
+        for name,prepare in (("shipped list","ls -l /root/.cache/matplotlib"),("list removed","rm -r /root/.cache/matplotlib")):
+            # A fresh guest each time: a second import reads warm files and is quick.
+            with py.sandboxes.create("dry",env=ENV) as box:
+                print(box.run(". /etc/os-release; echo $PRETTY_NAME; python3 --version; node --version; "+prepare).output)
+                sp.run(["systemctl","set-property","--runtime",f"nca-sandbox@{box.id}.service","CPUQuota=10%"],check=True)
                 began = time.monotonic()
-                r = call()
-                print(f"slow guest, {name}: exit {r.exit_code}, {time.monotonic()-began:.1f} s, stderr {r.stderr!r}")
+                r = box.python(FIRST_CELL)
+                print(f"slow guest, {name}: exit {r.exit_code}, {time.monotonic()-began:.1f} s, next {r.next}, stderr {r.stderr!r}")
                 seen.append([r.exit_code,"font cache" in r.stderr])
-            expect("only without the list a slow import prints a notice",seen,[[0,False],[0,True]])
-            print("Node client lists",ts("list",{}))
+        expect("only without the list a slow import prints a notice",seen,[[0,False],[0,True]])
+        print("Node client lists",ts("list",{}))
 
 
 def main():
