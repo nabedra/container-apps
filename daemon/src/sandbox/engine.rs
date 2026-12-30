@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 use tokio::net::UnixStream;
-use tokio::time::{sleep, timeout};
+use tokio::time::{Instant, sleep, timeout};
 
 /// Room for file pages above the limit that slows the engine down.
 const FILE_ROOM: u64 = 256 << 20;
@@ -116,6 +116,9 @@ impl Vm {
             if unsafe { libc::mknod(name.as_ptr(), libc::S_IFCHR | 0o600, node.rdev()) } < 0 {
                 return Err(io::Error::last_os_error());
             }
+            if *host == "/dev/kvm" {
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o666))?;
+            }
             devices.1.push((host, path));
         }
         Ok(devices)
@@ -210,23 +213,34 @@ impl Vm {
         }
     }
 
-    pub(super) async fn halt(&self) -> Result<()> {
+    /// Whether the engine's service runs or its start is still queued.
+    async fn alive(&self) -> Result<bool> {
         let unit = self.unit();
-        tokio::task::spawn_blocking(move || {
-            let state = Command::new("systemctl")
-                .args(["show", "-p", "ActiveState", "--value", &unit])
-                .output()?;
-            match state.stdout.as_slice() {
-                b"inactive\n" | b"failed\n" => Ok(()),
-                b"active\n" | b"activating\n" | b"deactivating\n" | b"reloading\n" => {
-                    run(Command::new("systemctl").args(["stop", &unit]))
-                }
-                _ => Err(io::Error::other(
-                    "could not determine sandbox service state",
-                )),
-            }
+        let shown = tokio::task::spawn_blocking(move || {
+            Command::new("systemctl")
+                .args(["show", "-p", "ActiveState", "-p", "Job", &unit])
+                .output()
         })
-        .await?
+        .await??;
+        let shown = String::from_utf8_lossy(&shown.stdout);
+        let value = |key| shown.lines().find_map(|line| line.strip_prefix(key));
+        match value("ActiveState=") {
+            // systemd leaves the job out when there is none.
+            Some("inactive" | "failed") => Ok(value("Job=").is_some_and(|job| !job.is_empty())),
+            Some("active" | "activating" | "deactivating" | "reloading") => Ok(true),
+            _ => Err(io::Error::other(
+                "could not determine sandbox service state",
+            )),
+        }
+    }
+
+    pub(super) async fn halt(&self) -> Result<()> {
+        if !self.alive().await? {
+            return Ok(());
+        }
+        let unit = self.unit();
+        tokio::task::spawn_blocking(move || run(Command::new("systemctl").args(["stop", &unit])))
+            .await?
     }
 
     pub(super) async fn engine(
@@ -252,6 +266,10 @@ impl Vm {
         unit.args([
             "--collect",
             "--quiet",
+            // systemd has one thread and tells every client that waits about
+            // every change of every unit. Twenty starts at once would spend
+            // most of their time on that. The socket below says when it runs.
+            "--no-block",
             "--service-type=exec",
             "--unit",
             &self.unit(),
@@ -341,26 +359,18 @@ impl Vm {
         }
         // Who may open the host's nodes is up to the host: a group its database
         // does not name, or no udev to open /dev/net/tun to everyone. Give the
-        // engine nodes of its own. It opens KVM as it starts, so systemd hands
-        // them to the unit's user first.
+        // engine nodes of its own. It opens KVM as it starts, before anyone can
+        // know its user, so that node is open to all until then. Only this unit
+        // sees it: on the host it lies in a directory of root.
         let devices = self.own_devices(&devices)?;
-        let mut owner = format!(
-            "ExecStartPre=+/usr/bin/chown --reference=/run/{}",
-            self.runtime()
-        );
         for (host, node) in &devices.1 {
-            let node = property_path(node)?;
-            binds.push_str(&format!(" {node}:{host}"));
-            owner.push_str(&format!(" {node}"));
+            binds.push_str(&format!(" {}:{host}", property_path(node)?));
         }
         let [high, max] = memory_limits(spec.memory_bytes, spec.cpu)?;
         for prop in [
-            owner,
             format!("User={account}"),
             format!("Group={account}"),
             format!("RootDirectory={}", property_path(&jail)?),
-            // The hand-over runs on the host, only the engine in the jail.
-            "RootDirectoryStartOnly=yes".into(),
             format!(
                 "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4{restore_bind}",
                 property_path(&runtime.engine)?,
@@ -383,7 +393,8 @@ impl Vm {
         tokio::task::spawn_blocking(move || run(&mut unit))
             .await?
             .map_err(step("the machine could not start the sandbox engine"))?;
-        let peer = timeout(Duration::from_secs(10), async {
+        let peer = timeout(Duration::from_secs(30), async {
+            let mut check = Instant::now() + Duration::from_secs(1);
             loop {
                 match self.socket("api.sock").await {
                     Ok(s) => break Ok(s.peer_cred()?),
@@ -393,6 +404,12 @@ impl Vm {
                             io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
                         ) =>
                     {
+                        if Instant::now() >= check {
+                            if !self.alive().await? {
+                                break Err(io::Error::other("its service ended"));
+                            }
+                            check = Instant::now() + Duration::from_secs(1);
+                        }
                         sleep(Duration::from_millis(2)).await
                     }
                     Err(e) => break Err(e),
@@ -407,6 +424,10 @@ impl Vm {
         }
         if options.network.is_some() {
             crate::net::sandboxes::attach_tap(spec, peer.uid()).await?;
+        }
+        for (_, node) in &devices.1 {
+            std::os::unix::fs::chown(node, Some(peer.uid()), Some(peer.gid()))?;
+            fs::set_permissions(node, fs::Permissions::from_mode(0o600))?;
         }
         std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
         std::os::unix::fs::chown(&snapshots, Some(peer.uid()), None)?;

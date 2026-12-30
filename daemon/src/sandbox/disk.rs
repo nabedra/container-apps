@@ -67,6 +67,20 @@ pub(super) fn publish(path: &Path) -> Result<()> {
     replace(&path.with_extension("partial"), path)
 }
 
+/// For a new sandbox, whose disk is made again if its start is cut short. The
+/// copy is in use before `settle` makes it durable. After a power loss it may be
+/// gone, but never half there: XFS recovers the shared blocks, the size and the
+/// name in the order in which they were made.
+pub(super) fn place(base: &Path, path: &Path, bytes: u64) -> Result<()> {
+    reflink(&open(base)?, path, bytes)?;
+    fs::rename(path.with_extension("partial"), path)
+}
+
+pub(super) fn settle(path: &Path) -> Result<()> {
+    File::open(path)?.sync_all()?;
+    File::open(path.parent().unwrap())?.sync_all()
+}
+
 pub(super) fn root(data: &Path) -> PathBuf {
     data.join("sandboxes")
 }

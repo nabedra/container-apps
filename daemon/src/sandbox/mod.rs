@@ -320,6 +320,7 @@ async fn start_locked(
     let fork = assignment.and_then(|s| s.fork_of.as_deref());
     let mut script = assignment.and_then(|s| s.spec.setup.as_deref());
     let mut preparation = None;
+    let mut placed = true;
     if !remote && wake && assignment.is_some() && !resume_disk {
         return Err(invalid("sandbox disk is missing"));
     }
@@ -329,8 +330,10 @@ async fn start_locked(
         let target = vm.disk.clone();
         let bytes = spec.disk_bytes;
         tokio::task::spawn_blocking(move || disk::clone_from(&source, &target, bytes)).await??;
+        placed = false;
     } else if let Some(id) = fork {
         vm.fork_from(&root, id, spec).await?;
+        placed = false;
     } else if let Some(id) = assignment.and_then(|s| s.snapshot_id.as_deref()) {
         vm.clone_root(&lifecycle::saved(&root, id)?, spec.disk_bytes)
             .await
@@ -354,7 +357,13 @@ async fn start_locked(
                 .await
                 .map_err(step("could not make the disk"))?;
         }
+    } else {
+        placed = false;
     }
+    // A new disk becomes durable beside the boot, but before anyone hears
+    // that the sandbox runs.
+    let disk = vm.disk.clone();
+    let settled = placed.then(|| tokio::task::spawn_blocking(move || disk::settle(&disk)));
     let boot = tokio::time::timeout(Duration::from_secs(60), async {
         if !remote && (fork.is_some() || (wake && assignment.is_some())) {
             return vm.restore(spec, &runtime, options, fork.is_some()).await;
@@ -395,6 +404,9 @@ async fn start_locked(
                     vm.freeze_copy(path, spec.disk_bytes).await?;
                 }
             }
+        }
+        if let Some(settled) = settled {
+            settled.await?.map_err(step("could not keep the disk"))?;
         }
         Ok(())
     }
