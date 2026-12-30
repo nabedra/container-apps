@@ -43,6 +43,18 @@ def journal(*args):
                   text=True).stdout.splitlines()
 
 
+def ticks(box):
+    """The CPU time so far of every thread of this engine."""
+    found = {}
+    for group in SLICE.glob(f"*/nca-sandbox@{box}.service"):
+        for pid in read(group / "cgroup.procs").split():
+            for task in Path("/proc", pid, "task").glob("*"):
+                stat = read(task / "stat").rsplit(")", 1)[-1].split()
+                if stat:
+                    found[f"{pid}/{task.name}"] = int(stat[11]) + int(stat[12])
+    return found
+
+
 class Engines(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
@@ -102,7 +114,15 @@ class Engines(threading.Thread):
         self.busy = busy
 
     def dump(self, key):
-        lines = [f"== {time.time():.3f} {key}"]
+        lines, before = [f"== {time.time():.3f} {key}"], ticks(key[0])
+        began = time.monotonic()
+        time.sleep(.5)
+        share = {who: round((n - before.get(who, n)) / os.sysconf("SC_CLK_TCK") / (time.monotonic() - began) * 100)
+                 for who, n in ticks(key[0]).items()}
+        busiest = sorted(share, key=share.get)[-3:][::-1]
+        print(json.dumps(dict(case="stuck", at=round(time.time() * 1000), sandbox=key, busiest_threads_percent={
+            who + " " + read(Path("/proc", who.replace("/", "/task/"), "comm")): share[who] for who in busiest})),
+            flush=True)
         for group in SLICE.glob(f"*/nca-sandbox@{key[0]}.service"):
             for name in ("memory.current", "memory.high", "memory.max", "memory.events", "memory.pressure",
                          "cpu.stat", "memory.stat"):
@@ -110,7 +130,8 @@ class Engines(threading.Thread):
             for pid in read(group / "cgroup.procs").split():
                 for task in Path("/proc", pid, "task").glob("*"):
                     state = re.search(r"State:\s+(.*)", read(task / "status"))
-                    lines += [f"-- {pid}/{task.name} {read(task / 'comm')} {state and state[1]} {read(task / 'wchan')}",
+                    lines += [f"-- {pid}/{task.name} {read(task / 'comm')} {state and state[1]} "
+                              f"{share.get(f'{pid}/{task.name}')}% {read(task / 'wchan')}",
                               read(task / "stack")]
         with (OUT / "stuck.txt").open("a") as file:
             print("\n".join(lines), file=file)

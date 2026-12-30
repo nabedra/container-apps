@@ -297,12 +297,15 @@ def main():
         threading.Thread(target=store.serve_forever, daemon=True).start()
         try:
             with mmap.mmap(f.fileno(), 8) as offset, Engines(), cluster(store) as boxes:
-                failed, custom = [], None
+                failed, custom, parts = [], None, {}
 
                 def case(run, *args):
                     print(run.__name__)
+                    parts[run.__name__] = 1
                     try:
-                        return run(boxes, *args)
+                        result = run(boxes, *args)
+                        parts[run.__name__] = 0
+                        return result
                     except Exception as exc:
                         failed.append(run.__name__)
                         report(exc)
@@ -318,7 +321,7 @@ def main():
                 case(removal, allocated())  # in the first minutes of the custom box's hour
                 if custom:
                     case(lifetime, offset, *custom, after)
-                print("failed", failed)
+                print("exit status of each part", parts, "failed", failed)
                 if failed:
                     sys.exit(1)
         finally:

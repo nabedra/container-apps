@@ -30,6 +30,8 @@ READ = "/usr/local/bin/python3 /probe.py read"
 FILE = {"/probe.py": (HERE / "server.py").read_text()}
 DATA = Path("ready/data")
 FAILURES = []
+PART = threading.local()  # the failures of the part that this thread runs
+PARTS = {}
 
 
 def emit(case, **fields):
@@ -40,6 +42,7 @@ def check(case, condition, **fields):
     emit(case, ok=bool(condition), **fields)
     if not condition:
         FAILURES.append(case)
+        getattr(PART, "failed", []).append(case)
 
 
 def said(error):
@@ -241,26 +244,40 @@ def wakes(admin, route, count):
 
 
 def timed(admin, gib, samples, quiet):
-    times = []
-    good = 0
-    with admin.sandboxes.create(f"timed-{gib}", cpu=1, memory=f"{gib+1}Gi", disk="2Gi",
-                                files=FILE, sleep_after=None) as box:
-        expected = serve(box, gib)
+    times, good, lost, box = [], 0, 0, None
+    try:
+        # A box that is lost costs its sample, not the ones after it.
         for sample in range(1, samples + 1):
             quiet()
-            box.sleep()
-            duration, matched, reboot = group(box, expected, f"{gib}Gi-{sample}", 1,
-                                               lambda: command(box, False), gib=gib)
-            good += int(matched)
-            times.append(duration)
-            # If a boot lost the program, populate the next sample from scratch.
-            # The lost response remains a failure.
-            if sample < samples and reboot:
-                expected = serve(box, gib)
+            try:
+                if box is None:
+                    box = admin.sandboxes.create(f"timed-{gib}-{sample}", cpu=1, memory=f"{gib+1}Gi", disk="2Gi",
+                                                 files=FILE, sleep_after=None)
+                    expected = serve(box, gib)
+                box.sleep()
+                duration, matched, reboot = group(box, expected, f"{gib}Gi-{sample}", 1,
+                                                  lambda: command(box, False), gib=gib)
+                times.append(duration)
+                good += int(matched)
+                if not matched or reboot:
+                    raise RuntimeError("the programs of this box are lost, the next sample gets a new one")
+            except Exception as exc:
+                if len(times) < sample:
+                    times.append(math.inf)
+                issue(f"{gib}Gi-{sample}-box", exc)
+                lost += 1
+                if box is not None:
+                    box.remove()
+                    box = None
+                if lost == 3:
+                    break
+    finally:
+        if box is not None:
+            box.remove()
     times.sort()
-    p95 = times[math.ceil(.95 * samples) - 1]
-    check(f"p95-{gib}Gi", p95 <= 1 and good == samples, n=len(times), matches=good, ms=round(p95*1000, 3),
-          median_ms=round(times[samples // 2]*1000, 3), max_ms=round(times[-1]*1000, 3))
+    p95 = times[min(len(times), math.ceil(.95 * samples)) - 1]
+    check(f"p95-{gib}Gi", p95 <= 1 and good == len(times) == samples, n=len(times), matches=good, lost=lost,
+          ms=round(p95*1000, 3), median_ms=round(times[len(times) // 2]*1000, 3), max_ms=round(times[-1]*1000, 3))
 
 
 def held(tunnel):
@@ -383,10 +400,14 @@ def capacity(admin):
 
 
 def attempt(fn, *args):
+    name = "-".join([fn.__name__, *(str(a) for a in args[1:] if not callable(a))])
+    PART.failed = []
     try:
         fn(*args)
     except Exception as exc:
-        issue("-".join([fn.__name__, *(str(a) for a in args[1:] if not callable(a))]), exc)
+        issue(name, exc)
+    PARTS[name] = int(bool(PART.failed))
+    emit("part", name=name, exit=PARTS[name], failed=PART.failed)
 
 
 def rest(admin, rehearsal):
@@ -423,7 +444,7 @@ def main():
                                                             timeout="90s") as admin:
         attempt(first, admin)
         rest(admin, mode == "rehearse")
-    emit("finished", mode=mode, failed=FAILURES)
+    emit("finished", mode=mode, parts=PARTS, failed=FAILURES)
     if FAILURES:
         sys.exit(1)
 
