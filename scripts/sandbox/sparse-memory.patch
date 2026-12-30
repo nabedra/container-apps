@@ -1,0 +1,112 @@
+diff --git a/vmm/src/memory_manager.rs b/vmm/src/memory_manager.rs
+index 35e6a73..883d5b1 100644
+--- a/vmm/src/memory_manager.rs
++++ b/vmm/src/memory_manager.rs
+@@ -10,7 +10,7 @@
+ use std::io::{self, Seek, SeekFrom};
+ use std::mem::{self, MaybeUninit, zeroed};
+ use std::num::NonZeroUsize;
+-use std::ops::{BitAnd, Not, Sub};
++use std::ops::{BitAnd, Not, Range, Sub};
+ use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+ use std::os::unix::io::{AsRawFd, FromRawFd, RawFd};
+ use std::path::{Path, PathBuf};
+@@ -382,6 +382,8 @@ pub struct MemoryManager {
+     user_provided_zones: bool,
+     snapshot_memory_ranges: MemoryRangeTable,
+     cow_source: Option<CowSource>,
++    // NCA: some guest memory is mapped from a file, whatever its region says.
++    file_mapped: bool,
+     memory_zones: MemoryZones,
+     log_dirty: bool, // Enable dirty logging for created RAM regions
+     arch_mem_regions: Vec<ArchMemRegion>,
+@@ -1170,6 +1172,7 @@ fn mmap_cow_saved_regions(
+                 "snapshot memory file is shorter than the saved ranges",
+             )));
+         }
++        self.file_mapped = true;
+         do_mmap_cow_saved_regions(&guest_memory, &memory_file, saved_regions, self.thp)?;
+         // Landlock applies after the restore, so the pagemap is opened here.
+         self.cow_source = match PageMap::open() {
+@@ -2509,6 +2512,7 @@ pub fn new(
+             user_provided_zones,
+             snapshot_memory_ranges: MemoryRangeTable::default(),
+             cow_source: None,
++            file_mapped: false,
+             memory_zones,
+             guest_ram_mappings: Vec::new(),
+             uffd_handler: None,
+@@ -2585,6 +2589,41 @@ pub fn new_from_snapshot(
+         }
+     }
+ 
++    // NCA: the parts of a saved range that hold a page. The rest of a private
++    // anonymous mapping was never written, or was discarded, and reads as zero.
++    // None means that a missing page may still hold data: a copy-on-write
++    // restore reads it from its file, an on-demand restore has yet to fetch it.
++    fn present_ranges(
++        &self,
++        guest_memory: &GuestMemory,
++        range: &MemoryRange,
++    ) -> Option<Vec<Range<u64>>> {
++        const ANONYMOUS: i32 = libc::MAP_PRIVATE | libc::MAP_ANONYMOUS;
++        let page_size = get_page_size();
++        if self.file_mapped
++            || self.restoring()
++            || !range.gpa.is_multiple_of(page_size)
++            || !range.length.is_multiple_of(page_size)
++        {
++            return None;
++        }
++        let region = guest_memory.find_region(GuestAddress(range.gpa))?;
++        let end = region.start_addr().raw_value() + region.len();
++        if region.file_offset().is_some()
++            || region.flags() & ANONYMOUS != ANONYMOUS
++            || range.gpa.checked_add(range.length)? > end
++        {
++            return None;
++        }
++        let host_addr = guest_memory
++            .get_host_address(GuestAddress(range.gpa))
++            .ok()?;
++        PageMap::open()
++            .and_then(|pagemap| pagemap.private_ranges(host_addr as u64, range.length))
++            .inspect_err(|e| warn!("Snapshot: writing all guest memory: {e}"))
++            .ok()
++    }
++
+     fn memfd_create(name: &ffi::CStr, flags: u32) -> Result<RawFd, io::Error> {
+         // SAFETY: FFI call with correct arguments
+         let res = unsafe { libc::syscall(libc::SYS_memfd_create, name.as_ptr(), flags) };
+@@ -3879,15 +3918,22 @@ fn send(
+             }
+ 
+             if !wrote_sparse {
+-                // Dense fallback: anonymous mmap or hugetlbfs (no
+-                // SEEK_HOLE).
+-                write_guest_range(
+-                    &guest_memory,
+-                    &mut memory_file,
+-                    file_cursor,
+-                    range.gpa,
+-                    range.length,
+-                )?;
++                // NCA: the file has its full length already, so what is not
++                // written stays a hole.
++                let present = sparse_layout
++                    .then(|| self.present_ranges(&guest_memory, range))
++                    .flatten();
++                // Dense fallback: hugetlbfs (no SEEK_HOLE) or memory that a
++                // missing page does not prove empty.
++                for part in present.unwrap_or_else(|| vec![0..range.length]) {
++                    write_guest_range(
++                        &guest_memory,
++                        &mut memory_file,
++                        file_cursor + part.start,
++                        range.gpa + part.start,
++                        part.end - part.start,
++                    )?;
++                }
+             }
+ 
+             file_cursor += range.length;
