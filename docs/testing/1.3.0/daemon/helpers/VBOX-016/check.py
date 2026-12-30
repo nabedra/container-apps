@@ -126,7 +126,7 @@ def removal(boxes, base):
     assert allocated() == base
 
 
-def eviction(boxes, base, store):
+def eviction(boxes, store):
     def deploy(spec):
         api("deploy", {"resources": [{"kind": "sandboxes", "spec": spec}]})
 
@@ -149,7 +149,7 @@ def eviction(boxes, base, store):
           "charged bytes", allocated())
     assert pressure.state == "running" and oldest.machine is None and recent.machine is not None
     assert not disk(oldest).exists() and disk(recent).exists()
-    assert allocated() == base + pressure.disk + recent.disk
+    assert allocated() == pressure.disk + recent.disk
     pressure.remove()
     before = store.count["GET_block"]
     result = oldest.run("cat /marker")
@@ -297,24 +297,28 @@ def main():
         threading.Thread(target=store.serve_forever, daemon=True).start()
         try:
             with mmap.mmap(f.fileno(), 8) as offset, Engines(), cluster(store) as boxes:
-                failed = []
-                custom, span = begin(boxes, after)
-                base = allocated()
-                # The first two take minutes of the hour and leave the custom box alone.
-                for case, args in [(removal, (base,)), (eviction, (base, store)),
-                                   (lifetime, (offset, custom, span, after))]:
-                    print(case.__name__)
+                failed, custom = [], None
+
+                def case(run, *args):
+                    print(run.__name__)
                     try:
-                        case(boxes, *args)
+                        return run(boxes, *args)
                     except Exception as exc:
-                        failed.append(case.__name__)
+                        failed.append(run.__name__)
                         report(exc)
                         # Isolate the next scenario. No scenario runs twice.
                         for box in boxes.list():
-                            if box.id != custom.id:
+                            if not custom or box.id != custom[0].id:
                                 box.remove()
-                        if case == eviction:
+                        if run == eviction:
                             api("deploy", {"resources": [{"kind": "sandboxes", "spec": {}}]})
+
+                case(eviction, store)
+                custom = case(begin, after)
+                case(removal, allocated())  # in the first minutes of the custom box's hour
+                if custom:
+                    case(lifetime, offset, *custom, after)
+                print("failed", failed)
                 if failed:
                     sys.exit(1)
         finally:

@@ -8,6 +8,7 @@ if [[ $1 == --check ]]; then
     # with systemd for NetworkNamespacePath. XFS is already mounted outside.
     # Without the control groups the daemon cannot read an engine's CPU use
     # and never lets its sandbox sleep by itself.
+    mount --make-private /
     mount --make-rprivate /sys
     mkdir cgroups
     mount --bind /sys/fs/cgroup cgroups
@@ -66,7 +67,7 @@ if compgen -G '/run/netns/nca-sb_*' >/dev/null ||
     echo 'another cluster owns the first sandbox unit' >&2
     exit 1
 fi
-truncate -s 14G ready/volume
+truncate -s 12G ready/volume
 ./formatter -q -m reflink=1 ready/volume
 mount -t xfs -o loop,nodev,nosuid ready/volume ready/data
 cleanup() {
