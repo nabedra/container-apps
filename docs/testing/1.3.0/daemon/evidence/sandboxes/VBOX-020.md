@@ -1,48 +1,87 @@
-# VBOX-020 · FAIL
+# VBOX-020 · every sentence observed
 
-**The public API omitted every sandbox event.** On 2026-12-29 a complete
-`GET /v3/events` listing returned HTTP 200 and seven events, zero for
-sandboxes. The same controller's committed log held 49 sandbox events.
-Their IDs, states, labels, machines and sizes matched the observed
-transitions. The tested event catalog omitted the `sandbox.*` types.
-We read “Compare lifecycle events to actual transitions” as requiring
-events visible to an API client because the record covers the Sandbox API.
-The next check is to compare the public event page to the transitions
-after a catalog correction. This run used no retry.
+On 2026-12-30 the whole check ran again and found no mismatch. The public
+API now shows all 49 sandbox events, and they are exactly the 49
+transitions the check caused. It ran on one EC2 machine at `d61758877`,
+whose product code is that of `d3c858e34`. This was attempt 1 of 3 in this
+round. The status table holds the verdict.
 
-Commit `584a1c5ca` adds all 22 sandbox event types to the public catalog,
-aligns Python filters and requires 1.3.0 support before subscribing to
-sandbox events. The daemon and Python module compiled. Live delivery
-remains unverified under the owner's instruction to skip repeat tests.
-
-[Output and hashes](assets/VBOX-020/run.txt) ·
+[Output, events and hashes](assets/VBOX-020/second.txt) ·
 [Fixture and commands](../../helpers/VBOX-020/README.md)
 
-- All 19 method and path combinations in the build plan ran directly.
-  The admin link handled the 18 non-streaming operations. The two
-  fixtures agreed on creation, reads, disk growth from 2 to 3 GiB, save,
-  snapshot listing and deletion, fork, sleep and removal. Both returned
-  the private address for the requested host and port. Binary files and
-  tar folders round-tripped. Both listed the running command, accepted
-  input, returned `got-sample` from byte 6 and stopped the command.
-- The 1- and 40-character names worked. Both paths rejected `Bad_Name`
-  and 41 characters with 400 and a duplicate with 409. All six responses
-  left the resource listing unchanged. Matching and absent label filters
-  returned two and zero resources respectively on both paths.
-- A 1 TiB request returned 202 pending for lack of room. Setup exiting
-  19 returned 409 and a failed resource with a setup reason. Both main
-  guests went from starting to running on machine 1 and then asleep.
-  Leadership moved from 1 to 2. Both complete records, including
-  `suite=twins`, persisted. After removal both reads gave 404. Recreating
-  `a` through the link changed `sb_000000000003` to `sb_000000000009`.
-- Both linked stream requests returned 400. Direct TCP returned 101 and
-  echoed the test message. Direct follow returned 200 and `ready` while
-  the command was alive.
+## Events against actual transitions
 
-Commit `3f8b8ff85787523ce76bb2a4649291ba9be63197`, three voting
-controllers on WSL x86_64 Linux 6.18.58.1, systemd 259, Docker 29.1.3
-and one guest host with 16 GiB XFS. The starting load was 2.34.
-Each running guest had one CPU and 1 GiB RAM. The app runtime and ingress
-used integration doubles. In the output, the first unlabeled SHA-256 is
-the driver, `host` is its running copy with the fixture trust root and
-`-` is the guest from the staged tools disk.
+`584a1c5ca` made the events public. The comparison uses what each request
+had to cause, what systemd said about the engine, and the committed log.
+
+| Compared with the 49 public events | Observed |
+| --- | --- |
+| The transitions the check caused | 0 differences in type, order, sandbox ID, name, labels, state, machine, CPU, memory and disk. Every time lies inside its own request. |
+| The committed log of the first controller | Equal, with IDs and times |
+| The lists of the other two controllers, after the leader change | Equal |
+| The list through the cluster link | Equal, for all types and for two narrower filters |
+| A Python watch opened before the first sandbox | The same 49 in the same order, the slowest 21 ms after its event, across the leader change |
+
+- The transitions cover pending for lack of room (`waiting`), `starting`,
+  `running`, `asleep`, `failed` and `removed`, and also resize, save, fork
+  and URLs. These are 15 of the 22 types. A wake, a copy to a store, an
+  eviction, a lost disk and a failed operation did not happen here.
+- The engine's unit was active each time the API said running, and inactive
+  each time it said asleep or answered 404 after a removal.
+- **The comparison can fail.** The check spoils its own transcript in one
+  place at a time. It noticed each of the 49 removed events, 49 doubled
+  events, 40 swapped pairs, 49 other types, 45 other states, 45 other
+  machines, 49 other labels, 49 late times and 49 added private fields. The
+  saved transcript without the public `asleep` event of `sb_000000000003`
+  also fails, with exit code 1.
+- **No private data.** Random values in an environment variable, a setup
+  script, its output, a command, a file and a file path appear 0 times in
+  the 56 public events. So do both guest addresses, both URL tokens, the
+  link token and the API key. The same search finds the label 41 times, and
+  the first two values in the private records. Each event has exactly the
+  documented fields.
+- **Python filters.** `watch(events=...)` gave 5 of 5 `sandbox.running`, 3
+  of 3 `sandbox.asleep` and `sandbox.failed`, 49 of 49 `sandbox.*`, none of
+  a type that did not happen, and all 56 without a filter. An unknown type
+  gives 400. A key with scope `sandbox` gets 403. Jobs and webhooks accept
+  all 22 types and refuse an unknown one.
+
+## The other sentences
+
+Since `3f8b8ff85` one commit changed `daemon/src`: `584a1c5ca`. It touches
+`state/sandboxes*`, through which every create, resize, save, fork, sleep
+and removal passes. So everything ran again, the leader change included.
+
+- **Routes.** All 19 method and path combinations of the build plan ran
+  directly, and the 18 non-streaming ones through an admin link. Both
+  fixtures agreed on creation, growth from 2 to 3 GiB, save, fork and sleep.
+  Binary files and tar folders came back equal. Both listed the running
+  command, gave it input and read `got-sample` from byte 6.
+- **Names and labels.** Names of 1 and 40 characters worked. `Bad_Name` and
+  41 characters gave 400 and a duplicate 409 on both paths, and the listing
+  stayed unchanged six times. The label filter gave 2 and 0 on both.
+- **States.** A 1 TiB request stayed pending with a reason. A setup that
+  exits 19 failed with a reason. Both main guests went from starting to
+  running on machine 1 and then asleep.
+- **Leader change.** Leadership moved from machine 1 to machine 2. Both
+  records stayed equal, labels included. After its removal `a` gave 404 on
+  both paths. Its next sandbox has `sb_000000000009` instead of
+  `sb_000000000003`.
+- **Negative control.** Through the link, `connect` and followed output
+  gave 400. Directly, the tunnel echoed the test message and the followed
+  output gave `ready` while the command ran.
+
+## Machine
+
+One m8i.2xlarge with nested KVM (Intel Xeon 6975P-C, 8 vCPUs, 32 GB), Linux
+7.0.0-1021-aws, systemd 259, Docker 29.1.3. Three voting controllers and
+one guest host with 16 GiB XFS, each guest with 1 CPU and 1 GiB. The app
+runtime and ingress used integration doubles. `nca` was built there with
+SHA-256 `c1481296…`. The check took 55 s, the machine 3.8 minutes and
+$0.03. It ended, with no disk or object left.
+
+## First run
+
+On 2026-12-29 at `3f8b8ff85` the public list held 7 events and none of the
+49 committed sandbox events, because the catalog omitted their types. All
+other sentences passed. [Output](assets/VBOX-020/run.txt)

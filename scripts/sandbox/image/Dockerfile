@@ -46,4 +46,9 @@ COPY --chmod=755 nca-browser /usr/local/bin/
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
     systemctl enable cron docker containerd nca-display nca-desktop nca-screen
+# Matplotlib lists every font on its first import. On a slow machine that takes
+# over 5 seconds and prints a notice into the user's first result. Ship the list.
+# apt drops it when a package changes the fonts, and the next import renews it.
+COPY apt-fonts.conf /etc/apt/apt.conf.d/90matplotlib-fonts
+RUN python3 -c 'import matplotlib.font_manager' && test -s /root/.cache/matplotlib/fontlist-v*.json
 CMD ["/sbin/init"]

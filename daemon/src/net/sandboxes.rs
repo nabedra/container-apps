@@ -159,11 +159,16 @@ impl Projection {
                 ip daddr {gw} tcp dport {port} ct status dnat iifname \"{bridge}\" accept"
             );
         }
+        // An app on this bridge is one hop closer than the gateway, so the
+        // kernel sends the guest an ICMP redirect to it. The cable accepts
+        // only the gateway as next hop: a guest that followed the redirect
+        // would lose every later packet to that app.
         let _ = writeln!(out, "  ip saddr @vm_addresses ip daddr {gw} ct original ip daddr {gw} meta l4proto {{ udp, tcp }} th dport 53 accept
             ip saddr @vm_addresses drop
         }}
         chain vm_output {{
             type filter hook output priority -10; policy accept;
+            ip daddr @vm_addresses icmp type redirect drop
             ip daddr @vm_addresses ct direction reply ct state established,related accept
             ip daddr @vm_addresses drop
         }}
