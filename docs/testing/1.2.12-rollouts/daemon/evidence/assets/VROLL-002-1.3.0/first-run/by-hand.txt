@@ -1,0 +1,10 @@
+Not a verdict. Request 83159 was added by hand to a copy of the first run's rows: sent 0.198 s before the message, over 3 s later.
+PASS (5)e deploy failed, status failed 'the new version failed 6 of 6 requests (no answer within 3 s), the version before keeps serving'; on the wire 8 of 8 had broken by then {'no answer within 3 s': 8}, 4 of these in the last 0.35 s, 34 more were not over; an answer is counted within 0.0 ms; 6 of 6 was true 0.04 s before the message, one of 4 pairs of numbers that (5) takes here
+SUMMARY {'PASS': 49, 'FAIL': 0, 'NOT OBSERVED': 0}
+(e) as it was, 6 of 6: PASS
+(e) one more broken than on the wire, 9 of 6: FAIL
+(e) one more asked than on the wire, 6 of 9: FAIL
+(e) 3 more broken, 9 of 6: FAIL
+(e) 12 more asked, 6 of 18: FAIL
+(e) none broken, 0 of 0: FAIL
+(e) all twice, 12 of 12: FAIL
