@@ -122,7 +122,9 @@ impl Vm {
                 "PUT",
                 "vm.snapshot",
                 Some(&json!({
-                    "destination_url": "file:///snapshots"
+                    "destination_url": "file:///snapshots",
+                    // Only a fork's original waits to go on.
+                    "direct": copy.is_some()
                 })),
             )
             .await?;
