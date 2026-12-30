@@ -6,15 +6,14 @@ These are product checks. An engine measurement alone cannot pass one.
 
 ## Results through 2026-12-30
 
-**26 of the 27 new records pass.** The last one waits for the owner's decision on
-the size. Each note names the build it covers. The final product commit is `18ad54a4c`. The [compatibility
+**All 27 new records pass.** VBOX-024 does so with the owner's size decision below.
+Each note names the build it covers. The final product commit is `18ad54a4c`. The [compatibility
 suites](SUITES.md) passed all 29 tests on it. Four of the six earlier guarantees
 below passed on earlier builds and two remain partial.
 
 | Outcome | New records | What remains |
 | --- | ---: | --- |
-| PASS | 26 | |
-| PARTIAL_PASS | 1 | VBOX-024: the owner's decision on the size below |
+| PASS | 27 | |
 
 In the night to 2026-12-30 the owner asked for the open records to be worked on
 again, with at most three attempts each. The [log](ATTEMPTS.md) lists the
@@ -71,30 +70,26 @@ in VBOX-022 cover different transitions.
 | [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic. [PASS for all seven steps and the control](daemon/evidence/network_metering/VNET-001.md) |
 | [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits. [PARTIAL_PASS on three Docker machines, in-process setup blocked](daemon/evidence/quota/VQUO-001.md) |
 | [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate. [PARTIAL_PASS for live reporting, in-process setup blocked](daemon/evidence/usage_webhook/VUSE-001.md) |
-| [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) for the build of 2026-12-29. The final build is larger and needs a new decision |
+| [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) for the final build |
 
 ### Owner's 1.3.0 size decision
 
-On 2026-12-29 the owner accepted the measured Linux binary of 41,179,968
-bytes (41.18 MB) after seeing both the 40 MB limit and the stricter
-37,152,860-byte limit from the k3s comparison. This updates the 1.3.0
-reading of PERF-001 and VBOX-024 for that measurement. It authorizes
-neither an arbitrary size increase nor a change to any earlier release.
-The [original results](daemon/evidence/performance/PERF-001.md) remain
-visible. No test ran again and no attempt was restored.
+On 2026-12-30 the owner raised the limit for 1.3.0 to 41,206,040 bytes. That is
+the size of `nca-linux-amd64` at the final product commit `18ad54a4c`, built on
+GitHub with the release's own steps. It replaces the 41,179,968 bytes accepted on
+2026-12-29, after seeing both the 40 MB limit and the stricter 37,152,860-byte
+limit from the k3s comparison. The final program is 26,072 bytes larger than that.
+
+This sets the 1.3.0 reading of PERF-001 and VBOX-024 for this one size. It
+authorizes neither a further increase nor a change to any other release. The
+[original results](daemon/evidence/performance/PERF-001.md) remain visible. No
+test ran again and no attempt was restored.
 
 The [release workflow](../../../.github/workflows/release.yml) enforces
-41,179,968 bytes only for `v1.3.0`'s `nca-linux-amd64`. Every other
-Linux asset keeps the 40,000,000-byte limit. The earlier measurement
-does not establish the size of the final tagged build.
-
-**Open, for the owner.** The final product commit `18ad54a4c`, built with the
-release's own steps on 2026-12-30, is 41,206,040 bytes. That is 26,072 more than
-accepted. Measured the same way, `46e0a0fa0` is 41,070,616 bytes, so the repairs
-of that night added 135,424. The workflow stops a `v1.3.0` tag at this build until
-the owner accepts the new size or the program is made smaller. VBOX-024 is
-PARTIAL_PASS for this reason alone. The arm64 build is 34,121,080 bytes, below its
-limit of 40,000,000.
+41,206,040 bytes only for `v1.3.0`'s `nca-linux-amd64`. Every other Linux asset
+keeps the 40,000,000-byte limit. The arm64 build is 34,121,080 bytes. The limit
+has no room to spare: a change to the product, the toolchain or the build machine
+before the tag can exceed it, so measure again after one.
 
 ## How to read the checks
 

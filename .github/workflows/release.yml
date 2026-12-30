@@ -176,7 +176,7 @@ jobs:
           strip --strip-all -o "dist/$ASSET" daemon/target/release/nca
           limit=40000000
           if [[ "$TAG" == v1.3.0 && "$ASSET" == nca-linux-amd64 ]]; then
-            limit=41179968
+            limit=41206040
           fi
           size=$(stat -c %s "dist/$ASSET")
           if [ "$size" -gt "$limit" ]; then
