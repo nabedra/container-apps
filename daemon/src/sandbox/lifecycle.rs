@@ -179,7 +179,7 @@ impl Vm {
     pub(super) async fn clone_root(&self, source: &Path, size: u64) -> Result<()> {
         let path = self.disk.clone();
         let base = source.to_owned();
-        tokio::task::spawn_blocking(move || disk::clone_disk(&base, &path, size)).await?
+        tokio::task::spawn_blocking(move || disk::place(&base, &path, size)).await?
     }
 
     pub(super) async fn setup(&self, script: &str) -> Result<()> {
