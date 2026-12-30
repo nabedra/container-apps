@@ -6,8 +6,9 @@
 #
 # VROLL-002 on 1.3.1 with the check of 1.2.12 as it is: everything with the product, the wrong numbers of (5), and case (a) with
 # the control. control.patch is the one of 1.2.12 and one step more. Since 1.3.1 a version that has answered nothing well doesn't
-# pass its trial, and after 10 minutes the trial fails. With the old patch the bad version would stay on trial, its GETs would go
-# to the old pods, and the control would show nothing. Here its trial passes after ten seconds, as it did in that build before.
+# pass its trial, and the trial fails after 10 minutes. So the old patch no longer makes a trial that never fails: on 1.3.1 the bad
+# version stayed on trial, 0 of 9,100 GETs failed, (1)a read PASS and the control did not hold (laptop, 2026-12-30). Here its
+# trial passes after ten seconds, as it did in that build before, and (1), (2) and (3) of (a) fail again.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../../../../.." && pwd)
 check=$root/docs/testing/1.2.12-rollouts/daemon/helpers/VROLL-002
