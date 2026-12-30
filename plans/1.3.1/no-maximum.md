@@ -20,9 +20,14 @@
 
 The template of the pod has the limit 0, which the machines already read as "none". `docker.rs` then leaves out only the limit. The memory reservation and the order in which the kernel stops processes are set for every pod.
 
-**Many small processes.** The kernel compares processes, not pods. A pod that filled its machine with many small ones got a neighbour within its reservation stopped, three times out of three. So the daemon looks every 2 seconds at each pod without a memory maximum (`machine/memory_order.rs`). While such a pod uses more than it reserves, all its processes go first.
+**Many small processes.** The kernel compares processes, not pods. A pod that filled its machine with many small ones got a neighbour within its reservation stopped, three times out of three. Then the kernel took the small ones one by one while the program started new ones, and a machine with 16 GB did not answer for minutes. So the daemon looks every 2 seconds at each pod without a memory maximum (`machine/memory_order.rs`). While such a pod uses more than it reserves:
 
-- What is left: a pod that fills its machine in many processes within 2 seconds, or within 5 seconds after its container was made, can still get a neighbour stopped.
+- all its processes go first, and
+- the kernel stops the pod as a whole, with all its processes (`memory.oom.group`), so the memory is free at once.
+
+What is left:
+
+- A pod that fills its machine in many processes within 2 seconds, or within 5 seconds after its container was made, can still get a neighbour stopped.
 - Pods with a maximum above their reservation can still show the old behaviour, up to that maximum. That stays as it is for now.
 
 **Lists.** An older SDK expects a number for each pod. It gets all that the pod's machine has, which is the most the pod can take. Two new fields, `unlimited_cpu` and `unlimited_memory`, tell a newer SDK that there is no maximum, and it shows `None`.
