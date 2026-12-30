@@ -25,6 +25,8 @@ The template of the pod has the limit 0, which the machines already read as "non
 - all its processes go first, and
 - the kernel stops the pod as a whole, with all its processes (`memory.oom.group`), so the memory is free at once.
 
+When the kernel doesn't take that setting, the daemon says so once in its log, and the pod keeps its usual place in the order. To go first without being stopped as a whole keeps the machine full.
+
 What is left:
 
 - A pod that fills its machine in many processes within 2 seconds, or within 5 seconds after its container was made, can still get a neighbour stopped.
