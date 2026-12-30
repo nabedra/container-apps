@@ -162,7 +162,7 @@ and used no attempt. The two blocked records were taken along.
 | VBOX-019 | 1 | PASS | `d3c858e34` |
 | VBOX-020 | 2 | PASS twice. The second repeats the whole check on the final product | `0aee66fcc`, `18ad54a4c` |
 | VBOX-021 | 3 | PASS three times, because the launcher and then the engine changed | `b21858253`, `791e33558`, `18ad54a4c` |
-| VBOX-022 | 1 | PASS | `1c67938a9` |
+| VBOX-022 | 2 | PASS twice. The second repeats the whole record on the final product | `1c67938a9`, `18ad54a4c` |
 | PYBOX-001 | 3 | PASS. The first two missed one granted connection of the fixture | `079262794` |
 | TSBOX-001 | 2 | PASS twice. The second also covers the stored options and `restarted_at` | `80b112e71` |
 

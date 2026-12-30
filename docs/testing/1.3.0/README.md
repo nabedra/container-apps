@@ -6,13 +6,15 @@ These are product checks. An engine measurement alone cannot pass one.
 
 ## Results through 2026-12-30
 
-@@SUMMARY@@ Each note names the build it covers. The [eight compatibility
-suites](SUITES.md) passed all 23 tests on an earlier build. Four of the six
-earlier guarantees below passed and two remain partial.
+**25 of the 27 new records pass.** The other two wait for the owner. Each note
+names the build it covers. The final product commit is `18ad54a4c`. The [compatibility
+suites](SUITES.md) passed all 29 tests on it. Four of the six earlier guarantees
+below passed on earlier builds and two remain partial.
 
 | Outcome | New records | What remains |
 | --- | ---: | --- |
-@@TABLE@@
+| PASS | 25 | |
+| PARTIAL_PASS | 2 | VBOX-009: a person has to click once. VBOX-024: the owner's decision on the size below |
 
 In the night to 2026-12-30 the owner asked for the open records to be worked on
 again, with at most three attempts each. The [log](ATTEMPTS.md) lists the
@@ -31,6 +33,8 @@ machines with nested KVM, which the [shared runner](daemon/helpers/shared-ec2/RE
   can't be reached, the sandbox becomes `failed` and stays so. Its copy stays intact.
 - **Saved memory that the engine always refuses is not dropped.** Every wake of that
   sandbox then fails, without a start from its disk.
+- **Recovery was checked with a controlled store.** [VBOX-008](daemon/evidence/sandboxes/VBOX-008.md) used it and a
+  custom responder. Live S3 and the return of a machine by the built-in AWS handler were not part of it.
 - **Copies were measured with 2 GiB.** The default of 4 GiB was timed only while the
   change was made.
 - **Two rollout faults are shared with 1.2.12.** The

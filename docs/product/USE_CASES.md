@@ -52,7 +52,7 @@ I give my agents computers of their own inside my cluster.
 - 🟢 My sandbox sleeps when nobody uses it and picks up where it left off when I return. *It slept after ten minutes without use. The next command found its programs open within half a second, or within two seconds when its memory had to come from the disk.* [VBOX-003, 016][boxes]
 - 🟢 I copy a running sandbox so several agents can try different ideas from the same point. *Five live copies kept the server, the browser page and the files, and each went its own way. The original paused for less than 0.6 seconds in 19 of 20 copies.* [VBOX-004][boxes], [PYBOX-001]
 - 🟡 I give each team a key and a resource limit so they can create their own sandboxes. *Teams saw only their own sandboxes, all three limits held and every signed usage window matched. The older checks of quotas and usage reports for apps are still partial.* [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
-- @@M4@@ I can resize my machine while it runs and keep it for as long as I want. *@@N4@@* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
+- 🟢 I can resize my machine while it runs and keep it for as long as I want. *CPU and memory grew in about two seconds while every request was answered. A named sandbox was still there on day 31 of a simulated clock. Two automatic updates stopped neither the apps nor a running sandbox.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
 - 🟢 I save a sandbox for later and can recover its disk on another machine if its host fails. *Three independent machines kept their files. Host recovery passed on EC2 with a test store and a custom provider.* [VBOX-008, 014, 025][boxes]
 
 [boxes]: ../testing/1.3.0/daemon/STATUS.md
