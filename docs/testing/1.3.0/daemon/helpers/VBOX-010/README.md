@@ -35,6 +35,9 @@ native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the contr
 - **Ends within 5 s.** Counted from before the revoke request leaves the
   runner, or from the key's expiry by the controller's clock less the error
   of the clock comparison.
+- **No public listener.** With SSH and the forward open, the check reads the
+  listening ports of the laptop, of the guest and of the controller's
+  namespace. The API's own port shows that the last table sees listeners.
 - **rsync on Windows** comes from MSYS2 with its own ssh. MSYS2 has a home
   directory of its own, so `db_home: windows` in its `/etc/nsswitch.conf`
   lets that ssh find the files under the Windows profile. macOS uses the

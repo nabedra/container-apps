@@ -33,6 +33,17 @@ def delete(token):
         return c.getresponse().status
 
 
+def listeners():
+    """The TCP ports that the controller's namespace offers beyond loopback."""
+    ports = set()
+    for table in ("tcp", "tcp6"):
+        for row in Path("/proc/net", table).read_text().splitlines()[1:]:
+            address, port = row.split()[1].split(":")
+            if row.split()[3] == "0A" and address not in ("0100007F", "0" * 24 + "01000000"):
+                ports.add(int(port, 16))
+    return sorted(ports)
+
+
 def seal(system, certificate):
     token = api("tokens", {"scope": "admin", "expires_in": 45 * 60_000})
     api("tokens/" + token["id"] + ":confirm", {})
@@ -60,6 +71,8 @@ class Side(http.server.BaseHTTPRequestHandler):
         name = self.path.strip("/")
         if name == "clock":
             return self.answer(200, json.dumps(dict(now=time.time())).encode())
+        if name == "listeners":
+            return self.answer(200, json.dumps(dict(ports=listeners(), api=7400)).encode())
         if name == "image":
             return self.answer(200, (Path("repository").read_text().strip() + ":default").encode())
         job = JOBS.get(name.removesuffix(".cms"))

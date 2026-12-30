@@ -605,15 +605,9 @@ def listeners(port):
     mine = [m[1] for row in table.splitlines() if "LISTEN" in row
             for m in [re.search(rf"\s(\S+)[.:]{port}\s", row)] if m]
     guest = json.loads(run(CLI, "--context", "main", "box", "run", BOX, "--", LISTENERS).stdout)
-    outside = {}
-    for p in (443, 22, PORT):
-        try:
-            socket.create_connection((HOST, p), timeout=5).close()
-            outside[p] = "open"
-        except OSError:
-            outside[p] = "closed"
-    check("private listeners", mine == ["127.0.0.1"] and guest == [[True, PORT]]
-          and outside == {443: "open", 22: "closed", PORT: "closed"}, forward=mine, guest=guest, public_address=outside)
+    cluster = json.loads(ask("listeners")[1])  # the API's own port shows that this table sees listeners
+    check("private listeners", mine == ["127.0.0.1"] and guest == [[True, PORT]] and cluster["api"] in cluster["ports"]
+          and not {22, PORT} & set(cluster["ports"]), forward=mine, guest=guest, cluster=cluster)
 
 
 def follow_again(token, command):
