@@ -247,7 +247,7 @@ def move(c, target, pod):
         published = now()
     due = began + max(0, status.next_check.timestamp() - time.time())
     last, seen, first, serial = None, [], None, True
-    trace = open(OUT / f"{target}-status.txt", "w")
+    trace = open(OUT / f"{target}-status.txt", "w", buffering=1)
     with client(1, "2s") as poll:
         while now() < (first + 600 if first else due + 130):
             time.sleep(.2)
