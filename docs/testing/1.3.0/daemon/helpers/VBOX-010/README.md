@@ -57,7 +57,8 @@ python3 -I -B -u docs/testing/1.3.0/daemon/helpers/VBOX-010/ec2.py SETTINGS_ROOT
 `offline` needs no cluster and reaches no sentence of the record. It tries
 the client, contexts against a local stub, `ssh-config` and the editor
 against a practice host, and it leaves the built clients in the cache for
-the runs with a cluster. `probe` instead of `full` tries only the way of the
+the runs with a cluster. `dry` does the same with the clients already in the
+cache. `probe` instead of `full` tries only the way of the
 credential. The machine comes from the [shared runner](../shared-ec2/README.md).
 
 ## One Linux host

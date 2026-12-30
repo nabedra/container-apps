@@ -52,12 +52,15 @@ class Clients:
     """One run of the workflow, started from here. Only public halves of this run are taken."""
 
     def __init__(self, test, branch, systems, mode):
-        self.systems, self.halves, self.ref = systems.split(","), {}, None
+        self.systems, self.ref = systems.split(","), None
         self.head = api(f"git/ref/heads/{test}")["object"]["sha"]
         self.test, self.me = test, gh("api", "user", "--jq", ".login").strip()
-        before = self.runs()
-        gh("workflow", "run", "record.yml", "--repo", REPOSITORY, "--ref", test, "-f", "record=VBOX-010",
-           "-f", f"ref={branch}", "-f", f"command={mode} {systems}")
+        self.inputs = "-f", "record=VBOX-010", "-f", f"ref={branch}", "-f", f"command={mode} {systems}"
+        self.start()
+
+    def start(self):
+        self.halves, before = {}, self.runs()
+        gh("workflow", "run", "record.yml", "--repo", REPOSITORY, "--ref", self.test, *self.inputs)
         while not (new := self.runs() - before):
             time.sleep(4)
         self.id, = new
@@ -76,12 +79,21 @@ class Clients:
         return run
 
     def collect(self, minutes):
-        """Wait until every system has a host and its public half is there."""
+        """Wait until every system has a host and its public half is there. GitHub drops a job that finds no
+        free host in 15 minutes. Nothing has run by then, so the hosts are asked for again."""
         end = time.monotonic() + 60 * minutes
         while set(self.halves) != set(self.systems):
             if time.monotonic() > end or self.about()["status"] == "completed":
                 gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
                 sys.exit(f"no host in time, only {sorted(self.halves)}: nothing started on AWS")
+            jobs = {j["name"]: j for j in api(f"actions/runs/{self.id}/jobs")["jobs"]}
+            lost = [s for s in self.systems if (j := jobs.get("check " + s)) and j["conclusion"] == "cancelled"
+                    and not j["runner_name"]]
+            if lost:
+                print("no free host for", lost, "in run", self.id, flush=True)
+                gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
+                self.start()
+                continue
             for row in api(f"actions/runs/{self.id}/artifacts?per_page=50")["artifacts"]:
                 name = re.fullmatch(r"public-(linux|macos|windows)-1", row["name"])
                 if not name or name[1] in self.halves or row["workflow_run"]["id"] != self.id:
@@ -161,7 +173,7 @@ def main():
     shared.signal.signal(shared.signal.SIGHUP, lambda *_: sys.exit(129))
     runner = Runner(Path(settings))
     runner.clients = Clients(test, branch, systems, mode)
-    runner.clients.collect(60)
+    runner.clients.collect(150)
     try:
         runner.run(args, [command])
     except runner.check.Stop as stop:
