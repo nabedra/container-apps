@@ -12,8 +12,8 @@ python3 -I -B -u $h/shared-ec2/run.py "$settings_root" --record VBOX-002 --out "
     --build $h/VBOX-002/build.sh -- bash $h/VBOX-002/run.sh ../build ../proof ../stage $image
 ```
 
-With `rehearse` as the last word it tries the cluster, a short command, a killed client, the leader
-change and the update, compares no output and judges nothing.
+With `rehearse` as the last word it leaves out the leader change and the update. That tries the
+readers and the comparisons on a calm cluster and is not a result of the record.
 
 Use a new private build directory each time. It holds a disposable signing
 key, local logs and binaries. Discard it after cleanup. The builder exports

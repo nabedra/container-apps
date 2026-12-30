@@ -1,4 +1,4 @@
-"""VBOX-002. Run once from run.sh in a private four-machine cluster. `rehearse` tries the fixture only."""
+"""VBOX-002. Run once from run.sh in a private four-machine cluster. `rehearse` leaves out the leader change and the update."""
 import hashlib
 import multiprocessing as mp
 import os
@@ -214,6 +214,7 @@ def resume(n, cmd, parts, label, finish=False):
             return
         count, elapsed = box.read("/count").split()
         print("guest lines", count, "seconds", round(float(elapsed), 3))
+        check("20 lines a second", abs(int(count) / float(elapsed) - 20) < .2)
         return int(count)
 
 
@@ -242,7 +243,7 @@ def compare(label, parts, count):
     check(label + " transcript", gaps == 0 and data == expected and actual == tags and count > 0)
 
 
-def continuity(nodes, leader, box_id):
+def continuity(nodes, leader, box_id, calm=False):
     b, c = sorted({1, 2, 3} - {leader})
     cmd, parts = disconnect(leader)
     resume(b, cmd, parts, "after kill")
@@ -254,9 +255,10 @@ def continuity(nodes, leader, box_id):
         print("control repeated prefix bytes", len(original), "lines", original.count(b"\n"))
         check("offset zero repeats acknowledged lines", replay.startswith(original) and b"\n" in original)
 
-    new = election(nodes, leader, c)
+    new = c if calm else election(nodes, leader, c)
     resume(c, cmd, parts, "after election")
-    upgrade(nodes, leader, new)
+    if not calm:
+        upgrade(nodes, leader, new)
     print("updated worker engine PID and start ticks", engine(box_id))
     # Read past the update before allowing the producer to finish.
     count = resume(leader, cmd, parts, "after update", finish=True)
@@ -268,7 +270,11 @@ def continuity(nodes, leader, box_id):
         print("guest execution markers", starts.count("run\n"))
         check("executed once", starts == "run\n" and box.id == box_id)
         with box.commands.get(cmd).stream(from_offset=0, follow=False) as stream:
-            recovered = [(part.offset, part.stream, part.data) for part in stream]
+            pieces = list(stream)
+            recovered = [(part.offset, part.stream, part.data) for part in pieces]
+            times = [part.at.timestamp() for part in pieces]
+            print("pieces", len(pieces), "from", pieces[0].at, "to", pieces[-1].at, "largest pause_s",
+                  round(max(b - a for a, b in zip(times, times[1:])), 3))
             print("fresh controller", b, "exit", stream.exit_code, "next", stream.next)
             check("fresh status", stream.exit_code == 17 and not stream.timed_out and not stream.truncated)
         compare("fresh", recovered, count)
@@ -307,23 +313,6 @@ def failure(phase, exc):
     problems.append(phase)
 
 
-def rehearse(nodes, leader, box_id):
-    """The fixture's steps with no judged command running: a reader, a killed client, both disturbances."""
-    c = max({1, 2, 3} - {leader})
-    with client(c) as conn:
-        box = conn.sandboxes.get(NAME)
-        short = box.start("echo one; sleep .2; echo two >&2; exit 17")
-        with short.stream() as stream:
-            print("short command", [(p.offset, p.stream, p.data) for p in stream], stream.exit_code)
-        print("listed", [(m.id == short.id, m.first, m.next, m.exit_code) for m in box.commands.list()])
-    cmd, _ = disconnect(leader)
-    with client(c) as conn:
-        conn.sandboxes.get(NAME).commands.get(cmd).stop()
-    new = election(nodes, leader, c)
-    upgrade(nodes, leader, new)
-    print("updated worker engine PID and start ticks", engine(box_id))
-    print("REHEARSAL: nothing of the record was judged")
-
 
 if __name__ == "__main__":
     try:
@@ -331,9 +320,10 @@ if __name__ == "__main__":
     except Exception as exc:
         failure("setup", exc)
     else:
-        phases = [("rehearsal", lambda: rehearse(*cluster))] if sys.argv[2] == "rehearse" else [
-            ("continuity", lambda: continuity(*cluster)), ("retention", retention)]
-        for phase, step in phases:
+        calm = sys.argv[2] == "rehearse"
+        if calm:
+            print("REHEARSAL without a leader change or an update: not a result of the record")
+        for phase, step in (("continuity", lambda: continuity(*cluster, calm)), ("retention", retention)):
             try:
                 step()
             except Exception as exc:
