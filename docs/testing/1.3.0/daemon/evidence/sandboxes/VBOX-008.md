@@ -39,9 +39,9 @@ removed it by force. The replacement continued at entry 473.
 ## Return of a machine that holds only sleeping sandboxes
 
 The check saved a named disk, then wrote distinct markers and immediately
-slept each of two guests on machine 3. Both final copies were confirmed, and
-two seconds after the second `machine.idle` named their worker. A custom
-responder drained it and requested its shutdown. EC2 confirmed termination
+slept each of two guests on machine 3. After both final copies were
+confirmed, `machine.idle` named their worker. A custom responder drained it
+and requested its shutdown. EC2 confirmed termination
 before either wake. Both guests returned their own final markers on machine
 4, a fresh enrollment on the first EC2 host with a new XFS filesystem. The
 saved disk started there with its separate marker.
