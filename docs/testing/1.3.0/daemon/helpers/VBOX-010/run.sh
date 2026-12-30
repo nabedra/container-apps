@@ -80,7 +80,7 @@ if compgen -G '/run/netns/nca-sb_*' >/dev/null ||
     echo 'another cluster owns the first sandbox unit' >&2
     exit 1
 fi
-truncate -s 16G ready/volume
+truncate -s "$([[ -n ${3:-} ]] && echo 40G || echo 16G)" ready/volume
 ./formatter -q -m reflink=1 ready/volume
 mount -t xfs -o loop,nodev,nosuid ready/volume ready/data
 cleanup() {

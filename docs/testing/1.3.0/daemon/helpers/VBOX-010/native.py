@@ -120,8 +120,8 @@ def attempt(case, fn, *args):
 
 # ─── Programs ───
 
-def run(*args, data=b"", expect=0, timeout=610, env=None):
-    p = sp.run([str(a) for a in args], input=data, capture_output=True, timeout=timeout, env=env)
+def run(*args, data=b"", expect=0, timeout=610, env=None, cwd=None):
+    p = sp.run([str(a) for a in args], input=data, capture_output=True, timeout=timeout, env=env, cwd=cwd)
     if expect is not None and p.returncode != expect:
         tail = clean(p.stderr[-1500:]).strip().splitlines()[-8:]
         say("unexpected exit", p.returncode, Path(str(args[0])).name, json.dumps(tail))
@@ -547,7 +547,8 @@ def create(name, *extra):
         time.sleep(1)
     check("ready " + name, state == "running", state=state, seconds=round(CLOCK() - start, 2))
     rows = cli("box", "list")["items"]
-    check("box list with " + name, [r["name"] for r in rows] == [name], count=len(rows))
+    names = [r["name"] for r in rows]
+    check("box list with " + name, name in names and set(names) <= {BOX, SMALL}, names=names)
     return state == "running"
 
 
@@ -566,8 +567,8 @@ def transfer(log):
     source, back = work / "sample", work / "returned"
     source.write_bytes(bytes(range(256)) * 4096)
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    sent = run("scp", "-vvv", source.name if WINDOWS else source, BOX + ".box:/tmp/sample") if not WINDOWS else \
-        sp.run(["scp", "-vvv", source.name, BOX + ".box:/tmp/sample"], cwd=work, capture_output=True, timeout=300)
+    # A drive letter would look like a host to scp, so the name is relative on every system.
+    sent = run("scp", "-vvv", source.name, BOX + ".box:/tmp/sample", cwd=work)
     remote = run(CLI, "box", "run", BOX, "--", "sha256sum /tmp/sample").stdout.split()[0].decode()
     check("scp", remote == digest, size=source.stat().st_size, source=digest, guest=remote)
     if WINDOWS:
@@ -591,7 +592,7 @@ def edit():
     run(CLI, "box", "run", BOX, "--", "mkdir -p /root/project && echo before > /root/project/note.txt")
     line = editor(BOX + ".box", "/root/project", True)
     seen = run(CLI, "box", "run", BOX, "--", "cat /root/project/note.txt; uname -r; "
-               "ls -d /root/.vscode-server; pgrep -fc vscode-server").stdout.decode().splitlines()
+               "ls -d /root/.vscode-server; pgrep -fc '[.]vscode-server' || true").stdout.decode().splitlines()
     check("the sandbox holds the edit", seen[:2] == ["before", line] and seen[3] == "/root/.vscode-server",
           note=seen[:2], kernel=seen[2], server_processes=seen[4])
 
@@ -729,9 +730,11 @@ def minimal():
     if create(SMALL, "--image", ask("image")[1].decode().strip(), "--cpu", "1", "--memory", "1Gi", "--disk", "6Gi"):
         shells(SMALL)
         # -xdev stays on the image's own disk. The tools disk is another file system.
-        found = run(CLI, "box", "run", SMALL, "--", "find / -xdev -name 'sshd*' | wc -l; busybox | head -n 1")
+        found = run(CLI, "box", "run", SMALL, "--", "busybox | head -n 1; find / -xdev -name sshd -type f; echo end; "
+                    "ls /.nca/bin/sshd")
         rows = found.stdout.decode().splitlines()
-        check("image without sshd", rows[0].strip() == "0", files=rows[0].strip(), image=rows[1])
+        check("image without sshd", rows[0].startswith("BusyBox") and rows[1] == "end", image=rows[0],
+              sshd_on_its_disk=rows[1:rows.index("end")], tools_disk=rows[-1])
     run(CLI, "box", "remove", SMALL)
 
 
