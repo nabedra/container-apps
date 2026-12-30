@@ -1,0 +1,8 @@
+machine 1: fl5 68 of 486 broke in 9.9 s
+  against fl4 alone, 78 of 963 = 0.0810: least chance 8.4e-06 at 68 of 486, STOPPED
+  against all versions of the minute before, 361 of 3708 = 0.0974: least chance 4.5e-04 at 24 of 119
+machine 2: fl5 47 of 495 broke in 10.0 s
+  against fl4 alone, 101 of 964 = 0.1048: least chance 6.2e-02 at 18 of 117
+  against all versions of the minute before, 395 of 3707 = 0.1066: least chance 7.1e-02 at 18 of 117
+old share from 1000 answers: 36 of 20000 good trials at one machine are stopped, one or more in 20 deploys at two machines: 7.0%
+old share from 3700 answers: 12 of 20000 good trials at one machine are stopped, one or more in 20 deploys at two machines: 2.4%
