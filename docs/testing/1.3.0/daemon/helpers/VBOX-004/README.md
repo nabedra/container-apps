@@ -49,5 +49,5 @@ copies of such a guest go through the same check, which has to reject one. The k
 state by itself every 60 seconds, so one of two copies can escape. The control also pauses its guest for
 1.5 seconds through the engine, and the heartbeat has to show it.
 
-At each fork the check prints the engine unit's result, its memory limits and `memory.events`, and what is
-new in the kernel's log. After a failure it adds the unit's journal.
+At each fork the check prints the engine unit's result, its memory limits and `memory.events`, how much the
+source's engine wrote and when, what it waited for, and what is new in the kernel's log. After a failure it adds the unit's journal.

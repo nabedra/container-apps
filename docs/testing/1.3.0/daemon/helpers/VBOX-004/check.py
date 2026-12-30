@@ -145,18 +145,18 @@ def trouble(box, since):
 
 @contextmanager
 def saving(box):
-    """When the engine fills the source's memory file during a fork, seen from outside every 5 ms, and what held it up."""
-    path = Path("ready/data/sandboxes/boxes") / box.id / "snapshots/memory-ranges"
+    """When the source's engine writes during a fork, by its own count every 5 ms, and what held it up."""
+    counter = Path("/proc") / shell("systemctl", "show", "-p", "MainPID", "--value", unit(box)) / "io"
     before, began, rows, done = waits(box), time.time_ns(), [], threading.Event()
 
     def watch():
         while not done.wait(.005):
             try:
-                size = path.stat().st_blocks * 512  # the file has its full length from the start
-            except OSError:
-                continue
-            if not rows or rows[-1][1] != size:
-                rows.append((time.time_ns() - began, size))
+                written = int(counter.read_text().split("wchar:")[1].split()[0])
+            except (OSError, IndexError):
+                return
+            if not rows or rows[-1][1] != written:
+                rows.append((time.time_ns() - began, written))
     thread = threading.Thread(target=watch)
     thread.start()
     try:
@@ -164,10 +164,12 @@ def saving(box):
     finally:
         done.set()
         thread.join()
-        print("  memory file:", *([f"first seen {ms(rows[0][0])} ms after the call, last grown {ms(rows[-1][0])} ms, {rows[-1][1] >> 20} MiB"]
-                                  if rows else ["not seen"]))
+        if rows:
+            most = [at for at, written in rows if written > rows[0][1] + (1 << 20)]
+            print("  the source's engine wrote", rows[-1][1] - rows[0][1] >> 20, "MiB, the first MiB after", *map(ms, most[:1]), "ms, the last after",
+                  *map(ms, [next(at for at, written in rows if written > rows[-1][1] - (1 << 20))]), "ms")
         after = waits(box)
-        print("  the source's engine during the fork, ms:", *(f"{key} {round((after[key] - before[key]) / 1000)}," for key in after if key in before))
+        print("  meanwhile, ms:", *(f"{key} {round((after[key] - before[key]) / 1000)}," for key in after if key in before))
 
 
 class Beats:
