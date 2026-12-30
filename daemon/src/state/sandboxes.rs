@@ -17,6 +17,28 @@ const KIND: &str = "sandboxes";
 const FORMAT: &str = "sandbox_format";
 const FIRST: &str = "1.3.0";
 
+// Subscriptions can be deployed before the first sandbox. Older controllers
+// reject these patterns, so they need the same version gate as the events.
+fn uses_sandboxes(kind: DeclKind, spec: &Value) -> bool {
+    let field = match kind {
+        DeclKind::Sandboxes => return true,
+        DeclKind::Cron => "on",
+        DeclKind::Webhook => "events",
+        DeclKind::App => "handlers",
+        _ => return false,
+    };
+    spec[field].as_array().is_some_and(|patterns| {
+        patterns.iter().any(|entry| {
+            let pattern = if kind == DeclKind::App {
+                &entry["event"]
+            } else {
+                entry
+            };
+            pattern.as_str().is_some_and(|s| s.starts_with("sandbox."))
+        })
+    })
+}
+
 pub(crate) fn needs_support(command: &Command) -> bool {
     match command {
         Command::Sandbox { .. }
@@ -30,7 +52,7 @@ pub(crate) fn needs_support(command: &Command) -> bool {
         Command::DeployResources { batch } | Command::Redeploy { batch, .. } => batch
             .resources
             .iter()
-            .any(|(k, _)| *k == DeclKind::Sandboxes),
+            .any(|(kind, decl)| uses_sandboxes(*kind, &decl.declared)),
         Command::PutToken { grant, .. } | Command::ClaimPlacement { grant, .. } => {
             grant.scope == wire::Scope::Sandbox
         }
@@ -327,7 +349,7 @@ fn delete(ctx: &Ctx<'_>, s: &SandboxRecord) -> Response {
     ctx.c
         .execute("DELETE FROM sandbox_holding WHERE id=?1", [&s.id])?;
     ctx.c.execute("DELETE FROM sandbox WHERE id=?1", [&s.id])?;
-    event(ctx, s, "sandbox.removed")?;
+    event(ctx, s, event_type::SANDBOX_REMOVED)?;
     Ok(Outcome::Done)
 }
 
@@ -353,7 +375,7 @@ fn remove(ctx: &Ctx<'_>, mut s: SandboxRecord) -> Response {
     s.evicting = false;
     s.state = SandboxState::Removing;
     s.reason = None;
-    store(ctx, s, Some("sandbox.removing"))
+    store(ctx, s, Some(event_type::SANDBOX_REMOVING))
 }
 
 pub(super) fn apply(ctx: &Ctx<'_>, op: &SandboxOp) -> Response {

@@ -10,7 +10,7 @@
 | VBOX-006 | A restricted secret stays outside the guest | invariant | PARTIAL_PASS | [Headers, trust, post-use search and control observed. Client log returned 404 after wake. Wake and fork searches remain open.](evidence/sandboxes/VBOX-006.md) |
 | VBOX-007 | A team sees only its own work and stays within quota | invariant | PASS | [36 matching denial pairs and both admin reads. Each quota admitted one of three creates. Waiters ran within 4.317 s.](evidence/sandboxes/VBOX-007.md) |
 | VBOX-008 | One replacement recovers the disk | liveness | PASS | [EC2 recovery in 7.115 s, live return and no-store control](evidence/sandboxes/VBOX-008.md) with a custom responder and controlled store. |
-| VBOX-009 | A person can take over the agent’s screen | use-case | PARTIAL_PASS | Screen events and isolation passed. The person reported success, then Chromium closed before Playwright could verify handback or the second PNG. |
+| VBOX-009 | A person can take over the agent’s screen | use-case | PARTIAL_PASS | [Screen events and isolation passed. The person reported success, then Chromium closed before Playwright could verify handback or the second PNG.](evidence/sandboxes/VBOX-009.md) |
 | VBOX-010 | My own tools use the private connection | use-case | PARTIAL_PASS | [Linux disconnected in at most 0.834 s and denied reconnects. BusyBox marker, Windows, macOS and VS Code remain open.](evidence/sandboxes/VBOX-010.md) |
 | VBOX-011 | An agent fixes an app through MCP alone | use-case | PASS | [MCP repaired both tests and served the private page. The bound session passed all five denials.](evidence/sandboxes/VBOX-011.md) |
 | VBOX-012 | Files survive transfer and editing | use-case | FAIL | [Edits and 32 MiB transfers passed. CLI directory copy exited 1. Its fix compiled and awaits runtime verification.](evidence/sandboxes/VBOX-012.md) |
@@ -21,7 +21,7 @@
 | VBOX-017 | Only capable machines take work | invariant | PASS | [Only the ready worker ran the guest. The CLI now shows the full KVM remedy.](evidence/sandboxes/VBOX-017.md) |
 | VBOX-018 | A team can account for its sandbox usage | invariant | FAIL | [All 17 reservation intervals matched. A 10 MiB download counted 12,050,062 ingress bytes and the app upload did not finish.](evidence/sandboxes/VBOX-018.md) |
 | VBOX-019 | A link shares only the requested service | use-case | PARTIAL_PASS | [Automatic HTTPS, renewal, privacy and forwarding passed. The owner upload lacked the full chain. Both attempts used.](evidence/sandboxes/VBOX-019.md) |
-| VBOX-020 | A cluster link manages sandboxes without streams | use-case | PENDING | Run VBOX-020 with its negative control. |
+| VBOX-020 | A cluster link manages sandboxes without streams | use-case | FAIL | [The public API omitted all 49 sandbox events. Linked operations, leader change and both stream refusals passed. The catalog fix compiled.](evidence/sandboxes/VBOX-020.md) |
 | VBOX-021 | Each guest is confined to its own resources | invariant | FAIL | [Both live engines used the same user ID.](evidence/sandboxes/VBOX-021.md) |
 | VBOX-022 | The latest 1.2 cluster upgrades without interruption | invariant | FAIL | [Both updates preserved all 7,424 requests and 38 deploys. A ready worker failed the first guest start, leaving wake unverified.](evidence/sandboxes/VBOX-022.md) |
 | VBOX-023 | Commands, shells and Python return their results | use-case | PASS | [Ordered output, background control, shell and Python state passed. Timeout prevented the final write.](evidence/sandboxes/VBOX-023.md) |

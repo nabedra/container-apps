@@ -308,7 +308,7 @@ with Cluster.from_env() as cluster:
     )
 ```
 
-Every 60 seconds the cluster posts signed batches of at most 100 records. A record is one app, job, volume or machine under one set of labels, with `start`, `end`, the non-zero quantities used in between (`pod_ms`, `cpu_reserved_core_ms`, `cpu_used_core_ms`, `memory_reserved_mib_ms`, `ingress_bytes`, `egress_bytes`, `private_bytes`, `disk_mib_ms`, ...) and what it `held` at `end`. With `split_by="account"`, one batch never mixes two accounts, and its `split` names the account. A batch is sent again with the same `id` and the same bytes until the receiver answers `2xx`, so the receiver deduplicates on that `id`. The [usage webhook API](docs/api/v3.md#usage-webhook) lists every field.
+Every 60 seconds the cluster posts signed batches of at most 100 records. A record is one app, job, volume, sandbox or machine under one set of labels, with `start`, `end`, the non-zero quantities used in between (`pod_ms`, `cpu_reserved_core_ms`, `cpu_used_core_ms`, `memory_reserved_mib_ms`, `ingress_bytes`, `egress_bytes`, `private_bytes`, `disk_mib_ms`, ...) and what it `held` at `end`. With `split_by="account"`, one batch never mixes two accounts, and its `split` names the account. A batch is sent again with the same `id` and the same bytes until the receiver answers `2xx`, so the receiver deduplicates on that `id`. The [usage webhook API](docs/api/v3.md#usage-webhook) lists every field.
 
 A receiver as an AWS Lambda function behind a function URL, with a DynamoDB table `usage_batches` (key `id`) and a table `balances` (key `account`):
 
