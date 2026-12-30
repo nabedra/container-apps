@@ -1,0 +1,41 @@
+mkfs.xfs version 6.18.0
+18ad54a4c7f9b506beed43abecf568f2f8ca9390
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:d961e270645a8d851ec9729fd068ba35e572f859fa6c383b28b83eadc4e8262a
+1e8863b68153f25b4bc935996507268d29592cda20be506b83940280d9be828f
+1fa134341231dcc31e8dd0872c1b1a503719eb880115ccb6cb89fab8488742a4  host
+db59854d95c909c3186469635af2a3f1721d6ba0a0e903db3ac6ef5544609918  nca
+8364309845b89d59a81892072fd8778107ecbfb490e0b8bbcf6e4a776b5e3c84  good/nca-linux-amd64
+b9255ee8c8664233395d416f70351862703ccfdbfdec89f0d4816fb5e9f75372  good/nca-sandbox-x86_64.tar.zst
+03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+40f65d51b39f5298baafa09fb48219279433e061840fd43521360552d8290831  tools.ext4
+746fbc6a432b4ae1b8db4f563650a4697d4e7e2b7a2e7e5a7132636ab32648de  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by person
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 10:22:28] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 10:22:28] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 10:22:28] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+{"stage": "unrelated view", "ok": true, "status": 404}
+{"stage": "unrelated drive", "ok": true, "status": 404}
+{"stage": "unrelated live viewer", "ok": true, "status": 404}
+{"stage": "unrelated CDP", "ok": true, "status": 404}
+{"stage": "guest localhost", "ok": true, "status": 200, "browser": "159.0.8154.112"}
+{"stage": "before", "ok": true, "size": [1280, 800], "rgb": [215, 25, 131], "marker": [80, 166], "pixels": 6000, "bytes": 23174, "sha256": "7bc7a811b591948e78065d67c89b78c8ddd59e94223d0f88ee1c9dd77e151fb5"}
+{"stage": "screen events", "ok": true, "events": {"click": 1, "typed": "violet", "enter": 1, "wheel": [120, 120, 120]}, "result": "Result 17: violet", "offset": 360}
+{"stage": "scripted click", "ok": true, "ignored": 8}
+Handover ready
+{"stage": "handback", "ok": true, "asked": [{"number": 5, "clicked": 5, "trusted": true, "at": 10099, "screen": [703, 539]}], "same": {"session": true, "mark": true, "url": true, "started": true, "tab": true}, "loads": 1, "typed": "violet"}
+{"stage": "after", "ok": true, "size": [1280, 800], "rgb": [20, 140, 82], "marker": [80, 166], "pixels": 6000, "bytes": 46391, "sha256": "aef5622951f8f551261efb915c71cbc7ce5e7b16aa9e3bfa587e2a9d3d373eb6"}
+{"stage": "live viewer", "ok": true, "before": 0, "at_handback": 1}
+Handover observed in 0.21 s
+VBOX-009 PASS
+afterwards: 1 viewers, the browser inside is open on the same page
