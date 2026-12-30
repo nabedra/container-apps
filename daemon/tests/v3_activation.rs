@@ -535,7 +535,7 @@ async fn activation_clock_preserved() {
     // would split it.
     for node in &fx.cluster.nodes {
         node.rt
-            .pull(&ImageRef("fixture/clock:1".into()), None)
+            .pull(&ImageRef("docker.io/fixture/clock:1".into()), None)
             .await
             .unwrap();
     }
@@ -548,6 +548,12 @@ async fn activation_clock_preserved() {
     tokio::time::timeout(TEST_WAIT, late_two.reached.notified())
         .await
         .unwrap();
+    let pulls = |c: &&support::Call| matches!(c.op, Op::Pull(_));
+    assert_eq!(
+        world.calls().iter().filter(pulls).count(),
+        3,
+        "the image was on every machine before the pods"
+    );
     fx.wait_status(app, "only first replica running", |s| {
         s["ready_pods"] == 1 && s["started_at"] == start
     })
