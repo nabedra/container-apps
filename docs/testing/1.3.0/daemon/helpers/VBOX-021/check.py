@@ -100,7 +100,7 @@ PY""" % marker(box))
 
 
 def saved_memory(e):
-    return e.disk.with_file_name("checkpoint") / "memory-ranges"
+    return e.disk.with_name("checkpoint") / "memory-ranges"
 
 
 def identity(e):
