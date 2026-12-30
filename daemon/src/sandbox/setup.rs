@@ -1,6 +1,6 @@
 //! A setup is reusable only with a fresh controller permit and registry
 //! authorization. The cached disk is never attached to a guest for writing.
-use super::{BootOptions, Spec, disk, image, invalid};
+use super::{BootOptions, Spec, disk, image, invalid, step};
 use crate::{
     NodeConfig,
     types::{RegistryAuth, SandboxRecord, SandboxValue},
@@ -34,7 +34,10 @@ pub(super) async fn prepare(
         .setup
         .as_ref()
         .ok_or_else(|| invalid("missing sandbox setup"))?;
-    let source = image::resolve(cfg, image, auth, spec.image.is_none()).await?;
+    let failed = || step(format!("could not prepare image {image}"));
+    let source = image::resolve(cfg, image, auth, spec.image.is_none())
+        .await
+        .map_err(failed())?;
     // A proxy stand-in does not identify a secret version. Without that
     // binding, keep the setup private to this sandbox.
     let restricted = request.env.values().chain(request.files.values()).any(|v| {
@@ -70,7 +73,9 @@ pub(super) async fn prepare(
         (Some(path), Some(lock))
     };
     Ok(Preparation {
-        base: image::materialize(cfg, &source, auth).await?,
+        base: image::materialize(cfg, &source, auth)
+            .await
+            .map_err(failed())?,
         script: Some(script.clone()),
         publish,
         _lock: lock,

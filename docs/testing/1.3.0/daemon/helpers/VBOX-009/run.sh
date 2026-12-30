@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE DESKTOP_IMAGE PYTHON
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE DESKTOP_IMAGE PYTHON WHO. handover.sh starts it and brings the viewer.
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common="$here/../VBOX-024"
@@ -17,9 +17,11 @@ if [[ $1 != --inside ]]; then
     stage=$(realpath "$3")
     image=$4
     python=$(realpath -s "$5")
+    by=$6
     "$python" -I -c 'from playwright.sync_api import sync_playwright; from PIL import Image'
     work=$(mktemp -d /var/tmp/vbox024.XXXXXXXX)/work
     mkdir "$work"
+    echo "$by" >"$work/by"
     reg=vbox024-registry-$$
     docker run --pull=never -d --name "$reg" -p 127.0.0.1::5000 registry:2.8.3 >/dev/null
     addr=$(docker port "$reg" 5000/tcp)
