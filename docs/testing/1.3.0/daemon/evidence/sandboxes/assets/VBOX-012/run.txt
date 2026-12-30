@@ -1,0 +1,53 @@
+569dd705894dcd7db44a5937b7f3312576f1c81c
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+146c611ac399181909e2b2191bd2bb2fec0d466ccfe082692b2f0d58dfd1d439
+47f23ef46e091471264503da639614113c8297bf86b2d350eaf2fe935c3c5a8a  host
+d26f27b769caa07a13a7b999a1fee62bb005e62a01ae610876003b04b0933744  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+load 4.22119140625 running CLI SHA-256 fc3e0a1ca84757d8e37aed626f2b6cf431930e6bd36323fbd2d098b0e52b63eb
+source {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+worker available CPU 1.5 memory MiB 1536
+active machines, gateways 100.64.0.1 100.64.1.1
+controller 0000000000000001 sandbox machine 0000000000000002
+case text
+seed listing [('one', False, 6), ('two', False, 8)]
+/seed/one 6 b640e840b19d378660b32fb51ae18d67dccb4a8596a29e7bd72c1b2ae5928f41
+/seed/two 8 37b3eb22cd7722d9a009f7def5765a4f4caddbc7373ed999842bf84a55bcddd5
+UTF-8 write 30 d5d55157ff67b69140930922dd7eb6fd7332a54e27f9cb4c4a1a4acb4591c1ca
+one edit 28 5c7408b88fc7572f360f676032d1dfc5a0ce9ce10930c7b48f6e6e75ee6174ae
+missing text 409 before 5c7408b88fc7572f360f676032d1dfc5a0ce9ce10930c7b48f6e6e75ee6174ae after 5c7408b88fc7572f360f676032d1dfc5a0ce9ce10930c7b48f6e6e75ee6174ae
+case sdk-folder
+uploaded /sdk-folder {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+downloaded /sdk-folder {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+case sdk-files
+uploaded /sdk-files {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+downloaded /sdk-files {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+case v3_folder
+v3 PUT /v3-folder application/x-tar 204
+uploaded /v3-folder {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+v3 GET /v3-folder application/x-tar 200
+downloaded /v3-folder {'nested': None, 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'], 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f']}
+case v3_files
+v3 PUT /v3-files/nested/empty application/octet-stream 204
+paused PUT sent 1048576 guest size 1048576 prefix 18407ce282b6eb060b9ffa1015d8574bf16567d92025e682add106b8aaac562c
+v3 PUT /v3-files/nested/deep/payload.bin application/octet-stream 204
+uploaded /v3-files {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']}
+v3 GET /v3-files/nested/empty application/octet-stream 200
+v3 GET /v3-files/nested/deep/payload.bin application/octet-stream 200
+paused GET written 65536 prefix 18407ce282b6eb060b9ffa1015d8574bf16567d92025e682add106b8aaac562c guest source offsets [1884160] total 33554432
+downloaded /v3-files {'nested': None, 'nested/deep': None, 'nested/deep/payload.bin': [33554432, '400e4ae6ca13e7c6c17d432df2f87161ed198ea24b25b5288c4cc4312e5d5d4f'], 'nested/empty': [0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855']} streaming {'upload': True, 'download': True}
+case cli
+nca box cp exit 1
+cli AssertionError None [('check.py', 256), ('check.py', 228)]
+failed ['cli']

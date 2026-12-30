@@ -513,8 +513,10 @@ class VerifyUsageTests(unittest.TestCase):
         t = now_ms()
         plain = hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
         self.refuses(body, {"X-NCA-Signature": f"t={t},v1={plain}"})
-        self.refuses(body, {"X-NCA-Signature": f"t={t + 1},v1={v1(SECRET, t, body)}"})
-        self.refuses(body, {"X-NCA-Signature": f"t={t},v1={v1(SECRET, t, body).upper()[:-1]}0"})
+        good = v1(SECRET, t, body)
+        self.refuses(body, {"X-NCA-Signature": f"t={t + 1},v1={good}"})
+        other_digit = "1" if good[-1] == "0" else "0"
+        self.refuses(body, {"X-NCA-Signature": f"t={t},v1={good.upper()[:-1]}{other_digit}"})
 
     def test_malformed_signature_headers_are_refused(self) -> None:
         body = encode(full_batch())

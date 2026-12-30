@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset=utf-8>
+<title>Desktop handover</title>
+<link rel=icon href="data:,">
+<style>
+body { margin: 0; height: 3000px; font: 24px sans-serif }
+main { position: fixed; top: 60px; left: 80px }
+#marker { background: #d71983; width: 100px; height: 60px }
+input { position: absolute; top: 0; left: 120px; width: 380px; height: 52px; font-size: 24px }
+button { margin: 12px; padding: 18px; font-size: 26px }
+</style>
+<main>
+<div id="marker"></div><input id="query" autocomplete=off>
+<p id="result">Search the fixture.</p>
+<section id="challenge"></section>
+</main>
+<script>
+const field = document.querySelector('#query');
+window.trace = {click:0, typed:"", enter:0, wheel:[], complete:false};
+window.session = crypto.randomUUID();
+field.onclick = () => trace.click++;
+field.oninput = () => trace.typed = field.value;
+field.onkeydown = e => {
+  if (e.key === "Enter") {
+    trace.enter++;
+    result.textContent = field.value === "violet" ? "Result 17: violet" : "No match";
+  }
+};
+window.onwheel = e => trace.wheel.push(e.deltaY);
+window.present = () => {
+  const match = crypto.getRandomValues(new Uint32Array(1))[0] % 8;
+  challenge.innerText = "Click " + (match + 1) + " to hand the desktop back. One try.";
+  challenge.append(document.createElement("br"));
+  for (let i=0; i<8; i++) {
+    const button = document.createElement("button");
+    button.textContent = i + 1;
+    button.onclick = event => {
+      if (!event.isTrusted) return;
+      trace.complete = i === match;
+      trace.attempted = true;
+      challenge.textContent = trace.complete ? "Done. Close the viewer tab." : "Wrong button.";
+      if (trace.complete) marker.style.background = "#148c52";
+    };
+    challenge.append(button);
+  }
+};
+</script>

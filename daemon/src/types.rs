@@ -2558,6 +2558,18 @@ pub mod event_type {
             UPDATE_MACHINE_UPDATED = "update.machine_updated",
             UPDATE_MACHINE_FAILED = "update.machine_failed",
             UPDATE_FINISHED = "update.finished", UPDATE_STOPPED = "update.stopped",
+            SANDBOX_CREATED = "sandbox.created", SANDBOX_WAITING = "sandbox.waiting",
+            SANDBOX_STARTING = "sandbox.starting", SANDBOX_RUNNING = "sandbox.running",
+            SANDBOX_SLEEPING = "sandbox.sleeping", SANDBOX_ASLEEP = "sandbox.asleep",
+            SANDBOX_WAKING = "sandbox.waking", SANDBOX_RESIZING = "sandbox.resizing",
+            SANDBOX_RESIZED = "sandbox.resized", SANDBOX_URL_CHANGED = "sandbox.url_changed",
+            SANDBOX_SAVING = "sandbox.saving", SANDBOX_SAVED = "sandbox.saved",
+            SANDBOX_COPIED = "sandbox.copied", SANDBOX_COPY_FAILED = "sandbox.copy_failed",
+            SANDBOX_EVICTING = "sandbox.evicting", SANDBOX_DETACHED = "sandbox.detached",
+            SANDBOX_FAILED = "sandbox.failed", SANDBOX_OPERATION_FAILED = "sandbox.operation_failed",
+            SANDBOX_REMOVING = "sandbox.removing", SANDBOX_REMOVED = "sandbox.removed",
+            SANDBOX_SNAPSHOT_LOST = "sandbox.snapshot_lost",
+            SANDBOX_SNAPSHOT_REMOVED = "sandbox.snapshot_removed",
         }
         internal {
             NAT_RECONCILE = "nat.reconcile",

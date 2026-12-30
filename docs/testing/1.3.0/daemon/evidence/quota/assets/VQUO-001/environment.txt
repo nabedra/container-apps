@@ -1,0 +1,14 @@
+6874b8db85051bc8dfa53e30c527b93401ffa08b
+nca 1.3.0
+e644d3a5a2843a56895f81e8cd07e8131aeaf546efcad6982de49207f01a40c6
+rustc 1.94.1 (e408947bf 2026-03-25)
+Python 3.12.3
+Linux 7.0.0-1018-aws x86_64
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Docker 28.0.4
+CPUs per machine 2, memory 3g
+e644d3a5a2843a56895f81e8cd07e8131aeaf546efcad6982de49207f01a40c6  /usr/local/bin/nca
+e644d3a5a2843a56895f81e8cd07e8131aeaf546efcad6982de49207f01a40c6  /usr/local/bin/nca
+e644d3a5a2843a56895f81e8cd07e8131aeaf546efcad6982de49207f01a40c6  /usr/local/bin/nca
+integration 612d0b6ff9fcb575ee867c36536a145cfe0eaee0120a2142611723ec07d3523a
+control 469d46fa35a8860e64c9af37039e7aa87a3364fed85c31a2bb6495035fdff1fc

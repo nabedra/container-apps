@@ -1,0 +1,158 @@
+2882b6a07c987fbefba1125326f124a43a6e88ef
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+8e9e01b737b08285e37736a46579045e796b76db50736d464221c2731397b9df
+82d8f52ec9c18fba778483a60fc4e2af4a801d7642f25710c7b14956b8cd6190  host
+b74fb801ec053f4db3ea15d78c6afd277a4ff3cbffffb017e94ac7d47d76a37b  nca
+f161f45ffb573d3c2e97072f835bf58607cfacf8935248e53e6f7508f749d8b1  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+load 7.00146484375
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+app db 100.64.0.2
+db ready db
+app other 100.64.0.3
+other ready other
+red inherited ok 201
+red secret ok
+red app ok 0
+red sleeping ok
+blue inherited ok 201
+blue secret ok
+blue app ok 0
+blue sleeping ok
+red override ok 403
+red foreign secret ok 403
+red absent secret ok 403
+red foreign app ok 403
+red absent app ok 403
+red issue admin ok 403
+red boxes ok 1
+red snapshots ok 1
+red GET sandboxes/blue ok 404 404 same True not_found True
+red DELETE sandboxes/blue ok 404 404 same True not_found True
+red POST sandboxes/blue:resize ok 404 404 same True not_found True
+red POST sandboxes/blue:sleep ok 404 404 same True not_found True
+red POST sandboxes/blue:fork ok 404 404 same True not_found True
+red POST sandboxes/blue:save ok 404 404 same True not_found True
+red POST sandboxes/blue/urls ok 404 404 same True not_found True
+red GET sandboxes/blue/commands ok 404 404 same True not_found True
+red POST sandboxes/blue/commands ok 404 404 same True not_found True
+red DELETE sandboxes/blue/commands/{id} ok 404 404 same True not_found True
+red POST sandboxes/blue/commands/{id}/input ok 404 404 same True not_found True
+red GET sandboxes/blue/commands/{id}/output?follow=false ok 404 404 same True not_found True
+red GET sandboxes/blue/files?path=/marker ok 404 404 same True not_found True
+red PUT sandboxes/blue/files?path=/marker ok 404 404 same True not_found True
+red PATCH sandboxes/blue/files?path=/marker ok 404 404 same True not_found True
+red GET sandboxes/blue/connect?port=8080 ok 404 404 same True not_found True
+red DELETE sandbox-snapshots/blue-saved ok 404 404 same True not_found True
+red create from snapshot ok 404 404 same True not_found True
+red unchanged box and snapshot records, no sandbox events ok
+blue override ok 403
+blue foreign secret ok 403
+blue absent secret ok 403
+blue foreign app ok 403
+blue absent app ok 403
+blue issue admin ok 403
+blue boxes ok 1
+blue snapshots ok 1
+blue GET sandboxes/red ok 404 404 same True not_found True
+blue DELETE sandboxes/red ok 404 404 same True not_found True
+blue POST sandboxes/red:resize ok 404 404 same True not_found True
+blue POST sandboxes/red:sleep ok 404 404 same True not_found True
+blue POST sandboxes/red:fork ok 404 404 same True not_found True
+blue POST sandboxes/red:save ok 404 404 same True not_found True
+blue POST sandboxes/red/urls ok 404 404 same True not_found True
+blue GET sandboxes/red/commands ok 404 404 same True not_found True
+blue POST sandboxes/red/commands ok 404 404 same True not_found True
+blue DELETE sandboxes/red/commands/{id} ok 404 404 same True not_found True
+blue POST sandboxes/red/commands/{id}/input ok 404 404 same True not_found True
+blue GET sandboxes/red/commands/{id}/output?follow=false ok 404 404 same True not_found True
+blue GET sandboxes/red/files?path=/marker ok 404 404 same True not_found True
+blue PUT sandboxes/red/files?path=/marker ok 404 404 same True not_found True
+blue PATCH sandboxes/red/files?path=/marker ok 404 404 same True not_found True
+blue GET sandboxes/red/connect?port=8080 ok 404 404 same True not_found True
+blue DELETE sandbox-snapshots/red-saved ok 404 404 same True not_found True
+blue create from snapshot ok 404 404 same True not_found True
+blue unchanged box and snapshot records, no sandbox events ok
+admin lists boxes ok 2
+admin lists snapshots ok 2
+admin reads red ok
+admin reads blue ok
+cpu sole limit ok (4.0, None, None)
+cpu app ok cores,bytes,pods (3.0, 7516192768, 1)
+cpu with wake target ok cores,bytes,pods (4.0, 8589934592, 2)
+cpu wake target asleep ok cores,bytes,pods (3.0, 7516192768, 1)
+cpu race ok [(201, 'running'), (202, 'pending'), (202, 'pending')]
+cpu cpu-0 ok team=red holds 4 of its quota of 4 cores and this sandbox needs 1
+cpu cpu-2 ok team=red holds 4 of its quota of 4 cores and this sandbox needs 1
+cpu race ok cores,bytes,pods (4.0, 8589934592, 2)
+cpu fork ok 409
+cpu fork reason ok team=red holds 4 of its quota of 4 cores and this sandbox needs 1
+cpu after fork ok cores,bytes,pods (4.0, 8589934592, 2)
+cpu growth ok 409
+cpu growth reason ok team=red holds 4 of its quota of 4 cores and this sandbox needs 1
+cpu after growth ok cores,bytes,pods (4.0, 8589934592, 2)
+cpu wake queued ok pending
+cpu wake reason ok team=red holds 4 of its quota of 4 cores and this sandbox needs 1
+cpu after wake ok cores,bytes,pods (4.0, 8589934592, 2)
+load 7.865234375
+cpu waiter ok ['cpu-sleeper'] 3.405 s
+cpu after handoff ok cores,bytes,pods (4.0, 8589934592, 2)
+cpu holder release ok [('cpu-1', 0, 0), ('cpu-sleeper', 250, 1073741824)]
+cpu placement order ok [('sandbox.starting', 'cpu-1'), ('sandbox.running', 'cpu-1'), ('sandbox.asleep', 'cpu-1'), ('sandbox.starting', 'cpu-sleeper'), ('sandbox.running', 'cpu-sleeper')]
+cpu wake HTTP after handoff or cleanup 503
+memory sole limit ok (None, 8589934592, None)
+memory app ok cores,bytes,pods (3.0, 7516192768, 1)
+memory with wake target ok cores,bytes,pods (4.0, 8589934592, 2)
+memory wake target asleep ok cores,bytes,pods (3.0, 7516192768, 1)
+memory race ok [(201, 'running'), (202, 'pending'), (202, 'pending')]
+memory memory-0 ok team=red holds 8Gi of its quota of 8Gi and this sandbox needs 1Gi
+memory memory-1 ok team=red holds 8Gi of its quota of 8Gi and this sandbox needs 1Gi
+memory race ok cores,bytes,pods (4.0, 8589934592, 2)
+memory fork ok 409
+memory fork reason ok team=red holds 8Gi of its quota of 8Gi and this sandbox needs 1Gi
+memory after fork ok cores,bytes,pods (4.0, 8589934592, 2)
+memory growth ok 409
+memory growth reason ok team=red holds 8Gi of its quota of 8Gi and this sandbox needs 1Gi
+memory after growth ok cores,bytes,pods (4.0, 8589934592, 2)
+memory wake queued ok pending
+memory wake reason ok team=red holds 8Gi of its quota of 8Gi and this sandbox needs 1Gi
+memory after wake ok cores,bytes,pods (4.0, 8589934592, 2)
+load 7.658203125
+memory waiter ok ['memory-sleeper'] 3.699 s
+memory after handoff ok cores,bytes,pods (4.0, 8589934592, 2)
+memory holder release ok [('memory-2', 0, 0), ('memory-sleeper', 250, 1073741824)]
+memory placement order ok [('sandbox.starting', 'memory-2'), ('sandbox.running', 'memory-2'), ('sandbox.asleep', 'memory-2'), ('sandbox.starting', 'memory-sleeper'), ('sandbox.running', 'memory-sleeper')]
+memory wake HTTP after handoff or cleanup 200
+pods sole limit ok (None, None, 2)
+pods app ok cores,bytes,pods (3.0, 7516192768, 1)
+pods with wake target ok cores,bytes,pods (4.0, 8589934592, 2)
+pods wake target asleep ok cores,bytes,pods (3.0, 7516192768, 1)
+pods race ok [(201, 'running'), (202, 'pending'), (202, 'pending')]
+pods pods-0 ok team=red holds 2 of its quota of 2 pods and this sandbox needs 1
+pods pods-1 ok team=red holds 2 of its quota of 2 pods and this sandbox needs 1
+pods race ok cores,bytes,pods (4.0, 8589934592, 2)
+pods fork ok 409
+pods fork reason ok team=red holds 2 of its quota of 2 pods and this sandbox needs 1
+pods after fork ok cores,bytes,pods (4.0, 8589934592, 2)
+pods growth ok 200
+pods after growth ok cores,bytes,pods (5.0, 8589934592, 2)
+pods wake queued ok pending
+pods wake reason ok team=red holds 2 of its quota of 2 pods and this sandbox needs 1
+pods after wake ok cores,bytes,pods (5.0, 8589934592, 2)
+load 7.4765625
+pods waiter ok ['pods-sleeper'] 4.317 s
+pods after handoff ok cores,bytes,pods (4.0, 8589934592, 2)
+pods holder release ok [('pods-2', 0, 0), ('pods-sleeper', 250, 1073741824)]
+pods placement order ok [('sandbox.starting', 'pods-2'), ('sandbox.running', 'pods-2'), ('sandbox.asleep', 'pods-2'), ('sandbox.starting', 'pods-sleeper'), ('sandbox.running', 'pods-sleeper')]
+pods wake HTTP after handoff or cleanup 200
+VBOX-007 PASS 0

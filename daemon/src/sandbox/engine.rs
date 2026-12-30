@@ -161,6 +161,10 @@ impl Vm {
             fs::set_permissions(&jail, fs::Permissions::from_mode(0o755))?;
         }
         let kvm = fs::metadata("/dev/kvm")?;
+        // systemd can derive one user for every instance of nca-sandbox@.
+        // Pick a fresh short name per launch, independent of the sandbox ID,
+        // since DynamicUser reuses an existing account of the same name.
+        let account = format!("nca-{}", hex::encode(rand::random::<[u8; 13]>()));
         let mut unit = Command::new("systemd-run");
         unit.args([
             "--collect",
@@ -213,12 +217,8 @@ impl Vm {
             "-p",
             "StandardError=null",
         ]);
-        if kvm.mode() & 6 != 6 {
-            if kvm.gid() == 0 || kvm.mode() & 0o060 != 0o060 {
-                return Err(invalid("allow the kvm group to read and write /dev/kvm"));
-            }
-            unit.arg("-p")
-                .arg(format!("SupplementaryGroups={}", kvm.gid()));
+        if let Some(gid) = crate::machine::facts::kvm_group(&kvm).map_err(invalid)? {
+            unit.arg("-p").arg(format!("SupplementaryGroups={gid}"));
         }
         let mut binds = format!(
             "BindPaths=/dev/kvm {}:/root.ext4 {}:/snapshots",
@@ -263,6 +263,8 @@ impl Vm {
             ]);
         }
         for prop in [
+            format!("User={account}"),
+            format!("Group={account}"),
             format!("RootDirectory={}", property_path(&jail)?),
             format!(
                 "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4{restore_bind}",
@@ -300,8 +302,8 @@ impl Vm {
             }
         })
         .await??;
-        if peer.uid() == 0 {
-            return Err(invalid("sandbox engine may not run as root"));
+        if peer.uid() == 0 || peer.uid() != peer.gid() {
+            return Err(invalid("expected matching non-root sandbox UID and GID"));
         }
         if options.network.is_some() {
             crate::net::sandboxes::attach_tap(spec, peer.uid()).await?;

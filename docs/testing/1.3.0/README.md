@@ -4,6 +4,33 @@ Frozen on 2026-12-29 against the [sandbox plan](../../../plans/1.3.0/sandboxes.m
 and [build plan](../../../plans/1.3.0/sandboxes-build.md). The engine proof has a separate freeze.
 These are product checks. An engine measurement alone cannot pass one.
 
+## Results through 2026-12-30
+
+**Release blocked.** All 27 new records have evidence. The
+[daemon](daemon/STATUS.md) has 11 passes, six partial passes, six failures
+and two blocked checks. [Python](sdk/python/STATUS.md) adds one partial
+pass and [TypeScript](sdk/typescript/STATUS.md) adds one failure. Each
+note identifies the build it covers. The [eight compatibility suites](SUITES.md)
+passed all 23 tests in a separate run. Four of the six earlier guarantees
+below passed and two remain partial.
+
+| Outcome | New records | What remains |
+| --- | ---: | --- |
+| PASS | 11 | The [EC2 recovery](daemon/evidence/sandboxes/VBOX-008.md) used a custom responder and a controlled store. Live S3 access and automatic return by the built-in AWS handler remain unverified. |
+| PARTIAL_PASS | 7 | Delayed image fetch, secret checks after wake and fork, desktop handback, native clients, automatic sleep, DNS outage and Python deployment examples. |
+| FAIL | 7 | Sleep deadlines and wake time, directory copy, network accounting and upload, event delivery, distinct host users, the first guest after an update and SDK agreement on a Python import. |
+| BLOCKED | 2 | Setup stopped the [command recovery](daemon/evidence/sandboxes/VBOX-002.md) and [independent copy](daemon/evidence/sandboxes/VBOX-004.md) checks. |
+
+The [scheduled update](daemon/evidence/sandboxes/VBOX-022.md) started
+from a signed local build of the exact 1.2.12 tag. All 7,424 requests
+and 38 deployments succeeded. A guest failed to start, so its continuity
+across the next update could not be observed.
+
+The owner excluded further performance work and repeat tests. The
+[repair log](ATTEMPTS.md) and linked notes distinguish compiled changes
+from live observations. In particular, directory copy, event delivery,
+host user separation and worker readiness retain their original results.
+
 ## Agent builder
 
 Numbers in this table refer to [VBOX records](daemon/rubrics/sandboxes.csv).
@@ -16,7 +43,7 @@ records cover the corresponding client calls across these journeys.
 | What runs there can't reach my apps, my network or my keys unless I allow it | 005, 006, 021 |
 | I open a terminal, VS Code or the screen of any sandbox and take over | 009, 010, 019 |
 | A sandbox sleeps when nobody uses it and goes on where it was | 003, 016 |
-| I copy a running sandbox, so several agents try different ideas from the same point | 004 |
+| I copy a running sandbox, so several agents try different ideas from the same point | 004, PYBOX-001 |
 | I give each team a key and a limit, and they make their own | 007, 018, 020, VQUO-001, VUSE-001 |
 | I use one as I would an EC2 machine, changing its size while it runs and keeping it as long as I want | 001, 015, 016, 022, VUPD-001 |
 | I save a sandbox for later and can recover its disk on another machine if its host fails | 008, 014, 025 |
@@ -30,11 +57,11 @@ in VBOX-022 cover different transitions.
 
 | Record | Shared behavior |
 | --- | --- |
-| [VUPD-001](../1.2.4/daemon/rubrics/self_update.csv) | Apps keep serving and deploys succeed during rolling updates |
-| [VNET-001 of 1.2.0](../1.2.0/daemon/rubrics/networking.csv) | App network grants keep their existing meaning |
-| [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic |
-| [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits |
-| [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate |
+| [VUPD-001](../1.2.4/daemon/rubrics/self_update.csv) | Apps keep serving and deploys succeed during rolling updates. [PASS on five machines](daemon/evidence/self_update/VUPD-001.md) |
+| [VNET-001 of 1.2.0](../1.2.0/daemon/rubrics/networking.csv) | App network grants keep their existing meaning. [PASS including IP reuse](daemon/evidence/networking/VNET-001.md) |
+| [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic. [PASS for all seven steps and the control](daemon/evidence/network_metering/VNET-001.md) |
+| [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits. [PARTIAL_PASS on three Docker machines, in-process setup blocked](daemon/evidence/quota/VQUO-001.md) |
+| [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate. [PARTIAL_PASS for live reporting, in-process setup blocked](daemon/evidence/usage_webhook/VUSE-001.md) |
 | [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) |
 
 ### Owner's 1.3.0 size decision
@@ -46,6 +73,11 @@ reading of PERF-001 and VBOX-024 for that measurement. It authorizes
 neither an arbitrary size increase nor a change to any earlier release.
 The [original results](daemon/evidence/performance/PERF-001.md) remain
 visible. No test ran again and no attempt was restored.
+
+The [release workflow](../../../.github/workflows/release.yml) enforces
+41,179,968 bytes only for `v1.3.0`'s `nca-linux-amd64`. Every other
+Linux asset keeps the 40,000,000-byte limit. The earlier measurement
+does not establish the size of the final tagged build.
 
 ## How to read the checks
 
@@ -68,9 +100,14 @@ visible. No test ran again and no attempt was restored.
   update mechanism in VBOX-022, with a shortened check interval as in VUPD-002 if needed.
 - VBOX-022 specifies “the latest released 1.2.x, recording its tag and digest”. The owner
   also wants compatibility with “the latest version of the 1.2 series” while that work
-  continues. On 2026-12-29 GitHub had no 1.2 tag. Exercise the latest 1.2 branch tip
-  in that case, recording the commit and release build digest. Identify the result as
-  a branch rehearsal and leave verification of a published 1.2 build open.
+  continues. When the rubric was frozen, GitHub had no 1.2 tag. By the time of the
+  [upgrade check](daemon/evidence/sandboxes/VBOX-022.md), the tag `v1.2.12` existed
+  but its release workflow had failed. The rehearsal used a signed build from that
+  exact tag. The [published release](https://github.com/nabedra/container-apps/releases/tag/v1.2.12)
+  became available at 22:03 UTC, after the rehearsal. Its Linux amd64 executable
+  is 37,240,856 bytes with SHA-256
+  `fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928`.
+  No repeat was requested, so verification against that binary remains open.
 - The plans exclude GPU, ARM and Windows guests, public IPs, inbound UDP, SSH without
   the client, app-initiated guest connections, AWS volumes inside guests and streams
   over cluster links. Windows client support is included.

@@ -1,0 +1,16 @@
+table inet nca_meter {
+	chain sent {
+		ip daddr 100.64.1.1 ct original ip daddr 240.0.0.0/5 update @tx_pods { ip saddr counter } return
+		ip daddr 100.64.0.0/10 ct mark & 0xfc000000 == 0xfc000000 update @tx_pods { ip saddr counter } return
+		ip daddr 0.0.0.0/0 update @tx_pods { ip saddr counter } return
+		update @tx_outside { ip saddr counter }
+	}
+}
+table inet nca_meter {
+	chain received {
+		ip saddr 100.64.1.1 ct original ip daddr 240.0.0.0/5 return
+		ip saddr 100.64.0.0/10 ct mark & 0xfc000000 == 0xfc000000 return
+		ip saddr 0.0.0.0/0 return
+		update @rx_outside { ip daddr counter }
+	}
+}

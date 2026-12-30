@@ -37,8 +37,8 @@ I use NCA to host apps for many customers.
 - 🟢 I can find my apps by their labels and change a copy of an app’s settings without affecting the original. [VLBL-001], [PYREP-001]
 - 🟢 I can link a private cluster to my platform and control it from there. [VLINK-001], [VLINK-002], [VLINK-003], [VLINK-004], [VLINK-005], [VLINK-006], [VLINK-007]
 - 🟢 I decide which apps can reach each other, even when they share a machine. [VNET-001 of 1.2.0][VNET-001]
-- 🟢 I can cap CPU, memory and pod count per customer across all their apps. [VQUO-001]
-- 🟢 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. [VUSE-001], [VUSE-002]
+- 🟡 I can cap CPU, memory and pod count per customer across all their apps. *The live cluster enforced the tested limits. The in-process cluster never reported its expected size, so the remaining cases and control could not run.* [VQUO-001]
+- 🟡 I can bill each customer from signed usage reports. A report sent twice has the same ID, so I never charge twice. *The live cluster delivered 20 verified batches with the expected total. The in-process checks and control stopped during setup.* [VUSE-001], [VUSE-002]
 - 🟢 With one line on AWS or my own job or webhook elsewhere, more machines start when my apps don't fit and idle ones stop within the minimum and maximum I set. [VMS-001], [VMS-002], [VRUN-004], [VAWS-001], [VAWS-002], [VAWS-004], [VAWS-005]
 - 🟡 My private workers can reach the internet through a shared pool of EC2 machines that grows with traffic, without an AWS NAT Gateway. *The controller and Linux forwarding ran locally. EC2 was simulated, so a live deployment and its permissions remain unverified.* [PYNAT-001], [VNAT-001], [VNAT-002]
 
@@ -46,13 +46,13 @@ I use NCA to host apps for many customers.
 
 I give my agents computers of their own inside my cluster.
 
-- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. The missing-image check was inconclusive. Recovery, desktop and client checks remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
-- 🟡 I decide which apps, network destinations and secrets each sandbox can use. *Two hosts enforced the network grants. The secret stayed out of the guest during use. Searches after wake and fork and the host isolation check remain open.* [VBOX-005, 006, 021][boxes]
-- I can take over a sandbox from a terminal, VS Code or its desktop. [VBOX-009, 010, 019][boxes]
+- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 starts with a local image returned a command result within one second. An agent repaired an app using MCP alone. The SDKs differed on a Python import. The missing image, CLI directory copy, command recovery and some Python examples remain open.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
+- 🟡 I decide which apps, network destinations and secrets each sandbox can use. *Two hosts enforced network grants. Two engines shared a host user, although neither could read the other disk. The identity fix compiled. Separate users and secret searches after wake and fork remain unverified.* [VBOX-005, 006, 021][boxes]
+- 🟡 I can take over a sandbox from a terminal, VS Code or its desktop. *A person took over the desktop. The guest browser closed before handback. Linux SSH and file transfers worked. The minimal image, shipped clients, Windows, macOS, VS Code and certificate use during a DNS outage remain open.* [VBOX-009, 010, 019][boxes]
 - 🟡 My sandbox sleeps when nobody uses it and picks up where it left off when I return. *Forced sleep kept the program on wake. Automatic sleep missed its deadlines and wake with 4 GiB in use took over a second at the 95th percentile.* [VBOX-003, 016][boxes]
-- I copy a running sandbox so several agents can try different ideas from the same point. [VBOX-004][boxes]
-- I give each team a key and a resource limit so they can create their own sandboxes. [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
-- 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. The missing-image check was inconclusive. Retention and upgrades still need checks.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
+- 🟡 I copy a running sandbox so several agents can try different ideas from the same point. *Five Python copies kept the live server, browser tab and files and wrote separate markers. The independent identity checks stopped during setup.* [VBOX-004][boxes], [PYBOX-001]
+- 🟡 I give each team a key and a resource limit so they can create their own sandboxes. *Teams saw only their own resources. All three limits held under competing creates. The signed usage intervals matched, but a download exceeded the network accounting bound and a private upload stopped early. Linked operations worked. The public log omitted all 49 sandbox events. The fix is unverified.* [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
+- 🟡 I can resize my machine while it runs and keep it for as long as I want. *CPU, memory and disk grew on a live connection. A named guest kept its file through day 31 on a controlled clock. The app stayed up through two upgrades, but a guest start failed. VM continuity and a missing image remain unverified.* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
 - 🟢 I save a sandbox for later and can recover its disk on another machine if its host fails. *Three independent machines kept their files. Host recovery passed on EC2 with a test store and a custom provider.* [VBOX-008, 014, 025][boxes]
 
 [boxes]: ../testing/1.3.0/daemon/STATUS.md
@@ -84,7 +84,7 @@ I give my agents computers of their own inside my cluster.
 [VZERO-002]: ../testing/1.2.2/daemon/evidence/sleep_and_wake/VZERO-002.md
 [VZERO-003]: ../testing/1.2.10/daemon/evidence/sleep_and_wake/VZERO-003.md
 [VSTART-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VSTART-001.md
-[VUPD-001]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-001.md
+[VUPD-001]: ../testing/1.3.0/daemon/evidence/self_update/VUPD-001.md
 [VUPD-002]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-002.md
 [VUPD-003]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-003.md
 [VUPD-004]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-004.md
@@ -107,9 +107,9 @@ I give my agents computers of their own inside my cluster.
 [VLINK-005]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-005.md
 [VLINK-006]: ../testing/1.2.5/daemon/evidence/cluster_link/VLINK-006.md
 [VLINK-007]: ../testing/1.2.5/daemon/evidence/performance/VLINK-007.md
-[VNET-001]: ../testing/1.2.0/daemon/evidence/networking/VNET-001.md
-[VQUO-001]: ../testing/1.2.3/daemon/evidence/quota/VQUO-001.md
-[VUSE-001]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-001.md
+[VNET-001]: ../testing/1.3.0/daemon/evidence/networking/VNET-001.md
+[VQUO-001]: ../testing/1.3.0/daemon/evidence/quota/VQUO-001.md
+[VUSE-001]: ../testing/1.3.0/daemon/evidence/usage_webhook/VUSE-001.md
 [VUSE-002]: ../testing/1.2.5/daemon/evidence/merged-fixes/VUSE-002.md
 [VAWS-001]: ../testing/1.2.6-aws/daemon/STATUS.md
 [VAWS-002]: ../testing/1.2.6-aws/daemon/STATUS.md

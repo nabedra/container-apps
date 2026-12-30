@@ -1,0 +1,148 @@
+e852f1af8b0b1091a5d71bcf1bdc27b2e21b96b5
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+vCPUs 16
+MemTotal:       64770632 kB
+model name	: Intel(R) Xeon(R) 6975P-C
+2e09e3a3576960a38bc429f906df7e54b923a30c4c8651d3828d4c66f16904a7  nca
+a11619348a40c436571a0e86e084cfd0124aa15f5111d3a85399ba29aa5b5e49  vbox001
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+b9ff82298ab4299f3d8f95b61d9fa8f01cefa684950e09c390238337107b38da  hello-world.tar
+default digest sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+efc923c9bc61e30855679d33a12c1c3fbb7d4359f530c98fabc06dbf75c2b314  host
+fa51d3855b063d66ddb582d04fdfc19358c2aa29b68794f7676c0bbe29a07127  good/nca-sandbox-x86_64.tar.zst
+   1B-blocks        Avail
+225375682560 221026414592
+playwright 1.66.1
+begin controller
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+begin deploy without Sandboxes
+error deploy without Sandboxes ValidationError 400 invalid - [('_common.py', 74), ('cluster.py', 69), ('cluster.py', 255), ('_transport.py', 1064), ('_transport.py', 1099), ('_transport.py', 1526)]
+begin generated context and cleanup
+begin generated defaults
+v3 {'id': 'sb_000000000001', 'name': 'box-000000000001', 'machine': '0000000000000001', 'state': 'running', 'labels': {}, 'cpu': 2, 'memory': 4294967296, 'disk': 21474836480, 'created_at': 1798583589806, 'used_at': 1798583590266, 'restarted_at': None, 'copied_at': None, 'sleep_after': 600000, 'remove_after': 86400000}
+ok generated defaults
+hello 0 True True
+ok generated context and cleanup
+begin lifetime and collection removal
+lifetimes 1h 30d running
+ok lifetime and collection removal
+begin explicit image, files and no timers
+explicit image running timers None None
+ok explicit image, files and no timers
+begin guest agent
+local agent 0 authenticated notes True
+ok guest agent
+begin allowlist
+stand-in True resolver 0 example curl 35 example authenticated False listed authenticated True wildcard True port True
+ok allowlist
+begin named examples
+begin named setup
+named state running
+ok named setup
+begin named defaults
+v3 {'id': 'sb_000000000006', 'name': 'fix-123', 'machine': '0000000000000001', 'state': 'running', 'labels': {'team': 'ml'}, 'cpu': 2, 'memory': 4294967296, 'disk': 21474836480, 'created_at': 1798583641408, 'used_at': 1798583642849, 'restarted_at': None, 'copied_at': None, 'sleep_after': 600000, 'remove_after': None}
+ok named defaults
+begin setup reuse and label filtering
+ok setup reuse and label filtering
+begin failing command
+test 1 stdout True stderr True ordered True
+ok failing command
+begin stream
+build 0 ordered True
+ok stream
+begin write and stop
+stopped 137
+ok write and stop
+begin get fix-123
+ok get fix-123
+begin reconnect history
+reconnected 3 commands
+ok reconnect history
+begin shell
+ok shell
+begin python
+Python exits 0 0 sum 42 True PNG bytes [22920]
+ok python
+begin files
+ok files
+begin site
+ok site
+begin forward
+ok forward
+begin no_domain
+no domain 400 forward advice True
+ok no_domain
+begin desktop
+Playwright shop True
+PNG bytes 15935 click enter wheel typed [1, 1, 3, True]
+ok desktop
+begin forks
+begin fork 0
+ok fork 0
+begin fork 1
+ok fork 1
+begin fork 2
+ok fork 2
+begin fork 3
+ok fork 3
+begin fork 4
+ok fork 4
+begin agent 0
+fork 0 running exit 0 own marker True
+ok agent 0
+begin agent 1
+fork 1 running exit 0 own marker True
+ok agent 1
+begin agent 2
+fork 2 running exit 0 own marker True
+ok agent 2
+begin agent 3
+fork 3 running exit 0 own marker True
+ok agent 3
+begin agent 4
+fork 4 running exit 0 own marker True
+ok agent 4
+unique live children 5
+ok forks
+begin save and list
+saved bytes 21474836480 stored False team True
+ok save and list
+begin cross-team controls
+begin other get
+denied 404
+ok other get
+begin other run
+denied 404
+ok other run
+begin other snapshot
+denied 404
+ok other snapshot
+ok cross-team controls
+begin restore saved disk
+restored disk without live server True
+ok restore saved disk
+begin remove snapshot
+ok remove snapshot
+begin deploy with Sandboxes
+error deploy with Sandboxes ValidationError 400 invalid - [('_common.py', 74), ('cluster.py', 69), ('cluster.py', 255), ('_transport.py', 1064), ('_transport.py', 1099), ('_transport.py', 1526)]
+begin URL shapes
+error URL shapes ValidationError 400 invalid no domain [('_common.py', 103), ('_common.py', 74), ('_sandboxes.py', 234), ('_transport.py', 1272), ('contextlib.py', 141), ('_transport.py', 1250)]
+begin resize
+resized running 3 5368709120 22548578304
+ok resize
+begin explicit sleep
+manual sleep asleep
+ok explicit sleep
+begin remove handle
+ok remove handle
+ok named examples
+remaining guests 0
+ok controller
+failed observations ['deploy without Sandboxes', 'deploy with Sandboxes', 'URL shapes']
