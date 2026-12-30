@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# minutes: 75
+# minutes: 65
 # timed: yes
 # ubuntu: 24.04
 # build: control docs/testing/1.3.0-rollouts/daemon/helpers/VROLL-002/control.patch
