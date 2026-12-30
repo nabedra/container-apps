@@ -19,7 +19,7 @@ on:
         required: true
         type: string
       command:
-        description: offline, driver, probe or full, then the systems
+        description: offline, dry, driver, probe or full, then the systems
         required: true
         default: offline
         type: string
@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           read -r mode systems <<<"$COMMAND"
-          [[ $mode == offline || $mode == driver || $mode == probe || $mode == full ]]
+          [[ $mode == offline || $mode == dry || $mode == driver || $mode == probe || $mode == full ]]
           systems=${systems:-linux,macos,windows}
           [[ $systems =~ ^[a-z,]+$ ]]
           jq -cn --arg s "$systems" '
@@ -222,7 +222,7 @@ jobs:
           set -euo pipefail
           mkdir -p public result
           read -r mode _ <<<"$COMMAND"
-          if [[ $mode == offline ]]; then
+          if [[ $mode == offline || $mode == dry ]]; then
             python "$CHECK" offline "$CLIENT" result
           else
             for _ in $(seq 360); do
