@@ -628,6 +628,11 @@ pub enum Command {
         cpu_milli: Option<u64>,
         memory_bytes: Option<u64>,
         pods: Option<u64>,
+        /// (1.3.1) Only once every machine runs 1.3.1 (`state::quota::require`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reserved_cpu_milli: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reserved_memory_bytes: Option<u64>,
     },
     /// Answers [`Outcome::Applied`]: whether a quota was removed.
     RemoveQuota {

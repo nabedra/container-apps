@@ -839,7 +839,8 @@ class UsageRow:
 class Held:
     """What a resource or a quota's group holds: placed ``pods``, CPU in cores at the reservation
     and at the maximum, memory in bytes at the reservation and at the maximum, and ``disk`` in
-    bytes. Zero for what does not apply."""
+    bytes. Zero for what does not apply. In a quota the reservation of each pod counts with at
+    least 0.05 CPU and 64 MiB, in usage as it is."""
 
     pods: int
     reserved_cpu: float
@@ -972,9 +973,10 @@ class UsageStatus:
 @dataclass(frozen=True)
 class Quota:
     """The limits in force for one label pair (``selector``, value ``"*"`` for the default of its
-    key) and what the apps and jobs with that pair hold now, counted at their maximums. ``cpu`` is
-    in cores and ``memory`` in bytes; ``None`` is unlimited. ``explicit`` is ``False`` when the
-    pair has no quota of its own and the ``*`` quota of the key (or none) applies."""
+    key) and what the apps and jobs with that pair hold now. ``cpu`` (in cores) and ``memory`` (in
+    bytes) limit ``max_cpu`` and ``max_memory`` of ``held``, ``reserved_cpu`` and ``reserved_memory``
+    its fields of the same name; ``None`` is unlimited. ``explicit`` is ``False`` when the pair has
+    no quota of its own and the ``*`` quota of the key (or none) applies."""
 
     selector: Mapping[str, str]
     cpu: float | None
@@ -982,11 +984,14 @@ class Quota:
     pods: int | None
     explicit: bool
     held: Held
+    reserved_cpu: float | None = None
+    reserved_memory: int | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "Quota")
         cpu_milli = wire.opt_integer("cpu_milli")
+        reserved_milli = wire.opt_integer("reserved_cpu_milli")
         return cls(
             selector=MappingProxyType({wire.text("key"): wire.text("value")}),
             cpu=None if cpu_milli is None else cpu_milli / 1000,
@@ -994,6 +999,8 @@ class Quota:
             pods=wire.opt_integer("pods"),
             explicit=wire.flag("explicit"),
             held=Held._from_wire(wire.sub("held"), path=wire.at("held")),
+            reserved_cpu=None if reserved_milli is None else reserved_milli / 1000,
+            reserved_memory=wire.opt_integer("reserved_memory_bytes"),
         )
 
 

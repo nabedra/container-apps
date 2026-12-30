@@ -1032,7 +1032,8 @@ pub(super) fn sentence(
                 "{counts}; {what} when the quota has room: without the pod that stops, {why}"
             ));
         }
-        let mut request = alloc::resources_quantity(next.resources.as_ref())?;
+        let request = alloc::resources_quantity(next.resources.as_ref())?;
+        let mut request = super::least::Counting::read(c)?.of(request);
         let (disk, _) = super::machines::pod_volume_disk(c, app, next)?;
         request.disk_bytes = request.disk_bytes.saturating_add(disk);
         let needs = crate::scheduler::needs(&request, &[]);

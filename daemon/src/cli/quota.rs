@@ -23,12 +23,13 @@ fn quota_path(selector: &str) -> Result<String> {
     Ok(format!("/v3/quotas/{}/{}", encode(key), encode(value)))
 }
 
-/// `--cpu` cores as whole millicores, rounded to the nearest (a half millicore up), as the
+/// Cores of `option` as whole millicores, rounded to the nearest (a half millicore up), as the
 /// Python SDK's `quotas.set` rounds them: from the shortest decimal form of the number (what
 /// `str` of a Python float gives), so `0.5005` is 501 although `0.5005 * 1000.0` is
 /// 500.49999999999994 in binary.
-fn millicores(c: f64) -> Result<u64> {
-    let bad = || Error::invalid(format!("bad --cpu {c}: cores, e.g. 8 or 0.5"));
+fn millicores(option: &str, c: f64) -> Result<u64> {
+    let bad = || Error::invalid(format!("bad {option} {c}: cores, e.g. 8 or 0.5"));
+    let large = || Error::invalid(format!("{option} {c} is too large"));
     if !c.is_finite() || c < 0.0 {
         return Err(bad());
     }
@@ -36,15 +37,13 @@ fn millicores(c: f64) -> Result<u64> {
     let text = c.abs().to_string();
     let (whole, frac) = text.split_once('.').unwrap_or((text.as_str(), ""));
     let digit = |i: usize| frac.as_bytes().get(i).map_or(0, |b| u64::from(b - b'0'));
-    let whole: u64 = whole
-        .parse()
-        .map_err(|_| Error::invalid(format!("--cpu {c} is too large")))?;
+    let whole: u64 = whole.parse().map_err(|_| large())?;
     whole
         .checked_mul(1000)
         .and_then(|m| {
             m.checked_add(digit(0) * 100 + digit(1) * 10 + digit(2) + u64::from(digit(3) >= 5))
         })
-        .ok_or_else(|| Error::invalid(format!("--cpu {c} is too large")))
+        .ok_or_else(large)
 }
 
 /// A limit for a person: the value, or `unlimited`.
@@ -67,7 +66,8 @@ fn count(v: Option<&Value>) -> String {
     v.map(|x| x.to_string()).unwrap_or_else(|| "-".into())
 }
 
-/// One quota as a table row: limits and what the group holds (at `max_cpu` and `max_memory`).
+/// One quota as a table row: limits and what the group holds (at `max_cpu` and `max_memory`) and
+/// reserves.
 fn row(q: &Value) -> Value {
     let held = q.get("held");
     let h = |k: &str| held.and_then(|h| h.get(k));
@@ -84,6 +84,16 @@ fn row(q: &Value) -> Value {
             limit(q.get("memory_bytes"), fmt_bytes)
         ),
         "pods": format!("{} / {}", count(h("pods")), limit(q.get("pods"), count)),
+        "reserved_cpu": format!(
+            "{} / {}",
+            fmt_cpu(h("reserved_cpu")),
+            limit(q.get("reserved_cpu_milli"), cpu_of_milli)
+        ),
+        "reserved_memory": format!(
+            "{} / {}",
+            fmt_bytes(h("reserved_memory")),
+            limit(q.get("reserved_memory_bytes"), fmt_bytes)
+        ),
         "explicit": q.get("explicit").cloned().unwrap_or(Value::Null),
     })
 }
@@ -93,17 +103,25 @@ const COLS: &[(&str, &str)] = &[
     ("CPU HELD / QUOTA", "/cpu"),
     ("MEMORY HELD / QUOTA", "/memory"),
     ("PODS HELD / QUOTA", "/pods"),
+    ("CPU RESERVED / QUOTA", "/reserved_cpu"),
+    ("MEMORY RESERVED / QUOTA", "/reserved_memory"),
 ];
 
-/// Key: value lines of one quota: where its limits come from, held / quota per limit, then what
-/// is held without a limit.
+/// Key: value lines of one quota: where its limits come from, held / quota per limit, then the
+/// disk, which has none.
 fn print_quota(q: &Value) {
     let r = row(q);
     let s = |k: &str| r.get(k).and_then(Value::as_str).unwrap_or("-").to_string();
     let h = |k: &str| q.get("held").and_then(|h| h.get(k));
-    let limited = ["cpu_milli", "memory_bytes", "pods"]
-        .iter()
-        .any(|k| q.get(*k).is_some_and(|v| !v.is_null()));
+    let limited = [
+        "cpu_milli",
+        "memory_bytes",
+        "pods",
+        "reserved_cpu_milli",
+        "reserved_memory_bytes",
+    ]
+    .iter()
+    .any(|k| q.get(*k).is_some_and(|v| !v.is_null()));
     let source = if q.get("explicit") == Some(&json!(true)) {
         "its own"
     } else if limited {
@@ -117,11 +135,11 @@ fn print_quota(q: &Value) {
         ("cpu (held / quota)", s("cpu")),
         ("memory (held / quota)", s("memory")),
         ("pods (held / quota)", s("pods")),
-        ("cpu reserved", fmt_cpu(h("reserved_cpu"))),
-        ("memory reserved", fmt_bytes(h("reserved_memory"))),
+        ("cpu reserved / quota", s("reserved_cpu")),
+        ("memory reserved / quota", s("reserved_memory")),
         ("disk held", fmt_bytes(h("disk"))),
     ] {
-        println!("{k:<23}{v}");
+        println!("{k:<25}{v}");
     }
 }
 
@@ -133,14 +151,26 @@ pub async fn quota(g: &Global, c: QuotaCmd) -> Result<()> {
             cpu,
             memory,
             pods,
+            reserved_cpu,
+            reserved_memory,
         } => {
             let path = quota_path(&selector)?;
             let mut body = Map::new();
-            if let Some(c) = cpu {
-                body.insert("cpu_milli".into(), json!(millicores(c)?));
+            for (name, option, cores) in [
+                ("cpu_milli", "--cpu", cpu),
+                ("reserved_cpu_milli", "--reserved-cpu", reserved_cpu),
+            ] {
+                if let Some(c) = cores {
+                    body.insert(name.into(), json!(millicores(option, c)?));
+                }
             }
-            if let Some(m) = &memory {
-                body.insert("memory_bytes".into(), json!(parse_size(m)?));
+            for (name, size) in [
+                ("memory_bytes", &memory),
+                ("reserved_memory_bytes", &reserved_memory),
+            ] {
+                if let Some(m) = size {
+                    body.insert(name.into(), json!(parse_size(m)?));
+                }
             }
             if let Some(p) = pods {
                 body.insert("pods".into(), json!(p));

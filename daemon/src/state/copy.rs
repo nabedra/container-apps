@@ -66,6 +66,7 @@ enum Table {
     Snapshot,
     SandboxHolding,
     DiskSlot,
+    Least,
 }
 
 struct Source {
@@ -107,7 +108,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 30] = [
+const SOURCES: [Source; 31] = [
     source(
         Table::Resource,
         "resource",
@@ -165,6 +166,7 @@ const SOURCES: [Source; 30] = [
     source(Table::Snapshot, "sandbox_snapshot", "id"),
     source(Table::SandboxHolding, "sandbox_holding", "machine"),
     source(Table::DiskSlot, "disk_slot", "app || char(1) || pod"),
+    whole(Table::Least, "pod_least"),
 ];
 
 const _: () = {
@@ -463,6 +465,11 @@ impl Copy {
     fn refresh(&mut self, c: &Connection, rows: &HashSet<(Table, i64)>) -> Result<bool> {
         let touched = self.touched(c, rows)?;
         let t = &touched;
+        if t.any(Table::Least) {
+            // Once in the life of a cluster: every machine has another amount of room.
+            *self = Copy::build(c)?;
+            return Ok(true);
+        }
         let snap = &mut self.snap;
         let mut changed = false;
         // The apps whose stored volumes to size again; every app's when a volume of no app

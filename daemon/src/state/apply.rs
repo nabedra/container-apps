@@ -113,6 +113,7 @@ pub(crate) fn run(
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
         // Decision 57: the pod addresses this entry released carry its time.
         alloc::stamp_released(&ctx)?;
+        super::least::begin(&ctx, &entry.command)?;
         Ok(outcome)
     });
     match &response {
@@ -557,6 +558,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             cpu_milli,
             memory_bytes,
             pods,
+            reserved_cpu_milli,
+            reserved_memory_bytes,
         } => super::quota::set(
             ctx,
             key,
@@ -565,6 +568,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
                 cpu_milli: *cpu_milli,
                 memory_bytes: *memory_bytes,
                 pods: *pods,
+                reserved_cpu_milli: *reserved_cpu_milli,
+                reserved_memory_bytes: *reserved_memory_bytes,
             },
         ),
         Command::RemoveQuota { key, value } => super::quota::remove(ctx, key, value),
