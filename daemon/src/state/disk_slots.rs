@@ -319,8 +319,9 @@ fn active(rows: &[AllocationRecord]) -> impl Iterator<Item = &AllocationRecord> 
 ///
 /// Each slot goes on with the version that worked in it last until the machine of its disk is ready
 /// for the new one. A slot that has no pod, or an app that is stopped or asleep, has nothing that
-/// serves meanwhile: it gets the new version at once. Without a version that worked there is none to
-/// go back to, and the pods are replaced as they were before 1.3.1.
+/// serves meanwhile: it gets the new version at once. A slot in which none has worked goes back to
+/// what the others run. Without a version that worked in any slot there is none to go back to, and
+/// the pods are replaced as they were before 1.3.1.
 pub(super) fn replaced(
     ctx: &Ctx<'_>,
     app: &App,
@@ -350,6 +351,7 @@ pub(super) fn replaced(
             .unwrap_or(0),
         some => some,
     };
+    let mut found = Vec::new();
     for ordinal in 0..slots {
         let i = InstanceId::new(name, pod, ordinal);
         let pods = db::allocs_of_instance(ctx.c, &i)?;
@@ -363,7 +365,14 @@ pub(super) fn replaced(
                 }
             }
         };
-        let Some(runs) = runs else { continue };
+        found.push((i, pods, runs));
+    }
+    // The oldest: a slot that an earlier update has not reached runs what this one ran before.
+    let others = found.iter().filter_map(|(.., runs)| *runs).min();
+    for (i, pods, runs) in found {
+        let Some(runs) = runs.or(others) else {
+            continue;
+        };
         if steps::template(ctx.c, name, pod, runs)?.is_none() {
             continue;
         }
@@ -873,7 +882,9 @@ pub(super) fn restored(c: &Connection, reason: &str, now: Millis) -> Result<()> 
         }
     }
     c.execute(
-        "UPDATE disk_slot SET phase = 'back', machine = NULL, fetched = 0, message = NULL",
+        // The log begins anew, so no pod is older than a `:restart` that the backup knows of.
+        "UPDATE disk_slot SET phase = 'back', machine = NULL, fetched = 0, message = NULL,
+                renew = 0",
         [],
     )?;
     Ok(())

@@ -528,6 +528,7 @@ enum Try {
 
 /// What a pass reserves as it places.
 struct Placer<'s, 'i> {
+    snap: &'s ClusterSnapshot,
     model: &'s Model<'s>,
     index: &'i mut Index<'s>,
     /// 1.2.3: what each label group holds, plus the pods this pass places (`state::quota`).
@@ -554,7 +555,11 @@ impl<'s> Placer<'s, '_> {
                 Some(n) if self.index.slots.get(n).is_some_and(|s| s.fits(i, p)) => Some(n),
                 _ => None,
             },
-            None => self.index.best(i, p),
+            // (1.3.1) A slot with a disk stays where its images are, and a disk that can move.
+            None => (self.snap.disk_slots.get(i))
+                .and_then(|slot| self.index.slot_of(slot.machine?))
+                .filter(|&n| self.index.slots.get(n).is_some_and(|s| s.fits(i, p)))
+                .or_else(|| self.index.best(i, p)),
         };
         let Some(n) = chosen else {
             if self.index.can_reclaim {
@@ -667,6 +672,7 @@ fn pass<'s>(
         }
     }
     let mut to = Placer {
+        snap,
         model,
         index,
         book: snap.quotas.clone(),
@@ -678,12 +684,23 @@ fn pass<'s>(
             over_quota: BTreeMap::new(),
         },
     };
-    // A slot with no pod at all goes before every replacement of a pod that serves.
-    for w in &wanted {
-        for (i, generation) in &w.empty {
-            if to.place(i, w.p, *generation, false) == Try::NoRoom {
-                to.out.unplaced.push((i.clone(), w.p));
-            }
+    // A slot with no pod at all goes before every replacement of a pod that serves. (1.3.1) First
+    // the ones whose pod stopped for an update: it did because there is room once it is gone.
+    let empty = || {
+        (wanted.iter()).flat_map(|w| {
+            w.empty
+                .iter()
+                .map(move |(i, generation)| (w.p, i, *generation))
+        })
+    };
+    let switches = |i: &InstanceId| {
+        let slot = snap.disk_slots.get(i);
+        slot.is_some_and(|s| matches!(s.phase, Phase::Try | Phase::Back))
+    };
+    let (first, rest): (Vec<_>, Vec<_>) = empty().partition(|(_, i, _)| switches(i));
+    for (p, i, generation) in first.into_iter().chain(rest) {
+        if to.place(i, p, generation, false) == Try::NoRoom {
+            to.out.unplaced.push((i.clone(), p));
         }
     }
     // Then one replacement for each pod that has none under way. When none of its slots
