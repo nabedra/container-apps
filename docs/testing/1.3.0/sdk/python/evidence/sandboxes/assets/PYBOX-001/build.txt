@@ -1,2 +1,0 @@
-a11619348a40c436571a0e86e084cfd0124aa15f5111d3a85399ba29aa5b5e49  archive/vbox001
-# env-dep:NCA_AWS_IMAGE
