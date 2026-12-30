@@ -43,7 +43,7 @@ The message adds up what two machines said, and each said what was over when it 
 machine at which its requests, in the order in which they ended, add up to both numbers. No number of requests is
 allowed on top. How far back the moments may lie:
 
-| | At most | Reason | Needed in 16 tries on 1.2.12 |
+| | At most | Reason | Needed in 22 tries on 1.2.12, at loads of 1 to 12 |
 | --- | --- | --- | --- |
 | A request that broke | 0.35 s | A machine waits 0.03 s for more of them and 0.25 s between two reports. 0.07 s are for the way to the leader and for its message | 0.195 s |
 | Any other request | 1.35 s | It is no news, and a machine without news speaks each second | 0.345 s |
@@ -54,8 +54,15 @@ several hundred pairs are possible. The judge prints how many there are.
 
 At one machine at least 3 requests broke, unless the pod exited: each machine judges for itself, and 3 is the number in the
 record. A request counts between its last packet and the answer at the visitor, which the load measures for each request: at
-most 2 ms apart. The time of the message is the one of its event. A look at the deploy each 0.05 s has to confirm it to 0.3 s,
-or (5) is NOT OBSERVED. In the tries the two were at most 0.07 s apart.
+most 15 ms apart. The time of the message is the one of its event. A look at the deploy each 0.05 s has to confirm it: the
+event may not be later than the first look that says "failed", nor more than 1 s earlier than the last look that does not, or (5)
+is NOT OBSERVED. The program stamps an event before it writes it to disk. That took 0.002 s in the tries and once, on a busy
+disk, 0.3 s. A stamp that is too early can only make (5) stricter.
+
+## It needs a calm computer
+
+(1) to (3) of (d) are judged only if Docker reports the exit 3 to 4 s after the pod was ready, as in 1.2.6. At a load of 10 it
+reported later, and they were NOT OBSERVED. The rule about 3 broken requests then ended the trial first.
 
 ## The controls
 

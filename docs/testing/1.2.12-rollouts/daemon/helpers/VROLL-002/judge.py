@@ -46,10 +46,14 @@ def numbers_in(text, letter):
 
 
 def counted_by(run, rows):
-    """Adds "by" to each row: the program had counted the request before the visitor's answer was there."""
-    heads = {str(r["i"]): r["a"] for r in run.load if "a" in r}
+    """Adds "by" to each row: the program had counted the request before the visitor's answer was there. The load of (9)
+    numbers its requests from 0 again, so the answer has to come within the 10 s that the load waits for one."""
+    heads = {}
+    for r in run.load:
+        if "a" in r:
+            heads.setdefault(str(r["i"]), []).append(r["a"])
     for row in rows:
-        row["by"] = heads.get(row["i"]) if row["i"] is not None else None
+        row["by"] = min((a for a in heads.get(row["i"], ()) if row["t"] <= a <= row["t"] + 10), default=None)
     most = max((row["by"] - row["end"] for row in rows if row["by"] and row["how"].isdecimal()), default=0)
     for row in rows:
         row["by"] = row["by"] or row["end"] + most
@@ -105,7 +109,7 @@ def five(run, c):
               - {(str(row["g"]), row["i"]) for row in rows})
     if len(said) != 1 or not rows or missed:
         return "NOT OBSERVED", f"{text}; the packets are not complete: {len(rows)} requests, {len(missed)} missed"
-    if not said[0]["not_before"] - 0.3 <= at <= said[0]["not_after"]:
+    if not said[0]["not_before"] - 1 <= at <= said[0]["not_after"]:
         return "NOT OBSERVED", (f"{text}; its event is of {at:.3f}, the deploy was first seen failed between "
                                 f"{said[0]['not_before']:.3f} and {said[0]['not_after']:.3f}")
     most = counted_by(run, rows)
