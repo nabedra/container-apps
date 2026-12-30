@@ -13,7 +13,8 @@ python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-022 --commit HEA
 ```
 
 With `rehearse` as a fifth argument the run ends after a guest of the first update has started,
-slept and woken, and judges nothing. The images come from `scripts/live` (the machine) and
+slept and woken, and judges nothing. With `second` it starts on 1.3.0 and rehearses what follows the
+first update, again without judging. The images come from `scripts/live` (the machine) and
 [VBOX-023](../VBOX-023/README.md) (the guest).
 
 ## The three versions

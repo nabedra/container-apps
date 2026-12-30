@@ -1,6 +1,7 @@
 """One scheduled 1.2 → 1.3 → higher fixture run. Start through run.sh.
 
-MODE=rehearse stops after a guest of the first update has started, slept and woken. It judges nothing.
+Two rehearsals judge nothing. MODE=rehearse stops after a guest of the first update has started, slept
+and woken. MODE=second starts on 1.3.0 and does what follows the first update.
 """
 import json
 import os
@@ -15,7 +16,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[5] / "sdk/python/src"))
 from nabedra_container_apps import App, Cluster, Route, Volume
 
-REHEARSAL = os.environ["MODE"] == "rehearse"
+MODE = os.environ["MODE"]
+REHEARSAL = MODE != "count"
 SHARED = Path(sys.argv[1])
 PREFIX, SUBNET = os.environ["FIX_PREFIX"], os.environ["FIX_SUBNET"]
 LIVE, OUT = Path(os.environ["FIX_WORK"]), Path(os.environ["RECORD_OUT"])
@@ -492,8 +494,9 @@ def main():
         original = inventory(c, token)
         m1 = next(m.id for m in c.machines.list() if m.address.startswith(SUBNET + ".11:"))
         pod = next(p.addresses[0] for p in c.apps.pods("web") if p.machine_id != m1)
-        move(c, "1.3.0", pod)
-        if REHEARSAL:
+        if MODE != "second":
+            move(c, "1.3.0", pod)
+        if MODE == "rehearse":
             return rehearse(c)
         verify_inventory(c, token, original)
         live = sleeping = None

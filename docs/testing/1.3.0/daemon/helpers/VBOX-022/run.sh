@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR PROOF STAGE PYTHON_IMAGE [rehearse], on an EC2 machine of its own.
+# bash run.sh BUILD_DIR PROOF STAGE PYTHON_IMAGE [rehearse|second], on an EC2 machine of its own.
 set -euo pipefail
 umask 077
 here=$(realpath "$(dirname "$0")")
@@ -30,6 +30,13 @@ function sign() {
         --key local.key --trusted local.pem "$@" >/dev/null
 }
 sign 1.2.12
+start=1.2.12 serve=1.2.12
+if [[ $MODE == second ]]; then
+    start=1.3.0 serve=boot
+    mkdir boot
+    cp 1.3.0/nca-linux-amd64 boot/
+    python3 -I "$root/scripts/release/sign_release.py" boot --version 1.3.0 --key local.key --trusted local.pem >/dev/null
+fi
 # The second release brings an engine of its own: the same program with one more byte at its end.
 stage_files=(cloud-hypervisor ch-remote vmlinux tools.ext4 NOTICE)
 archive=nca-sandbox-x86_64.tar.zst
@@ -77,8 +84,8 @@ chmod 755 "$FIX_WORK/format" "$FIX_WORK/format/"*
 
 while ! awk '{exit !($1 < 8)}' /proc/loadavg; do sleep 2; done
 echo "load before setup $(cut -d' ' -f1 /proc/loadavg) at $(cut -d. -f1 /proc/uptime) s"
-if ! bash "$shared/cluster.sh" up --controllers 3 --workers 2 --binary "$build/1.2.12/nca-linux-amd64" \
-    --serve "$build/1.2.12" >"$FIX_WORK/setup.log" 2>&1; then
+if ! bash "$shared/cluster.sh" up --controllers 3 --workers 2 --binary "$build/$start/nca-linux-amd64" \
+    --serve "$build/$serve" >"$FIX_WORK/setup.log" 2>&1; then
     tail -n 30 "$FIX_WORK/setup.log"
     exit 3
 fi
@@ -119,4 +126,5 @@ sign 1.3.0 --sandbox-image "$repo"
 sign 1.3.1 --updates-from 1.3.0 --sandbox-image "$repo"
 jq -c '[.version, .updates_from]' 1.3.0/release.json
 bash "$shared/source.sh" rate 8000000
+if [[ $MODE == second ]]; then bash "$shared/source.sh" publish "$build/1.3.0"; fi
 python3 -I -B -u "$here/check.py" "$shared"
