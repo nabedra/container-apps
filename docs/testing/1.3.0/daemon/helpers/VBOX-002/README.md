@@ -1,26 +1,27 @@
 # VBOX-002
 
-Run from a fresh Linux x86_64 clone with an exclusive VM slot. Use the
-[Docker machines](../../../../1.2.4/daemon/helpers/shared/final/cluster.sh)
-and preloaded images for that fixture, including `nca-live-machine:1`.
-The worker needs nested KVM, tun, systemd, a loop mount, passwordless sudo,
-the [private XFS tools](../VBOX-024/README.md) at `$proof`, and the five
-release files from `scripts/sandbox/build-runtime` at `$stage`.
-Preload [the Python guest](../VBOX-023/Dockerfile) as `vbox023-python:da3428a54`.
+Start it with the [shared runner](../shared-ec2/README.md), from the root of a clone whose commit
+is on GitHub. It uses the [Docker machines](../../../../1.2.4/daemon/helpers/shared/final/cluster.sh)
+of the update checks.
 
 ```bash
-h=docs/testing/1.3.0/daemon/helpers/VBOX-002
-bash "$h/build.sh" ../build-002
-bash "$h/run.sh" ../build-002 "$proof" "$stage" vbox023-python:da3428a54
+h=docs/testing/1.3.0/daemon/helpers
+image=vbox023-python:da3428a54   # from VBOX-023/Dockerfile
+python3 -I -B -u $h/shared-ec2/run.py "$settings_root" --record VBOX-002 --out "$out" --minutes 40 \
+    --image $image --image nca-live-machine:1 --image python:3.11-slim-bookworm --image busybox:stable \
+    --build $h/VBOX-002/build.sh -- bash $h/VBOX-002/run.sh ../build ../proof ../stage $image
 ```
+
+With `rehearse` as the last word it tries the cluster, a short command, a killed client, the leader
+change and the update, compares no output and judges nothing.
 
 Use a new private build directory each time. It holds a disposable signing
 key, local logs and binaries. Discard it after cleanup. The builder exports
 the same product commit twice, substitutes a local public key on the two
 exports and bumps the second package version to 1.3.1. The runner serves
-the signed releases over HTTPS. The worker resolves the existing nonzero
-group ID of `/dev/kvm` in its own group database. The device must already
-allow group reads and writes. Only the worker gets the disk formatters,
+the signed releases over HTTPS. On the worker the group of `/dev/kvm` has
+no name and only root may open `/dev/net/tun`, the two things that stopped
+an engine before `8d5278bfb`. Only the worker gets the disk formatters,
 after the guest image has been pinned and included in the signed manifest.
 The cluster uses a manual update request. All four running daemon hashes
 must match the new binary.
