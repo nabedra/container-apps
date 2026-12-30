@@ -84,6 +84,20 @@ def rehearse(case, expected, shared=False, extra=()):
             shutil.rmtree(name, ignore_errors=True)
 
 
+def plumbing(box, e):
+    """Can the check find what it will inspect, also after a sleep? Say nothing about users, files or limits."""
+    for turn in ("started", "woken"):
+        runtime = check.runtime(e.root)
+        assert (runtime / "api.sock").is_socket() and Path("/run/netns", runtime.name).exists()
+        assert (check.group(e.root) / "cgroup.procs").exists()
+        print(turn, "sockets, namespace and cgroup found")
+        if turn == "started":
+            box.sleep()
+            assert box.state == "asleep" and check.saved_memory(e).is_file() and not e.root.exists()
+            assert box.run("cat /marker").stdout == e.marker
+            e = check.engine(box, e.offset)
+
+
 def main():
     host = os.stat(check.KVM)
     print("host kvm", oct(stat.S_IMODE(host.st_mode)), grp.getgrgid(host.st_gid).gr_name)
@@ -91,4 +105,4 @@ def main():
     rehearse("shared", ["kvm", "handles", "devices", "shared user", "shared group", "host group", "shared disk owner"],
              shared=True)
     rehearse("wide", ["devices"], extra=("/dev/fuse",))
-    print("rehearsal ok")
+    print("stand-ins ok")

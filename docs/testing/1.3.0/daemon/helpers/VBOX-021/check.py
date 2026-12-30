@@ -99,6 +99,10 @@ PY""" % marker(box))
     return offset
 
 
+def saved_memory(e):
+    return e.disk.with_file_name("checkpoint") / "memory-ranges"
+
+
 def identity(e):
     """Real, effective, saved and filesystem IDs, every further group, and the owner of the disk."""
     now = status(e.root)
@@ -209,7 +213,7 @@ def files(me, peer, label):
 
 def block(path):
     found = os.stat(path).st_dev
-    return next(str(p) for p in Path("/dev").iterdir() if p.is_block_device() and p.stat().st_rdev == found)
+    return next(str(p) for p in Path("/dev").iterdir() if not p.is_symlink() and p.is_block_device() and p.stat().st_rdev == found)
 
 
 def devices(e, label, needed, optional=()):
@@ -319,7 +323,7 @@ def restart(box, other, engines):
     before = identity(old)
     box.sleep()
     state = output("systemctl", "show", old.unit, "-p", "ActiveState", "--value")
-    memory = old.disk.with_file_name("checkpoint") / "memory-ranges"
+    memory = saved_memory(old)
     assert memory.is_file()
     result = read_as(peer, {"own": ["/root.ext4", peer.offset, peer.marker],
                             "asleep": [str(old.disk), old.offset, old.marker], "asleep_memory": [str(memory), 0, None]},
@@ -356,6 +360,7 @@ def main(rehearse):
         if rehearse:
             import rehearsal
             rehearsal.main()
+            rehearsal.plumbing(busy, engines["busy"])
             return
         for box, other in (boxes, boxes[::-1]):
             try:
