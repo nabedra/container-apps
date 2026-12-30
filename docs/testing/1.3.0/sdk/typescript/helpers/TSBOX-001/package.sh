@@ -29,6 +29,11 @@ const checker = program.getTypeChecker();
 const names = checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(path)));
 const exported = names.map(x => x.name).sort();
 const sdk = require("@nabedra/sandbox");
+for (const x of names) {
+  const type = checker.getDeclaredTypeOfSymbol(x);
+  const own = type.isClassOrInterface() ? type.getProperties().map(p => p.name).filter(n => !n.startsWith("__")) : [];
+  if (own.length) console.log("members of", x.name + ":", own.join(" "));
+}
 const runtime = Object.keys(sdk).sort();
 const methods = Object.getOwnPropertyNames(sdk.Cluster.prototype);
 console.log("declarations", exported.join(" "));
