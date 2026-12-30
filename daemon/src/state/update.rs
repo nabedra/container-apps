@@ -386,6 +386,8 @@ fn go(ctx: &Ctx<'_>, machine: MachineId, version: &str, limit: u64) -> Response 
             if !super::rollout::is_run(i)
                 && let Some((pod, _)) = db::get_typed::<Pod>(ctx.c, Kind::Pod, &i.app, &i.pod)?
                 && pod.replicas > 1
+                // A slot that gets its first disk: its pod stays, whatever its own version has.
+                && super::disk_slots::of(ctx.c, i)?.is_none()
                 && let Some(version) = super::steps::version_of(ctx.c, &a)?
                 && !super::alloc::is_stateful(ctx.c, &i.app, &version)?
             {

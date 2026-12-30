@@ -318,10 +318,10 @@ fn active(rows: &[AllocationRecord]) -> impl Iterator<Item = &AllocationRecord> 
 /// Whoever calls this has kept the template of that one ([`steps::keep_template`]).
 ///
 /// Each slot goes on with the version that worked in it last until the machine of its disk is ready
-/// for the new one. A slot that has no pod, or an app that is stopped or asleep, has nothing that
-/// serves meanwhile: it gets the new version at once. A slot in which none has worked goes back to
-/// what the others run. Without a version that worked in any slot there is none to go back to, and
-/// the pods are replaced as they were before 1.3.1.
+/// for the new one. A slot that has no pod or in which none has worked, or an app that is stopped
+/// or asleep, has nothing that serves meanwhile: it gets the new version at once. Where none has
+/// worked, the slot then goes back to what the others run. Without a version that worked in any
+/// slot there is none to go back to, and the pods are replaced as they were before 1.3.1.
 pub(super) fn replaced(
     ctx: &Ctx<'_>,
     app: &App,
@@ -369,14 +369,14 @@ pub(super) fn replaced(
     }
     // The oldest: a slot that an earlier update has not reached runs what this one ran before.
     let others = found.iter().filter_map(|(.., runs)| *runs).min();
-    for (i, pods, runs) in found {
-        let Some(runs) = runs.or(others) else {
+    for (i, pods, own) in found {
+        let Some(runs) = own.or(others) else {
             continue;
         };
         if steps::template(ctx.c, name, pod, runs)?.is_none() {
             continue;
         }
-        let phase = if idle || pods.is_empty() {
+        let phase = if idle || pods.is_empty() || own.is_none() {
             Phase::Try
         } else {
             Phase::Waits
