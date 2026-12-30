@@ -205,7 +205,9 @@ def configure():
     works = "stricthostkeychecking true" in entry and any(
         e.startswith("proxycommand ") and "box connect" in e for e in entry)
     check("ssh-config twice", first == second and count == 1 and preserved and works,
-          identical=first == second, box_entries=count, unrelated=preserved, entry=works)
+          identical=first == second, box_entries=count, unrelated=preserved, entry=works,
+          kept=second.decode().endswith(UNRELATED),
+          read=[o for o in other if o.split()[0] in ("hostname", "port", "user", "proxycommand", "identityfile")])
 
 
 def versions():
@@ -438,7 +440,7 @@ def offline():
         p = run(*args, "dry", "echo ok", expect=None)
         check(name + " to the practice host", p.stdout.strip() == b"ok", exit=p.returncode,
               error=clean(p.stderr)[-200:])
-    if FAILED:
+    if run("ssh", "dry", "echo ok", expect=None).returncode:
         return
     line = attempt("VS Code", editor, "dry", folder, False, OS, 300)
     if line:
