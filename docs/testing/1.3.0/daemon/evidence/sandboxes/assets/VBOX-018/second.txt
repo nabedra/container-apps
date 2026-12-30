@@ -1,0 +1,102 @@
+mkfs.xfs version 6.18.0
+6823b919bd451e0bca05d7f7056cff54c7d0a6e8
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+cc335a522bcf19e5b3c6ade40dc8bed6faef8ebdc00652f68cb1528c1321b026
+21d560aa793a3eaa8f72ccae8db4c02320ccc349a300c85825915e18e8ab5996  host
+c242bd4d7a6476653f2e058efb22ce7eaf4ab901c581e3c13ef2ed1e8748bdec  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+outside rps_cpus 04
+load 2.185546875
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 02:44:33] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:44:33] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:44:33] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+app address 100.64.0.2
+ok webhook ms 10000
+guest sb_000000000001 running 0000000000000001
+ok running quota (1.0, 4.0, 4294967296, 4294967296, 1)
+counted POST 11.55.0.1 origin RetransSegs, TCPDSACKRecvSegs (0, 0) nca_meter packets, bytes {'rx_outside 100.64.0.3': (4075, 212021), 'tx_outside 100.64.0.3': (7673, 10884858)}
+ok POST 11.55.0.1 exit 0 bytes 10485760
+guest RetransSegs, TCPDSACKRecvSegs (0, 0)
+guest stderr ''
+settled seconds 30.0
+ok resized
+ok resized quota (2.0, 8.0, 8589934592, 8589934592, 1)
+counted POST db.internal origin RetransSegs, TCPDSACKRecvSegs (0, 0) nca_meter packets, bytes {'rx_outside 100.64.0.3': (2, 130), 'tx_outside 100.64.0.3': (2, 114), 'tx_pods 100.64.0.2': (3952, 205626), 'tx_pods 100.64.0.3': (7674, 10884912)}
+ok POST db.internal exit 0 bytes 10485760
+guest RetransSegs, TCPDSACKRecvSegs (0, 0)
+guest stderr ''
+ok pending start sb_000000000002 pending holdings 0
+ok pending start quota (0.0, 0.0, 0, 0, 0)
+settled seconds 30.0
+ok pending end sb_000000000002 pending holdings 0
+ok pending end quota (0.0, 0.0, 0, 0, 0)
+engine memory sleep {'low': '0', 'high': '0', 'max': '156', 'oom': '0', 'oom_kill': '0', 'oom_group_kill': '0', 'sock_throttled': '0', 'memory.max': '8698986496'} highest {'memory.current': 8698589184} unit ['ActiveState=inactive', 'Result=success', 'ExecMainStatus=0']
+ok sleep asleep
+ok sleep quota (0.0, 0.0, 0, 0, 0)
+settled seconds 30.0
+engine memory wake {'low': '0', 'high': '0', 'max': '0', 'oom': '0', 'oom_kill': '0', 'oom_group_kill': '0', 'sock_throttled': '0', 'memory.max': '8698986496'} highest {'memory.current': 375877632} unit ['ActiveState=active', 'Result=success', 'ExecMainStatus=0']
+ok wake running
+ok wake quota (2.0, 8.0, 8589934592, 8589934592, 1)
+counted GET 11.55.0.1 origin RetransSegs, TCPDSACKRecvSegs (0, 0) nca_meter packets, bytes {'rx_outside 100.64.0.4': (188, 10495662), 'tx_outside 100.64.0.4': (84, 4443)}
+ok GET 11.55.0.1 exit 0 bytes 10485760
+guest RetransSegs, TCPDSACKRecvSegs (0, 0)
+guest stderr ''
+settled seconds 30.0
+ok removed quota (0.0, 0.0, 0, 0, 0)
+ok outbox drained 0
+external ['received 10485760', 'sent 10485760']
+app ['ready 0.0.0.0', 'received 10485760']
+ok verified {'attempts': 15, 'verified': 15, 'rejected': 1} unique 15
+ok one altered byte rejected
+ok unpriced
+events sb_000000000002 [(1798598720083, 'sandbox.created'), (1798598720093, 'sandbox.waiting'), (1798598750109, 'sandbox.removed')]
+ok pending zero records 0
+ok identity 14
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.1.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.2.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.3.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.4.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.5.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.6.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.7.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.8.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.9.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.10.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.11.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.12.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.13.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+identity 890e7c85-ab6b-455a-82d8-38de273e7747.1.14.2 sandbox sb_000000000001 {'team': 'red', 'work': 'meter'} {'ingress': 'true', 'pool': 'west'}
+events sb_000000000001 [(1798598688923, 'sandbox.created'), (1798598688934, 'sandbox.starting'), (1798598689374, 'sandbox.running'), (1798598719387, 'sandbox.resizing'), (1798598719617, 'sandbox.resized'), (1798598750120, 'sandbox.sleeping'), (1798598766255, 'sandbox.asleep'), (1798598796274, 'sandbox.waking'), (1798598796286, 'sandbox.starting'), (1798598796561, 'sandbox.running'), (1798598826641, 'sandbox.removing'), (1798598826960, 'sandbox.removed')]
+ok contiguous
+clocks ('cpu_reserved_core_ms', 'memory_reserved_mib_ms', 'pod_ms', 'disk_mib_ms') network ('egress_bytes', 'private_bytes', 'ingress_bytes') held ('reserved_cpu', 'max_cpu', 'reserved_memory', 'max_memory', 'pods', 'disk')
+ok 1798598688910..1798598689118 measured (184, 753664, 184, 3768320) expected (184, 753664, 184, 3768320) bytes (0, 0, 0) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798598689118..1798598692117 measured (2999, 12283904, 2999, 61419520) expected (2999, 12283904, 2999, 61419520) bytes (0, 0, 0) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798598692117..1798598702119 measured (10002, 40968192, 10002, 204840960) expected (10002, 40968192, 10002, 204840960) bytes (10884858, 0, 212021) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798598702119..1798598712119 measured (10000, 40960000, 10000, 204800000) expected (10000, 40960000, 10000, 204800000) bytes (0, 0, 0) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798598712119..1798598722116 measured (12726, 52125696, 9997, 260628480) expected (12726, 52125696, 9997, 260628480) bytes (114, 10884912, 130) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798598722116..1798598732130 measured (20028, 82034688, 10014, 410173440) expected (20028, 82034688, 10014, 410173440) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798598732130..1798598742117 measured (19974, 81813504, 9987, 409067520) expected (19974, 81813504, 9987, 409067520) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798598742117..1798598772122 measured (48276, 197738496, 24138, 1229004800) expected (48276, 197738496, 24138, 1229004800) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 42949672960)
+ok 1798598772122..1798598782122 measured (0, 0, 0, 409600000) expected (0, 0, 0, 409600000) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 42949672960)
+ok 1798598782122..1798598792124 measured (0, 0, 0, 409681920) expected (0, 0, 0, 409681920) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 42949672960)
+ok 1798598792124..1798598802123 measured (11674, 47816704, 5837, 409559040) expected (11674, 47816704, 5837, 409559040) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798598802123..1798598812124 measured (20002, 81928192, 10001, 409640960) expected (20002, 81928192, 10001, 409640960) bytes (4443, 0, 10495662) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798598812124..1798598822123 measured (19998, 81911808, 9999, 409559040) expected (19998, 81911808, 9999, 409559040) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798598822123..1798598832123 measured (9674, 39624704, 4837, 198123520) expected (9674, 39624704, 4837, 198123520) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 0)
+ok held each step [0, 1, 2, 3, 4]
+sum measured {'cpu_reserved_core_ms': 185537, 'disk_mib_ms': 5029867520, 'memory_reserved_mib_ms': 759959552, 'pod_ms': 107995, 'egress_bytes': 10889415, 'ingress_bytes': 10707813, 'private_bytes': 10884912} expected {'cpu_reserved_core_ms': 185537, 'memory_reserved_mib_ms': 759959552, 'pod_ms': 107995, 'disk_mib_ms': 5029867520}
+ok egress_bytes growth 10884858 from 1798598695392 to 1798598719635
+ok private_bytes growth 10884912 from 1798598719635 to 1798598802648
+ok ingress_bytes growth 10495662 from 1798598802648 to 1798598832124
+VBOX-018 PASS []

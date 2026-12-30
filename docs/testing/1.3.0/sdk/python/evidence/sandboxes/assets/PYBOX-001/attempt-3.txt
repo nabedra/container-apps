@@ -1,0 +1,41 @@
+AWS helper image 127.0.0.1:5011/nabedra/nca-aws@sha256:d1c3b1da5479d9e029fd106a1f864e21e07c72c4c7cc80623d83f8d491939335
+playwright 1.66.1
+mkfs.xfs version 6.18.0
+fe788e2d0d6edf62cd9e900e5d9aab3bf6f7bf8e
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:fd37189969123a5f0b4722ab7718c7e7c716fd0c312d8c0bc9a0b9a67f1076a9
+5f08161b82a8f7c42a685a373c3e01f67a6331d07887458e63def57568096090
+9f38277d6734f50889704f1c263ae6026fbb9a285fee6c22b56b4ab706273e43  host
+2daf5e9839e07cacd1dd4559c4c5671c9766deb9cbf96a93516b688448bfaa23  nca
+6c74dde3734e1ad46225d150dfd57c745e6ceb5d6aa9f363a9a5665f4ef5560a  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+begin controller
+no way to the instance metadata OSError 101
+no way to AWS OSError 101
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 02:58:40] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:58:40] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:58:40] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+wildcard *.box.example.com ready
+from the machine itself: unlisted host 0 denied  unlisted port b'listed\n'
+from the machine itself: app db True 
+begin allowlist
+curl sees HTTP/1 403
+app at db.internal 0 ['db kept 0', 'db kept 1', 'db kept 2', 'db kept 3', 'db kept 4', 'db kept 5', 'db new 0', 'db new 1', 'db new 2'] redirects held back 6
+stand-in True resolver 0 example 0 'user' github.com 'user' wildcard 'wild' port 'listed\n'
+unlisted name 35 '' unlisted port 0 '\n'
+internet=False: web 28 '' port 1 '' app without a grant 1 '' ['socket.gaierror: [Errno -3] Temporary failure in name resolution']
+ok allowlist
+remaining guests 0
+ok controller
+failed observations []
