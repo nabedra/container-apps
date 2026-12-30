@@ -227,7 +227,7 @@ def requests(name,a,b,**want):
         same(f"{name} stored {k}",a[k],b.get(k))
     for k,v in want.items():
         expect(f"{name} stored {k}",a.get(k),v)
-    print(name,"stored internet",a["internet"],"connects_to",a["connects_to"],"options equal",sorted(a))
+    print(name,"stored internet",a["internet"],"connects_to",a["connects_to"],"options compared",sorted(a))
 
 
 def meta(name,p,t,want,*,generated=False):

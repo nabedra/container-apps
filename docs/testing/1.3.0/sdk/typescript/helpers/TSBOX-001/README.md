@@ -1,7 +1,7 @@
 # TSBOX-001
 
-The usual place is the [shared EC2 runner](../../../../daemon/helpers/shared-ec2/README.md): about 10 minutes and
-$0.08, packaging included. From the root of a pushed clone:
+The usual place is the [shared EC2 runner](../../../../daemon/helpers/shared-ec2/README.md): about 7 minutes and
+$0.06, packaging included. From the root of a pushed clone:
 
 ```bash
 h=docs/testing/1.3.0; t=$h/sdk/typescript/helpers/TSBOX-001; image=ghcr.io/nabedra/nca-sandbox:pyimport-local
