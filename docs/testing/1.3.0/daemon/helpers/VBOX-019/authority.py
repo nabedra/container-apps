@@ -43,6 +43,8 @@ class Authority(http.server.ThreadingHTTPServer):
         self.certs = []
         self.orders = 0
         self.failed = False
+        self.requests = 0
+        self.blocked = []
 
     def sign(self, encoded):
         csr = x509.load_der_x509_csr(decode(encoded))
@@ -85,6 +87,7 @@ class Acme(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def do_GET(self):
+        self.server.requests += 1
         assert self.path == "/directory"
         self.reply(dict(newNonce=BASE + "/nonce", newAccount=BASE + "/register",
                         newOrder=BASE + "/new"))
@@ -114,6 +117,7 @@ class Acme(http.server.BaseHTTPRequestHandler):
         return json.loads(decode(obj["payload"])) if obj["payload"] else None
 
     def do_POST(self):
+        self.server.requests += 1
         try:
             self.dispatch(self.signed())
         except Exception as exc:
@@ -136,19 +140,28 @@ class Acme(http.server.BaseHTTPRequestHandler):
             n = str(ca.orders)
             ca.order = dict(status="pending", identifiers=body["identifiers"],
                             authorizations=[BASE + "/auth/" + n], finalize=BASE + "/finalize/" + n)
+            ca.challenge = dict(type="dns-01", status="pending", token=ca.token, url=BASE + "/proof/" + n)
             self.reply(ca.order, 201, "/order/" + n)
             return
         _, action, number = self.path.split("/")
         assert number == str(ca.orders)
         if action == "auth":
             self.reply(dict(identifier=dict(type="dns", value=zone.DOMAIN), wildcard=True,
-                            status="pending", challenges=[dict(type="dns-01", status="pending",
-                            token=ca.token, url=BASE + "/proof/" + number)]))
+                            status=ca.challenge["status"], challenges=[ca.challenge]))
         elif action == "proof":
             assert body == {} and ca.order["status"] == "pending"
-            zone.validate(digest(ca.token.encode() + b"." + ca.fingerprint))
-            ca.order["status"] = "ready"
-            self.reply(dict(type="dns-01", status="valid", token=ca.token, url=BASE + self.path))
+            try:
+                zone.validate(digest(ca.token.encode() + b"." + ca.fingerprint))
+            except zone.Blocked as exc:
+                # As a real authority would: the check, and so the order, is over.
+                ca.blocked.append(exc.args[0])
+                ca.order["status"] = "invalid"
+                ca.challenge.update(status="invalid", error=dict(
+                    type="urn:ietf:params:acme:error:dns", detail="no answer from the nameserver"))
+            else:
+                ca.order["status"] = "ready"
+                ca.challenge["status"] = "valid"
+            self.reply(ca.challenge)
         elif action == "order":
             self.reply(ca.order)
         elif action == "finalize":

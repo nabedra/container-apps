@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import socket
 import ssl
 import sys
@@ -76,10 +77,15 @@ else:
         send(url)
     Path("/fixture/responses").write_bytes(b"\n".join(replies))
     from scan import memory
-    print("received", len(replies), flush=True)
+    # Both stay in this process: a value the memory search has to find, and
+    # one that exists nowhere else, so that a new process could not know it.
+    known = Path("/fixture/known").read_bytes()
+    identity = secrets.token_hex(16)
+    print("received", len(replies), known.decode(), flush=True)
     for phase in ("used", "woken", "forked"):
         while not Path("/fixture/request-" + phase).exists():
             time.sleep(.1)
         tmp = Path("/fixture/counts.tmp")
-        tmp.write_text(json.dumps(memory()))
+        boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        tmp.write_text(json.dumps([[boot, os.getpid(), identity], memory()]))
         tmp.rename("/fixture/counts-" + phase)
