@@ -1,0 +1,67 @@
+diff --git a/daemon/src/docker.rs b/daemon/src/docker.rs
+index dc2864b2d..1999830cd 100644
+--- a/daemon/src/docker.rs
++++ b/daemon/src/docker.rs
+@@ -1693,7 +1693,10 @@ impl ContainerRuntime for Docker {
+             let resp = self
+                 .send(
+                     "POST",
+-                    &format!("/containers/{id}/stop?t={secs}&signal=SIGTERM"),
++                    &match secs {
++                        0 => format!("/containers/{id}/stop?t=0&signal=SIGKILL"),
++                        _ => format!("/containers/{id}/stop?t={secs}&signal=SIGTERM"),
++                    },
+                     None,
+                     &[],
+                 )
+diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
+index f72de8305..6ffe28e2b 100644
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -374,6 +374,10 @@ pub fn plan(
+         if memory.succeeded.contains(k) {
+             continue;
+         }
++        // CONTROL of VROLL-003: what `kill_older` ended is not started again.
++        if active.keys().any(|newer| replaces(newer, k)) {
++            continue;
++        }
+         if let Some(c) = kept.get(k) {
+             // Docker pause leaves the process alive. Starting it again returns
+             // 409 and can strand a restart receipt waiting for a new start.
+@@ -1050,6 +1054,25 @@ fn independent_start(view: &View, alloc: &ViewAllocation) -> bool {
+         })
+ }
+ 
++/// CONTROL of VROLL-003: whether `newer` is a pod of a later version of the app of `k`.
++fn replaces(newer: &AllocKey, k: &AllocKey) -> bool {
++    (&newer.instance.app, &newer.instance.pod) == (&k.instance.app, &k.instance.pod)
++        && newer.generation > k.generation
++}
++
++/// CONTROL of VROLL-003, never for a release: a pod of a new version has started here, so the
++/// containers of the versions before it get SIGKILL at once. It waits for no ready check, no trial
++/// and no stop gate, and the ingress machines still send them requests.
++async fn kill_older(ctx: &super::MachineContext, key: &AllocKey) {
++    let containers = ctx.runtime.list().await.unwrap_or_default();
++    let older = containers.iter().filter(|c| {
++        c.state == ContainerState::Running
++            && AllocKey::of_container(c).is_some_and(|k| replaces(key, &k))
++    });
++    let kills = older.map(|c| ctx.runtime.stop(&c.id, Duration::ZERO));
++    futures_util::future::join_all(kills).await;
++}
++
+ /// Recheck the committed allocation before create and again before start. If the view
+ /// changes after create, a later pass removes a stale container or adopts a still-current
+ /// one by its exact labels. A name conflict never authorizes adopting a different key.
+@@ -1157,6 +1180,9 @@ async fn create_and_start(
+             id
+         }
+     };
++    if is_pod {
++        kill_older(ctx, key).await;
++    }
+     // Before anything else: a pod on Docker's network runs unguarded until its interface is
+     // bound.
+     ctx.net
