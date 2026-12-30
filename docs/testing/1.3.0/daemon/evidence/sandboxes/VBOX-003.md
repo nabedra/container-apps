@@ -50,7 +50,7 @@ All ten kept the marker and the boot ID.
 
 The 40 timed wakes above read 0 MiB. The volume is a file mounted through a loop
 device, as the product does it where the data directory is not on XFS with reflink,
-and the host had 7.6 GiB of that file in memory. The saved memory file itself had 0 MiB
+and the host had 7.4 GiB of that file in memory. The saved memory file itself had 0 MiB
 in the cache, also right after a sleep. So a sandbox whose pages the host has dropped
 wakes at the slower times. By the code, one on a data directory that is already XFS
 always does, but that layout was not run. The disk delivers up to 500 MB/s and 6,000
