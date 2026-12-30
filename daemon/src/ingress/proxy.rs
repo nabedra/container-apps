@@ -489,7 +489,7 @@ impl Trip<'_> {
         // Its vote is known before that retry. The reserve may itself
         // take arbitrarily long to reply without extending the trial.
         let mut fallback = false;
-        loop {
+        'send: loop {
             let (pod, tries, mut asked) = match way {
                 Way::Pod { pod, tries, asked } => (pod, tries, asked),
                 Way::Empty(when, app) => match self.wait(when, app).await {
@@ -522,17 +522,23 @@ impl Trip<'_> {
                     let this = Request::from_parts(these, body_of_this);
                     let mut sent = std::pin::pin!(connection.send.try_send_request(this));
                     let gate = connection.gate.clone();
-                    let sent = tokio::select! {
-                        biased;
-                        sent = &mut sent => sent,
-                        () = asked.silence(again, || whole.or_else(|| gate.sent())) => {
-                            asked.broke(Broke::Silent);
-                            if again && let Some(next) = self.retry(true) {
-                                way = next;
-                                fallback = true;
-                                continue;
+                    let sent = loop {
+                        tokio::select! {
+                            biased;
+                            sent = &mut sent => break sent,
+                            goes_on = asked.silence(again, || whole.or_else(|| gate.sent())) => {
+                                if !goes_on {
+                                    asked.broke(Broke::Silent);
+                                }
+                                if again && let Some(next) = self.retry(true) {
+                                    way = next;
+                                    fallback = true;
+                                    continue 'send;
+                                }
+                                if !goes_on {
+                                    return status(StatusCode::GATEWAY_TIMEOUT);
+                                }
                             }
-                            return status(StatusCode::GATEWAY_TIMEOUT);
                         }
                     };
                     let why = match sent {

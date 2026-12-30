@@ -105,6 +105,10 @@ class Deployment:
         in the same way, and ``share=100`` until everybody has it. Give those a ``timeout`` that is
         longer than the steps. An app without steps has no shares, so it only has to be ready.
 
+        A new version of an app with a route is ready once it has answered a request well, or has
+        got none for 10 seconds. If every request breaks and few come, it can take 10 minutes to
+        fail.
+
         Polls the deployment ID every half second, including unchanged targets still rolling.
         DeploymentError carries the terminal state and targets. A caller timeout
         leaves the rollout running.

@@ -24,12 +24,13 @@ This time is the **trial**. The new version never gets a larger share than the p
 
 ## What counts as trouble
 
-A request to the new version **broke** when no connection could be made, the connection ended before an answer, the answer was 500 to 599, or nothing came for 3 seconds although the old version answered everything within 1 second in the minute before.
+A request to the new version **broke** when no connection could be made, the connection ended before an answer, the answer was 500 to 599, or nothing came for 3 seconds although the old version answered everything within 1 second in the minute before. (1.3.1) Nothing for 3 seconds counts always, at both versions alike. Only where the old version was that quick does it end the request.
 
 The trial fails when
 
-- at least 3 requests broke, and that is clearly more than at the old version: chance alone would explain it less than once in 100,000 times, at the share that broke at the old version in the same time and the minute before (taken as at least 1%). Counted over the whole trial and over its last 2 seconds. (1.3.0) That share is a sample too, so chance has to explain the difference between the two versions as rarely (Fisher's exact test), where an old version of which fewer than 3 broke counts as one with at least 300 answers; or
-- a container of the new version exits.
+- at least 3 requests broke, and that is clearly more than at the old version: chance alone would explain it less than once in 100,000 times, at the share that broke at the old version in the same time and the minute before (taken as at least 1%). Counted over the whole trial and over its last 2 seconds. (1.3.0) That share is a sample too, so chance has to explain the difference between the two versions as rarely (Fisher's exact test), where an old version of which fewer than 3 broke counts as one with at least 300 answers. (1.3.1) What is only assumed of it is weaker: then its real answers have to say so too, by chance less than once in 10,000 times, or the whole less than once in 50 million times. So rare it has to be as well for silence, where the old version was not that quick, and there nothing is assumed; or
+- a container of the new version exits; or
+- (1.3.1) it has answered no request well 10 minutes after its last pod was ready. Until it has, it doesn't pass, and it gets one request a second if a tenth is less.
 
 So an app that always answered some requests with 500 can still be deployed, and one unlucky request stops nothing. Tried in a simulation with 60 requests a second:
 
