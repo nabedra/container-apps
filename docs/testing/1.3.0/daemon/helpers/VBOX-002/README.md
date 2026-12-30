@@ -28,7 +28,8 @@ must match the new binary.
 
 A separate SDK process starts the foreground command and sends its first
 acknowledged chunks to the observer over a pipe. The observer kills that
-client with SIGKILL while it still has the stream open. After each event a
+client with SIGKILL while it still has the stream open, then waits two
+seconds so that output appears that nobody reads. After each event a
 new client attaches through the next controller and consumes the backlog
 plus 20 more lines. Stop the initial leader's daemon until the other voters
 elect a replacement. Restore the follower before requesting the update.
