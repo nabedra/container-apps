@@ -1,10 +1,12 @@
 # PERF-001 on 1.3.0
 
-**PASS with an owner-approved size exception** on 2026-12-29. The owner
-accepted the 41,179,968-byte result at `46e0a0fa0` for this release after
-reviewing both size limits. See the [decision](../../../README.md#owners-130-size-decision).
-Installation and the other comparisons passed on the first attempt.
-This is the original measurement, not a new build.
+**PASS with an owner-approved size exception.** On 2026-12-30 the owner
+accepted 41,206,040 bytes, the size of the final product commit `18ad54a4c`.
+It replaces the 41,179,968 bytes accepted on 2026-12-29 after reviewing both
+size limits. See the [decision](../../../README.md#owners-130-size-decision).
+The final size is 0.5545× the k3s binary and 0.3038× the Nomad binary. Installation
+and the other comparisons passed on the first attempt and were not run again.
+Below is the original measurement at `46e0a0fa0`.
 
 ## Original comparison
 

@@ -1,13 +1,15 @@
 # VBOX-024 · PASS
 
 The [owner's size decision](../../../README.md#owners-130-size-decision)
-accepts the measured 1.3.0 binary. The original size comparison below
-was a failure. The runtime evidence and the two attempts are unchanged.
+accepts the final 1.3.0 binary of 41,206,040 bytes, built from `18ad54a4c`
+with the release's own steps on 2026-12-30
+([run](https://github.com/nabedra/container-apps/actions/runs/52688704108)).
+The original size comparison below was a failure. The runtime evidence and the
+two attempts are unchanged.
 
-The later [PERF-001 measurement](../performance/PERF-001.md) of the complete
-release build at `46e0a0fa0` was 41,179,968 bytes. This exceeds the
-original 40,000,000-byte limit by 1,179,968 bytes. It supersedes the
-earlier size observation below. The signed boot and refusal results still
+The final size exceeds the original 40,000,000-byte limit by 1,206,040 bytes.
+It supersedes the 41,179,968 bytes that [PERF-001](../performance/PERF-001.md)
+measured at `46e0a0fa0` and the earlier size observation below. The signed boot and refusal results still
 stand. Both attempts on this record are spent.
 
 ## Earlier runtime result
