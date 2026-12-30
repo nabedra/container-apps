@@ -47,6 +47,11 @@ neither an arbitrary size increase nor a change to any earlier release.
 The [original results](daemon/evidence/performance/PERF-001.md) remain
 visible. No test ran again and no attempt was restored.
 
+The [release workflow](../../../.github/workflows/release.yml) enforces
+41,179,968 bytes only for `v1.3.0`'s `nca-linux-amd64`. Every other
+Linux asset keeps the 40,000,000-byte limit. The earlier measurement
+does not establish the size of the final tagged build.
+
 ## How to read the checks
 
 - The product plan takes precedence. “With its programs still open” applies on compatible
