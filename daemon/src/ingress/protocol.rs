@@ -301,6 +301,9 @@ pub struct History {
     pub buckets: Vec<(u64, u64, u64)>,
     pub answer: Option<u64>,
     pub slow: Option<u64>,
+    /// (1.3.1) No answer for 3 s counted as broken.
+    #[serde(default)]
+    pub silence: bool,
 }
 
 /// A trial as the process before saw it.
@@ -324,6 +327,9 @@ pub struct TakenTrial {
     /// (1.2.12) What of `count` the trial of ten seconds doesn't judge.
     #[serde(default)]
     pub skipped: (u64, u64),
+    /// (1.3.1) How many of the others were silent where the version before was not quick.
+    #[serde(default)]
+    pub slow: u64,
     /// (1.2.12) In a rollout with steps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step: Option<TakenStep>,
