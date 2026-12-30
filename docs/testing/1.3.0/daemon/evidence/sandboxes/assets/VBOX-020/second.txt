@@ -1,0 +1,255 @@
+mkfs.xfs version 6.18.0
+d6175887719523aebc77b61d160b7e34dcbf1631
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+48dd4fb47e44009dc464d654092bdc217da2ea7162da80882acefde834dbe983
+b2232ecfdbdf41fe980a3bd71498dbc539556b694a0c0e419fe9f7728494f986  host
+c1481296c4423f61232e0b0184a62388f05cd356ca61d890e914e45ca3534b40  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+guest host ready
+second joined
+third joined
+three voters 0000000000000001
+link bound
+direct POST /v3/sandboxes 202
+observed queued {'id': 'sb_000000000001', 'state': 'pending', 'machine': None, 'labels': {}, 'cpu': 1, 'memory': 1099511627776, 'disk': 2147483648} reason True
+capacity reason no machine has room: needs 0.25 CPU, 1Ti memory, 2Gi disk on amd64
+direct DELETE /v3/sandboxes/queued 200
+after removal sb_000000000001 404 engine inactive
+linked POST /v3/sandboxes 409 conflict
+linked GET /v3/sandboxes/bad-setup 200
+observed bad-setup {'id': 'sb_000000000002', 'state': 'failed', 'machine': '0000000000000001', 'labels': {}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason True
+failed reason contains setup True
+linked DELETE /v3/sandboxes/bad-setup 200
+after removal sb_000000000002 404 engine inactive
+observed a {'id': 'sb_000000000003', 'state': 'starting', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+direct POST /v3/sandboxes 201
+direct GET /v3/sandboxes/a 200
+observed a {'id': 'sb_000000000003', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+engine of sb_000000000003 active
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'starting', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason linked POST /v3/sandboxes 201
+False
+engine of sb_000000000004 active
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 200
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+engine of sb_000000000004 active
+direct POST /v3/sandboxes 400 invalid
+rejected length 8 unchanged True
+linked POST /v3/sandboxes 400 invalid
+rejected length 8 unchanged True
+direct POST /v3/sandboxes 400 invalid
+rejected length 41 unchanged True
+linked POST /v3/sandboxes 400 invalid
+rejected length 41 unchanged True
+direct POST /v3/sandboxes 409 conflict
+rejected length 1 unchanged True
+linked POST /v3/sandboxes 409 conflict
+rejected length 1 unchanged True
+direct GET /v3/sandboxes?label=suite%3Dtwins 200
+linked GET /v3/sandboxes?label=suite%3Dtwins 200
+filtered [2, 2]
+direct GET /v3/sandboxes?label=suite%3Dabsent 200
+linked GET /v3/sandboxes?label=suite%3Dabsent 200
+filtered [0, 0]
+direct PUT /v3/sandboxes/a/files?path=/tmp/sample-canary-path-f4ba0f974f7c8138 204
+direct GET /v3/sandboxes/a/files?path=/tmp/sample-canary-path-f4ba0f974f7c8138 200
+direct PUT /v3/sandboxes/a/files?path=/tmp/archive&tar=true 204
+direct GET /v3/sandboxes/a/files?path=/tmp/archive&tar=true 200
+binary round trips True True
+direct POST /v3/sandboxes/a/commands 200
+direct POST /v3/sandboxes/a/commands/cmd_bc6fc572d0df40dcb98df71ac21d0830/input 204
+direct GET /v3/sandboxes/a/commands 200
+direct GET /v3/sandboxes/a/commands/cmd_bc6fc572d0df40dcb98df71ac21d0830/output?from=6&follow=false 200
+live command 1 from 6 'got-sample\n'
+direct DELETE /v3/sandboxes/a/commands/cmd_bc6fc572d0df40dcb98df71ac21d0830 204
+direct POST /v3/sandboxes/a/urls 200
+private URL matches host and port True
+direct POST /v3/sandboxes/a:resize 200
+observed a {'id': 'sb_000000000003', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+engine of sb_000000000003 active
+direct POST /v3/sandboxes/a:save 200
+direct GET /v3/sandbox-snapshots 200
+saved bytes 3221225472 stored False
+direct DELETE /v3/sandbox-snapshots/saved-direct 200
+direct POST /v3/sandboxes/a:fork 201
+observed copy-direct {'id': 'sb_000000000006', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+engine of sb_000000000006 active
+direct DELETE /v3/sandboxes/copy-direct 200
+after removal sb_000000000006 404 engine inactive
+direct POST /v3/sandboxes/a:sleep 200
+observed a {'id': 'sb_000000000003', 'state': 'asleep', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+engine of sb_000000000003 inactive
+direct POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands 200
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/connect?port=8167 400 invalid
+direct GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/connect?port=8167 101
+direct tunnel echo True
+direct DELETE /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_b326decc1cfe4fcca71be5c72492f1ee 204
+linked PUT /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/sample-canary-path-f4ba0f974f7c8138 204
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/sample-canary-path-f4ba0f974f7c8138 200
+linked PUT /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/archive&tar=true 204
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/files?path=/tmp/archive&tar=true 200
+binary round trips True True
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands 200
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_b408e384be32470b9d09aa6dc3206094/input 204
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands 200
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_b408e384be32470b9d09aa6dc3206094/output?from=6&follow=false 200
+live command 2 from 6 'got-sample\n'
+linked GET /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_b408e384be32470b9d09aa6dc3206094/output?follow=true 400 invalid
+direct follow 200 first 'ready\n'
+linked DELETE /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/commands/cmd_b408e384be32470b9d09aa6dc3206094 204
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/urls 200
+private URL matches host and port True
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:resize 200
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+engine of sb_000000000004 active
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:save 200
+linked GET /v3/sandbox-snapshots 200
+saved bytes 3221225472 stored False
+linked DELETE /v3/sandbox-snapshots/saved-linked 200
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:fork 201
+observed copy-linked {'id': 'sb_000000000008', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+engine of sb_000000000008 active
+linked DELETE /v3/sandboxes/copy-linked 200
+after removal sb_000000000008 404 engine inactive
+linked POST /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:sleep 200
+observed bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb {'id': 'sb_000000000004', 'state': 'asleep', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 3221225472} reason False
+engine of sb_000000000004 inactive
+compared fields ['created', 'fork', 'resize', 'sleep', 'snapshot']
+old leader 0000000000000001 handoff 0000000000000002 true
+new leader 0000000000000002
+linked GET /v3/sandboxes 200
+persisted [('sb_000000000003', 'asleep', {'suite': 'twins'}), ('sb_000000000004', 'asleep', {'suite': 'twins'})]
+direct DELETE /v3/sandboxes/a 200
+after removal sb_000000000003 404 engine inactive
+linked DELETE /v3/sandboxes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 200
+after removal sb_000000000004 404 engine inactive
+direct GET /v3/sandboxes/a 404 not_found
+linked GET /v3/sandboxes/a 404 not_found
+linked POST /v3/sandboxes 201
+observed a {'id': 'sb_000000000009', 'state': 'running', 'machine': '0000000000000001', 'labels': {'suite': 'twins'}, 'cpu': 1, 'memory': 1073741824, 'disk': 2147483648} reason False
+engine of sb_000000000009 active
+reuse sb_000000000003 sb_000000000009
+linked DELETE /v3/sandboxes/a 200
+after removal sb_000000000009 404 engine inactive
+cause {"begin": 1798594020341, "end": 1798594020383, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000001", "name": "queued", "labels": {}, "cpu": 1, "memory": 1099511627776, "disk": 2147483648, "state": "pending", "machine": null}}, {"type": "sandbox.waiting", "data": {"id": "sb_000000000001", "name": "queued", "labels": {}, "cpu": 1, "memory": 1099511627776, "disk": 2147483648, "state": "pending", "machine": null}}]}
+cause {"begin": 1798594020382, "end": 1798594020403, "steps": [{"type": "sandbox.removed", "data": {"id": "sb_000000000001", "name": "queued", "labels": {}, "cpu": 1, "memory": 1099511627776, "disk": 2147483648, "state": "pending", "machine": null}}]}
+cause {"begin": 1798594020409, "end": 1798594022746, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000002", "name": "bad-setup", "labels": {}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "pending", "machine": null}}, {"type": "sandbox.starting", "data": {"id": "sb_000000000002", "name": "bad-setup", "labels": {}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "starting", "machine": "0000000000000001"}}, {"type": "sandbox.failed", "data": {"id": "sb_000000000002", "name": "bad-setup", "labels": {}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "failed", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594022745, "end": 1798594022819, "steps": [{"type": "sandbox.removing", "data": {"id": "sb_000000000002", "name": "bad-setup", "labels": {}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "removing", "machine": "0000000000000001"}}, {"type": "sandbox.removed", "data": {"id": "sb_000000000002", "name": "bad-setup", "labels": {}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "removing", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594022823, "end": 1798594025315, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "pending", "machine": null}}, {"type": "sandbox.starting", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "starting", "machine": "0000000000000001"}}, {"type": "sandbox.running", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594025314, "end": 1798594025744, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "pending", "machine": null}}, {"type": "sandbox.starting", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "starting", "machine": "0000000000000001"}}, {"type": "sandbox.running", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594025931, "end": 1798594025953, "steps": [{"type": "sandbox.url_changed", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594025952, "end": 1798594026056, "steps": [{"type": "sandbox.resizing", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}, {"type": "sandbox.resized", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594026055, "end": 1798594026191, "steps": [{"type": "sandbox.saving", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}, {"type": "sandbox.saved", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "snapshot": "saved-direct", "snapshot_id": "ss_000000000005", "size": 3221225472}}]}
+cause {"begin": 1798594026192, "end": 1798594026211, "steps": [{"type": "sandbox.snapshot_removed", "data": {"id": "ss_000000000005", "name": "saved-direct", "labels": {"suite": "twins"}}}]}
+cause {"begin": 1798594026210, "end": 1798594027738, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000006", "name": "copy-direct", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "pending", "machine": null}}, {"type": "sandbox.starting", "data": {"id": "sb_000000000006", "name": "copy-direct", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "starting", "machine": "0000000000000001"}}, {"type": "sandbox.running", "data": {"id": "sb_000000000006", "name": "copy-direct", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594027737, "end": 1798594027847, "steps": [{"type": "sandbox.removing", "data": {"id": "sb_000000000006", "name": "copy-direct", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}, {"type": "sandbox.removed", "data": {"id": "sb_000000000006", "name": "copy-direct", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594027852, "end": 1798594029694, "steps": [{"type": "sandbox.sleeping", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}, {"type": "sandbox.asleep", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "asleep", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594029995, "end": 1798594030022, "steps": [{"type": "sandbox.url_changed", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594030021, "end": 1798594030138, "steps": [{"type": "sandbox.resizing", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}, {"type": "sandbox.resized", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594030137, "end": 1798594030283, "steps": [{"type": "sandbox.saving", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}, {"type": "sandbox.saved", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "snapshot": "saved-linked", "snapshot_id": "ss_000000000007", "size": 3221225472}}]}
+cause {"begin": 1798594030289, "end": 1798594030313, "steps": [{"type": "sandbox.snapshot_removed", "data": {"id": "ss_000000000007", "name": "saved-linked", "labels": {"suite": "twins"}}}]}
+cause {"begin": 1798594030312, "end": 1798594031879, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000008", "name": "copy-linked", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "pending", "machine": null}}, {"type": "sandbox.starting", "data": {"id": "sb_000000000008", "name": "copy-linked", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "starting", "machine": "0000000000000001"}}, {"type": "sandbox.running", "data": {"id": "sb_000000000008", "name": "copy-linked", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594031878, "end": 1798594031991, "steps": [{"type": "sandbox.removing", "data": {"id": "sb_000000000008", "name": "copy-linked", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}, {"type": "sandbox.removed", "data": {"id": "sb_000000000008", "name": "copy-linked", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594031996, "end": 1798594033814, "steps": [{"type": "sandbox.sleeping", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "running", "machine": "0000000000000001"}}, {"type": "sandbox.asleep", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "asleep", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594035852, "end": 1798594035927, "steps": [{"type": "sandbox.removing", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}, {"type": "sandbox.removed", "data": {"id": "sb_000000000003", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594035933, "end": 1798594036003, "steps": [{"type": "sandbox.removing", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}, {"type": "sandbox.removed", "data": {"id": "sb_000000000004", "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 3221225472, "state": "removing", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594036018, "end": 1798594036389, "steps": [{"type": "sandbox.created", "data": {"id": "sb_000000000009", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "pending", "machine": null}}, {"type": "sandbox.starting", "data": {"id": "sb_000000000009", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "starting", "machine": "0000000000000001"}}, {"type": "sandbox.running", "data": {"id": "sb_000000000009", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "running", "machine": "0000000000000001"}}]}
+cause {"begin": 1798594036388, "end": 1798594036491, "steps": [{"type": "sandbox.removing", "data": {"id": "sb_000000000009", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "removing", "machine": "0000000000000001"}}, {"type": "sandbox.removed", "data": {"id": "sb_000000000009", "name": "a", "labels": {"suite": "twins"}, "cpu": 1, "memory": 1073741824, "disk": 2147483648, "state": "removing", "machine": "0000000000000001"}}]}
+public {"id": 8, "type": "sandbox.created", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000001", "incarnation": 0, "labels": {}, "machine": null, "memory": 1099511627776, "name": "queued", "state": "pending"}, "timestamp": 1798594020343}
+public {"id": 9, "type": "sandbox.waiting", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000001", "incarnation": 0, "labels": {}, "machine": null, "memory": 1099511627776, "name": "queued", "state": "pending"}, "timestamp": 1798594020363}
+public {"id": 10, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000001", "incarnation": 0, "labels": {}, "machine": null, "memory": 1099511627776, "name": "queued", "state": "pending"}, "timestamp": 1798594020385}
+public {"id": 11, "type": "sandbox.created", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000002", "incarnation": 0, "labels": {}, "machine": null, "memory": 1073741824, "name": "bad-setup", "state": "pending"}, "timestamp": 1798594022274}
+public {"id": 12, "type": "sandbox.starting", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000002", "incarnation": 1, "labels": {}, "machine": "0000000000000001", "memory": 1073741824, "name": "bad-setup", "state": "starting"}, "timestamp": 1798594022292}
+public {"id": 13, "type": "sandbox.failed", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000002", "incarnation": 1, "labels": {}, "machine": "0000000000000001", "memory": 1073741824, "name": "bad-setup", "state": "failed"}, "timestamp": 1798594022719}
+public {"id": 14, "type": "sandbox.removing", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000002", "incarnation": 1, "labels": {}, "machine": "0000000000000001", "memory": 1073741824, "name": "bad-setup", "state": "removing"}, "timestamp": 1798594022750}
+public {"id": 15, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000002", "incarnation": 1, "labels": {}, "machine": "0000000000000001", "memory": 1073741824, "name": "bad-setup", "state": "removing"}, "timestamp": 1798594022799}
+public {"id": 16, "type": "sandbox.created", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000003", "incarnation": 0, "labels": {"suite": "twins"}, "machine": null, "memory": 1073741824, "name": "a", "state": "pending"}, "timestamp": 1798594022827}
+public {"id": 17, "type": "sandbox.starting", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "starting"}, "timestamp": 1798594022844}
+public {"id": 18, "type": "sandbox.running", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594025265}
+public {"id": 19, "type": "sandbox.created", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000004", "incarnation": 0, "labels": {"suite": "twins"}, "machine": null, "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "pending"}, "timestamp": 1798594025320}
+public {"id": 20, "type": "sandbox.starting", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "starting"}, "timestamp": 1798594025337}
+public {"id": 21, "type": "sandbox.running", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "running"}, "timestamp": 1798594025627}
+public {"id": 22, "type": "sandbox.url_changed", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594025934}
+public {"id": 23, "type": "sandbox.resizing", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594025954}
+public {"id": 24, "type": "sandbox.resized", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594026036}
+public {"id": 25, "type": "sandbox.saving", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594026058}
+public {"id": 26, "type": "sandbox.saved", "data": {"id": "sb_000000000003", "labels": {"suite": "twins"}, "name": "a", "size": 3221225472, "snapshot": "saved-direct", "snapshot_id": "ss_000000000005"}, "timestamp": 1798594026172}
+public {"id": 27, "type": "sandbox.snapshot_removed", "data": {"id": "ss_000000000005", "labels": {"suite": "twins"}, "name": "saved-direct"}, "timestamp": 1798594026194}
+public {"id": 28, "type": "sandbox.created", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000006", "incarnation": 0, "labels": {"suite": "twins"}, "machine": null, "memory": 1073741824, "name": "copy-direct", "state": "pending"}, "timestamp": 1798594026212}
+public {"id": 29, "type": "sandbox.starting", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000006", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-direct", "state": "starting"}, "timestamp": 1798594026212}
+public {"id": 30, "type": "sandbox.running", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000006", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-direct", "state": "running"}, "timestamp": 1798594027716}
+public {"id": 31, "type": "sandbox.removing", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000006", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-direct", "state": "removing"}, "timestamp": 1798594027739}
+public {"id": 32, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000006", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-direct", "state": "removing"}, "timestamp": 1798594027831}
+public {"id": 33, "type": "sandbox.sleeping", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594027854}
+public {"id": 34, "type": "sandbox.asleep", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "asleep"}, "timestamp": 1798594029673}
+public {"id": 35, "type": "sandbox.url_changed", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "running"}, "timestamp": 1798594030000}
+public {"id": 36, "type": "sandbox.resizing", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "running"}, "timestamp": 1798594030026}
+public {"id": 37, "type": "sandbox.resized", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "running"}, "timestamp": 1798594030111}
+public {"id": 38, "type": "sandbox.saving", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "running"}, "timestamp": 1798594030141}
+public {"id": 39, "type": "sandbox.saved", "data": {"id": "sb_000000000004", "labels": {"suite": "twins"}, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "size": 3221225472, "snapshot": "saved-linked", "snapshot_id": "ss_000000000007"}, "timestamp": 1798594030262}
+public {"id": 40, "type": "sandbox.snapshot_removed", "data": {"id": "ss_000000000007", "labels": {"suite": "twins"}, "name": "saved-linked"}, "timestamp": 1798594030294}
+public {"id": 41, "type": "sandbox.created", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000008", "incarnation": 0, "labels": {"suite": "twins"}, "machine": null, "memory": 1073741824, "name": "copy-linked", "state": "pending"}, "timestamp": 1798594030317}
+public {"id": 42, "type": "sandbox.starting", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000008", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-linked", "state": "starting"}, "timestamp": 1798594030317}
+public {"id": 43, "type": "sandbox.running", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000008", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-linked", "state": "running"}, "timestamp": 1798594031852}
+public {"id": 44, "type": "sandbox.removing", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000008", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-linked", "state": "removing"}, "timestamp": 1798594031883}
+public {"id": 45, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000008", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "copy-linked", "state": "removing"}, "timestamp": 1798594031971}
+public {"id": 46, "type": "sandbox.sleeping", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "running"}, "timestamp": 1798594032001}
+public {"id": 47, "type": "sandbox.asleep", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "asleep"}, "timestamp": 1798594033789}
+public {"id": 48, "type": "sandbox.removing", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "removing"}, "timestamp": 1798594035856}
+public {"id": 49, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000003", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "removing"}, "timestamp": 1798594035910}
+public {"id": 50, "type": "sandbox.removing", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "removing"}, "timestamp": 1798594035937}
+public {"id": 51, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 3221225472, "id": "sb_000000000004", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "removing"}, "timestamp": 1798594035984}
+public {"id": 52, "type": "sandbox.created", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000009", "incarnation": 0, "labels": {"suite": "twins"}, "machine": null, "memory": 1073741824, "name": "a", "state": "pending"}, "timestamp": 1798594036022}
+public {"id": 53, "type": "sandbox.starting", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000009", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "starting"}, "timestamp": 1798594036035}
+public {"id": 54, "type": "sandbox.running", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000009", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "running"}, "timestamp": 1798594036367}
+public {"id": 55, "type": "sandbox.removing", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000009", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "removing"}, "timestamp": 1798594036393}
+public {"id": 56, "type": "sandbox.removed", "data": {"cpu": 1, "disk": 2147483648, "id": "sb_000000000009", "incarnation": 1, "labels": {"suite": "twins"}, "machine": "0000000000000001", "memory": 1073741824, "name": "a", "state": "removing"}, "timestamp": 1798594036474}
+all public events 56 sandbox events 49
+caused transitions 49 public sandbox events 49 differences 0
+control one event removed noticed 49 of 49
+control one event twice noticed 49 of 49
+control two events swapped noticed 40 of 40
+control another type noticed 49 of 49
+control another state noticed 45 of 45
+control another machine noticed 45 of 45
+control another labels value noticed 49 of 49
+control one hour late noticed 49 of 49
+control one private field noticed 49 of 49
+committed sandbox events 49 equal to the public ones True
+controller 0000000000000001 shows the same events True
+controller 0000000000000002 shows the same events True
+controller 0000000000000003 shows the same events True
+listing types=sandbox.* direct 49 linked 49 expected 49
+listing types=sandbox.running direct 5 linked 5 expected 5
+listing types=sandbox.asleep,sandbox.failed direct 3 linked 3 expected 3
+live Python watch 49 error None slowest ms 21 same True
+Python watch ['sandbox.running'] events 5 expected 5
+Python watch ['sandbox.asleep', 'sandbox.failed'] events 3 expected 3
+Python watch ['sandbox.*'] events 49 expected 49
+Python watch ['sandbox.snapshot_lost'] events 0 expected 0
+Python watch None events 56 expected 56
+Python watch of an unknown type 400
+Python watch with a sandbox key 403
+Python declarations know 22 of 22 types, unknown type refused
+private env in events 0
+private setup in events 0
+private output in events 0
+private command in events 0
+private file in events 0
+private path in events 0
+private link token in events 0
+private API key in events 0
+private address 0 in events 0
+private address 1 in events 0
+private URL token of direct in events 0
+private URL token of linked in events 0
+label in events 41 canaries in the private records ['env', 'setup']
+VBOX-020 complete []

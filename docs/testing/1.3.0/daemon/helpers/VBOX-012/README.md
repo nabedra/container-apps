@@ -26,15 +26,19 @@ the open source file's position from the guest's `/proc`. Both transfers
 must show the correct prefix while the sender still has bytes remaining.
 Then finish the transfer in 64 KiB blocks with 2 ms pauses.
 
-For `nca box cp`, both files match `*.dat`. Git tracks one explicitly and
-confirms the other is ignored. The negative edit supplies absent text and
-compares the entire file with the expected bytes after the refusal.
+For `nca box cp` the project folder ignores `*.dat` and `build/`. Git
+tracks three matching files anyway, one of them inside the ignored folder.
+Four matching files stay ignored, one with a `*` in its name that also
+matches a tracked file. Compare every path, size and SHA-256 digest in the
+guest with the folder minus the ignored files and `.git`. As the control,
+send a tar of the same folder through the v3 route, which has no ignore
+rules: the same comparison must then report all four ignored files. The
+SDK cannot be the control. Its folder upload applies `.gitignore` too. The check prints the
+CLI's message with the work directory replaced. The negative edit supplies
+absent text and compares the entire file with the expected bytes after the
+refusal.
 
-## CLI-only diagnosis
+## CLI copy alone
 
-The commands above reproduce the full first run. For the remaining
-attempt, use a fresh clone and the same build and runner. In the tester's
-copy of `check.py`, omit `reference = fixture()`, create the guest without
-`files=SEED`, and replace the case loop in `main()` with `cli(box)`. Keep
-the placement assertion and Git prechecks. Log only known error categories
-from the CLI if it fails. The raw stderr may contain machine paths.
+Prefix the last command with `ONLY=cli` to run only this case in the same
+two-machine fixture. It skips the seed files and the 32 MiB transfers.

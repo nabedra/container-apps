@@ -1,0 +1,31 @@
+b782f676d2cda6deac2bc06e1550e83e535b8fed
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+fd6762ce7f1b894a91a7881d564842b987abe77f7735222ea9aff07a4ff55954
+eb228d090abbacce031a9d6c478ee7b858b7c62993cedcc2549e26c016b19fab  host
+267590d3864dbd2ddfb75ea454a23c34c2c3b8576f1368a51e43ac05d28ee047  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+load 2.20361328125 running CLI SHA-256 c9abdc6e8328e3c3b1294378a67fd45302c04523f7b3414a6d521f55d296634f
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+worker available CPU 1.5 memory MiB 1536
+active machines, gateways 100.64.0.1 100.64.1.1
+controller 0000000000000001 sandbox machine 0000000000000002
+case cli
+git git version 2.53.0 tracked ['keep.dat', 'docs/keep.dat', 'build/pinned.txt'] ignored ['skip.dat', 'k*.dat', 'docs/skip.dat', 'build/out.bin']
+nca box cp exit 0
+nca box cp stdout ''
+nca box cp stderr ''
+copied {'.gitignore': [13, '08f6f9a1c657fe83054cb925a4962599fcdfec93609159f96a3c11cea653ba28'], 'build': None, 'build/pinned.txt': [29, '3031562960a35db746e75c8755db7f9bd863a49b1c4172eccc3eea4bc93f055e'], 'docs': None, 'docs/keep.dat': [26, 'c5bfb9f4c327adb61e41f4c2c79d998b87e29cde6e197500c31577ab3e538a90'], 'keep.dat': [21, 'bab4b69806a4f531c1976defc38340699f7ffde71c40216251d44b668703ea9c'], 'plain.txt': [22, '8dc801ecac3c9c8ab93b61bd314aa6165c5dae4cc16108aa6bce6221a4a4de43']}
+tracked present True ignored present []
+v3 PUT /whole application/x-tar 204
+control, without the ignore rules ['build/out.bin', 'docs/skip.dat', 'k*.dat', 'skip.dat'] same False
+VBOX-012 CLI copy passed
