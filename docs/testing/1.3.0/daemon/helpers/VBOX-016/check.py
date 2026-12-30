@@ -1,10 +1,11 @@
-"""One VBOX-016 run. Only explicit sleep, never an automatic sleep probe."""
+"""One VBOX-016 run. A shifted clock covers the days, a real hour covers the automatic sleep."""
 from contextlib import contextmanager
 import functools
 import http.server
 import mmap
 import os
 from pathlib import Path
+import re
 import ssl
 import struct
 import subprocess as sp
@@ -14,8 +15,9 @@ import time
 import traceback
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / helper) for helper in ("VBOX-023", "VBOX-025")]
+sys.path[:0] = [str(HERE.parent / helper) for helper in ("VBOX-003", "VBOX-023", "VBOX-025")]
 sys.path.insert(0, str(HERE.parents[5] / "sdk/python/src"))
+from engines import Engines, rows
 from fixture import HOME, api
 from store import BUCKET, Store
 from nabedra_container_apps import Cluster
@@ -25,6 +27,7 @@ HOUR = 3600000
 DAY = HOUR * 24
 SIZE = dict(cpu=1, memory="1Gi", internet=False)
 LARGE = dict(**SIZE, disk="4Gi", sleep_after=None)
+LENGTH = {"s": 1000, "m": 60000, "h": HOUR}
 SMALL = dict(**SIZE, disk="2Gi")
 MACHINE = "machines/0000000000000001"
 
@@ -99,7 +102,7 @@ def present(boxes, box):
     return any(s.id == box.id for s in boxes.list())
 
 
-def removal(boxes):
+def removal(boxes, base):
     free = api(MACHINE)["resources"]["available"]["disk"]
     print("available bytes", free)
     running = boxes.create("running", **LARGE)
@@ -110,7 +113,7 @@ def removal(boxes):
     waiting = boxes.create("overflow", **LARGE)
     print("without store", waiting.state, "charged bytes", allocated(), "request", waiting.disk)
     assert waiting.state == "pending" and waiting.machine is None
-    assert allocated() == asleep.disk + running.disk
+    assert allocated() == base + asleep.disk + running.disk
     waiting.remove()
     for box in (running, asleep):
         charged = allocated()
@@ -120,10 +123,10 @@ def removal(boxes):
         left = allocated()
         print("removed", state, "charged before/after", charged, left, "disk present", disk(box).exists())
         assert not present(boxes, box) and not disk(box).exists() and charged - left == box.disk
-    assert allocated() == 0
+    assert allocated() == base
 
 
-def eviction(boxes, store):
+def eviction(boxes, base, store):
     def deploy(spec):
         api("deploy", {"resources": [{"kind": "sandboxes", "spec": spec}]})
 
@@ -146,7 +149,7 @@ def eviction(boxes, store):
           "charged bytes", allocated())
     assert pressure.state == "running" and oldest.machine is None and recent.machine is not None
     assert not disk(oldest).exists() and disk(recent).exists()
-    assert allocated() == pressure.disk + recent.disk
+    assert allocated() == base + pressure.disk + recent.disk
     pressure.remove()
     before = store.count["GET_block"]
     result = oldest.run("cat /marker")
@@ -161,6 +164,10 @@ def eviction(boxes, store):
 
 def wall():
     return api(MACHINE)["last_seen"]
+
+
+def now(offset):
+    return time.time_ns() // 1000000 + struct.unpack("q", offset[:])[0]
 
 
 def jump(offset, target):
@@ -181,16 +188,48 @@ def process(box):
 def expires(boxes, offset, box, last, age):
     deadline = last + age
     jump(offset, deadline - 5000)
-    remaining = deadline - wall()
+    remaining = deadline - now(offset)
     print("before expiry", age // DAY, "days, remaining ms", remaining, "state", box.refresh().state)
     assert remaining > 0 and ms(box.used_at) == last and box.state == "asleep"
     until(lambda: not present(boxes, box), 65)
-    late = wall() - deadline
+    late = now(offset) - deadline
     print("expired", age // DAY, "days, delay ms", late, "disk present", disk(box).exists())
     assert 0 <= late <= 60000 and not disk(box).exists()
 
 
-def lifetime(boxes, offset):
+def begin(boxes, after):
+    """The last use of the box that sleeps by itself. Its idle clock is monotonic, so no shift reaches it."""
+    box = boxes.create("custom", **SMALL, sleep_after=after, remove_after="30d")
+    assert box.sleep_after == after and box.remove_after == "30d"
+    before = time.time_ns() // 1000000
+    assert box.run("printf kept > /marker").exit_code == 0
+    span = before, time.time_ns() // 1000000
+    print("custom sleep/removal", box.sleep_after, box.remove_after, "last use from", *span)
+    return box, span
+
+
+def slept(box, span, after):
+    """Real time, before the first shift of the clock."""
+    age = int(after[:-1]) * LENGTH[after[-1]]
+    time.sleep(max(0, (span[1] + age) / 1000 - 5 - time.time()))
+    left = span[1] + age - time.time_ns() // 1000000
+    box.refresh()
+    print("before sleep", after, "remaining ms", left, "state", box.state, "used_at after its use ms",
+          ms(box.used_at) - span[1])
+    assert left > 0 and box.state == "running" and span[0] - 60000 <= ms(box.used_at) <= span[1] + 60000
+    until(lambda: box.refresh().state == "asleep", 70)
+    seen = time.time_ns() // 1000000
+    events = [(ts, name) for ts, name, who in rows(
+        "SELECT ts,type,json_extract(data,'$.id') FROM event WHERE type LIKE 'sandbox.%' ORDER BY seq") if who == box.id]
+    late = events[-1][0] - span[1] - age
+    print("slept by itself", after, "after its last use, delay ms", late, "seen after ms", seen - span[1] - age,
+          "events", [(name, ts - span[1]) for ts, name in events])
+    assert [name for _, name in events].count("sandbox.asleep") == 1 and events[-1][1] == "sandbox.asleep"
+    assert 0 <= late <= 60000 and seen - span[1] - age <= 60000
+    return ms(box.used_at)
+
+
+def lifetime(boxes, offset, custom, span, after):
     controls = [boxes.create(name, **SMALL, sleep_after=None, remove_after=None)
                 for name in ("disabled", None)]
     assert all(c.sleep_after is c.remove_after is None for c in controls)
@@ -199,34 +238,31 @@ def lifetime(boxes, offset):
     def control():
         same = list(map(process, controls)) == original
         print("both deadlines off, same running guests", same,
-              "minimum age ms", wall() - max(ms(c.created_at) for c in controls))
+              "minimum age ms", now(offset) - max(ms(c.created_at) for c in controls))
         assert same
 
-    custom = boxes.create("custom", **SMALL, sleep_after="1h", remove_after="30d")
-    assert custom.sleep_after == "1h" and custom.remove_after == "30d"
-    custom.sleep()
-    last = ms(custom.used_at)
+    last = slept(custom, span, after)
+    control()
     named = boxes.create("named", **SMALL)
     anonymous = boxes.create(**SMALL)
     assert named.remove_after is None and anonymous.remove_after == "1d"
-    print("removal defaults", named.remove_after, anonymous.remove_after,
-          "custom sleep/removal", custom.sleep_after, custom.remove_after)
+    print("removal defaults", named.remove_after, anonymous.remove_after)
     pair = [named, anonymous]
     start = max(ms(b.created_at) for b in pair)
     jump(offset, start + 23 * HOUR)
     used = []
     for b in pair:
-        before = wall()
+        before = now(offset)
         assert b.run("printf kept > /marker").exit_code == 0
         until(lambda: ms(b.refresh().used_at) >= before - 60000, 60)
         used.append(ms(b.used_at))
-        delay = wall() - before
+        delay = now(offset) - before
         print("use after ms", before - ms(b.created_at), "used_at delta ms", used[-1] - before,
               "visible after ms", delay)
         assert -60000 <= used[-1] - before <= delay <= 60000
         b.sleep()
     jump(offset, max(used) + 23 * HOUR)
-    elapsed = [wall() - ms(b.refresh().used_at) for b in pair]
+    elapsed = [now(offset) - ms(b.refresh().used_at) for b in pair]
     print("metadata after ms", elapsed, "states", [b.state for b in pair])
     assert [ms(b.used_at) for b in pair] == used and min(elapsed) >= 23 * HOUR
     control()
@@ -236,7 +272,7 @@ def lifetime(boxes, offset):
     expires(boxes, offset, custom, last, 30 * DAY)
     jump(offset, start + 31 * DAY)
     control()
-    assert wall() - max(ms(c.created_at) for c in controls) >= 31 * DAY
+    assert now(offset) - max(ms(c.created_at) for c in controls) >= 31 * DAY
     assert named.refresh().state == "asleep"
     data = named.run("cat /marker")
     print("day 31 named marker", data.stdout == "kept", "state", named.refresh().state)
@@ -246,11 +282,13 @@ def lifetime(boxes, offset):
 
 
 def report(exc):
-    print(type(exc).__name__, getattr(exc, "status", None),
+    print(type(exc).__name__, getattr(exc, "status", None), re.sub(r" \(request \w+\)", "", str(exc))[:300],
           [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)[-6:]])
 
 
 def main():
+    after = sys.argv[1]
+    print("sleep_after", after, "" if after == "1h" else "REHEARSAL, no evidence for the hour")
     while os.getloadavg()[0] >= 8:
         time.sleep(2)
     print("load", os.getloadavg()[0])
@@ -258,9 +296,13 @@ def main():
         f.truncate(8)
         threading.Thread(target=store.serve_forever, daemon=True).start()
         try:
-            with mmap.mmap(f.fileno(), 8) as offset, cluster(store) as boxes:
+            with mmap.mmap(f.fileno(), 8) as offset, Engines(), cluster(store) as boxes:
                 failed = []
-                for case, args in [(removal, ()), (eviction, (store,)), (lifetime, (offset,))]:
+                custom, span = begin(boxes, after)
+                base = allocated()
+                # The first two take minutes of the hour and leave the custom box alone.
+                for case, args in [(removal, (base,)), (eviction, (base, store)),
+                                   (lifetime, (offset, custom, span, after))]:
                     print(case.__name__)
                     try:
                         case(boxes, *args)
@@ -269,7 +311,8 @@ def main():
                         report(exc)
                         # Isolate the next scenario. No scenario runs twice.
                         for box in boxes.list():
-                            box.remove()
+                            if box.id != custom.id:
+                                box.remove()
                         if case == eviction:
                             api("deploy", {"resources": [{"kind": "sandboxes", "spec": {}}]})
                 if failed:

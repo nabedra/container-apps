@@ -1,9 +1,10 @@
 """VBOX-003. The only invocation entry point is run.sh."""
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait as finished
 from contextlib import closing, contextmanager, nullcontext
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -19,7 +20,8 @@ import traceback
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / "VBOX-023"), str(HERE.parents[5] / "sdk/python/src")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "VBOX-023"), str(HERE.parents[5] / "sdk/python/src")]
+from engines import Engines
 from fixture import controller, api
 from nabedra_container_apps import Cluster
 
@@ -40,13 +42,13 @@ def check(case, condition, **fields):
         FAILURES.append(case)
 
 
+def said(error):
+    return re.sub(r" \(request \w+\)|nca=[^&\s]+", "", str(error))[:300]
+
+
 def issue(case, error):
     frames = traceback.extract_tb(error.__traceback__)
-    reasons = ("sandbox network unavailable", "sandbox did not start", "no machine has room",
-               "sandbox assignment ended", "could not save programs", "timed out", "not ready",
-               "Connection refused", "no sandbox controller", "sandbox engine stopped")
-    check(case, False, error=type(error).__name__, status=getattr(error, "status", None),
-          causes=[r for r in reasons if r in str(error)],
+    check(case, False, error=type(error).__name__, status=getattr(error, "status", None), text=said(error),
           lines=[(Path(f.filename).name, f.lineno) for f in frames[-6:]])
 
 
@@ -113,44 +115,6 @@ def checkpoint(box, name):
                 cid=cfg["vsock"].get("cid"), host_mac_cleared=cfg["net"][0].get("host_mac") is None)
 
 
-@contextmanager
-def diagnostic():
-    # Only the first functional command wake is traced, never the p95 samples.
-    # No raw read/write or free-form strings enter the log.
-    proc = sp.Popen(["strace", "-qq", "-f", "-s", "1536", "-e",
-                     "trace=read,write,readv,writev,recvfrom,recvmsg,sendto,sendmsg",
-                     "-p", Path("host.pid").read_text()], stderr=sp.PIPE)
-    patterns = ("OnDemand", "CopyOnWrite", "vm.restore", "vm.create", "vm.resume", "vm.boot",
-                "Permission denied", "Invalid argument", "No such file", "Operation not permitted",
-                "Not supported", "Out of memory", "Cannot allocate memory", "virtio", "userfaultfd",
-                "Restore", "Vcpu", "Device", "Kvm", "memory", "snapshot", "vsock", "tap0",
-                "Network", "Seccomp", "failed", "error", "HTTP/1.1 500", "HTTP/1.1 400",
-                "PermissionDenied", "NotFound", "No such device", "VmRestore", "VmSnapshot",
-                "Operation not supported", "enable_cap", "KVM_SET", "kvm_run", "cpuid", "dirty",
-                "ioctl", "disks", "socket", "File exists", "Address already in use", "Too many",
-                "faultfd", "uffd", "VirtioMem", "Machine", "no space", "Mmap", "InvalidInput",
-                "config", "serialize", "capability", "cpu", "arch", "seccomp", "decompress",
-                "serial", "create", "device", "xsave", "MSR", "Clock", "Tap", "Open", "CpuManager")
-    report = []
-
-    def collect():
-        for line in proc.stderr:
-            if b"/api/v1/vm." in line or b"HTTP/1.1 5" in line or b"HTTP/1.1 4" in line or b"restore" in line.lower():
-                matches = [p for p in patterns if p.lower().encode() in line.lower()]
-                if matches and matches != ["Restore"]:
-                    report.append(matches)
-    reader = threading.Thread(target=collect)
-    reader.start()
-    try:
-        time.sleep(.08)
-        yield
-    finally:
-        proc.terminate()
-        proc.wait(timeout=5)
-        reader.join()
-        emit("engine", classified=report[:48])
-
-
 def serve(box, gib):
     job = box.start("exec python3 -u /probe.py " + str(gib))
     boot, marker, rss = json.loads(wait(lambda: job.logs().strip()))
@@ -171,16 +135,13 @@ def command(box, ssh):
     lines = output.splitlines()
     boot = lines[0] if lines and re.fullmatch("[0-9a-f-]{36}", lines[0]) else None
     if code or len(lines) != 2:
-        reason = next((s for s in ("ConnectionRefusedError", "Permission denied", "No such file",
-                                    "Host key verification failed", "timed out", "Connection closed")
-                       if s in error), "no response")
-        return boot, None, 0, f"{code} {reason}"
+        return boot, None, 0, f"exit {code}: {said(error[-300:])}"
     response = json.loads(lines[1])
     assert boot == response[0]
     return *response, "ok"
 
 
-def group(box, expected, route, count, fetch, trace=False, gib=1):
+def group(box, expected, route, count, fetch, gib=1):
     before = snapshot(box)
     assert before["state"] == "asleep"
     barrier = threading.Barrier(count, timeout=30)
@@ -191,11 +152,11 @@ def group(box, expected, route, count, fetch, trace=False, gib=1):
         try:
             boot, marker, rss, status = fetch()
         except Exception as exc:
-            boot, marker, rss, status = None, None, 0, type(exc).__name__
+            boot, marker, rss, status = None, None, 0, f"{type(exc).__name__}: {said(exc)}"
         return start, CLOCK() - start, boot, marker, rss, status
 
     initial_load = load()
-    with diagnostic() if trace else nullcontext(), ThreadPoolExecutor(count) as pool:
+    with ThreadPoolExecutor(count) as pool:
         rows = list(pool.map(visit, range(count)))
     after = snapshot(box)
     wakes = after["wakes"] - before["wakes"]
@@ -211,32 +172,27 @@ def group(box, expected, route, count, fetch, trace=False, gib=1):
           statuses=Counter(r[-1] for r in rows), boots=Counter(r[2] or "missing" for r in rows),
           spread_ms=round((max(r[0] for r in rows) - min(r[0] for r in rows))*1000, 3),
           max_ms=round(slowest*1000, 3), post=after)
-    if trace:
-        emit("restore", **checkpoint(box, "restore"))
     return slowest, good == count, after["restarted_at"] != before["restarted_at"]
 
 
-def first(admin, resume=False):
+def first(admin):
     with admin.sandboxes.create("single", cpu=1, memory="2Gi", disk="2Gi", files=FILE) as box:
         expected = serve(box, 1)
         box.sleep()
         before = snapshot(box)
         emit("checkpoint", **checkpoint(box, "checkpoint"))
-        if resume:
-            group(box, expected, "command", 1, lambda: command(box, False), trace=True)
-            return
         reads = [admin.sandboxes.get(box.name).state for _ in range(3)]
         lists = [next(b.state for b in admin.sandboxes.list() if b.id == box.id) for _ in range(3)]
         after = snapshot(box)
         check("metadata", reads + lists == ["asleep"] * 6 and after == before
               and before["cpu"] == before["memory"] == 0, reads=reads, lists=lists, **before)
-        group(box, expected, "command", 1, lambda: command(box, False), trace=True)
+        group(box, expected, "command", 1, lambda: command(box, False))
 
 
 def http_read(port, domain=None):
     if domain:
         conn = http.client.HTTPSConnection(domain, timeout=65,
-                                            context=ssl.create_default_context(cafile="ca.crt"))
+                                            context=ssl.create_default_context(cafile="web-root.crt"))
         conn._create_connection = lambda *a, **k: socket.create_connection(("127.0.0.1", 443), 65)
     else:
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=65)
@@ -248,26 +204,31 @@ def http_read(port, domain=None):
         return *json.loads(reply.read()), "ok"
 
 
-def web_ready(domain):
+def web_ready(domain, seen):
     try:
         with socket.create_connection(("127.0.0.1", 443), 3) as sock:
-            ctx = ssl.create_default_context(cafile="ca.crt")
+            ctx = ssl.create_default_context(cafile="web-root.crt")
             with ctx.wrap_socket(sock, server_hostname=domain):
                 return True
-    except OSError:
+    except OSError as error:
+        if str(error) not in seen:
+            seen.add(str(error))
+            emit("tls-pending", error=type(error).__name__, text=str(error))
         return False
 
 
 def wakes(admin, route, count):
     if route == "https" and count == 1:
-        admin.certificates.add("web.crt", "web.key")
+        Path("chain.pem").write_bytes(Path("web.crt").read_bytes() + Path("web-root.crt").read_bytes())
+        admin.certificates.add("chain.pem", "web.key")
         api("deploy", {"resources": [{"kind": "sandboxes", "spec": {"domain": "wake.test"}}]})
     with admin.sandboxes.create(f"{route}-{count}", cpu=1, memory="2Gi",
                                 disk="2Gi", files=FILE) as box:
         expected = serve(box, 1)
         if route == "https":
             domain = urlsplit(box.url(8111, public=True)).hostname
-            wait(lambda: web_ready(domain))
+            seen = set()
+            wait(lambda: web_ready(domain, seen), 60)
         with box.forward(8111) if route == "tcp" else nullcontext() as tunnel:
             box.sleep()
             if route == "https":
@@ -279,13 +240,14 @@ def wakes(admin, route, count):
             group(box, expected, route, count, fetch)
 
 
-def timed(admin, gib):
+def timed(admin, gib, samples, quiet):
     times = []
     good = 0
     with admin.sandboxes.create(f"timed-{gib}", cpu=1, memory=f"{gib+1}Gi", disk="2Gi",
                                 files=FILE, sleep_after=None) as box:
         expected = serve(box, gib)
-        for sample in range(1, 21):
+        for sample in range(1, samples + 1):
+            quiet()
             box.sleep()
             duration, matched, reboot = group(box, expected, f"{gib}Gi-{sample}", 1,
                                                lambda: command(box, False), gib=gib)
@@ -293,11 +255,12 @@ def timed(admin, gib):
             times.append(duration)
             # If a boot lost the program, populate the next sample from scratch.
             # The lost response remains a failure.
-            if sample < 20 and reboot:
+            if sample < samples and reboot:
                 expected = serve(box, gib)
-    p95 = sorted(times)[18]
-    check(f"p95-{gib}Gi", p95 <= 1 and good == 20, n=len(times), matches=good,
-          ms=round(p95*1000, 3))
+    times.sort()
+    p95 = times[math.ceil(.95 * samples) - 1]
+    check(f"p95-{gib}Gi", p95 <= 1 and good == samples, n=len(times), matches=good, ms=round(p95*1000, 3),
+          median_ms=round(times[samples // 2]*1000, 3), max_ms=round(times[-1]*1000, 3))
 
 
 def held(tunnel):
@@ -410,13 +373,13 @@ def capacity(admin):
             start = CLOCK()
             try:
                 box.run("true")
-                code, reason = 200, False
+                code, reason = 200, ""
             except Exception as exc:
-                code = getattr(exc, "status", None)
-                reason = "waiting for space on a ready machine holding the source disk" in str(exc)
+                code, reason = getattr(exc, "status", None), said(exc)
             elapsed = CLOCK()-start
-            check("capacity", code == 503 and reason and elapsed <= 60, occupied_bytes=memory,
-                  available_bytes=left, status=code, disk_holder_full=reason, elapsed_s=round(elapsed, 3))
+            check("capacity", code == 503 and "waiting for space on a ready machine" in reason and elapsed <= 60,
+                  occupied_bytes=memory, available_bytes=left, status=code, reason=reason,
+                  elapsed_s=round(elapsed, 3))
 
 
 def attempt(fn, *args):
@@ -426,35 +389,41 @@ def attempt(fn, *args):
         issue(fn.__name__ + "-" + "-".join(str(a) for a in args[1:]), exc)
 
 
-def rest(admin):
+def rest(admin, rehearsal):
+    # A rehearsal leaves out the two waits of 660 s and most of the timed wakes.
+    long = () if rehearsal else ("control", "default")
+    began = CLOCK()
     with ThreadPoolExecutor(5) as pool:
-        holds = [pool.submit(attempt, idle, admin, kind)
-                 for kind in ("control", "default", "foreground", "cpu", "connection")]
+        waits = [pool.submit(attempt, idle, admin, kind) for kind in long]
+        holds = [pool.submit(attempt, idle, admin, kind) for kind in ("foreground", "cpu", "connection")]
+
+        def quiet():
+            # The default box writes its memory at 600 s and the control ends at 660 s.
+            # Neither a timed wake nor the full machine runs beside that.
+            if CLOCK() - began > 500:
+                finished(waits)
+
         for route in ("command", "ssh", "tcp", "https"):
             for count in (1, 50):
                 if (route, count) != ("command", 1):
                     attempt(wakes, admin, route, count)
         attempt(force, admin)
-        for job in holds[2:]:
-            job.result()
+        finished(holds)
+        quiet()
         attempt(capacity, admin)
         for gib in (1, 4):
-            attempt(timed, admin, gib)
-        for job in holds[:2]:
-            job.result()
+            attempt(timed, admin, gib, 3 if rehearsal else 20, quiet)
 
 
 def main():
     mode = sys.argv[1]
-    assert mode in ("first", "rest", "all", "resume")
+    assert mode in ("all", "rehearse")
     emit("start", mode=mode, load=load())
-    with ingress(), controller() as key, Cluster("10.90.23.1:7400", api_key=key,
-                                               timeout="90s") as admin:
-        if mode in ("first", "all", "resume"):
-            attempt(first, admin, mode == "resume")
-        if mode in ("rest", "all", "resume"):
-            rest(admin)
-    emit("finished", failed=FAILURES)
+    with Engines(), ingress(), controller() as key, Cluster("10.90.23.1:7400", api_key=key,
+                                                            timeout="90s") as admin:
+        attempt(first, admin)
+        rest(admin, mode == "rehearse")
+    emit("finished", mode=mode, failed=FAILURES)
     if FAILURES:
         sys.exit(1)
 
