@@ -7,5 +7,9 @@ RUN apk add --no-cache \
     e2fsprogs-extra=~1.47.4 elfutils-dev=~0.195 findutils=~4.11.0 flex=~2.6.4 gcc=~15.2.0 grep=~3.12 \
     linux-headers=~7.2.1 make=~4.4.1 musl-dev=~1.2.6 openssl-dev=~3.5.10 \
     openssl-libs-static=~3.5.10 perl=~5.44.0 pkgconf=~3.0.11 xz=~5.8.5 zlib-static=~1.4
+# The kernel's objtool asks for a signal stack of SIGSTKSZ bytes. On a processor with AMX, as some of
+# GitHub's runners have, Linux 7 refuses musl's 8192 and the kernel build stops. OpenSSH doesn't use it.
+RUN sed -i 's/ SIGSTKSZ  *8192$/ SIGSTKSZ 65536/' /usr/include/bits/signal.h && \
+    grep -q ' SIGSTKSZ 65536$' /usr/include/bits/signal.h
 ENV SOURCE_DATE_EPOCH=1782864000 LC_ALL=C TZ=UTC
 WORKDIR /work
