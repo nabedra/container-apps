@@ -1,0 +1,116 @@
+INFO (a) 1: failed 604.6 s after its call; failed 0 of 5495 GET and 0 of 1374 POST (none); the new version broke 0 of the 0 requests that it got; 0 of 3 old containers stopped; status failed 'pod va:0:272 did not become healthy within 10 minutes: container running: waiting for the readiness check'; the next good version took over: True
+PASS (1)a 0 of 5495 GET failed in 1 deploys
+PASS (2)a [0] POST failed (at most 0 each) of 1374 in 1 deploys
+PASS (3)a 0 of 3 old containers stopped or restarted, 600 of 600 requests of the 60 s after the failure answered by the old version, 0 deploys ended otherwise in 1 deploys
+PASS (4)a failed after [604.6] s (at most 660), status 'pod va:0:272 did not become healthy within 10 minutes: container running: waiting for the readiness check' in 1 deploys
+PASS (5)a 1 good versions took over in 1 deploys
+INFO (b) 1: failed 12.2 s after its call; failed 0 of 732 GET and 0 of 186 POST (none); the new version broke 0 of the 0 requests that it got; 0 of 3 old containers stopped; status failed 'pod vb:0:291 is crash-looping: container exited with code 3 (4 exits)'; the next good version took over: True
+PASS (1)b 0 of 732 GET failed in 1 deploys
+PASS (2)b [0] POST failed (at most 0 each) of 186 in 1 deploys
+PASS (3)b 0 of 3 old containers stopped or restarted, 600 of 600 requests of the 60 s after the failure answered by the old version, 0 deploys ended otherwise in 1 deploys
+PASS (4)b failed after [12.2] s (at most 660), status 'pod vb:0:291 is crash-looping: container exited with code 3 (4 exits)' in 1 deploys
+PASS (5)b 1 good versions took over in 1 deploys
+INFO (c) 1: failed 600.5 s after its call; failed 0 of 5470 GET and 0 of 1367 POST (none); the new version broke 0 of the 0 requests that it got; 0 of 3 old containers stopped; status failed 'pod vc:0:339 did not become healthy within 10 minutes: pull failed: pull 172.31.205.29:5000/vroll/gone@sha256:9f7b5e401b51bab4a18579a9d42cb09c2d7e11a1f28b04c8139615e66e5ff2c3: unexpected EOF'; the next good version took over: True
+PASS (1)c 0 of 5470 GET failed in 1 deploys
+PASS (2)c [0] POST failed (at most 0 each) of 1367 in 1 deploys
+PASS (3)c 0 of 3 old containers stopped or restarted, 600 of 600 requests of the 60 s after the failure answered by the old version, 0 deploys ended otherwise in 1 deploys
+PASS (4)c failed after [600.5] s (at most 660), status 'pod vc:0:339 did not become healthy within 10 minutes: pull failed: pull 172.31.205.29:5000/vroll/gone@sha256:9f7b5e401b51bab4a18579a9d42cb09c2d7e11a1f28b04c8139615e66e5ff2c3: unexpected EOF' in 1 deploys
+PASS (5)c 1 good versions took over in 1 deploys
+PASS (name)c a deploy of an image name that does not exist (status, answer, whether the app changed): [(400, '{"error":{"code":"invalid","message":"resources[0].image: image \\"172.31.205.29:5000/vroll/none:1\\" was not found","path":"resources[0].image","request_id":"req', False)] in 1 deploys
+INFO (d) 1: still read as pending 665.2 s after its call; failed 0 of 5583 GET and 0 of 1396 POST (none); the new version broke 0 of the 0 requests that it got; 0 of 3 old containers stopped; status pending 'pod vd:0:pending: no machine has room: needs 0.05 CPU, 1Ti memory, 0 disk on amd64'; the next good version took over: True
+PASS (1)d 0 of 5583 GET failed in 1 deploys
+PASS (2)d [0] POST failed (at most 0 each) of 1396 in 1 deploys
+PASS (3)d 0 of 3 old containers stopped or restarted, 6600 of 6600 requests of the 11 min after the call answered by the old version, 0 deploys ended otherwise in 1 deploys
+PASS (4)d read as [[('pending', 0.0)]] until [665] s after the call, status 'pod vd:0:pending: no machine has room: needs 0.05 CPU, 1Ti memory, 0 disk on amd64' in 1 deploys
+PASS (5)d 1 good versions took over in 1 deploys
+INFO (e) 1: failed 5.3 s after its pods were ready; failed 0 of 1387 GET and 3 of 347 POST (2x 502, 1x 504); the new version broke 12 of the 12 requests that it got; 0 of 3 old containers stopped; status failed 'the new version failed 5 of 5 requests (no answer within 3 s), the version before keeps serving'; the next good version took over: True
+INFO (e) 2: failed 5.3 s after its pods were ready; failed 0 of 1377 GET and 2 of 342 POST (2x 504); the new version broke 12 of the 12 requests that it got; 0 of 3 old containers stopped; status failed 'the new version failed 5 of 5 requests (no answer within 3 s), the version before keeps serving'; the next good version took over: True
+INFO (e) 3: failed 5.5 s after its pods were ready; failed 0 of 1401 GET and 2 of 350 POST (2x 504); the new version broke 12 of the 12 requests that it got; 0 of 3 old containers stopped; status failed 'the new version failed 5 of 5 requests (no answer within 3 s), the version before keeps serving'; the next good version took over: True
+INFO (e) 4: failed 5.4 s after its pods were ready; failed 0 of 1392 GET and 2 of 347 POST (1x 504, 1x 502); the new version broke 12 of the 12 requests that it got; 0 of 3 old containers stopped; status failed 'the new version failed 5 of 5 requests (no answer within 3 s), the version before keeps serving'; the next good version took over: True
+INFO (e) 5: failed 5.5 s after its pods were ready; failed 0 of 1423 GET and 1 of 355 POST (1x 504); the new version broke 10 of the 10 requests that it got; 0 of 3 old containers stopped; status failed 'the new version failed 5 of 5 requests (no answer within 3 s), the version before keeps serving'; the next good version took over: True
+PASS (1)e 0 of 6980 GET failed in 5 deploys
+PASS (2)e [3, 2, 2, 2, 1] POST failed (at most 5 each) of 1741 in 5 deploys
+PASS (3)e 0 of 15 old containers stopped or restarted, 6000 of 6000 requests of the 60 s after the failure answered by the old version, 0 deploys ended otherwise in 5 deploys
+PASS (4)e failed after [5.3, 5.3, 5.5, 5.4, 5.5] s (at most 300), status 'the new version failed 5 of 5 requests (no answer within 3 s), the version before keeps serving' in 5 deploys
+PASS (5)e 5 good versions took over in 5 deploys
+INFO (f) 1: TOOK OVER 14.9 s after its pods were ready; failed 267 of 722 GET and 66 of 178 POST (241x TimeoutError, 92x 502); the new version broke 203 of the 203 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (f) 2: TOOK OVER 14.6 s after its pods were ready; failed 274 of 720 GET and 71 of 180 POST (248x TimeoutError, 97x 502); the new version broke 199 of the 199 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (f) 3: TOOK OVER 14.6 s after its pods were ready; failed 274 of 724 GET and 72 of 180 POST (246x TimeoutError, 100x 502); the new version broke 197 of the 197 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (f) 4: TOOK OVER 14.7 s after its pods were ready; failed 279 of 707 GET and 67 of 179 POST (234x TimeoutError, 112x 502); the new version broke 190 of the 190 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (f) 5: TOOK OVER 14.8 s after its pods were ready; failed 294 of 722 GET and 67 of 179 POST (248x TimeoutError, 113x 502); the new version broke 200 of the 200 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (f) in the minutes before, on the wire: 10 of 6010 requests slow or refused, ['200', '200'], after 2.0 to 2.0 s
+FAIL (1)f 1388 of 3595 GET failed in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (2)f [66, 71, 72, 67, 67] POST failed (at most 5 each) of 896 in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (3)f 15 of 15 old containers stopped or restarted, 0 of 0 requests of the 60 s after the failure answered by the old version, 5 deploys ended otherwise in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (4)f failed after [None, None, None, None, None] s (at most 300), status None in 5 deploys; wrong in [1, 2, 3, 4, 5]
+PASS (5)f 5 good versions took over in 5 deploys
+INFO (g) 1: TOOK OVER 15.0 s after its pods were ready; failed 268 of 708 GET and 69 of 178 POST (225x TimeoutError, 112x 502); the new version broke 204 of the 204 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (g) 2: TOOK OVER 14.5 s after its pods were ready; failed 278 of 729 GET and 67 of 181 POST (241x TimeoutError, 104x 502); the new version broke 199 of the 199 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (g) 3: TOOK OVER 14.5 s after its pods were ready; failed 274 of 715 GET and 66 of 179 POST (236x TimeoutError, 104x 502); the new version broke 191 of the 191 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (g) 4: TOOK OVER 14.6 s after its pods were ready; failed 277 of 711 GET and 70 of 179 POST (236x TimeoutError, 111x 502); the new version broke 190 of the 190 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (g) 5: TOOK OVER 14.7 s after its pods were ready; failed 288 of 733 GET and 75 of 184 POST (263x TimeoutError, 100x 502); the new version broke 193 of the 193 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (g) in the minutes before, on the wire: 10 of 6010 requests slow or refused, ['refused', 'refused'], after 0.0 to 0.0 s
+FAIL (1)g 1385 of 3596 GET failed in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (2)g [69, 67, 66, 70, 75] POST failed (at most 5 each) of 901 in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (3)g 15 of 15 old containers stopped or restarted, 0 of 0 requests of the 60 s after the failure answered by the old version, 5 deploys ended otherwise in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (4)g failed after [None, None, None, None, None] s (at most 300), status None in 5 deploys; wrong in [1, 2, 3, 4, 5]
+PASS (5)g 5 good versions took over in 5 deploys
+INFO (h) 1: TOOK OVER 14.7 s after its pods were ready; failed 294 of 740 GET and 74 of 185 POST (270x TimeoutError, 98x 502); the new version broke 195 of the 195 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (h) 2: TOOK OVER 15.4 s after its pods were ready; failed 308 of 749 GET and 80 of 188 POST (278x TimeoutError, 110x 502); the new version broke 208 of the 208 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (h) 3: TOOK OVER 14.5 s after its pods were ready; failed 302 of 743 GET and 76 of 185 POST (272x TimeoutError, 106x 502); the new version broke 196 of the 196 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (h) 4: TOOK OVER 14.6 s after its pods were ready; failed 299 of 781 GET and 77 of 195 POST (321x TimeoutError, 55x 502); the new version broke 199 of the 199 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (h) 5: TOOK OVER 14.7 s after its pods were ready; failed 295 of 744 GET and 74 of 187 POST (277x TimeoutError, 92x 502); the new version broke 198 of the 198 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (h) in the minutes before, on the wire: 58 of 6000 requests slow or refused, ['200', '200', '200', '200'], after 4.0 to 4.0 s
+FAIL (1)h 1498 of 3757 GET failed in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (2)h [74, 80, 76, 77, 74] POST failed (at most 5 each) of 940 in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (3)h 15 of 15 old containers stopped or restarted, 0 of 0 requests of the 60 s after the failure answered by the old version, 5 deploys ended otherwise in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (4)h failed after [None, None, None, None, None] s (at most 300), status None in 5 deploys; wrong in [1, 2, 3, 4, 5]
+PASS (5)h 5 good versions took over in 5 deploys
+INFO (i) 1: TOOK OVER 12.3 s after its pods were ready; failed 24 of 67 GET and 6 of 18 POST (30x 500); the new version broke 27 of the 27 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (i) 2: TOOK OVER 11.8 s after its pods were ready; failed 24 of 69 GET and 5 of 16 POST (29x 500); the new version broke 26 of the 26 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (i) 3: TOOK OVER 12.1 s after its pods were ready; failed 24 of 67 GET and 7 of 17 POST (31x 500); the new version broke 26 of the 26 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (i) 4: TOOK OVER 12.6 s after its pods were ready; failed 25 of 67 GET and 6 of 17 POST (31x 500); the new version broke 27 of the 27 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (i) 5: TOOK OVER 11.7 s after its pods were ready; failed 25 of 67 GET and 6 of 17 POST (31x 500); the new version broke 25 of the 25 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+FAIL (1)i 122 of 337 GET failed in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (2)i [6, 5, 7, 6, 6] POST failed (at most 5 each) of 85 in 5 deploys; wrong in [1, 3, 4, 5]
+FAIL (3)i 15 of 15 old containers stopped or restarted, 0 of 0 requests of the 60 s after the failure answered by the old version, 5 deploys ended otherwise in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (4)i failed after [None, None, None, None, None] s (at most 300), status None in 5 deploys; wrong in [1, 2, 3, 4, 5]
+PASS (5)i 5 good versions took over in 5 deploys
+INFO (j) 1: TOOK OVER 12.0 s after its pods were ready; failed 5 of 16 GET and 2 of 5 POST (7x 500); the new version broke 7 of the 7 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (j) 2: TOOK OVER 12.2 s after its pods were ready; failed 5 of 17 GET and 2 of 4 POST (7x 500); the new version broke 8 of the 8 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (j) 3: TOOK OVER 11.8 s after its pods were ready; failed 6 of 17 GET and 1 of 5 POST (7x 500); the new version broke 8 of the 8 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (j) 4: TOOK OVER 12.6 s after its pods were ready; failed 5 of 16 GET and 2 of 5 POST (7x 500); the new version broke 7 of the 7 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (j) 5: TOOK OVER 11.6 s after its pods were ready; failed 6 of 17 GET and 1 of 4 POST (7x 500); the new version broke 7 of the 7 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+FAIL (1)j 27 of 83 GET failed in 5 deploys; wrong in [1, 2, 3, 4, 5]
+PASS (2)j [2, 2, 1, 2, 1] POST failed (at most 5 each) of 23 in 5 deploys
+FAIL (3)j 15 of 15 old containers stopped or restarted, 0 of 0 requests of the 60 s after the failure answered by the old version, 5 deploys ended otherwise in 5 deploys; wrong in [1, 2, 3, 4, 5]
+FAIL (4)j failed after [None, None, None, None, None] s (at most 300), status None in 5 deploys; wrong in [1, 2, 3, 4, 5]
+PASS (5)j 5 good versions took over in 5 deploys
+INFO (l) 1: the old version answered well until 0.0 s after the call, the new one first broke 2.1 s after it; the next good answer of the old one came 302.9 s later, after help; 3040 of 3129 requests failed (3040x 503); help [{'how': 'rollback', 'said': None, 'worked': True, 'after': 2.570589542388916}]; file {'before': '7e7507c384d0ddbd', 'after': '7e7507c384d0ddbd'}; deploy [('pending', 0.0), ('rolling_out', 1.5), ('failed', 13.8)]; status failed 'pod vl:0:258 is crash-looping: container exited with code 3 (4 exits)'; the next good version took over: True
+INFO (l) 2: the old version answered well until 0.0 s after the call, the new one first broke 2.1 s after it; the next good answer of the old one came 304.6 s later, after help; 3058 of 3147 requests failed (3058x 503); help [{'how': 'rollback', 'said': None, 'worked': True, 'after': 2.598323106765747}]; file {'before': '4aaf0f4cfeb0be70', 'after': '4aaf0f4cfeb0be70'}; deploy [('pending', 0.0), ('rolling_out', 1.5), ('failed', 13.8)]; status failed 'pod vl:0:1623 is crash-looping: container exited with code 3 (5 exits)'; the next good version took over: True
+INFO (l) 3: the old version answered well until 0.0 s after the call, the new one first broke 2.4 s after it; the next good answer of the old one came 303.5 s later, after help; 3046 of 3132 requests failed (3046x 503); help [{'how': 'rollback', 'said': None, 'worked': True, 'after': 2.0334362983703613}]; file {'before': 'a39eea205ef018b1', 'after': 'a39eea205ef018b1'}; deploy [('pending', 0.0), ('rolling_out', 2.1), ('failed', 13.8)]; status failed 'pod vl:0:2422 is crash-looping: container exited with code 3 (5 exits)'; the next good version took over: True
+FAIL (back)l 0 old versions came back by themselves; from 60 s after the first trouble on [0, 0, 0] of [2382, 2379, 2377] requests were answered by them in 3 deploys; wrong in [1, 2, 3]
+PASS (file)l 3 files of the old version still there in 3 deploys
+PASS (4)l failed after [13.8, 13.8, 13.8] s (at most 660), status 'pod vl:0:2422 is crash-looping: container exited with code 3 (5 exits)' in 3 deploys
+PASS (5)l 3 good versions took over in 3 deploys
+INFO (m) 1: the old version answered well until 0.0 s after the call, the new one first broke 2.6 s after it; the next good answer of the old one came 303.6 s later, after help; 3047 of 3137 requests failed (3003x 500, 44x 503); help [{'how': 'rollback', 'said': None, 'worked': True, 'after': 3.5765202045440674}]; file {'before': 'c9b406a6239fe43c', 'after': 'c9b406a6239fe43c'}; deploy [('pending', 0.0), ('rolling_out', 1.6), ('ready', 3.1)]; status ready None; the next good version took over: True
+INFO (m) 2: the old version answered well until 0.0 s after the call, the new one first broke 1.7 s after it; the next good answer of the old one came 307.2 s later, after help; 3084 of 3174 requests failed (3045x 500, 39x 503); help [{'how': 'rollback', 'said': None, 'worked': True, 'after': 3.622865915298462}]; file {'before': 'ca04c897e47239de', 'after': 'ca04c897e47239de'}; deploy [('pending', 0.0), ('rolling_out', 1.5), ('ready', 2.0)]; status ready None; the next good version took over: True
+INFO (m) 3: the old version answered well until 0.0 s after the call, the new one first broke 1.8 s after it; the next good answer of the old one came 304.8 s later, after help; 3060 of 3149 requests failed (3023x 500, 37x 503); help [{'how': 'rollback', 'said': None, 'worked': True, 'after': 3.5633015632629395}]; file {'before': '34931f37fd05add2', 'after': '34931f37fd05add2'}; deploy [('pending', 0.0), ('rolling_out', 1.5), ('ready', 2.1)]; status ready None; the next good version took over: True
+FAIL (back)m 0 old versions came back by themselves; from 60 s after the first trouble on [0, 0, 0] of [2374, 2387, 2387] requests were answered by them in 3 deploys; wrong in [1, 2, 3]
+PASS (file)m 3 files of the old version still there in 3 deploys
+FAIL (4)m failed after [None, None, None] s (at most 300), status None in 3 deploys; wrong in [1, 2, 3]
+PASS (5)m 3 good versions took over in 3 deploys
+PASS (6) 10 of 10 took over, [14.7, 14.1, 14.9, 14.7, 14.6, 14.7, 14.8, 14.7, 14.7, 14.7] s after their pods were ready (at most 60); 9.8% of 16613 answers after 4 s
+PASS (7) 10 of 10 took over, [12.6, 12.5, 12.1, 12.0, 12.2, 12.1, 12.5, 12.1, 12.9, 12.1] s after their pods were ready (at most 60); 8.8% of 1616 answers 500
+PASS (8) 3 of 3 took over, [12.2, 12.1, 12.3] s after their pods were ready (at most 60); 0 requests
+INFO (k) 1: TOOK OVER 12.5 s after its pods were ready; failed 0 of 4 GET and 1 of 1 POST (1x 500); the new version broke 2 of the 2 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (k) 2: TOOK OVER 12.3 s after its pods were ready; failed 1 of 4 GET and 0 of 2 POST (1x 500); the new version broke 2 of the 2 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (k) 3: TOOK OVER 12.4 s after its pods were ready; failed 1 of 4 GET and 1 of 1 POST (2x 500); the new version broke 2 of the 2 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (k) 4: TOOK OVER 12.4 s after its pods were ready; failed 1 of 5 GET and 0 of 1 POST (1x 500); the new version broke 2 of the 2 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (k) 5: TOOK OVER 12.5 s after its pods were ready; failed 0 of 4 GET and 1 of 2 POST (1x 500); the new version broke 2 of the 2 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+INFO (n) good versions at one request every 2 s took over [12.5, 12.0, 12.4] s after their pods were ready
+INFO (o) 1: a good update of an app with a volume and one pod, with an image that is there: no version answered for 1.3 s, from -0.0 s after the call; 12 requests failed (12x 503)
+INFO (o) 2: a good update of an app with a volume and one pod, with an image that is there: no version answered for 1.4 s, from -0.0 s after the call; 13 requests failed (13x 503)
+INFO (o) 3: a good update of an app with a volume and one pod, with an image that is there: no version answered for 1.2 s, from 0.0 s after the call; 11 requests failed (11x 503)
+INFO (o) 4: a good update of an app with a volume and one pod, with an image of 200 MB to download: no version answered for 3.5 s, from -0.0 s after the call; 34 requests failed (34x 503)
+40 PASS, 22 FAIL, 0 NOT OBSERVED

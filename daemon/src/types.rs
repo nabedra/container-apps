@@ -3087,6 +3087,9 @@ pub struct TrialCount {
     /// All requests admitted during the observation window have finished.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub complete: Option<TrialWave>,
+    /// (1.3.1) The new version got requests and has answered none of them well.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unanswered: bool,
     /// Requests the new version got, and how many of them broke.
     pub asked: u64,
     pub broken: u64,

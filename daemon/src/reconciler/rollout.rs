@@ -1066,10 +1066,7 @@ impl TrialTask {
                         _ => format!("exited or hung {exits} times{counted}"),
                     })
                 }
-                (None, Some(c), _) if c.failed => TrialVerdict::Failed(format!(
-                    "failed {} of {} requests ({})",
-                    c.broken, c.asked, c.why
-                )),
+                (None, Some(c), _) if c.failed => requests_failed(c),
                 (None, _, Some(step)) => {
                     if step.next_at().is_some_and(|due| now >= due)
                         && let Some(seen) = watched(&snap, model, desired, step, &inputs, now)
@@ -1131,8 +1128,17 @@ impl TrialTask {
                             continue;
                         }
                     }
+                    // (1.3.1) A version that has answered nothing well doesn't pass. Where few
+                    // visitors come it gets as long to do so as a pod gets to be ready.
+                    let unanswered = counted.filter(|c| c.unanswered);
+                    let since = step.map_or(Some(latest), |s| s.since);
                     let metrics = ctx.metrics.lock().unwrap_or_else(|e| e.into_inner());
-                    if metrics.finished(&id, seen.wave, &ingress, now) {
+                    if let Some(c) = unanswered {
+                        if since.is_none_or(|at| now.saturating_sub(at) < PROGRESS_DEADLINE_MS) {
+                            continue;
+                        }
+                        requests_failed(c)
+                    } else if metrics.finished(&id, seen.wave, &ingress, now) {
                         if step.is_some() && !self.checks.pass(ctx, &id, &seen, model, desired.pod)
                         {
                             continue;
@@ -1174,6 +1180,13 @@ impl TrialTask {
         }
         Ok(wait.map(|ms| Duration::from_millis(u64::try_from(ms).unwrap_or(0) + 20)))
     }
+}
+
+fn requests_failed(c: &TrialCount) -> TrialVerdict {
+    TrialVerdict::Failed(format!(
+        "failed {} of {} requests ({})",
+        c.broken, c.asked, c.why
+    ))
 }
 
 /// Ready pods of a new version, and the wave they are in the tables of the ingress machines.

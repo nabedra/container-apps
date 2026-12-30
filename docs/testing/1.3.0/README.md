@@ -36,8 +36,13 @@ machines with nested KVM, which the [shared runner](daemon/helpers/shared-ec2/RE
   custom responder. Live S3 and the return of a machine by the built-in AWS handler were not part of it.
 - **Copies were measured with 2 GiB.** The default of 4 GiB was timed only while the
   change was made.
-- **Two rollout faults are shared with 1.2.12.** The
-  [rollout note](../1.2.12-rollouts/daemon/evidence/VROLL-002-1.3.0.md) describes them.
+- **Two rollout faults are shared with 1.2.12.** A new version that never answers can
+  take over when the old one had one slow answer or one refused connection in the
+  minute before. A new version that breaks every request can take over in an app with
+  few visitors. [VROLL-005](../1.3.0-rollouts/daemon/evidence/rollouts/VROLL-005.md)
+  saw each of them in every deploy that asked for it. The
+  [rollout note](../1.2.12-rollouts/daemon/evidence/VROLL-002-1.3.0.md) describes how
+  the first one was found.
 
 ## Agent builder
 
