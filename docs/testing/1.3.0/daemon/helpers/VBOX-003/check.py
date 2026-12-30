@@ -33,6 +33,7 @@ DATA = Path("ready/data")
 FAILURES = []
 PART = threading.local()  # the failures of the part that this thread runs, and whether it is judged
 PARTS, REPORTED = {}, {}
+WAKES, FROM_DISK = [], []  # every group's use, and those that got a start from the disk in place of a wake
 
 
 def emit(case, **fields):
@@ -146,7 +147,8 @@ def forget(box):
     os.sync()
     Path("/proc/sys/vm/drop_caches").write_text("3")
     after = [cached(f) for f in files]
-    return dict(saved_mib=files[0].stat().st_size >> 20, memory_file_mib=[before[0], after[0]],
+    kept = files[0].stat()  # memory the guest never used is a hole in the file
+    return dict(memory_mib=kept.st_size >> 20, saved_mib=kept.st_blocks * 512 >> 20, memory_file_mib=[before[0], after[0]],
                 volume_mib=[before[1], after[1]])
 
 
@@ -201,14 +203,19 @@ def group(box, expected, route, count, fetch, gib=1):
     good = sum((b, m) == expected and rss >= gib << 20 and status == "ok"
                for _, _, b, m, rss, status in rows)
     slowest = max(r[1] for r in rows)
+    # Without its saved memory a sandbox starts from its disk in the same call. That is no wake.
+    from_disk = after["restarted_at"] is not None
+    WAKES.append(route)
+    if from_disk:
+        FROM_DISK.append(route)
     check(route, good == count and wakes == starts == running == 1 and slowest <= 60
           and after["inc"] == before["inc"] + 1 and after["state"] == "running"
-          and after["restarted_at"] == before["restarted_at"],
-          count=count, matches=good, wakes=wakes, starts=starts, running=running, load=initial_load,
+          and not from_disk,
+          from_disk=from_disk, count=count, matches=good, wakes=wakes, starts=starts, running=running, load=initial_load,
           statuses=Counter(r[-1] for r in rows), boots=Counter(r[2] or "missing" for r in rows),
           spread_ms=round((max(r[0] for r in rows) - min(r[0] for r in rows))*1000, 3),
           max_ms=round(slowest*1000, 3), disk_read_mib=round(disk, 1), post=after)
-    return slowest, good == count, after["restarted_at"] != before["restarted_at"]
+    return slowest, good == count, from_disk
 
 
 def first(admin):
@@ -278,7 +285,7 @@ def wakes(admin, route, count):
 
 def timed(admin, gib, samples, quiet, drop=False):
     label = f"{'cold-' if drop else ''}{gib}Gi"
-    times, good, lost, box = [], 0, 0, None
+    times, good, lost, disk_starts, box = [], 0, 0, 0, None
     try:
         # A box that is lost costs its sample, not the ones after it.
         for sample in range(1, samples + 1):
@@ -295,6 +302,7 @@ def timed(admin, gib, samples, quiet, drop=False):
                                                   lambda: command(box, False), gib=gib)
                 times.append(duration)
                 good += int(matched)
+                disk_starts += int(reboot)
                 if not matched or reboot:
                     raise RuntimeError("the programs of this box are lost, the next sample gets a new one")
             except Exception as exc:
@@ -311,13 +319,13 @@ def timed(admin, gib, samples, quiet, drop=False):
         if box is not None:
             box.remove()
     if drop:
-        emit(label, judged=False, n=len(times), matches=good, lost=lost, ms=[round(s*1000, 3) for s in times],
+        emit(label, judged=False, n=len(times), matches=good, lost=lost, from_disk=disk_starts, ms=[round(s*1000, 3) for s in times],
              median_ms=round(sorted(times)[len(times) // 2]*1000, 3), max_ms=round(max(times)*1000, 3))
         return
     times.sort()
     p95 = times[min(len(times), math.ceil(.95 * samples)) - 1]
-    check(f"p95-{gib}Gi", p95 <= 1 and good == len(times) == samples, n=len(times), matches=good, lost=lost,
-          ms=round(p95*1000, 3), median_ms=round(times[len(times) // 2]*1000, 3), max_ms=round(times[-1]*1000, 3))
+    check(f"p95-{gib}Gi", p95 <= 1 and good == len(times) == samples and not disk_starts, n=len(times), matches=good, lost=lost,
+          from_disk=disk_starts, ms=round(p95*1000, 3), median_ms=round(times[len(times) // 2]*1000, 3), max_ms=round(times[-1]*1000, 3))
 
 
 def cold(admin, gib, samples):
@@ -504,7 +512,8 @@ def main():
         else:
             attempt(first, admin)
             rest(admin, mode == "rehearse")
-    emit("finished", mode=mode, parts=PARTS, not_judged=REPORTED, failed=FAILURES)
+    emit("finished", mode=mode, parts=PARTS, not_judged=REPORTED, wakes=len(WAKES),
+         from_disk=FROM_DISK, failed=FAILURES)
     if FAILURES:
         sys.exit(1)
 

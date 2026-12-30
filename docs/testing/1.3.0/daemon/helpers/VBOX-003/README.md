@@ -60,6 +60,10 @@ file's pages in memory, even when the engine asks for direct I/O, and a wake soo
 nothing from the disk. The saved memory itself is a reflink and never has pages of its own in the
 cache. So the wakes with an emptied cache also stand for a data directory that is on XFS already.
 
+**A start from the disk is no wake.** When a sandbox can't get its memory back, the product starts it
+from its disk in the same call and sets `restarted_at`. Every group shows that as `from_disk` and
+fails. The line `finished` counts all groups and lists the ones that started from the disk.
+
 **Exit status.** Every part prints a line `"case":"part"` with its own exit status and what failed, and
 the last line lists them all. A failed part does not stop the others. A timed wake that loses its box
 counts as infinitely slow and the next one gets a new box, up to three times.
