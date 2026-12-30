@@ -2,7 +2,9 @@
 
 A sandbox is a Linux machine of its own, made in one call, inside my cluster. It is for agents first, and for anything I would start an EC2 machine for.
 
-**Status: planned on 2026-12-29, with the owner's answers of that day in [Decisions](#8-decisions). Nothing is built, and every output below is an example.** Written against `release/1.2.12` at `9717a5c2d`. How it is built: [sandboxes-build.md](sandboxes-build.md).
+**Implemented on `release/1.3.0`. Release remains blocked.** See the [observed results](../../docs/testing/1.3.0/README.md) and [agent use cases](../../docs/product/USE_CASES.md#agent-builder).
+
+This design records the owner's [decisions](#8-decisions) on 2026-12-29 against `release/1.2.12` at `9717a5c2d`. The outputs below are examples. See the [build plan](sandboxes-build.md) for implementation details.
 
 ```python
 with cluster.sandboxes.create() as box:
@@ -343,7 +345,7 @@ By the owner, on 2026-12-29:
 
 ## 9. Use cases
 
-Proposed for `USE_CASES.md`, as a new group. I haven't changed that file.
+The original proposal below became the [Agent builder group](../../docs/product/USE_CASES.md#agent-builder). The group also covers saving and recovering a sandbox on a replacement machine.
 
 | | |
 |---|---|

@@ -4,6 +4,33 @@ Frozen on 2026-12-29 against the [sandbox plan](../../../plans/1.3.0/sandboxes.m
 and [build plan](../../../plans/1.3.0/sandboxes-build.md). The engine proof has a separate freeze.
 These are product checks. An engine measurement alone cannot pass one.
 
+## Results through 2026-12-30
+
+**Release blocked.** All 27 new records have evidence. The
+[daemon](daemon/STATUS.md) has 11 passes, six partial passes, six failures
+and two blocked checks. [Python](sdk/python/STATUS.md) adds one partial
+pass and [TypeScript](sdk/typescript/STATUS.md) adds one failure. Each
+note identifies the build it covers. The [eight compatibility suites](SUITES.md)
+passed all 23 tests in a separate run. Four of the six earlier guarantees
+below passed and two remain partial.
+
+| Outcome | New records | What remains |
+| --- | ---: | --- |
+| PASS | 11 | The [EC2 recovery](daemon/evidence/sandboxes/VBOX-008.md) used a custom responder and a controlled store. Live S3 access and automatic return by the built-in AWS handler remain unverified. |
+| PARTIAL_PASS | 7 | Delayed image fetch, secret checks after wake and fork, desktop handback, native clients, automatic sleep, DNS outage and Python deployment examples. |
+| FAIL | 7 | Sleep deadlines and wake time, directory copy, network accounting and upload, event delivery, distinct host users, the first guest after an update and SDK agreement on a Python import. |
+| BLOCKED | 2 | Setup stopped the [command recovery](daemon/evidence/sandboxes/VBOX-002.md) and [independent copy](daemon/evidence/sandboxes/VBOX-004.md) checks. |
+
+The [scheduled update](daemon/evidence/sandboxes/VBOX-022.md) started
+from a signed local build of the exact 1.2.12 tag. All 7,424 requests
+and 38 deployments succeeded. A guest failed to start, so its continuity
+across the next update could not be observed.
+
+The owner excluded further performance work and repeat tests. The
+[repair log](ATTEMPTS.md) and linked notes distinguish compiled changes
+from live observations. In particular, directory copy, event delivery,
+host user separation and worker readiness retain their original results.
+
 ## Agent builder
 
 Numbers in this table refer to [VBOX records](daemon/rubrics/sandboxes.csv).
