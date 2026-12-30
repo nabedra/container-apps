@@ -304,6 +304,9 @@ pub struct History {
     /// (1.3.1) No answer for 3 s counted as broken.
     #[serde(default)]
     pub silence: bool,
+    /// (1.3.1) The most requests that waited for an answer at once.
+    #[serde(default)]
+    pub most: u64,
 }
 
 /// A trial as the process before saw it.

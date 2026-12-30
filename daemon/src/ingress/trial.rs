@@ -22,9 +22,9 @@ use hyper::StatusCode;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
-use tokio::sync::Notify;
+use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
 /// So long the new version gets a tenth (ms).
 const CAREFUL: u64 = 2_000;
@@ -55,6 +55,8 @@ const REMEMBERED: u64 = 60_000;
 
 /// (1.3.1) See [`Past::patience`]. Where nobody has asked the version before for a minute (ms).
 const PATIENCE: u64 = 10_000;
+/// (1.3.1) At least so many of a [`Past::line`] go to the pod at once.
+const AT_ONCE: u64 = 2;
 
 /// One bucket of [`Past`] (ms). Together they are the minute before and the one that fills.
 const BUCKET: u64 = 10_000;
@@ -72,8 +74,9 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// Actual outcomes, including the last slow answer even in a bucket still filling.
 /// Only completed observations are copied during handover. A cancellation is not a reply.
+/// (1.3.1) The number is of the requests that wait for an answer now, see [`Waits`].
 #[derive(Default)]
-pub struct Past(Mutex<Replies>);
+pub struct Past(Mutex<Replies>, AtomicU64);
 
 #[derive(Default)]
 struct Replies {
@@ -82,6 +85,9 @@ struct Replies {
     slow: u64,
     /// (1.3.1) The longest that an answer took in the last minute (ms), and when it came.
     longest: (u64, u64),
+    /// (1.3.1) The most requests that waited for an answer at once in the last minute, and when.
+    most: (u64, u64),
+    line: Weak<Semaphore>,
 }
 
 impl Replies {
@@ -117,6 +123,23 @@ impl Past {
         if took > QUICK || !answered {
             r.slow = now;
         }
+        let waiting = self.1.load(Relaxed);
+        if waiting >= r.most.0 || now.saturating_sub(r.most.1) > REMEMBERED {
+            r.most = (waiting, now);
+        }
+    }
+
+    /// (1.3.1) The line of the requests that wait because one version takes the place of another. As
+    /// many go to the new pod at once as the version before had to answer at once in its last minute,
+    /// and the next one goes when an answer begins. So the pod never gets the whole crowd, and a
+    /// request that comes now waits behind these few at most.
+    pub fn line(&self) -> Arc<Semaphore> {
+        let mut r = lock(&self.0);
+        r.line.upgrade().unwrap_or_else(|| {
+            let line = Arc::new(Semaphore::new(r.most.0.max(AT_ONCE) as usize));
+            r.line = Arc::downgrade(&line);
+            line
+        })
     }
 
     /// What was counted in its last minute.
@@ -158,6 +181,7 @@ impl Past {
             answer: age(r.answer),
             slow: age(r.slow),
             silence: true,
+            most: r.most.0,
         }
     }
 
@@ -175,6 +199,7 @@ impl Past {
         }
         r.answer = history.answer.map_or(0, time);
         r.slow = history.slow.map_or(0, time);
+        r.most = (history.most, r.answer);
     }
 }
 
@@ -663,6 +688,25 @@ pub struct Asked {
     held: bool,
     /// An old pod was there to answer it instead.
     reserve: bool,
+    /// (1.3.1) One of the two: it came by itself, or out of a [`Past::line`].
+    waits: Option<Waits>,
+    turn: Option<OwnedSemaphorePermit>,
+}
+
+/// (1.3.1) A request that waits for an answer.
+struct Waits(Arc<Past>);
+
+impl Waits {
+    fn at(past: &Arc<Past>) -> Self {
+        past.1.fetch_add(1, Relaxed);
+        Waits(past.clone())
+    }
+}
+
+impl Drop for Waits {
+    fn drop(&mut self) {
+        self.0.1.fetch_sub(1, Relaxed);
+    }
 }
 
 impl Asked {
@@ -679,6 +723,7 @@ impl Asked {
             Some(t) if new => t.admit(&mut new, reserve, split.is_some()),
             _ => (0, false),
         };
+        let waits = Waits::at(trial.filter(|_| new).map_or(past, |t| &t.replies));
         Asked {
             past: past.clone(),
             trial: trial.cloned(),
@@ -693,7 +738,15 @@ impl Asked {
             until,
             held,
             reserve,
+            waits: Some(waits),
+            turn: None,
         }
+    }
+
+    /// (1.3.1) It stood in line, and its turn has come.
+    pub fn has_turn(&mut self, turn: OwnedSemaphorePermit) {
+        self.waits = None;
+        self.turn = Some(turn);
     }
 
     pub fn at(mut self, pod: &Arc<Pod>) -> Self {
@@ -732,6 +785,7 @@ impl Asked {
             trial.answered.store(true, Relaxed);
         }
         self.replies().ended(self.at, broke, self.late);
+        drop((self.waits.take(), self.turn.take()));
         if !self.late {
             self.count(broke);
         }
@@ -814,6 +868,10 @@ impl Asked {
         let back = again && self.new;
         let now = loop {
             let now = clock::now();
+            if now.saturating_sub(self.at) >= SILENT {
+                // An answer or an upload that takes long doesn't hold up the line.
+                drop(self.turn.take());
+            }
             let sent = ended();
             let left = SILENT.saturating_sub(now.saturating_sub(sent.unwrap_or(now)));
             if left == 0 {

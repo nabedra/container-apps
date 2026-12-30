@@ -10,7 +10,7 @@ use super::head::{self, Link, Refused};
 use super::pool::{self, NoConnection, Pod};
 use super::protocol::WhenEmpty;
 use super::steps::{self, Who};
-use super::table::{self, Domain, Open, Way};
+use super::table::{self, Domain, Line, Open, Way};
 use super::trial::Broke;
 use super::{Stage, clock};
 use crate::types::WakeResult;
@@ -676,19 +676,30 @@ impl Trip<'_> {
         let mut tables = ingress.tables.number();
         let mut asks = std::pin::pin!(ingress.daemons.wake(&app));
         let mut asking = when == WhenEmpty::Ask;
+        // (1.3.1) Its place in the line, and then its turn.
+        let (mut line, mut turn): (Option<Line>, _) = (None, None);
         loop {
             tables.borrow_and_update();
-            match self
-                .retry(false)
-                .ok_or_else(|| status(StatusCode::NOT_FOUND))?
-            {
-                Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
-                Way::Empty(..) => {}
-                way => return Ok(way),
+            if line.is_none() {
+                match self
+                    .retry(false)
+                    .ok_or_else(|| status(StatusCode::NOT_FOUND))?
+                {
+                    Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
+                    Way::Empty(..) => {}
+                    way => return Ok(way.in_turn(turn)),
+                }
             }
+            let next = async {
+                match &mut line {
+                    Some(place) => place.await,
+                    None => std::future::pending().await,
+                }
+            };
             tokio::select! {
                 _ = tables.changed() => {}
                 _ = tokio::time::sleep_until(end) => return Err(unavailable(late)),
+                next = next => (line, turn) = (None, next),
                 woken = &mut asks, if asking => {
                     asking = false;
                     match woken {
@@ -703,6 +714,7 @@ impl Trip<'_> {
                         }
                         Woken::Asked(Some(WakeResult::Switching)) => {
                             (end, late) = (began + SWITCH, "no ready upstream");
+                            line = self.domain.line(self.visitor.https, &self.path);
                         }
                         Woken::NoDaemon => return Err(unavailable("no ready upstream")),
                         Woken::Asked(Some(WakeResult::Started | WakeResult::Running) | None) => {}

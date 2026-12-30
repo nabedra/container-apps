@@ -44,7 +44,7 @@ One new table, `disk_slot` (`daemon/src/state/disk_slots.rs`), with a row for ea
 - **A slot added by scaling** meanwhile gets a row with the `runs` of the others.
 - **`:restart` after a failure** makes no new generation. `renew` is its entry, and each pod that was placed before it starts again.
 - **A version that never worked** (no pod of it was ready for 10 seconds) is none to go back to. Its slot goes back to what the other slots run. When no slot has a version that worked, there is no row, as today.
-- **Requests in the pause.** While a slot is in `try` or `back` and no pod of the app is ready, the ingress holds a request for up to 15 seconds, in the way of a sleeping app.
+- **Requests in the pause.** While a slot is in `try` or `back` and no pod of the app is ready, the ingress holds a request for up to 15 seconds, in the way of a sleeping app. The held ones then go to the pod a few at a time (`Past::line`), because a crowd that the pause made would break requests at a good version, and the trial would count them.
 
 **One writer.** `Allocate` is refused while the slot has any pod, stopping ones and other versions included, that may mount a disk of the new one. A pod's row goes only when its machine confirms that the container is gone and the disk unmounted, when the machine is removed by force, or when a lost machine's disk was detached by force. A `local` volume binds the slot to its machine. An external disk is attached only after it was detached.
 
