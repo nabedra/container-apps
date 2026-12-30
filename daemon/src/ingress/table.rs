@@ -161,6 +161,7 @@ impl Route {
                     },
                     share.as_ref().map(Share::split),
                     t.verdict.as_ref(),
+                    !route.pods.is_empty(),
                 ),
                 pods: pods(&t.pods),
                 of: t.of,

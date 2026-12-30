@@ -302,6 +302,8 @@ impl Metrics {
     pub(crate) fn trial(&self, id: &str) -> Option<TrialCount> {
         let mut sum: Option<TrialCount> = None;
         let mut most = 0;
+        // One good answer at any machine is one. A machine older than 1.3.1 says nothing of it.
+        let mut answered = false;
         for count in self.trials.values().flat_map(|(_, counts)| counts) {
             if count.id != id {
                 continue;
@@ -315,6 +317,8 @@ impl Metrics {
             sum.old_asked += count.old_asked;
             sum.old_broken += count.old_broken;
             sum.failed |= count.failed;
+            answered |= count.asked > 0 && !count.unanswered;
+            sum.unanswered = sum.asked > 0 && !answered;
             if count.broken > most {
                 most = count.broken;
                 sum.why = count.why.clone();
