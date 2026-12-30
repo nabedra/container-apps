@@ -531,7 +531,7 @@ fn job_request(job: &Job) -> (u64, u64) {
 }
 
 /// CPU millicores and memory bytes of a `Resources` (requests, else the simple form).
-pub(crate) fn resources_request(r: Option<&Resources>) -> (u64, u64) {
+fn resources_request(r: Option<&Resources>) -> (u64, u64) {
     let Some(r) = r else {
         return (0, 0);
     };
@@ -552,6 +552,17 @@ pub(crate) fn resources_request(r: Option<&Resources>) -> (u64, u64) {
     (cpu, mem)
 }
 
+/// What a run of `job` counts for on a machine (`state::least`), unless it is a handler's.
+pub(crate) fn counted_request(snap: &ClusterSnapshot, job: &Job) -> (u64, u64) {
+    let (cpu_milli, memory_bytes) = job_request(job);
+    let q = snap.counting.of(Quantity {
+        cpu_milli,
+        memory_bytes,
+        ..Default::default()
+    });
+    (q.cpu_milli, q.memory_bytes)
+}
+
 /// Pod addresses a machine block offers: all hosts but the gateway.
 fn block_capacity(block: &Ipv4Net) -> u64 {
     let hosts = 1u64 << (32 - u32::from(block.prefix_len()).min(32));
@@ -563,7 +574,6 @@ fn block_capacity(block: &Ipv4Net) -> u64 {
 /// (1.1.0, P4) Placed like any pod: the machine's allocatable CPU and memory (P6 rule 1) and
 /// the architectures of the job's image (rule 2, from the app's or the cron's pins).
 fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Option<MachineId> {
-    let (cpu, mem) = job_request(job);
     let mut placement = snap
         .apps
         .iter()
@@ -582,7 +592,7 @@ fn place(snap: &ClusterSnapshot, app: &str, job: &Job, archs: &[String]) -> Opti
         &MachineUsage::of(snap),
         app,
         &placement,
-        (cpu, mem),
+        counted_request(snap, job),
         archs,
         true,
     )
@@ -693,8 +703,13 @@ impl<'a> MachineUsage<'a> {
             // The controller pool was subtracted from ordinary allocatable once.
             // Retain every IP and isolation claim even for a pooled attempt.
             if !crate::state::handlers::is_handler_run(&a.instance) {
-                u.cpu = u.cpu.saturating_add(a.cpu_milli);
-                u.mem = u.mem.saturating_add(a.memory_bytes);
+                let q = snap.counting.of(Quantity {
+                    cpu_milli: a.cpu_milli,
+                    memory_bytes: a.memory_bytes,
+                    ..Default::default()
+                });
+                u.cpu = u.cpu.saturating_add(q.cpu_milli);
+                u.mem = u.mem.saturating_add(q.memory_bytes);
             }
             u.count += 1;
             u.apps.insert(a.instance.app.as_str());

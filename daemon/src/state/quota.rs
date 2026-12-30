@@ -3,9 +3,11 @@
 //! A quota bounds what the apps and jobs whose labels hold one pair `(key, value)` may hold:
 //! `cpu_milli` and `memory_bytes` count every placed pod at its `max_cpu` and `max_memory`
 //! (which default to the reservation; a pod without a maximum fits in no limit on it, and one that
-//! runs counts with all that its machine has), `pods` counts the pods. A dimension left `NULL` is
-//! unlimited. The value [`ANY`] (`*`) is the quota of every value of the key that has none of
-//! its own. Replicated in the `quota` table: `SetQuota` and `RemoveQuota`.
+//! runs counts with all that its machine has), `pods` counts the pods, and (1.3.1)
+//! `reserved_cpu_milli` and `reserved_memory_bytes` count what they reserve, each pod with the
+//! least of `state/least.rs`. A dimension left `NULL` is unlimited. The value [`ANY`] (`*`) is the
+//! quota of every value of the key that has none of its own. Replicated in the `quota` table, the
+//! two reserved ones beside it in `quota_reserved`: `SetQuota` and `RemoveQuota`.
 //!
 //! What a group holds comes from the allocations, never from usage rows: every allocation row
 //! (from its placement until its confirmed stop deletes it, rollout extras, drain moves, cron
@@ -22,7 +24,8 @@
 
 use super::apply::Ctx;
 use super::db;
-use crate::error::Result;
+use super::least::at_least;
+use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -37,9 +40,19 @@ pub struct Limits {
     pub cpu_milli: Option<u64>,
     pub memory_bytes: Option<u64>,
     pub pods: Option<u64>,
+    pub reserved_cpu_milli: Option<u64>,
+    pub reserved_memory_bytes: Option<u64>,
 }
 
-/// What a group holds (or what one more pod adds, with `pods` 1).
+impl Limits {
+    /// Whether it has a limit that controllers before 1.3.1 don't know.
+    pub(crate) fn on_reserved(&self) -> bool {
+        self.reserved_cpu_milli.is_some() || self.reserved_memory_bytes.is_some()
+    }
+}
+
+/// What a group holds (or what one more pod adds, with `pods` 1). `reserved_*` count each pod
+/// with [`at_least`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Held {
     pub pods: u64,
@@ -78,34 +91,40 @@ impl Held {
 pub(crate) fn need(resources: Option<&Resources>) -> Held {
     let reserved = super::alloc::resources_quantity(resources).unwrap_or_default();
     let caps = crate::contract::wire::PodResources::from_template(resources);
+    let max_cpu = (!caps.unlimited_cpu).then(|| cpu_milli(caps.max_cpu));
+    let max_memory = (!caps.unlimited_memory).then_some(caps.max_memory);
+    pod_held(
+        reserved,
+        max_cpu.unwrap_or(u64::MAX),
+        max_memory.unwrap_or(u64::MAX),
+    )
+}
+
+/// What one pod holds that reserves `q` and may take `max_cpu` and `max_memory`.
+fn pod_held(q: Quantity, max_cpu: u64, max_memory: u64) -> Held {
+    let counted = at_least(q);
     Held {
         pods: 1,
-        reserved_cpu_milli: reserved.cpu_milli,
-        max_cpu_milli: if caps.unlimited_cpu {
-            u64::MAX
-        } else {
-            cpu_milli(caps.max_cpu).max(reserved.cpu_milli)
-        },
-        reserved_memory: reserved.memory_bytes,
-        max_memory: if caps.unlimited_memory {
-            u64::MAX
-        } else {
-            caps.max_memory.max(reserved.memory_bytes)
-        },
+        reserved_cpu_milli: counted.cpu_milli,
+        max_cpu_milli: max_cpu.max(q.cpu_milli),
+        reserved_memory: counted.memory_bytes,
+        max_memory: max_memory.max(q.memory_bytes),
     }
 }
 
 /// What one allocation row holds: its reservation and its pinned limits
 /// (`allocation_limits`, each at least the reservation; the reservation when none is pinned).
 fn row_held(cpu: i64, memory: i64, max_cpu: Option<f64>, max_memory: Option<i64>) -> Held {
-    let (cpu, memory) = (db::u(cpu), db::u(memory));
-    Held {
-        pods: 1,
-        reserved_cpu_milli: cpu,
-        max_cpu_milli: max_cpu.map_or(0, |m| cpu_milli(m.abs())).max(cpu),
-        reserved_memory: memory,
-        max_memory: max_memory.map_or(0, i64::unsigned_abs).max(memory),
-    }
+    let reserved = Quantity {
+        cpu_milli: db::u(cpu),
+        memory_bytes: db::u(memory),
+        ..Default::default()
+    };
+    pod_held(
+        reserved,
+        max_cpu.map_or(0, |m| cpu_milli(m.abs())),
+        max_memory.map_or(0, i64::unsigned_abs),
+    )
 }
 
 /// `"1"`, `"7.5"`: cores of a millicore count.
@@ -125,7 +144,7 @@ fn needs(n: u64, shown: fn(u64) -> String, field: &str) -> String {
 
 /// The text a pending pod's reason gains when one more pod `need` would take group
 /// `key=value` (limits `limits`, holding `held`) over a limit; `None` when it fits. CPU first,
-/// then memory, then the pod count (plan and CONTRACT.md, "Quotas").
+/// then memory, then both as reserved, then the pod count (plan and CONTRACT.md, "Quotas").
 pub(crate) fn over_reason(
     key: &str,
     value: &str,
@@ -133,36 +152,50 @@ pub(crate) fn over_reason(
     held: &Held,
     need: &Held,
 ) -> Option<String> {
-    if let Some(l) = limits.cpu_milli
-        && held.max_cpu_milli.saturating_add(need.max_cpu_milli) > l
-    {
-        return Some(format!(
-            "{key}={value} holds {} of its quota of {} cores{}",
-            cores(held.max_cpu_milli),
-            cores(l),
-            needs(need.max_cpu_milli, cores, "max_cpu")
-        ));
-    }
-    if let Some(l) = limits.memory_bytes
-        && held.max_memory.saturating_add(need.max_memory) > l
-    {
+    let over =
+        |limit: Option<u64>, held: u64, need: u64| limit.filter(|l| held.saturating_add(need) > *l);
+    let cpu = |verb: &str, limit, held, need| {
+        over(limit, held, need).map(|l| {
+            format!(
+                "{key}={value} {verb} {} of its quota of {} cores{}",
+                cores(held),
+                cores(l),
+                needs(need, cores, "max_cpu")
+            )
+        })
+    };
+    let memory = |verb: &str, limit, held, need| {
         let size = crate::contract::units::canonical_size;
-        return Some(format!(
-            "{key}={value} holds {} of its quota of {}{}",
-            size(held.max_memory),
-            size(l),
-            needs(need.max_memory, size, "max_memory")
-        ));
-    }
-    if let Some(l) = limits.pods
-        && held.pods.saturating_add(need.pods) > l
-    {
-        return Some(format!(
-            "{key}={value} holds {} of its quota of {l} pods",
-            held.pods
-        ));
-    }
-    None
+        over(limit, held, need).map(|l| {
+            format!(
+                "{key}={value} {verb} {} of its quota of {}{}",
+                size(held),
+                size(l),
+                needs(need, size, "max_memory")
+            )
+        })
+    };
+    let pods = || {
+        over(limits.pods, held.pods, need.pods)
+            .map(|l| format!("{key}={value} holds {} of its quota of {l} pods", held.pods))
+    };
+    let (h, n) = (held, need);
+    cpu("holds", limits.cpu_milli, h.max_cpu_milli, n.max_cpu_milli)
+        .or_else(|| memory("holds", limits.memory_bytes, h.max_memory, n.max_memory))
+        .or_else(|| {
+            let limit = limits.reserved_cpu_milli;
+            cpu(
+                "reserves",
+                limit,
+                h.reserved_cpu_milli,
+                n.reserved_cpu_milli,
+            )
+        })
+        .or_else(|| {
+            let limit = limits.reserved_memory_bytes;
+            memory("reserves", limit, h.reserved_memory, n.reserved_memory)
+        })
+        .or_else(pods)
 }
 
 // ───────────────────────────── rows ─────────────────────────────
@@ -171,20 +204,27 @@ fn opt_u(v: Option<i64>) -> Option<u64> {
     v.map(db::u)
 }
 
-fn limits_from_row(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Limits> {
+/// Every stored quota: its pair, then what [`limits_from_row`] reads.
+const QUOTAS: &str = "SELECT label_key, label_value, q.cpu_milli, q.memory_bytes, q.pods, \
+     r.cpu_milli, r.memory_bytes \
+     FROM quota q LEFT JOIN quota_reserved r USING (label_key, label_value)";
+
+fn limits_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Limits> {
     Ok(Limits {
-        cpu_milli: opt_u(r.get(at)?),
-        memory_bytes: opt_u(r.get(at + 1)?),
-        pods: opt_u(r.get(at + 2)?),
+        cpu_milli: opt_u(r.get(2)?),
+        memory_bytes: opt_u(r.get(3)?),
+        pods: opt_u(r.get(4)?),
+        reserved_cpu_milli: opt_u(r.get(5)?),
+        reserved_memory_bytes: opt_u(r.get(6)?),
     })
 }
 
 /// The quota of exactly `(key, value)` (`value` may be [`ANY`]).
 pub(crate) fn get(c: &Connection, key: &str, value: &str) -> Result<Option<Limits>> {
-    Ok(c.prepare_cached(
-        "SELECT cpu_milli, memory_bytes, pods FROM quota WHERE label_key = ?1 AND label_value = ?2",
-    )?
-    .query_row(params![key, value], |r| limits_from_row(r, 0))
+    Ok(c.prepare_cached(&format!(
+        "{QUOTAS} WHERE label_key = ?1 AND label_value = ?2"
+    ))?
+    .query_row(params![key, value], limits_from_row)
     .optional()?)
 }
 
@@ -209,16 +249,16 @@ pub struct QuotaRow {
 /// character; `""` for the first page), in (key, value) order, at most `limit`.
 pub(crate) fn list(c: &Connection, after: &str, limit: u32) -> Result<Vec<QuotaRow>> {
     let (key, value) = after.split_once('\u{1}').unwrap_or((after, ""));
-    let mut st = c.prepare_cached(
-        "SELECT label_key, label_value, cpu_milli, memory_bytes, pods FROM quota
+    let mut st = c.prepare_cached(&format!(
+        "{QUOTAS}
          WHERE ?1 = '' OR label_key > ?1 OR (label_key = ?1 AND label_value > ?2)
-         ORDER BY label_key, label_value LIMIT ?3",
-    )?;
+         ORDER BY label_key, label_value LIMIT ?3"
+    ))?;
     let rows = st.query_map(params![key, value, i64::from(limit)], |r| {
         Ok(QuotaRow {
             key: r.get(0)?,
             value: r.get(1)?,
-            limits: limits_from_row(r, 2)?,
+            limits: limits_from_row(r)?,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -238,9 +278,22 @@ pub(crate) fn check_pair(key: &str, value: &str) -> Result<()> {
 
 // ───────────────────────────── apply ─────────────────────────────
 
+/// Refuses `limits` that a controller before 1.3.1 would apply without what they say of the
+/// reservation. The API asks before it proposes `SetQuota`, so such a controller never gets one.
+pub(crate) fn require(c: &Connection, limits: &Limits) -> Result<()> {
+    if limits.on_reserved() && !super::least::begun(c)? {
+        return Err(Error::conflict(
+            "a quota with reserved_cpu_milli or reserved_memory_bytes needs nca 1.3.1 on every \
+             machine: try again once the update of the cluster is over",
+        ));
+    }
+    Ok(())
+}
+
 /// `SetQuota`: replaces the whole quota of `(key, value)`.
 pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &str, limits: &Limits) -> Response {
     check_pair(key, value)?;
+    require(ctx.c, limits)?;
     let i = |v: Option<u64>| v.map(db::i);
     ctx.c.execute(
         "INSERT INTO quota (label_key, label_value, cpu_milli, memory_bytes, pods)
@@ -255,7 +308,30 @@ pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &str, limits: &Limits) -> Res
             i(limits.pods)
         ],
     )?;
+    forget_reserved(ctx.c, key, value)?;
+    if limits.on_reserved() {
+        ctx.c.execute(
+            "INSERT INTO quota_reserved (label_key, label_value, cpu_milli, memory_bytes)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![
+                key,
+                value,
+                i(limits.reserved_cpu_milli),
+                i(limits.reserved_memory_bytes)
+            ],
+        )?;
+    }
     Ok(Outcome::Done)
+}
+
+/// The row beside the one in `quota`, which every change writes too: the copy of the cluster in
+/// memory watches that one.
+fn forget_reserved(c: &Connection, key: &str, value: &str) -> Result<()> {
+    c.execute(
+        "DELETE FROM quota_reserved WHERE label_key = ?1 AND label_value = ?2",
+        params![key, value],
+    )?;
+    Ok(())
 }
 
 /// `RemoveQuota`: `applied` is whether a quota was removed.
@@ -265,6 +341,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, key: &str, value: &str) -> Response {
         "DELETE FROM quota WHERE label_key = ?1 AND label_value = ?2",
         params![key, value],
     )?;
+    forget_reserved(ctx.c, key, value)?;
     Ok(Outcome::Applied { applied: n > 0 })
 }
 
