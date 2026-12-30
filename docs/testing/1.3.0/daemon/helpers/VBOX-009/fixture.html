@@ -4,19 +4,29 @@
 <link rel=icon href="data:,">
 <style>
 body { margin: 0; height: 3000px; font: 24px sans-serif }
-main { position: fixed; top: 60px; left: 80px }
+main { position: fixed; top: 60px; left: 80px; width: 1120px }
 #marker { background: #d71983; width: 100px; height: 60px }
 input { position: absolute; top: 0; left: 120px; width: 380px; height: 52px; font-size: 24px }
-button { margin: 12px; padding: 18px; font-size: 26px }
+#panel { position: absolute; top: 130px; left: 0; width: 1100px; height: 330px; display: none; color: #fff; background: #1b4f9c }
+#panel p { position: absolute; left: 30px; margin: 0; font-size: 34px }
+/* The number asked for and the buttons look the same, so a picture of one matches the other. */
+.cell { position: absolute; box-sizing: border-box; width: 100px; height: 90px; padding: 0; border: 4px solid #000;
+        font: 700 56px/80px sans-serif; text-align: center; color: #000; background: #fff }
+#panel.done { background: #148c52 }
+#panel.done .cell { display: none }
 </style>
 <main>
 <div id="marker"></div><input id="query" autocomplete=off>
 <p id="result">Search the fixture.</p>
-<section id="challenge"></section>
+<section id="panel">
+<p id="line1" style="top:45px"></p>
+<div id="number" class="cell" style="left:880px;top:20px"></div>
+<p id="line2" style="top:140px"></p>
+</section>
 </main>
 <script>
 const field = document.querySelector('#query');
-window.trace = {click:0, typed:"", enter:0, wheel:[], complete:false};
+window.trace = {click:0, typed:"", enter:0, wheel:[]};
 window.session = crypto.randomUUID();
 field.onclick = () => trace.click++;
 field.oninput = () => trace.typed = field.value;
@@ -27,21 +37,45 @@ field.onkeydown = e => {
   }
 };
 window.onwheel = e => trace.wheel.push(e.deltaY);
-window.present = () => {
-  const match = crypto.getRandomValues(new Uint32Array(1))[0] % 8;
-  challenge.innerText = "Click " + (match + 1) + " to hand the desktop back. One try.";
-  challenge.append(document.createElement("br"));
-  for (let i=0; i<8; i++) {
+
+// The check calls present(mark) once. A reload loses the mark, the session and this record.
+window.handover = null;
+const say = (first, second) => { line1.textContent = first; line2.textContent = second; };
+function ask(text) {
+  const last = handover.asked.at(-1)?.number;
+  let next;
+  do next = crypto.getRandomValues(new Uint32Array(1))[0] % 8 + 1; while (next === last);
+  handover.asked.push({number: next, clicked: null, trusted: null, at: null});
+  number.textContent = next;
+  say(text, "Your turn: use your mouse on the buttons below.");
+}
+window.present = mark => {
+  window.handover = {mark, done: false, scripted: 0, asked: []};
+  for (let i = 1; i <= 8; i++) {
     const button = document.createElement("button");
-    button.textContent = i + 1;
+    button.className = "cell";
+    button.textContent = i;
+    button.style = `left:${30 + (i - 1) * 130}px;top:210px`;
     button.onclick = event => {
-      if (!event.isTrusted) return;
-      trace.complete = i === match;
-      trace.attempted = true;
-      challenge.textContent = trace.complete ? "Done. Close the viewer tab." : "Wrong button.";
-      if (trace.complete) marker.style.background = "#148c52";
+      if (handover.done) return;
+      if (!event.isTrusted) { handover.scripted++; return; }
+      // Each number counts once. A wrong click spends it and asks for another one.
+      Object.assign(handover.asked.at(-1), {clicked: i, trusted: true, at: Math.round(performance.now()),
+                                            screen: [event.screenX, event.screenY]});
+      if (i !== handover.asked.at(-1).number) return ask(`That was ${i}. Click this number instead:`);
+      handover.done = true;
+      marker.style.background = "#148c52";
+      number.style.display = "none";
+      say("Thank you. Checking for a second.", "Keep everything open.");
     };
-    challenge.append(button);
+    panel.append(button);
   }
+  panel.style.display = "block";
+  ask("Click this number to hand the desktop back:");
+};
+// The check calls this when it has everything, so nothing the person closes from here on matters.
+window.release = () => {
+  panel.className = "done";
+  say("DONE. Close THIS viewer tab.", "Leave the browser inside alone.");
 };
 </script>

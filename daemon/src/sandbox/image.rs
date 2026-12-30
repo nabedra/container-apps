@@ -80,7 +80,7 @@ async fn pull(docker: &Docker, pinned: &ImageRef, auth: Option<&RegistryAuth>) -
     docker
         .pull(pinned, auth)
         .await
-        .map_err(|_| io::Error::other("could not pull the sandbox image"))?;
+        .map_err(|e| io::Error::other(e.message))?;
     Ok(())
 }
 
