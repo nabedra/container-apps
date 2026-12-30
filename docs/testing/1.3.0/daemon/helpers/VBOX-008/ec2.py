@@ -17,7 +17,7 @@ from botocore.exceptions import ClientError
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
 RECORD = "VBOX-008"
-BASE = "e9b95e0fa4ac0880a7ac067fa891820c386ecef6"
+BASE = "18ad54a4c7f9b506beed43abecf568f2f8ca9390"
 TYPE, RATE, MINUTES, DISK = "m8i.xlarge", 0.30, 45, 80
 WP0 = ROOT / "docs/testing/1.3.0-wp0/daemon/helpers/VPROOF-002/ec2.py"
 spec = importlib.util.spec_from_file_location("proof", WP0)

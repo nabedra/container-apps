@@ -338,6 +338,27 @@ def control(admin, fresh, active):
     assert lost.restarted_at is None and "without a stored sandbox disk" in lost.reason
 
 
+def diagnose(error):
+    """What a failure needs to be understood the first time. No observation depends on it."""
+    print("error", str(error)[:600])
+    fields = ("id", "name", "state", "machine", "reason", "copied_at", "restarted_at",
+              "sandboxes", "idle_since")
+    for path in ("sandboxes", "machines"):
+        try:
+            for row in api(path)["items"]:
+                print(path, {k: row[k] for k in fields if row.get(k) is not None})
+        except Exception as other:
+            print(path, type(other).__name__)
+    for host in (A, B):
+        try:
+            print(ROLE[host], "engines\n" + remote(
+                host, "for u in $(systemctl list-units --all --plain --no-legend 'nca-sandbox@*' | cut -d' ' -f1); do "
+                      "echo $u $(systemctl show -p ActiveState,Result,ExecMainStatus $u); done; "
+                      "journalctl -b --no-hostname --no-pager -o short-precise -u 'nca-sandbox@*' | tail -n 60"))
+        except Exception as other:
+            print(ROLE[host], type(other).__name__)
+
+
 def main():
     for host in A, B:
         prepare(host)
@@ -368,6 +389,9 @@ def main():
                 b, other = recover(admin, store, a, original)
                 fresh, active = release(admin, store, b, other)
                 control(admin, fresh, active)
+        except Exception as error:
+            diagnose(error)
+            raise
         finally:
             print("store counters", dict(store.count))
             proc.communicate(input=b"\n", timeout=40)
