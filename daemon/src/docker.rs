@@ -1323,7 +1323,20 @@ fn container_state(s: &str) -> ContainerState {
 //   its reservation in sum whose processes are each small ranks lower); the OOM killer
 //   kills one process, and the container survives if that was not its main process;
 //   `total` is the machine's RAM while the kernel also counts swap; the daemon itself does
-//   not pick or kill pods.
+//   not pick or kill pods. For a pod without a memory maximum, which nothing else bounds,
+//   `machine/memory_order.rs` makes the rule hold for many processes too.
+
+/// The cgroup that Docker made for a container (cgroup v2; with the systemd or the cgroupfs
+/// driver).
+pub(crate) fn cgroup(id: &str) -> Option<PathBuf> {
+    [
+        format!("/sys/fs/cgroup/system.slice/docker-{id}.scope"),
+        format!("/sys/fs/cgroup/docker/{id}"),
+    ]
+    .into_iter()
+    .map(PathBuf::from)
+    .find(|group| group.is_dir())
+}
 
 /// CPU weight for a reservation: Docker's 1024 shares per core, within 2..=262144.
 fn cpu_shares(reserved_milli: u64) -> Option<u64> {
@@ -1332,7 +1345,7 @@ fn cpu_shares(reserved_milli: u64) -> Option<u64> {
 
 /// OOM score adjustment of a pod that may use memory above `reserved` on a machine with
 /// `total` bytes: `1000 - 1000 * reserved / total`, within 1..=1000.
-fn burst_oom_score_adj(reserved: u64, total: u64) -> i64 {
+pub(crate) fn burst_oom_score_adj(reserved: u64, total: u64) -> i64 {
     let share = (u128::from(reserved) * 1000 / u128::from(total.max(1))).min(1000) as i64;
     (1000 - share).clamp(1, 1000)
 }

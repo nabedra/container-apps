@@ -16,6 +16,7 @@ pub mod health;
 pub mod images; // 1.2.2 image collection
 pub mod joblogs;
 pub mod leave; // 1.1.0: DECISIONS 36
+mod memory_order; // 1.3.1 pods without a memory maximum
 pub mod netmeter; // 1.2.3 network bytes per pod
 mod private;
 mod reach; // 1.2.2 unreachable upstreams

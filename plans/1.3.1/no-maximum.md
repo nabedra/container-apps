@@ -12,13 +12,18 @@
 
 - The default stays. An app that sets nothing keeps its maximum, also when an older SDK deploys it, and `app.max_cpu` is the number it gets.
 - **CPU:** the pod takes what is free. Busy pods share by what they reserve.
-- **Memory:** when the machine runs out, the pod furthest over what it reserves is stopped and starts again. Pods within what they reserve, Docker and the daemon go on.
+- **Memory:** when the machine runs out, a pod that uses more than it reserves is stopped and starts again, as a rule the one furthest over. Pods within what they reserve, Docker and the daemon go on.
 - Scaling rules on CPU and memory measure against 2 cores and 1 GiB, or what the pod reserves if that is more.
-- A quota that limits CPU or memory counts maximums, so a pod without one waits and says so.
+- A quota with `cpu` or `memory` counts maximums, so a pod without one waits and says so. The limits on what is reserved don't look at maximums.
 
 ## Design
 
 The template of the pod has the limit 0, which the machines already read as "none". `docker.rs` then leaves out only the limit. The memory reservation and the order in which the kernel stops processes are set for every pod.
+
+**Many small processes.** The kernel compares processes, not pods. A pod that filled its machine with many small ones got a neighbour within its reservation stopped, three times out of three. So the daemon looks every 2 seconds at each pod without a memory maximum (`machine/memory_order.rs`). While such a pod uses more than it reserves, all its processes go first.
+
+- What is left: a pod that fills its machine in many processes within 2 seconds, or within 5 seconds after its container was made, can still get a neighbour stopped.
+- Pods with a maximum above their reservation can still show the old behaviour, up to that maximum. That stays as it is for now.
 
 **Lists.** An older SDK expects a number for each pod. It gets all that the pod's machine has, which is the most the pod can take. Two new fields, `unlimited_cpu` and `unlimited_memory`, tell a newer SDK that there is no maximum, and it shows `None`.
 
