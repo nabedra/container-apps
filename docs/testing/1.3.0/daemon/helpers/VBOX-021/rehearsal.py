@@ -1,0 +1,94 @@
+"""Prove the probes of check.py on stand-in services, without judging a sandbox engine.
+
+Two services shaped like separate engines must pass. Two that share one user and the host's node, as the engines
+of the failed run did, must fail. So must a service with a wider device rule.
+"""
+import grp
+import os
+from pathlib import Path
+import shutil
+import stat
+import subprocess as sp
+import sys
+import time
+
+check = sys.modules["__main__"]
+HOLD = """import os, time
+held = [os.open('/root.ext4', os.O_RDWR)]
+while len(held) < 2:
+    try:
+        held.append(os.open('/dev/kvm', os.O_RDWR))
+    except PermissionError:
+        time.sleep(.05)
+time.sleep(600)"""
+
+
+def start(case, n, shared, extra):
+    name = f"vbox021-{case}-{n}"
+    home, node = Path.cwd() / name, Path("/dev") / name
+    jail = home / "jail"
+    jail.mkdir(parents=True)
+    for path in (home, jail):
+        path.chmod(0o755)
+    for link in ("bin", "lib", "lib64"):
+        (jail / link).symlink_to("usr/" + link)
+    disk = home / "root.ext4"
+    disk.write_text(name)
+    disk.chmod(0o666)  # the stand-in opens it before it gets its owner
+    user = f"vbox021-{case}-{0 if shared else n}"
+    props = ["DynamicUser=yes", "User=" + user, "Group=" + user, "PrivateDevices=yes", "DevicePolicy=closed",
+             "MountAPIVFS=yes", "ProtectSystem=strict", "ProtectProc=invisible", "NoNewPrivileges=yes",
+             "CapabilityBoundingSet=", "BindReadOnlyPaths=/usr", f"RootDirectory={jail}",
+             *(f"DeviceAllow={path} rw" for path in (check.KVM, check.TUN, *extra))]
+    if shared:
+        props += [f"SupplementaryGroups={os.stat(check.KVM).st_gid}", f"BindPaths={check.KVM} {disk}:/root.ext4"]
+    else:
+        os.mknod(node, stat.S_IFCHR | 0o600, os.stat(check.KVM).st_rdev)
+        props.append(f"BindPaths={node}:/dev/kvm {disk}:/root.ext4")
+    sp.run(["systemd-run", "--collect", "--quiet", "--service-type=exec", "--unit", name,
+            *(word for prop in props for word in ("-p", prop)), "/usr/bin/python3", "-c", HOLD], check=True)
+    root = Path("/proc", check.output("systemctl", "show", name, "-p", "MainPID", "--value"))
+    e = check.Engine(name, name + ".service", root, disk, name, 0)
+    uid = check.identity(e)["uid"][0]
+    if not shared:
+        os.chown(node, uid, uid)
+        node.unlink()
+    deadline = time.monotonic() + 10
+    while not any(os.readlink(fd).startswith("/dev/kvm") for fd in (root / "fd").iterdir()):
+        assert time.monotonic() < deadline
+        time.sleep(.05)
+    os.chown(disk, uid, -1)
+    disk.chmod(0o600)
+    return e
+
+
+def rehearse(case, expected, shared=False, extra=()):
+    print("stand-ins", case)
+    pair = []
+    try:
+        for n in (1, 2):
+            pair.append(start(case, n, shared, extra))
+        me, peer = pair
+        wrong = check.mixed(check.identity(me), check.identity(peer))
+        print("comparison", check.identity(me), check.identity(peer), wrong)
+        check.files(me, peer, case)
+        check.devices(me, case, (check.KVM, check.TUN))
+        failed = [label.removeprefix(case + "-") for label in check.FAILURES] + wrong
+        check.FAILURES.clear()
+        assert failed == expected, failed
+    finally:
+        for n in (1, 2):
+            name = f"vbox021-{case}-{n}"
+            sp.run(["systemctl", "stop", name], stderr=sp.DEVNULL)
+            Path("/dev", name).unlink(missing_ok=True)
+            shutil.rmtree(name, ignore_errors=True)
+
+
+def main():
+    host = os.stat(check.KVM)
+    print("host kvm", oct(stat.S_IMODE(host.st_mode)), grp.getgrgid(host.st_gid).gr_name)
+    rehearse("separate", [])
+    rehearse("shared", ["kvm", "handles", "devices", "shared user", "shared group", "host group", "shared disk owner"],
+             shared=True)
+    rehearse("wide", ["devices"], extra=("/dev/fuse",))
+    print("rehearsal ok")
