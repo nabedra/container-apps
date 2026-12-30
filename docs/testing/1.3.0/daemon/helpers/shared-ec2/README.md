@@ -2,11 +2,12 @@
 
 `run.py` starts one machine with nested KVM, prepares it like the laptop, runs one command as `dev` in a
 clone of a pushed commit, brings the output back and removes everything. Several calls run at the same time.
-Push first. Then, from the root of your clone in WSL:
+Push first. `$OWNER_ENV_DIR` is the folder with the shared AWS settings, whose files the runner reads itself. Then,
+from the root of your clone in WSL:
 
 ```bash
 h=docs/testing/1.3.0/daemon/helpers
-python3 -I -B -u $h/shared-ec2/run.py "/mnt/c/Users/mi autista/Documents/Nabedra" --record VBOX-012 \
+python3 -I -B -u $h/shared-ec2/run.py "$OWNER_ENV_DIR" --record VBOX-012 \
     --commit HEAD --minutes 40 --out ~/nca130r/out/VBOX-012-1 --image vbox023-python:da3428a54 \
     --build $h/VBOX-005/build.sh -- \
     bash $h/VBOX-012/run.sh ../build ../proof ../stage vbox023-python:da3428a54

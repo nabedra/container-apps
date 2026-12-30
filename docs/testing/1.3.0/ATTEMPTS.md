@@ -138,3 +138,51 @@ Carry the workflow's selected Rust toolchain into the external engine
 build directory. Keep all other size limits and signature checks.
 No product, runtime, rubric, comparison or evidence changes. No build,
 publication or repeat check.
+
+## The owner's round of 2026-12-30
+
+The owner asked for the partial and failed records to be worked on until they
+pass, with at most three attempts each, counted from here. This replaces the
+allowances above for these records. Rehearsals of a fixture judged no sentence
+and used no attempt. The two blocked records were taken along.
+
+| Record | Attempts used | Result | Product of the counted run |
+| --- | ---: | --- | --- |
+@@R001@@
+| VBOX-002 | 1 | PASS | `63f97d169` |
+@@R003@@
+@@R004@@
+| VBOX-006 | 2 | PASS. In the first the fixture's client ended before the search in the fork | `d3c858e34` |
+| VBOX-009 | 2 | PARTIAL_PASS. Only the person is missing | `0aee66fcc` |
+| VBOX-010 | 3 | PASS. One attempt for each of Linux, Windows and macOS | `0aee66fcc` |
+| VBOX-012 | 2 | PASS. The first failed on a wrong control in the check | `0aee66fcc` |
+| VBOX-016 | 1 | PASS | `b21858253` |
+| VBOX-018 | 1 | PASS | `63f97d169` |
+| VBOX-019 | 1 | PASS | `d3c858e34` |
+| VBOX-020 | 1 | PASS | `0aee66fcc` |
+| VBOX-021 | 1 | PASS | `b21858253` |
+| VBOX-022 | 1 | PASS | `1c67938a9` |
+| PYBOX-001 | 3 | PASS. The first two missed one granted connection of the fixture | `079262794` |
+| TSBOX-001 | 2 | PASS twice. The second also covers the stored options and `restarted_at` | `80b112e71` |
+
+### Defects found and repaired in this round
+
+| Defect | Repair |
+| --- | --- |
+| A guest with full memory was killed when it wrote to its disk, slept or was forked | #1074: a soft limit where the hard one was, and 256 MiB of room above it |
+| An engine could not open KVM where the host's group has no name, or TUN without udev | #1068: device nodes of its own |
+| A machine said it was ready although no guest could start there | #1070: it starts one empty VM first and reports why that fails |
+| The idle clock counted short bursts of CPU as use | #1067: 5% of a core, averaged over 10 s |
+| After every restart of the daemon no sandbox started or woke for about a minute | #1082: the machine reports "ready" again after 1.7 s |
+| A fork stopped the original until its disk copy was synced | #1081: only the clone happens inside the pause |
+| A redirect could send guest traffic past the gateway and its counters | #1065: no ICMP redirects |
+| The first Matplotlib import timed out in a new sandbox | #1063: the font list is part of the default image |
+@@DEFECTS@@
+
+### Judged and not run again
+
+Repairs that landed after a counted run were read against what that run
+observed. #1065 to #1070 and #1074 came before the counted runs of the records
+they touch, or do not touch what earlier ones observed. #1081 changes only when
+the disk copy is synced, and #1082 only when a machine reports itself again.
+@@JUDGED@@
