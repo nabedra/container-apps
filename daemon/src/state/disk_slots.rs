@@ -1068,6 +1068,11 @@ pub(super) fn sentence(
         ready.iter().any(|a| its(&a))
     };
     if let Some((i, slot)) = rows.iter().find(runs_on) {
+        if let Some((id, _)) = not_back(c, app, pod, slot.renew)?.first() {
+            return Ok(Some(format!(
+                "{counts}; the restart goes on when pod {id} is ready"
+            )));
+        }
         let again = slot.template.as_ref().map_or(&declared, |t| &t.pod);
         return waits("the restart goes on", i, slot, again).map(Some);
     }
@@ -1085,6 +1090,48 @@ pub(super) fn sentence(
     Ok(Some(format!(
         "{counts}; machine {machine} downloads the new one before its old pod stops{last}"
     )))
+}
+
+/// The pods, by id, that a `:restart` at entry `at` started and that are not ready.
+fn not_back(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    at: LogIndex,
+) -> Result<Vec<(String, Option<rollout::PodDetail>)>> {
+    let mut out = Vec::new();
+    for a in db::allocs_with_prefix(c, &format!("{app}/{pod}/"))? {
+        let newer = a.state == AllocationState::Active && a.allocated_at >= at;
+        if newer && a.status != CommittedStatus::Ready {
+            let detail = rollout::detail_at(c, &a.instance, a.generation, a.allocated_at)?;
+            out.push((rollout::pod_id(&a.instance, a.allocated_at), detail));
+        }
+    }
+    Ok(out)
+}
+
+/// Why the `:restart` at entry `at` goes no further: a pod that it started exits again and again,
+/// or has not been ready for too long. The others run on as they are.
+pub(super) fn restart_failed(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    at: LogIndex,
+    now: Millis,
+) -> Result<Option<String>> {
+    let broken = |d: &rollout::PodDetail| {
+        d.exits >= rollout::CRASH_LOOP_EXITS
+            || now.saturating_sub(d.waiting_since) >= rollout::PROGRESS_DEADLINE_MS
+    };
+    let pods = not_back(c, app, pod, at)?;
+    let found = pods.into_iter().find_map(|(id, d)| {
+        let why = d.filter(broken)?.message;
+        Some(format!(
+            "pod {id}: {}",
+            why.as_deref().unwrap_or("not ready")
+        ))
+    });
+    Ok(found)
 }
 
 /// Whether the declared version of an app failed and what ran before has some of its slots.

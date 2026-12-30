@@ -670,12 +670,18 @@ pub(crate) fn target_status(
     }
     if let Some(at) = t.renewed.filter(|_| state == S::Failed) {
         // This one only started the pods again. What failed is said of the app.
-        let state = match ready.iter().filter(|a| a.allocated_at >= at).count() {
-            _ if stopped => S::Stopped,
-            again if count(again) >= wanted => S::Ready,
-            _ => S::RollingOut,
+        let again = ready.iter().filter(|a| a.allocated_at >= at).count();
+        let (state, message) = if stopped {
+            (S::Stopped, None)
+        } else if count(again) >= wanted {
+            (S::Ready, None)
+        } else {
+            match disk_slots::restart_failed(c, &t.app, MAIN_POD, at, now)? {
+                Some(why) => (S::Failed, Some(why)),
+                None => (S::RollingOut, restarts),
+            }
         };
-        return Ok((status, state, restarts.filter(|_| state == S::RollingOut)));
+        return Ok((status, state, message));
     }
     Ok((status, state, message))
 }
