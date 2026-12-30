@@ -44,9 +44,9 @@ node or have a wider device rule must fail.
 * Paths of the peer do not exist in an engine's root, so the reader also gets
   unopened handles to both disks, the database and both KVM nodes. Now only
   owner and mode decide: it must open its own two and be refused the others.
-* Each engine must have its own KVM, TUN and, once woken, userfaultfd node:
-  its user, mode 0600, the host's device number, not the host's node and
-  not the peer's. No further
+* Each engine must have its own KVM and TUN node, and userfaultfd if it woke
+  a box whose memory had grown: its user, mode 0600, the host's device
+  number, not the host's node and not the peer's. No further
   host group may remain. `devices.py` opens host devices as root inside the
   service's cgroup, so only the device rule can refuse: KVM and tun open,
   the host's disks, loop control, FUSE and userfaultfd do not. Outside
