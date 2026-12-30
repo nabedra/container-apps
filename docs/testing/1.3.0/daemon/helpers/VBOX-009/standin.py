@@ -79,7 +79,7 @@ class Viewer:
 
 def rehearse(page, url, mode):
     page.goto(url)
-    page.wait_for_function("document.documentElement.classList.contains('noVNC_connected')", timeout=60000)
+    page.locator("html.noVNC_connected").wait_for(state="attached", timeout=60000)
     screen = Viewer(page)
     screen.until("the page", screen.find)
     screen.until("the challenge", lambda: screen.shows(BLUE, (10, 140)))

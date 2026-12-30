@@ -12,6 +12,7 @@ if [[ ${6:-} == --stand-in ]]; then
 fi
 out=$(realpath -m "${OUT:-/var/tmp/vbox009-$(date +%m%d-%H%M%S)}")
 mkdir -p "$out"
+python=$(realpath -s "$5")
 log=$out/output.txt
 active=$here/.active
 rm -f "$active"
@@ -44,7 +45,7 @@ if until_said 'Handover ready' && [[ -z $stopped ]]; then
         echo "nca box screen gave no address"
         sudo -n touch "$work/skip"
     elif [[ -n $mode ]]; then
-        "$5" -I -B -u "$here/standin.py" "$4" "$mode" <<<"$url" || sudo -n touch "$work/skip"
+        "$python" -I -B -u "$here/standin.py" "$4" "$mode" <<<"$url" || sudo -n touch "$work/skip"
     else
         echo
         echo "READY. You have 10 minutes. In the browser tab that opens now, click the number it asks for."
