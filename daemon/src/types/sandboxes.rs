@@ -340,9 +340,12 @@ pub enum SandboxReport {
         bucket: String,
     },
     CopyFailed,
-    /// The VM has stopped. Disk remains until Removed.
+    /// The VM has stopped, or never ran. `disk` says whether its disk is on
+    /// the machine. It remains until Removed.
     Failed {
         reason: String,
+        #[serde(default)]
+        disk: bool,
     },
     /// A failed operation left the VM running in its previous state.
     TaskFailed {

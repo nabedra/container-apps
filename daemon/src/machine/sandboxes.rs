@@ -234,11 +234,12 @@ async fn reconcile(
     // Neither an unconfirmed view nor a failed probe causes a running
     // sandbox to be booted again.
     let network = &ctx.sandboxes.network;
-    if a.state == SandboxState::Running && a.task.is_none() && network.ready(a) {
-        return match sandbox::inspect(dir, &t.id, t.incarnation).await? {
-            Some(vm) => Ok(usage.observe(a, &vm).await),
-            None => failed(ctx, t, "the sandbox engine stopped").await,
-        };
+    if a.state == SandboxState::Running && a.task.is_none() {
+        match sandbox::inspect(dir, &t.id, t.incarnation).await? {
+            None => return failed(ctx, a, STOPPED).await,
+            Some(vm) if network.ready(a) => return Ok(usage.observe(a, &vm).await),
+            Some(_) => {}
+        }
     }
     if a.state == SandboxState::Starting && crate::update::sandbox::ready(dir).is_err() {
         return Ok(None);
@@ -249,7 +250,7 @@ async fn reconcile(
         Err(e) if e.code == ErrorCode::Invalid && a.state == SandboxState::Starting => {
             return failed(
                 ctx,
-                t,
+                a,
                 "check sandbox secret permissions, destination restrictions and registry login",
             )
             .await;
@@ -269,7 +270,7 @@ async fn reconcile(
     match s.state {
         SandboxState::Starting => match start(ctx, permit, view.clone()).await {
             Ok(report) => Ok(Some(report)),
-            Err(why) => failed(ctx, t, why).await,
+            Err(why) => failed(ctx, a, why).await,
         },
         SandboxState::Removing | SandboxState::Asleep
             if s.state == SandboxState::Removing || s.evicting =>
@@ -281,7 +282,7 @@ async fn reconcile(
         SandboxState::Running => {
             if a.task.is_none() {
                 let Some(vm) = sandbox::inspect(dir, &t.id, t.incarnation).await? else {
-                    return failed(ctx, t, "the sandbox engine stopped").await;
+                    return failed(ctx, a, STOPPED).await;
                 };
                 // Reattach a surviving VM after a daemon restart. Its
                 // namespace and trusted root survive the daemon too.
@@ -300,23 +301,27 @@ async fn reconcile(
                     }
                     Ok(Some(report))
                 }
-                None => failed(ctx, t, "the sandbox engine stopped").await,
+                None => failed(ctx, a, STOPPED).await,
             }
         }
         _ => Ok(None),
     }
 }
 
+const STOPPED: &str = "the sandbox engine stopped";
+
 async fn failed(
     ctx: &MachineContext,
-    t: &Target,
+    a: &Assignment,
     why: impl Into<String>,
 ) -> Result<Option<SandboxReport>> {
+    let t = &a.target;
     let reason = why.into();
     tracing::warn!(sandbox = %t.id, %reason, "sandbox failed");
-    sandbox::retire(&ctx.cfg.data_dir, &t.id, t.incarnation, false).await?;
+    let ran = a.state == SandboxState::Running;
+    let disk = sandbox::park(&ctx.cfg.data_dir, &t.id, t.incarnation, ran).await?;
     ctx.sandboxes.network.close(t).await?;
-    Ok(Some(SandboxReport::Failed { reason }))
+    Ok(Some(SandboxReport::Failed { reason, disk }))
 }
 
 /// One line that fits the committed reason. A registry or a host command can

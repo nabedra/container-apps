@@ -12,7 +12,7 @@ mod setup;
 pub(crate) mod trial;
 pub use guest::Output;
 pub(crate) use lifecycle::{copy_source, launch, recovery_file, run_task, sweep};
-pub(crate) use retire::{local_units, retire};
+pub(crate) use retire::{local_units, park, retire};
 pub(crate) use trial::trial;
 
 use crate::{
@@ -319,7 +319,8 @@ async fn start_locked(
             }
             return Err(invalid("sandbox stopped; assign a new incarnation"));
         }
-        if !remote && (old.spec.image != spec.image || old.spec.disk_bytes != spec.disk_bytes) {
+        // A resize that the engine didn't survive ends here.
+        if !remote && (old.spec.image != spec.image || old.spec.disk_bytes > spec.disk_bytes) {
             return Err(invalid(
                 "cannot replace an existing sandbox disk during start",
             ));
@@ -387,6 +388,10 @@ async fn start_locked(
                 .map_err(step("could not make the disk"))?;
         }
     } else {
+        let disk = fs::OpenOptions::new().write(true).open(&vm.disk)?;
+        if disk.metadata()?.len() < spec.disk_bytes {
+            disk.set_len(spec.disk_bytes)?;
+        }
         placed = false;
     }
     // A new disk becomes durable beside the boot, but before anyone hears
