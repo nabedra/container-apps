@@ -21,7 +21,20 @@ machines with nested KVM, which the [shared runner](daemon/helpers/shared-ec2/RE
 
 ### Known limits of this build
 
-@@LIMITS@@
+- **Waking from the disk is slower.** Within half a second holds while the host still
+  has the saved memory in its page cache. Read from the disk, a wake took 1.1 to 1.7 s.
+- **A guest can hang while it wakes.** 13 of 10,575 wakes with 1 CPU did. The sandbox
+  starts again from its disk after about 31 s, without its programs, and reports `restarted_at`.
+- **A resized sandbox writes more slowly after its first sleep.** Random writes fell from
+  about 39,000 to between 14,000 and 19,000 a second, reads from 61,000 to 39,000.
+- **A sandbox that returns from the store needs the store at that moment.** If the bucket
+  can't be reached, the sandbox becomes `failed` and stays so. Its copy stays intact.
+- **Saved memory that the engine always refuses is not dropped.** Every wake of that
+  sandbox then fails, without a start from its disk.
+- **Copies were measured with 2 GiB.** The default of 4 GiB was timed only while the
+  change was made.
+- **Two rollout faults are shared with 1.2.12.** The
+  [rollout note](../1.2.12-rollouts/daemon/evidence/VROLL-002-1.3.0.md) describes them.
 
 ## Agent builder
 
@@ -54,7 +67,7 @@ in VBOX-022 cover different transitions.
 | [VNET-001 of 1.2.3](../1.2.3/daemon/rubrics/network_metering.csv) | Network counters still classify app traffic. [PASS for all seven steps and the control](daemon/evidence/network_metering/VNET-001.md) |
 | [VQUO-001](../1.2.3/daemon/rubrics/quota.csv) | App and job placement obeys team limits. [PARTIAL_PASS on three Docker machines, in-process setup blocked](daemon/evidence/quota/VQUO-001.md) |
 | [VUSE-001](../1.2.3/daemon/rubrics/usage_webhook.csv) | Signed usage for existing resources stays accurate. [PARTIAL_PASS for live reporting, in-process setup blocked](daemon/evidence/usage_webhook/VUSE-001.md) |
-| [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) |
+| [PERF-001](../daemon/rubrics/performance.csv) | Installation and footprint. [PASS with the owner's 1.3.0 size decision](daemon/evidence/performance/PERF-001.md) for the build of 2026-12-29. The final build is larger and needs a new decision |
 
 ### Owner's 1.3.0 size decision
 
@@ -70,6 +83,14 @@ The [release workflow](../../../.github/workflows/release.yml) enforces
 41,179,968 bytes only for `v1.3.0`'s `nca-linux-amd64`. Every other
 Linux asset keeps the 40,000,000-byte limit. The earlier measurement
 does not establish the size of the final tagged build.
+
+**Open, for the owner.** The final product commit `18ad54a4c`, built with the
+release's own steps on 2026-12-30, is 41,206,040 bytes. That is 26,072 more than
+accepted. Measured the same way, `46e0a0fa0` is 41,070,616 bytes, so the repairs
+of that night added 135,424. The workflow stops a `v1.3.0` tag at this build until
+the owner accepts the new size or the program is made smaller. VBOX-024 is
+PARTIAL_PASS for this reason alone. The arm64 build is 34,121,080 bytes, below its
+limit of 40,000,000.
 
 ## How to read the checks
 

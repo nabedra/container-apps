@@ -150,8 +150,8 @@ and used no attempt. The two blocked records were taken along.
 | --- | ---: | --- | --- |
 | VBOX-001 | 2 | PASS. In the first, 4 of 20 starts at once took longer than a second | `791e33558` |
 | VBOX-002 | 1 | PASS | `63f97d169` |
-@@R003@@
-@@R004@@
+| VBOX-003 | 2 | PASS twice. The second repeats the timed wakes on the final build | `b21858253`, `18ad54a4c` |
+| VBOX-004 | 1 | PASS | `18ad54a4c` |
 | VBOX-006 | 2 | PASS. In the first the fixture's client ended before the search in the fork | `d3c858e34` |
 | VBOX-009 | 2 | PARTIAL_PASS. Only the person is missing | `0aee66fcc` |
 | VBOX-010 | 3 | PASS. One attempt for each of Linux, Windows and macOS | `0aee66fcc` |
@@ -159,8 +159,8 @@ and used no attempt. The two blocked records were taken along.
 | VBOX-016 | 1 | PASS | `b21858253` |
 | VBOX-018 | 1 | PASS | `63f97d169` |
 | VBOX-019 | 1 | PASS | `d3c858e34` |
-| VBOX-020 | 1 | PASS | `0aee66fcc` |
-| VBOX-021 | 1 | PASS | `b21858253` |
+| VBOX-020 | 2 | PASS twice. The second repeats the whole check on the final product | `0aee66fcc`, `18ad54a4c` |
+| VBOX-021 | 3 | PASS three times, because the launcher and then the engine changed | `b21858253`, `791e33558`, `18ad54a4c` |
 | VBOX-022 | 1 | PASS | `1c67938a9` |
 | PYBOX-001 | 3 | PASS. The first two missed one granted connection of the fixture | `079262794` |
 | TSBOX-001 | 2 | PASS twice. The second also covers the stored options and `restarted_at` | `80b112e71` |
@@ -190,4 +190,14 @@ Repairs that landed after a counted run were read against what that run
 observed. #1065 to #1070 and #1074 came before the counted runs of the records
 they touch, or do not touch what earlier ones observed. #1081 changes only when
 the disk copy is synced, and #1082 only when a machine reports itself again.
-@@JUDGED@@
+
+#1084 changed how an engine starts. VBOX-001 ran on it, and VBOX-021 ran again.
+#1089, #1090, #1091 and #1093 changed saving memory, waking and what a dead engine
+leaves behind. VBOX-003, 004, 008, 020, 021 and 022 ran on the product that has them
+all, `18ad54a4c`. The others were not repeated:
+
+- **VBOX-001**: the path of a first start is the same after its counted run.
+- **VBOX-016**: the code of the deadlines did not change. VBOX-003 covers its wakes and
+  VBOX-008 its return from the store.
+- **VBOX-002, 006, 009, 010, 012, 018, 019, PYBOX-001 and TSBOX-001**: what they observed
+  lies outside the changed code, or a record above covers the changed part.

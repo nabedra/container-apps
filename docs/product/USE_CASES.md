@@ -46,11 +46,11 @@ I use NCA to host apps for many customers.
 
 I give my agents computers of their own inside my cluster.
 
-- @@M1@@ My agent gets its own Linux machine in one call and runs commands, code and a browser there. *@@N1@@* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
+- 🟡 My agent gets its own Linux machine in one call and runs commands, code and a browser there. *All 120 first commands answered, 95% of them within 0.44 seconds one after another and 0.86 seconds for twenty at once. An agent repaired an app using MCP alone, and both SDKs passed. The desktop check still needs a person.* [VBOX-001, 002, 009, 011–013, 017, 020, 023–025][boxes], [PYBOX-001], [TSBOX-001]
 - 🟢 I decide which apps, network destinations and secrets each sandbox can use. *Two hosts enforced network grants. Each sandbox had its own user and could open nothing of its neighbour. A restricted secret was found nowhere in the guest, also after a wake and in a copy.* [VBOX-005, 006, 021][boxes]
 - 🟡 I can take over a sandbox from a terminal, VS Code or its desktop. *A terminal, file copies and VS Code worked from Linux, macOS and Windows. A person took over the desktop, but the check has not yet seen a person hand it back.* [VBOX-009, 010, 019][boxes]
-- @@M2@@ My sandbox sleeps when nobody uses it and picks up where it left off when I return. *@@N2@@* [VBOX-003, 016][boxes]
-- @@M3@@ I copy a running sandbox so several agents can try different ideas from the same point. *@@N3@@* [VBOX-004][boxes], [PYBOX-001]
+- 🟢 My sandbox sleeps when nobody uses it and picks up where it left off when I return. *It slept after ten minutes without use. The next command found its programs open within half a second, or within two seconds when its memory had to come from the disk.* [VBOX-003, 016][boxes]
+- 🟢 I copy a running sandbox so several agents can try different ideas from the same point. *Five live copies kept the server, the browser page and the files, and each went its own way. The original paused for less than 0.6 seconds in 19 of 20 copies.* [VBOX-004][boxes], [PYBOX-001]
 - 🟡 I give each team a key and a resource limit so they can create their own sandboxes. *Teams saw only their own sandboxes, all three limits held and every signed usage window matched. The older checks of quotas and usage reports for apps are still partial.* [VBOX-007, 018, 020][boxes], [VQUO-001], [VUSE-001]
 - @@M4@@ I can resize my machine while it runs and keep it for as long as I want. *@@N4@@* [VBOX-001, 015, 016, 022][boxes], [VUPD-001]
 - 🟢 I save a sandbox for later and can recover its disk on another machine if its host fails. *Three independent machines kept their files. Host recovery passed on EC2 with a test store and a custom provider.* [VBOX-008, 014, 025][boxes]
