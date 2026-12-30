@@ -15,31 +15,34 @@ A bad update must not turn an app off. 1.2.6 gave a new version a trial beside t
 
 - Its disk takes one version at a time, so a short pause stays.
 - The machine with the disk downloads the new image while the old pod serves. The old pod stops only when the image is there. An image that can't be pulled for 10 minutes fails the deploy, and the old pod never stopped.
+- The old pod also goes on while the new version has no room: what is free once the old pod is gone, on the machine of a `local` volume or on any other for an external disk. The deploy waits, as it does for an app without a disk, and counts for machine scaling. If the room is lost in between, the new version has 10 minutes to find a place before the old one comes back.
 - The deploy has also failed when the new pod crash-loops (three exits, 12 seconds), is not ready 10 minutes after it was placed, or breaks requests in its first ten seconds. Those are judged by the same rule, against the old version's last minute. The new pod gets all requests at once, and none is sent twice.
-- After a failure the new pod stops, and the old version starts in the same slot, with the same disk and the variables, secrets, volumes and image login it had. Nobody has to do anything. Other pods are not touched.
-- What was declared stays declared. The next deploy tries again.
+- After a failure the new pod stops, and the old version starts in the same slot, with the same disk and the variables, secrets, volumes and image login it had. Nobody has to do anything. Other pods are not touched: those that passed stay on the new version, and the app's status says how many pods run which version, and what failed.
+- What was declared stays declared. The next deploy tries again. Stop and start, and `:restart`, bring back the version that worked last in each pod; only a deploy starts the declared one.
+- A new value of a secret is a new version for the pods that read it, so it is tried and taken back in the same way.
 - Once a pod has passed, a later crash is not the update's any more.
 - The data stays as the new version left it. An old version may not be able to read it.
 
 ## Design: a slot with a disk has a version of its own
 
-One new table, `disk_slot`, with a row for each slot that has not passed the declared version yet:
+One new table, `disk_slot` (`daemon/src/state/disk_slots.rs`), with a row for each slot that has not passed the declared version yet:
 
-`instance, runs, wanted, phase, machine, since, fetched, message`
+`app, pod, ordinal, runs, phase, at, machine, since, fetched, message, renew`
 
-`runs` is the last version that worked in this slot. The row keeps what `runs` needs: its template, image digest, secrets, connections and volumes. A slot without a row runs the declared version.
+`runs` is the last version that worked in this slot. The row keeps what `runs` needs: its template, image, image digest, secrets, connections and volumes. Its image counts as in use on the machine of the slot for as long as the row is there, so going back never waits for a download. A slot without a row runs the declared version.
 
 | Phase | The slot belongs to | Ends with |
 |---|---|---|
 | `waits`: written by the deploy | `runs` | `DiskSlot::Fetch`, one slot at a time |
-| `fetch`: the machine downloads | `runs` | `ReplaceSlot`, refused until that machine said `Fetched` |
-| `try`: the old pod stops, the new one starts | `wanted` | `DiskSlot::Passed` deletes the row, or a failure |
+| `fetch`: the machine downloads | `runs` | `ReplaceSlot`, refused until that machine said that the image is there |
+| `try`: the old pod stops, the new one starts | the declared version | `DiskSlot::Passed` deletes the row, or a failure |
 | `back`: the new pod stops, `runs` starts | `runs` | the next deploy |
 
-- **Commands.** New: `DiskSlot` with the steps `Fetch`, `Fetched` and `Passed`. `SetRolloutState failed` also turns `try` into `back`. `Release`, `Allocate` and `ReplaceSlot` keep their form.
-- **Download.** The machine finds the image in a new section of its view, asks for the login with the peer request it uses today, and reports the result with its status. The image counts as in use.
-- **Another deploy** changes `wanted` and starts at `waits`. `runs` changes only when a version passes. `:rollback` is such a deploy.
+- **Commands.** New: `DiskSlot` with the steps `Fetch` and `Passed`. `SetRolloutState failed` also turns `try` into `back`. `Release`, `Allocate` and `ReplaceSlot` keep their form.
+- **Download.** The machine finds the image in a new section of its view, asks for the login with the peer request it uses today, and reports the result as it reports a pod: `starting` when the image is there, `failed` with the reason when a try went wrong. It tries again every 30 seconds.
+- **Another deploy** starts at `waits`. A slot without a pod, or an app that is stopped or asleep, starts at `try`: nothing serves that the download could protect. `runs` changes only when a version passes. `:rollback` is such a deploy.
 - **A slot added by scaling** meanwhile gets a row with the `runs` of the others.
+- **`:restart` after a failure** makes no new generation. `renew` is its entry, and each pod that was placed before it starts again.
 - **A version that never worked** (no pod of it was ready for 10 seconds) is none to go back to: no row, as today.
 
 **One writer.** `Allocate` is refused while the slot has any pod, stopping ones and other versions included, that may mount a disk of the new one. A pod's row goes only when its machine confirms that the container is gone and the disk unmounted, when the machine is removed by force, or when a lost machine's disk was detached by force. A `local` volume binds the slot to its machine. An external disk is attached only after it was detached.
@@ -52,4 +55,6 @@ One new table, `disk_slot`, with a row for each slot that has not passed the dec
 | in `try` | The next leader goes on; the clock is in the pod's row | `local`: waits. External: the new version starts where the disk goes, then passes or fails there |
 | in `back` | The same | `local`: the old version waits for the machine. External: the lost pod's row goes with the forced detach, then the old version starts elsewhere |
 
-A restore from a backup turns `try` into `back`.
+**A limit.** If the machine of an external disk is lost in `try`, the next machine downloads while nothing serves.
+
+A restore from a backup turns every phase into `back`.

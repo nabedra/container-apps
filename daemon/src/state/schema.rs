@@ -87,6 +87,19 @@ CREATE TABLE IF NOT EXISTS held_resource (
 -- Revisions that `rollback` without a revision does not go back to.
 CREATE TABLE IF NOT EXISTS withdrawn_revision (
     app TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY (app, revision)
+);
+-- 1.3.1: a slot with a disk whose declared version has not passed yet (`state/disk_slots.rs`).
+CREATE TABLE IF NOT EXISTS disk_slot (
+    app TEXT NOT NULL, pod TEXT NOT NULL, ordinal INTEGER NOT NULL,
+    runs INTEGER NOT NULL,                                   -- the last generation that worked in it
+    phase TEXT NOT NULL,                                     -- waits, fetch, try or back
+    at INTEGER NOT NULL,                                     -- log index of the phase or download
+    since INTEGER NOT NULL,                                  -- ms
+    machine TEXT,                                            -- where its pod is, or was last
+    fetched INTEGER NOT NULL DEFAULT 0,                      -- the new image is there
+    message TEXT,                                            -- why the last download failed
+    renew INTEGER NOT NULL DEFAULT 0,                        -- log index: older pods start again
+    PRIMARY KEY (app, pod, ordinal)
 );";
 
 /// The hot reservation and metering path never reads environment, files or setup scripts.

@@ -31,6 +31,7 @@ pub use digest::{RuntimeResolver, pinned_digest};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
+use crate::state::disk_slots::{DiskSlot, Phase};
 use crate::state::shortage::{NoNewMachine, zone_key};
 use crate::types::*;
 use async_trait::async_trait;
@@ -810,10 +811,85 @@ pub struct PendingForRoom {
     pub reason: String,
 }
 
+impl PendingForRoom {
+    fn of(i: InstanceId, p: &PodModel<'_>, zone: Option<&String>) -> PendingForRoom {
+        let architectures = p.platforms.map(<[String]>::to_vec).unwrap_or_default();
+        PendingForRoom {
+            app: i.app.clone(),
+            generation: p.generation,
+            request: p.request,
+            requires: p
+                .placement
+                .selector
+                .as_ref()
+                .map(|s| s.labels.clone())
+                .unwrap_or_default(),
+            reason: lacks_room_reason(&p.request, &architectures),
+            architectures,
+            required_zone: volume_rule::required_zone(&i, p)
+                .map(str::to_string)
+                .or_else(|| zone.cloned()),
+            instance: i,
+        }
+    }
+}
+
+/// (1.3.1) Whether the declared version of a pod with a disk finds a place once its old pod is gone.
+pub(crate) enum Next {
+    Fits,
+    /// A quota or the machine of its local volume is in the way.
+    Held,
+    /// Another machine would do.
+    NoRoom(PendingForRoom),
+}
+
+/// (1.3.1) What becomes of the declared version when `old`, the pod in its slot, stops now. The old
+/// one goes on until there is room, for nothing serves in between.
+pub(crate) fn next_version(
+    snap: &ClusterSnapshot,
+    old: &AllocationRecord,
+    take: impl Fn(&MachineRecord) -> bool,
+) -> Next {
+    let i = &old.instance;
+    let next = snap.once_replaced(old);
+    let model = Model::build(&next);
+    let Some(p) = model.pod_of(i) else {
+        return Next::Held;
+    };
+    let need = crate::state::quota::need(p.pod.resources.as_ref());
+    if next.quotas.blocked(i, &need).is_some() {
+        return Next::Held;
+    }
+    let index = Index::build(&next, &model, take);
+    let slot = |n: usize| index.slots.get(n);
+    // Disk that sleeping sandboxes give back counts as room, as in [`Placer::place`].
+    let fits = |s: &Slot<'_>| {
+        let least = s.disk.saturating_sub(s.sleeping.bytes);
+        s.fits(i, p) || (index.can_reclaim && s.fits_with_disk(i, p, least))
+    };
+    let home = model.home(i, p);
+    let found = match home {
+        Some(home) => index.slot_of(home).and_then(slot).is_some_and(fits),
+        None => {
+            index.best(i, p).is_some()
+                || (index.can_reclaim && index.best_with_disk(i, p, true).is_some())
+        }
+    };
+    match (found, home) {
+        (true, _) => Next::Fits,
+        (false, Some(_)) => Next::Held,
+        (false, None) => Next::NoRoom(PendingForRoom::of(i.clone(), p, None)),
+    }
+}
+
 /// The reason a pod that fits nowhere is pending.
 pub fn lacks_room_reason(request: &Quantity, architectures: &[String]) -> String {
+    format!("no machine has room: {}", needs(request, architectures))
+}
+
+pub(crate) fn needs(request: &Quantity, architectures: &[String]) -> String {
     let mut s = format!(
-        "no machine has room: needs {} CPU, {} memory, {} disk",
+        "needs {} CPU, {} memory, {} disk",
         request.cpu_milli as f64 / 1000.0,
         crate::contract::units::canonical_size(request.memory_bytes),
         crate::contract::units::canonical_size(request.disk_bytes),
@@ -828,36 +904,34 @@ pub fn lacks_room_reason(request: &Quantity, architectures: &[String]) -> String
 /// The same pass as [`schedule`], dry: every image counts as resolved.
 pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
     let model = Model::build(snap);
+    // (1.3.1) A new version whose old pod with the disk serves until there is room.
+    let ready = |s: &DiskSlot| s.phase == Phase::Fetch && s.fetched;
+    let mut out: Vec<PendingForRoom> = (snap.disk_slots.iter())
+        .filter(|(i, slot)| ready(slot) && model.desired(i))
+        .filter_map(|(i, _)| {
+            let mut rows = model.rows_of(i).iter();
+            let old = rows.find(|r| r.state == AllocationState::Active)?;
+            match next_version(snap, old, MachineRecord::eligible) {
+                Next::NoRoom(pending) => Some(pending),
+                Next::Fits | Next::Held => None,
+            }
+        })
+        .collect();
     if !model.versions().any(|p| model.waits(p)) {
-        return Vec::new();
+        return out;
     }
     let mut index = Index::build(snap, &model, MachineRecord::eligible);
     let result = pass(snap, &model, &mut index, None);
-    result
-        .unplaced
-        .into_iter()
-        .filter(|(i, p)| volume_rule::waits_for(i, p).is_none())
-        .map(|(i, p)| {
-            let architectures = p.platforms.map(<[String]>::to_vec).unwrap_or_default();
-            PendingForRoom {
-                app: i.app.clone(),
-                generation: p.generation,
-                request: p.request,
-                requires: p
-                    .placement
-                    .selector
-                    .as_ref()
-                    .map(|s| s.labels.clone())
-                    .unwrap_or_default(),
-                reason: lacks_room_reason(&p.request, &architectures),
-                architectures,
-                required_zone: volume_rule::required_zone(&i, p)
-                    .map(str::to_string)
-                    .or_else(|| result.missing.get(&i).cloned()),
-                instance: i,
-            }
-        })
-        .collect()
+    let short = result.unplaced.into_iter();
+    out.extend(
+        short
+            .filter(|(i, p)| volume_rule::waits_for(i, p).is_none())
+            .map(|(i, p)| {
+                let zone = result.missing.get(&i);
+                PendingForRoom::of(i, p, zone)
+            }),
+    );
+    out
 }
 
 pub(crate) fn sandbox_demand(snap: &ClusterSnapshot) -> Vec<crate::state::shortage::PendingPod> {
@@ -909,13 +983,15 @@ pub fn unplaced(
     };
     let mut wanted: Vec<(InstanceId, &PodModel<'_>)> = Vec::new();
     let mut surge: Option<InstanceId> = None;
-    for p in p.before.as_deref().into_iter().chain([p]) {
-        for ordinal in 0..p.slots {
+    for p in p.versions() {
+        let own = |n: &u32| p.own.as_ref().is_none_or(|own| own.contains(n));
+        for ordinal in (0..p.slots).filter(own) {
             let i = InstanceId::new(app, pod, ordinal);
             let mut rows = model.rows_of(&i).iter().filter(|r| p.fills(r));
             if rows.clone().next().is_none() {
                 wanted.push((i, p));
             } else if !p.stateful
+                && p.own.is_none()
                 && p.reserve.is_none()
                 && !rows.any(|r| r.generation == p.generation)
             {

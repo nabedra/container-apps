@@ -306,9 +306,23 @@ impl DispatchChanges {
                 | Command::PutSecret { .. }
                 // 1.2.12: a step has pods of its own, and the version before leaves its room.
                 | Command::SetShare { .. }
-                | Command::EndKept { .. },
+                | Command::EndKept { .. }
+                // 1.3.1: another version has the slot.
+                | Command::DiskSlot { .. },
                 _,
             ) => &[Placement, Reconciliation],
+            // 1.3.1: the image is on the machine with the disk, so its old pod can stop.
+            (
+                Command::RecordPodDetail {
+                    instance,
+                    status: crate::types::InstanceStatus::Starting,
+                    allocated_at,
+                    ..
+                },
+                _,
+            ) if super::disk_slots::is_fetched(c, instance, *allocated_at).unwrap_or(true) => {
+                &[Reconciliation]
+            }
             (
                 Command::PutCertificate { .. }
                 | Command::DeleteCertificate { .. }
@@ -431,6 +445,15 @@ impl DispatchChanges {
                 }
                 Ok(None) => {}
                 Err(error) => tracing::debug!(%error, "cannot prioritize a stop's view build"),
+            },
+            // 1.3.1: the machine with the disk downloads the image from this view on.
+            Command::DiskSlot { instance, .. } => match super::disk_slots::of(c, instance) {
+                Ok(slot) => {
+                    if let Some(machine) = slot.and_then(|s| s.machine) {
+                        self.wake_machine(machine, index, 1);
+                    }
+                }
+                Err(error) => tracing::debug!(%error, "cannot prioritize a download's view build"),
             },
             Command::JudgeTrial { app, .. }
             | Command::SetShare { app, .. }

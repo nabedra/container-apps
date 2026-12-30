@@ -1348,6 +1348,7 @@ fn build_sections(
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     crate::state::sandboxes::worker::view_section(state, machine, &mut extra)?;
     crate::state::update::view_section(state, machine, &mut extra)?;
+    crate::state::disk_slots::view_section(state, machine, &mut extra)?;
     if ingress {
         crate::state::ingress::view_section(state, machine, &mut extra)?;
         let rollouts = state.rollouts_with_steps()?;

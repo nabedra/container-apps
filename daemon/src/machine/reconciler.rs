@@ -25,6 +25,7 @@
 //! - `G07_NoConcurrentStatefulWriter`: after a daemon start, a stateful instance starts only
 //!   once a voter confirmed the view (boot fencing).
 
+use crate::state::secrets::Assignment;
 use crate::types::*;
 use crate::{Error, ErrorCode};
 use std::collections::{BTreeMap, BTreeSet};
@@ -622,7 +623,7 @@ struct RegistryScope {
 }
 
 /// Where one pull's login comes from.
-enum PullAuth {
+pub(super) enum PullAuth {
     Anonymous,
     /// Handed over by a voter with the allocation's secrets.
     Delivered(RegistryAuth),
@@ -633,11 +634,38 @@ enum PullAuth {
     },
 }
 
+/// The login for `image`, which `assignment` pulls as `declared`.
+pub(super) async fn pull_auth(
+    ctx: &super::MachineContext,
+    declared: Option<&ImageAuth>,
+    assignment: &Assignment,
+    image: &ImageRef,
+) -> crate::Result<PullAuth> {
+    Ok(match declared {
+        Some(ImageAuth::Login | ImageAuth::AwsKeys) => {
+            let delivered = super::secrets::for_assignment(ctx, assignment).await?;
+            match delivered.registry {
+                Some(creds) => PullAuth::Delivered(RegistryAuth {
+                    server: creds.server,
+                    username: creds.username,
+                    password: creds.password,
+                }),
+                None => PullAuth::Anonymous,
+            }
+        }
+        Some(ImageAuth::AwsRole { region }) => PullAuth::Role {
+            server: crate::scheduler::digest::image_host(&image.0).to_string(),
+            region: region.clone(),
+        },
+        None => PullAuth::Anonymous,
+    })
+}
+
 /// Pulls `image`, which was missing, and records it as this machine's (image collection,
 /// `super::images`).
-async fn pull_with(
+pub(super) async fn pull_with(
     ctx: super::MachineContext,
-    record: AllocationRecord,
+    record: Assignment,
     image: ImageRef,
     auth: PullAuth,
 ) -> crate::Result<ImageDigest> {
@@ -652,7 +680,7 @@ async fn pull_with(
 /// more (a voter for a delivered login, ECR for a role login).
 async fn pull_again_if_refused(
     ctx: super::MachineContext,
-    record: AllocationRecord,
+    record: Assignment,
     image: ImageRef,
     auth: PullAuth,
 ) -> crate::Result<ImageDigest> {
@@ -750,26 +778,8 @@ impl Pulls {
         key: &AllocKey,
         image: ImageRef,
     ) -> crate::Result<()> {
-        let auth = match &alloc.image_auth {
-            Some(ImageAuth::Login | ImageAuth::AwsKeys) => {
-                match super::secrets::for_assignment(ctx, &alloc.record)
-                    .await?
-                    .registry
-                {
-                    Some(creds) => PullAuth::Delivered(RegistryAuth {
-                        server: creds.server,
-                        username: creds.username,
-                        password: creds.password,
-                    }),
-                    None => PullAuth::Anonymous,
-                }
-            }
-            Some(ImageAuth::AwsRole { region }) => PullAuth::Role {
-                server: crate::scheduler::digest::image_host(&image.0).to_string(),
-                region: region.clone(),
-            },
-            None => PullAuth::Anonymous,
-        };
+        let assignment = Assignment::from(&alloc.record);
+        let auth = pull_auth(ctx, alloc.image_auth.as_ref(), &assignment, &image).await?;
         let scope = match &auth {
             PullAuth::Anonymous => None,
             PullAuth::Delivered(login) => Some(RegistryScope {
@@ -796,12 +806,9 @@ impl Pulls {
                 // The next view, completion or periodic pass reconsiders this allocation.
                 return Ok(());
             }
-            let task = self.workers.spawn(pull_with(
-                ctx.clone(),
-                alloc.record.clone(),
-                pull.image.clone(),
-                auth,
-            ));
+            let task =
+                self.workers
+                    .spawn(pull_with(ctx.clone(), assignment, pull.image.clone(), auth));
             self.pending.insert(
                 pull,
                 PendingPull {
@@ -1097,7 +1104,7 @@ async fn create_and_start(
                 .as_ref()
                 .is_some_and(|j| crate::state::handlers::is_handler_run_id(&j.run.0));
             let secrets = if handler_run || super::secrets::needs_delivery(alloc) {
-                super::secrets::for_assignment(ctx, &alloc.record).await?
+                super::secrets::for_assignment(ctx, &Assignment::from(&alloc.record)).await?
             } else {
                 Default::default()
             };

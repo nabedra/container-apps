@@ -976,6 +976,7 @@ pub(super) fn snapshot_from(
         volume_waits: super::volumes::volume_waits(c, None)?.into(),
         volume_home_disk: super::volumes::volume_home_disk(c, None)?.into(),
         versions: super::steps::versions(c, None)?.into(),
+        disk_slots: super::disk_slots::rows(c, None)?.into(),
         quotas,
         ..Default::default()
     };

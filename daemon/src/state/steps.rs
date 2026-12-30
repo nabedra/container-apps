@@ -16,7 +16,7 @@
 
 use super::apply::Ctx;
 use super::trial::{Trial, TrialKey};
-use super::{ResourceRow, batch, db, deploy, rollout, trial};
+use super::{ResourceRow, batch, db, deploy, disk_slots, rollout, trial};
 use crate::contract::wire;
 use crate::types::*;
 use crate::{Error, Result};
@@ -246,8 +246,14 @@ impl super::ClusterSnapshot {
         let pod = match wanted {
             Some((_, pod, _)) => pod,
             None => {
-                let before = self.versions_of(app, name)?.before.as_deref();
-                &before.filter(|b| b.generation == a.generation)?.pod
+                let before = self
+                    .versions_of(app, name)
+                    .and_then(|v| v.before.as_deref());
+                let mut slots = self.disk_slots_of(app, name).into_values();
+                let is_its = |t: &&Template| t.generation == a.generation;
+                let its = before.filter(is_its);
+                let its = its.or_else(|| slots.find_map(|s| s.template.as_deref().filter(is_its)));
+                &its?.pod
             }
         };
         Some(pod.mounts_volume(volume))
@@ -473,17 +479,21 @@ pub(super) fn needed(c: &Connection, app: &str) -> Result<Vec<Template>> {
     let mut out = Vec::new();
     for (pod, generation, runs) in kept {
         let generation = db::u(generation);
-        if runs || (before(c, app, &pod)? == Some(generation) && comes_back(c, app, &pod)?) {
+        if runs
+            || (before(c, app, &pod)? == Some(generation) && comes_back(c, app, &pod)?)
+            || disk_slots::named(c, app, &pod)?.contains(&generation)
+        {
             out.extend(template(c, app, &pod, generation)?);
         }
     }
     Ok(out)
 }
 
-/// The apps whose version before is there for visitors, at a step or after a failure, with a value
-/// of the secret `name` that is older than `version`. Its pods keep that one.
+/// The apps whose version before is there for visitors, at a step, after a failure or until its disk
+/// is free for the new one, with a value of the secret `name` that is older than `version`. Its pods
+/// keep that one.
 pub(super) fn old_value_in(c: &Connection, name: &str, version: u64) -> Result<Vec<String>> {
-    let mut out = Vec::new();
+    let mut out = disk_slots::old_value_in(c, name, version)?;
     for app in template_apps(c)? {
         let wanted = db::get_resource(c, Kind::Pod, &app, deploy::MAIN_POD)?;
         let (Some(v), Some(wanted)) = (of(c, &app, deploy::MAIN_POD)?, wanted) else {
@@ -510,10 +520,10 @@ pub(super) fn old_value_in(c: &Connection, name: &str, version: u64) -> Result<V
                 |r| r.get(0),
             )?;
         if older {
-            out.push(app);
+            out.insert(app);
         }
     }
-    Ok(out)
+    Ok(out.into_iter().collect())
 }
 
 /// `target` is removed by force: no older version connects to it any more.
@@ -576,6 +586,9 @@ pub(super) fn version_of(c: &Connection, a: &AllocationRecord) -> Result<Option<
     let Some((wanted, current)) = db::get_typed::<Pod>(c, Kind::Pod, app, pod)? else {
         return Ok(None);
     };
+    if a.generation != current && disk_slots::of(c, &a.instance)?.is_some() {
+        return runs(c, app, pod, a.generation);
+    }
     let before = of(c, app, pod)?
         .filter(|v| v.new_pods(current, wanted.replicas).is_some())
         .and_then(|v| v.before)
@@ -693,6 +706,7 @@ pub(crate) fn restored(
             _ => forget(c, app, pod)?,
         }
     }
+    disk_slots::restored(c, RESTORED, now)?;
     c.execute("DELETE FROM rollout_step", [])?;
     for (app, pod) in had {
         db::gc_generation_rows(c, &app, &pod)?;
@@ -702,7 +716,7 @@ pub(crate) fn restored(
 
 /// The rollout to `current` ends as failed while no pod is left. The version before is the one for
 /// everybody from then on.
-fn cut_short(
+pub(super) fn cut_short(
     c: &Connection,
     app: &str,
     pod: &str,
@@ -818,7 +832,8 @@ pub(super) fn replaced(ctx: &Ctx<'_>, decl: &AppDeclRow, pod: &str, why: Why) ->
     let step = load(ctx.c, app, pod)?;
     let trial = trial::row(ctx.c, app, pod)?;
     let passed = step.as_ref().is_some_and(|s| s.passed.is_some());
-    if why != Why::Deploy || (trial.is_some() && !passed) {
+    let unproven = (trial.is_some() && !passed) || disk_slots::updating(ctx.c, app, pod)?;
+    if why != Why::Deploy || unproven {
         withdraw(ctx.c, decl, pod)?;
     }
     let (Some(step), Some(trial)) = (step, trial) else {
@@ -982,7 +997,7 @@ pub(crate) enum Halt {
 }
 
 impl Halt {
-    fn reason(self) -> String {
+    pub(super) fn reason(self) -> String {
         let (what, when) = match self {
             Halt::Stop => ("was stopped", "starts"),
             Halt::MaxRuntime => ("reached its `max_runtime`", "starts"),
@@ -1294,9 +1309,12 @@ fn withdraw(c: &Connection, decl: &AppDeclRow, pod: &str) -> Result<()> {
         return Ok(());
     }
     let app = decl.app.as_str();
-    let proven = of(c, app, pod)?
-        .and_then(|v| v.before.map(|b| b.revision))
-        .unwrap_or(0);
+    let proven = match disk_slots::before(c, app, pod)? {
+        Some(before) => before.revision,
+        None => of(c, app, pod)?
+            .and_then(|v| v.before.map(|b| b.revision))
+            .unwrap_or(0),
+    };
     let containers = deploy::containers(&decl.declared, &decl.resolved_images);
     let history = deploy::history(
         c,
@@ -1356,6 +1374,12 @@ pub(crate) fn version_before(c: &Connection, app: &str) -> Result<Option<u64>> {
     };
     let history = deploy::history(c, "app", app, Some(decl.revision), u32::MAX)?;
     let now = deploy::containers(&decl.declared, &decl.resolved_images);
+    if let Some(before) = disk_slots::before(c, app, deploy::MAIN_POD)?
+        && (disk_slots::went_back(c, app, deploy::MAIN_POD)? || Some(before.containers()?) != now)
+        && history.iter().any(|r| r.revision == before.revision)
+    {
+        return Ok(Some(before.revision));
+    }
     if let Some(v) = of(c, app, deploy::MAIN_POD)?
         && let Some(before) = &v.before
         && let Some(row) = db::get_resource(c, Kind::Pod, app, deploy::MAIN_POD)?

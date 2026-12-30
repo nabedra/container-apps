@@ -766,6 +766,19 @@ impl QuotaBook {
         })
     }
 
+    /// (1.3.1) One pod of `i` that holds `gone` is there no more.
+    pub(super) fn release(&mut self, i: &InstanceId, gone: &Held) {
+        let Some(labels) = self.labels_of(i).cloned() else {
+            return;
+        };
+        let held = Arc::make_mut(&mut self.held);
+        for (key, value) in &labels {
+            if let Some(its) = held.get_mut(key).and_then(|values| values.get_mut(value)) {
+                its.subtract(gone);
+            }
+        }
+    }
+
     /// Counts one more pod `need` of `i` in every group of its workload.
     pub(crate) fn add(&mut self, i: &InstanceId, need: &Held) {
         if self.is_empty() {
