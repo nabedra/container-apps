@@ -1,8 +1,9 @@
 # 1.3.0 compatibility suites
 
-**All 23 tests passed in [one GitHub run](https://github.com/nabedra/container-apps/actions/runs/52638864160).**
+**All 23 tests passed on the final product commit `18ad54a4c` in
+[one GitHub run](https://github.com/nabedra/container-apps/actions/runs/52688529160).**
 Cargo reported zero failed, ignored or filtered tests across the eight selected suites.
-Each ran once, with its original counts. These results cover the selected daemon
+They had passed with the same counts on [an earlier build](#the-earlier-run). These results cover the selected daemon
 integration tests only. They leave the product rubric verdicts unchanged.
 
 | Suite | Passed | What it checked |
@@ -16,13 +17,29 @@ integration tests only. They leave the product rubric verdicts unchanged.
 | `v3_placement` | 2 | Placement across 20 seeds and the location of volumes |
 | `v3_private_image` | 6 | Private pulls, credential rotation, access restrictions and secret handling |
 
+Two more suites passed on the same commit in a
+[second run](https://github.com/nabedra/container-apps/actions/runs/52690557099):
+
+| Suite | Passed | What it checked |
+| --- | ---: | --- |
+| `v3_wake` | 4 | Sleep rules, wake commands, validation and an ingress machine that falls silent |
+| `v3_run_failover` | 2 | Scheduled runs across a change of leader, with the clock shim of its 1.2.0 record |
+
 The suites run in process. Private image tests use local substitutes for the registry
 authorization and instance metadata services. No Docker cluster or AWS account was needed.
 The [quota](daemon/evidence/quota/VQUO-001.md) and [usage records](daemon/evidence/usage_webhook/VUSE-001.md)
 tests had already run on 1.3.0 and were excluded. The longer usage delivery suite was
 left out to keep the build and tests within the 45-minute check window.
 
-## Build and command
+## The run on the final commit
+
+On 30 December 2026 UTC, workflow `record.yml` at `6fe102876` checked out
+`18ad54a4c7f9b506beed43abecf568f2f8ca9390` with no patch, on an Ubuntu 26.04 runner with
+Rust 1.94.1. The test executables were optimized builds. Their hashes were not kept.
+The command is the `cargo test` line below. The second run added
+`--test v3_wake`, and `--test v3_run_failover -- --ignored --test-threads=1` with the shim preloaded.
+
+## The earlier run
 
 [Job 162895361431](https://github.com/nabedra/container-apps/actions/runs/52638864160/job/162895361431)
 ran on 29–30 December 2026 UTC. Workflow `record.yml` at
@@ -43,7 +60,7 @@ cargo test --locked --features integration-faults --no-fail-fast \
   --test v3_placement --test v3_private_image
 ```
 
-## SHA-256 of the executables
+## SHA-256 of the executables of the earlier run
 
 ```text
 0b305f435f16c7e5d3b9704b8d30d19917f32d0a0e458a35e69f01209896781f  nca (release)
