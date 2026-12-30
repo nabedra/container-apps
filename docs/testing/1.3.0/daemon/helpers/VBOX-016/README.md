@@ -4,7 +4,7 @@ One EC2 machine runs the whole record. From the root of a pushed clone in WSL:
 
 ```bash
 h=docs/testing/1.3.0/daemon/helpers
-python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-016 --commit HEAD --minutes 100 \
+python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-016 --commit HEAD --minutes 85 \
     --type m8i.xlarge --out ../out/VBOX-016 --image vbox023-python:da3428a54 --build $h/VBOX-016/build.sh -- \
     bash $h/VBOX-016/run.sh ../build ../proof ../stage vbox023-python:da3428a54 1h
 ```

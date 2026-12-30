@@ -386,7 +386,7 @@ def attempt(fn, *args):
     try:
         fn(*args)
     except Exception as exc:
-        issue(fn.__name__ + "-" + "-".join(str(a) for a in args[1:]), exc)
+        issue("-".join([fn.__name__, *(str(a) for a in args[1:] if not callable(a))]), exc)
 
 
 def rest(admin, rehearsal):
