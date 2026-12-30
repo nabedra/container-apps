@@ -10,8 +10,9 @@ root of a clone in WSL:
 h=docs/testing/1.3.0/sdk/python/helpers/PYBOX-001
 runner=docs/testing/1.3.0/daemon/helpers/shared-ec2/run.py
 common=(--record PYBOX-001 --commit HEAD --package docker-buildx --build $h/build.sh
-    --image ghcr.io/nabedra/nca-sandbox:wp7-local --image hello-world:latest)
-arguments="../build ../proof ../stage ghcr.io/nabedra/nca-sandbox:wp7-local"
+    --image ghcr.io/nabedra/nca-sandbox:pyimport-local --image hello-world:latest)
+# The sandbox image is a local build of scripts/sandbox/image at the commit under test.
+arguments="../build ../proof ../stage ghcr.io/nabedra/nca-sandbox:pyimport-local"
 # The fixture alone. It ends before the first example.
 python3 -I -B -u $runner "$settings_root" "${common[@]}" --minutes 35 --out ~/out/dry -- \
     "bash $h/run.sh $arguments dry"
@@ -38,8 +39,10 @@ It then finds the reference in both programs. Three things differ from a release
 ## What is real and what is not
 
 The API, SDK, bridge, firewall, web proxy, KVM guests and public ingress are the
-product's. The app runtime is a double: it starts no container, so the AWS
-helper and the app `db` never run. The domain's wildcard certificate comes from
+product's, and so is the DNS that answers `db.internal`. The app runtime is a
+double that starts no container, so the AWS helper never runs. For the app `db`
+the check puts a listener at the address that the scheduler assigned, on the
+bridge beside the sandbox, as VBOX-005 and VBOX-018 do. The domain's wildcard certificate comes from
 a local authority through `certificates.add`. No public DNS answers.
 
 The examples use a private Git shop, an offline npm agent fixture and test HTTPS
@@ -67,3 +70,9 @@ number of machines after each deployment.
 now names that host. The check runs the published lines and adds two controls:
 a host beside the listed names and a second port of the listed address, both of
 which answer the machine itself, must stay closed to the guest.
+
+The granted app must answer at `db.internal` six times on one connection over
+five seconds, then on three new connections. The length matters: a kernel
+redirect to an app on the same bridge once cut a connection after its first
+packets. The check prints how many redirects the kernel sent in that time. A
+sandbox without the grant must get no byte from the app.

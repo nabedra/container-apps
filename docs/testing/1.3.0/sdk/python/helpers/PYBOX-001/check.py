@@ -543,13 +543,84 @@ def agent(cluster):
         assert not r.exit_code and r.stdout == "notes: cart fixed\n"
 
 
+# Answers every line, so one connection can carry many exchanges.
+DATABASE = """
+import socketserver
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        for line in self.rfile:
+            self.wfile.write(b"db " + line)
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = daemon_threads = True
+server = Server(("0.0.0.0", 5432), Handler)
+print("ready", flush=True)
+server.serve_forever()
+"""
+# Six exchanges on one connection over five seconds, then three new connections.
+QUERY = """
+import socket, sys, time
+def ask(s, text):
+    s.sendall(text.encode() + b"\\n")
+    print(s.makefile().readline().strip(), flush=True)
+def connect():
+    return socket.create_connection((sys.argv[1], 5432), 8)
+s = connect()
+for i in range(6):
+    ask(s, f"kept {i}")
+    time.sleep(1)
+for i in range(3):
+    ask(connect(), f"new {i}")
+"""
+ANSWERS = [f"db kept {i}" for i in range(6)] + [f"db new {i}" for i in range(3)]
+
+
+def redirects():
+    """ICMP redirects that the kernel of this network sent. An app beside the sandbox makes it send them."""
+    names, values = [line.split() for line in Path("/proc/self/net/snmp").read_text().splitlines()
+                     if line.startswith("Icmp:")]
+    return int(values[names.index("OutRedirects")])
+
+
+@contextmanager
+def application(cluster):
+    """The app of the example. The runtime double starts no container: this listener has the app's address on nca0."""
+    cluster.deploy(App("db", image="busybox:latest", env={"FIXTURE_ROLE": "db"}))
+    wait(lambda: Path("pod-db").exists() and Path("pod-db").read_text())
+    ip = Path("pod-db").read_text()
+    run = lambda *args: sp.run(args, check=True)
+    inside = ["ip", "-n", "pybox-db"]
+    proc = None
+    run("ip", "netns", "add", "pybox-db")
+    try:
+        run("ip", "link", "add", "pybox-db", "type", "veth", "peer", "name", "eth0", "netns", "pybox-db")
+        run("ip", "link", "set", "pybox-db", "master", "nca0", "up")
+        run(*inside, "addr", "add", ip + "/24", "dev", "eth0")
+        run(*inside, "link", "set", "eth0", "mtu", "1420", "up")
+        run(*inside, "route", "add", "default", "via", Path("gateway").read_text())
+        proc = sp.Popen(["nsenter", "--net=/run/netns/pybox-db", "python3", "-I", "-u", "-c", DATABASE], stdout=sp.PIPE)
+        assert proc.stdout.readline() == b"ready\n"
+        answer = sp.run([sys.executable, "-I", "-c", QUERY, ip], capture_output=True, text=True)
+        print("from the machine itself: app db", answer.stdout.splitlines() == ANSWERS, answer.stderr[-300:])
+        assert answer.stdout.splitlines() == ANSWERS
+        yield
+    finally:
+        if proc:
+            proc.terminate()
+            proc.wait(timeout=10)
+        run("ip", "netns", "del", "pybox-db")
+
+
+def query(box):
+    box.write("/tmp/query.py", QUERY)
+    return box.run("timeout 60 python3 /tmp/query.py db.internal")
+
+
 def read_port(box, port):
     """What the guest receives. The proxy may accept a connection that it then refuses, and close it without a byte."""
     return box.run(f"""python3 -c 'import socket; s = socket.create_connection(("10.0.5.20", {port}), 8); print(s.recv(80).decode().strip())'""")
 
 
 def listed(cluster):
-    cluster.deploy(App("db", image="busybox:latest"))
     with cluster.sandboxes.create(
         internet=["github.com", "api.github.com", "*.npmjs.org", "10.0.5.20:5432"],
         connects_to=["db"],
@@ -564,6 +635,9 @@ def listed(cluster):
         wild = box.run("curl -s https://registry.npmjs.org/wild")
         private = read_port(box, 5432)
         print("curl sees", box.run("curl -sS -o /dev/null -w 'HTTP/%{http_version} %{http_code}' https://api.github.com/user").output)
+        before = redirects()
+        db = query(box)
+        print("app at db.internal", db.exit_code, db.output.splitlines(), "redirects held back", redirects() - before)
         # Only these: a name beside the listed ones and another port of the listed address. Both send every caller
         # some bytes, so an empty answer means that the guest did not reach them.
         other = box.run('curl -s --max-time 15 -H "Authorization: Bearer $GITHUB_TOKEN" https://gist.github.com/user')
@@ -575,11 +649,14 @@ def listed(cluster):
         assert sample.exit_code == 0 and sample.output == "user"
         assert allowed.output == "user" and wild.output == "wild" and private.output == "listed\n"
         assert not other.stdout and not port.stdout.strip()
+        assert db.exit_code == 0 and db.output.splitlines() == ANSWERS
     with cluster.sandboxes.create(internet=False) as box:
         web = box.run("curl -sk --max-time 10 --resolve github.com:443:11.55.0.1 https://github.com/user")
         port = read_port(box, 5432)
-        print("internet=False: web", web.exit_code, repr(web.stdout), "port", port.exit_code, repr(port.stdout))
-        assert not web.stdout and not port.stdout.strip()
+        db = query(box)
+        print("internet=False: web", web.exit_code, repr(web.stdout), "port", port.exit_code, repr(port.stdout),
+              "app without a grant", db.exit_code, repr(db.stdout), db.stderr.strip().splitlines()[-1:])
+        assert not web.stdout and not port.stdout.strip() and not db.stdout
 
 
 def lifetime(cluster):
@@ -625,7 +702,7 @@ def main(dry):
                 print("hello-world", Path("hello-world.tar").stat().st_size)
                 with sync_playwright() as p:
                     print("Playwright", p.chromium.name)
-                with endpoints(admin):
+                with endpoints(admin), application(admin):
                     return not FAILURES
             attempt("deploy without Sandboxes", deploy, False)
             attempt("generated context and cleanup", context, admin)
@@ -633,7 +710,8 @@ def main(dry):
             attempt("explicit image, files and no timers", image_files, admin)
             with endpoints(admin):
                 attempt("guest agent", agent, admin)
-                attempt("allowlist", listed, admin)
+                with application(admin):
+                    attempt("allowlist", listed, admin)
             attempt("named examples", group, admin, key)
             attempt("sandbox domain", shared, admin)
             attempt("machines at the end", asked, admin)

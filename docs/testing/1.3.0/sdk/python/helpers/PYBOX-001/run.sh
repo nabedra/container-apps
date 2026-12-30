@@ -38,7 +38,7 @@ sed -e "s|^here=.*|here=$here|" -e "s|^common=.*|common=$daemon/VBOX-024|" \
     -e "/^    openssl req/i\\    mount --bind \"\$PWD/hosts\" /etc/hosts\n    bash \"$daemon/VBOX-019/web-root.sh\"" \
     -e 's/-CA ca.crt -CAkey ca.key/-CA web-root.crt -CAkey web-root.key/' \
     -e "s|exec python3 -I|exec \"$build/pw/bin/python\" -I|" \
-    -e '/^    set +e$/a\    ip netns del pybox-origin' \
+    -e '/^    set +e$/a\    ip netns del pybox-origin; ip netns del pybox-db 2>/dev/null' \
     -e "/^    git rev-parse HEAD/i\\    cp \"$build/aws-image\" \"\$work/\"\n    docker save --platform linux/amd64 hello-world:latest -o \"\$work/hello-world.tar\"" \
     -e "/^unshare --mount/i\\bash \"$here/run.sh\" --origin" \
     -e "s|bash \"\$here/run.sh\" --inside|bash \"$launcher\" --inside|; s|bash \"\$here/run.sh\" --check|bash \"$launcher\" --check|" \

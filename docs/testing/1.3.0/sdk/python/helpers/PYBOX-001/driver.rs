@@ -1,5 +1,6 @@
 //! One controller with the app runtime double, the bridge and firewall of VBOX-013, real KVM guests and the
-//! production ingress. The double starts no container, so the AWS helper never runs here.
+//! production ingress. The double starts no container, so the AWS helper never runs here. It writes the address
+//! that the scheduler gave the app `db` to `pod-db`, and the check puts a listener there.
 #[allow(dead_code)]
 #[path = "../../../../../../../daemon/tests/support/fakes.rs"]
 mod fakes;
@@ -8,10 +9,10 @@ mod network;
 use nabedra_container_apps::{Node, NodeConfig, cluster, proxy::Edge};
 use std::{path::PathBuf, sync::Arc};
 
-async fn start(cfg: &NodeConfig) -> Node {
+async fn start(cfg: &NodeConfig, world: &Arc<fakes::FakeWorld>) -> Node {
     Node::start(
         cfg.clone(),
-        fakes::FakeWorld::new().runtime(0),
+        world.runtime(0),
         network::new(cfg),
         Arc::new(Edge::new(Arc::new(cfg.clone()))),
     )
@@ -29,12 +30,12 @@ async fn main() {
         socket_path: home.join("nca.sock"),
         listen,
         advertise: Some(listen),
-        dns_port: 0,
         // Nothing listens there: the check supplies its own wildcard and no order leaves the machine.
         acme_directory: "https://10.90.24.1:9443/directory".into(),
         ..NodeConfig::default()
     };
-    let first = start(&cfg).await;
+    let world = fakes::FakeWorld::new();
+    let first = start(&cfg, &world).await;
     cluster::init(
         &first,
         cluster::InitOptions {
@@ -53,9 +54,24 @@ async fn main() {
     first.shutdown().await;
     // The check declares its private release before exposing mkfs.xfs.
     for _ in 0..2 {
-        let node = start(&cfg).await;
+        let node = start(&cfg, &world).await;
+        let pods = world.clone();
+        let task = tokio::spawn(async move {
+            loop {
+                for pod in pods.running() {
+                    if let Some(ip) = pod.spec.ip
+                        && pod.spec.env.get("FIXTURE_ROLE").map(String::as_str) == Some("db")
+                    {
+                        std::fs::write("pod-db", ip.to_string()).unwrap();
+                        return;
+                    }
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+        });
         println!("started");
         std::io::stdin().read_line(&mut String::new()).unwrap();
+        task.abort();
         node.shutdown().await;
     }
 }
