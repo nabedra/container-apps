@@ -3053,6 +3053,10 @@ pub struct OnTrial {
     /// (1.2.12) The rollout has steps. `None`: the trial of ten seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps: Option<Steps>,
+    /// (1.3.1) It has the disk of the version before, which starts again if this one fails: it is
+    /// judged also while no pod of that one is there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_place: bool,
 }
 
 /// (1.2.12) Which visitors get the new version during a rollout with steps.

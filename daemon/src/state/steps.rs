@@ -211,6 +211,7 @@ impl Versions {
             },
             of: replicas,
             failed: self.trial.exited.is_some(),
+            in_place: false,
             steps: Some(Steps {
                 share: step.share,
                 at: step.at,

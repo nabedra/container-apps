@@ -21,7 +21,7 @@ use crate::machine::health::PodsPass;
 use crate::scheduler::model::{Model, PodModel};
 use crate::scheduler::{Next, next_version};
 use crate::state::ClusterSnapshot;
-use crate::state::disk_slots::Phase;
+use crate::state::disk_slots::{OnTry, Phase};
 use crate::state::rollout::{
     CRASH_LOOP_EXITS, DetailKey, HEALTHY_HOLD_MS, PROGRESS_DEADLINE_MS, PodDetail, RolloutInputs,
     detail_key, exit_code, keeper, pod_id,
@@ -484,9 +484,9 @@ pub(crate) fn plan_stateful_update(
 
 /// (1.3.1) What is next in the update of a pod with a disk whose `slots` have a row
 /// (`state/disk_slots.rs`), or after it failed. A pod of a version that its slot is not for stops at
-/// once. A new pod that has been ready for [`HEALTHY_HOLD_MS`] has passed, and one that exits for the
-/// third time has failed: nothing serves in its slot meanwhile, so it doesn't get the time that
-/// [`plan`] gives one beside an old pod.
+/// once. A new pod that has been ready for [`HEALTHY_HOLD_MS`] has passed; with a route its answers
+/// decide that, in [`judge_in_place`]. One that exits for the third time has failed: nothing serves in
+/// its slot meanwhile, so it doesn't get the time that [`plan`] gives one beside an old pod.
 ///
 /// Beside that, one slot after another: its machine downloads the image, then its old pod stops; or,
 /// after a `:restart`, its pod starts again. Neither stops before what follows it has a place. A slot
@@ -538,7 +538,8 @@ pub(crate) fn plan_disk_slots(
                     let detail = inputs.details.get(&detail_key(r));
                     let exits = detail.filter(|d| d.exits >= CRASH_LOOP_EXITS && !halted);
                     if r.status == CommittedStatus::Ready {
-                        out.extend(held(r).then(|| step(n, DiskStep::Passed)));
+                        let passed = !routed && held(r);
+                        out.extend(passed.then(|| step(n, DiskStep::Passed)));
                     } else if let Some(d) = exits {
                         out.push(Command::SetRolloutState {
                             app: p.app.to_string(),
@@ -1000,16 +1001,28 @@ impl TrialTask {
         let state = ctx.state.clone();
         // Most of the time there is none, and this reads nothing but the copy in memory.
         let inputs = crate::scheduler::placement_work(move || state.rollout_inputs()).await??;
-        if inputs.trials.is_empty() {
+        let snap = ctx.state.snapshot()?;
+        let in_place = snap.on_try()?;
+        if inputs.trials.is_empty() && in_place.is_empty() {
             self.short.clear();
             return Ok(None);
         }
         let now = now_ms();
         let mut wait: Option<Millis> = None;
-        let snap = ctx.state.snapshot()?;
         let ingress = crate::state::trial::participants(
             snap.machines.iter().filter(|m| snap.zones.trial_member(m)),
         );
+        for trial in in_place {
+            let commands = {
+                let metrics = ctx.metrics.lock().unwrap_or_else(|e| e.into_inner());
+                judge_in_place(&metrics, &snap, trial, &inputs, &ingress, now)
+            };
+            for command in commands {
+                if let Err(e) = ctx.propose(command).await? {
+                    tracing::debug!(error = %e, "the verdict on a version with a disk was rejected");
+                }
+            }
+        }
         let trials = crate::state::trial::on_trial(&snap, &inputs.trials);
         // A version that failed or is only kept may be there for days: neither needs it.
         let model = OnceLock::new();
@@ -1066,7 +1079,7 @@ impl TrialTask {
                         _ => format!("exited or hung {exits} times{counted}"),
                     })
                 }
-                (None, Some(c), _) if c.failed => requests_failed(c),
+                (None, Some(c), _) if c.failed => TrialVerdict::Failed(requests_failed(c)),
                 (None, _, Some(step)) => {
                     if step.next_at().is_some_and(|due| now >= due)
                         && let Some(seen) = watched(&snap, model, desired, step, &inputs, now)
@@ -1137,7 +1150,7 @@ impl TrialTask {
                         if since.is_none_or(|at| now.saturating_sub(at) < PROGRESS_DEADLINE_MS) {
                             continue;
                         }
-                        requests_failed(c)
+                        TrialVerdict::Failed(requests_failed(c))
                     } else if metrics.finished(&id, seen.wave, &ingress, now) {
                         if step.is_some() && !self.checks.pass(ctx, &id, &seen, model, desired.pod)
                         {
@@ -1182,11 +1195,71 @@ impl TrialTask {
     }
 }
 
-fn requests_failed(c: &TrialCount) -> TrialVerdict {
-    TrialVerdict::Failed(format!(
-        "failed {} of {} requests ({})",
-        c.broken, c.asked, c.why
-    ))
+fn requests_failed(c: &TrialCount) -> String {
+    format!("failed {} of {} requests ({})", c.broken, c.asked, c.why)
+}
+
+/// (1.3.1) What follows from the answers of a version that has the disk of the one before. Its pods
+/// that pass leave the trial; when it fails, that one starts again in their slots. An ingress machine
+/// that doesn't report holds it up for the grace only: to go back is another pause, and here nobody
+/// has seen a reason for one.
+fn judge_in_place(
+    metrics: &crate::scaling::Metrics,
+    snap: &ClusterSnapshot,
+    trial: OnTry,
+    inputs: &RolloutInputs,
+    ingress: &[MachineId],
+    now: Millis,
+) -> Vec<Command> {
+    let up = |id: MachineId| {
+        let machine = snap.machines.iter().find(|m| m.id == id);
+        machine.is_some_and(|m| m.joined && m.reachable)
+    };
+    let ready: Vec<&AllocationRecord> = (snap.allocations.iter())
+        .filter(|a| trial.has(a) && a.status == CommittedStatus::Ready && up(a.machine))
+        .collect();
+    let trial = trial.with(ready.iter().copied());
+    let fail = |c: &TrialCount| {
+        vec![Command::SetRolloutState {
+            app: trial.app.clone(),
+            pod: trial.pod.clone(),
+            generation: trial.generation,
+            state: "failed".to_string(),
+            message: Some(format!(
+                "{}{}, the version before starts again",
+                crate::state::trial::FAILED,
+                requests_failed(c)
+            )),
+        }]
+    };
+    let id = &trial.trial.id;
+    let counted = metrics.trial(id).filter(|c| c.asked > 0);
+    if let Some(c) = counted.as_ref().filter(|c| c.failed) {
+        return fail(c);
+    }
+    let detail = |a: &AllocationRecord| inputs.details.get(&detail_key(a));
+    if ready.is_empty() || !ready.iter().all(|a| PodDetail::held(detail(a), now)) {
+        return Vec::new();
+    }
+    let since = ready.iter().filter_map(|a| detail(a)?.ready_since).max();
+    let time = now.saturating_sub(since.unwrap_or(now));
+    if let Some(c) = counted.filter(|c| c.unanswered) {
+        return match time >= PROGRESS_DEADLINE_MS {
+            true => fail(&c),
+            false => Vec::new(),
+        };
+    }
+    if !metrics.finished(id, trial.trial.wave, ingress, now)
+        && time < HEALTHY_HOLD_MS + REPORT_GRACE_MS
+    {
+        return Vec::new();
+    }
+    let passed = ready.iter().map(|a| Command::DiskSlot {
+        instance: a.instance.clone(),
+        generation: trial.generation,
+        step: DiskStep::Passed,
+    });
+    passed.collect()
 }
 
 /// Ready pods of a new version, and the wave they are in the tables of the ingress machines.

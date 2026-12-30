@@ -988,6 +988,20 @@ fn report_exit(
     send(ctx, memory, r);
 }
 
+/// (1.3.1) At the third exit the leader gives a slot with a disk back to the version before. Another
+/// start just before that would only have to be stopped again, and to stop a container that is still
+/// starting takes seconds in which nothing serves.
+fn leave_to_leader(memory: &mut LocalMemory, view: &View, key: &AllocKey, now: Millis) {
+    const LEADER_ACTS_MS: Millis = 3_000;
+    let exits = memory.exits.get(key).map_or(0, |(n, _)| *n);
+    if exits >= crate::state::rollout::CRASH_LOOP_EXITS
+        && (crate::state::disk_slots::of_view(view).tries).contains(&key.instance)
+    {
+        let (_, next) = memory.backoff.entry(key.clone()).or_default();
+        *next = (*next).max(now + LEADER_ACTS_MS);
+    }
+}
+
 /// The message of a container's exit (`Pod.message`, a run's message): its exit code (read
 /// back by [`crate::state::rollout::exit_code`]), whether the kernel's OOM killer ended it,
 /// and how often it exited when more than once.
@@ -2040,6 +2054,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                             }
                             let by_itself = docker_ran && machine_stops == Some(false);
                             report_exit(&ctx, &mut memory, &k, c, by_itself);
+                            leave_to_leader(&mut memory, &view, &k, now);
                         }
                     }
                     memory.backoff.retain(|k, _| listed.contains_key(k));

@@ -682,6 +682,108 @@ fn passed(ctx: &Ctx<'_>, i: &InstanceId, generation: u64) -> Response {
     Ok(Outcome::Done)
 }
 
+// ───────────────────────────── what it answers ─────────────────────────────
+
+/// The declared version in the slots of a pod that try it. The ingress machines judge its answers by
+/// those of the app in the minute before ([`crate::ingress::trial`]).
+pub struct OnTry {
+    pub app: String,
+    pub pod: String,
+    pub generation: u64,
+    slots: BTreeSet<u32>,
+    pub trial: OnTrial,
+}
+
+impl OnTry {
+    pub(crate) fn has(&self, a: &AllocationRecord) -> bool {
+        a.generation == self.generation
+            && a.state == AllocationState::Active
+            && a.instance.app == self.app
+            && a.instance.pod == self.pod
+            && self.slots.contains(&a.instance.ordinal)
+    }
+
+    /// With its pods among those that are `ready`.
+    pub(crate) fn with<'a>(mut self, ready: impl Iterator<Item = &'a AllocationRecord>) -> OnTry {
+        let mut wave = TrialWave::default();
+        ready.filter(|a| self.has(a)).for_each(|a| wave.include(a));
+        self.trial.wave = wave;
+        self
+    }
+}
+
+/// `tries`: the slots that try the declared version, and since which entry. `declared`: the
+/// generation and the number of pods of one that gets requests.
+fn on_try(
+    tries: impl Iterator<Item = (InstanceId, LogIndex)>,
+    declared: impl Fn(&str, &str) -> Result<Option<(u64, u32)>>,
+) -> Result<Vec<OnTry>> {
+    let mut pods: BTreeMap<(String, String), Vec<(u32, LogIndex)>> = BTreeMap::new();
+    for (i, at) in tries {
+        let slots = pods.entry((i.app, i.pod)).or_default();
+        slots.push((i.ordinal, at));
+    }
+    let mut out = Vec::new();
+    for ((app, pod), mut slots) in pods {
+        let Some((generation, replicas)) = declared(&app, &pod)? else {
+            continue;
+        };
+        slots.retain(|(n, _)| *n < replicas);
+        let Some(began) = slots.iter().map(|(_, at)| *at).max() else {
+            continue;
+        };
+        let trial = OnTrial {
+            id: format!("{app}/{pod}/{generation}.{began}"),
+            wave: TrialWave::default(),
+            of: replicas,
+            failed: false,
+            steps: None,
+            in_place: true,
+        };
+        out.push(OnTry {
+            app,
+            pod,
+            generation,
+            slots: slots.into_iter().map(|(n, _)| n).collect(),
+            trial,
+        });
+    }
+    Ok(out)
+}
+
+pub(super) fn all_on_try(c: &Connection) -> Result<Vec<OnTry>> {
+    let mut st =
+        c.prepare_cached("SELECT app, pod, ordinal, at FROM disk_slot WHERE phase = 'try'")?;
+    let tries = st.query_map([], |r| {
+        let (app, pod): (String, String) = (r.get(0)?, r.get(1)?);
+        Ok((InstanceId::new(&app, &pod, r.get(2)?), db::u(r.get(3)?)))
+    })?;
+    let tries = tries.collect::<rusqlite::Result<Vec<_>>>()?;
+    on_try(tries.into_iter(), |app, pod| {
+        if !trial::routed(c, app, pod)? {
+            return Ok(None);
+        }
+        let declared = db::get_typed::<Pod>(c, Kind::Pod, app, pod)?;
+        Ok(declared.map(|(p, generation)| (generation, p.replicas)))
+    })
+}
+
+impl super::ClusterSnapshot {
+    pub(crate) fn on_try(&self) -> Result<Vec<OnTry>> {
+        let tries = (self.disk_slots.iter()).filter(|(_, s)| s.phase == Phase::Try);
+        let tries: Vec<_> = tries.map(|(i, s)| (i.clone(), s.at)).collect();
+        if tries.is_empty() {
+            return Ok(Vec::new());
+        }
+        let routed = trial::with_route(self);
+        on_try(tries.into_iter(), |app, pod| {
+            let declared = (self.pods.iter()).find(|(a, p, _)| a == app && p.name == pod);
+            let declared = declared.filter(|_| routed.contains(&(app, pod)));
+            Ok(declared.map(|(_, p, generation)| (*generation, p.replicas)))
+        })
+    }
+}
+
 // ───────────────────────────── going back ─────────────────────────────
 
 /// Whether what broke `generation` is over by now: it was said of a pod that is ready again. The
@@ -791,6 +893,9 @@ pub(crate) struct ViewDiskSlots {
     /// The images that are in use although no pod may run them now.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub images: BTreeSet<ImageRef>,
+    /// The slots that go back to the version before at the third exit.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub tries: BTreeSet<InstanceId>,
 }
 
 /// An image to download ahead of its pod. It is reported like a pod that was placed `at`.
@@ -843,7 +948,9 @@ fn section(c: &Connection, machine: MachineId) -> Result<ViewDiskSlots> {
         };
         let image = ImageRef(pod.image.clone());
         out.images.insert(image.clone());
-        if slot.phase == Phase::Fetch && !slot.fetched {
+        if slot.phase == Phase::Try {
+            out.tries.insert(i);
+        } else if !slot.fetched {
             let pull = super::secrets::ImagePull::of(&pod.image, pod.image_credentials.as_ref());
             out.fetch.push(ViewFetch {
                 instance: i,
@@ -910,7 +1017,9 @@ pub(super) fn sentence(
         let gone = super::quota::need(old.resources.as_ref());
         let need = super::quota::need(next.resources.as_ref());
         if let Some(why) = super::quota::blocked_without(c, i, &gone, &need)? {
-            return Ok(format!("{counts}; {what} when the quota has room: {why}"));
+            return Ok(format!(
+                "{counts}; {what} when the quota has room: without the pod that stops, {why}"
+            ));
         }
         let mut request = alloc::resources_quantity(next.resources.as_ref())?;
         let (disk, _) = super::machines::pod_volume_disk(c, app, next)?;
