@@ -20,7 +20,7 @@ from fixture import api, controller
 from nabedra_container_apps import App, AuthenticationError, Cluster, Secret, UsageWebhook, webhook
 
 LABELS = {"team": "red", "work": "meter"}
-MACHINE = {"pool": "west"}
+MACHINE = {"ingress": "true", "pool": "west"}  # the first machine is an ingress by itself
 MIB = 1 << 20
 CLOCKS = ("cpu_reserved_core_ms", "memory_reserved_mib_ms", "pod_ms", "disk_mib_ms")
 BYTES = ("egress_bytes", "private_bytes", "ingress_bytes")
@@ -33,6 +33,7 @@ FAILED = []
 BATCHES = {}
 RECEIVED = Counter()
 TRANSFERS = {}
+GROUPS = Path.cwd() / "groups"
 
 
 def check(label, condition, *data):
@@ -50,8 +51,8 @@ def until(test, seconds=30):
     raise TimeoutError()
 
 
-def output(*args):
-    return sp.check_output(args, text=True, stderr=sp.DEVNULL).strip()
+def output(*args, **options):
+    return sp.check_output(args, text=True, **options).strip()
 
 
 @contextmanager
@@ -61,7 +62,7 @@ def peers():
     ns = "/run/netns/" + os.environ["ORIGIN"]
     listener = HERE / "listener.py"
     origin = sp.Popen(["nsenter", "--net=" + ns, "python3", "-I", "-u", listener, "11.55.0.1"],
-                      stdout=sp.PIPE, text=True)
+                      stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
     cid = None
     try:
         assert origin.stdout.readline().strip() == "ready 11.55.0.1"
@@ -82,7 +83,7 @@ def peers():
         origin.terminate()
         print("external", origin.communicate(timeout=10)[0].splitlines())
         if cid:
-            print("app", output("docker", "logs", cid).splitlines())
+            print("app", output("docker", "logs", cid, stderr=sp.STDOUT).splitlines())
             output("docker", "rm", "-f", cid)
 
 
@@ -137,8 +138,33 @@ def records():
     return [r for batch in list(BATCHES.values()) for r in batch["records"]]
 
 
+def segments(text):
+    """TCP segments sent again, and those the other end reported as received twice."""
+    lines = [line.split() for line in text.splitlines()]
+    found = {k: int(v) for names, values in zip(lines[::2], lines[1::2]) for k, v in zip(names[1:], values[1:])}
+    return found["RetransSegs"], found["TCPDSACKRecvSegs"]
+
+
+def counters():
+    """The origin's repeated segments, and the packets and bytes of each address in nca_meter."""
+    origin = segments(output("ip", "netns", "exec", os.environ["ORIGIN"], "cat", "/proc/net/snmp", "/proc/net/netstat"))
+    meter = {}
+    for item in json.loads(output("nft", "-j", "list", "table", "inet", "nca_meter"))["nftables"]:
+        for element in item.get("set", {}).get("elem", []):
+            element = element["elem"]
+            meter[item["set"]["name"], element["val"]] = element["counter"]["packets"], element["counter"]["bytes"]
+    return origin, meter
+
+
+def difference(before, after):
+    origin = tuple(b - a for a, b in zip(before[0], after[0]))
+    meter = {" ".join(k): tuple(b - a for a, b in zip(before[1].get(k, (0, 0)), v)) for k, v in after[1].items()}
+    return "origin RetransSegs, TCPDSACKRecvSegs", origin, "nca_meter packets, bytes", {k: v for k, v in meter.items() if any(v)}
+
+
 def traffic(box, host, operation, counter):
-    code = f"""python3 - <<'PY'
+    code = f"""cat /proc/net/snmp /proc/net/netstat
+python3 - <<'PY'
 import http.client
 c = http.client.HTTPConnection("{host}", 8080, timeout=12)
 send = "{operation}" == "POST"
@@ -146,12 +172,24 @@ c.request("{operation}", "/", b"x" * (10 << 20) if send else None)
 response = c.getresponse()
 data = response.read()
 assert response.status == 200 and data == (b"ok" if send else b"y" * (10 << 20))
-print(10 << 20)
-PY"""
+print("complete", 10 << 20)
+PY
+code=$?
+cat /proc/net/snmp /proc/net/netstat
+exit $code"""
+    before = counters()
     TRANSFERS[counter] = time.time_ns() // 1_000_000
-    result = box.run(code, timeout="20s")
-    check(operation + " " + host, result.exit_code == 0 and result.stdout.strip() == str(10*MIB),
-          "exit", result.exit_code, "bytes", 10*MIB if result.exit_code == 0 else None)
+    try:
+        result = box.run(code, timeout="20s")
+    finally:
+        time.sleep(.3)
+        print("counted", operation, host, *difference(before, counters()))
+    first, done, last = result.stdout.partition(f"complete {10*MIB}\n")
+    check(operation + " " + host, result.exit_code == 0 and bool(done),
+          "exit", result.exit_code, "bytes", 10*MIB if done else None)
+    if done:
+        print("guest RetransSegs, TCPDSACKRecvSegs", tuple(b - a for a, b in zip(segments(first), segments(last))))
+    print("guest stderr", repr(result.stderr[-2000:]))
 
 
 def held(stage, expected, team="red"):
@@ -198,6 +236,33 @@ def create(boxes):
 
 
 @contextmanager
+def memory(box, step):
+    """What the engine's group reported last during a step that can end the engine for want of memory."""
+    unit = f"nca-sandbox@{box.id}.service"
+    stop, last, top = threading.Event(), {}, Counter()
+
+    def watch():
+        while not stop.wait(.05):
+            for group in GROUPS.glob("system.slice/*/" + unit):
+                try:
+                    last.update(line.split() for line in (group / "memory.events").read_text().splitlines())
+                    last["memory.max"] = (group / "memory.max").read_text().strip()
+                    top["memory.current"] = max(top["memory.current"], int((group / "memory.current").read_text()))
+                except (OSError, ValueError):  # the group goes away with its engine
+                    pass
+
+    thread = threading.Thread(target=watch)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+        print("engine memory", step, last, "highest", dict(top), "unit",
+              output("systemctl", "show", "-p", "Result,ActiveState,ExecMainStatus", unit).split())
+
+
+@contextmanager
 def capture_partial(db):
     """Keep the completed observations even if a later operation stops the run."""
     try:
@@ -215,7 +280,7 @@ def capture_partial(db):
 
 
 def journey(admin, db):
-    admin.machines.label("0000000000000001", MACHINE)
+    admin.machines.label("0000000000000001", {"pool": "west"})
     admin.quotas.set({"team": "blue"}, pods=0)
     admin.quotas.set({"team": "red"}, pods=1)
     admin.deploy(App("db", image=os.environ["APP_IMAGE"],
@@ -238,12 +303,14 @@ def journey(admin, db):
             held("resized", LARGE)
             traffic(box, "db.internal", "POST", "private_bytes")
             queued = pending(admin, db)
-            box.sleep()
+            with memory(box, "sleep"):
+                box.sleep()
             start = time.monotonic()
             check("sleep", box.state == "asleep", box.state)
             held("sleep", ASLEEP)
             wait_phase(start)
-            result = box.run("true")
+            with memory(box, "wake"):
+                result = box.run("true")
             start = time.monotonic()
             check("wake", result.exit_code == 0 and box.refresh().state == "running", box.state)
             held("wake", LARGE)
@@ -284,8 +351,9 @@ def review(db, box, queued):
     rows = [r for r in records() if r["kind"] == "sandbox" or r["resource_id"] == box]
     check("identity", rows and all(
         r["kind"] == "sandbox" and r["resource_id"] == box and
-        r["labels"] == LABELS and r["machine_labels"] == MACHINE for r in rows),
-        len(rows), [(r["resource_id"], r["labels"], r["machine_labels"]) for r in rows[:1]])
+        r["labels"] == LABELS and r["machine_labels"] == MACHINE for r in rows), len(rows))
+    for r in rows:
+        print("identity", r["id"], r["kind"], r["resource_id"], r["labels"], r["machine_labels"])
     states = ["sandbox.starting", "sandbox.resizing", "sandbox.asleep",
               "sandbox.starting", "sandbox.removed"]
     changes = [(ts, e) for ts, e in events(db, box) if e in states]
@@ -335,6 +403,8 @@ def main():
     while os.getloadavg()[0] >= 8:
         time.sleep(2)
     print("load", os.getloadavg()[0])
+    GROUPS.mkdir()
+    sp.run(["mount", "-t", "cgroup2", "none", GROUPS], check=True)  # /sys was mounted again without it
     with ExitStack() as stack:
         add = stack.enter_context
         key = add(controller())
@@ -351,12 +421,7 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         frames = traceback.extract_tb(exc.__traceback__)
-        print(type(exc).__name__, getattr(exc, "status", None),
+        print(type(exc).__name__, getattr(exc, "status", None), str(exc)[:600],
               [(Path(f.filename).name, f.lineno) for f in frames[-8:]])
-        for reason in ("sandbox network unavailable", "sandbox did not start", "no machine has room",
-                       "sandbox assignment ended", "invalid image", "not ready", "sandbox startup failed",
-                       "sandbox operation failed", "did not finish in 60 seconds"):
-            if reason in str(exc):
-                print(reason)
         print("verified so far", dict(RECEIVED))
         sys.exit(1)
