@@ -31,10 +31,14 @@ manifest = json.dumps({
 
 
 class Registry(BaseHTTPRequestHandler):
+    default_request_version = "HTTP/1.0"
+
     def log_message(self, *_):
         pass
 
     def serve(self, send):
+        with open("requests", "a") as log:
+            print(round(time.monotonic(), 6), self.command, self.path, file=log)
         path = self.path.partition("?")[0]
         if path in ("/v2/", "/v2"):
             data, kind = b"{}", "application/json"
@@ -50,7 +54,7 @@ class Registry(BaseHTTPRequestHandler):
         if data is blob and send:
             start = time.monotonic()
             time.sleep(2)
-            Path("work/fetch").write_text(json.dumps(
+            Path("fetch").write_text(json.dumps(
                 {"layer_get_bytes": len(blob), "start": start, "release": time.monotonic()}))
         self.send_response(200)
         self.send_header("Content-Length", str(len(data)))
@@ -69,5 +73,5 @@ class Registry(BaseHTTPRequestHandler):
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Registry) as server:
-    Path("work/control").write_text(f"127.0.0.1:{server.server_port}/probe/cold:first")
+    Path("control").write_text(f"127.0.0.1:{server.server_port}/probe/cold:first")
     server.serve_forever()
