@@ -10,6 +10,7 @@ learn its address and authority from a branch that only holds those two. Nothing
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess as sp
@@ -22,6 +23,8 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
 REPOSITORY = "nabedra/container-apps"
+# The shared runner keeps only the AWS settings in this process. GitHub's own login gets none of them.
+GITHUB = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
 SHARED = HERE.parent / "shared-ec2/run.py"
 spec = importlib.util.spec_from_file_location("shared", SHARED)
 shared = importlib.util.module_from_spec(spec)
@@ -34,7 +37,7 @@ MINUTES, SERVED = 45, 39  # the cluster ends, and with it every key, before the 
 
 
 def gh(*args, raw=False):
-    p = sp.run(["gh", *args], capture_output=True, timeout=120)
+    p = sp.run(["gh", *args], capture_output=True, timeout=120, env=GITHUB)
     if p.returncode:
         raise RuntimeError("gh " + args[0] + " " + p.stderr.decode(errors="replace")[:200])
     return p.stdout if raw else p.stdout.decode()
@@ -97,7 +100,7 @@ class Clients:
         text = json.dumps(dict(address=address, ca=ca))
         body = {"tree": [{"path": "cluster.json", "mode": "100644", "type": "blob", "content": text}]}
         tree = json.loads(sp.run(["gh", "api", "-X", "POST", f"repos/{REPOSITORY}/git/trees", "--input", "-"],
-                                 input=json.dumps(body).encode(), capture_output=True, check=True).stdout)["sha"]
+                                 input=json.dumps(body).encode(), capture_output=True, check=True, env=GITHUB).stdout)["sha"]
         commit = api("git/commits", "POST", message="Test only: where this run's cluster is", tree=tree)["sha"]
         self.ref = f"test/130r-cluster-{self.id}"
         api("git/refs", "POST", ref="refs/heads/" + self.ref, sha=commit)
