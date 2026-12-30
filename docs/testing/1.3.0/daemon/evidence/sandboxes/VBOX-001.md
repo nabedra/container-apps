@@ -49,7 +49,8 @@ them costs the time, nor how much of the difference is chance: each run has
 one group of 20.
 
 The control of that first run failed on its own registry, which Docker 29
-could not read. [Output of that run](assets/VBOX-001/run.txt)
+could not read. [Output](assets/VBOX-001/run.txt), [result](assets/VBOX-001/done.json)
+and [machine](assets/VBOX-001/ec2.json) of that run.
 
 ## Machine
 
