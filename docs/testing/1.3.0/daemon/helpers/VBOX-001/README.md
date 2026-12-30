@@ -28,8 +28,8 @@ judged. The run of 2026-12-29 used its own EC2 program, last present at `69dfba5
 - **Steps.** For each guest the output lists the milliseconds from the request to its folder, its
   disk, systemd starting and having started the engine, the engine's socket, the virtual machine,
   the guest's kernel, the answer to create and the reply. They come from file times, systemd's
-  journal and the guest's uptime, which has a resolution of 10 ms. They are read after the timed
-  part and judge nothing.
+  journal and the guest's uptime. File times can be 4 ms early and the uptime has a resolution of
+  10 ms. All are read after the timed part and judge nothing.
 - **Contents.** One guest of each group runs the tools after its timed command.
 - **Control.** `registry.py` serves BusyBox with an added file and holds back its only layer for two
   seconds. It logs each request with its time. The request and the release of the layer must lie
