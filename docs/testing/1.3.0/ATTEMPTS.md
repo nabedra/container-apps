@@ -148,7 +148,7 @@ and used no attempt. The two blocked records were taken along.
 
 | Record | Attempts used | Result | Product of the counted run |
 | --- | ---: | --- | --- |
-@@R001@@
+| VBOX-001 | 2 | PASS. In the first, 4 of 20 starts at once took longer than a second | `791e33558` |
 | VBOX-002 | 1 | PASS | `63f97d169` |
 @@R003@@
 @@R004@@
@@ -177,7 +177,12 @@ and used no attempt. The two blocked records were taken along.
 | A fork stopped the original until its disk copy was synced | #1081: only the clone happens inside the pause |
 | A redirect could send guest traffic past the gateway and its counters | #1065: no ICMP redirects |
 | The first Matplotlib import timed out in a new sandbox | #1063: the font list is part of the default image |
-@@DEFECTS@@
+| Twenty starts at once waited in systemd's queue and for the disk | #1084: at most two requests to systemd at a time, no helper program, and the new disk is synced beside the boot |
+| A fork's original stood still for seconds while its memory was written | #1089: memory that was never used is left out, and a fork writes past the page cache |
+| A wake whose guest never answered left the sandbox `failed` and its files out of reach | #1090: it starts from its disk in the same call |
+| A resized sandbox could hang at its wake after heavy writing | #1091: its engine wakes without io_uring |
+| A restart of the machine, a dead engine or a wake that failed once left a sandbox `failed` for good | #1093: it is `asleep` with the reason, and the next use starts it |
+| The sandbox runtime could not be built for a release any more | #1086: the package pins follow Alpine's revisions, and the kernel builds on processors with AMX |
 
 ### Judged and not run again
 
