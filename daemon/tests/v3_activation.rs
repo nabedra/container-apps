@@ -8,7 +8,7 @@ use nabedra_container_apps::{
     ContainerRuntime, ErrorCode,
     cluster::{InitOptions, init},
     raft::TypeConfig,
-    types::{Command, ContainerId, Entry, Millis, Outcome, now_ms},
+    types::{Command, ContainerId, Entry, ImageRef, Millis, Outcome, now_ms},
 };
 use openraft::{EntryPayload, type_config::alias::EntryOf};
 use serde_json::{Value, json};
@@ -530,6 +530,15 @@ async fn activation_clock_preserved() {
     assert_eq!(pending.len(), 3);
     assert!(pending.iter().all(|(id, _)| id.ends_with(":pending")));
     clock(start);
+    // A held create keeps every later start wave of its machine waiting. With the image there
+    // already, the pods of a machine start in one wave: a pull that ends between two of them
+    // would split it.
+    for node in &fx.cluster.nodes {
+        node.rt
+            .pull(&ImageRef("fixture/clock:1".into()), None)
+            .await
+            .unwrap();
+    }
     for node in 0..3 {
         fx.label(node, "clock").await;
     }

@@ -449,6 +449,15 @@ async fn autoscaling() {
     let declarations: Vec<_> = scenarios.iter().map(|s| s.declaration.clone()).collect();
     let before = fixture.applied(leader);
     let revision = fixture.deploy(leader, declarations.clone()).await["revision"].clone();
+    // A push reads what its controller has applied and doesn't catch up with the leader first:
+    // until the deploy is applied there it answers 404, to a customer too.
+    let deployed = fixture.applied(leader);
+    for node in 0..3 {
+        wait_until(LONG, "every controller has applied the deploy", || async {
+            (fixture.applied(node) >= deployed).then_some(())
+        })
+        .await;
+    }
     let a = BASE + 5 * SECOND;
     clock(a);
     for scenario in &scenarios {
