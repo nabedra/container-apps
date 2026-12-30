@@ -1,7 +1,8 @@
 # VBOX-008
 
-Use a private Linux clone at `e9b95e0fa4ac0880a7ac067fa891820c386ecef6`,
-with this directory and the VBOX-025 store fixture copied in. The local
+Use a private Linux clone at `18ad54a4c7f9b506beed43abecf568f2f8ca9390`,
+the commit that `BASE` in `ec2.py` names, with this directory copied in.
+The runner refuses another commit. The local
 runner needs AWS CLI and boto3 1.45.8. Set `runtime` to the guest runtime
 from `scripts/sandbox/build-runtime` and `settings_root` to the directory
 containing the two Nabedra repositories with approved AWS settings. Use
@@ -54,3 +55,7 @@ a fresh enrollment uses a second empty XFS filesystem on that first
 instance. For the control, enable spare capacity on the controller and
 observe two 20-second windows with the idle threshold set to 15 seconds,
 then end the worker permanently and check its sandbox record.
+
+If a step fails, `diagnose` prints the error, the sandboxes and machines
+with their reasons, and the engine units of both workers with their results
+and journal. No observation depends on it.
