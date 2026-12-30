@@ -1,0 +1,49 @@
+system macOS-15.8.3-arm64-arm-64bit-Mach-O arm64
+client 449e6d077af9fcf4a0d0462bed42ff7d85e4a0b3251ac13902d42c83a72fdcf6 4714640 bytes
+nca 1.3.0 (admin API v3)
+OpenSSH_9.9p2, LibreSSL 3.3.6 at /usr/bin/ssh
+openrsync: protocol version 29
+credential received for the expected cluster
+{"case": "context owner", "ok": true}
+{"case": "quota", "ok": true, "limits": [3000, 5368709120, 3]}
+{"case": "sandbox key main", "ok": true}
+{"case": "context main", "ok": true}
+{"case": "MCP tools/list", "ok": true, "count": 10}
+{"case": "ssh-config twice", "ok": true, "identical": true, "box_entries": 1, "unrelated": true, "entry": true, "kept": true, "read": ["user runner", "hostname unrelated.invalid", "port 2222", "nohostauthenticationforproxycommand no"]}
+{"case": "sandbox new macos-laptop", "ok": true, "exit": 0}
+{"case": "ready macos-laptop", "ok": true, "state": "running", "seconds": 0.96}
+{"case": "box list with macos-laptop", "ok": true, "names": ["macos-laptop"]}
+{"case": "run exit 37", "ok": true, "exit": 37}
+{"case": "nca box ssh macos-laptop", "ok": true, "exit": 0}
+{"case": "ssh macos-laptop", "ok": true, "exit": 0}
+{"case": "scp", "ok": true, "size": 1048576, "source": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83", "guest": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "rsync", "ok": true, "size": 1048576, "local": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "distinct SSH session identities", "ok": true, "observed": 2}
+{"case": "verified same SSH host", "ok": true, "matches": 2}
+{"case": "no session key left behind", "ok": true, "left": []}
+VS Code 1.151.1 c802ae7f615d363e
+extensions ms-vscode-remote.remote-ssh@0.128.0 nca-check.vbox010@0.0.1
+{"case": "VS Code Remote SSH edit and read", "ok": true, "seconds": 38.8, "version": "1.151.1", "remote": "ssh-remote", "folder": "vscode-remote://ssh-remote+macos-laptop.box/root/project", "before": "before\n", "edited": true, "saved": true, "after": "before\nedited from macos over Remote SSH\n", "kernel": "7.2.8"}
+{"case": "the sandbox holds the edit", "ok": true, "note": ["before", "edited from macos over Remote SSH"], "kernel": "7.2.8", "server_processes": "5"}
+{"case": "sandbox key revoke", "ok": true}
+{"case": "context revoke", "ok": true}
+{"case": "private listeners", "ok": true, "forward": ["127.0.0.1"], "guest": [[true, 18210]], "cluster": {"ports": [7400, 8080, 8443], "api": 7400}}
+{"case": "revoke live", "ok": true, "echoed": 14}
+{"case": "revoke disconnect", "ok": true, "seconds": {"ssh": 0.423, "output": 0.205, "forward": 0.695}, "ssh_exit": 255, "output_exit": 1, "clock_doubt": 0.065}
+{"case": "revoke reconnect", "ok": true, "nca_ssh_exit": 255, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "revoke server still live", "ok": true}
+{"case": "sandbox key expire", "ok": true}
+{"case": "context expire", "ok": true}
+{"case": "administrator key refused", "ok": true, "revoke": 200, "exit": 1, "error": "error: unauthenticated: invalid or expired credential (request req_1a9831e6a3124cfb87ba389ee02d60b6)"}
+{"case": "expire live", "ok": true, "echoed": 14}
+{"case": "expire disconnect", "ok": true, "seconds": {"ssh": 1.015, "output": 0.704, "forward": 0.222}, "ssh_exit": 255, "output_exit": 1, "clock_doubt": 0.064}
+{"case": "expire reconnect", "ok": true, "nca_ssh_exit": 255, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "expire server still live", "ok": true}
+{"case": "sandbox new macos-minimal", "ok": true, "exit": 0}
+{"case": "ready macos-minimal", "ok": true, "state": "running", "seconds": 1.09}
+{"case": "box list with macos-minimal", "ok": true, "names": ["macos-minimal"]}
+{"case": "nca box ssh macos-minimal", "ok": true, "exit": 0}
+{"case": "ssh macos-minimal", "ok": true, "exit": 0}
+{"case": "image without sshd", "ok": true, "image": "BusyBox v1.38.0 (2026-05-13 02:21:49 UTC) multi-call binary.", "sshd_on_its_disk": [], "tools_disk": "/.nca/bin/sshd"}
+cluster side told 200
+macos incomplete cases []

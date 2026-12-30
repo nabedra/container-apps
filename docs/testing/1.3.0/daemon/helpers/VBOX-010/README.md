@@ -16,12 +16,13 @@ native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the contr
 
 - **Credential.** Each job makes a key pair and uploads its public half as an
   artifact. [ec2.py](ec2.py), which started the run, takes it only from that
-  run and gives it to the machine. `serve.py` seals one administrator's key of this throwaway
-  cluster to it (CMS, AES-256-GCM, RSA-OAEP). The job accepts it only if it
-  names the certificate authority given at the start. The key ends after 45
-  minutes. The job uses it for the context, the quota and the sandbox keys,
-  then has it revoked and checks that it is refused. All other steps use
-  sandbox keys. `serve.py` revokes every key before it ends.
+  run and gives it to the machine. `serve.py` seals one administrator's key
+  of this throwaway cluster to it (CMS, AES-256-GCM, RSA-OAEP). The job
+  accepts it only if it names the certificate authority given at the start.
+  The key ends after 45 minutes. The job uses it for the context, the quota
+  and the sandbox keys, then has it revoked and checks that it is refused.
+  All other steps use sandbox keys. `serve.py` revokes every key before it
+  ends.
 - **Certificate.** The API's certificate names the machine's public address
   and the client verifies it. A dry run shows that a certificate of another
   authority is refused.
