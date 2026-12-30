@@ -1,11 +1,18 @@
-//! The meter reads the engine's own cgroup. The idle clock is monotonic,
-//! starts again after an observation gap, and includes open relay sessions.
+//! The meter reads the engine's own cgroup. The idle clock is monotonic and
+//! includes open relay sessions. Every idle Linux guest has short bursts of
+//! its own (a timer unit, a device interrupt), so the limit of 5% of one core
+//! applies to an average, never to a single reading.
 use super::{Assignment, MachineContext, Result, Vm};
 use crate::types::*;
 use crate::{Error, sandbox};
+use std::collections::VecDeque;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+/// Long enough that a burst of a few hundred milliseconds isn't work, short
+/// enough that a steady load restarts the idle clock within seconds.
+const WINDOW: Duration = Duration::from_secs(10);
 
 pub(super) struct Activity {
     incarnation: u64,
@@ -18,7 +25,8 @@ struct Observation {
     sessions: usize,
     last_used: Option<Millis>,
     idle_since: Option<Instant>,
-    previous: Option<(Instant, u64)>,
+    /// CPU readings of the last [`WINDOW`], oldest first.
+    readings: VecDeque<(Instant, u64)>,
 }
 
 pub struct Session(Arc<Activity>);
@@ -120,28 +128,27 @@ impl Activity {
         state.group = group;
         let instant = Instant::now();
         let wall = now_ms();
-        let low = match (state.previous, cpu) {
-            (Some((before, prev)), Some(now)) if now >= prev => {
-                let elapsed = instant.duration_since(before);
-                elapsed <= Duration::from_secs(3)
-                    && u128::from(now - prev) * 20 < elapsed.as_micros()
-            }
-            _ => false,
-        };
-        state.previous = cpu.map(|u| (instant, u));
+        let load = state.load(instant, cpu);
         if state.sessions != 0 || active == Some(true) {
             state.last_used = Some(wall);
         }
         let since = wall.saturating_sub(a.used_at);
-        if state.sessions != 0 || active != Some(false) || !low {
+        if state.sessions != 0 || active == Some(true) || load == Load::Work {
             state.idle_since = None;
-        } else {
+        } else if active == Some(false) {
             state.idle_since.get_or_insert(instant);
         }
-        if state.last_used.is_some_and(|at| at > a.used_at) && since >= 60_000 {
-            return Some(SandboxReport::Used);
+        if let Some(at) = state.last_used.filter(|at| *at > a.used_at)
+            && since >= 60_000
+        {
+            return Some(SandboxReport::Used { at });
         }
+        // An unanswered probe or a burst only postpones sleep to a later
+        // reading. A command can't have started unseen in between: it opens
+        // a session here first.
         if let Some(after) = a.sleep_after
+            && active == Some(false)
+            && load == Load::Low
             && since >= after
             && state
                 .idle_since
@@ -150,6 +157,52 @@ impl Activity {
             return Some(SandboxReport::Idle);
         }
         None
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Load {
+    Low,
+    /// At or above the limit since the last reading, but not over the window.
+    Burst,
+    /// At or above the limit in both, or unknown.
+    Work,
+}
+
+impl Observation {
+    fn load(&mut self, at: Instant, cpu: Option<u64>) -> Load {
+        let Some(used) = cpu else {
+            self.readings.clear();
+            return Load::Work;
+        };
+        let last = self.readings.back().copied();
+        // Keep one reading at or before the start of the window.
+        while self
+            .readings
+            .get(1)
+            .is_some_and(|(from, _)| at.duration_since(*from) >= WINDOW)
+        {
+            self.readings.pop_front();
+        }
+        let first = self.readings.front().copied();
+        self.readings.push_back((at, used));
+        let (Some(last), Some(first)) = (last, first) else {
+            return Load::Work;
+        };
+        // After a longer gap an average could hide work that came and went.
+        if used < last.1 || at.duration_since(last.0) > WINDOW {
+            self.readings.clear();
+            self.readings.push_back((at, used));
+            return Load::Work;
+        }
+        let busy = |(from, before): (Instant, u64)| {
+            u128::from(used.saturating_sub(before)) * 20 >= at.duration_since(from).as_micros()
+        };
+        match (busy(last), busy(first)) {
+            (false, _) => Load::Low,
+            (true, false) => Load::Burst,
+            (true, true) => Load::Work,
+        }
     }
 }
 
