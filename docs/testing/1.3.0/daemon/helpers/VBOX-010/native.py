@@ -79,15 +79,23 @@ def clean(text):
         text = text.replace(secret, "***")
     text = re.sub(r"-----BEGIN.*?-----END[^\n]*", "***", text, flags=re.S)
     text = re.sub(r"nca(_v1|_tok_|j_)\S*", "***", text)
-    return re.sub(r"[A-Za-z0-9+/_=-]{60,}", "***", text)
+    # Anything else that long, except a SHA-256. The hex of a secret is among SECRETS.
+    return re.sub(r"[A-Za-z0-9+/_=-]{60,}", lambda m: m[0] if re.fullmatch("[0-9a-f]{64}", m[0]) else "***", text)
 
 
 def say(*values):
-    print(clean(" ".join(str(v) for v in values)), flush=True)
+    """To the log and to the file that is uploaded. Nothing else may write to that file."""
+    text = clean(" ".join(str(v) for v in values))
+    print(text, flush=True)
+    with (OUT / "run.txt").open("a", encoding="utf-8", newline="\n") as f:
+        f.write(text + "\n")
 
 
 def hide(key):
-    """Before its first use: the runner masks a value from the moment it reads this command."""
+    """Before its first use: the runner masks a value from the moment it reads this command.
+
+    The command itself holds the value, so it goes to the runner alone, never through say().
+    """
     for part in {key, *components(key)}:
         SECRETS.add(part)
         if os.environ.get("GITHUB_ACTIONS"):
