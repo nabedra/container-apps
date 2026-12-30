@@ -20,6 +20,8 @@ freeze and the status. Attempts are in [ATTEMPTS.md](ATTEMPTS.md).
 
 The client's rate, its timeout, the number of requests and runs, and the last 25 s are unchanged.
 
+**Result on 1.2.12:** [PASS](daemon/evidence/rollouts/VROLL-003.md). COR-082 is replaced and is not run again. Its verdicts stay as they are.
+
 ## VROLL-004 replaces VROLL-001
 
 [VROLL-001](../1.2.6-rollouts/daemon/rubrics/rollouts.csv) and [its last run](../1.2.12/daemon/evidence/recheck/VROLL-001.md): the program
