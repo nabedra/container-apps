@@ -255,3 +255,14 @@ index bbe1b1a..9b64360 100644
      pub fn device_tree(&self) -> Arc<Mutex<DeviceTree>> {
          self.device_manager.lock().unwrap().device_tree()
      }
+diff --git a/cloud-hypervisor/src/bin/ch-remote.rs b/cloud-hypervisor/src/bin/ch-remote.rs
+--- a/cloud-hypervisor/src/bin/ch-remote.rs
++++ b/cloud-hypervisor/src/bin/ch-remote.rs
+@@ -750,6 +750,7 @@
+ fn snapshot_config(url: &str) -> String {
+     let snapshot_config = api::VmSnapshotConfig {
+         destination_url: String::from(url),
++        direct: false,
+     };
+ 
+     serde_json::to_string(&snapshot_config).unwrap()
