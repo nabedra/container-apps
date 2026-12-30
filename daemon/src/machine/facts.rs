@@ -146,47 +146,6 @@ fn measure_local(data_dir: &Path) -> MachineFacts {
     }
 }
 
-/// The engine runs as a dynamic user with no capabilities. Only ask systemd
-/// for a supplementary group when the device requires one.
-pub(crate) fn kvm_group(device: &std::fs::Metadata) -> Result<Option<u32>, &'static str> {
-    use std::os::unix::fs::MetadataExt;
-    if device.mode() & 0o006 == 0o006 {
-        return Ok(None);
-    }
-    if device.gid() == 0 || device.mode() & 0o060 != 0o060 {
-        return Err("give a dedicated non-root group read and write access to /dev/kvm");
-    }
-    Ok(Some(device.gid()))
-}
-
-/// A numeric supplementary group can still require a host group lookup
-/// at service start. Large groups may need more space for the member list.
-fn group_exists(gid: u32) -> bool {
-    let mut buffer = vec![0; 4096];
-    loop {
-        let mut group = std::mem::MaybeUninit::<libc::group>::uninit();
-        let mut result = std::ptr::null_mut();
-        // SAFETY: both output slots and the scratch buffer are writable for
-        // the call. No pointers into the buffer are retained.
-        let rc = unsafe {
-            libc::getgrgid_r(
-                gid,
-                group.as_mut_ptr(),
-                buffer.as_mut_ptr(),
-                buffer.len(),
-                &mut result,
-            )
-        };
-        if rc != libc::ERANGE {
-            return rc == 0 && !result.is_null();
-        }
-        if buffer.try_reserve(buffer.len()).is_err() {
-            return false;
-        }
-        buffer.resize(buffer.len() * 2, 0);
-    }
-}
-
 /// Check local prerequisites before contacting the release source. Repeat this
 /// probe so installing a missing tool does not require restarting the daemon.
 pub(crate) fn sandbox_host() -> Result<(), &'static str> {
@@ -205,16 +164,13 @@ pub(crate) fn sandbox_host() -> Result<(), &'static str> {
     if (next(), next()) < (6, 8) {
         return Err("upgrade the host Linux kernel to 6.8 or later");
     }
-    let kvm = std::fs::OpenOptions::new()
+    if std::fs::OpenOptions::new()
         .read(true)
         .write(true)
         .open("/dev/kvm")
-        .and_then(|file| file.metadata())
-        .map_err(|_| "enable nested virtualization and allow access to /dev/kvm")?;
-    if let Some(gid) = kvm_group(&kvm)?
-        && !group_exists(gid)
+        .is_err()
     {
-        return Err("configure a host group matching the numeric group ID of /dev/kvm");
+        return Err("enable nested virtualization and allow access to /dev/kvm");
     }
     let path = std::env::var_os("PATH").unwrap_or_default();
     let has = |tool: &str| {

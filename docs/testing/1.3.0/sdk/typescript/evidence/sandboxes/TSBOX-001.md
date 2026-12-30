@@ -1,65 +1,97 @@
-# TSBOX-001 · FAIL
+# TSBOX-001 · every sentence observed, both SDKs agree
 
-The first pair of Python calls returned different results for
-`import matplotlib.pyplot as plt; data = [12,30]`. The saved frames
-point to the [first import](../../helpers/TSBOX-001/check.py#L245) and
-the [field comparison](../../helpers/TSBOX-001/check.py#L174). One or
-more of exit code, timeout, next offset, truncation, stdout, stderr,
-combined output, value and error differed. The logger kept the line
-number but dropped the field name. Command IDs and PNGs are compared
-separately. This observation cannot distinguish a guest difference
-from an SDK defect.
-
-The failure stopped the Python group before state reuse, the sum,
-the chart and the traceback. No check ran twice. If a repeat is
-authorized, the next check would retain the differing field and
-compare both clients' readings of the same guest command before
-checking state reuse.
+On 2026-12-30 the whole record ran at `80b112e71` on one EC2 machine, with the
+default image that ships Matplotlib's font list. The check compared 507 values
+between the TypeScript and the Python SDK. None differed. The status table
+holds the verdict.
 
 [Package and exports](assets/TSBOX-001/package.txt) ·
 [Live run and hashes](assets/TSBOX-001/run.txt) ·
+[Slow guest](assets/TSBOX-001/image.txt) ·
 [Fixture and commands](../../helpers/TSBOX-001/README.md)
 
-One run on 2026-12-29 used `17e90bdf96e889a3c3516d690c7838c74b288b37`
-on WSL Ubuntu x86_64, Linux 6.18.58.1, systemd 259, Docker 29.1.3 and
-one isolated controller with KVM and a sparse 144 GiB XFS volume.
-The runtime inputs came from `b27530db2`. The running controller
-SHA-256 was `35b39579ab4594e2b810f1c0a2237d815578c0432197be8fde2ca08b84ddbefc`.
-The live log identifies ingress as `nca`, the guest as `-` and the
-original driver by the unlabelled hash after the image digest.
-Temporary release trust, a local certificate authority and a test
-app runtime kept the check local. The Ubuntu fixture added a tiny
-project in `/app` for the unchanged plan snippet.
+## What was observed
 
-- The packed SDK installed in a clean project. The snippet compiled
-  with strict TypeScript 5.9.3 and ran on Node 22.22.1. Both SDKs got
-  exit 0 and the same output. Declarations, runtime exports and the
-  cluster handle exposed no app, job or machine administration.
-- Generated names on the explicit BusyBox image had 2 CPUs, 4 GiB RAM,
-  20 GiB disk and 10 minute and 1 day timers. Named defaults kept the
-  10 minute timer and had no removal timer. Both labelled Ubuntu guests
-  reused the setup marker, had 1 hour and 30 day timers and appeared
-  only under the matching label. IDs, machine, state and timestamps
-  matched v3. Restart and copy timestamps were null.
-- Exit 9 preserved separate streams and the order first, second, third.
-  Stream offsets ran from 0 to 6 to 11. New clients resumed at byte 6,
-  wrote input and got the same acknowledgement and stop exit 137.
-  Both shells kept the directory, variable and function. Read, write,
-  edit, upload, listing and download matched, including all 256 byte values.
-- Both browser tunnels showed the page. PNG headers and dimensions
-  matched at 15,926 bytes each. Each page observed one click, one Enter,
-  three wheel events and the requested text. Both local forwards and
-  both private and public links served the marker over the expected
-  transport. Private links first redirected and set a cookie.
-- Each live fork kept the server and file and left its parent unchanged.
-  Each local snapshot listed 21,474,836,480 bytes. Restore kept the
-  file digest without the running server. Snapshot removal, running
-  resize to 3 CPUs, 5 GiB RAM and 21 GiB disk, manual sleep and removal
-  matched.
-- Both clients reported the same pending reasons for no eligible machine
-  and a two-core request against a one-core quota. Missing-domain errors
-  returned HTTP 400 with deployment and forwarding guidance.
-- Another team's key got `NotFoundError`, HTTP 404 and `not_found` in
-  each SDK for get, run and snapshot use. Retained handles let both
-  commands reach the server independently of the lookup denial. Neither
-  forbidden file nor either requested sandbox appeared.
+- **Package.** The packed SDK (SHA-256 `8b06d829…`) installed from the npm
+  registry into an empty project. The plan's snippet passed strict TypeScript
+  5.9.3 and ran on Node 22.22.1. Both SDKs got exit 0 and the same output.
+- **Names and exports.** The box, its screen, the command and both collections
+  have the same operations and properties in both SDKs. The TypeScript cluster has only `sandboxes`,
+  `endpoint`, `clusterId`, `closed` and `close`. The filter for app, job,
+  machine and deploy names found none there, and did find them in the Python
+  cluster, which offers them.
+- **Defaults.** Without options both got 2 CPUs, 4 GiB RAM, 20 GiB disk, open
+  internet, no connected app and a 10 minute sleep timer. Generated names are
+  removed after 1 day, given names never.
+- **Create.** Labels, setup, environment, files, `internet`, `connects_to` and both timers
+  were stored alike by the controller. Setup ran once for both. IDs and times
+  equal v3. Lists follow the label.
+- **Commands.** Exit 9 kept stdout and stderr apart and the order first, second,
+  third. A 2 second timeout gave exit 124 with the output so far. Stream offsets
+  ran 0, 6, 11. New clients went on from byte 6, wrote input and stopped the
+  command with exit 137.
+- **Shell and Python.** The shell kept its folder, variable and function. The
+  first Python cell was silent in both. The next one reused its import and data,
+  returned 42 and one PNG of 19,293 bytes, identical in both. `1/0` gave the
+  same traceback, and the state was still there after it. For the exit 9 command
+  and the four Python cells each SDK also read the other's command by its ID, with the same result.
+- **Files, browser, screen.** All 256 byte values, an edit, a folder upload,
+  its listing and download matched. Both browsers showed the page. The
+  screenshots were identical (15,926 bytes), and each page saw one click, one
+  Enter, three wheel steps and the typed text.
+- **Links and forwarding.** Forwards, private and public links served the page.
+  A private link answered 303 first and set a cookie.
+- **Copies and states.** Forks kept the running server and left the parent
+  unchanged. Snapshots, their lists and restore matched. So did resize to 3 CPUs,
+  5 GiB and 21 GiB, sleep and removal. With the saved memory of another
+  CPU model both started from disk, and `restarted_at` was set and equal to v3.
+- **Errors.** No eligible machine, a quota that is too small and a URL without a
+  domain gave the same reason in both. The last one is HTTP 400.
+- **Another team's key.** Get, run and use of a saved snapshot gave
+  `NotFoundError`, HTTP 404 and `not_found` in both SDKs, with the same message.
+  The forbidden file and the requested sandboxes did not appear.
+
+**The comparison can fail.** Two different Python cells made it name exactly
+stdout, stderr and value. Then one field at a time was changed in a real
+result, and one was left out. It named each of them and nothing else.
+
+## The failure of 2026-12-29
+
+At `17e90bdf9` the first Python cell differed. The log had lost the name of the
+field, so the cause of that run is not proven.
+[Its output](assets/TSBOX-001/run-2026-12-29.txt) shows the rest matched, except
+what the failure left out: state reuse, the sum, the chart and the traceback.
+
+The likely cause is Matplotlib. It lists all fonts on its first import and
+prints a notice if that takes more than 5 seconds. The image now ships the list.
+The changed image booted here for the first time. Two fresh guests, each held to 10% of
+a CPU, made the same first import:
+
+| Guest | Import | stderr | next |
+| --- | --- | --- | --- |
+| as shipped | 17.2 s | empty | 0 |
+| list removed | 24.7 s | `Matplotlib is building the font cache; this may take a moment.` | 63 |
+
+## Not covered
+
+- **Whole numbers above 2^53** in a Python `value` are exact in Python and lose
+  precision in TypeScript, whose numbers can't hold them. This was read in the
+  code. It is a difference of the two languages. The record asks for equivalent
+  fixtures, so the check has no such value.
+- The apps run on a double and the test network has no internet. So for
+  `internet` and `connects_to` the stored options were compared, not the traffic.
+- `copied_at` stayed empty in both, because this cluster has no copy store.
+- The image is a local build (`d961e270645a`), not a published one.
+
+## Runs
+
+Two attempts of the three in this round, both passed. The
+[first](assets/TSBOX-001/run-attempt-1.txt) compared 441 values with helpers
+`feabf3352`. It never saw a filled `restarted_at` or compared the stored
+options, so the second, with helpers `4ef03e576`, added both and ran everything
+again. Two dry runs before them reached no assertion of the record.
+
+Machine: m8i.2xlarge with nested KVM (Intel Xeon 6975P-C), Linux 7.0.0-1021-aws,
+systemd 259, Docker 29.1.3. The test driver has SHA-256 `c0ca166f…` and `nca`
+`7ae4ace3…`. Release trust, the certificate authority and the DNS zone are
+temporary and local. The fixture adds a tiny project in `/app` for the snippet.
