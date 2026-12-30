@@ -1,0 +1,90 @@
+"""The verdict of one part of VROLL-005, by the frozen judge.py and others.py of ../VROLL-005.
+
+    python3 part.py OUT LETTER...     OUT: what run.sh wrote with CASES="LETTER ...", others.txt too
+
+Exit 0 only if every sentence of these cases is PASS, every deploy that the record asks for is there (also in (k), (n) and (o),
+which have no bound), and each wrong number was seen.
+
+One wrong number of others.py needs a second look. "6 POST without an answer" writes six failures into the last deploy of a case.
+(j) has one POST in ten seconds, so there may be fewer than six to write into: on 1.3.0 that deploy took over at once and had
+four, and others.py missed the wrong number. Then (2) said nothing about it: at most 5 of 4 can't fail. So this counts the POSTs
+of every deploy of (i) and (j). With six or more it fails six of them, one deploy after another, and (2) has to be FAIL each
+time. With fewer the sentence is NOT OBSERVED here and the part doesn't pass. The record, its bound of 5 and judge.py stay as
+they are. Where the old version is kept, a deploy of (j) is watched for more than 90 s, so it has 8 to 10 POSTs.
+"""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "VROLL-005"))
+from judge import BROKEN, DEPLOYS, POSTS, Run, judge, part  # noqa: E402
+from others import mended  # noqa: E402
+
+
+def letter(sentence):
+    return sentence[-1] if sentence[-1] != ")" else sentence[1:-1]
+
+
+def quiet(run):
+    run.loud = False
+    return judge(run)
+
+
+def six_posts(run, case):
+    """Whether (2) can fail in each deploy of `case`, and does with six failures more."""
+    held = True
+    for d in run.of(case):
+        rows = [r for r in run.sent(d, d["t_deploy"], d["t_good_end"]) if r["m"] == "P"]
+        if len(rows) <= POSTS[case]:
+            print(f"NOT OBSERVED (2){case} deploy {d['n']}: only {len(rows)} POST, so more than {POSTS[case]} could not fail")
+            held = False
+            continue
+        before = [r["st"] for r in rows]
+        for r in rows[:POSTS[case] + 1]:
+            r["st"] = 0
+        run.lines = []
+        part(case)(run, case)
+        seen = ("FAIL", f"(2){case}") in run.lines
+        for r, status in zip(rows, before):
+            r["st"] = status
+        print(f"{'ok ' if seen else 'WRONG'} (2){case} deploy {d['n']}, {POSTS[case] + 1} of its {len(rows)} POST without an answer: "
+              f"{'FAIL' if seen else 'not seen'}")
+        held = held and seen
+    return held
+
+
+def main():
+    out, letters = Path(sys.argv[1]), sys.argv[2:]
+    run = Run.read(out)
+    results = quiet(run)
+    wanted = [s for s in quiet(mended()) if letter(s) in letters]
+    good = True
+    for sentence in wanted:
+        if results.get(sentence) != "PASS":
+            print(f"{results.get(sentence, 'NOT OBSERVED')} {sentence}")
+            good = False
+    for case in letters:
+        if len(run.of(case)) != DEPLOYS[case]:
+            print(f"NOT OBSERVED ({case}): {len(run.of(case))} of {DEPLOYS[case]} deploys")
+            good = False
+    print(f"{sum(results.get(s) == 'PASS' for s in wanted)} of {len(wanted)} sentences of {' '.join(letters)} PASS")
+
+    said = (out / "others.txt").read_text().splitlines()
+    missed = {line for line in said if line.startswith("WRONG")}
+    for case in BROKEN:
+        if case in letters and results.get(f"(2){case}") == "PASS":
+            if six_posts(run, case):
+                missed = {m for m in missed if not re.match(rf"WRONG this run, \(2\){case} {POSTS[case] + 1} POST ", m)}
+            else:
+                good = False
+    for line in sorted(missed):
+        print(line)
+    whole = bool(said) and "CONTROL" in said[-1]
+    print(f"others.py: {said[-1] if said else 'wrote nothing'}; {len(missed)} left after the second look")
+    good = good and whole and not missed
+    print(f"PART {'PASS' if good else 'FAIL'}")
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
