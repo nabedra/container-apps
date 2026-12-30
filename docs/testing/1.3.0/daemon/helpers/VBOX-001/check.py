@@ -20,6 +20,7 @@ SIZE = dict(cpu=1, memory="3Gi", disk="8Gi")
 now = time.monotonic
 HOST = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
 BOOTS = set()
+STEPS = {}  # guest -> step -> time on the monotonic clock of this machine
 GUEST = r"""
 set -eu
 . /etc/os-release
@@ -81,7 +82,7 @@ def free_gib():
 
 
 def sample(client, marker, barrier=None, image=None):
-    command = f'test "$(id -u)" = 0 && echo {marker} && cat /proc/sys/kernel/random/boot_id'
+    command = f'test "$(id -u)" = 0 && echo {marker} && cat /proc/sys/kernel/random/boot_id /proc/uptime'
     if image:
         command += " && grep -Fx slow /cold"
     if barrier:
@@ -96,7 +97,9 @@ def sample(client, marker, barrier=None, image=None):
         lines = reply.stdout.splitlines()
         boot = lines[1] if len(lines) >= 2 else ""
         valid = (reply.exit_code == 0 and not reply.timed_out and len(boot) == 36 and boot != HOST
-                 and lines == [marker, boot] + (["slow"] if image else []))
+                 and lines[:2] == [marker, boot] and lines[3:] == (["slow"] if image else []))
+        if valid:
+            STEPS[marker] = dict(request=start, kernel=finish - float(lines[2].split()[0]), answer=created, reply=finish)
         # One write a line: twenty threads end here at the same time.
         sys.stdout.write(f"{marker} start {start:.6f} created_s {created - start:.6f} "
                          f"reply_s {finish - start:.6f} root_marker {valid} boot {boot}\n")
@@ -107,6 +110,42 @@ def sample(client, marker, barrier=None, image=None):
         finish = now()
         sys.stdout.write(f"{marker} failed after {finish - start:.6f} s {error(exc)}\n")
         return box, start, finish, False, ""
+
+
+def look(name, box):
+    """When the files of a guest appeared: its folder, its disk, the engine's socket and the guest's socket."""
+    paths = dict(folder=f"ready/data/sandboxes/boxes/{box.id}", disk=f"ready/data/sandboxes/boxes/{box.id}/root.ext4",
+                 engine=f"/run/nca-{box.id}-1/api.sock", vm=f"/run/nca-{box.id}-1/guest.sock")
+    offset = time.time() - now()
+    for step, path in paths.items():
+        born = sp.run(["stat", "-c", "%.6W", path], capture_output=True, text=True).stdout.strip()
+        if born and float(born) > 0:
+            STEPS[name][step] = float(born) - offset
+    STEPS[name]["id"] = box.id
+
+
+def steps(prefix):
+    """Print the milliseconds from the request to each step of each guest. It explains a time and judges nothing."""
+    offset = time.time() - now()
+    log = sp.run(["journalctl", "-b", "_PID=1", "-o", "json", "--no-pager", "-q"], capture_output=True, text=True).stdout
+    units = {}
+    for row in map(json.loads, log.splitlines()):
+        verb = str(row.get("MESSAGE", "")).split(" ")[0]
+        if verb in ("Starting", "Started") and str(row.get("UNIT", "")).startswith("nca-sandbox@"):
+            stamp = row.get("_SOURCE_REALTIME_TIMESTAMP") or row["__REALTIME_TIMESTAMP"]
+            units[row["UNIT"][12:-8], verb] = int(stamp) / 1e6 - offset
+    order = ("folder", "disk", "Starting", "Started", "engine", "vm", "kernel", "answer", "reply")
+    print("steps, ms after the request:", *order)
+    table = []
+    for name, seen in STEPS.items():
+        if name.startswith(prefix):
+            seen |= {verb: units[seen.get("id"), verb] for verb in ("Starting", "Started") if (seen.get("id"), verb) in units}
+            table.append([round(1000 * (seen[s] - seen["request"])) if s in seen else None for s in order])
+            print("steps", name, *table[-1])
+    for i, step in enumerate(order):
+        values = sorted(row[i] for row in table if row[i] is not None)
+        if values:
+            print("steps", prefix, step, "median", values[len(values) // 2], "from", values[0], "to", values[-1])
 
 
 def tools(box):
@@ -139,6 +178,12 @@ def measure(clients, prefix, count):
             starts = [row[1] for row in rows]
             print("request spread_s", max(starts) - min(starts))
             valid &= max(starts) < min(row[2] for row in rows)
+        for i, row in enumerate(rows):
+            if row[3]:
+                try:
+                    look(f"{prefix}-{(iteration if sequential else i) + 1}", row[0])
+                except Exception as exc:
+                    print("steps", error(exc))
         for box, start, end, success, boot in rows:
             if success:
                 times.append(end - start)
@@ -163,6 +208,10 @@ def measure(clients, prefix, count):
     p95 = sorted(times)[math.ceil(.95 * count) - 1] if len(times) == count else math.inf
     print(prefix, "replies", len(times), "p95_s", p95, "median_s", sorted(times)[len(times) // 2] if times else None,
           "maximum_s", max(times, default=None), "guest_checked", checked, "other_requirements", valid)
+    try:
+        steps(prefix)
+    except Exception as exc:
+        print("steps", error(exc))
     return valid and checked and p95 <= 1
 
 
