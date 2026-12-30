@@ -279,8 +279,17 @@ fn observe_app(
     Ok(())
 }
 
-/// (1.2.6) The new version of `app` failed its trial. The version before serves, and the app is
-/// degraded until a version passes: its `app.degraded` says what broke.
+/// Whether `app` has been ready with the version it has, whatever is wrong with it now.
+pub(super) fn was_ready(c: &Connection, app: &str) -> Result<bool> {
+    let phase = phase(c, app)?;
+    Ok(matches!(
+        phase.as_deref(),
+        Some("ready" | "stopped" | DEGRADED | SHORT)
+    ))
+}
+
+/// (1.2.6) The new version of `app` failed its trial, or where its disk is. The version before
+/// serves, and the app is degraded until a version passes: its `app.degraded` says what broke.
 pub(super) fn trial_failed(ctx: &Ctx<'_>, app: &str, message: &str) -> Result<()> {
     let event = event_type::APP_DEGRADED;
     let (_, pods) = desired(ctx.c, app)?.unwrap_or_default();
@@ -529,6 +538,7 @@ impl Dirty {
             | Command::AllocateSurge { instance, .. }
             | Command::Release { instance, .. }
             | Command::ReplaceSlot { instance, .. }
+            | Command::DiskSlot { instance, .. }
             | Command::ReleaseUnacknowledged { instance, .. }
             | Command::RecordStatus { instance, .. } => {
                 if !instance.pod.contains('.') {

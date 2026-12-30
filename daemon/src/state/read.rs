@@ -437,8 +437,8 @@ impl StateReader {
     /// applied index, every allocation (the active ones are the endpoints; a stopping one's
     /// machine stays a peer until it is gone), the machines committed unreachable (their pods
     /// are not ready endpoints: no traffic, no DNS; decision 43),
-    /// the trials of new versions (1.2.6), and each pod's
-    /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
+    /// the trials of new versions (1.2.6), those that have the disk of the version before (1.3.1),
+    /// and each pod's `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
     pub fn endpoint_source(
@@ -451,6 +451,7 @@ impl StateReader {
         BTreeMap<super::rollout::DetailKey, Vec<u16>>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
         Vec<PodTrial>,
+        Vec<super::disk_slots::OnTry>,
     )> {
         self.read(|c| {
             let at: Option<i64> = c
@@ -497,6 +498,7 @@ impl StateReader {
                 ports,
                 pods,
                 pod_trials(c)?,
+                super::disk_slots::all_on_try(c)?,
             ))
         })
     }
@@ -976,6 +978,7 @@ pub(super) fn snapshot_from(
         volume_waits: super::volumes::volume_waits(c, None)?.into(),
         volume_home_disk: super::volumes::volume_home_disk(c, None)?.into(),
         versions: super::steps::versions(c, None)?.into(),
+        disk_slots: super::disk_slots::rows(c, None)?.into(),
         quotas,
         ..Default::default()
     };

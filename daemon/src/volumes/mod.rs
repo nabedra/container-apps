@@ -154,8 +154,15 @@ pub(crate) fn plan(
                     v.new_pods(*generation, pod.replicas)?;
                     v.before.as_deref()
                 });
+                // (1.3.1) So has the one that a slot goes back to.
+                let mut slots = snap.disk_slots_of(app, MAIN_POD).into_values();
+                let backs = slots.any(|s| {
+                    let template = s.template.as_ref();
+                    template.is_some_and(|t| t.pod.mounts_volume(&v.name))
+                });
                 if !pod.mounts_volume(&v.name)
                     && !before.is_some_and(|b| b.pod.mounts_volume(&v.name))
+                    && !backs
                 {
                     continue;
                 }

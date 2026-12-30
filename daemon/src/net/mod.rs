@@ -1087,8 +1087,8 @@ pub fn routes_from_view(view: &View) -> Vec<ResolvedRoute> {
                     Vec::new(),
                 ))
             });
-        let steps = trial.as_ref().is_some_and(|(t, _)| t.steps.is_some());
-        if upstreams.is_empty() && !steps {
+        let judged = |(t, _): &(OnTrial, _)| t.steps.is_some() || t.in_place;
+        if upstreams.is_empty() && !trial.as_ref().is_some_and(judged) {
             // Nobody to turn back to.
             upstreams = trial.take().map(|(_, pods)| pods).unwrap_or_default();
         }

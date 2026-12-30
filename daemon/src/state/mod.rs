@@ -21,6 +21,7 @@ pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
 mod db;
 pub(crate) mod decl_cron; // P4 (1.1.0 crons and their runs)
+pub mod disk_slots; // 1.3.1 updates of an app with a disk
 mod dispatch;
 pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
@@ -480,6 +481,11 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
                     tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
                     continue;
                 }
+                // Nor does one before 1.3.1 have any for this one.
+                if name == "disk_slot" {
+                    tx.execute("DELETE FROM disk_slot", [])?;
+                    continue;
+                }
                 // A 1.2.8 leader can still send a snapshot during the update.
                 // It could never have enabled zones, so it has no path evidence.
                 if name == "zone_probe"
@@ -627,6 +633,8 @@ pub struct ClusterSnapshot {
     pub allocations: Rows<AllocationRecord>,
     /// (1.2.12) The versions of pods whose version before has slots of its own ([`steps`]).
     pub versions: Rows<(trial::TrialKey, steps::Versions)>,
+    /// (1.3.1) The slots with a disk whose declared version has not passed yet.
+    pub disk_slots: Rows<(InstanceId, disk_slots::DiskSlot)>,
     /// Apps without their children.
     pub apps: Rows<App>,
     /// (app, pod spec, generation).
