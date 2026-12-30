@@ -89,6 +89,17 @@ CREATE TABLE IF NOT EXISTS withdrawn_revision (
     app TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY (app, revision)
 );";
 
+/// (1.3.1) Both are tables of their own: a 1.3.0 controller copies the tables it knows from a
+/// snapshot, column by column, and leaves the others out.
+pub(crate) const RESERVED_LIMITS: &str = "
+-- A row: machines count each pod with a least (`state/least.rs`), since that log index.
+CREATE TABLE IF NOT EXISTS pod_least (id INTEGER PRIMARY KEY CHECK (id = 1), since INTEGER NOT NULL);
+-- The limits of a quota on what its group reserves, beside its row in `quota`; NULL: unlimited.
+CREATE TABLE IF NOT EXISTS quota_reserved (
+    label_key TEXT NOT NULL, label_value TEXT NOT NULL, cpu_milli INTEGER, memory_bytes INTEGER,
+    PRIMARY KEY (label_key, label_value)
+);";
+
 /// The hot reservation and metering path never reads environment, files or setup scripts.
 macro_rules! sandbox_tables {
     () => {

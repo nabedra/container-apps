@@ -3,6 +3,7 @@
 
 use super::apply::{Ctx, violates};
 use super::db;
+use super::least::Counting;
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -177,14 +178,15 @@ pub(crate) fn check_fit(
             "machine is reserved for cluster work or its zone is not available",
         ));
     }
+    let held = Reservations::read(c, machine.id)?;
     check_fit_with(
         c,
         &mut IsolationCache::new(),
-        &Reservations::read(c, machine.id)?,
+        &held,
         machine,
         instance,
         placement,
-        qty,
+        held.counting.of(qty),
     )
 }
 
@@ -192,6 +194,7 @@ pub(crate) fn check_fit(
 struct Reservations {
     // G05_NoOverCapacity: a stopping allocation keeps its reservation until it is deleted.
     used: Quantity,
+    counting: Counting,
     // Keep SQL's instance/generation order so a rejection identifies the same conflicting row.
     instances: BTreeMap<(String, i64), InstanceId>,
     ips: BTreeSet<Ipv4Addr>,
@@ -208,6 +211,7 @@ impl Reservations {
     ) {
         // Controller attempts already consume the dedicated responder pool.
         if !super::handlers::is_handler_run(&instance) {
+            let qty = self.counting.of(qty);
             self.used.cpu_milli = self.used.cpu_milli.saturating_add(qty.cpu_milli);
             self.used.memory_bytes = self.used.memory_bytes.saturating_add(qty.memory_bytes);
         }
@@ -218,7 +222,10 @@ impl Reservations {
     }
 
     fn read(c: &Connection, machine: MachineId) -> Result<Self> {
-        let mut held = Self::default();
+        let mut held = Self {
+            counting: Counting::read(c)?,
+            ..Self::default()
+        };
         // 1.1.0 (P6): local persistent volumes stored here for slots running elsewhere (or
         // stopped) keep their disk reserved.
         held.used.disk_bytes =
@@ -912,6 +919,7 @@ pub(crate) fn allocate(
                 entry.insert(Reservations::read(ctx.c, machine)?)
             }
         };
+        let need = held.counting.of(need);
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, need)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;

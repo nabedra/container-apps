@@ -977,6 +977,7 @@ pub(super) fn snapshot_from(
         volume_home_disk: super::volumes::volume_home_disk(c, None)?.into(),
         versions: super::steps::versions(c, None)?.into(),
         quotas,
+        counting: super::least::Counting::read(c)?,
         ..Default::default()
     };
     let mut overcommitted = Vec::new();

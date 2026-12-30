@@ -436,6 +436,12 @@ pub enum QuotaCmd {
         /// Number of pods.
         #[arg(long)]
         pods: Option<u64>,
+        /// CPU cores, counted at what each pod reserves and at least 0.05, e.g. 4.
+        #[arg(long)]
+        reserved_cpu: Option<f64>,
+        /// Memory, counted at what each pod reserves and at least 64Mi, e.g. 8Gi.
+        #[arg(long)]
+        reserved_memory: Option<String>,
     },
     /// The limits in force for a label pair and what its apps and jobs hold now.
     Get {

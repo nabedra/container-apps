@@ -1021,7 +1021,8 @@ fn beyond_allocation(
 
 /// What is reserved on `machine`: the requests of every allocation row there (stopping
 /// ones keep theirs until deleted) plus the local persistent volumes it stores, at their
-/// declared size now ([`homed_volume_disk`]).
+/// declared size now ([`homed_volume_disk`]). As they reserve it, without the least that a pod
+/// counts for ([`resources_with_pool`] has it).
 pub(crate) fn allocated_on(
     c: &Connection,
     machine: MachineId,
@@ -1067,7 +1068,9 @@ pub(crate) fn resources_with_pool(
     pool: &Quantity,
     volumes: Volumes,
 ) -> Result<MachineResources> {
-    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id, volumes)?);
+    let mut held = allocated_on(c, m.id, volumes)?;
+    super::least::count(c, m.id, &mut held)?;
+    let mut res = resources(&m.info, controller, pool, held);
     if controller {
         res.responder_allocated = c
             .prepare_cached(
