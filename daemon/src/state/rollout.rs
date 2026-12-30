@@ -246,6 +246,7 @@ pub fn all_details(c: &Connection) -> crate::Result<BTreeMap<DetailKey, PodDetai
 pub(super) fn pin_allocation(
     c: &Connection,
     instance: &InstanceId,
+    machine: MachineId,
     generation: u64,
     allocated_at: LogIndex,
 ) -> crate::Result<()> {
@@ -268,14 +269,27 @@ pub(super) fn pin_allocation(
         pod.and_then(|p| p.resources)
     };
     let caps = crate::contract::wire::PodResources::from_template(template.as_ref());
+    let (mut max_cpu, mut max_memory) = (caps.max_cpu, db::i(caps.max_memory));
+    if caps.unlimited_cpu || caps.unlimited_memory {
+        // Below 0: no maximum, on a machine that has this much. Whoever sums the most that pods
+        // can take leaves the sign out.
+        let machine = db::get_machine(c, machine)?;
+        let capacity = machine.map(|m| m.info.capacity).unwrap_or_default();
+        if caps.unlimited_cpu {
+            max_cpu = -max_cpu.max(capacity.cpu_milli as f64 / 1000.0);
+        }
+        if caps.unlimited_memory {
+            max_memory = -max_memory.max(db::i(capacity.memory_bytes));
+        }
+    }
     c.execute(
         "INSERT OR REPLACE INTO allocation_limits VALUES (?1,?2,?3,?4,?5)",
         params![
             instance.to_string(),
             db::i(generation),
             db::i(allocated_at),
-            caps.max_cpu,
-            db::i(caps.max_memory)
+            max_cpu,
+            max_memory
         ],
     )?;
     Ok(())
@@ -285,10 +299,11 @@ pub(super) fn pin_allocation(
 pub(crate) fn allocated(
     ctx: &Ctx<'_>,
     instance: &InstanceId,
+    machine: MachineId,
     generation: u64,
     allocated_at: LogIndex,
 ) -> crate::Result<()> {
-    pin_allocation(ctx.c, instance, generation, allocated_at)?;
+    pin_allocation(ctx.c, instance, machine, generation, allocated_at)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO pod_detail (instance, generation, allocated_at, created_at,
          waiting_since) VALUES (?1, ?2, ?3, ?4, ?4)",
@@ -655,15 +670,17 @@ fn allocation_resources(
 ) -> crate::Result<crate::contract::wire::PodResources> {
     let reserved_cpu = a.cpu_milli as f64 / 1000.;
     let reserved_memory = a.memory_bytes;
-    let (max_cpu,max_memory):(f64,u64) = c.prepare_cached(
+    let (max_cpu,max_memory):(f64,i64) = c.prepare_cached(
         "SELECT max_cpu,max_memory FROM allocation_limits WHERE instance=?1 AND generation=?2 AND allocated_at=?3")?
         .query_row(params![a.instance.to_string(),db::i(a.generation),db::i(a.allocated_at)],
-            |r| Ok((r.get(0)?,r.get::<_,i64>(1)? as u64))).optional()?.unwrap_or((reserved_cpu,reserved_memory));
+            |r| Ok((r.get(0)?,r.get(1)?))).optional()?.unwrap_or((reserved_cpu,db::i(reserved_memory)));
     Ok(crate::contract::wire::PodResources {
         reserved_cpu,
         reserved_memory,
-        max_cpu: max_cpu.max(reserved_cpu),
-        max_memory: max_memory.max(reserved_memory),
+        max_cpu: max_cpu.abs().max(reserved_cpu),
+        max_memory: max_memory.unsigned_abs().max(reserved_memory),
+        unlimited_cpu: max_cpu < 0.0,
+        unlimited_memory: max_memory < 0,
     })
 }
 

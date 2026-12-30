@@ -307,10 +307,11 @@ pub struct PodSpec {
         deserialize_with = "crate::contract::units::de_size"
     )]
     pub memory: u64,
-    #[serde(default)]
-    pub max_cpu: Option<f64>,
-    #[serde(default, deserialize_with = "crate::contract::units::de_opt_size")]
-    pub max_memory: Option<u64>,
+    /// `None`: what the pod reserves.
+    #[serde(default, deserialize_with = "crate::contract::units::de_max_cpu")]
+    pub max_cpu: Option<Max<f64>>,
+    #[serde(default, deserialize_with = "crate::contract::units::de_max_memory")]
+    pub max_memory: Option<Max<u64>>,
     #[serde(default)]
     pub env: BTreeMap<String, EnvValue>,
     #[serde(default)]
@@ -320,6 +321,38 @@ pub struct PodSpec {
     #[serde(default)]
     pub metrics_port: Option<u16>,
 }
+
+impl PodSpec {
+    /// The most that a pod may take, as its template has it: 0 is no maximum.
+    pub fn limits(&self) -> crate::types::Capacity {
+        crate::types::Capacity {
+            cpu: Some(match self.max_cpu {
+                None => self.cpu,
+                Some(Max::At(cores)) => cores,
+                Some(Max::Unlimited) => 0.0,
+            }),
+            memory: Some(match self.max_memory {
+                None => self.memory.to_string(),
+                Some(Max::At(bytes)) => bytes.to_string(),
+                Some(Max::Unlimited) => "0".into(),
+            }),
+            ..Default::default()
+        }
+    }
+}
+
+/// (1.3.1) A declared `max_cpu` or `max_memory`: a number, or the word [`UNLIMITED`] for a pod
+/// without a maximum. Missing or `null` is what the pod reserves, which every SDK before 1.3.1
+/// sends for an app that sets nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Max<T> {
+    At(T),
+    #[serde(serialize_with = "crate::contract::units::unlimited")]
+    Unlimited,
+}
+
+pub const UNLIMITED: &str = "unlimited";
 
 /// An env value: a plain string or `{"secret": name}`.
 #[derive(Clone, PartialEq, Eq, Serialize)]
@@ -1107,12 +1140,19 @@ pub struct Pod {
     pub memory_usage: Option<i64>,
 }
 
+/// A pod without a maximum (1.3.1) can take all that its machine has, so `max_*` is that, and what
+/// it reserves while it has no machine: a client before 1.3.1 expects a number. `unlimited_*` says
+/// so to the others.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PodResources {
     pub reserved_cpu: f64,
     pub reserved_memory: u64,
     pub max_cpu: f64,
     pub max_memory: u64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlimited_cpu: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlimited_memory: bool,
 }
 
 impl PodResources {
@@ -1126,11 +1166,22 @@ impl PodResources {
         };
         let reserved_cpu = request.and_then(|r| r.cpu).unwrap_or_default();
         let reserved_memory = request.and_then(memory).unwrap_or_default();
+        let max_cpu = limit.and_then(|r| r.cpu).unwrap_or(reserved_cpu);
+        let max_memory = limit.and_then(memory).unwrap_or(reserved_memory);
+        // [`PodSpec::limits`]. What reserves nothing is a template of an old format.
+        let unlimited_cpu = max_cpu == 0.0 && reserved_cpu > 0.0;
+        let unlimited_memory = max_memory == 0 && reserved_memory > 0;
         Self {
             reserved_cpu,
             reserved_memory,
-            max_cpu: limit.and_then(|r| r.cpu).unwrap_or(reserved_cpu),
-            max_memory: limit.and_then(memory).unwrap_or(reserved_memory),
+            max_cpu: if unlimited_cpu { reserved_cpu } else { max_cpu },
+            max_memory: if unlimited_memory {
+                reserved_memory
+            } else {
+                max_memory
+            },
+            unlimited_cpu,
+            unlimited_memory,
         }
     }
 }

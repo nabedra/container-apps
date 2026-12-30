@@ -2,11 +2,12 @@
 //!
 //! A quota bounds what the apps and jobs whose labels hold one pair `(key, value)` may hold:
 //! `cpu_milli` and `memory_bytes` count every placed pod at its `max_cpu` and `max_memory`
-//! (which default to the reservation), `pods` counts the pods, and (1.3.1) `reserved_cpu_milli`
-//! and `reserved_memory_bytes` count what they reserve, each pod with the least of
-//! `state/least.rs`. A dimension left `NULL` is unlimited. The value [`ANY`] (`*`) is the quota
-//! of every value of the key that has none of its own. Replicated in the `quota` table, the two
-//! reserved ones beside it in `quota_reserved`: `SetQuota` and `RemoveQuota`.
+//! (which default to the reservation; a pod without a maximum fits in no limit on it, and one that
+//! runs counts with all that its machine has), `pods` counts the pods, and (1.3.1)
+//! `reserved_cpu_milli` and `reserved_memory_bytes` count what they reserve, each pod with the
+//! least of `state/least.rs`. A dimension left `NULL` is unlimited. The value [`ANY`] (`*`) is the
+//! quota of every value of the key that has none of its own. Replicated in the `quota` table, the
+//! two reserved ones beside it in `quota_reserved`: `SetQuota` and `RemoveQuota`.
 //!
 //! What a group holds comes from the allocations, never from usage rows: every allocation row
 //! (from its placement until its confirmed stop deletes it, rollout extras, drain moves, cron
@@ -85,11 +86,30 @@ impl Held {
 
 /// What one more pod of a template with `resources` adds to a group: one pod, its reservation,
 /// and its `max_cpu` and `max_memory` (each at least the reservation), as `apply` pins them
-/// (`rollout::pin_allocation`) and `apps.pods` shows them.
+/// (`rollout::pin_allocation`) and `apps.pods` shows them. A pod without a maximum (1.3.1) needs
+/// `u64::MAX`, which no limit has room for.
 pub(crate) fn need(resources: Option<&Resources>) -> Held {
+    with_most(resources, u64::MAX, u64::MAX)
+}
+
+/// (1.3.1) What a placed pod of a template with `resources` holds on `machine`, as its row says
+/// ([`row_held`]): without a maximum, all that the machine has.
+pub(super) fn placed(resources: Option<&Resources>, machine: Option<&MachineRecord>) -> Held {
+    let all = machine.map(|m| m.info.capacity).unwrap_or_default();
+    with_most(resources, all.cpu_milli, all.memory_bytes)
+}
+
+/// What one pod holds that takes at most `cpu` and `memory` where it has no maximum.
+fn with_most(resources: Option<&Resources>, cpu: u64, memory: u64) -> Held {
     let reserved = super::alloc::resources_quantity(resources).unwrap_or_default();
     let caps = crate::contract::wire::PodResources::from_template(resources);
-    pod_held(reserved, cpu_milli(caps.max_cpu), caps.max_memory)
+    let max_cpu = (!caps.unlimited_cpu).then(|| cpu_milli(caps.max_cpu));
+    let max_memory = (!caps.unlimited_memory).then_some(caps.max_memory);
+    pod_held(
+        reserved,
+        max_cpu.unwrap_or(cpu),
+        max_memory.unwrap_or(memory),
+    )
 }
 
 /// What one pod holds that reserves `q` and may take `max_cpu` and `max_memory`.
@@ -114,14 +134,24 @@ fn row_held(cpu: i64, memory: i64, max_cpu: Option<f64>, max_memory: Option<i64>
     };
     pod_held(
         reserved,
-        max_cpu.map_or(0, cpu_milli),
-        max_memory.map_or(0, db::u),
+        max_cpu.map_or(0, |m| cpu_milli(m.abs())),
+        max_memory.map_or(0, i64::unsigned_abs),
     )
 }
 
 /// `"1"`, `"7.5"`: cores of a millicore count.
 fn cores(milli: u64) -> String {
     format!("{}", milli as f64 / 1000.0)
+}
+
+/// How the reason of a limit on the maximum ends for a pod that needs `n` of it ([`need`]).
+fn needs(n: u64, shown: fn(u64) -> String, field: &str) -> String {
+    if n == u64::MAX {
+        return format!(
+            ", which counts the maximum of each pod, and this pod has none: set {field}"
+        );
+    }
+    format!(" and this pod needs {}", shown(n))
 }
 
 /// The text a pending pod's reason gains when one more pod `need` would take group
@@ -139,10 +169,10 @@ pub(crate) fn over_reason(
     let cpu = |verb: &str, limit, held, need| {
         over(limit, held, need).map(|l| {
             format!(
-                "{key}={value} {verb} {} of its quota of {} cores and this pod needs {}",
+                "{key}={value} {verb} {} of its quota of {} cores{}",
                 cores(held),
                 cores(l),
-                cores(need)
+                needs(need, cores, "max_cpu")
             )
         })
     };
@@ -150,10 +180,10 @@ pub(crate) fn over_reason(
         let size = crate::contract::units::canonical_size;
         over(limit, held, need).map(|l| {
             format!(
-                "{key}={value} {verb} {} of its quota of {} and this pod needs {}",
+                "{key}={value} {verb} {} of its quota of {}{}",
                 size(held),
                 size(l),
-                size(need)
+                needs(need, size, "max_memory")
             )
         })
     };

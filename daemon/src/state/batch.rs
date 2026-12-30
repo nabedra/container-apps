@@ -109,13 +109,25 @@ pub(super) fn authorize(c: &Db, batch: &DeploymentBatch, now: Millis) -> Result<
 // Keep the reader floor in replicated metadata once the new format is committed.
 const SCALING_FORMAT: &str = "scaling_format_1_2_11";
 
-pub(super) fn check_scaling_reader(c: &Db, info: &MachineInfo) -> Result<()> {
-    if !crate::update::release::compare(&info.daemon_version, "1.2.11").is_some_and(|v| v.is_ge())
-        && db::meta_get(c, SCALING_FORMAT)? != 0
-    {
-        return Err(Error::conflict(
-            "this cluster's scaling policies require nca 1.2.11 or later",
-        ));
+/// (1.3.1) A declared pod without a maximum: neither the word nor its template is known before.
+const NO_MAXIMUM_FORMAT: &str = "no_maximum_format_1_3_1";
+
+pub(super) fn check_reader(c: &Db, info: &MachineInfo) -> Result<()> {
+    for (format, first, what) in [
+        (SCALING_FORMAT, "1.2.11", "this cluster's scaling policies"),
+        (
+            NO_MAXIMUM_FORMAT,
+            "1.3.1",
+            "this cluster's pods without a maximum",
+        ),
+    ] {
+        if !crate::update::release::compare(&info.daemon_version, first).is_some_and(|v| v.is_ge())
+            && db::meta_get(c, format)? != 0
+        {
+            return Err(Error::conflict(format!(
+                "{what} require nca {first} or later"
+            )));
+        }
     }
     Ok(())
 }
@@ -140,7 +152,21 @@ fn check_compatibility(c: &Db, batch: &DeploymentBatch) -> Result<bool> {
     if has_steps(batch) {
         super::steps::require(c, "a deploy with `rollout`")?;
     }
+    if has_no_maximum(batch) && !super::update::supports(c, "1.3.1")? {
+        return Err(Error::conflict(
+            "max_cpu or max_memory \"unlimited\" needs nca 1.3.1 on every machine: try again once \
+             the update of the cluster is over",
+        ));
+    }
     Ok(new_format)
+}
+
+fn has_no_maximum(batch: &DeploymentBatch) -> bool {
+    batch.resources.iter().any(|(kind, d)| {
+        let pod = &d.declared["pod_spec"];
+        matches!(kind, DeclKind::App | DeclKind::Cron)
+            && (pod["max_cpu"] == wire::UNLIMITED || pod["max_memory"] == wire::UNLIMITED)
+    })
 }
 
 fn has_steps(batch: &DeploymentBatch) -> bool {
@@ -561,6 +587,9 @@ fn run(outer: &Ctx<'_>, batch: &DeploymentBatch, redeploy: bool) -> Result<wire:
     }
     if has_steps(batch) {
         super::steps::commit_format(c, "a deploy with `rollout`")?;
+    }
+    if has_no_maximum(batch) && db::meta_get(c, NO_MAXIMUM_FORMAT)? == 0 {
+        db::meta_set(c, NO_MAXIMUM_FORMAT, 1)?;
     }
     super::zones::check_batch(c, batch)?;
     if let Some(expected) = &batch.expected {

@@ -427,10 +427,10 @@ pub enum QuotaCmd {
     Set {
         #[arg(value_name = "KEY=VALUE")]
         selector: String,
-        /// CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5.
+        /// CPU cores, counted at each pod's max_cpu, e.g. 8 or 0.5. A pod without one doesn't start.
         #[arg(long)]
         cpu: Option<f64>,
-        /// Memory, counted at each pod's max_memory, e.g. 32Gi.
+        /// Memory, counted at each pod's max_memory, e.g. 32Gi. A pod without one doesn't start.
         #[arg(long)]
         memory: Option<String>,
         /// Number of pods.

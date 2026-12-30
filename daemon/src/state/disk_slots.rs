@@ -124,7 +124,8 @@ impl super::ClusterSnapshot {
             pods.find(|(app, p, _)| *app == i.app && p.name == i.pod)
         };
         if let Some(pod) = (before.map(|t| &t.pod)).or_else(|| Some(&declared()?.1)) {
-            let gone = super::quota::need(pod.resources.as_ref());
+            let machine = self.machines.iter().find(|m| m.id == old.machine);
+            let gone = super::quota::placed(pod.resources.as_ref(), machine);
             next.quotas.release(i, &gone);
         }
         let slot = DiskSlot {
@@ -1025,7 +1026,9 @@ pub(super) fn sentence(
     // What `next` waits for before the pod of slot `i` stops.
     let waits = |what: &str, i: &InstanceId, slot: &DiskSlot, next: &Pod| -> Result<String> {
         let old = slot.template.as_ref().map_or(&declared, |t| &t.pod);
-        let gone = super::quota::need(old.resources.as_ref());
+        let machine = slot.machine.map(|m| db::get_machine(c, m)).transpose()?;
+        let machine = machine.flatten();
+        let gone = super::quota::placed(old.resources.as_ref(), machine.as_ref());
         let need = super::quota::need(next.resources.as_ref());
         if let Some(why) = super::quota::blocked_without(c, i, &gone, &need)? {
             return Ok(format!(

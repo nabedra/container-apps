@@ -553,7 +553,7 @@ pub(crate) fn insert_alloc(
         ],
     )?;
     super::idle_episodes::end(ctx, machine)?;
-    super::rollout::allocated(ctx, instance, generation, ctx.idx)?;
+    super::rollout::allocated(ctx, instance, machine, generation, ctx.idx)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
          VALUES (?1, ?2, ?3, ?4)",

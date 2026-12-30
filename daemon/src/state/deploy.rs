@@ -1570,12 +1570,7 @@ fn resources(spec: &wire::PodSpec, disk: u64) -> Resources {
             gpu: 0,
             disk: (disk > 0).then(|| disk.to_string()),
         }),
-        limits: Some(Capacity {
-            cpu: Some(spec.max_cpu.unwrap_or(spec.cpu)),
-            memory: Some(spec.max_memory.unwrap_or(spec.memory).to_string()),
-            gpu: 0,
-            disk: None,
-        }),
+        limits: Some(spec.limits()),
         ..Default::default()
     }
 }
