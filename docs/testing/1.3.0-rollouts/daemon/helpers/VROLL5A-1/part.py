@@ -55,6 +55,9 @@ def six_posts(run, case):
 
 def main():
     out, letters = Path(sys.argv[1]), sys.argv[2:]
+    if not (out / "deploys.jsonl").exists() or not (out / "others.txt").exists():
+        print("NOT OBSERVED: run.sh did not get to the end of its cases. This says nothing about the product\nPART FAIL")
+        return 1
     run = Run.read(out)
     results = quiet(run)
     wanted = [s for s in quiet(mended()) if letter(s) in letters]

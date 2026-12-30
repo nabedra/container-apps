@@ -16,6 +16,7 @@ export PATH=$PATH:/usr/sbin PYTHONDONTWRITEBYTECODE=1
 [ -n "${TRY:-}" ] || unset DEPLOYS STABLE AFTER
 unset CASES
 mkdir -p "$RECORD_OUT"
+bash "$here/buildx.sh"
 product=0 control=0
 
 # It judges all cases, so those of the other part are NOT OBSERVED and it never exits with 0 here. part.py says what counts.

@@ -14,6 +14,7 @@ check=$root/docs/testing/1.2.12-rollouts/daemon/helpers/VROLL-002
 export PATH=$PATH:/usr/sbin PYTHONDONTWRITEBYTECODE=1
 unset CASES STABLE WINDOW DEPLOYS PARTS STEPS
 mkdir -p "$RECORD_OUT"
+bash "$(dirname "$0")/../VROLL5A-1/buildx.sh"
 product=0 others=0 control=0
 bash "$check/run.sh" "$NCA_BIN" "$RECORD_OUT/product" product || product=1
 python3 "$check/judge.py" "$RECORD_OUT/product" others >"$RECORD_OUT/product/others.txt" || others=1
