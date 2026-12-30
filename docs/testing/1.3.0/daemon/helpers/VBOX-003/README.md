@@ -46,7 +46,7 @@ program so its input is still valid. The CPU loop spends six seconds of process 
 as a background job. The capacity case fills the remaining memory with a separate live sandbox and
 times one command on the box whose disk is pinned there.
 
-**The short mode `wakes`** takes about three minutes. Judged: one burst of 50 commands, one forced sleep
+**The short mode `wakes`** takes about two minutes. Judged: one burst of 50 commands, one forced sleep
 with an open connection, and the 20 timed wakes at each size. Reported and not judged: five more wakes
 at each size with the host's page cache emptied before each, to show what a wake from the disk
 costs. They have their own exit status under `not_judged`, which the runner's exit status leaves
