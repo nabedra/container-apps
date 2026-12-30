@@ -319,7 +319,10 @@ pub enum SandboxReport {
         ip: Option<Ipv4Addr>,
         restarted: bool,
     },
-    Used,
+    /// When the last use ended, on the machine's clock.
+    Used {
+        at: Millis,
+    },
     Idle,
     Asleep,
     Resized,
