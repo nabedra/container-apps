@@ -93,8 +93,12 @@ pub(super) async fn stop(
             vm.persist(&record).await?;
         }
         if remove {
-            for name in ["snapshots", "restore", "checkpoint"] {
-                let path = vm.disk.with_file_name(name);
+            for path in [
+                vm.disk.with_file_name("snapshots"),
+                vm.disk.with_file_name("restore"),
+                vm.disk.with_file_name("checkpoint"),
+                vm.devices(),
+            ] {
                 if path.try_exists()? {
                     tokio::fs::remove_dir_all(path).await?;
                 }
@@ -105,7 +109,6 @@ pub(super) async fn stop(
                 vm.disk.with_file_name("transfer"),
                 vm.disk.with_file_name("transfer.partial"),
                 vm.disk.with_file_name("transfer.frozen"),
-                vm.fault_device.clone(),
             ] {
                 if path.try_exists()? {
                     fs::remove_file(path)?;

@@ -1,0 +1,49 @@
+system Windows-2025Server-10.0.26100-SP0 AMD64
+client d2830ad5eb900c71c2b51183d2b94cbbfd60115cc57cd38192bcf6ae89d4318d 5407232 bytes
+nca 1.3.0 (admin API v3)
+OpenSSH_for_Windows_9.5p2, LibreSSL 3.8.2 at C:\Windows\System32\OpenSSH\ssh.EXE
+rsync  version 3.5.3  protocol version 33
+credential received for the expected cluster
+{"case": "context owner", "ok": true}
+{"case": "quota", "ok": true, "limits": [3000, 5368709120, 3]}
+{"case": "sandbox key main", "ok": true}
+{"case": "context main", "ok": true}
+{"case": "MCP tools/list", "ok": true, "count": 10}
+{"case": "ssh-config twice", "ok": true, "identical": true, "box_entries": 1, "unrelated": true, "entry": true, "kept": true, "read": ["user runneradmin", "hostname unrelated.invalid", "port 2222", "identityfile ~/.ssh/id_rsa", "identityfile ~/.ssh/id_ecdsa", "identityfile ~/.ssh/id_ecdsa_sk", "identityfile ~/.ssh/id_ed25519", "identityfile ~/.ssh/id_ed25519_sk", "identityfile ~/.ssh/id_xmss", "identityfile ~/.ssh/id_dsa"]}
+{"case": "sandbox new windows-laptop", "ok": true, "exit": 0}
+{"case": "ready windows-laptop", "ok": true, "state": "running", "seconds": 0.56}
+{"case": "box list with windows-laptop", "ok": true, "names": ["windows-laptop"]}
+{"case": "run exit 37", "ok": true, "exit": 37}
+{"case": "nca box ssh windows-laptop", "ok": true, "exit": 0}
+{"case": "ssh windows-laptop", "ok": true, "exit": 0}
+{"case": "scp", "ok": true, "size": 1048576, "source": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83", "guest": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "rsync", "ok": true, "size": 1048576, "local": "fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83"}
+{"case": "distinct SSH session identities", "ok": true, "observed": 2}
+{"case": "verified same SSH host", "ok": true, "matches": 2}
+{"case": "no session key left behind", "ok": true, "left": []}
+VS Code 1.151.1 4e6ab3d7468ea9c0
+extensions ms-vscode-remote.remote-ssh@0.128.0 nca-check.vbox010@0.0.1
+{"case": "VS Code Remote SSH edit and read", "ok": true, "seconds": 23.1, "version": "1.151.1", "remote": "ssh-remote", "folder": "vscode-remote://ssh-remote+windows-laptop.box/root/project", "before": "before\n", "edited": true, "saved": true, "after": "before\nedited from windows over Remote SSH\n", "kernel": "7.2.8"}
+{"case": "the sandbox holds the edit", "ok": true, "note": ["before", "edited from windows over Remote SSH"], "kernel": "7.2.8", "server_processes": "5"}
+{"case": "sandbox key revoke", "ok": true}
+{"case": "context revoke", "ok": true}
+{"case": "private listeners", "ok": true, "forward": ["127.0.0.1"], "guest": [[true, 18210]], "cluster": {"ports": [7400, 8080, 8443], "api": 7400}}
+{"case": "revoke live", "ok": true, "echoed": 14}
+{"case": "revoke disconnect", "ok": true, "seconds": {"ssh": 0.611, "output": 0.777, "forward": 0.871}, "ssh_exit": 255, "output_exit": 1, "clock_doubt": 0.007}
+{"case": "revoke reconnect", "ok": true, "nca_ssh_exit": 255, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "revoke server still live", "ok": true}
+{"case": "sandbox key expire", "ok": true}
+{"case": "context expire", "ok": true}
+{"case": "administrator key refused", "ok": true, "revoke": 200, "exit": 1, "error": "error: unauthenticated: invalid or expired credential (request req_8f99ab146c6943339d9049faad21b6cb)"}
+{"case": "expire live", "ok": true, "echoed": 14}
+{"case": "expire disconnect", "ok": true, "seconds": {"ssh": 0.774, "output": 0.839, "forward": 1.005}, "ssh_exit": 255, "output_exit": 1, "clock_doubt": 0.006}
+{"case": "expire reconnect", "ok": true, "nca_ssh_exit": 255, "ssh_exit": 255, "forward_blocked": true, "output_http": 401}
+{"case": "expire server still live", "ok": true}
+{"case": "sandbox new windows-minimal", "ok": true, "exit": 0}
+{"case": "ready windows-minimal", "ok": true, "state": "running", "seconds": 0.53}
+{"case": "box list with windows-minimal", "ok": true, "names": ["windows-minimal"]}
+{"case": "nca box ssh windows-minimal", "ok": true, "exit": 0}
+{"case": "ssh windows-minimal", "ok": true, "exit": 0}
+{"case": "image without sshd", "ok": true, "image": "BusyBox v1.38.0 (2026-05-13 02:21:49 UTC) multi-call binary.", "sshd_on_its_disk": [], "tools_disk": "/.nca/bin/sshd"}
+cluster side told 200
+windows incomplete cases []

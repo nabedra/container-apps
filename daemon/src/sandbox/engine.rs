@@ -1,6 +1,6 @@
 //! The service manager owns the engine. A daemon restart leaves the unit,
 //! the serialised identity and the guest's sockets intact.
-use super::{BootOptions, Spec, Vm, disk, invalid, property_path, run};
+use super::{BootOptions, Spec, Vm, disk, invalid, property_path, run, step};
 use crate::{api::client::Client, update::sandbox::Runtime};
 use serde_json::{Value, json};
 use std::fs;
@@ -70,6 +70,12 @@ fn engine_error(op: &str, message: &str) -> io::Error {
             "sandbox memory restore in progress",
         );
     }
+    // Before the first instruction of a guest there is no input of it to quote.
+    // The last messages name the resource that the host refused.
+    if matches!(op, "vm.create" | "vm.boot") && !messages.is_empty() {
+        let cause = messages[messages.len().saturating_sub(3)..].join(": ");
+        return io::Error::other(format!("sandbox engine rejected {op}: {cause}"));
+    }
     io::Error::other(format!("sandbox engine rejected {op}"))
 }
 
@@ -78,6 +84,41 @@ const CMDLINE: &str = "root=/dev/vdb ro rootfstype=ext4 rootwait init=/nca-guest
 impl Vm {
     pub(super) fn unit(&self) -> String {
         format!("nca-sandbox@{}.service", self.id)
+    }
+
+    /// One directory per sandbox, outside the data volume and /run, which can
+    /// be nodev.
+    pub(super) fn devices(&self) -> PathBuf {
+        Path::new("/dev/nca-sandbox").join(&self.id)
+    }
+
+    fn own_devices(&self, hosts: &[&'static str]) -> Result<Devices> {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = self.devices();
+        if dir.try_exists()? {
+            fs::remove_dir_all(&dir)?;
+        }
+        disk::private(&dir)?;
+        let mut devices = Devices(dir, Vec::new());
+        let meta = devices.0.symlink_metadata()?;
+        if !meta.is_dir() || meta.uid() != 0 || meta.mode() & 0o077 != 0 {
+            return Err(invalid("expected a root-private device directory"));
+        }
+        for host in hosts {
+            let node = fs::metadata(host)?;
+            if !node.file_type().is_char_device() {
+                return Err(invalid("expected a character device"));
+            }
+            let path = devices.0.join(host.rsplit('/').next().unwrap());
+            let name = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+            // SAFETY: name is a valid C string in a host-only directory and
+            // the device number is from the kernel's own node.
+            if unsafe { libc::mknod(name.as_ptr(), libc::S_IFCHR | 0o600, node.rdev()) } < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            devices.1.push((host, path));
+        }
+        Ok(devices)
     }
 
     fn runtime(&self) -> String {
@@ -139,6 +180,36 @@ impl Vm {
         Ok(info["state"] == "Running")
     }
 
+    /// Adds how systemd saw the engine end. A unit it refuses to start (for
+    /// example 216/GROUP or 226/NAMESPACE) has no other trace: it is collected
+    /// at once. Only systemd's own exit code and name are read from the journal.
+    pub(super) async fn explain(&self, e: io::Error) -> io::Error {
+        let unit = format!("UNIT={}", self.unit());
+        let ended = tokio::task::spawn_blocking(move || {
+            let log = Command::new("journalctl")
+                .args(["_PID=1", &unit, "-n", "20", "-o", "cat", "--no-pager", "-q"])
+                .stdin(std::process::Stdio::null())
+                .output()
+                .ok()?;
+            String::from_utf8_lossy(&log.stdout)
+                .lines()
+                .rev()
+                // Only the last start of this unit counts.
+                .take_while(|line| !line.starts_with("Starting "))
+                .find_map(|line| {
+                    let status = line.split_once(" process exited, ")?.1;
+                    status
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"=/, -".contains(&c))
+                        .then(|| status.to_owned())
+                })
+        });
+        match ended.await {
+            Ok(Some(status)) => io::Error::new(e.kind(), format!("{e} (systemd: engine {status})")),
+            _ => e,
+        }
+    }
+
     pub(super) async fn halt(&self) -> Result<()> {
         let unit = self.unit();
         tokio::task::spawn_blocking(move || {
@@ -173,7 +244,6 @@ impl Vm {
             fs::create_dir(&jail)?;
             fs::set_permissions(&jail, fs::Permissions::from_mode(0o755))?;
         }
-        let kvm = fs::metadata("/dev/kvm")?;
         // systemd can derive one user for every instance of nca-sandbox@.
         // Pick a fresh short name per launch, independent of the sandbox ID,
         // since DynamicUser reuses an existing account of the same name.
@@ -230,22 +300,16 @@ impl Vm {
             "-p",
             "StandardError=null",
         ]);
-        if let Some(gid) = crate::machine::facts::kvm_group(&kvm).map_err(invalid)? {
-            unit.arg("-p").arg(format!("SupplementaryGroups={gid}"));
-        }
         let mut binds = format!(
-            "BindPaths=/dev/kvm {}:/root.ext4 {}:/snapshots",
+            "BindPaths={}:/root.ext4 {}:/snapshots",
             property_path(&self.disk)?,
             property_path(&snapshots)?
         );
-        let fault = if restore == Some("OnDemand") && Path::new("/dev/userfaultfd").try_exists()? {
-            let fault = private_fault_device(&self.fault_device)?;
-            binds.push_str(&format!(" {}:/dev/userfaultfd", property_path(fault.0)?));
+        let mut devices = vec!["/dev/kvm"];
+        if restore == Some("OnDemand") && Path::new("/dev/userfaultfd").try_exists()? {
             unit.args(["-p", "DeviceAllow=/dev/userfaultfd rw"]);
-            Some(fault)
-        } else {
-            None
-        };
+            devices.push("/dev/userfaultfd");
+        }
         let restore_bind = if restore.is_some() {
             format!(" {}:/restore", property_path(&dir.join("restore"))?)
         } else {
@@ -258,7 +322,7 @@ impl Vm {
             {
                 return Err(invalid("missing private sandbox network namespace"));
             }
-            binds.push_str(" /dev/net/tun");
+            devices.push("/dev/net/tun");
             unit.arg("-p")
                 .arg(format!("NetworkNamespacePath={}", property_path(&ns)?))
                 .args([
@@ -275,11 +339,28 @@ impl Vm {
                 "RestrictAddressFamilies=AF_UNIX",
             ]);
         }
+        // Who may open the host's nodes is up to the host: a group its database
+        // does not name, or no udev to open /dev/net/tun to everyone. Give the
+        // engine nodes of its own. It opens KVM as it starts, so systemd hands
+        // them to the unit's user first.
+        let devices = self.own_devices(&devices)?;
+        let mut owner = format!(
+            "ExecStartPre=+/usr/bin/chown --reference=/run/{}",
+            self.runtime()
+        );
+        for (host, node) in &devices.1 {
+            let node = property_path(node)?;
+            binds.push_str(&format!(" {node}:{host}"));
+            owner.push_str(&format!(" {node}"));
+        }
         let [high, max] = memory_limits(spec.memory_bytes, spec.cpu)?;
         for prop in [
+            owner,
             format!("User={account}"),
             format!("Group={account}"),
             format!("RootDirectory={}", property_path(&jail)?),
+            // The hand-over runs on the host, only the engine in the jail.
+            "RootDirectoryStartOnly=yes".into(),
             format!(
                 "BindReadOnlyPaths={}:/engine {}:/kernel {}:/tools.ext4{restore_bind}",
                 property_path(&runtime.engine)?,
@@ -299,7 +380,9 @@ impl Vm {
         // through SO_PEERCRED it has no access to the writable disk.
         unit.args(["/engine", "--seccomp", "true", "--api-socket"])
             .arg(self.socket_path("api.sock"));
-        tokio::task::spawn_blocking(move || run(&mut unit)).await??;
+        tokio::task::spawn_blocking(move || run(&mut unit))
+            .await?
+            .map_err(step("the machine could not start the sandbox engine"))?;
         let peer = timeout(Duration::from_secs(10), async {
             loop {
                 match self.socket("api.sock").await {
@@ -316,7 +399,9 @@ impl Vm {
                 }
             }
         })
-        .await??;
+        .await
+        .unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))
+        .map_err(step("the sandbox engine did not answer"))?;
         if peer.uid() == 0 || peer.uid() != peer.gid() {
             return Err(invalid("expected matching non-root sandbox UID and GID"));
         }
@@ -325,13 +410,21 @@ impl Vm {
         }
         std::os::unix::fs::chown(&self.disk, Some(peer.uid()), None)?;
         std::os::unix::fs::chown(&snapshots, Some(peer.uid()), None)?;
-        if let Some(fault) = fault {
-            std::os::unix::fs::chown(fault.0, Some(peer.uid()), None)?;
-        }
         Ok(())
     }
 
     pub(super) async fn boot(
+        &self,
+        spec: &Spec,
+        runtime: &Runtime,
+        options: &BootOptions,
+    ) -> Result<()> {
+        self.power_on(spec, runtime, options).await?;
+        super::guest::configure(self, &spec.hostname, options).await
+    }
+
+    /// Returns once the virtual processors run.
+    pub(super) async fn power_on(
         &self,
         spec: &Spec,
         runtime: &Runtime,
@@ -362,8 +455,7 @@ impl Vm {
             config["net"] = json!([{"id":"eth0","tap":"tap0","mac":mac,"num_queues":2}]);
         }
         self.request("PUT", "vm.create", Some(&config)).await?;
-        self.request("PUT", "vm.boot", None).await?;
-        super::guest::configure(self, &spec.hostname, options).await
+        self.request("PUT", "vm.boot", None).await.map(drop)
     }
 }
 
@@ -383,38 +475,14 @@ fn host_memory() -> u64 {
         .saturating_mul(1024)
 }
 
-// The unprivileged engine can fault in snapshot pages without changing
-// vm.unprivileged_userfaultfd or granting a capability to any process.
-struct FaultDevice<'a>(&'a Path);
+// The directory of a sandbox and its nodes, with the host path each stands for.
+// Needs no host group, changed vm.unprivileged_userfaultfd or capability.
+struct Devices(PathBuf, Vec<(&'static str, PathBuf)>);
 
-impl Drop for FaultDevice<'_> {
+impl Drop for Devices {
     fn drop(&mut self) {
         // Even a cancelled launch leaves no named device. Only the private
-        // bind mount survives, until systemd tears down this unit.
-        let _ = fs::remove_file(self.0);
+        // bind mounts survive, until systemd tears down this unit.
+        let _ = fs::remove_dir_all(&self.0);
     }
-}
-
-fn private_fault_device(path: &Path) -> Result<FaultDevice<'_>> {
-    use std::os::unix::ffi::OsStrExt;
-    let node = fs::metadata("/dev/userfaultfd")?;
-    let dir = path.parent().unwrap();
-    disk::private(dir)?;
-    let meta = dir.symlink_metadata()?;
-    if !meta.is_dir() || meta.uid() != 0 || meta.mode() & 0o077 != 0 {
-        return Err(invalid("expected a root-private device directory"));
-    }
-    if !node.file_type().is_char_device() {
-        return Err(invalid("expected a userfaultfd device"));
-    }
-    if path.try_exists()? {
-        fs::remove_file(path)?;
-    }
-    let name = std::ffi::CString::new(path.as_os_str().as_bytes())?;
-    // SAFETY: name is a valid C string in a host-only directory and
-    // the device number is from the kernel's own userfaultfd node.
-    if unsafe { libc::mknod(name.as_ptr(), libc::S_IFCHR | 0o600, node.rdev()) } < 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(FaultDevice(path))
 }

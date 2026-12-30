@@ -9,9 +9,11 @@ mod lifecycle;
 mod memory;
 mod retire;
 mod setup;
+pub(crate) mod trial;
 pub use guest::Output;
 pub(crate) use lifecycle::{copy_source, launch, recovery_file, run_task, sweep};
 pub(crate) use retire::{local_units, retire};
+pub(crate) use trial::trial;
 
 use crate::{
     NodeConfig,
@@ -91,7 +93,6 @@ pub struct Vm {
     id: String,
     incarnation: u64,
     disk: PathBuf,
-    fault_device: PathBuf,
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -113,6 +114,12 @@ struct Record {
 
 fn invalid(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+/// Names the step that failed in front of its cause and keeps the kind. The
+/// causes in this module never quote a guest, so the owner can read the result.
+fn step(what: impl std::fmt::Display) -> impl FnOnce(io::Error) -> io::Error {
+    move |e| io::Error::new(e.kind(), format!("{what}: {e}"))
 }
 
 fn property_path(path: &Path) -> Result<&str> {
@@ -169,8 +176,6 @@ impl Vm {
             id: id.to_owned(),
             incarnation,
             disk: root.join("boxes").join(id).join("root.ext4"),
-            // Both the sandbox and the daemon's data volume can be nodev.
-            fault_device: Path::new("/dev/nca-userfaultfd").join(id),
         }
     }
 
@@ -328,19 +333,26 @@ async fn start_locked(
         vm.fork_from(&root, id, spec).await?;
     } else if let Some(id) = assignment.and_then(|s| s.snapshot_id.as_deref()) {
         vm.clone_root(&lifecycle::saved(&root, id)?, spec.disk_bytes)
-            .await?;
+            .await
+            .map_err(step("could not copy the snapshot"))?;
     } else if !resume_disk {
         let image = spec.image.as_deref().unwrap_or(&runtime.default_image);
         if let Some(s) = assignment.filter(|_| script.is_some()) {
             let prepared = options
                 .during_setup(setup::prepare(cfg, spec, auth, options, s, &files, image))
                 .await?;
-            vm.clone_root(&prepared.base, spec.disk_bytes).await?;
+            vm.clone_root(&prepared.base, spec.disk_bytes)
+                .await
+                .map_err(step("could not make the disk"))?;
             preparation = Some(prepared);
             script = preparation.as_ref().and_then(|p| p.script.as_deref());
         } else {
-            let base = image::cache(cfg, image, auth, spec.image.is_none()).await?;
-            vm.clone_root(&base, spec.disk_bytes).await?;
+            let base = image::cache(cfg, image, auth, spec.image.is_none())
+                .await
+                .map_err(step(format_args!("could not prepare image {image}")))?;
+            vm.clone_root(&base, spec.disk_bytes)
+                .await
+                .map_err(step("could not make the disk"))?;
         }
     }
     let boot = tokio::time::timeout(Duration::from_secs(60), async {
@@ -358,7 +370,10 @@ async fn start_locked(
         ))
     });
     let configured = async {
-        record.restarted = boot?;
+        record.restarted = match boot {
+            Ok(restarted) => restarted,
+            Err(e) => return Err(vm.explain(e).await),
+        };
         if let Some(proxy) = &options.proxy {
             proxy
                 .trust(&vm)

@@ -129,6 +129,13 @@ pub(crate) async fn prepare(
     })
 }
 
+/// A namespace with a bridge for the TAP and no cable to the pod bridge.
+pub(crate) async fn isolated(id: &str, incarnation: u64) -> Result<()> {
+    let (ns, _) = names(id, incarnation)?;
+    ip(&["netns", "add", &ns]).await?;
+    batch(&ns, "link add br0 type bridge\nlink set br0 up\n".into()).await
+}
+
 pub(crate) async fn enable(id: &str, incarnation: u64) -> Result<()> {
     let (ns, device) = names(id, incarnation)?;
     if !ours(&device, &ns).await? {
@@ -144,18 +151,9 @@ pub(crate) async fn attach_tap(spec: &Spec, uid: u32) -> io::Result<()> {
     let ns = format!("nca-{}-{}", spec.id, spec.incarnation);
     let mtu = overlay::MTU;
     if ip(&["-n", &ns, "link", "show", "tap0"]).await.is_ok() {
-        ip(&[
-            "-n",
-            &ns,
-            "tuntap",
-            "del",
-            "dev",
-            "tap0",
-            "mode",
-            "tap",
-        ])
-        .await
-        .map_err(|_| io::Error::other("could not retire sandbox TAP"))?;
+        ip(&["-n", &ns, "tuntap", "del", "dev", "tap0", "mode", "tap"])
+            .await
+            .map_err(|_| io::Error::other("could not retire sandbox TAP"))?;
     }
     // One queue pair, as specified by the engine's num_queues=2.
     batch(&ns, format!("tuntap add dev tap0 mode tap vnet_hdr user {uid}\nlink set tap0 mtu {mtu} master br0 up\n"))
@@ -199,6 +197,8 @@ pub(crate) async fn sweep(live: &BTreeMap<&str, u64>) -> Result<()> {
             .and_then(|n| n.rsplit_once('-'))
             && let Ok(incarnation) = generation.parse::<u64>()
             && names(id, incarnation).is_ok()
+            // The trial start of this daemon removes its own.
+            && id != crate::sandbox::trial::ID
             && live.get(id) != Some(&incarnation)
         {
             remove(id, incarnation).await?;

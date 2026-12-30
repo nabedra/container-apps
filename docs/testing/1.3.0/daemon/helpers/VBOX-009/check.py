@@ -1,16 +1,17 @@
-"""One guest, one Chromium tab and an optional interactive viewer."""
+"""One guest, one Chromium tab and one handover through `nca box screen`."""
 from contextlib import suppress
 from hashlib import sha256
 from importlib.metadata import version
 from io import BytesIO
 import json
 from pathlib import Path
+import secrets
 import sys
 import time
 import traceback
 
 from PIL import Image
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as BrowserError, TimeoutError as NotYet, sync_playwright
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(Path.cwd()), str(HERE.parents[5] / "sdk/python/src")]
@@ -19,6 +20,7 @@ from nabedra_container_apps import Cluster, ForbiddenError, NotFoundError
 from nabedra_container_apps._sandboxes import Sandbox
 
 FAILED = []
+SAID = []
 URL = "http://127.0.0.1:8137/fixture.html"
 
 
@@ -95,16 +97,14 @@ def rendered(page):
     page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))")
 
 
-def desktop(box, browser):
-    context = browser.contexts[0]
-    page = context.pages[0]
+def desktop(box, context, page):
     page.bring_to_front()
     loads = []
     page.on("load", lambda: loads.append(True))
     response = page.goto(URL)
     session = page.evaluate("window.session")
     record("guest localhost", response.status == 200 and page.url == URL and bool(session),
-           status=response.status, browser=browser.version)
+           status=response.status, browser=context.browser.version)
     rendered(page)
     x, y = screenshot(box, "before", (215, 25, 131))
     box.screen.click(x + 190, y + 30)
@@ -120,27 +120,90 @@ def desktop(box, browser):
            and events["typed"] == "violet" and result == "Result 17: violet"
            and len(events["wheel"]) == 3 and min(events["wheel"]) > 0 and offset > 0,
            events=events, result=result, offset=offset)
-    page.evaluate("present()")
+    return handover(box, context, page, loads)
+
+
+def viewers(box):
+    """noVNC sessions connected to the guest's display."""
+    return int(box.run("ss -Htn state established '( sport = :5900 )' | wc -l").stdout)
+
+
+def handover(box, context, page, loads):
+    """Everything is observed before the page says "DONE". Give what is missing, if anything."""
+    page.evaluate("mark => present(mark)", secrets.token_hex(8))
+    # Control: a click by a script does not count.
+    page.evaluate("document.querySelectorAll('#panel button').forEach(b => b.click())")
+    tab = context.new_cdp_session(page)
+
+    def look():
+        state = page.evaluate("""() => ({session: window.session ?? null, mark: window.handover?.mark ?? null,
+            url: location.href, started: performance.timeOrigin, handover: window.handover ?? null})""")
+        given = state.pop("handover") or {"done": False, "asked": []}
+        return state | {"tab": tab.send("Target.getTargetInfo")["targetInfo"]["targetId"]}, given
+
+    before, given = look()
+    record("scripted click", given["scripted"] == 8 and not given["done"], ignored=given["scripted"])
+    watching = viewers(box)
     rendered(page)
     Path("challenge").touch()
-    print("Human handover ready")
+    print("Handover ready", flush=True)
     deadline = time.monotonic() + 600
-    while not Path("closed").exists():
-        if Path("skip").exists() or time.monotonic() >= deadline:
-            print("No live handover observed")
-            return False
-        page.wait_for_timeout(500)
-    completed = page.evaluate("trace.complete === true")
-    same = page in context.pages and session == page.evaluate("window.session") and page.url == URL
-    record("handback", completed and same and len(loads) == 1,
-           completed=completed, same_tab_and_document=same, loads=len(loads))
-    rendered(page)
-    screenshot(box, "after", (20, 140, 82))
-    return True
+    try:
+        while True:
+            with suppress(NotYet):
+                page.wait_for_function("window.handover?.done !== false", timeout=1000, polling=50)
+                break
+            if Path("skip").exists() or time.monotonic() >= deadline:
+                return "nobody clicked the number in time"
+        noticed = time.monotonic()
+        after, given = look()
+        last = given["asked"][-1] if given["done"] else {}
+        record("handback", given["done"] and last["clicked"] == last["number"] and last["trusted"] is True
+               and after == before and page in context.pages and len(loads) == 1,
+               asked=given["asked"], same={k: after[k] == before[k] for k in before}, loads=len(loads),
+               typed=page.evaluate("window.trace?.typed"))
+        if not given["done"]:
+            return "the page inside was loaded again before the number was clicked"
+        screenshot(box, "after", (20, 140, 82))
+        live = viewers(box)
+        record("live viewer", watching == 0 and live >= 1, before=watching, at_handback=live)
+        print("Handover observed in", round(time.monotonic() - noticed, 2), "s", flush=True)
+    except BrowserError as error:
+        report("handover", error)
+        return "the browser inside was closed before the number was clicked and checked"
+    with suppress(BrowserError):
+        page.evaluate("release()")
+    return None
+
+
+def afterwards(box, page):
+    """What the person closed. It is written down and changes nothing."""
+    deadline = time.monotonic() + 30
+    while viewers(box) and time.monotonic() < deadline:
+        time.sleep(.5)
+    try:
+        inside = "open on the same page" if page.evaluate("window.handover?.done") else "open on another page"
+    except BrowserError:
+        inside = "closed"
+    print("afterwards:", viewers(box), "viewers, the browser inside is", inside)
+
+
+def verdict(missing):
+    """One line for whoever started it. Only a run without the stand-in can say PASS."""
+    problems = [missing] if missing else []
+    if FAILED:
+        problems.append("failed: " + ", ".join(FAILED))
+    text = "NOT YET: " + "; ".join(problems) if problems else "PASS"
+    by = Path("by").read_text().strip()
+    SAID.append(text)
+    if by != "person":
+        text = f"REHEARSAL, {by}, no person: " + (text if problems else "it would have said PASS")
+    print("VBOX-009", text, flush=True)
 
 
 def main():
     print("playwright", version("playwright"), "pillow", version("pillow"))
+    print("handover by", Path("by").read_text().strip())
     with controller() as key, client(key) as admin:
         files = {"/fixture/fixture.html": (HERE / "fixture.html").read_text()}
         with admin.sandboxes.create("desktop", cpu=2, memory="3Gi", disk="8Gi",
@@ -159,7 +222,12 @@ def main():
                     browser = pw.chromium.connect_over_cdp(endpoint.cdp_url, timeout=60000)
                     attempted_controls = True
                     controls(admin, box)
-                    return desktop(box, browser)
+                    context = browser.contexts[0]
+                    page = context.pages[0]
+                    missing = desktop(box, context, page)
+                    verdict(missing)
+                    if not missing:
+                        afterwards(box, page)
             finally:
                 if not attempted_controls:
                     controls(admin, box)
@@ -167,10 +235,10 @@ def main():
 
 if __name__ == "__main__":
     try:
-        complete = main()
+        main()
     except Exception as error:
         report("check", error)
+        if not SAID:
+            verdict("the check stopped before the handover ended")
         sys.exit(1)
-    if FAILED:
-        sys.exit(1)
-    print("VBOX-009", "PASS" if complete else "PARTIAL_PASS")
+    sys.exit(SAID != ["PASS"])
