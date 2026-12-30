@@ -182,7 +182,8 @@ the invitation unused. Run `nca machines` to see each machine's constraint, role
 
 Each machine keeps a system reservation (by default 0.25 cores, 512Mi plus 5% of memory and
 10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca setup` and
-`nca join` change it. Workloads can select machines with `requires={"capacity_type": "spot"}`.
+`nca join` change it. For the rest of the machine a pod counts with what it reserves, and with at least
+0.05 CPU and 64 MiB. Workloads can select machines with `requires={"capacity_type": "spot"}`.
 
 ### Apps, jobs and resources
 
@@ -373,6 +374,12 @@ nca quotas
 ```
 
 A pod that would take the account over its quota stays pending, and its reason says so: `account=acct_42 holds 7.5 of its quota of 8 cores and this pod needs 1`. Lowering a quota does not stop a running pod; `cluster.apps.stop(id)` does. The most an account can run up between reports is the cost per second of its full quota × (`every` + the time your receiver takes to act): 8 cores at 0.04 per core-hour, 60 s and 5 s to act, is 8 × 0.04 / 3600 × 65 ≈ 0.006.
+
+To divide a cluster between teams or environments, limit what their pods reserve instead. Each pod counts with at least 0.05 CPU and 64 MiB, and what it may take at most counts for nothing:
+
+```sh
+nca quota set env=production --reserved-cpu 4 --reserved-memory 8Gi
+```
 
 Give the receiver its own key, `nca token create --scope billing`: it may set and read quotas, read the usage webhook's status, list apps, and stop and start them, and nothing else.
 
