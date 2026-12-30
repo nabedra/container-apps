@@ -159,5 +159,5 @@ npm pack
 ```
 
 Install the resulting archive in another project with
-`npm install /path/to/nabedra-sandbox-1.3.0.tgz`. The archive contains JavaScript, TypeScript
+`npm install /path/to/nabedra-sandbox-1.3.1.tgz`. The archive contains JavaScript, TypeScript
 declarations, this guide and the license.
