@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE PYTHON_IMAGE [first|rest|all|resume]
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE PYTHON_IMAGE [all|rehearse]
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common="$here/../VBOX-024"
@@ -29,11 +29,13 @@ SH
     chmod 700 bin/systemctl
     export HOME="$PWD/home" NCA_SOCKET="$PWD/ready/nca.sock" TOKIO_WORKER_THREADS=2
     mkdir "$HOME"
+    # Strict clients refuse the release root, which has no key usage.
+    bash "$here/../VBOX-019/web-root.sh"
     openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj '/CN=*.wake.test' \
         -keyout web.key -out web.csr 2>/dev/null
     printf '%s\n' 'subjectAltName=DNS:*.wake.test' 'basicConstraints=critical,CA:FALSE' \
         'extendedKeyUsage=serverAuth' >web.ext
-    openssl x509 -req -in web.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 \
+    openssl x509 -req -in web.csr -CA web-root.crt -CAkey web-root.key -CAcreateserial -days 2 \
         -extfile web.ext -out web.crt 2>/dev/null
     exec python3 -I -B -u "$here/check.py" "$2"
 fi
@@ -73,7 +75,7 @@ if [[ $1 != --inside ]]; then
     (cd "$stage" && sha256sum cloud-hypervisor vmlinux tools.ext4)
     debugfs -R 'cat /nca-guest' "$stage/tools.ext4" 2>/dev/null | sha256sum
     grep -E '^tag now sha256:' "$work/build-info"
-    sudo -n unshare --net bash "$here/run.sh" --inside "$work" "${5:-all}"
+    sudo -n env RECORD_OUT="${RECORD_OUT:-$work}" unshare --net bash "$here/run.sh" --inside "$work" "${5:-all}"
     exit
 fi
 cd "$2"

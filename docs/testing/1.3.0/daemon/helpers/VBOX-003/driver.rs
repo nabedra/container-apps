@@ -3,6 +3,7 @@
 mod fakes;
 #[path = "../VBOX-013/network.rs"]
 mod network;
+mod log;
 use nabedra_container_apps::{Node, NodeConfig, cluster};
 use std::path::PathBuf;
 
@@ -21,6 +22,7 @@ async fn start(cfg: &NodeConfig) -> Node {
 
 #[tokio::main(worker_threads = 3)]
 async fn main() {
+    log::start();
     std::fs::write("host.pid", std::process::id().to_string()).unwrap();
     let home = PathBuf::from(std::env::args_os().nth(1).unwrap());
     let listen = "10.90.23.1:7400".parse().unwrap();

@@ -703,6 +703,7 @@ async fn send_reports(
             })
             .unwrap_or(false);
         // 1.1.0 (P6): facts measured at start that the cluster does not have yet.
+        let recorded = recorded_facts(ctx);
         let has_pending = has_pending || pending_facts(ctx).is_some();
         let wait = if has_pending {
             ctx.cfg.status_retry
@@ -713,8 +714,7 @@ async fn send_reports(
             // The first change goes at once; the ones that arrive while its request is under
             // way go together in the next.
             _ = sender.notify.notified() => sender.pair_starts().await,
-            // Facts are compared with a view: a start without one looks again at the first.
-            _ = views.changed(), if ctx.view.current().is_none() => {}
+            _ = facts_recorded(ctx, &mut views, recorded) => {}
             _ = tokio::time::sleep(wait) => {}
             _ = shutdown.changed() => return,
         }
@@ -1220,6 +1220,32 @@ fn pending_facts(ctx: &super::MachineContext) -> Option<FactsReport> {
     let view = ctx.view.current()?;
     let info = &view.record.info;
     (info.facts != report.facts || info.reserve != report.reserve).then_some(report)
+}
+
+/// What the cluster records of this machine's facts in the current view.
+fn recorded_facts(ctx: &super::MachineContext) -> Option<FactsReport> {
+    let view = ctx.view.current()?;
+    let info = &view.record.info;
+    Some(FactsReport {
+        facts: info.facts.clone(),
+        reserve: info.reserve.clone(),
+    })
+}
+
+/// Returns once the view records other facts than `before`. The facts can change back before
+/// the view shows the first change: a restarted daemon reports no sandbox status and then
+/// `ready` again. That looks like nothing to send until the view shows the first report. An
+/// acknowledged report is no proof that the facts were stored, so only the view decides.
+async fn facts_recorded(
+    ctx: &super::MachineContext,
+    views: &mut tokio::sync::watch::Receiver<Option<Arc<View>>>,
+    before: Option<FactsReport>,
+) {
+    while recorded_facts(ctx) == before {
+        if views.changed().await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
 }
 
 /// Statuses that `apply` may commit (`scheduled`, `ready`, `failed`); the rest are
