@@ -7,6 +7,7 @@
 //! health checks ([`health`]), status reports ([`status`]), volumes ([`volumes`]), and the
 //! logs / exec / metrics paths the API calls on the machine that hosts an instance.
 
+pub(crate) mod ahead; // 1.3.1 images of the next version
 pub(crate) mod authorization;
 mod aws_role; // 1.2.6
 pub(crate) mod certificates; // 1.2.1
@@ -193,6 +194,7 @@ pub async fn start(
     // Deletion of the stored job run logs past the age limit.
     tasks.push(tokio::spawn(joblogs::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(trials::run(ctx.clone(), shutdown.clone())));
+    tasks.push(tokio::spawn(ahead::run(ctx.clone(), shutdown.clone())));
     tasks.push(tokio::spawn(route_activity::run(
         ctx.clone(),
         shutdown.clone(),

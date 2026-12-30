@@ -805,6 +805,24 @@ pub enum Command {
         batch: DeploymentBatch,
         revision: u64,
     },
+    /// 1.3.1: the update to `generation` goes on in a slot with a disk (`state/disk_slots.rs`).
+    /// Proposed by the leader only, for a slot that has a row.
+    DiskSlot {
+        instance: InstanceId,
+        generation: u64,
+        step: DiskStep,
+    },
+}
+
+/// (1.3.1) How the update of a slot with a disk goes on ([`Command::DiskSlot`]). Apply checks
+/// everything again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiskStep {
+    /// It is this slot's turn: its machine downloads the new image while the old pod serves.
+    Fetch,
+    /// The new version works there.
+    Passed,
 }
 
 /// (1.2.12) Why the share of a rollout with steps changes ([`Command::SetShare`]).
@@ -1162,6 +1180,10 @@ pub struct DeploymentTarget {
     pub activation: Option<LogIndex>,
     /// The app's pod generation after the commit (0 for a handler-only app).
     pub generation: u64,
+    /// (1.3.1) A restart that made no generation: every pod that was placed before this entry
+    /// starts again with the version it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub renewed: Option<LogIndex>,
 }
 
 /// `decl.kind` (and `RemoveDecl` of an app).
@@ -3036,6 +3058,10 @@ pub struct OnTrial {
     /// (1.2.12) The rollout has steps. `None`: the trial of ten seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps: Option<Steps>,
+    /// (1.3.1) It has the disk of the version before, which starts again if this one fails: it is
+    /// judged also while no pod of that one is there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_place: bool,
 }
 
 /// (1.2.12) Which visitors get the new version during a rollout with steps.
@@ -3070,6 +3096,9 @@ pub struct TrialCount {
     /// All requests admitted during the observation window have finished.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub complete: Option<TrialWave>,
+    /// (1.3.1) The new version got requests and has answered none of them well.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unanswered: bool,
     /// Requests the new version got, and how many of them broke.
     pub asked: u64,
     pub broken: u64,

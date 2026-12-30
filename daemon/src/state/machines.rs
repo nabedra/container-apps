@@ -125,6 +125,7 @@ pub(crate) fn register(
     super::batch::check_reader(ctx.c, info)?;
     super::sandboxes::check_reader(ctx.c, info)?;
     super::steps::check_reader(ctx.c, info, control_plane)?;
+    super::disk_slots::check_reader(ctx.c, info)?;
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
     }
@@ -294,6 +295,9 @@ pub(crate) fn set_state(
                 data.clone(),
             )?;
         }
+        if r && !m.reachable {
+            super::disk_slots::contact(ctx, id)?;
+        }
         m.reachable = r;
     }
     if let Some(j) = joined {
@@ -304,6 +308,7 @@ pub(crate) fn set_state(
             super::batch::check_reader(ctx.c, &m.info)?;
             super::sandboxes::check_reader(ctx.c, &m.info)?;
             super::steps::check_reader(ctx.c, &m.info, is_controller(ctx.c, id)?)?;
+            super::disk_slots::check_reader(ctx.c, &m.info)?;
             ctx.event(
                 event_type::MACHINE_JOINED,
                 joined_data(id, &m.info, is_controller(ctx.c, id)?),
@@ -484,6 +489,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     // (ForceOnlyWhenStopped); its rows go without confirmation.
     for a in &allocs {
         db::delete_alloc_copy(ctx.c, a)?;
+        super::disk_slots::emptied(ctx, &a.instance)?;
         super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     }
     // Job attempts placed there are lost with it (a handler run's key is refused now).

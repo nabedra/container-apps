@@ -330,7 +330,10 @@ pub(crate) fn record_detail(
     message: Option<&str>,
 ) -> Response {
     let Some(a) = db::get_alloc_at(ctx.c, instance, generation, allocated_at)? else {
-        return Ok(Outcome::Ignored);
+        let download = allocated_at;
+        return super::disk_slots::reported(
+            ctx, instance, generation, machine, download, status, message,
+        );
     };
     if a.state != AllocationState::Active || a.machine != machine {
         return Ok(Outcome::Ignored);
@@ -429,21 +432,15 @@ pub(crate) fn set_state(
 ) -> Response {
     match state {
         "failed" => {
-            let current: Option<String> = ctx
-                .c
-                .query_row(
-                    "SELECT state FROM rollout_state WHERE app = ?1 AND pod = ?2 AND generation = ?3",
-                    params![app, pod, db::i(generation)],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            if current.as_deref() == Some("failed")
+            if has_failed(ctx.c, app, pod, generation)?
+                || super::disk_slots::recovered(ctx.c, app, pod, generation, message)?
                 || !super::steps::failed(ctx, app, pod, generation)?
             {
                 return Ok(Outcome::Ignored);
             }
             put_failed(ctx.c, app, pod, generation, message, ctx.at)?;
-            if super::trial::failed(ctx, app, pod, generation, message)? {
+            let on_trial = super::trial::failed(ctx, app, pod, generation, message)?;
+            if super::disk_slots::failed(ctx, app, pod, generation)? || on_trial {
                 super::lifecycle::trial_failed(ctx, app, message.unwrap_or_default())?;
             }
             Ok(Outcome::Done)
@@ -484,6 +481,20 @@ pub(super) fn put_failed(
         params![app, pod, db::i(generation), message, at],
     )?;
     Ok(())
+}
+
+/// Whether the rollout of `generation` failed.
+pub(super) fn has_failed(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    generation: u64,
+) -> crate::Result<bool> {
+    Ok(c.prepare_cached(
+        "SELECT EXISTS(SELECT 1 FROM rollout_state
+                       WHERE app = ?1 AND pod = ?2 AND generation = ?3 AND state = 'failed')",
+    )?
+    .query_row(params![app, pod, db::i(generation)], |r| r.get(0))?)
 }
 
 /// Every `rollout_state` row: (app, pod, generation).
@@ -614,6 +625,7 @@ pub fn app_status(
         incarnation: decl.incarnation,
         activation: None,
         generation,
+        renewed: None,
     };
     Ok(Some(
         super::deploy::target_status(c, &target, crate::types::now_ms())?.0,
