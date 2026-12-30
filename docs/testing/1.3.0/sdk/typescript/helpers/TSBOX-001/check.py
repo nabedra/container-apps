@@ -620,6 +620,7 @@ def prepared(py,ts,p,t):
 
 def boot():
     """No assertion of the record. The image boots, and a slow guest imports Matplotlib without its notice."""
+    fixture.before_ready = lambda: None
     with edge.servers(), fixture.controller() as key, client(key) as py, typescript(key) as ts:
         warmup(py)
         with py.sandboxes.create("dry",env=ENV) as box:
