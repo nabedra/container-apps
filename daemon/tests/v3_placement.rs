@@ -6,12 +6,12 @@ mod support;
 
 use mach::{Fleet, MIB, Spec};
 use nabedra_container_apps::{
-    cluster::{InitOptions, init},
+    cluster::{InitOptions, init, keys},
     raft::TypeConfig,
     state::{RaftApplyEntry, StateReader, StateStore},
     types::{
-        AllocationRecord, AllocationState, Command, Entry, ImageDigest, InstanceId, MachineId,
-        Outcome, ReserveRequest, now_ms,
+        AllocationRecord, AllocationState, Command, Entry, FactsReport, ImageDigest, InstanceId,
+        MachineId, Outcome, ReserveRequest, now_ms,
     },
 };
 use openraft::{EntryPayload, type_config::alias::EntryOf};
@@ -182,6 +182,15 @@ impl Fixture {
         self.0.c.kill(n).await;
         self.0.c.start(n).await;
         self.wait_local(n).await;
+        // A start measures the machine and writes its own size over the one that a test gave it,
+        // so a test that gives one again has to come after that.
+        wait_until(LONG, "this start has measured the machine", || async {
+            let node = &self.0.c.nodes[n];
+            let raw = node.node.as_ref()?.local.get(keys::FACTS).ok()??;
+            let report: FactsReport = serde_json::from_slice(&raw).ok()?;
+            (report.reserve == node.cfg.reserve).then_some(())
+        })
+        .await;
     }
 
     async fn wait_local(&self, n: usize) {
