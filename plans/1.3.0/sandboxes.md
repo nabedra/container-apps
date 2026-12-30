@@ -245,8 +245,8 @@ An agent runs code that nobody has read. So a new sandbox reaches the public int
 
 ```python
 cluster.sandboxes.create(
-    internet=["github.com", "*.npmjs.org", "10.0.5.20:5432"],   # only these. False: nothing
-    connects_to=["db"],                                         # my app, at db.internal
+    internet=["github.com", "api.github.com", "*.npmjs.org", "10.0.5.20:5432"],   # only these. False: nothing
+    connects_to=["db"],                                                           # my app, at db.internal
     env={"GITHUB_TOKEN": Secret("github", only_for=["api.github.com", "github.com"])},
 )
 ```

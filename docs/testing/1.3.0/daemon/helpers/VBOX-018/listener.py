@@ -1,5 +1,5 @@
 """One receiver on the app network and one in the isolated external network."""
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import sys
 
 size = 10 << 20
@@ -26,6 +26,6 @@ class Traffic(BaseHTTPRequestHandler):
         print("sent", size)
 
 
-with HTTPServer((sys.argv[1], 8080), Traffic) as server:
+with ThreadingHTTPServer((sys.argv[1], 8080), Traffic) as server:
     print("ready", sys.argv[1])
     server.serve_forever()

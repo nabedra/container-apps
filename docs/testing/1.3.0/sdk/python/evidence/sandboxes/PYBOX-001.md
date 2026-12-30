@@ -1,90 +1,100 @@
-# PYBOX-001 · PARTIAL_PASS
+# PYBOX-001 · every sentence observed
 
-One run on 2026-12-29 at `e852f1af8b0b1091a5d71bcf1bdc27b2e21b96b5`.
-All five copies kept the live server and browser. Another team's key
-received HTTP 404 on all three attempts. The runner reported failure
-because both deployments returned HTTP 400 and the domain stayed unset.
-The test build lacked the AWS helper image. No rerun was made.
+On 2026-12-30 every Python example of sections 1 to 6 ran on product
+commit `079262794`, which was built once for each of two runs. The first ran
+the whole record and missed one line of section 4, because the fixture's app
+did not declare its port. The second repeated section 4 with the port declared.
+Another team's key got HTTP 404 on all three attempts.
 
-[Helper and commands](../../helpers/PYBOX-001/README.md) ·
-[Observations and hashes](assets/PYBOX-001/run.txt) ·
-[Build input](assets/PYBOX-001/build.txt) ·
-[Runner result](assets/PYBOX-001/done.json) ·
-[EC2 cleanup](assets/PYBOX-001/ec2.json)
+[Whole record](assets/PYBOX-001/attempt-2.txt) ·
+[Section 4 again](assets/PYBOX-001/attempt-3.txt) ·
+[Earlier build](assets/PYBOX-001/attempt-1.txt) ·
+[EC2 machines](assets/PYBOX-001/ec2.txt) ·
+[Helper and commands](../../helpers/PYBOX-001/README.md)
 
-## What remains open
+## The three points that were open
 
-Both deployments used `MachineScale(min=1, max=20)` and the two published
-EC2 types. The second added the sandbox domain and bucket. Both returned
-`400 invalid`. The log omitted the message. The compiler recorded an unset
-`NCA_AWS_IMAGE` for the controller build. The [release workflow](https://github.com/nabedra/container-apps/blob/e852f1af8b0b1091a5d71bcf1bdc27b2e21b96b5/.github/workflows/release.yml#L156)
-supplies this value. Both calls require the built-in AWS image, and
-[deployment](../../../../../../../daemon/src/api/admin/batch.rs#L241)
-[rejects a missing image](../../../../../../../daemon/src/builtin.rs#L76)
-before the helper runs. This fixture omission explains both errors.
-No evidence points to a permission problem with an EC2 worker or bucket.
-The private URL returned 400 for lack of a domain, so the public URL
-was never requested. A future check needs a release-equivalent build
-with the matching AWS helper digest and only the two deployments and
-positive URL cases. No product change is indicated by these responses.
+**Both deployments work.** `MachineScale(min=1, max=20)` with the two
+published EC2 types created `job` and `machine_scale`. Adding the domain and
+the bucket changed `sandboxes` and nothing else. The build now holds the
+digest of a helper image made from this commit's `aws-handler/`, and the
+helper job resolved to exactly that image. The old 400 came from the test
+build, which had no such image.
 
-The rubric asks for section 4 to work “as written”. The plan labels
-`github.com`, `*.npmjs.org` and `10.0.5.20:5432` as “only these” but
-expects `https://api.github.com/user` to work. The exact hostname rule
-takes precedence for safety. A secret's allowed recipients cannot expand
-network access. With the published list, the guest saw a stand-in and
-curl to the unlisted host exited 35. The listed host authenticated, the
-wildcard matched and the private port returned its marker. To make
-the published curl example succeed, its list would have to name the API
-host explicitly. The check kept the original list.
+**The private and the public URL work.** Both went through the product's own
+ingress with the wildcard of the domain. The private link answered 303 with
+one cookie, then 200 with the page. Without the link the answer was 404.
+After `public=True` everybody got 200 with the page.
 
-## Observed
+**The allowed list works once the example names the host it calls.** The plan
+listed `github.com`, `*.npmjs.org` and `10.0.5.20:5432` as "only these" and
+expected `https://api.github.com/user` to answer. The exact-name rule is right
+and stays. `api.github.com` is now in the example, as it already was in
+`docs/api/v3.md` and the TypeScript README.
 
-- One generated sandbox ran Linux and Docker hello-world with exit 0.
-  Leaving the context restored the original list. Its labels were empty
-  and removal was set to one day. Named `fix-123` had `team=ml` and no
-  removal timer. Both matched v3 for ID, name, machine 1, running state,
-  labels, 2 CPUs, 4 GiB memory, 20 GiB disk, creation and use times and
-  null restart and copy times. Both reported ten-minute sleep timers.
-- The custom timers read back as one hour and 30 days. An explicit image
-  started with both timers disabled and returned its seeded file.
-  A second named sandbox reused the first setup's unique marker. Label
-  filters selected the expected sandboxes and excluded the other team.
-- The shop test exited 1 with separate stdout and stderr in the expected
-  combined order. The streamed build exited 0. The background command
-  logged readiness, acknowledged input and stopped with exit 137.
-  A fresh client recovered all three histories. The shell kept its
-  directory, variable and function. Python kept its data frame, returned
-  42 and produced a 22,920-byte PNG without an error.
-- Write, read, edit, upload, file listing and download matched the shop
-  fixture. Forwarding returned the exact page. Without a domain the URL
-  error suggested forwarding. Playwright 1.66.1 opened the page in guest
-  Chromium. The desktop yielded a 15,935-byte PNG and the page saw one
-  click, the expected text, one Enter and three wheel events.
-- Five distinct children were running together. Each read the live site,
-  found the existing tab through Chromium's debugging interface, read the
-  uploaded file and wrote its own marker. The original had no such marker.
-  The offline agent fixture returned the expected notes after its HTTPS
-  endpoint authenticated the restricted secret.
-- The filtered snapshot list contained the 20 GiB local disk. A new
-  sandbox restored the file without the live server. The other team
-  could neither get the box, execute a command nor start from the snapshot.
-  Neither the forbidden file nor a new box appeared. Snapshot removal,
-  resize to 3 CPUs, 5 GiB and 21 GiB, explicit sleep and both removal
-  methods succeeded. Zero guests remained.
+| Section 4, seen from the sandbox | Result |
+| --- | --- |
+| `echo $GITHUB_TOKEN` | a stand-in, never the value |
+| The published curl to `api.github.com` | authenticated; without the token the same address says 403 |
+| `github.com`, `registry.npmjs.org`, `10.0.5.20:5432` | each answered |
+| The app `db` at `db.internal` | 9 of 9 answers, six of them on one connection over 5 s |
+| `gist.github.com` and port 5433 of the listed address | no byte, though both answer the machine itself |
+| `internet=False` and no grant: `github.com`, `10.0.5.20:5432`, `db.internal` | no byte |
 
-The six guests needed 24 GiB before host overhead, exceeding the laptop's
-23 GiB WSL allocation. One on-demand m8i.4xlarge in us-east-1 provided
-16 logical CPUs, 64 GiB and nested KVM. Ubuntu 26.04 ran Linux
-7.0.0-1021-aws, systemd 259 and Docker 29.1.3 on a 256 GiB gp3 disk
-with a 210 GiB XFS filesystem for the cluster. The running controller
-used a temporary release trust root. Its SHA-256 was
-`efc923c9bc61e30855679d33a12c1c3fbb7d4359f530c98fabc06dbf75c2b314`.
-App runtime and ingress were doubles. The proxy, firewall and guests
-were real. Git, agent and HTTPS services were isolated fixtures.
+The kernel sent six redirects while the sandbox spoke to `db`. Before
+`0e7398e45` one such redirect cut the connection.
 
-The local Nabedra caller verified the nca-test stack and region. AWS
-denied `GetServiceQuota` to that caller, then accepted the single
-16-vCPU launch. The runner reported eight minutes and $0.16 against
-a $0.822 maximum. EC2 confirmed termination. Zero run volumes and
-temporary S3 objects remained.
+## The rest of the record
+
+- Default sandboxes matched v3 for ID, name, machine 1, running, labels,
+  2 CPUs, 4 GiB, 20 GiB and all timestamps. The generated one ended with its
+  context. `fix-123` had `team=ml` and no removal timer.
+- Timers read back as one hour and 30 days. An explicit image started with
+  both timers off. A second sandbox reused the first setup.
+- The failing test exited 1 with both streams in order. The build streamed and
+  exited 0. The background command took input and stopped with 137. A new
+  client recovered all three histories. Shell and Python kept their state, and
+  Python drew a 22,920-byte PNG.
+- Write, read, edit, upload, list, download and `forward` matched. Without a
+  domain, `url` answered 400 and named `forward`. Playwright 1.66.1 opened the
+  page. The screen took one click, text, one Enter and three wheel steps.
+- Five forks ran at once. Each had the live page, the open tab and the uploaded
+  file, and wrote its own marker. The guest agent used its restricted secret.
+- Save, filtered list, create from the snapshot, snapshot removal, resize to
+  3 CPUs, 5 GiB and 21 GiB, sleep and both removals worked. No guest remained.
+
+## What this does not show
+
+- **No EC2 machine was added.** `min=1` counts workers, not controllers, so
+  one controller alone asks for one machine at once. The app runtime is a
+  double that starts no container, and the network had no route to AWS. The
+  request was seen, the helper never ran, and no machine with the helper's tag
+  exists. VBOX-025 replays such a request through the helper, also without AWS.
+- **The bucket was accepted, not used.** VBOX-008 and VBOX-025 use one, against
+  test stores.
+- **The timers were read back, not waited for.**
+- `db` was a listener at the address the scheduler assigned, on the bridge.
+- The build differs from a release in three ways: the helper image sits in a
+  registry on the test machine, the controller is a driver around the same
+  library, and a temporary key signs the runtime.
+
+After this build, `7084118b4` added a trial start before a machine says it is
+ready, and longer error texts. By reading, it changes no result above. It was
+not rerun.
+
+## Attempts
+
+| Attempt | Product | Result |
+| --- | --- | --- |
+| 1 | `0aee66fcc` | Everything passed, but the check only saw the grant to `db` accepted. Nothing listened there, so this was no PASS. |
+| 2 | `079262794` | Everything passed except `db`. The app declared no port, so 8080 was open and the listener was on 5432. The product [opens only the declared port](../../../../../../../daemon/src/net/mod.rs#L823) and refused rightly. |
+| 3 | `079262794` | Section 4 alone, with `port=5432`. Passed. |
+
+Two dry runs of the fixture and two starts stopped before their build reached
+no observation. Attempts 1 and 2 ran on an m8i.4xlarge, attempt 3 on an
+m8i.2xlarge, with Ubuntu 26.04, Linux 7.0.0-1021-aws, systemd 259 and Docker
+29.1.3. All of it cost $0.83. Every machine ended, with no disk or object left.
+
+An [earlier run](assets/PYBOX-001/first-run.txt) on 2026-12-29 was a
+PARTIAL_PASS. The commit it names, `e852f1af8`, is no longer in the
+repository, so nothing above relies on it.
