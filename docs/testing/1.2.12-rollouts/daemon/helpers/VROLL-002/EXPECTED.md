@@ -2,7 +2,8 @@
 
 The record is in [rollouts.csv](../../../../1.2.6-rollouts/daemon/rubrics/rollouts.csv) and stays as it is. So does its check of
 1.2.6, with one exception: the numbers in sentence (5). `driver.py` and `judge.py` here load
-[the ones of 1.2.6](../../../../1.2.6-rollouts/daemon/helpers/VROLL-002/EXPECTED.md) and replace only that.
+[the ones of 1.2.6](../../../../1.2.6-rollouts/daemon/helpers/VROLL-002/EXPECTED.md) and replace only that. Since the run on 1.2.12 there is a
+second one: [a good version that is stopped](#a-good-version-that-is-stopped-in-8).
 
 ```bash
 run.sh NCA OUT product        # NCA: the program. OUT: a new directory. Docker, 35 minutes, load below 8
@@ -73,6 +74,14 @@ reported later, and they were NOT OBSERVED. The rule about 3 broken requests the
 
 The last one is for (d) only. (a), (b), (c) and (e) ask 5 to 10 times in all. There "3 of 6" can have been true a second before
 "3 of 9", when one machine last spoke then, and so it is no wrong number.
+
+## A good version that is stopped, in (8)
+
+Changed on 2026-12-30, after [the run on 1.2.12](../../evidence/VROLL-002.md). Its output stays as it was.
+
+| Before | After | Why |
+| --- | --- | --- |
+| NOT OBSERVED, because the version has no answers to compare with those of the next one | FAIL, with its name | The record asks for 20 of 20. The deploy was seen to fail, so nothing is missing |
 
 ## Everything else
 

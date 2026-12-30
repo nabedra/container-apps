@@ -1,4 +1,5 @@
 """Judges VROLL-002 as judge.py of 1.2.6 does, but for the numbers of (5): those have to be true by the packets.
+And a good version of (8) that the program stopped is a FAIL there, whatever else is missing.
 
     python3 judge.py OUT product|control      as there
     python3 judge.py OUT others               the control of (5): the same run with other numbers in the message
@@ -23,7 +24,7 @@ WORDS = {"refused": "no connection", "unanswered": "no connection", "closed": "c
          "silent": "no answer within 3 s"}
 
 OUT = Path(sys.argv[1])
-check, case = old.check, old.case
+check, case, eight = old.check, old.case, old.eight
 now = {}  # the run and the case that are judged
 
 
@@ -144,6 +145,23 @@ def check_now(good, sentence, text):
         check(good, sentence, text)
 
 
+def eight_now(run, steps):
+    """A version that was stopped has no answers to compare with those of the next one, and 1.2.6 says NOT OBSERVED."""
+    stopped = [d["version"] for d in steps if d["deployment"].get("state") == "failed"]
+    line = old.line
+
+    def told(result, sentence, text):
+        if sentence == "(8)" and stopped:
+            result, text = "FAIL", f"the program stopped {', '.join(stopped)}; {text}"
+        line(result, sentence, text)
+
+    old.line = told
+    try:
+        eight(run, steps)
+    finally:
+        old.line = line
+
+
 def others():
     """Every case again with wrong numbers in all three places of the message. (5) has to fail each of them."""
     run, held = old.Run(OUT / "main"), True
@@ -172,6 +190,6 @@ def others():
     return 0 if held else 1
 
 
-old.case, old.check = case_now, check_now
+old.case, old.check, old.eight = case_now, check_now, eight_now
 if __name__ == "__main__":
     sys.exit(others() if sys.argv[2] == "others" else old.main())
