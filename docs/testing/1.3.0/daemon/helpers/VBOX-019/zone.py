@@ -57,13 +57,24 @@ def resolve(host):
     return socket.inet_ntoa(data[-4:])
 
 
+class Blocked(Exception):
+    """No answer to the challenge lookup over any transport."""
+
+
 def validate(expected):
     header, data = query(PARENT, CHALLENGE, 16)
     assert header == (0x8000, 1, 0, 1, 0) and data == rr(2, name(NS))
     ip = resolve(NS)
+    lost = []
     for tcp in (False, True):
-        header, data = query(ip, CHALLENGE, 16, tcp)
+        try:
+            header, data = query(ip, CHALLENGE, 16, tcp)
+        except (TimeoutError, PermissionError) as exc:
+            lost.append(("TCP " if tcp else "UDP ") + type(exc).__name__)
+            continue
         assert header == (0x8400, 1, 1, 0, 0) and data == rr(16, bytes([len(expected)]) + expected)
         for other in (DOMAIN, "extra." + CHALLENGE, "_acme-challenge.other.test"):
             assert query(ip, other, 16, tcp) == ((0x8005, 1, 0, 0, 0), b"")
         print("DNS", "TCP" if tcp else "UDP", ip, 53, CHALLENGE, "proof matched, 3 outside REFUSED")
+    if lost:
+        raise Blocked(lost)

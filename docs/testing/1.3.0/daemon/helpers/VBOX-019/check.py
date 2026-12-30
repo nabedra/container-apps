@@ -5,6 +5,7 @@ from http.cookies import SimpleCookie
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import socketserver
 import ssl
@@ -16,6 +17,7 @@ import traceback
 from urllib.parse import parse_qs, urlsplit
 
 from cryptography import x509
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.serialization import Encoding
 
 HERE = Path(__file__).resolve().parent
@@ -35,7 +37,8 @@ def attempt(label, fn, *args):
     except Exception as exc:
         frames = traceback.extract_tb(exc.__traceback__)
         print(label, type(exc).__name__, getattr(exc, "status", None),
-              [(Path(f.filename).name, f.lineno) for f in frames[-6:]])
+              [(Path(f.filename).name, f.lineno) for f in frames[-6:]],
+              re.sub(r"nca=[^&\s]+", "nca=...", str(exc))[:300])
         FAILED.append(label)
 
 
@@ -169,7 +172,7 @@ def automatic(ca, links):
         assert (status == 200 and body == marker) if host == PUBLIC else (status == 404 and body != marker)
 
 
-def supplied(admin, box):
+def block():
     # This network namespace has no external interfaces. Block only the
     # challenge destination, leaving the parent's wildcard address available.
     sp.run(["nft", "-f", "-"], input=f"""
@@ -181,26 +184,107 @@ table inet fixture {{
     }}
 }}
 """, text=True, check=True)
+
+
+def drops():
+    rules = json.loads(sp.check_output(["nft", "-j", "list", "chain", "inet", "fixture", "output"]))
+    return [expr["counter"]["packets"] for entry in rules["nftables"] if "rule" in entry
+            for expr in entry["rule"]["expr"] if "counter" in expr]
+
+
+def closed(when):
+    before = drops()
     for tcp in (False, True):
         try:
             zone.query(zone.EDGE, zone.CHALLENGE, 16, tcp, timeout=.6)
-        except (socket.timeout, PermissionError) as exc:
-            print("blocked validation", "TCP" if tcp else "UDP", 53, type(exc).__name__)
+        except (TimeoutError, PermissionError) as exc:
+            print(when, "challenge lookup", "TCP" if tcp else "UDP", 53, type(exc).__name__)
         else:
             raise AssertionError("challenge accessible")
-    rules = json.loads(sp.check_output(["nft", "-j", "list", "chain", "inet", "fixture", "output"]))
-    drops = [expr["counter"]["packets"] for entry in rules["nftables"] if "rule" in entry
-             for expr in entry["rule"]["expr"] if "counter" in expr]
-    print("DNS drops UDP TCP", drops)
-    assert len(drops) == 2 and min(drops) > 0
-    admin.certificates.add("web.crt", "web.key")
+    after = drops()
+    print(when, "packets dropped UDP, TCP", before, "to", after)
+    assert len(after) == 2 and all(b > a for a, b in zip(before, after))
+
+
+def refused(admin):
+    """The leaf and its key without the certificate that signed it."""
+    try:
+        admin.certificates.add("web.crt", "web.key")
+    except ValidationError as exc:
+        print("leaf alone", exc.status, exc.message)
+        assert exc.status == 400 and 'missing the certificate of "fixture-web"' in exc.message
+        assert not any(item.kind == "uploaded" for item in admin.certificates.list())
+    else:
+        raise AssertionError("incomplete chain accepted")
+
+
+def upload(admin):
+    Path("fullchain.pem").write_bytes(Path("web.crt").read_bytes() + Path("web-root.crt").read_bytes())
+    stored = admin.certificates.add("fullchain.pem", "web.key")
     cert = x509.load_pem_x509_certificate(Path("web.crt").read_bytes())
+    assert stored.id == cert.fingerprint(hashes.SHA256()).hex()[:12]
+    print("full chain stored", stored.kind, stored.state, *stored.domains, "issuer", stored.issuer)
+    assert (stored.kind, stored.state, stored.domains) == ("uploaded", "ready", (WILD,))
+    return stored, cert
+
+
+def supplied(admin, box, ca, declare):
+    """One private link on the owner's wildcard while nobody can look up the challenge."""
+    orders = ca.orders
+    block()
+    refused(admin)
+    stored, cert = upload(admin)
+    declare()
     host, query, marker = link(box, 8111)
     wait_cert(host, cert)
+    closed("before the link")
     private(host, query, marker, cert)
     status, _, body = request(host, cert)
     print("supplied wildcard fresh", host, status)
     assert status == 404 and body != marker
+    # An order follows a new domain within seconds, as the last step shows.
+    time.sleep(20)
+    private(host, query, marker, cert)
+    closed("after the link")
+    print("ACME orders during the owner case", ca.orders - orders, "requests in this cluster", ca.requests)
+    assert ca.orders == orders
+    return stored, host, cert
+
+
+def without_upload(admin, ca, stored, host, cert):
+    """Control. The same cluster needs DNS validation once the upload is gone, and cannot have it."""
+    before = drops()
+    admin.certificates.remove(stored.id, force=True)
+    until(lambda: ca.blocked, 60)
+    print("without the upload: ACME orders", ca.orders, "signed", len(ca.certs), "lookup", *ca.blocked[0],
+          "packets dropped UDP, TCP", before, "to", drops())
+    assert ca.orders >= 1 and not ca.certs and all(b > a for a, b in zip(before, drops()))
+    until(lambda: any(item.reason for item in admin.certificates.list()), 60)
+    print("reported:", *[item.reason for item in admin.certificates.list() if item.reason])
+
+    def served():
+        try:
+            return request(host, cert)[0]
+        except (OSError, AssertionError) as exc:
+            return type(exc).__name__
+    until(lambda: served() != 404)
+    print("without the upload: the same private address gives", served())
+
+
+def opened():
+    """The firewall was what blocked: without its rule the nameserver answers."""
+    sp.run(["nft", "delete", "table", "inet", "fixture"], check=True)
+    for tcp in (False, True):
+        header, _ = zone.query(zone.EDGE, zone.CHALLENGE, 16, tcp)
+        print("rule removed, challenge lookup", "TCP" if tcp else "UDP", 53, "answered, code", header[0] & 15)
+
+
+def owner(admin, box, ca):
+    def declare():
+        api("deploy", {"resources": [{"kind": "sandboxes", "spec": {"domain": zone.DOMAIN}}]})
+    stored, host, cert = supplied(admin, box, ca, declare)
+    attempt("control", without_upload, admin, ca, stored, host, cert)
+    attempt("opened", opened)
 
 
 def main():
@@ -210,13 +294,19 @@ def main():
     with servers() as ca, controller() as key, Cluster("10.90.23.1:7400", api_key=key,
                                                        timeout="90s") as admin, ExitStack() as stack:
         boxes = []
-        for name in ("north", "south"):
+        for name in ("north",) if sys.argv[1] == "owner" else ("north", "south"):
             box = stack.enter_context(admin.sandboxes.create(name, cpu=1, memory="1Gi", disk="2Gi",
                 sleep_after=None, files={"/service.py": (HERE / "server.py").read_text()}))
             job = box.start("exec /usr/local/bin/python3 -u /service.py " + name)
             until(lambda: job.logs().strip() == "ready")
             print("serving", name, 8111, 8222)
             boxes.append(box)
+        if sys.argv[1] == "owner":
+            print("owner case alone, no domain declared yet")
+            attempt("owner", owner, admin, boxes[0], ca)
+            print("ACME totals", ca.orders, "orders", len(ca.certs), "signed", "failure", ca.failed)
+            assert not ca.failed
+            return
         if sys.argv[1] == "all":
             attempt("guidance", control, boxes[0])
             attempt("forward", tunnel, boxes[0])
@@ -225,7 +315,7 @@ def main():
         api("deploy", {"resources": [{"kind": "sandboxes", "spec": {"domain": zone.DOMAIN}}]})
         links = [link(box, port) for box in boxes for port in (8111, 8222)]
         attempt("automatic", automatic, ca, links)
-        attempt("owner", supplied, admin, boxes[0])
+        attempt("owner", supplied, admin, boxes[0], ca, lambda: None)
         print("ACME totals", ca.orders, "orders", len(ca.certs), "signed", "failure", ca.failed)
         assert ca.orders == len(ca.certs) == 2 and not ca.failed
 

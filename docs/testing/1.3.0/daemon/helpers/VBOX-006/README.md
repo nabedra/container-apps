@@ -12,8 +12,8 @@ bash "$h/VBOX-013/build.sh" ../build-006
 bash "$h/VBOX-006/run.sh" ../build-006 "$proof" "$stage" vbox023-python:da3428a54
 ```
 
-The recorded diagnostic appended `--remaining` to skip the completed
-workload rejections and the two-guest trust and stand-in checks.
+Appending `--remaining` skips the workload rejections and the two-guest
+trust and stand-in checks.
 
 As in [VBOX-005](../VBOX-005/README.md), two network namespaces isolate the
 controller and the web origin. Neither has a default route. A private hosts
@@ -34,9 +34,23 @@ A random value stays in the controller fixture, origin and negative control.
 The restricted guest receives only public format prefixes, lengths and SHA-256
 digests for detecting the clear and Basic forms. The client keeps all replies
 in memory and scans its own readable mappings except kernel clock and vsyscall
-pages. At each phase a new command scans its environment and regular files
-outside /dev, /proc and /sys. The host checks returned command output, the
-stored replies and all command logs. The same client scans again after wake
-and in the fork. The unrestricted guest runs the same environment search.
-Record counts only. The runner removes the temporary trust material, registry,
-volume and network namespaces on exit.
+pages. At each phase a new command scans its environment, regular files outside
+/dev, /proc and /sys, and the memory and environment of every process. The host
+checks returned command output, the stored replies and all command logs. While
+the sandbox is asleep the host also searches the saved copy of its whole memory.
+Record counts only.
+
+A second random value is put in each of those places. Every search must find it,
+or its zero for the secret would mean nothing. The unrestricted guest runs the
+same environment, process and saved-memory searches and must yield the secret.
+
+The client draws an identity in memory and never stores it. The same boot ID,
+process ID and identity after the wake and in the fork show that the program
+went on. The wake is made by one command while strace watches the daemon's
+requests to its VM engine. Only their names, restore modes and error answers are
+printed. If the program is lost, the check prints the sandbox's `restarted_at`
+and the journal of its unit before it stops.
+
+The runner removes the temporary trust material, registry, volume and network
+namespaces on exit. The guest scripts can be tried without a sandbox in a
+container of the Python image with `--network none --cap-add SYS_PTRACE`.

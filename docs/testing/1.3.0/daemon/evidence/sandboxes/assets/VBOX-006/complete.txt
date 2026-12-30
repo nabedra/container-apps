@@ -1,0 +1,72 @@
+mkfs.xfs version 6.18.0
+53b5846c60234150f07028d7abea73a3a2166f70
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+4b81bbe8522a1b619090f855bf82b64229a10143e92370ae70f05834cf98f8ea
+6715cfc7a6d66787a21e9ea0b177442825740f2b7a0e03671f6949531f5084f8  host
+3828e0d892f1e0c546de0ec87d19af5a0ebdf8eb804b4785269e68e2c961a75a  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 2.18994140625
+App only_for rejected before deployment 1
+Job only_for rejected before deployment 1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 01:34:26] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:34:26] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:34:26] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+distinct guest roots 2
+first TLS own, peer, stand-in 1 0 1
+second TLS own, peer, stand-in 1 0 1
+requests 6
+/echo real header, real body, header equals body 1 0 0
+/basic real header, real body, header equals body 1 0 0
+/plain real header, real body, header equals body 0 0 1
+/second real header, real body, header equals body 0 0 1
+/redirect real header, real body, header equals body 1 0 0
+/follow real header, real body, header equals body 0 0 1
+used client boot, pid, identity f6d998f7-ef40-4cfa-b74b-ca22b5930f71 663 4c9a573d25db
+used environment of a new command: entries, matches 10 0 1
+used environment of 4 processes: entries, matches 20 0 1
+used regular files, bytes, matches 12540 395447329 0 1
+used client memory regions, bytes, skipped, matches 138 31727616 0 0 1
+used memory of 4 processes: regions, bytes, skipped, matches 239 68317184 0 0 3
+used client command listed and running True
+used command logs, bytes, matches 3 269 0 1
+used returned bytes, matches 1045 0 1 masked echoes 2
+first asleep: state asleep engine unit inactive saved memory bytes, matches 1073741824 0 10
+engine requests ['vmm.ping', 'vm.restore CopyOnWrite', 'vm.resume', 'vm.info']
+woken: state running boot f6d998f7-ef40-4cfa-b74b-ca22b5930f71 same boot True restarted_at None
+woken client boot, pid, identity f6d998f7-ef40-4cfa-b74b-ca22b5930f71 663 4c9a573d25db
+woken environment of a new command: entries, matches 10 0 1
+woken environment of 4 processes: entries, matches 20 0 1
+woken regular files, bytes, matches 12542 395447438 0 1
+woken client memory regions, bytes, skipped, matches 138 33738752 0 0 1
+woken memory of 4 processes: regions, bytes, skipped, matches 238 68321280 0 0 3
+woken client command listed and running True
+woken command logs, bytes, matches 5 499 0 1
+woken returned bytes, matches 1025 0 1 masked echoes 2
+woken: same client True
+fork: another sandbox True state running
+forked client boot, pid, identity f6d998f7-ef40-4cfa-b74b-ca22b5930f71 663 4c9a573d25db
+forked environment of a new command: entries, matches 10 0 1
+forked environment of 4 processes: entries, matches 20 0 1
+forked regular files, bytes, matches 12544 395447545 0 1
+forked client memory regions, bytes, skipped, matches 138 33738752 0 0 1
+forked memory of 4 processes: regions, bytes, skipped, matches 239 68321280 0 0 3
+forked client command listed and running True
+forked command logs, bytes, matches 6 692 0 1
+forked returned bytes, matches 1025 0 1 masked echoes 2
+forked: same client True restarted_at None
+unrestricted environment entries, matches 9 1
+unrestricted memory of 3 processes: matches 4
+unrestricted asleep: state asleep engine unit inactive saved memory bytes, matches 1073741824 11 0
+VBOX-006 PASS
