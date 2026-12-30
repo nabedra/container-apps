@@ -87,6 +87,7 @@ class Side(http.server.BaseHTTPRequestHandler):
 
 def main():
     end = time.monotonic() + SECONDS
+    alone = None  # until when the first system has the cluster to itself
     with controller() as key:
         meta = key.split(".")[1]
         ca = json.loads(base64.urlsafe_b64decode(meta + "=" * (-len(meta) % 4)))["ca_certificate"]
@@ -99,9 +100,12 @@ def main():
         try:
             while not DONE.issuperset(SYSTEMS) and time.monotonic() < end:
                 for system in SYSTEMS:
+                    if system != SYSTEMS[0] and SYSTEMS[0] not in DONE and (not alone or time.monotonic() < alone):
+                        continue
                     given = Path("inbox") / (system + ".pem")
                     if system not in JOBS and given.exists():
                         seal(system, given)
+                        alone = alone or time.monotonic() + 720
                 time.sleep(1)
         finally:
             ids = [t["id"] for t in api("tokens?page_size=200")["items"]]

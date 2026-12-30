@@ -30,7 +30,7 @@ if __name__ == "__main__":
     shared.__file__ = str(SHARED)
 source = SHARED.read_text().replace("__file__, *sys.argv[1:]", "sys.argv[0], *sys.argv[1:]")
 exec(compile(source, str(SHARED), "exec"), shared.__dict__)
-MINUTES, SERVE = 45, 34 * 60
+MINUTES, SERVED = 45, 39  # the cluster ends, and with it every key, before the machine does
 
 
 def gh(*args, raw=False):
@@ -147,11 +147,12 @@ def main():
         '. /opt/nca/job.sh; export AWS_DEFAULT_REGION=us-east-1; m=http://169.254.169.254/latest; '
         't=$(curl -fsS -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 60" $m/api/token); '
         'ip=$(curl -fsS -H "X-aws-ec2-metadata-token: $t" $m/meta-data/public-ipv4); [[ $ip =~ ^[0-9.]+$ ]]; '
-        f'bash {helper}/run.sh ../build ../proof ../stage {image} "$ip" {systems} {SERVE} "$AT/inbox"')
+        f'bash {helper}/run.sh ../build ../proof ../stage {image} "$ip" {systems} '
+        f'"$(awk \'{{print int({SERVED} * 60 - $1)}}\' /proc/uptime)" "$AT/inbox"')
     args = shared.argparse.Namespace(
         record="VBOX-010", commit=f"origin/{branch}", out=Path(out).expanduser().resolve(), type="m8i.2xlarge",
         minutes=MINUTES, build=[], prebuilt=Path(prebuilt), file=[], image=[image], package=[],
-        stage=Path.home() / "nca130-restored-stage", proof=Path.home() / "nca130-fixture", disk=60, wait=30,
+        stage=Path.home() / "nca130-restored-stage", proof=Path.home() / "nca130-fixture", disk=60, wait=60,
         spot=False, quiet=False, public=True)
     shared.signal.signal(shared.signal.SIGTERM, lambda *_: sys.exit(143))
     shared.signal.signal(shared.signal.SIGHUP, lambda *_: sys.exit(129))

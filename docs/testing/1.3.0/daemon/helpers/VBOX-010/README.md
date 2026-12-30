@@ -30,6 +30,8 @@ native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the contr
   a file, saves it and reads it back. The sandbox's side then checks the file
   with `nca box run`. The guest has no internet, so Remote SSH copies its
   server there over SSH.
+- **Order.** The first system has the cluster to itself. The others get their
+  credential when it is done, at the latest after 12 minutes.
 - **Ends within 5 s.** Counted from before the revoke request leaves the
   runner, or from the key's expiry by the controller's clock less the error
   of the clock comparison.

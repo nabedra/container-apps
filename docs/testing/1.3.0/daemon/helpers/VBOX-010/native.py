@@ -468,7 +468,7 @@ def ask(path, body=None):
 
 
 def receive(expected):
-    limit = CLOCK() + 900
+    limit = CLOCK() + 1800
     while True:
         try:
             status, data = ask(OS + ".cms")
