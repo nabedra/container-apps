@@ -1,0 +1,124 @@
+Attempt 3 of 3, 2026-12-30. Product and helpers 18ad54a4c7f9b506beed43abecf568f2f8ca9390. One m8i.2xlarge.
+The first five lines compare the runtime with the release's SHA256SUMS on the machine, the sixth the engine with the hash read on the laptop.
+
+NOTICE: OK
+ch-remote: OK
+cloud-hypervisor: OK
+tools.ext4: OK
+vmlinux: OK
+cloud-hypervisor: OK
+mkfs.xfs version 6.18.0
+18ad54a4c7f9b506beed43abecf568f2f8ca9390
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+6d21a6dbf775337dffadd70b224e1ab4d4ba5b021f02907fbbd973a89930ad39  vbox021
+21ccc86fb0498180d7b7f88d2a04eaaa9bf21395847ef8c30fe07fea0efbc9fa  frames
+7f00e643f23fb0718b0445c9c33566d75904d2e6879f9e61e5afed40202d1368  host
+59bb6f12b850994ef5d1d8a67986daca00664d292a25c89dc295cd1a7a04cd9b  good/nca-linux-amd64
+b9255ee8c8664233395d416f70351862703ccfdbfdec89f0d4816fb5e9f75372  good/nca-sandbox-x86_64.tar.zst
+03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+40f65d51b39f5298baafa09fb48219279433e061840fd43521360552d8290831  tools.ext4
+746fbc6a432b4ae1b8db4f563650a4697d4e7e2b7a2e7e5a7132636ab32648de  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+comparison separate []
+comparison old run ['shared user', 'shared group', 'host group', 'shared disk owner']
+comparison same user ['shared user', 'shared disk owner']
+comparison same group ['shared group']
+comparison same host group ['shared group', 'host group']
+comparison disk left behind ['disk of another user']
+comparison root ['root']
+memory comparison limited []
+memory comparison old launcher ['no MemoryHigh', 'MemoryMax']
+memory comparison unlimited ['no MemoryHigh', 'no MemoryMax']
+memory comparison a page more ['MemoryHigh', 'MemoryMax']
+memory comparison another size's limits ['MemoryHigh', 'MemoryMax']
+memory comparison swap ['swap']
+memory comparison RAM above MemoryHigh ['RAM in the file room']
+memory comparison above the bound ['peak']
+memory comparison killed ['killed']
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+busy-start-nodes ok {"folders_and_nodes": [[-76.2, [["0o700", 0], null, null, null]], [-0.0, [["0o700", 0], ["0o700", 0], null, null]], [0.0, [["0o700", 0], ["0o700", 0], ["0o666", 0], ["0o600", 0]]], [46.3, [["0o700", 0], ["0o700", 0], ["0o600", 62442], ["0o600", 62442]]], [46.3, [["0o700", 0], ["0o700", 0], null, null]], [46.3, [["0o700", 0], null, null, null]]], "open_ms": [46.3], "tried": {"nobody": {"all": {"results": {"/dev/nca-sandbox": {"EACCES": 24565}, "/dev/nca-sandbox/sb_000000000001": {"EACCES": 24565}, "/dev/nca-sandbox/sb_000000000001/kvm": {"EACCES": 24565}, "/dev/nca-sandbox/sb_000000000001/tun": {"EACCES": 24565}, "/dev/vbox021-control/kvm": {"opened": 24565}, "through its process": {"EACCES": 17194}}, "rounds": 24565}, "inside": {"results": {"/dev/nca-sandbox": {"EACCES": 2952}, "/dev/nca-sandbox/sb_000000000001": {"EACCES": 2952}, "/dev/nca-sandbox/sb_000000000001/kvm": {"EACCES": 2952}, "/dev/nca-sandbox/sb_000000000001/tun": {"EACCES": 2952}, "/dev/vbox021-control/kvm": {"opened": 2952}, "through its process": {"EACCES": 2431}}, "rounds": 2952}}}, "wrong": []}
+busy running
+peer-start-nodes ok {"folders_and_nodes": [[-58.4, [["0o700", 0], null, null, null]], [0.0, [["0o700", 0], ["0o700", 0], ["0o666", 0], ["0o600", 0]]], [46.4, [["0o700", 0], ["0o700", 0], ["0o666", 61408], ["0o600", 0]]], [46.4, [["0o700", 0], ["0o700", 0], ["0o600", 61408], ["0o600", 61408]]], [46.4, [["0o700", 0], ["0o700", 0], ["0o600", 61408], null]], [46.5, [["0o700", 0], null, null, null]]], "open_ms": [46.4], "tried": {"busy": {"all": {"results": {"/dev lists": {"char core fd full hugepages kvm log mqueue net null ptmx pts random shm stderr stdin stdout tty urandom zero": 18235}, "/dev/kvm": {"opened": 18235}, "/dev/nca-sandbox": {"ENOENT": 18235}, "/dev/nca-sandbox/sb_000000000002": {"ENOENT": 18235}, "/dev/nca-sandbox/sb_000000000002/kvm": {"ENOENT": 18235}, "/dev/nca-sandbox/sb_000000000002/tun": {"ENOENT": 18235}, "through its process": {"ENOENT": 14741}}, "rounds": 18235}, "inside": {"results": {"/dev lists": {"char core fd full hugepages kvm log mqueue net null ptmx pts random shm stderr stdin stdout tty urandom zero": 1967}, "/dev/kvm": {"opened": 1967}, "/dev/nca-sandbox": {"ENOENT": 1967}, "/dev/nca-sandbox/sb_000000000002": {"ENOENT": 1967}, "/dev/nca-sandbox/sb_000000000002/kvm": {"ENOENT": 1967}, "/dev/nca-sandbox/sb_000000000002/tun": {"ENOENT": 1967}, "through its process": {"ENOENT": 1651}}, "rounds": 1967}}, "nobody": {"all": {"results": {"/dev/nca-sandbox": {"EACCES": 19453}, "/dev/nca-sandbox/sb_000000000002": {"EACCES": 19453}, "/dev/nca-sandbox/sb_000000000002/kvm": {"EACCES": 19453}, "/dev/nca-sandbox/sb_000000000002/tun": {"EACCES": 19453}, "/dev/vbox021-control/kvm": {"opened": 19453}, "through its process": {"EACCES": 14131}}, "rounds": 19453}, "inside": {"results": {"/dev/nca-sandbox": {"EACCES": 2632}, "/dev/nca-sandbox/sb_000000000002": {"EACCES": 2632}, "/dev/nca-sandbox/sb_000000000002/kvm": {"EACCES": 2632}, "/dev/nca-sandbox/sb_000000000002/tun": {"EACCES": 2632}, "/dev/vbox021-control/kvm": {"opened": 2632}, "through its process": {"EACCES": 2157}}, "rounds": 2632}}}, "wrong": []}
+peer running
+busy-credentials ok {"filtered": 14, "gid": 62442, "groups": [62442], "no_privileges": true, "threads": 14, "uid": 62442, "wrong": []}
+busy-namespaces ok {"assigned": true, "self_peer_controller": {"mnt": [4026532964, 4026533023, 4026532957], "net": [4026532905, 4026532962, 4026532850]}}
+busy-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 62442, "other_open": false, "own_bind": true, "own_open": true}
+busy-nodes ok {"nodes": {"/dev/kvm": {"group": 62442, "host_group": 991, "host_mode": "0o660", "mode": "0o600", "open": true, "owner": 62442, "same_as": []}, "/dev/net/tun": {"group": 62442, "host_group": 0, "host_mode": "0o666", "mode": "0o600", "open": true, "owner": 62442, "same_as": []}}, "wrong": []}
+busy-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+busy-handles ok {"other_handle": "EACCES", "other_kvm": "EACCES", "other_tun": "EACCES", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+busy-devices ok {"closed": true, "groups": [], "inside": {"/dev/fuse": "EPERM", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/kvm rw", "/dev/net/tun rw"]}
+busy-limits ok {"disk_bytes": 2147483648, "guest_bytes": 1073741824, "memory": {"anon": 106917888, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 18993152, "high": 1116733440, "max": 1385168896, "peak": 128495616, "shmem": 8192, "swap": 0}, "period": "100000", "quota": "100000", "vcpus": 1, "wrong": []}
+peer-credentials ok {"filtered": 14, "gid": 61408, "groups": [61408], "no_privileges": true, "threads": 14, "uid": 61408, "wrong": []}
+peer-namespaces ok {"assigned": true, "self_peer_controller": {"mnt": [4026533023, 4026532964, 4026532957], "net": [4026532962, 4026532905, 4026532850]}}
+peer-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 61408, "other_open": false, "own_bind": true, "own_open": true}
+peer-nodes ok {"nodes": {"/dev/kvm": {"group": 61408, "host_group": 991, "host_mode": "0o660", "mode": "0o600", "open": true, "owner": 61408, "same_as": []}, "/dev/net/tun": {"group": 61408, "host_group": 0, "host_mode": "0o666", "mode": "0o600", "open": true, "owner": 61408, "same_as": []}}, "wrong": []}
+peer-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+peer-handles ok {"other_handle": "EACCES", "other_kvm": "EACCES", "other_tun": "EACCES", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+peer-devices ok {"closed": true, "groups": [], "inside": {"/dev/fuse": "EPERM", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/kvm rw", "/dev/net/tun rw"]}
+peer-limits ok {"disk_bytes": 2147483648, "guest_bytes": 1073741824, "memory": {"anon": 104820736, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 18993152, "high": 1116733440, "max": 1385168896, "peak": 126611456, "shmem": 8192, "swap": 0}, "period": "100000", "quota": "100000", "vcpus": 1, "wrong": []}
+pressure load 2.361328125
+pressure ok {"exit": 0, "guest_seconds": 60.03077748, "touched_mib": 704}
+peer ok {"completed": 60, "failed": [], "last_at_s": 59.01471898, "within_slot": 60}
+busy-bound ok {"memory": {"anon": 847319040, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 18980864, "high": 1116733440, "max": 1385168896, "peak": 870760448, "shmem": 8192, "swap": 0}, "wrong": []}
+peer-bound ok {"memory": {"anon": 107065344, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 19349504, "high": 1116733440, "max": 1385168896, "peak": 129757184, "shmem": 8192, "swap": 0}, "wrong": []}
+truncated declared=8 sent=2 rejected=true max_alloc=32
+oversized declared=65537 sent=0 rejected=true max_alloc=32
+unknown declared=22 sent=22 rejected=true max_alloc=256
+frames ok {"exit": 0}
+continuity ok {}
+busy-saving ok {"memory": {"anon": 659456, "events": {"high": 282, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 8192, "high": 1116733440, "limits": [[1116733440, 1385168896]], "looks": 160, "max": 1385168896, "peak": 1118605312, "shmem": 8192, "swap": 0}, "wrong": []}
+busy-asleep ok {"asleep": "ENOENT", "asleep_handle": "EACCES", "asleep_memory": "ENOENT", "disk_mode": "0o600", "disk_owner": 62442, "own": "match", "state": "asleep", "unit": "inactive"}
+busy-wake-nodes ok {"folders_and_nodes": [[-68.7, [["0o700", 0], null, null, null]], [0.0, [["0o700", 0], ["0o700", 0], ["0o666", 0], ["0o600", 0]]], [43.2, [["0o700", 0], ["0o700", 0], ["0o666", 64865], ["0o600", 0]]], [43.2, [["0o700", 0], ["0o700", 0], ["0o600", 64865], ["0o600", 64865]]], [43.3, [["0o700", 0], ["0o700", 0], null, null]], [43.3, [["0o700", 0], null, null, null]]], "open_ms": [43.2], "tried": {"nobody": {"all": {"results": {"/dev/nca-sandbox": {"EACCES": 14852}, "/dev/nca-sandbox/sb_000000000001": {"EACCES": 14852}, "/dev/nca-sandbox/sb_000000000001/kvm": {"EACCES": 14852}, "/dev/nca-sandbox/sb_000000000001/tun": {"EACCES": 14852}, "/dev/vbox021-control/kvm": {"opened": 14852}, "through its process": {"EACCES": 8542}}, "rounds": 14852}, "inside": {"results": {"/dev/nca-sandbox": {"EACCES": 2514}, "/dev/nca-sandbox/sb_000000000001": {"EACCES": 2514}, "/dev/nca-sandbox/sb_000000000001/kvm": {"EACCES": 2514}, "/dev/nca-sandbox/sb_000000000001/tun": {"EACCES": 2514}, "/dev/vbox021-control/kvm": {"opened": 2514}, "through its process": {"EACCES": 1958}}, "rounds": 2514}}, "peer": {"all": {"results": {"/dev lists": {"char core fd full hugepages kvm log mqueue net null ptmx pts random shm stderr stdin stdout tty urandom zero": 12016}, "/dev/kvm": {"opened": 12016}, "/dev/nca-sandbox": {"ENOENT": 12016}, "/dev/nca-sandbox/sb_000000000001": {"ENOENT": 12016}, "/dev/nca-sandbox/sb_000000000001/kvm": {"ENOENT": 12016}, "/dev/nca-sandbox/sb_000000000001/tun": {"ENOENT": 12016}, "through its process": {"ENOENT": 8112}}, "rounds": 12016}, "inside": {"results": {"/dev lists": {"char core fd full hugepages kvm log mqueue net null ptmx pts random shm stderr stdin stdout tty urandom zero": 1744}, "/dev/kvm": {"opened": 1744}, "/dev/nca-sandbox": {"ENOENT": 1744}, "/dev/nca-sandbox/sb_000000000001": {"ENOENT": 1744}, "/dev/nca-sandbox/sb_000000000001/kvm": {"ENOENT": 1744}, "/dev/nca-sandbox/sb_000000000001/tun": {"ENOENT": 1744}, "through its process": {"ENOENT": 1456}}, "rounds": 1744}}}, "wrong": []}
+busy-restart ok {"disk_owner": [62442, 64865], "new_process": true, "peer_unchanged": true, "uid": [62442, 64865]}
+busy-again-credentials ok {"filtered": 14, "gid": 64865, "groups": [64865], "no_privileges": true, "threads": 14, "uid": 64865, "wrong": []}
+busy-again-namespaces ok {"assigned": true, "self_peer_controller": {"mnt": [4026532966, 4026533023, 4026532957], "net": [4026532905, 4026532962, 4026532850]}}
+busy-again-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 64865, "other_open": false, "own_bind": true, "own_open": true}
+busy-again-nodes ok {"nodes": {"/dev/kvm": {"group": 64865, "host_group": 991, "host_mode": "0o660", "mode": "0o600", "open": true, "owner": 64865, "same_as": []}, "/dev/net/tun": {"group": 64865, "host_group": 0, "host_mode": "0o666", "mode": "0o600", "open": true, "owner": 64865, "same_as": []}}, "wrong": []}
+busy-again-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+busy-again-handles ok {"other_handle": "EACCES", "other_kvm": "EACCES", "other_tun": "EACCES", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+busy-again-devices ok {"closed": true, "groups": [], "inside": {"/dev/fuse": "EPERM", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/kvm rw", "/dev/net/tun rw"]}
+busy-again-limits ok {"disk_bytes": 2147483648, "guest_bytes": 1073741824, "memory": {"anon": 5554176, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 109350912, "high": 1116733440, "max": 1385168896, "peak": 119316480, "shmem": 4096, "swap": 0}, "period": "100000", "quota": "100000", "vcpus": 1, "wrong": []}
+peer-again-credentials ok {"filtered": 14, "gid": 61408, "groups": [61408], "no_privileges": true, "threads": 14, "uid": 61408, "wrong": []}
+peer-again-namespaces ok {"assigned": true, "self_peer_controller": {"mnt": [4026533023, 4026532966, 4026532957], "net": [4026532962, 4026532905, 4026532850]}}
+peer-again-files ok {"controller_mode": "0o600", "controller_open": false, "disk_mode": "0o600", "disk_owner": 61408, "other_open": false, "own_bind": true, "own_open": true}
+peer-again-nodes ok {"nodes": {"/dev/kvm": {"group": 61408, "host_group": 991, "host_mode": "0o660", "mode": "0o600", "open": true, "owner": 61408, "same_as": []}, "/dev/net/tun": {"group": 61408, "host_group": 0, "host_mode": "0o666", "mode": "0o600", "open": true, "owner": 61408, "same_as": []}}, "wrong": []}
+peer-again-probe ok {"other": "ENOENT", "own": "match", "state": "ENOENT"}
+peer-again-handles ok {"other_handle": "EACCES", "other_kvm": "EACCES", "other_tun": "EACCES", "own_handle": "match", "own_kvm": "accessible", "own_tun": "accessible", "state_handle": "EACCES"}
+peer-again-devices ok {"closed": true, "groups": [], "inside": {"/dev/fuse": "EPERM", "/dev/kvm": "opened", "/dev/loop-control": "EPERM", "/dev/loop3": "EPERM", "/dev/net/tun": "opened", "/dev/root": "EPERM", "/dev/userfaultfd": "EPERM"}, "outside": {"/dev/fuse": "opened", "/dev/kvm": "opened", "/dev/loop-control": "opened", "/dev/loop3": "opened", "/dev/net/tun": "opened", "/dev/root": "opened", "/dev/userfaultfd": "opened"}, "rule": ["/dev/kvm rw", "/dev/net/tun rw"]}
+peer-again-limits ok {"disk_bytes": 2147483648, "guest_bytes": 1073741824, "memory": {"anon": 107065344, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 19349504, "high": 1116733440, "max": 1385168896, "peak": 129757184, "shmem": 8192, "swap": 0}, "period": "100000", "quota": "100000", "vcpus": 1, "wrong": []}
+busy-again-bound ok {"memory": {"anon": 5554176, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 109350912, "high": 1116733440, "max": 1385168896, "peak": 119316480, "shmem": 4096, "swap": 0}, "wrong": []}
+peer-again-bound ok {"memory": {"anon": 107065344, "events": {"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0, "sock_throttled": 0}, "file": 19349504, "high": 1116733440, "max": 1385168896, "peak": 129757184, "shmem": 8192, "swap": 0}, "wrong": []}
+host ok {"killed_for_memory": 0}
+failed [] incomplete []
+
+Kernel log: no BUG, oops, panic, call trace or out of memory. Services, from the journal:
+2026-12-30T05:51:45.807504+00:00 systemd[1]: Starting nca-sandbox@sb_000000000000.service
+2026-12-30T05:51:45.841736+00:00 systemd[1]: Started nca-sandbox@sb_000000000000.service
+2026-12-30T05:51:45.899211+00:00 systemd[1]: Stopping nca-sandbox@sb_000000000000.service
+2026-12-30T05:51:45.916907+00:00 systemd[1]: nca-sandbox@sb_000000000000.service: Deactivated successfully.
+2026-12-30T05:51:45.917029+00:00 systemd[1]: Stopped nca-sandbox@sb_000000000000.service
+2026-12-30T05:51:46.230222+00:00 systemd[1]: Starting nca-sandbox@sb_000000000001.service
+2026-12-30T05:51:46.263712+00:00 systemd[1]: Started nca-sandbox@sb_000000000001.service
+2026-12-30T05:51:46.717030+00:00 systemd[1]: Starting nca-sandbox@sb_000000000002.service
+2026-12-30T05:51:46.749972+00:00 systemd[1]: Started nca-sandbox@sb_000000000002.service
+2026-12-30T05:52:49.424959+00:00 systemd[1]: Stopping nca-sandbox@sb_000000000001.service
+2026-12-30T05:52:49.440723+00:00 systemd[1]: nca-sandbox@sb_000000000001.service: Deactivated successfully.
+2026-12-30T05:52:49.440869+00:00 systemd[1]: Stopped nca-sandbox@sb_000000000001.service
+2026-12-30T05:52:49.441337+00:00 systemd[1]: nca-sandbox@sb_000000000001.service: Consumed 1min 687ms CPU time over 1min 3.210s wall clock time, 1G memory peak.
+2026-12-30T05:52:49.578960+00:00 systemd[1]: Starting nca-sandbox@sb_000000000001.service
+2026-12-30T05:52:49.608491+00:00 systemd[1]: Started nca-sandbox@sb_000000000001.service
+2026-12-30T05:52:50.003530+00:00 systemd[1]: Stopping nca-sandbox@sb_000000000002.service
+2026-12-30T05:52:50.017638+00:00 systemd[1]: nca-sandbox@sb_000000000002.service: Deactivated successfully.
+2026-12-30T05:52:50.017792+00:00 systemd[1]: Stopped nca-sandbox@sb_000000000002.service
+2026-12-30T05:52:50.018337+00:00 systemd[1]: nca-sandbox@sb_000000000002.service: Consumed 581ms CPU time over 1min 3.300s wall clock time, 123.7M memory peak.
+2026-12-30T05:52:50.092321+00:00 systemd[1]: Stopping nca-sandbox@sb_000000000001.service
+2026-12-30T05:52:50.112393+00:00 systemd[1]: nca-sandbox@sb_000000000001.service: Deactivated successfully.
+2026-12-30T05:52:50.112505+00:00 systemd[1]: Stopped nca-sandbox@sb_000000000001.service
+2026-12-30T05:52:50.112660+00:00 systemd[1]: nca-sandbox@sb_000000000001.service: Consumed 114ms CPU time over 533ms wall clock time, 113.7M memory peak.

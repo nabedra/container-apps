@@ -10,7 +10,8 @@ python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-003 --commit HEA
 ```
 
 `rehearse` in place of `all` leaves out the two waits of 660 s and takes 3 timed wakes in place of
-20. It tests the fixture and is no evidence. [shared-ec2](../shared-ec2/README.md) explains the
+20. It tests the fixture and is no evidence. `wakes` repeats only what a change to every wake
+touches, described below, and `wakes-rehearse` does that with 3 timed wakes. [shared-ec2](../shared-ec2/README.md) explains the
 runner. Any other exclusive Linux x86_64 KVM host works with the
 [VBOX-023 prerequisites](../VBOX-023/README.md), Python 3.11 or newer, OpenSSH, iproute2, nftables,
 10 GiB of memory and room for a sparse 40 GiB XFS image. It must have no sandbox units, sandbox
@@ -44,6 +45,24 @@ fails the sample. When a disk boot changes the boot ID, the next sample gets a f
 program so its input is still valid. The CPU loop spends six seconds of process time over 60 seconds
 as a background job. The capacity case fills the remaining memory with a separate live sandbox and
 times one command on the box whose disk is pinned there.
+
+**The short mode `wakes`** takes about two minutes. Judged: one burst of 50 commands, one forced sleep
+with an open connection, and the 20 timed wakes at each size. Reported and not judged: five more wakes
+at each size with the host's page cache emptied before each, to show what a wake from the disk
+costs. They have their own exit status under `not_judged`, which the runner's exit status leaves
+out. The line `dropped` gives the MiB in the page cache before and after, for the saved memory and for
+the file that holds the volume. `disk_read_mib` in every group is what the machine's disk delivered
+meanwhile. The line `checkpoint` shows the disk settings that the engine really used.
+
+The volume is a file on the machine's disk, mounted through a loop device. The product does the same
+where the data directory is not on XFS with reflink, such as Ubuntu's ext4. The host then holds the
+file's pages in memory, even when the engine asks for direct I/O, and a wake soon after a sleep reads
+nothing from the disk. The saved memory itself is a reflink and never has pages of its own in the
+cache. So the wakes with an emptied cache also stand for a data directory that is on XFS already.
+
+**A start from the disk is no wake.** When a sandbox can't get its memory back, the product starts it
+from its disk in the same call and sets `restarted_at`. Every group shows that as `from_disk` and
+fails. The line `finished` counts all groups and lists the ones that started from the disk.
 
 **Exit status.** Every part prints a line `"case":"part"` with its own exit status and what failed, and
 the last line lists them all. A failed part does not stop the others. A timed wake that loses its box
