@@ -91,7 +91,6 @@ pub struct Vm {
     id: String,
     incarnation: u64,
     disk: PathBuf,
-    fault_device: PathBuf,
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -169,8 +168,6 @@ impl Vm {
             id: id.to_owned(),
             incarnation,
             disk: root.join("boxes").join(id).join("root.ext4"),
-            // Both the sandbox and the daemon's data volume can be nodev.
-            fault_device: Path::new("/dev/nca-userfaultfd").join(id),
         }
     }
 
