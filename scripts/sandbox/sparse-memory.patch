@@ -198,8 +198,8 @@ index 35e6a73..8653d4a 100644
 +//
 +// The guest waits while its memory is written. In the page cache those pages
 +// count against the memory limit of this process, and the kernel stops a
-+// writer that dirties more than a fifth of what the limit leaves free. But a
-+// VM that is restored soon reads its memory faster from the page cache.
++// writer that dirties more than a fifth of what the limit leaves free. So the
++// snapshot of a VM that is to run on asks for direct I/O.
 +fn set_direct(file: &File, on: bool) -> bool {
 +    // SAFETY: FFI calls on a file that is open.
 +    let flags = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFL) };
