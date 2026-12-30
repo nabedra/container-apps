@@ -1,14 +1,21 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE IMAGE
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE IMAGE [SLEEP_AFTER, 1h unless it is a rehearsal]
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common="$here/../VBOX-024"
 if [[ $1 == --check ]]; then
     # sysfs must report links from the controller netns. Keep /run shared
     # with systemd for NetworkNamespacePath. XFS is already mounted outside.
+    # Without the control groups the daemon cannot read an engine's CPU use
+    # and never lets its sandbox sleep by itself.
+    mount --make-private /
     mount --make-rprivate /sys
+    mkdir cgroups
+    mount --bind /sys/fs/cgroup cgroups
     mount -t sysfs sysfs /sys
-    python3 -I -B -u "$here/check.py"
+    mount --bind cgroups /sys/fs/cgroup
+    test -r /sys/fs/cgroup/cpu.stat
+    python3 -I -B -u "$here/check.py" "$2"
     exit
 fi
 if [[ $1 != --inside ]]; then
@@ -48,7 +55,7 @@ if [[ $1 != --inside ]]; then
     debugfs -R 'cat /nca-guest' "$stage/tools.ext4" 2>/dev/null | sha256sum
     grep -E '^tag now sha256:' "$work/build-info"
     cc -fPIC -shared -O2 -Wall "$here/offset.c" -o "$work/offset.so"
-    sudo -n unshare --net bash "$here/run.sh" --inside "$work"
+    sudo -n env RECORD_OUT="${RECORD_OUT:-$work}" unshare --net bash "$here/run.sh" --inside "$work" "${5:-1h}"
     exit
 fi
 cd "$2"
@@ -82,4 +89,4 @@ ip addr add 10.90.24.1/32 dev lo
 ip netns add "vbox016-$$"
 ip netns del "vbox016-$$"
 [[ $(findmnt -no PROPAGATION /run/netns) == shared ]]
-unshare --mount --propagation unchanged bash "$here/run.sh" --check
+unshare --mount --propagation unchanged bash "$here/run.sh" --check "$3"
