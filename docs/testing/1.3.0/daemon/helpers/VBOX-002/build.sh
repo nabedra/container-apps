@@ -3,7 +3,8 @@
 set -euo pipefail
 umask 077
 out=$(realpath -m "$1")
-mkdir "$out"
+mkdir -p "$out"
+[[ ! -e "$out/local.key" ]]
 git rev-parse HEAD
 openssl genpkey -algorithm ed25519 -out "$out/local.key"
 openssl pkey -in "$out/local.key" -pubout -out "$out/local.pem"

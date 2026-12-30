@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE [PYTHON_IMAGE]
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE [PYTHON_IMAGE] [rehearse]
 set -euo pipefail
 umask 077
 here=$(realpath "$(dirname "$0")")
@@ -9,6 +9,8 @@ build=$(realpath "$1")
 proof=$(realpath "$2")
 stage=$(realpath "$3")
 image=${4:-vbox023-python:da3428a54}
+mode=${5:-count}
+[[ $mode =~ ^(count|rehearse)$ ]]
 export FIX_PREFIX=nca-vbox002-$$ FIX_SUBNET=172.31.202 FIX_WORK="$build/live"
 export LIVE_CPUS=4 LIVE_MEMORY=5g LIVE_DATA_PATH=/var/lib/nca
 exec 9>/tmp/nca-timed.lock
@@ -85,13 +87,18 @@ mount --bind /run/netns /run/netns
 mount --make-shared /run/netns
 test -c /dev/kvm
 test -c /dev/net/tun
-# The nested systemd must resolve the device's numeric group. Only the
-# disposable worker's group database changes. Leave the device untouched.
+# The two things that stopped an engine before: a KVM group without a name
+# on the machine, and a TUN device that only root may open. These are the
+# container's own device nodes, so nothing outside it changes.
 gid=$(stat -c %g /dev/kvm)
-test "$gid" -gt 0
-getent group "$gid" >/dev/null || groupadd --system --gid "$gid" kvm
-test "$(getent group "$gid" | cut -d: -f3)" = "$gid"
-echo "worker resolves KVM group $gid, device mode $(stat -c %a /dev/kvm)"
+if test "$gid" = 0 || getent group "$gid" >/dev/null; then gid=64123; fi
+if getent group "$gid"; then exit 1; fi
+chown "0:$gid" /dev/kvm
+chmod 660 /dev/kvm
+chown 0:0 /dev/net/tun
+chmod 600 /dev/net/tun
+stat -c '%n mode %a owner %u:%g' /dev/kvm /dev/net/tun
+echo "group $gid has no name on this machine"
 for f in mkfs.ext4 mkfs.xfs; do
     printf '%s\n' '#!/bin/sh' 'd=/usr/lib/vbox002' \
         'exec "$d/ld-linux-x86-64.so.2" --library-path "$d" "$d/${0##*/}" "$@"' >"/usr/sbin/$f"
@@ -102,4 +109,13 @@ findmnt -no FSTYPE /var/lib/nca/sandboxes
 findmnt -no PROPAGATION /run/netns
 systemctl --version | head -1
 SH
-python3 -I -B -u "$here/check.py" "$shared"
+code=0
+python3 -I -B -u "$here/check.py" "$shared" "$mode" || code=$?
+if [[ -n ${RECORD_OUT:-} ]]; then
+    cp "$FIX_WORK/setup.log" "$FIX_WORK/src/source/access.log" "$RECORD_OUT/"
+    for m in m1 m2 m3 m4; do
+        docker exec "$FIX_PREFIX-$m" journalctl -u nca -u 'nca-sandbox@*' --no-pager -o short-iso-precise \
+            >"$RECORD_OUT/journal-$m.txt" || true
+    done
+fi
+exit "$code"
