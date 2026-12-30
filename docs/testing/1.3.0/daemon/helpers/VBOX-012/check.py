@@ -271,10 +271,11 @@ def report(label, exc):
 
 
 def main():
-    while os.getloadavg()[0] >= 8:
+    only = sys.argv[1:] == ["cli"]
+    # Only the paused transfers depend on time.
+    while not only and os.getloadavg()[0] >= 8:
         time.sleep(2)
     print("load", os.getloadavg()[0], "running CLI SHA-256", digest(Path("nca").read_bytes()))
-    only = sys.argv[1:] == ["cli"]
     reference = None if only else fixture()
     seed = {} if only else {"files": SEED}
     with controller() as key, Cluster("10.90.23.1:7400", api_key=key, timeout="120s") as admin, worker():
