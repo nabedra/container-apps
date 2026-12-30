@@ -243,13 +243,15 @@ impl Vm {
             return Ok(());
         }
         let unit = self.unit();
+        let [high, max] = super::engine::memory_limits(memory, cpu)?;
         tokio::task::spawn_blocking(move || {
             run(Command::new("systemctl").args([
                 "set-property",
                 "--runtime",
                 &unit,
                 &format!("CPUQuota={}%", u64::from(cpu) * 100),
-                &format!("MemoryMax={}", super::engine::service_memory(memory, cpu)?),
+                &high,
+                &max,
             ]))
         })
         .await??;
