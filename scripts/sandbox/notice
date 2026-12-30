@@ -1,7 +1,19 @@
 #!/bin/bash
 # Keep upstream copyright and distribution terms with the binaries.
 set -euo pipefail
-cat <<'EOF'
+# The Alpine revision inside may move. The upstream version may not: its license is fetched by hash.
+installed() { # PACKAGE UPSTREAM
+    local version
+    version=$(apk info -ve "$1")
+    version=${version#"$1-"}
+    [[ $version =~ ^"$2"-r[0-9]+$ ]] || { echo "$1 is $version, the notice needs $2" >&2; exit 1; }
+    echo "$version"
+}
+busybox=$(installed busybox-static 1.38.0)
+musl=$(installed musl-dev 1.2.6)
+openssl=$(installed openssl-libs-static 3.5.10)
+zlib=$(installed zlib-static 1.4)
+cat <<EOF
 Nabedra sandbox runtime, x86_64
 nca-guest is distributed under the license below.
 Cloud Hypervisor and ch-remote v55.0 (Apache-2.0 and BSD-3-Clause)
@@ -12,11 +24,12 @@ Linux 7.2.8 (GPL-2.0-only)
 https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.8.tar.xz
 Linux configuration and build instructions accompany the nca-guest sources
 in scripts/sandbox. The running kernel configuration is in /proc/config.gz.
-BusyBox static 1.38.0-r13 (GPL-2.0-only) from Alpine v3.25/main
+BusyBox static $busybox (GPL-2.0-only) from Alpine v3.25/main
 https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.25-stable/main/busybox
 OpenSSH portable 10.7p2
 https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.7p2.tar.gz
-Statically linked with musl 1.2.6, OpenSSL 3.5.10 and zlib 1.4.
+Statically linked with musl $musl, OpenSSL $openssl and zlib $zlib
+from Alpine v3.25/main.
 EOF
 cat "$1" gpl /src/Apache-2.0 /src/BSD-3-Clause openssh.LICENCE /src/openssl.LICENSE /src/zlib.LICENSE
 tar -xOf /src/musl.tar.gz musl-1.2.6/COPYRIGHT
