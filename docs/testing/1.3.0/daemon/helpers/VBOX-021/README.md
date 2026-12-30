@@ -51,6 +51,14 @@ node or have a wider device rule must fail.
   service's cgroup, so only the device rule can refuse: KVM and tun open,
   the host's disks, loop control, FUSE and userfaultfd do not. Outside
   the cgroup all of them open.
+* A new engine opens KVM before its user is known, so its node is open to all
+  until then and only a folder of root keeps others out. `watch.py` runs during
+  both starts and the wake. A user without rights on the host, and each engine
+  that already runs, try over and over to open the folders and nodes by their
+  host path and through the new process. Root records when the node was open:
+  tries count only if some lie inside that time. Each loop must also open a
+  node it may open. In the rehearsal the same loops must get in when the folder
+  is open to all, or mounted into the running service.
 * One guest touches 704 MiB continuously for 60 seconds. Starting on its
   ready signal, issue one marker command per second with a one-second
   timeout on a separate SDK connection to the peer.

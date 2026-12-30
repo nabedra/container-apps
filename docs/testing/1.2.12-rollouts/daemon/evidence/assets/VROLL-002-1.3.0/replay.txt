@@ -1,0 +1,62 @@
+fl2 to fl5, machine 1
+  v1.2.12
+    fl2: passes, 56 of 493 broke
+    fl3: passes, 43 of 493 broke
+    fl4: passes, 34 of 492 broke
+    fl5: STOPPED at 68 of 486, old 83 of 1022
+  1c67938a9
+    fl2: passes, 56 of 493 broke
+    fl3: passes, 43 of 493 broke
+    fl4: passes, 34 of 492 broke
+    fl5: passes, 68 of 486 broke
+fl2 to fl5, machine 2
+  v1.2.12
+    fl2: passes, 44 of 492 broke
+    fl3: passes, 51 of 493 broke
+    fl4: passes, 48 of 493 broke
+    fl5: passes, 47 of 492 broke
+  1c67938a9
+    fl2: passes, 44 of 492 broke
+    fl3: passes, 51 of 493 broke
+    fl4: passes, 48 of 493 broke
+    fl5: passes, 47 of 492 broke
+(a), machine 1
+  v1.2.12
+    (a): STOPPED at 3 of 3, old 0 of 3620
+  1c67938a9
+    (a): STOPPED at 3 of 3, old 0 of 3620
+(a), machine 2
+  v1.2.12
+    (a): STOPPED at 3 of 3, old 0 of 3618
+  1c67938a9
+    (a): STOPPED at 3 of 3, old 0 of 3618
+(b), machine 1
+  v1.2.12
+    (b): STOPPED at 4 of 12, old 0 of 3701
+  1c67938a9
+    (b): STOPPED at 4 of 12, old 0 of 3701
+(b), machine 2
+  v1.2.12
+    (b): passes, 3 of 12 broke
+  1c67938a9
+    (b): passes, 3 of 12 broke
+(c), machine 1
+  v1.2.12
+    (c): STOPPED at 3 of 3, old 0 of 3620
+  1c67938a9
+    (c): STOPPED at 3 of 3, old 0 of 3620
+(c), machine 2
+  v1.2.12
+    (c): STOPPED at 3 of 3, old 0 of 3619
+  1c67938a9
+    (c): STOPPED at 3 of 3, old 0 of 3619
+(f), machine 1
+  v1.2.12
+    (f): STOPPED at 9 of 200, old 0 of 3715
+  1c67938a9
+    (f): STOPPED at 9 of 200, old 0 of 3715
+(f), machine 2
+  v1.2.12
+    (f): STOPPED at 9 of 200, old 0 of 3713
+  1c67938a9
+    (f): STOPPED at 9 of 200, old 0 of 3713

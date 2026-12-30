@@ -1,0 +1,80 @@
+INFO case (a) all500: 10534 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 6 reached the bad pods, answers by the bad version 2
+PASS (1)a GET failed 0 of 8778 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)a POST failed 2 of 1756 (at most 10); 0 of them after the good version was deployed; 2x 500 a
+PASS (3)a 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by g0; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)a of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)a deploy failed, status failed 'the new version failed 5 of 5 requests (500), the version before keeps serving'; on the wire 6 of 6 had broken by then {'500': 6}, 2 of these in the last 0.35 s, 0 more were not over; an answer is counted within 1.0 ms; 5 of 5 was true 0.20 s before the message, one of 2 pairs of numbers that (5) takes here
+PASS (6)a the declaration returned is VERSION a MODE all500, deployed a
+PASS (7)a ga took over 12.9 s after its deploy, its deploy ready, other containers left 0
+INFO case (b) p30: 10715 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 14 reached the bad pods, answers by the bad version 9
+PASS (1)b GET failed 0 of 8929 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)b POST failed 1 of 1786 (at most 10); 0 of them after the good version was deployed; 1x 500 b
+PASS (3)b 7200 of 7200 requests sent in the 60 s from 5 s after the first broken one are answered by ga; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)b of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)b deploy failed, status failed 'the new version failed 6 of 13 requests (500), the version before keeps serving'; on the wire 6 of 14 had broken by then {'500': 6}, 3 of these in the last 0.35 s, 0 more were not over; an answer is counted within 5.0 ms; 6 of 13 was true 0.11 s before the message, one of 9 pairs of numbers that (5) takes here
+PASS (6)b the declaration returned is VERSION b MODE p30, deployed b
+PASS (7)b gb took over 12.4 s after its deploy, its deploy ready, other containers left 0
+INFO case (c) close: 10543 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 6 reached the bad pods, answers by the bad version 0
+PASS (1)c GET failed 0 of 8786 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)c POST failed 2 of 1757 (at most 10); 0 of them after the good version was deployed; 2x 502 None
+PASS (3)c 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by gb; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)c of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)c deploy failed, status failed 'the new version failed 5 of 5 requests (connection closed without an answer), the version before keeps serving'; on the wire 6 of 6 had broken by then {'connection closed without an answer': 6}, 2 of these in the last 0.35 s, 0 more were not over; an answer is counted within 0.0 ms; 5 of 5 was true 0.20 s before the message, one of 2 pairs of numbers that (5) takes here
+PASS (6)c the declaration returned is VERSION c MODE close, deployed c
+PASS (7)c gc took over 13.0 s after its deploy, its deploy ready, other containers left 0
+INFO case (d) exit: 10715 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 142 reached the bad pods, answers by the bad version 142
+PASS (1)d GET failed 0 of 8930 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)d POST failed 0 of 1785 (at most 10); 0 of them after the good version was deployed; none
+PASS (3)d 7200 of 7200 requests sent in the 60 s from 2 s after the first broken one are answered by gc; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)d of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)d deploy failed, status failed 'the new version exited with code 1 (4 of 146 requests failed), the version before keeps serving'; on the wire 4 of 146 had broken by then {'no connection': 4}, 0 of these in the last 0.35 s, 6 more were not over; an answer is counted within 0.6 ms; 4 of 146 was true 0.00 s before the message, one of 1 pairs of numbers that (5) takes here
+PASS (6)d the declaration returned is VERSION d MODE exit, deployed d
+PASS (7)d gd took over 12.5 s after its deploy, its deploy ready, other containers left 0
+INFO case (e) hang: 10890 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 41 reached the bad pods, answers by the bad version 0
+PASS (1)e GET failed 0 of 9075 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)e POST failed 7 of 1815 (at most 15); 0 of them after the good version was deployed; 4x 502 None, 3x 504 None
+PASS (3)e 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by gd; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none; baseline: request 82678 from ingress 2 reached pod 9e58070dddcf at 1798606051.101474, started at 1798606051.099658; 7200 of 7200 requests started in the minute before it answered from gd within 1 s (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s)
+PASS (4)e of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)e deploy failed, status failed 'the new version failed 6 of 6 requests (no answer within 3 s), the version before keeps serving'; on the wire 8 of 8 had broken by then {'no answer within 3 s': 8}, 4 of these in the last 0.35 s, 33 more were not over; an answer is counted within 0.0 ms; 6 of 6 was true 0.04 s before the message, one of 4 pairs of numbers that (5) takes here
+PASS (6)e the declaration returned is VERSION e MODE hang, deployed e
+PASS (7)e ge took over 13.0 s after its deploy, its deploy ready, other containers left 0
+INFO case (f) late500: 11138 requests from the deploy to the next version's takeover (m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s), 400 reached the bad pods, answers by the bad version 384
+PASS (1)f GET failed 0 of 9282 (at most 0); 0 of them after the good version was deployed; none
+PASS (2)f POST failed 2 of 1856 (at most 10); 0 of them after the good version was deployed; 2x 500 f
+PASS (3)f 7200 of 7200 requests sent in the 60 s from 3 s after the first broken one are answered by ge; others: none; 0 reached the bad pods after the window started; 0 earlier requests returned a wrong version inside the window: none
+PASS (4)f of 3 old containers 0 stopped, 0 restarted, 0 Docker events
+PASS (5)f deploy failed, status failed 'the new version failed 11 of 393 requests (500), the version before keeps serving'; on the wire 18 of 400 had broken by then {'500': 18}, 18 of these in the last 0.35 s, 0 more were not over; an answer is counted within 1.4 ms; 11 of 393 was true 0.19 s before the message, one of 464 pairs of numbers that (5) takes here
+PASS (6)f the declaration returned is VERSION f MODE late500, deployed f
+PASS (7)f gf took over 13.0 s after its deploy, its deploy ready, other containers left 0
+INFO (8) fl0 -> fl1: upstream 500s old 40/363 (11.0%), new 161/1663 (9.7%), other versions 0 replies
+INFO (8) fl1 -> fl2: upstream 500s old 39/361 (10.8%), new 143/1669 (8.6%), other versions 0 replies
+INFO (8) fl2 -> fl3: upstream 500s old 37/364 (10.2%), new 152/1664 (9.1%), other versions 0 replies
+INFO (8) fl3 -> fl4: upstream 500s old 36/377 (9.5%), new 195/1668 (11.7%), other versions 0 replies
+INFO (8) fl4 -> fl5: upstream 500s old 45/367 (12.3%), new 143/1666 (8.6%), other versions 0 replies
+INFO (8) fl5 -> fl6: upstream 500s old 43/364 (11.8%), new 154/1631 (9.4%), other versions 0 replies
+INFO (8) fl6 -> fl7: upstream 500s old 41/355 (11.5%), new 168/1670 (10.1%), other versions 0 replies
+INFO (8) fl7 -> fl8: upstream 500s old 40/364 (11.0%), new 138/1627 (8.5%), other versions 0 replies
+INFO (8) fl8 -> fl9: upstream 500s old 39/362 (10.8%), new 157/1665 (9.4%), other versions 0 replies
+INFO (8) fl9 -> fl10: upstream 500s old 36/364 (9.9%), new 159/1664 (9.6%), other versions 0 replies
+INFO (8) fl10 -> fl11: upstream 500s old 28/359 (7.8%), new 151/1667 (9.1%), other versions 0 replies
+INFO (8) fl11 -> fl12: upstream 500s old 32/358 (8.9%), new 155/1667 (9.3%), other versions 0 replies
+INFO (8) fl12 -> fl13: upstream 500s old 35/376 (9.3%), new 160/1656 (9.7%), other versions 0 replies
+INFO (8) fl13 -> fl14: upstream 500s old 38/363 (10.5%), new 173/1629 (10.6%), other versions 0 replies
+INFO (8) fl14 -> fl15: upstream 500s old 40/353 (11.3%), new 146/1556 (9.4%), other versions 0 replies
+INFO (8) fl15 -> fl16: upstream 500s old 33/389 (8.5%), new 170/1658 (10.3%), other versions 0 replies
+INFO (8) fl16 -> fl17: upstream 500s old 33/373 (8.8%), new 184/1664 (11.1%), other versions 0 replies
+INFO (8) fl17 -> fl18: upstream 500s old 36/362 (9.9%), new 151/1665 (9.1%), other versions 0 replies
+INFO (8) fl18 -> fl19: upstream 500s old 21/356 (5.9%), new 161/1627 (9.9%), other versions 0 replies
+INFO (8) fl19 -> fl20: upstream 500s old 32/355 (9.0%), new 154/1639 (9.4%), other versions 0 replies
+INFO (8) GET: client 500s 1510/32093, 33881 upstream replies, 1788 requests with multiple upstream attempts, 0 without an upstream reply
+INFO (8) POST: client 500s 601/6419, 6419 upstream replies, 0 requests with multiple upstream attempts, 0 without an upstream reply
+PASS (8) 20 of 20 deploys took over (20 asked); upstream 500s old 724/7285 (9.9%), new 3175/33015 (9.6%), 48947 upstream replies in the whole run; 11.0 to 11.9 s each; m1: 50 GET/s, 10 POST/s, m2: 50 GET/s, 10 POST/s
+INFO (9)kill leader killed: {'leader': 1, 'pid': 510, 'exit': 0, 'stop': 0, 'unit': 'inactive', 'new_leader': 3, 'still_down': True, 't_back': 1798606899.9498773, 'start': 0}; voters [1, 2, 3], ingress [1, 2]; startup 1798606854.7826, ready 1798606854.7831, first routed 1798606854.8005, started 1798606854.8137627, landed 1798606854.8729937; deploy failed
+PASS (9)kill1 leader killed 0.09 s after readiness; last request routed to trial 0.34 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by t10; others: none; 0 earlier requests returned a wrong version inside the window: none
+PASS (9)kill2 leader killed 0.09 s after readiness; last request routed to trial 0.33 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by t10; others: none; 0 earlier requests returned a wrong version inside the window: none
+INFO (9)cut ingress 2 cut off from the controller: {'cut': 2, 'from': 1, 'exit': 0, 'before': {'out': 0, 'in': 0}, 'stderr': '', 'after': {'out': 124, 'in': 124}, 'drops': {'inbound': 35, 'outbound': 36}, 'end': {'out': 124, 'in': 124}, 'drops_end': {'inbound': 180, 'outbound': 329}, 'checked_at': 1798607129.1195493}; voters [1], ingress [1, 2]; startup 1798607053.9544, ready 1798607053.955, first routed 1798607053.9708, started 1798607053.9721878, landed 1798607054.0334873; deploy failed
+PASS (9)cut1 ingress 2 cut off from the controller 0.08 s after readiness; last request routed to trial 0.34 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by g0; others: none; 0 earlier requests returned a wrong version inside the window: none
+PASS (9)cut2 ingress 2 cut off from the controller 0.08 s after readiness; last request routed to trial 0.50 s after first 500 (at most 3), 0 after the deadline; 3600 of 3600 answered by g0; others: none; 0 earlier requests returned a wrong version inside the window: none
+PASS (10) third committed 0.036 s after readiness and 0.010 s after first 500; 2734 of 2734 requests since commit answered by gf or t10 (others: none); 0 events stopping old pods before t10 answered; third deploy ready, took over: True; 0 containers of (a) left, 1 requests reached them after the third commit
+PASS k3s 60 s comparison recorded with no bound: {'rate_kept': True, 'k3s': 'k3s version v1.33.6+k3s1 (b5847677)', 'requests_60s': 7200, 'failed': 6648, 'failed_get': 5525, 'failed_post': 1123, 'first_answer_of_a_s': 1.9}
+SUMMARY {'PASS': 49, 'FAIL': 0, 'NOT OBSERVED': 0}

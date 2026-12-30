@@ -33,8 +33,13 @@ met all seven sentences.
 
 Everything else is VROLL-001 word for word.
 
+**Result on 1.2.12:** [PASS](daemon/evidence/rollouts/VROLL-004.md). VROLL-001 is replaced and is not run again.
+
 ## VROLL-002 keeps its record
 
 [Its text](../1.2.6-rollouts/daemon/rubrics/rollouts.csv) is right, and its check was not: the check allows 3 requests that find no pod,
 which was a guess from one machine, and the program rightly [counted 6](../1.2.12/daemon/evidence/recheck/VROLL-002.md). The corrected
-check comes into this folder, in `daemon/helpers/VROLL-002/`. The record stays in its own ledger, so it has no row in STATUS.md here.
+check is in this folder, in [`daemon/helpers/VROLL-002/`](daemon/helpers/VROLL-002/EXPECTED.md). The record stays in its own ledger, so it has no row in STATUS.md here.
+
+**Result:** [FAIL on 1.2.12](daemon/evidence/VROLL-002.md), which stopped one good version of 20. With the rule corrected,
+[PASS on 1.3.0](daemon/evidence/VROLL-002-1.3.0.md).

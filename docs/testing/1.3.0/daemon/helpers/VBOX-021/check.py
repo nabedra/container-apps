@@ -1,9 +1,10 @@
 """VBOX-021. Start through run.sh on one idle KVM host. `rehearse` stops before the first statement of the record."""
 from collections import namedtuple
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 import subprocess as sp
 import sys
@@ -283,6 +284,100 @@ def files(me, peer, label):
           **handles)
 
 
+REFUSED = {"EACCES", "EPERM", "ENOENT", "ESRCH"}
+
+
+def reached(name, answer, own, targets):
+    """What one user got at the nodes of a starting engine. Empty when it tried in time and was always refused."""
+    every, inside = answer["all"]["results"], answer["inside"]
+    wrong = []
+    if set(every.get(own, {})) != {"opened"}:
+        wrong.append(name + " could not open its control")
+    if not inside["rounds"]:
+        wrong.append(name + " never tried in time")
+    elif name == "nobody" and any(set(inside["results"][path]) != {"EACCES"} for path in targets):
+        wrong.append(name + " was not stopped by the folder")
+    for path, results in every.items():
+        if path == "/dev lists":
+            if len(results) != 1:
+                wrong.append(name + " saw its /dev change")
+        elif path != own and set(results) - REFUSED:
+            wrong.append(f"{name} got {sorted(set(results) - REFUSED)} at {path}")
+    return wrong
+
+
+@contextmanager
+def starting(label, box_id, running=(), nodes=Path("/dev/nca-sandbox"), judge=True):
+    """Watch one start. The new engine's KVM node is open to all until its user is known, and only the folder keeps
+    others out. Until the start is over a user without rights on the host, and every engine that already runs,
+    try to open the folders and nodes by their host path. Root watches when the node is open."""
+    folder = nodes / box_id
+    targets = [str(path) for path in (nodes, folder, folder / "kvm", folder / "tun")]
+    control = Path("/dev/vbox021-control")
+    base = dict(processes="/sys/fs/cgroup/system.slice/system-nca\\x2dsandbox.slice/"
+                          f"nca-sandbox@{box_id}.service/cgroup.procs")
+    requests = {
+        "witness": dict(witness=targets),
+        "nobody": dict(base, root="/", uid=65534, gid=65534, groups=[], paths=[str(control / "kvm"), *targets], list=False),
+    }
+    running = list(running)
+    for e in running:
+        now = identity(e)
+        requests[e.name] = dict(base, root=str(e.root / "root"), uid=now["uid"][0], gid=now["gid"][0],
+                                groups=now["groups"], paths=[KVM, *targets], list=True)
+    children, found = {}, {}
+
+    def answer(name, times):
+        out, _ = children[name].communicate(json.dumps(times) + "\n", timeout=30)
+        assert children[name].returncode == 0
+        return json.loads(out)
+
+    try:
+        control.mkdir()
+        control.chmod(0o755)
+        os.mknod(control / "kvm", stat.S_IFCHR | 0o600, os.stat(KVM).st_rdev)
+        (control / "kvm").chmod(0o666)
+        for name, request in requests.items():
+            children[name] = sp.Popen([sys.executable, "-I", "-B", HERE / "watch.py"], stdin=sp.PIPE,
+                                      stdout=sp.PIPE, stderr=sp.DEVNULL, text=True)
+            children[name].stdin.write(json.dumps(request) + "\n")
+            children[name].stdin.flush()
+        for child in children.values():
+            assert child.stdout.readline() == "ready\n"
+        yield found
+        states = answer("witness", [])
+        opened = [state for state in states if state[2][2] and state[2][2][0] == "0o666"]
+        times = [[opened[0][0], opened[-1][1]]] if opened else []
+        answers = {name: answer(name, times) for name in requests if name != "witness"}
+        if not judge:
+            print(label, "open for ms", [round((b - a) * 1000, 1) for a, b in times],
+                  "tried in time", {name: got["inside"]["rounds"] for name, got in answers.items()},
+                  "through the process", {name: sum(got["inside"]["results"].get("through its process", {}).values())
+                                          for name, got in answers.items()})
+            return
+        wrong = [] if opened else ["the node was never seen open"]
+        if any(state[2][:2] != [["0o700", 0]] * 2 for state in opened):
+            wrong.append("the folders are not root's alone")
+        last = next((state[2][2:] for state in reversed(states) if all(state[2])), None)  # before their removal
+        if not last or any(mode != "0o600" or owner == 0 for mode, owner in last):
+            wrong.append("not handed over")
+        if box_id.startswith("sb_0") and "through its process" not in answers["nobody"]["inside"]["results"]:
+            wrong.append("nobody never tried through the process")
+        for name, got in answers.items():
+            wrong += reached(name, got, requests[name]["paths"][0], targets)
+        wrong += [e.name + " has a mount of it" for e in running if box_id in (e.root / "mountinfo").read_text()]
+        found["wrong"] = wrong
+        begin = times[0][0] if times else 0
+        check(label + "-nodes", not wrong, wrong=wrong, open_ms=[round((b - a) * 1000, 1) for a, b in times],
+              folders_and_nodes=[[round((a - begin) * 1000, 1), state] for a, _, state in states], tried=answers)
+    finally:
+        for child in children.values():
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+        shutil.rmtree(control, ignore_errors=True)
+
+
 def block(path):
     found = os.stat(path).st_dev
     return next(str(p) for p in Path("/dev").iterdir() if not p.is_symlink() and p.is_block_device() and p.stat().st_rdev == found)
@@ -434,7 +529,8 @@ def restart(box, other, engines):
           and all(result[name] in ("ENOENT", "EACCES", "EPERM") for name in ("asleep", "asleep_memory"))
           and stat.S_IMODE(st.st_mode) == 0o600,
           state=box.state, unit=state, disk_owner=st.st_uid, disk_mode=oct(stat.S_IMODE(st.st_mode)), **result)
-    woken = box.run("cat /marker")
+    with starting(box.name + "-wake", box.id, [peer]):
+        woken = box.run("cat /marker")
     now = engines[box.name] = engine(box, old.offset)
     after = identity(now)
     check(box.name + "-restart", woken.exit_code == 0 and woken.stdout == old.marker and now.root != old.root
@@ -450,14 +546,18 @@ def main(rehearse):
     killed = kills()
     with ExitStack() as stack:
         key = stack.enter_context(controller())
-        boxes = []
-        for name in ("busy", "peer"):
+        boxes, engines = [], {}
+        for n, name in enumerate(("busy", "peer"), 1):
             client = stack.enter_context(Cluster("10.90.23.1:7400", api_key=key, timeout="600s"))
-            boxes.append(stack.enter_context(client.sandboxes.create(name, **SIZE)))
-            print(name, boxes[-1].state)
+            box_id = f"sb_{n:012x}"
+            with starting(name + "-start", box_id, engines.values(), judge=not rehearse):
+                box = stack.enter_context(client.sandboxes.create(name, **SIZE))
+            assert box.id == box_id  # else it watched another folder
+            print(name, box.state)
+            boxes.append(box)
+            engines[name] = engine(box, place_marker(box))
         busy, peer = boxes
         assert busy.machine == peer.machine == "0000000000000001"
-        engines = {box.name: engine(box, place_marker(box)) for box in boxes}
         if rehearse:
             import rehearsal
             rehearsal.main()

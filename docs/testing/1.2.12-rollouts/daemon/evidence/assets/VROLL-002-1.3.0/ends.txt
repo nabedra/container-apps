@@ -1,0 +1,17 @@
+The last packet of each capture on machines 1, 2, 3. product: the first run. product2: the second. e1 to e4: tries of (e), with a window of 12 s.
+product      (a) last request -0.199 s, packets end at [3.48, 3.57, 3.69] s from the message; window +2.5 to +62.5, next version deployed +73.7
+product      (b) last request -0.013 s, packets end at [3.12, 3.19, 4.23] s from the message; window +3.1 to +63.1, next version deployed +74.3
+product      (c) last request -0.191 s, packets end at [2.73, 3.78, 3.88] s from the message; window +2.5 to +62.5, next version deployed +73.7
+product      (d) last request -0.499 s, packets end at [2.78, 3.87, 3.85] s from the message; window +1.5 to +61.5, next version deployed +72.8
+product      (e) last request -0.203 s, packets end at [2.64, 3.69, 3.81] s from the message; window +2.5 to +62.5, next version deployed +73.7
+product      (f) last request -0.128 s, packets end at [2.97, 3.07, 4.13] s from the message; window +2.7 to +62.7, next version deployed +74.0
+product2     (a) last request -0.198 s, packets end at [5.73, 5.77, 5.81] s from the message; window +2.5 to +62.5, next version deployed +73.7
+product2     (b) last request -0.115 s, packets end at [5.19, 6.24, 6.28] s from the message; window +3.9 to +63.9, next version deployed +75.2
+product2     (c) last request -0.203 s, packets end at [5.66, 5.75, 5.83] s from the message; window +2.5 to +62.5, next version deployed +73.8
+product2     (d) last request -0.506 s, packets end at [5.78, 5.85, 5.86] s from the message; window +1.5 to +61.5, next version deployed +72.7
+product2     (e) last request -0.201 s, packets end at [5.79, 5.84, 5.93] s from the message; window +2.5 to +62.5, next version deployed +73.7
+product2     (f) last request -0.134 s, packets end at [6.11, 6.15, 6.17] s from the message; window +2.7 to +62.7, next version deployed +74.0
+e1           (e) last request -0.196 s, packets end at [5.71, 5.78, 5.83] s from the message; window +2.5 to +14.5, next version deployed +25.8
+e2           (e) last request -0.187 s, packets end at [5.69, 5.76, 6.8] s from the message; window +2.5 to +14.5, next version deployed +25.8
+e3           (e) last request -0.197 s, packets end at [5.7, 5.78, 5.83] s from the message; window +2.5 to +14.5, next version deployed +25.7
+e4           (e) last request -0.090 s, packets end at [5.84, 5.88, 5.96] s from the message; window +2.6 to +14.6, next version deployed +25.8
