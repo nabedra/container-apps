@@ -83,7 +83,7 @@ if ! bash "$shared/cluster.sh" up --controllers 3 --workers 2 --binary "$build/1
     exit 3
 fi
 grep '^up ' "$FIX_WORK/setup.log"
-tail -n 1 "$FIX_WORK/first.log"
+grep 'daily check in' "$FIX_WORK/first.log"
 worker="$FIX_PREFIX-m4"
 docker cp -q "$FIX_WORK/format" "$worker:/usr/lib/vbox022"
 docker cp -q /etc/mke2fs.conf "$worker:/etc/mke2fs.conf"

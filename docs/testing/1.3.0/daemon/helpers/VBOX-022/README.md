@@ -5,7 +5,7 @@ candidate with this helper first. Then, from the root of the clone in WSL:
 
 ```bash
 h=docs/testing/1.3.0/daemon/helpers
-python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-022 --commit HEAD --minutes 75 --quiet \
+python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-022 --commit HEAD --minutes 60 --quiet \
     --out "$out" --build $h/VBOX-022/build.sh \
     --image nca-live-machine:1 --image python:3.11-slim-bookworm --image busybox:stable \
     --image vbox023-python:da3428a54 -- \

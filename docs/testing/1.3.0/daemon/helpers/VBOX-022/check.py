@@ -228,21 +228,26 @@ def move(c, target, pod):
     print("target", target, "leader", leader, "version", status.version, "automatic", status.automatic,
           "next check", status.next_check, "last check", status.last_check)
     check("the cluster updates by itself", status.automatic)
-    invoke("bash", SHARED / "source.sh", "publish", Path.cwd() / target)
-    published = now()
-    due = published + status.next_check.timestamp() - time.time()
-    if due - published > 90:
-        print("published; the daily check is due in s", round(due - published))
-        time.sleep(due - published - 45)
+    wait = status.next_check.timestamp() - time.time()
+    publish = lambda: invoke("bash", SHARED / "source.sh", "publish", Path.cwd() / target)
+    if wait > 90:
+        publish()
+        published = now()
+        print("published; the daily check is due in s", round(wait))
+        time.sleep(wait - 45)
     while os.getloadavg()[0] >= 8:
         time.sleep(1)
     print("load", os.getloadavg()[0])
     loads(target, pod)
     began, early = now(), Early()
+    if wait <= 90:  # the load has to run before the first check that can find the release
+        publish()
+        published = now()
+    due = began + max(0, status.next_check.timestamp() - time.time())
     last, seen, first, serial = None, [], None, True
     trace = open(OUT / f"{target}-status.txt", "w")
     with client(1, "2s") as poll:
-        while now() < (first + 600 if first else max(due, began) + 130):
+        while now() < (first + 600 if first else due + 130):
             time.sleep(.2)
             try:
                 status = poll.updates.status()
