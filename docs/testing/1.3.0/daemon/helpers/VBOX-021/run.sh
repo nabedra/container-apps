@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE PYTHON_IMAGE
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE PYTHON_IMAGE [rehearse]
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common="$here/../VBOX-024"
@@ -13,7 +13,7 @@ if [[ $1 == --check ]]; then
     mount -t sysfs sysfs /sys
     mount --bind cgroup /sys/fs/cgroup
     test -r cgroup/cpu.stat
-    exec python3 -I -B -u "$here/check.py"
+    exec python3 -I -B -u "$here/check.py" "${@:2}"
 fi
 if [[ $1 != --inside ]]; then
     bin=$(realpath "$1")/target/debug
@@ -54,7 +54,7 @@ if [[ $1 != --inside ]]; then
     cp "$bin/frames" "$work/"
     # Leave ample time for the signed image and host setup.
     sed 's/time.monotonic() + 180/time.monotonic() + 600/' "$here/../VBOX-023/fixture.py" >"$work/fixture.py"
-    sudo -n unshare --net bash "$here/run.sh" --inside "$work"
+    sudo -n unshare --net bash "$here/run.sh" --inside "$work" "${@:5}"
     exit
 fi
 cd "$2"
@@ -77,8 +77,8 @@ cleanup() {
             systemctl stop "nca-sandbox@$id.service"
         fi
     done
-    for id in sb_000000000001 sb_000000000002; do
-        if test -e "/run/netns/nca-$id-1"; then ip netns del "nca-$id-1"; fi
+    for ns in /run/netns/nca-sb_00000000000[012]-*; do
+        if test -e "$ns"; then ip netns del "$(basename "$ns")"; fi
     done
     umount ready/data
 }
@@ -89,4 +89,4 @@ ip addr add 10.90.24.1/32 dev lo
 ip netns add "vbox021-$$"
 ip netns del "vbox021-$$"
 [[ $(findmnt -no PROPAGATION /run/netns) == shared ]]
-unshare --mount --propagation unchanged bash "$here/run.sh" --check
+unshare --mount --propagation unchanged bash "$here/run.sh" --check "${@:3}"
