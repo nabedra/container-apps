@@ -1,64 +1,69 @@
 # PYBOX-001
 
-One untimed pass of [the Python record](../../rubrics/sandboxes.csv) against
-`e852f1af8b0b1091a5d71bcf1bdc27b2e21b96b5`. The workspace must have this
-revision available on an origin branch. Use a fresh Linux clone on the Linux
-filesystem, detach at that revision and overlay this helper directory.
-
-The original sandbox and five live copies require 12 logical CPUs and
-24 GiB before the controller and host. Use one nested m8i.4xlarge. The
-runner retains the VBOX-001 ledger, tag, budget, identity, lifetime and
-cleanup checks. It caps the run at 40 minutes with 256 GiB gp3 and $1.20/h
-reserved for compute. It refuses to launch alongside another test machine.
-The on-demand runner setting selects the machine type only.
-
-Use a Python interpreter with boto3 1.45.8 for `PYTHON`. The AWS CLI must be
-on PATH. Set `settings_root` to the parent of the two Nabedra repositories
-containing the approved settings. Supply `runtime` from the Linux amd64
-runtime build. Use the local sandbox image from `scripts/sandbox/image`.
-Run from the root of the clone under bash. This reproduces the recorded
-build with the AWS helper image missing. A release-equivalent build must
-set `NCA_AWS_IMAGE` to the matching repository and digest before compiling
-the driver. See the [build finding](../../evidence/sandboxes/PYBOX-001.md).
+One untimed pass of [the Python record](../../rubrics/sandboxes.csv) on one
+EC2 machine of the [shared runner](../../../../daemon/helpers/shared-ec2/README.md).
+The original sandbox and five live copies need 12 logical CPUs and 24 GiB
+beside the controller, so the pass takes an m8i.4xlarge. Push first. From the
+root of a clone in WSL:
 
 ```bash
 h=docs/testing/1.3.0/sdk/python/helpers/PYBOX-001
-d=$(mktemp -d)
-unset NCA_AWS_IMAGE  # recorded fixture
-bash docs/testing/1.3.0/daemon/helpers/VBOX-001/build.sh "$d/build"
-mkdir "$d/archive"
-cp "$d/build/target/release/"{vbox001,nca} "$d/archive/"
-cp "$runtime/"{NOTICE,vmlinux,tools.ext4,cloud-hypervisor,ch-remote} "$d/archive/"
-docker save --platform linux/amd64 hello-world:latest -o "$d/archive/hello-world.tar"
-docker save ghcr.io/nabedra/nca-sandbox:wp7-local registry:2.8.3 busybox:latest |
-    zstd -1 --quiet -T1 -o "$d/archive/images.tar.zst"
-tar -C "$d/archive" -cf "$d/stage.tar" images.tar.zst hello-world.tar nca vbox001 \
-    NOTICE vmlinux tools.ext4 cloud-hypervisor ch-remote
-export PYTHON
-bash "$h/run.sh" "$settings_root" "$d/stage.tar" "$d/out"
+runner=docs/testing/1.3.0/daemon/helpers/shared-ec2/run.py
+common=(--record PYBOX-001 --commit HEAD --package docker-buildx --build $h/build.sh
+    --image ghcr.io/nabedra/nca-sandbox:wp7-local --image hello-world:latest)
+arguments="../build ../proof ../stage ghcr.io/nabedra/nca-sandbox:wp7-local"
+# The fixture alone. It ends before the first example.
+python3 -I -B -u $runner "$settings_root" "${common[@]}" --minutes 35 --out ~/out/dry -- \
+    "bash $h/run.sh $arguments dry"
+# The record.
+python3 -I -B -u $runner "$settings_root" "${common[@]}" --type m8i.4xlarge --disk 256 --minutes 40 \
+    --out ~/out/all -- "bash $h/run.sh $arguments all"
 ```
 
-The VBOX-001 driver starts one controller using VBOX-023's temporary
-release and VBOX-024's signing procedure. The instance installs the
-Playwright client. Chromium runs inside the guest. The SDK talks to the
-daemon over HTTPS and metadata is compared to the v3 Unix socket.
-The app runtime and ingress use integration doubles. The checks inspect
-deployment changes and returned URLs, with no AWS worker, public DNS,
-certificate order or S3 storage operation. The local snapshot precedes
-the optional bucket declaration.
+## The build
 
-The examples use a private Git shop, an offline npm agent fixture and
-test HTTPS endpoints reached through the actual proxy and firewall.
-A private network namespace has no route to real public services or
-instance metadata. Disposable values stay in the receiving process and
-the isolated cluster. Evidence excludes response secrets, URL proofs,
-login details and command transcripts. To exercise command authorization
-independently of lookup, the control constructs a sandbox handle with
-the owner's v3 metadata and the other team's transport.
+`build.sh` follows the release workflow. It builds `aws-handler/` of the commit
+with the builder, platforms and flags of `scripts/release/publish_image.sh`,
+pulls the result by its digest, looks for `nca-aws` in it and compiles with that
+reference in `NCA_AWS_IMAGE` and the release profile of `daemon/Cargo.toml`.
+It then finds the reference in both programs. Three things differ from a release:
 
-Section 4 says the Internet list contains “only these” destinations,
-but the example expects the unlisted `api.github.com` to work.
-Retain the exact list. The narrower access rule wins. Substituting a
-secret on an allowed connection cannot authorize a different destination.
-The helper records that curl result and also verifies authentication on
-the listed `github.com` host. Review the observed example separately.
+- The image goes to a registry on the machine at `127.0.0.1:5011`. Nothing is
+  published. The product accepts any repository with a digest.
+- The controller is an external driver around the same library, with the app
+  runtime double, and Ubuntu 26.04 builds it.
+- A temporary key signs the sandbox runtime, so the trust root is replaced in
+  copies of the programs.
+
+## What is real and what is not
+
+The API, SDK, bridge, firewall, web proxy, KVM guests and public ingress are the
+product's. The app runtime is a double: it starts no container, so the AWS
+helper and the app `db` never run. The domain's wildcard certificate comes from
+a local authority through `certificates.add`. No public DNS answers.
+
+The examples use a private Git shop, an offline npm agent fixture and test HTTPS
+endpoints reached through the actual proxy and firewall. Disposable values stay
+in the receiving process and the isolated cluster. Evidence excludes response
+secrets, URL proofs, login details and command transcripts. Error texts are
+printed with any URL proof removed. To exercise command authorization
+independently of lookup, the control constructs a sandbox handle with the
+owner's v3 metadata and the other team's transport.
+
+## No extra EC2 machine
+
+`MachineScale(min=1)` counts workers and leaves controllers out
+(`staying_of` in `daemon/src/state/shortage.rs`). On this cluster of one
+controller it therefore asks for one machine at once. Four things keep that
+request inside: the runtime double starts no helper, the private network has no
+route to AWS or the instance metadata (checked before the first deployment), the
+role of the test machines has no `ec2:RunInstances`, and the check reads the
+number of machines after each deployment.
+
+## The allowed list
+
+`internet` holds "only these" destinations. The published example left out
+`api.github.com` and still expected it to answer. The rule stays and the example
+now names that host. The check runs the published lines and adds two controls:
+a host beside the listed names and a second port of the listed address, both of
+which answer the machine itself, must stay closed to the guest.

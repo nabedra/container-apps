@@ -1,11 +1,15 @@
-"""PYBOX-001. One pass over plan sections 1–6, via the real v3 server."""
-from contextlib import contextmanager, ExitStack
+"""PYBOX-001. One pass over plan sections 1–6, via the real v3 server. Started by run.sh."""
+from contextlib import closing, contextmanager, ExitStack
 from datetime import datetime, timezone
+import http.client
+from http.cookies import SimpleCookie
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import socket
+import ssl
 import subprocess as sp
 import sys
 import time
@@ -16,7 +20,8 @@ from urllib.parse import urlsplit, parse_qs
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / "VBOX-023"), str(HERE.parents[5] / "sdk/python/src")]
+DAEMON = HERE.parents[3] / "daemon/helpers"
+sys.path[:0] = [str(DAEMON / "VBOX-023"), str(HERE.parents[6] / "sdk/python/src")]
 from fixture import controller, api
 from nabedra_container_apps import (
     App, Cluster, MachineScale, Sandbox, Sandboxes, Secret, aws, ForbiddenError,
@@ -24,6 +29,8 @@ from nabedra_container_apps import (
 )
 
 ENDPOINT = "10.90.23.1:7400"
+EDGE = "10.90.23.1"
+DOMAIN = "box.example.com"
 LABELS = {"team": "ml"}
 OTHER = {"team": "other"}
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -95,15 +102,9 @@ def attempt(label, call, *args):
         return result
     except Exception as exc:
         frames = traceback.extract_tb(exc.__traceback__)
-        reason = next((part for part in (
-            "sandbox network unavailable", "setup failed", "sandbox did not start",
-            "sandbox assignment ended", "not enough room", "sandbox failed",
-            "no machine", "no domain", "requires", "not ready", "sandbox snapshot",
-            "unknown outcome", "cannot start Chromium", "no longer exists",
-        ) if part in str(exc)), "-")
-        print("error", label, type(exc).__name__, getattr(exc, "status", None),
-              getattr(exc, "code", None), reason,
-              [(Path(f.filename).name, f.lineno) for f in frames[-6:]])
+        text = re.sub(r"nca=[^&\s]+", "nca=...", str(exc))[:500]
+        print("error", label, type(exc).__name__, getattr(exc, "status", None), getattr(exc, "path", None),
+              repr(text), [(Path(f.filename).name, f.lineno) for f in frames[-6:]])
         FAILURES.append(label)
         return None
 
@@ -123,17 +124,46 @@ def client(key):
 
 def deploy(configured):
     with Cluster.from_env() as cluster:
-        options = [Sandboxes(domain="box.example.com", store=aws.Bucket("acme-sandboxes"))] if configured else []
+        options = [Sandboxes(domain=DOMAIN, store=aws.Bucket("acme-sandboxes"))] if configured else []
         receipt = cluster.deploy(MachineScale(min=1, max=20),
                                  aws.Machines(["m8i.large", "m8i.2xlarge"]), *options)
         kinds = sorted(c.kind for c in receipt.changes)
-        print("revision", receipt.revision, "changes", kinds)
+        print("receipt", receipt.action, "revision", receipt.revision, "changes", kinds)
         if configured:
             assert kinds == ["sandboxes"]
             diff = next(c.diff for c in receipt.changes if c.kind == "sandboxes")
-            assert "acme-sandboxes" in str(diff) and "box.example.com" in str(diff)
+            print("sandboxes", diff)
+            assert "acme-sandboxes" in str(diff) and DOMAIN in str(diff)
         else:
             assert kinds == ["job", "machine_scale"]
+            asked(cluster)
+
+
+def isolated():
+    """min=1 asks for a worker as long as the only machine is a controller. Nothing here can start one."""
+    for host in ("169.254.169.254", "54.239.28.85"):
+        try:
+            socket.create_connection((host, 443 if host[0] == "5" else 80), 3).close()
+        except OSError as exc:
+            print("no way to", "the instance metadata" if host[0] == "1" else "AWS", type(exc).__name__, exc.errno)
+        else:
+            raise AssertionError("this network reaches AWS")
+
+
+def asked(cluster):
+    """What the declaration makes NCA ask for, and with which image. The runtime double runs no container."""
+    runs = []
+    deadline = time.monotonic() + 30
+    while not runs and time.monotonic() < deadline:
+        runs = cluster.jobs.runs.list("aws-machines")
+        time.sleep(.5)
+    scale = cluster.machine_scale.get()
+    print("scale", scale.min, scale.max, "workers", scale.workers, "joining", scale.joining, "problem", scale.problem)
+    expected = Path("aws-image").read_text().strip()
+    print("requests for a machine", len(runs), [(r.trigger, r.state, r.image == expected) for r in runs])
+    assert (scale.min, scale.max, scale.workers, scale.joining) == (1, 20, 0, 0)
+    assert all(r.image == expected for r in runs)
+    assert len(cluster.machines.list()) == 1
 
 
 def metadata(box, labels, generated=False):
@@ -159,7 +189,7 @@ def context(cluster):
         present = {b.id for b in cluster.sandboxes.list()}
         assert present == before | {box.id} and len(present) == len(before) + 1
         attempt("generated defaults", metadata, box, {}, True)
-        box.write("/root/hello.tar", Path("../stage/hello-world.tar").read_bytes())
+        box.write("/root/hello.tar", Path("hello-world.tar").read_bytes())
         loaded = box.run("timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep .2; done' && docker load -i /root/hello.tar")
         assert loaded.exit_code == 0
         reply = box.run("uname -a && docker run --rm hello-world")
@@ -280,12 +310,45 @@ def no_domain(box):
         raise AssertionError()
 
 
+def visit(host, path="/", cookie=None):
+    """A new visitor: its own TLS connection to the ingress, with the wildcard checked for this name."""
+    ctx = ssl.create_default_context(cafile="web-root.crt")
+    with closing(http.client.HTTPConnection(host, timeout=30)) as conn:
+        conn.sock = ctx.wrap_socket(socket.create_connection((EDGE, 443), 10), server_hostname=host)
+        conn.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+        reply = conn.getresponse()
+        return reply.status, reply.headers, reply.read().decode()
+
+
 def urls(box):
+    hostname = f"{box.name}-3000.{DOMAIN}"
     link = urlsplit(box.url(3000))
+    print("private", link.scheme, link.netloc, link.path, "query", list(parse_qs(link.query)))
+    assert (link.scheme, link.netloc, link.path) == ("https", hostname, "/") and list(parse_qs(link.query)) == ["nca"]
+
+    def served():
+        try:
+            return visit(hostname)[0]
+        except OSError:
+            return None
+    wait(lambda: served() == 404)
+    status, headers, _ = visit(hostname, "/?" + link.query)
+    jar = SimpleCookie(headers.get("Set-Cookie", ""))
+    cookie = "; ".join(f"{item.key}={item.value}" for item in jar.values())
+    print("with the link", status, "to", headers.get("Location"), "cookies", len(jar))
+    assert status == 303 and headers["Location"] == "/" and len(jar) == 1
+    status, _, page = visit(hostname, cookie=cookie)
+    print("whoever has the link", status, "page", page == SITE)
+    assert status == 200 and page == SITE
+    status, _, page = visit(hostname)
+    print("without the link", status, "page", page == SITE)
+    assert status == 404 and page != SITE
     public = box.url(3000, public=True)
-    hostname = f"{box.name}-3000.box.example.com"
-    assert (link.scheme, link.netloc, link.path) == ("https", hostname, "/")
-    assert parse_qs(link.query).get("nca") and public == f"https://{hostname}/"
+    print("public", public)
+    assert public == f"https://{hostname}/"
+    status, _, page = visit(hostname)
+    print("everybody", status, "page", page == SITE)
+    assert status == 200 and page == SITE
 
 
 def desktop(box):
@@ -420,12 +483,19 @@ def group(admin, key):
     attempt("cross-team controls", control, admin, box)
     attempt("restore saved disk", restore, admin)
     attempt("remove snapshot", remove_snapshot, admin)
-    attempt("deploy with Sandboxes", deploy, True)
-    attempt("URL shapes", urls, box)
     attempt("resize", resize, box)
     attempt("explicit sleep", sleep, box)
     attempt("remove handle", box.remove)
     assert all(row.id != box.id for row in admin.sandboxes.list())
+
+
+def shared(admin):
+    """A domain and a store are declared last: the bucket is out of reach, so no disk may depend on it."""
+    attempt("deploy with Sandboxes", deploy, True)
+    with admin.sandboxes.create("fix-123", labels=LABELS, files={"/app/change": "cart fixed\n"}) as box:
+        site(box)
+        attempt("private and public URL", urls, box)
+    assert not admin.sandboxes.list()
 
 
 @contextmanager
@@ -433,12 +503,19 @@ def endpoints(cluster):
     values = {name: secrets.token_hex(24) for name in ("anthropic", "github")}
     for name, value in values.items():
         cluster.secrets.set(name, value)
-    proc = sp.Popen(["nsenter", "--net=/run/netns/" + os.environ["ORIGIN"],
+    proc = sp.Popen(["nsenter", "--net=/run/netns/pybox-origin",
                      "python3", "-I", "-B", "-u", HERE / "listener.py"], stdin=sp.PIPE, stdout=sp.PIPE)
     try:
         proc.stdin.write(json.dumps(values).encode() + b"\n")
         proc.stdin.close()
         assert proc.stdout.readline() == b"ready\n"
+        # The host and the port that the example leaves out answer as well, to anyone the firewall lets through.
+        other = sp.run(["curl", "-sS", "--max-time", "10", "--cacert", "ca.crt", "https://gist.github.com/user"],
+                       capture_output=True, text=True)
+        port = socket.create_connection(("10.0.5.20", 5433), 10).recv(80)
+        print("from the machine itself: unlisted host", other.returncode, other.stdout, other.stderr.strip(),
+              "unlisted port", port)
+        assert other.stdout == "denied" and port == b"listed\n"
         yield
     finally:
         proc.terminate()
@@ -458,25 +535,34 @@ def agent(cluster):
 def listed(cluster):
     cluster.deploy(App("db", image="busybox:latest"))
     with cluster.sandboxes.create(
-        internet=["github.com", "*.npmjs.org", "10.0.5.20:5432"],
+        internet=["github.com", "api.github.com", "*.npmjs.org", "10.0.5.20:5432"],
         connects_to=["db"],
         env={"GITHUB_TOKEN": Secret("github", only_for=["api.github.com", "github.com"])},
     ) as box:
+        # Isolated resolver fixture for the sample curl commands.
+        bind = box.run("echo '11.55.0.1 github.com api.github.com gist.github.com registry.npmjs.org' >> /etc/hosts")
         standin = box.run("echo $GITHUB_TOKEN")
         masked = bool(re.fullmatch(r"nca-secret-[0-9a-f]{64}\n", standin.output))
-        # Isolated resolver fixture for the sample curl commands.
-        bind = box.run("echo '11.55.0.1 github.com api.github.com registry.npmjs.org' >> /etc/hosts")
-        sample = box.run('curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user', timeout="20s")
-        allowed = box.run('curl -fsS --http1.1 -H "Authorization: Bearer $GITHUB_TOKEN" https://github.com/user', timeout="20s")
-        wild = box.run("curl -fsS --http1.1 https://registry.npmjs.org/wild", timeout="20s")
+        sample = box.run('curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://api.github.com/user')
+        allowed = box.run('curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://github.com/user')
+        wild = box.run("curl -s https://registry.npmjs.org/wild")
         private = box.run("""python3 -c 'import socket; print(socket.create_connection(("10.0.5.20",5432),10).recv(80).decode().strip())'""")
-        print("stand-in", masked, "resolver", bind.exit_code, "example curl", sample.exit_code,
-              "example authenticated", sample.stdout == "user", "listed authenticated", allowed.stdout == "user",
-              "wildcard", wild.stdout == "wild", "port", private.stdout == "listed\n")
-        assert masked and bind.exit_code == 0 and allowed.stdout == "user" and wild.stdout == "wild"
-        assert private.stdout == "listed\n"
-        # only_for cannot grant api.github.com network access.
-        assert sample.exit_code != 0 and not sample.stdout
+        # Only these: a name beside the listed ones and another port of the listed address.
+        other = box.run('curl -s --max-time 15 -H "Authorization: Bearer $GITHUB_TOKEN" https://gist.github.com/user')
+        port = box.run("""python3 -c 'import socket; socket.create_connection(("10.0.5.20",5433),5)'""")
+        print("stand-in", masked, "resolver", bind.exit_code, "example", sample.exit_code, repr(sample.output),
+              "github.com", repr(allowed.output), "wildcard", repr(wild.output), "port", repr(private.output))
+        print("unlisted name", other.exit_code, repr(other.output), "unlisted port", port.exit_code)
+        assert masked and bind.exit_code == 0
+        assert sample.exit_code == 0 and sample.output == "user"
+        assert allowed.output == "user" and wild.output == "wild" and private.output == "listed\n"
+        assert other.exit_code != 0 and not other.stdout and port.exit_code != 0
+    with cluster.sandboxes.create(internet=False) as box:
+        nothing = [box.run(c).exit_code for c in (
+            "curl -s --max-time 10 --resolve github.com:443:11.55.0.1 https://github.com/user",
+            """python3 -c 'import socket; socket.create_connection(("10.0.5.20",5432),5)'""")]
+        print("internet=False", nothing)
+        assert all(nothing)
 
 
 def lifetime(cluster):
@@ -494,12 +580,36 @@ def image_files(cluster):
         assert box.sleep_after is box.remove_after is None and box.files.read("/root/seed") == "one"
 
 
-def main():
+@contextmanager
+def ingress():
+    proc = sp.Popen([sys.executable, "-I", "-B", DAEMON / "VBOX-019/ingress.py"], stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+    try:
+        wait(lambda: Path("/run/nca-ingress/1.sock").is_socket() or proc.poll() is not None)
+        assert proc.poll() is None
+        yield
+    finally:
+        proc.terminate()
+        proc.wait(timeout=12)
+
+
+def main(dry):
     Path("shop").mkdir()
     Path("shop/change").write_text("cart fixed\n")
-    with controller() as key, client(key) as admin:
+    Path("fullchain.pem").write_bytes(Path("web.crt").read_bytes() + Path("web-root.crt").read_bytes())
+    isolated()
+    with ingress(), controller() as key, client(key) as admin:
         os.environ.update(NCA_ENDPOINT=ENDPOINT, NCA_API_KEY=key)
         try:
+            stored = admin.certificates.add("fullchain.pem", "web.key")
+            print("wildcard", *stored.domains, stored.state)
+            if dry:
+                assert Path("aws-image").read_text().strip().encode() in Path("host").read_bytes()
+                assert re.fullmatch(r"127\.0\.0\.1:\d+/wp1/base@sha256:[0-9a-f]{64}\n", Path("image").read_text())
+                print("hello-world", Path("hello-world.tar").stat().st_size)
+                with sync_playwright() as p:
+                    print("Playwright", p.chromium.name)
+                with endpoints(admin):
+                    return not FAILURES
             attempt("deploy without Sandboxes", deploy, False)
             attempt("generated context and cleanup", context, admin)
             attempt("lifetime and collection removal", lifetime, admin)
@@ -508,6 +618,8 @@ def main():
                 attempt("guest agent", agent, admin)
                 attempt("allowlist", listed, admin)
             attempt("named examples", group, admin, key)
+            attempt("sandbox domain", shared, admin)
+            attempt("machines at the end", asked, admin)
             print("remaining guests", len(admin.sandboxes.list()))
         finally:
             os.environ.pop("NCA_API_KEY")
@@ -515,6 +627,6 @@ def main():
 
 
 if __name__ == "__main__":
-    success = attempt("controller", main)
+    success = attempt("fixture" if sys.argv[1] == "dry" else "controller", main, sys.argv[1] == "dry")
     print("failed observations", FAILURES)
-    sys.exit(0 if success else 1)
+    sys.exit(0 if success and not FAILURES else 1)
