@@ -45,9 +45,6 @@ fn clear(dir: &Path) -> Result<()> {
 }
 
 fn seal(scratch: &Path, checkpoint: &Path, spec: &Spec) -> Result<()> {
-    if checkpoint.try_exists()? {
-        fs::remove_dir_all(checkpoint)?;
-    }
     disk::private(checkpoint)?;
     for (name, limit) in PARTS
         .into_iter()
@@ -99,6 +96,14 @@ impl Vm {
         self.sync().await?;
         let result = async {
             self.request("PUT", "vm.pause", None).await?;
+            if let Some((child, size)) = copy {
+                // The pause finished every disk request. Copy the disk before
+                // the engine queues its memory: the reflink writes back what
+                // is still dirty, and must not wait behind gigabytes.
+                let source = disk::open(&self.disk)?;
+                let path = child.disk.clone();
+                tokio::task::spawn_blocking(move || disk::reflink(&source, &path, size)).await??;
+            }
             self.request(
                 "PUT",
                 "vm.snapshot",
@@ -107,13 +112,10 @@ impl Vm {
                 })),
             )
             .await?;
-            if let Some((child, size)) = copy {
-                child.clone_root(&self.disk, size).await?;
-            }
             Ok(())
         }
         .await;
-        // Never hold the source paused for the memory fsync or child boot.
+        // Never hold the source paused for an fsync or the child's boot.
         // On an ambiguous pause failure running() also probes and resumes.
         if (copy.is_some() || result.is_err())
             && self.request("PUT", "vm.resume", None).await.is_err()
@@ -124,16 +126,28 @@ impl Vm {
         result
     }
 
-    async fn seal_for(&self, target: &Vm, spec: &Spec) -> Result<()> {
+    /// `settle` makes the target's disk durable, a fork's under its own name.
+    async fn seal_for(
+        &self,
+        target: &Vm,
+        spec: &Spec,
+        settle: fn(&Path) -> Result<()>,
+    ) -> Result<()> {
         let scratch = self.snapshot_dir();
         let checkpoint = target.checkpoint();
         let disk = target.disk.clone();
         let spec = spec.clone();
         tokio::task::spawn_blocking(move || {
-            let result = seal(&scratch, &checkpoint, &spec);
+            let result = (|| {
+                // One left by an earlier try belongs to another disk.
+                if checkpoint.try_exists()? {
+                    fs::remove_dir_all(&checkpoint)?;
+                }
+                settle(&disk)?;
+                seal(&scratch, &checkpoint, &spec)
+            })();
             clear(&scratch)?;
-            result?;
-            File::open(disk)?.sync_all()
+            result
         })
         .await?
     }
@@ -160,14 +174,15 @@ impl Vm {
         source
             .pause_and_snapshot(Some((self, spec.disk_bytes)))
             .await?;
-        source.seal_for(self, spec).await
+        source.seal_for(self, spec, disk::publish).await
     }
 
     pub(super) async fn sleep(&self, record: &mut Record) -> Result<()> {
         if record.phase != Phase::Sleeping {
             self.pause_and_snapshot(None).await?;
             let saved = async {
-                self.seal_for(self, &record.spec).await?;
+                self.seal_for(self, &record.spec, |disk| File::open(disk)?.sync_all())
+                    .await?;
                 record.phase = Phase::Sleeping;
                 self.persist(record).await
             }
