@@ -1,0 +1,175 @@
+AWS helper image 127.0.0.1:5011/nabedra/nca-aws@sha256:bbc5fef0ab965e94de1b2b342c6975eb62850a9ca76461575c4fffb7e902cd7e
+playwright 1.66.1
+mkfs.xfs version 6.18.0
+f8e7a09d5a93be93b200567fffe61c277e7476ca
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+06eb5d99028fb9807ee9701ba8aa66ce8ed9cf6bafaf34890c8b889d9be03239
+690cad35f34193804474e11ad384a3b7b37b47e27398ef67891dbeb5fa6f5705  host
+0220b2e66009810f64bb0693d256a9beb51514bed887ff07d2931ace6bc2051c  nca
+8bf8e664cabaaf0387e75a62225b5d5905de6f25b44e37857ddb7035d53e7e5b  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+begin controller
+no way to the instance metadata OSError 101
+no way to AWS OSError 101
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 02:06:52] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:06:52] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:06:52] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+wildcard *.box.example.com ready
+begin deploy without Sandboxes
+receipt created revision 2 changes ['job', 'machine_scale']
+scale 1 20 workers 0 joining 0 problem None
+requests for a machine 1 [('event', 'pending', True)] helper image of this commit True machines 1
+ok deploy without Sandboxes
+begin generated context and cleanup
+begin generated defaults
+v3 {'id': 'sb_000000000001', 'name': 'box-000000000001', 'machine': '0000000000000001', 'state': 'running', 'labels': {}, 'cpu': 2, 'memory': 4294967296, 'disk': 21474836480, 'created_at': 1798596436185, 'used_at': 1798596436670, 'restarted_at': None, 'copied_at': None, 'sleep_after': 600000, 'remove_after': 86400000}
+ok generated defaults
+hello 0 True True
+ok generated context and cleanup
+begin lifetime and collection removal
+lifetimes 1h 30d running
+ok lifetime and collection removal
+begin explicit image, files and no timers
+explicit image running timers None None
+ok explicit image, files and no timers
+from the machine itself: unlisted host 0 denied  unlisted port b'listed\n'
+begin guest agent
+local agent 0 authenticated notes True
+ok guest agent
+begin allowlist
+curl sees HTTP/1 403
+stand-in True resolver 0 example 0 'user' github.com 'user' wildcard 'wild' port 'listed\n'
+unlisted name 35 '' unlisted port 0 '\n'
+internet=False: web 28 '' port 1 ''
+ok allowlist
+begin named examples
+begin named setup
+named state running
+ok named setup
+begin named defaults
+v3 {'id': 'sb_000000000007', 'name': 'fix-123', 'machine': '0000000000000001', 'state': 'running', 'labels': {'team': 'ml'}, 'cpu': 2, 'memory': 4294967296, 'disk': 21474836480, 'created_at': 1798596483058, 'used_at': 1798596484673, 'restarted_at': None, 'copied_at': None, 'sleep_after': 600000, 'remove_after': None}
+ok named defaults
+begin setup reuse and label filtering
+ok setup reuse and label filtering
+begin failing command
+test 1 stdout True stderr True ordered True
+ok failing command
+begin stream
+build 0 ordered True
+ok stream
+begin write and stop
+stopped 137
+ok write and stop
+begin get fix-123
+ok get fix-123
+begin reconnect history
+reconnected 3 commands
+ok reconnect history
+begin shell
+ok shell
+begin python
+Python exits 0 0 sum 42 True PNG bytes [22920]
+ok python
+begin files
+ok files
+begin site
+ok site
+begin forward
+ok forward
+begin no_domain
+no domain 400 forward advice True
+ok no_domain
+begin desktop
+Playwright shop True
+PNG bytes 15814 click enter wheel typed [1, 1, 3, True]
+ok desktop
+begin forks
+begin fork 0
+ok fork 0
+begin fork 1
+ok fork 1
+begin fork 2
+ok fork 2
+begin fork 3
+ok fork 3
+begin fork 4
+ok fork 4
+begin agent 0
+fork 0 running exit 0 own marker True
+ok agent 0
+begin agent 1
+fork 1 running exit 0 own marker True
+ok agent 1
+begin agent 2
+fork 2 running exit 0 own marker True
+ok agent 2
+begin agent 3
+fork 3 running exit 0 own marker True
+ok agent 3
+begin agent 4
+fork 4 running exit 0 own marker True
+ok agent 4
+unique live children 5
+ok forks
+begin save and list
+saved bytes 21474836480 stored False team True
+ok save and list
+begin cross-team controls
+begin other get
+denied 404
+ok other get
+begin other run
+denied 404
+ok other run
+begin other snapshot
+denied 404
+ok other snapshot
+ok cross-team controls
+begin restore saved disk
+restored disk without live server True
+ok restore saved disk
+begin remove snapshot
+ok remove snapshot
+begin resize
+resized running 3 5368709120 22548578304
+ok resize
+begin explicit sleep
+manual sleep asleep
+ok explicit sleep
+begin remove handle
+ok remove handle
+ok named examples
+begin sandbox domain
+begin deploy with Sandboxes
+receipt updated revision 4 changes ['sandboxes']
+sandboxes {'domain': {'after': 'box.example.com', 'before': None}, 'store': {'after': {'bucket': 'acme-sandboxes'}, 'before': None}}
+ok deploy with Sandboxes
+begin private and public URL
+private https fix-123-3000.box.example.com / query ['nca']
+answers to the link until the first success [303]
+with the link 303 to / cookies 1
+whoever has the link 200 page True
+without the link 404 page False
+public https://fix-123-3000.box.example.com/
+everybody 200 page True
+ok private and public URL
+ok sandbox domain
+begin machines at the end
+scale 1 20 workers 0 joining 0 problem None
+requests for a machine 1 [('event', 'running', True)] helper image of this commit True machines 1
+ok machines at the end
+remaining guests 0
+ok controller
+failed observations []

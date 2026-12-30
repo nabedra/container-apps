@@ -18,6 +18,7 @@ python3 -I -B -u $h/shared-ec2/run.py "/mnt/c/Users/mi autista/Documents/Nabedra
   laptop plus its queue. `--prebuilt DIR` sends `DIR/target/{debug,release}/*` instead, 12 seconds for two programs.
   `--file LOCAL=REMOTE` adds or replaces one file; `machine.txt` then lists it as changed.
 - **More:** `--package nodejs`, `--type m8i.xlarge`, `--quiet` for timed checks (no upload while they run),
+  `--public` (the internet reaches ports 80 and 443 of this machine, closed otherwise),
   `--spot` (AWS accepts it with nested virtualization; half the price, a quota of its own, but AWS may take it back).
 - **Results in `--out`:** `output.txt`, `steps.txt` (times), `machine.txt` (versions and hashes), `setup.txt`,
   `journal.txt` (sandbox units), `dmesg.txt`, `files/`, `ec2.json` (cost and what was left). All of it is cleaned of

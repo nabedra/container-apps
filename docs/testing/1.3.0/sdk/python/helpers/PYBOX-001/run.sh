@@ -1,40 +1,50 @@
 #!/bin/bash
-# Linux clone at the revision below, with the PYBOX helper overlaid.
-# run.sh PARENT_OF_NABEDRA_REPOS STAGE_TAR OUTPUT_DIR
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE SANDBOX_IMAGE [all|dry|list]
+# The launcher of VBOX-003 supplies the private network, mounts, registry, signed runtime and cleanup. This file
+# adds the origin of the examples, their names, the wildcard of the sandbox domain and room for six guests.
+# `dry` prepares all of it and ends before the first example. `list` runs the examples of section 4 alone.
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
-common=docs/testing/1.3.0/daemon/helpers
-base=e852f1af8b0b1091a5d71bcf1bdc27b2e21b96b5
-[[ $(git rev-parse HEAD) == "$base" ]]
-# Specialize the bounded VBOX-001 runner in a disposable directory at
-# the same depth. Retain all launch guards, ledger and cleanup checks.
-job=$(mktemp -d "$common/pybox.XXXXXXXX")
-trap 'rm -f "$job"/{ec2.py,box.sh,launch.sh,check.py,listener.py}; rmdir "$job"' EXIT
-sed -e 's/RECORD = "VBOX-001"/RECORD = "PYBOX-001"/' \
-    -e "s/^BASE = .*/BASE = \"$base\"/" \
-    -e 's/m8i.8xlarge", 2.40, 30/m8i.4xlarge", 1.20, 40/' \
-    -e 's/>= 24 and kind/>= 16 and kind/;s/>= 80 \* 1024/>= 64 * 1024/' \
-    -e 's|HERE / "registry.py"|HERE / "listener.py"|' \
-    -e 's|runs/vbox001-|runs/pybox001-|' \
-    -e 's/"first-command"/"python-examples"/' \
-    -e '/^    spent = account.spent()/a\    if account.machines("Name=instance-state-name,Values=pending,running"):\n        sys.exit("Another test instance is active")' \
-    "$common/VBOX-001/ec2.py" > "$job/ec2.py"
-# Install the CDP client only. Chromium is in the guest.
-sed -e '/^step=modules/i step=playwright\napt-get -y -q install python3-venv\npython3 -m venv /opt/pw\n/opt/pw/bin/pip install --only-binary=:all: playwright\n/opt/pw/bin/python -c "from playwright.sync_api import sync_playwright"' \
-    -e "s|^here=.*|here=$job|" -e '/^step=control/,$d' \
-    "$common/VBOX-001/box.sh" > "$job/box.sh"
-cat >> "$job/box.sh" <<'END'
-/opt/pw/bin/pip list | grep '^playwright ' >> run.txt
-step=examples
-result=failed
-aws s3 cp --quiet run.txt "$AT/ready.txt"
-env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
-    unshare --net bash "$here/launch.sh" >> run.txt
-umount work/ready/data
-result=passed
-step=complete
-END
-cp "$here"/{check.py,listener.py,launch.sh} "$job/"
-bash -n "$job/box.sh"
-bash -n "$job/launch.sh"
-"$PYTHON" -I -B -u "$job/ec2.py" "$@"
+if [[ $1 == --origin ]]; then # in the network of the check, in its work directory
+    ip netns add pybox-origin
+    ip -n pybox-origin link set lo up
+    ip link add outside type veth peer name origin netns pybox-origin
+    ip addr add 10.95.0.1/24 dev outside
+    ip link set outside up
+    ip -n pybox-origin addr add 10.95.0.2/24 dev origin
+    ip -n pybox-origin link set origin up
+    # Every address of the examples ends here. There is no default route: EC2 and its metadata stay out of reach.
+    for addr in 11.55.0.1 10.0.5.20; do
+        ip -n pybox-origin addr add "$addr/32" dev lo
+        ip route add "$addr/32" via 10.95.0.2
+    done
+    sysctl -qw net.ipv4.ip_forward=1
+    names=(github.com api.github.com gist.github.com api.anthropic.com registry.npmjs.org)
+    printf '127.0.0.1 localhost\n11.55.0.1 %s\n' "${names[*]}" >hosts
+    openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=fixture \
+        -keyout origin.key -out origin.csr 2>/dev/null
+    printf '%s\n' "subjectAltName=$(printf 'DNS:%s,' "${names[@]}" | sed 's/,$//')" \
+        'basicConstraints=critical,CA:FALSE' 'extendedKeyUsage=serverAuth' >origin.ext
+    openssl x509 -req -in origin.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 1 \
+        -extfile origin.ext -out origin.crt 2>/dev/null
+    exit
+fi
+daemon=$(realpath "$here/../../../../daemon/helpers")
+build=$(realpath "$1")
+[[ ${5:-all} =~ ^(all|dry|list)$ ]]
+launcher=$build/pybox.sh
+sed -e "s|^here=.*|here=$here|" -e "s|^common=.*|common=$daemon/VBOX-024|" \
+    -e 's/vbox003/pybox/g; s/wake\.test/box.example.com/g; s/40G/210G/; s|target/debug|target/release|' \
+    -e "/^    openssl req/i\\    mount --bind \"\$PWD/hosts\" /etc/hosts\n    bash \"$daemon/VBOX-019/web-root.sh\"" \
+    -e 's/-CA ca.crt -CAkey ca.key/-CA web-root.crt -CAkey web-root.key/' \
+    -e "s|exec python3 -I|exec \"$build/pw/bin/python\" -I|" \
+    -e '/^    set +e$/a\    ip netns del pybox-origin; ip netns del pybox-db 2>/dev/null' \
+    -e "/^    git rev-parse HEAD/i\\    cp \"$build/aws-image\" \"\$work/\"\n    docker save --platform linux/amd64 hello-world:latest -o \"\$work/hello-world.tar\"" \
+    -e "/^unshare --mount/i\\bash \"$here/run.sh\" --origin" \
+    -e "s|bash \"\$here/run.sh\" --inside|bash \"$launcher\" --inside|; s|bash \"\$here/run.sh\" --check|bash \"$launcher\" --check|" \
+    -e 's/sha256sum host good/sha256sum host nca good/' \
+    "$daemon/VBOX-003/run.sh" >"$launcher"
+bash -n "$launcher"
+echo "AWS helper image $(cat "$build/aws-image")"
+"$build/pw/bin/pip" list 2>/dev/null | grep '^playwright '
+exec bash "$launcher" "$@"
