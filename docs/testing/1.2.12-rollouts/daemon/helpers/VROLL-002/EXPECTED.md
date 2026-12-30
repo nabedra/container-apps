@@ -22,7 +22,7 @@ python3 judge.py OUT others   # the control of (5), on a finished run
 
 ## What the wire shows
 
-`tcpdump` runs in the network namespace of all three machines from before a bad version is deployed until 3.5 s after its
+`tcpdump` runs in the network namespace of all three machines from before a bad version is deployed until 6 s after its
 verdict. An `nft` set in each machine notes the connections that the user of the ingress opens, because the daemon's own ready
 checks go to the same port. A pod's address belongs to the version that the pod names in its answers. No log and no counter of
 NCA is read. The kernel must not have dropped a packet, and each request that a pod wrote down has to be on the wire too.
@@ -82,6 +82,16 @@ Changed on 2026-12-30, after [the run on 1.2.12](../../evidence/VROLL-002.md). I
 | Before | After | Why |
 | --- | --- | --- |
 | NOT OBSERVED, because the version has no answers to compare with those of the next one | FAIL, with its name | The record asks for 20 of 20. The deploy was seen to fail, so nothing is missing |
+
+## How long the capture goes on, in (5)
+
+Changed on 2026-12-30, after [the first run on 1.3.0](../../evidence/VROLL-002-1.3.0.md). Its output stays as it was.
+
+| Before | After | Why |
+| --- | --- | --- |
+| 3.5 s after the verdict | 6 s | A request without an answer is over 3 s after it was sent, and the packets of one machine ended after 2.6 s. A request sent 0.2 s before the message had no end, so (5) of (e) was NOT OBSERVED |
+
+The capture runs beside the case, which measures 60 s after the verdict. The judge and its limits are the same.
 
 ## Everything else
 
