@@ -18,7 +18,7 @@ on:
         required: true
         type: string
       command:
-        description: offline, or full ADDRESS CA_SHA256 SYSTEMS
+        description: offline, driver, or probe or full ADDRESS CA_SHA256 SYSTEMS
         required: true
         default: offline
         type: string
@@ -45,8 +45,8 @@ jobs:
         run: |
           set -euo pipefail
           read -r mode address ca systems <<<"$COMMAND"
-          [[ $mode == offline || $mode == full ]]
-          if [[ $mode == full ]]; then
+          [[ $mode == offline || $mode == driver || $mode == probe || $mode == full ]]
+          if [[ $mode == probe || $mode == full ]]; then
             [[ $address =~ ^[0-9.]+$ && $ca =~ ^[0-9a-f]{64}$ && $systems =~ ^[a-z,]+$ ]]
           else
             systems=${address:-linux,macos,windows}
@@ -59,8 +59,40 @@ jobs:
           echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
           echo "key=$(git rev-parse HEAD:daemon | cut -c1-16)-$(git rev-parse HEAD:rust-toolchain.toml | cut -c1-8)" >>"$GITHUB_OUTPUT"
 
+  # What the cluster's machine runs, for `ec2.py`: the driver and an unoptimized nca.
+  driver:
+    needs: plan
+    if: startsWith(inputs.command, 'driver')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          (cd daemon && cargo fetch --locked)
+          mkdir ../shim
+          printf '#!/bin/bash\nargs=()\nfor a; do [[ $a == --offline ]] || args+=("$a"); done\nexec "$HOME/.cargo/bin/cargo" "${args[@]}" -j 4\n' >../shim/cargo
+          chmod +x ../shim/cargo
+          sed -i 's/ -j 2$//' docs/testing/1.3.0/daemon/helpers/VBOX-024/build.sh
+          PATH="$(realpath ../shim):$PATH" bash docs/testing/1.3.0/daemon/helpers/VBOX-010/build.sh ../build
+          mkdir -p dist/target/debug
+          cp ../build/target/debug/{nca,vbox013} dist/target/debug/
+          sha256sum dist/target/debug/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: driver
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
   client:
     needs: plan
+    if: ${{ !startsWith(inputs.command, 'driver') }}
     strategy:
       fail-fast: false
       matrix:
@@ -154,11 +186,11 @@ jobs:
           name: ${{ matrix.asset }}
           path: client
       - name: Make this job's key pair
-        if: startsWith(inputs.command, 'full')
+        if: ${{ !startsWith(inputs.command, 'offline') }}
         shell: bash
         run: python "$CHECK" key public
       - name: Publish its public half
-        if: startsWith(inputs.command, 'full')
+        if: ${{ !startsWith(inputs.command, 'offline') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: public-${{ matrix.os }}-${{ github.run_attempt }}
@@ -190,7 +222,7 @@ jobs:
           if [[ $mode == offline ]]; then
             python "$CHECK" offline "$CLIENT" result | tee result/run.txt
           else
-            python "$CHECK" full "$CLIENT" result "$address" "$ca" | tee result/run.txt
+            python "$CHECK" "$mode" "$CLIENT" result "$address" "$ca" | tee result/run.txt
           fi
       - name: Scan what is uploaded for keys
         id: scan
