@@ -29,7 +29,11 @@ prepare the runtime and default image.
 
 The Python driver sends operations to Node through a private pipe.
 It compares returned values and effects on equivalent guests, using
-the controller's own metadata to check generated IDs and times.
+the controller's own metadata to check generated IDs and times, and
+the options it stored for each sandbox, since no result returns
+`internet` or `connects_to`. At the end it gives both sleeping guests
+the saved memory of another CPU model. They start from their disks,
+which fills `restarted_at`.
 Every value is compared under its own name. `DIFFERS` prints the name
 with both values, `UNEXPECTED` a value that both SDKs share but the
 record does not expect, and the check goes on and fails at the end.

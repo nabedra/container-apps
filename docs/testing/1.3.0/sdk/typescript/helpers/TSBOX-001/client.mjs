@@ -103,6 +103,7 @@ const api = {
   async denySnapshot() { await other.sandboxes.create({name:"stolen-ts",snapshot:snap.name}); },
   async forget() { await cluster.sandboxes.snapshots.remove(snap.name); },
   async resize(opts) { return metadata(await box.resize(opts)); },
+  async refresh() { return metadata(await box.refresh()); },
   async sleep() { await box.sleep(); return [box.state,(await box.refresh()).state]; },
   async remove() { await box.remove(); },
 };

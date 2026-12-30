@@ -1,5 +1,5 @@
 """TSBOX-001. One paired observation per case, including three live denials. `check.py PROJECT boot` is the dry run."""
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import asdict, fields
 from datetime import datetime
 from http.cookies import SimpleCookie
@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess as sp
 import sys
 import time
@@ -214,6 +215,21 @@ def like(name,p,t):
     return mine,t
 
 
+def stored(box):
+    """What the controller kept of a request. It holds the options that no result returns, such as internet."""
+    with closing(sqlite3.connect("file:ready/data/state.db?mode=ro",uri=True)) as db:
+        return json.loads(db.execute("SELECT record FROM sandbox WHERE id=?",(box,)).fetchone()[0])["spec"]
+
+
+def requests(name,a,b,**want):
+    same(name+" stored options",sorted(a),sorted(b))
+    for k in a:
+        same(f"{name} stored {k}",a[k],b.get(k))
+    for k,v in want.items():
+        expect(f"{name} stored {k}",a.get(k),v)
+    print(name,"stored internet",a["internet"],"connects_to",a["connects_to"],"options equal",sorted(a))
+
+
 def meta(name,p,t,want,*,generated=False):
     mine,theirs = like(name,p,t)
     for side,get in (("Python",lambda k: getattr(p,k)),("TypeScript",theirs.get)):
@@ -243,6 +259,7 @@ def defaults(py,ts):
     t = ts("create",{"image":image})
     try:
         meta("generated defaults",p,t,["running","0000000000000001",2,4<<30,20<<30,{},"10m","1d"],generated=True)
+        requests("generated defaults",stored(p.id),stored(t["id"]),internet=True,connects_to=[],env={},files={},setup=None)
         run("explicit image",p,ts,"/bin/busybox true && test ! -f /app/package.json",0)
     finally:
         p.remove()
@@ -252,8 +269,10 @@ def defaults(py,ts):
 def snippet(py,ts):
     p = py.sandboxes.create("fix-123")
     r = p.run("npm test",cwd="/app")
+    a = stored(p.id)
     py.sandboxes.remove("fix-123")
     t,code,output = ts("snippet")
+    requests("named defaults",a,stored(t["id"]),image=None,internet=True,connects_to=[])
     ts("removeName","fix-123")
     print("snippet",r.exit_code,code,"sample marker","sample-ok" in output)
     like("named defaults",p,t)
@@ -604,6 +623,17 @@ def sleep(p,ts):
     same("sleep",observed,ts("sleep"),["asleep","asleep"])
 
 
+def restarted(p,ts):
+    """Another CPU model can't read the saved memory: the sandbox starts from its disk, and restarted_at says so."""
+    for box in (p.id,ts("refresh")["id"]):
+        Path("ready/data/sandboxes/boxes",box,"checkpoint/cpu").write_text("another model")
+    r = run("first command after the restart",p,ts,"cat /case/text; pgrep -fc '[h]ttp.server'")
+    expect("the file stayed and the server did not",r.stdout,"two0\n")
+    p.refresh()
+    meta("restart",p,ts("refresh"),["running","0000000000000001",3,5<<30,21<<30,LABELS,"1h","30d"])
+    expect("restarted_at is set",p.restarted_at is not None)
+
+
 def remove(py,p,ts):
     p.remove()
     ts("remove")
@@ -612,6 +642,7 @@ def remove(py,p,ts):
 
 def prepared(py,ts,p,t):
     meta("created",p,t,["running","0000000000000001",2,4<<30,20<<30,LABELS,"1h","30d"])
+    requests("created",stored(p.id),stored(t["id"]),internet=["example.com"],connects_to=["db"],env=ENV)
     for labels,want in [(LABELS,["py","ts"]),(OTHER,[])]:
         same(f"list {labels}",sorted(b.name for b in py.sandboxes.list(labels=labels)),ts("list",labels),want)
     r = run("setup ran once for both",p,ts,"cat /case/nonce",0)
@@ -686,6 +717,7 @@ def main():
         attempt("snapshot removal",forget,py,ts)
         attempt("resize",resize,p,ts)
         attempt("sleep",sleep,p,ts)
+        attempt("restart from disk",restarted,p,ts)
         attempt("remove",remove,py,p,ts)
 
 
