@@ -6,15 +6,15 @@ These are product checks. An engine measurement alone cannot pass one.
 
 ## Results through 2026-12-30
 
-**25 of the 27 new records pass.** The other two wait for the owner. Each note
-names the build it covers. The final product commit is `18ad54a4c`. The [compatibility
+**26 of the 27 new records pass.** The last one waits for the owner's decision on
+the size. Each note names the build it covers. The final product commit is `18ad54a4c`. The [compatibility
 suites](SUITES.md) passed all 29 tests on it. Four of the six earlier guarantees
 below passed on earlier builds and two remain partial.
 
 | Outcome | New records | What remains |
 | --- | ---: | --- |
-| PASS | 25 | |
-| PARTIAL_PASS | 2 | VBOX-009: a person has to click once. VBOX-024: the owner's decision on the size below |
+| PASS | 26 | |
+| PARTIAL_PASS | 1 | VBOX-024: the owner's decision on the size below |
 
 In the night to 2026-12-30 the owner asked for the open records to be worked on
 again, with at most three attempts each. The [log](ATTEMPTS.md) lists the

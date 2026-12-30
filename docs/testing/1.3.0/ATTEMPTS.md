@@ -154,7 +154,7 @@ and used no attempt. The two blocked records were taken along.
 | VBOX-004 | 1 | PASS | `18ad54a4c` |
 | VBOX-006 | 2 | PASS. In the first the fixture's client ended before the search in the fork | `d3c858e34` |
 | VBOX-008 | 1 | PASS. It had passed on `e9b95e0fa` before this round | `18ad54a4c` |
-| VBOX-009 | 2 | PARTIAL_PASS. Only the person is missing | `0aee66fcc` |
+| VBOX-009 | 3 | PASS. The first two were rehearsed by a program. In the third a person clicked | `18ad54a4c` |
 | VBOX-010 | 3 | PASS. One attempt for each of Linux, Windows and macOS | `0aee66fcc` |
 | VBOX-012 | 2 | PASS. The first failed on a wrong control in the check | `0aee66fcc` |
 | VBOX-016 | 1 | PASS | `b21858253` |
@@ -194,11 +194,11 @@ the disk copy is synced, and #1082 only when a machine reports itself again.
 
 #1084 changed how an engine starts. VBOX-001 ran on it, and VBOX-021 ran again.
 #1089, #1090, #1091 and #1093 changed saving memory, waking and what a dead engine
-leaves behind. VBOX-003, 004, 008, 020, 021 and 022 ran on the product that has them
+leaves behind. VBOX-003, 004, 008, 009, 020, 021 and 022 ran on the product that has them
 all, `18ad54a4c`. The others were not repeated:
 
 - **VBOX-001**: the path of a first start is the same after its counted run.
 - **VBOX-016**: the code of the deadlines did not change. VBOX-003 covers its wakes and
   VBOX-008 its return from the store.
-- **VBOX-002, 006, 009, 010, 012, 018, 019, PYBOX-001 and TSBOX-001**: what they observed
+- **VBOX-002, 006, 010, 012, 018, 019, PYBOX-001 and TSBOX-001**: what they observed
   lies outside the changed code, or a record above covers the changed part.

@@ -1,17 +1,39 @@
-# VBOX-009 · PARTIAL_PASS
+# VBOX-009 · PASS
 
-One sentence is open: **a person** opens `nca box screen`, completes the
-one-time challenge and hands back the same tab, seen through Playwright and
-a second PNG. Everything else was observed. On 2026-12-30 no person was
-available. A program stood in for one to rehearse the handover, which does
-not count as a person and changes no verdict.
+On 2026-12-30 a person took over the desktop with `nca box screen`, clicked
+the number the page asked for and handed back the same tab. Playwright saw it
+at once, without a reload or a new session. The whole record was observed in
+this one run on the final product, `18ad54a4c`.
 
 [Commands and fixture](../../helpers/VBOX-009/README.md) ·
+[Output with the person](assets/VBOX-009/person.txt)
+
+## 2026-12-30, product `18ad54a4c`, with a person
+
+Attempt 3, on the laptop from PowerShell: WSL x86_64, Linux 6.18.58.1,
+systemd 259, Docker 29.1.3, a fresh controller and guest. The helpers are the
+ones in this repository. The app runtime and proxy are integration doubles.
+
+| Sentence | Observed |
+| --- | --- |
+| The browser runs inside the guest, driven over CDP | Playwright 1.66.1 reached Chromium 159.0.8154.112. The fixture on guest localhost gave HTTP 200 |
+| A PNG shows the known marker | 6,000 pixels of RGB (215, 25, 131) at (80, 166) |
+| Click, query, Enter and 3 steps down through the screen API | 1 click, `violet`, 1 Enter, 3 × 120, `Result 17: violet`, offset 360 |
+| A person completes a one-time challenge | Asked for 5, clicked 5, a click the browser trusted. 8 clicks by a script were ignored before |
+| The same tab comes back, seen through Playwright | Same tab, session, mark, address and start time, 1 load. One live viewer, none before |
+| A second PNG | 6,000 pixels of RGB (20, 140, 82) at (80, 166), 0.21 s after the click was noticed |
+| Control: an unrelated team | HTTP 404 for view, drive, live viewer and CDP |
+
+The person also sent a picture of the page saying "DONE. Close THIS viewer
+tab." The viewer was still open when the check ended, which changes nothing.
+
+## Rehearsals without a person
+
 [Laptop output](assets/VBOX-009/rehearsal-2-laptop.txt) ·
 [EC2 output](assets/VBOX-009/rehearsal-1-ec2.txt) ·
 [Stand-in dry run](assets/VBOX-009/standin-dry-run-ec2.txt)
 
-## 2026-12-30, product `0aee66fcc`
+### 2026-12-30, product `0aee66fcc`
 
 Attempt 2 ran the owner's command on the laptop, started from PowerShell,
 with the stand-in: WSL x86_64, Linux 6.18.58.1, systemd 259, Docker 29.1.3,
@@ -50,18 +72,6 @@ number is the handback, as the page says.
   the tunnel, the guest or its image. `ee860a6f6` gives each engine its own
   host user. The sentences above were still observed again on this build.
   Later, `e6ab39ddd` added Matplotlib's font list to the default image.
-
-**What remains.** A person runs one command on the laptop and clicks one
-number. It prints `VBOX-009 PASS` or what is missing, and keeps its output
-in the folder's `results/`:
-
-```powershell
-wsl -d Ubuntu /home/dev/nca130r/owner-009/go
-```
-
-The folder holds the programs of `e6e64f852`. If a later change touches the
-screen, the browser, the tunnel or the image, run `owner-009/prepare COMMIT`
-first.
 
 ## 2026-12-29, product `341cfc0e6`, with a person
 
