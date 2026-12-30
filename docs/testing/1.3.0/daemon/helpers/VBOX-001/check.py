@@ -1,4 +1,4 @@
-"""VBOX-001. One timed pass, then the delayed cold-layer control."""
+"""VBOX-001. One timed pass, then the delayed cold-layer control. `rehearse` tries the fixture with few guests."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import json
@@ -65,7 +65,7 @@ grep -Fx scheduled /run/cron-proof
 
 
 def error(exc):
-    return (type(exc).__name__, getattr(exc, "status", None), getattr(exc, "code", None),
+    return (type(exc).__name__, getattr(exc, "status", None), str(exc),
             [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)[-4:]])
 
 
@@ -73,6 +73,11 @@ def idle():
     while os.getloadavg()[0] >= 8:
         time.sleep(2)
     print("one-minute load", os.getloadavg()[0])
+
+
+def free_gib():
+    row, = (r for r in Path("/proc/meminfo").read_text().splitlines() if r.startswith("MemAvailable"))
+    return round(int(row.split()[1]) / (1 << 20), 1)
 
 
 def sample(client, marker, barrier=None, image=None):
@@ -92,19 +97,23 @@ def sample(client, marker, barrier=None, image=None):
         boot = lines[1] if len(lines) >= 2 else ""
         valid = (reply.exit_code == 0 and not reply.timed_out and len(boot) == 36 and boot != HOST
                  and lines == [marker, boot] + (["slow"] if image else []))
-        print(marker, "start", round(start, 6), "created_s", round(created - start, 6),
-              "reply_s", round(finish - start, 6), "root_marker", valid, "boot", boot)
+        # One write a line: twenty threads end here at the same time.
+        sys.stdout.write(f"{marker} start {start:.6f} created_s {created - start:.6f} "
+                         f"reply_s {finish - start:.6f} root_marker {valid} boot {boot}\n")
+        if not valid:
+            sys.stdout.write(f"{marker} exit {reply.exit_code} stdout {reply.stdout!r} stderr {reply.stderr!r}\n")
         return box, start, finish, valid, boot
     except Exception as exc:
-        print(marker, error(exc))
-        return box, start, now(), False, ""
+        finish = now()
+        sys.stdout.write(f"{marker} failed after {finish - start:.6f} s {error(exc)}\n")
+        return box, start, finish, False, ""
 
 
 def tools(box):
     try:
         sp.run(["nft", "list", "chain", "inet", "nca", "vm_source"], check=True, stdout=sp.DEVNULL)
         print(box.name, "vm_source installed", box.cpu, box.memory, box.disk)
-        box.write("/root/hello.tar", Path("../stage/hello-world.tar").read_bytes())
+        box.write("/root/hello.tar", Path("hello-world.tar").read_bytes())
         reply = box.run(GUEST, timeout="300s")
         print(box.name, "guest exit", reply.exit_code, reply.stdout.strip())
         return reply.exit_code == 0 and not reply.timed_out and "scheduled" in reply.stdout
@@ -113,9 +122,8 @@ def tools(box):
         return False
 
 
-def measure(clients, count):
-    sequential = count == 100
-    prefix = "series" if sequential else "batch"
+def measure(clients, prefix, count):
+    sequential = prefix == "series"
     times = []
     valid = True
     checked = False
@@ -141,6 +149,10 @@ def measure(clients, count):
             if chosen:
                 valid &= tools(chosen)
                 checked = True
+        if not sequential:
+            mine = [box for box, *_ in rows if box]
+            print(len(mine), "guests at once:", sum(b.cpu for b in mine), "CPUs and",
+                  sum(b.memory for b in mine) / (1 << 30), "GiB asked for; host memory available", free_gib(), "GiB")
         for box, *_ in rows:
             if box:
                 try:
@@ -149,11 +161,13 @@ def measure(clients, count):
                     print("remove", box.name, error(exc))
                     valid = False
     p95 = sorted(times)[math.ceil(.95 * count) - 1] if len(times) == count else math.inf
-    print(prefix, "replies", len(times), "p95_s", p95, "guest_checked", checked, "other_requirements", valid)
+    print(prefix, "replies", len(times), "p95_s", p95, "median_s", sorted(times)[len(times) // 2] if times else None,
+          "maximum_s", max(times, default=None), "guest_checked", checked, "other_requirements", valid)
     return valid and checked and p95 <= 1
 
 
 def control(client):
+    """A result that needs a layer the registry holds back for two seconds."""
     ref = Path("control").read_text()
     absent = sp.run(["docker", "image", "inspect", ref], capture_output=True).returncode != 0
     assert not Path("fetch").exists()
@@ -163,12 +177,14 @@ def control(client):
         box.remove()
     fetch = json.loads(Path("fetch").read_text()) if Path("fetch").exists() else {}
     print("cold absent", absent, "fetch", fetch, "elapsed_s", end - start)
+    print("registry requests", Path("requests").read_text().splitlines())
     return (absent and valid and end - start > 1 and bool(fetch) and fetch["layer_get_bytes"] > 0
             and start <= fetch["start"] <= fetch["release"] <= end and fetch["release"] - fetch["start"] >= 2)
 
 
 def main():
-    print("host boot", HOST, "per VM", SIZE)
+    rehearsal = sys.argv[1] == "rehearse"
+    print("host boot", HOST, "CPUs", os.cpu_count(), "memory available", free_gib(), "GiB, per VM", SIZE)
     with controller() as key, ExitStack() as stack:
         image, = Path("ready/data/sandboxes/images").glob("*.ext4")
         assert image.stem == Path("image").read_text().strip().split("sha256:")[1]
@@ -176,10 +192,14 @@ def main():
         print("local default bytes", image.stat().st_size, "nca policy installed")
         clients = [stack.enter_context(Cluster("10.90.23.1:7400", api_key=key, timeout="260s"))
                    for _ in range(20)]
-        series = measure(clients, 100)
-        batch = measure(clients, 20)
+        resources = clients[0].machines.list()[0].resources
+        print("machine capacity", resources.capacity, "allocatable", resources.allocatable)
+        series = measure(clients, "series", 2 if rehearsal else 100)
+        batch = measure(clients[:3] if rehearsal else clients, "batch", 3 if rehearsal else 20)
         cold = control(clients[0])
         print("series", series, "batch", batch, "control", cold)
+        if rehearsal:
+            print("REHEARSAL: the counts and the times were not judged")
         return series and batch and cold
 
 

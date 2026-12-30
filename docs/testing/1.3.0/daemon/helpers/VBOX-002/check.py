@@ -1,4 +1,4 @@
-"""VBOX-002. Run once from run.sh in a private four-machine cluster."""
+"""VBOX-002. Run once from run.sh in a private four-machine cluster. `rehearse` tries the fixture only."""
 import hashlib
 import multiprocessing as mp
 import os
@@ -58,13 +58,13 @@ def machine(n, script):
 
 
 def wait_for(label, sample, seconds=100):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
+    start = time.monotonic()
+    while time.monotonic() - start < seconds:
         if result := sample():
+            print(label, "after", round(time.monotonic() - start, 1), "s")
             return result
         time.sleep(.5)
-    print("waiting expired", label)
-    raise TimeoutError
+    raise TimeoutError(f"{label}: not within {seconds} s")
 
 
 def initial():
@@ -161,7 +161,7 @@ def caller(n, pipe):
                     pipe.recv()  # killed with stream still open
                     return
     except Exception as exc:
-        pipe.send((None, type(exc).__name__))
+        pipe.send((None, f"{type(exc).__name__}: {exc}"))
 
 
 def disconnect(n):
@@ -174,8 +174,7 @@ def disconnect(n):
         assert reader.poll(120)
         cmd, parts = reader.recv()
         if not cmd:
-            print("caller error", parts)
-            raise RuntimeError
+            raise RuntimeError("the caller failed: " + parts)
     finally:
         child.kill()
         child.join()
@@ -301,9 +300,29 @@ def retention():
 
 def failure(phase, exc):
     frames = traceback.extract_tb(exc.__traceback__)
-    print(phase, type(exc).__name__, getattr(exc, "status", None),
+    print(phase, type(exc).__name__, getattr(exc, "status", None), str(exc),
           [(Path(f.filename).name, f.lineno) for f in frames[-5:]])
+    if isinstance(exc, sp.CalledProcessError):
+        print("command said", exc.stdout.strip(), exc.stderr.strip())
     problems.append(phase)
+
+
+def rehearse(nodes, leader, box_id):
+    """The fixture's steps with no judged command running: a reader, a killed client, both disturbances."""
+    c = max({1, 2, 3} - {leader})
+    with client(c) as conn:
+        box = conn.sandboxes.get(NAME)
+        short = box.start("echo one; sleep .2; echo two >&2; exit 17")
+        with short.stream() as stream:
+            print("short command", [(p.offset, p.stream, p.data) for p in stream], stream.exit_code)
+        print("listed", [(m.id == short.id, m.first, m.next, m.exit_code) for m in box.commands.list()])
+    cmd, _ = disconnect(leader)
+    with client(c) as conn:
+        conn.sandboxes.get(NAME).commands.get(cmd).stop()
+    new = election(nodes, leader, c)
+    upgrade(nodes, leader, new)
+    print("updated worker engine PID and start ticks", engine(box_id))
+    print("REHEARSAL: nothing of the record was judged")
 
 
 if __name__ == "__main__":
@@ -312,22 +331,15 @@ if __name__ == "__main__":
     except Exception as exc:
         failure("setup", exc)
     else:
-        try:
-            continuity(*cluster)
-        except Exception as exc:
-            failure("continuity", exc)
-        try:
-            retention()
-        except Exception as exc:
-            failure("retention", exc)
+        phases = [("rehearsal", lambda: rehearse(*cluster))] if sys.argv[2] == "rehearse" else [
+            ("continuity", lambda: continuity(*cluster)), ("retention", retention)]
+        for phase, step in phases:
+            try:
+                step()
+            except Exception as exc:
+                failure(phase, exc)
     if problems:
-        log = machine(4, 'journalctl -u nca -u "nca-sandbox@*" --no-pager -o cat')
-        categories = ("sandbox installation failed", "sandbox network", "signed release", "sandbox storage",
-                      "pull the sandbox image", "extract Docker export", "sandbox image converter",
-                      "populate ext4 image", "Failed at step", "NAMESPACE", "Failed to set up",
-                      "Failed to execute", "Failed to determine supplementary groups", "216/GROUP",
-                      "KVM", "sandbox engine", "permission denied", "Permission denied",
-                      "not available", "incompatible", "Failed to start", "update failed", "Operation not permitted")
-        print("worker", {s: log.count(s) for s in categories if s in log})
+        print("sandbox units", machine(4, "systemctl show 'nca-sandbox@*' -p Id,ActiveState,Result,ExecMainStatus"))
+        print("worker journal", machine(4, "journalctl -u nca -u 'nca-sandbox@*' --no-pager -o short-precise | tail -n 60"))
     print("failed or missing checks", problems)
     sys.exit(bool(problems))
