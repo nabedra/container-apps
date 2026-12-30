@@ -24,14 +24,14 @@ node or have a wider device rule must fail.
 * Both guests request one vCPU, 1 GiB RAM and 2 GiB disk. Compare the
   SDK allocation with live VM configuration, disk length and service
   limits. For this size MemoryHigh includes a 41 MiB system reserve
-  (32 MiB plus 1 MiB per CPU and 1/128 of RAM). MemoryMax adds `HEADROOM`,
-  which must be copied from the launcher under test. `excess` compares both,
-  the peak and the kills with the allocation, and must first refuse seven
-  wrong values. Inspect every live engine thread for syscall filtering
-  and privileges.
+  (32 MiB plus 1 MiB per CPU and 1/128 of RAM). MemoryMax is 256 MiB above
+  it, for file pages. `excess` compares both, the peak, the RAM held and
+  the kills with the allocation, and must first refuse eight wrong values.
+  Inspect every live engine thread for syscall filtering and privileges.
 * Read memory.events of both services after the pressure, while one is
   being saved and at the end. No process may have been killed for memory,
-  by either service or anywhere on the host.
+  by either service or anywhere on the host, and the limits may not move
+  during the save.
 * `mixed` compares the two live identities: users, groups, further
   groups and disk owners. Before each run it must refuse the values of the
   failed run of 2026-12-29 (one user and group, 61208, and host group 991)

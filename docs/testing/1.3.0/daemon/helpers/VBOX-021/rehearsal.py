@@ -104,7 +104,7 @@ def killed():
         got = check.memory(check.group(root))
         print("stand-in killed for memory", got, "on the host", check.kills() - before)
         assert got["events"]["oom_kill"] == 1 == check.kills() - before
-        assert "killed" in check.excess(got, 1 << 30, 1, 0)
+        assert "killed" in check.excess(got, 1 << 30, 1)
     finally:
         sp.run(["systemctl", "stop", name], stderr=sp.DEVNULL)
 

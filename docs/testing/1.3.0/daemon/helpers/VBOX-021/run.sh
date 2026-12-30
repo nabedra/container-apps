@@ -77,7 +77,7 @@ cleanup() {
             systemctl stop "nca-sandbox@$id.service"
         fi
     done
-    for ns in /run/netns/nca-sb_00000000000[12]-*; do
+    for ns in /run/netns/nca-sb_00000000000[012]-*; do
         if test -e "$ns"; then ip netns del "$(basename "$ns")"; fi
     done
     umount ready/data

@@ -26,9 +26,9 @@ INCOMPLETE = []
 Engine = namedtuple("Engine", "name unit root disk marker offset")
 # Both engines of the failed run of 2026-12-29 at 7d2e0f942.
 OLD = dict(uid=[61208] * 4, gid=[61208] * 4, groups=[991, 61208], disk=61208)
-# What MemoryMax adds to MemoryHigh for file pages, as a function of the guest's RAM. Copy it by hand from the
-# launcher under test: without it no counted run starts.
-HEADROOM = None
+# What MemoryMax adds to MemoryHigh for file pages, whatever the guest's size. Copied by hand from FILE_ROOM of the
+# launcher at b21858253, never read from it, so a change there fails here.
+HEADROOM = 256 << 20
 
 
 def check(label, ok, **details):
@@ -94,15 +94,16 @@ def service(ram, vcpus):
     return ram + min((32 << 20) + (vcpus << 20) + ram // 128, ram // 20) // 4096 * 4096
 
 
-def excess(got, ram, vcpus, headroom):
+def excess(got, ram, vcpus):
     """What is wrong with the memory of one service. Empty when it is limited as its allocation says and stayed there."""
     high = service(ram, vcpus)
     wrong = {
         "no MemoryHigh": got["high"] is None,
         "MemoryHigh": got["high"] not in (None, high),
         "no MemoryMax": got["max"] is None,
-        "MemoryMax": got["max"] not in (None, high + headroom),
+        "MemoryMax": got["max"] not in (None, high + HEADROOM),
         "swap": got["swap"] != 0,
+        "RAM in the file room": got["anon"] + got["shmem"] > high,
         "peak": got["max"] is not None and got["peak"] > got["max"],
         "killed": got["events"]["oom_kill"] != 0,
     }
@@ -188,8 +189,8 @@ def comparison():
         found = mixed(mine, peer)
         print("comparison", name, found)
         assert found == expected
-    ram, extra = 1 << 30, 64 << 20  # any headroom does for the control
-    right = dict(high=1116733440, max=1116733440 + extra, swap=0, peak=935055360, events=dict(oom_kill=0))
+    ram = 1 << 30
+    right = dict(high=1116733440, max=1385168896, swap=0, peak=935055360, anon=900 << 20, shmem=0, events=dict(oom_kill=0))
     cases = [
         ("limited", right, []),
         ("old launcher", dict(right, high=None, max=1116733440), ["no MemoryHigh", "MemoryMax"]),
@@ -197,11 +198,12 @@ def comparison():
         ("a page more", dict(right, high=right["high"] + 4096, max=right["max"] + 4096), ["MemoryHigh", "MemoryMax"]),
         ("another size's limits", dict(right, high=2 * right["high"], max=2 * right["max"]), ["MemoryHigh", "MemoryMax"]),
         ("swap", dict(right, swap=None), ["swap"]),
+        ("RAM above MemoryHigh", dict(right, anon=right["high"] + 4096), ["RAM in the file room"]),
         ("above the bound", dict(right, peak=right["max"] + 4096), ["peak"]),
         ("killed", dict(right, events=dict(oom_kill=1)), ["killed"]),
     ]
     for name, got, expected in cases:
-        found = excess(got, ram, 1, extra)
+        found = excess(got, ram, 1)
         print("memory comparison", name, found)
         assert found == expected
 
@@ -336,7 +338,7 @@ def inspect(box, me, peer, again="", optional=()):
     cgroup = group(root)
     quota, interval = (cgroup / "cpu.max").read_text().split()
     got = memory(cgroup)
-    wrong = excess(got, box.memory, box.cpu, HEADROOM(box.memory))
+    wrong = excess(got, box.memory, box.cpu)
     size = me.disk.stat().st_size
     check(label + "-limits", cpu == box.cpu == 1 and ram == box.memory == 1 << 30
           and size == box.disk == 2 << 30 and quota == interval and not wrong,
@@ -387,7 +389,7 @@ def bounds(boxes, engines, again=""):
     """Each service still has the limits of its own allocation, never used more and lost no process."""
     for box in boxes:
         got = memory(group(engines[box.name].root))
-        wrong = excess(got, box.memory, box.cpu, HEADROOM(box.memory))
+        wrong = excess(got, box.memory, box.cpu)
         check(box.name + again + "-bound", not wrong, wrong=wrong, memory=got)
 
 
@@ -418,8 +420,8 @@ def restart(box, other, engines):
     old, peer = engines[box.name], engines[other.name]
     before = identity(old)
     last = watched(old, box.sleep)
-    check(box.name + "-saving", last["max"] is not None and last["peak"] <= max(top for _, top in last["limits"])
-          and last["events"]["oom_kill"] == 0, memory=last)
+    wrong = excess(last, box.memory, box.cpu)
+    check(box.name + "-saving", not wrong and len(last["limits"]) == 1, wrong=wrong, memory=last)
     state = output("systemctl", "show", old.unit, "-p", "ActiveState", "--value")
     memory = saved_memory(old)
     assert memory.is_file()
@@ -445,7 +447,6 @@ def restart(box, other, engines):
 
 def main(rehearse):
     comparison()
-    assert rehearse or HEADROOM, "set HEADROOM from the launcher under test"
     killed = kills()
     with ExitStack() as stack:
         key = stack.enter_context(controller())
