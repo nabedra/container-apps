@@ -23,7 +23,7 @@ while len(held) < 2:
 time.sleep(600)"""
 
 
-def start(case, n, shared, extra):
+def start(case, n, shared, extra, more=()):
     name = f"vbox021-{case}-{n}"
     home = Path.cwd() / name
     nodes = {path: Path("/dev", name + "-" + Path(path).name) for path in (check.KVM, check.TUN)}
@@ -40,7 +40,7 @@ def start(case, n, shared, extra):
     props = ["DynamicUser=yes", "User=" + user, "Group=" + user, "PrivateDevices=yes", "DevicePolicy=closed",
              "MountAPIVFS=yes", "ProtectSystem=strict", "ProtectProc=invisible", "NoNewPrivileges=yes",
              "CapabilityBoundingSet=", "BindReadOnlyPaths=/usr", f"RootDirectory={jail}",
-             *(f"DeviceAllow={path} rw" for path in (check.KVM, check.TUN, *extra))]
+             *(f"DeviceAllow={path} rw" for path in (check.KVM, check.TUN, *extra)), *more]
     if shared:
         props += [f"SupplementaryGroups={os.stat(check.KVM).st_gid}",
                   f"BindPaths={check.KVM} {check.TUN} {disk}:/root.ext4"]
@@ -89,6 +89,38 @@ def rehearse(case, expected, shared=False, extra=()):
             shutil.rmtree(name, ignore_errors=True)
 
 
+def window(case, mode, more, expected):
+    """A node that is open for 50 ms in a folder of this mode, beside a running stand-in."""
+    print("stand-ins", case)
+    nodes, name = Path("/dev/vbox021-nodes"), f"vbox021-{case}-1"
+    folder = nodes / "sb_stand_in"
+    try:
+        nodes.mkdir()
+        nodes.chmod(mode)
+        e = start(case, 1, False, (), more)
+        with check.starting(case, folder.name, [e], nodes) as found:
+            folder.mkdir()
+            folder.chmod(mode)
+            for path in (check.KVM, check.TUN):
+                os.mknod(folder / Path(path).name, stat.S_IFCHR | 0o600, os.stat(path).st_rdev)
+            (folder / "kvm").chmod(0o666)
+            time.sleep(.05)
+            for node in folder.iterdir():
+                os.chown(node, 64999, 64999)
+                node.chmod(0o600)
+            time.sleep(.01)
+            shutil.rmtree(folder)
+        check.FAILURES.clear()
+        got = {line for line in found["wrong"] if line.endswith("/kvm")}
+        assert (found["wrong"] == [] and not expected) or got == {
+            f"{who} got ['opened'] at {folder}/kvm" for who in expected}, found
+        assert expected or not got
+    finally:
+        sp.run(["systemctl", "stop", name], stderr=sp.DEVNULL)
+        shutil.rmtree(name, ignore_errors=True)
+        shutil.rmtree(nodes, ignore_errors=True)
+
+
 def killed():
     """The control of the memory counters: a service at its limit loses a child, and both counters say so."""
     name, before = "vbox021-memory", check.kills()
@@ -131,5 +163,8 @@ def main():
     rehearse("shared", ["nodes", "handles", "devices", "shared user", "shared group", "host group", "shared disk owner"],
              shared=True)
     rehearse("wide", ["devices"], extra=("/dev/fuse",))
+    window("closed", 0o700, (), [])
+    window("open", 0o755, (), ["nobody"])
+    window("leaked", 0o755, ("BindReadOnlyPaths=/dev/vbox021-nodes",), ["nobody", "vbox021-leaked-1"])
     killed()
     print("stand-ins ok")
