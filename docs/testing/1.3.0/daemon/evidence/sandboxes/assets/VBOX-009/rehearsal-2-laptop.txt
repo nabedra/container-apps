@@ -1,0 +1,117 @@
+Attempt 2 of the 1.3.0 round, 2026-12-30, laptop, the owner's command with an automated stand-in, no person
+
+== 1230-022332
+mkfs.xfs version 6.18.0
+e6e64f852d7736b912a8dd3a01a0e32464b5a325
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+2c1ad88e93583d423b5def2038976c1d8cc416728b84492f04244da336457db7
+481c05af90f52120b00191e3f598287065afe3e660bf54877a75b459d5298d28  host
+7e28899e89539ae43f528fc3054dba21cc36df69ab076489dc7157c9d3fcc6d7  nca
+164d57fdd298e380fcaee6f0f096741b3abbc7e58504f0719a73b94de2de0dda  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by stand-in tab
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+{"stage": "unrelated view", "ok": true, "status": 404}
+{"stage": "unrelated drive", "ok": true, "status": 404}
+{"stage": "unrelated live viewer", "ok": true, "status": 404}
+{"stage": "unrelated CDP", "ok": true, "status": 404}
+{"stage": "guest localhost", "ok": true, "status": 200, "browser": "159.0.8154.112"}
+{"stage": "before", "ok": true, "size": [1280, 800], "rgb": [215, 25, 131], "marker": [80, 166], "pixels": 6000, "bytes": 23150, "sha256": "c7d32ba217fa84b95f73dce51f25367aaacd9d5fcb93bdee20bd3e6a4209dd8b"}
+{"stage": "screen events", "ok": true, "events": {"click": 1, "typed": "violet", "enter": 1, "wheel": [120, 120, 120]}, "result": "Result 17: violet", "offset": 360}
+{"stage": "scripted click", "ok": true, "ignored": 8}
+Handover ready
+{"stage": "handback", "ok": true, "asked": [{"number": 3, "clicked": 4, "trusted": true, "at": 8848, "screen": [550, 576]}, {"number": 2, "clicked": 2, "trusted": true, "at": 11114, "screen": [290, 576]}], "same": {"session": true, "mark": true, "url": true, "started": true, "tab": true}, "loads": 1, "typed": "violet by hand"}
+{"stage": "after", "ok": true, "size": [1280, 800], "rgb": [20, 140, 82], "marker": [80, 166], "pixels": 6000, "bytes": 48106, "sha256": "d35ee2dd845a969ffa121d226d4e0a09264fd1d7b8d208eb0dc8437d6922fb75"}
+{"stage": "live viewer", "ok": true, "before": 0, "at_handback": 1}
+Handover observed in 0.21 s
+VBOX-009 REHEARSAL, stand-in tab, no person: it would have said PASS
+afterwards: 0 viewers, the browser inside is open on the same page
+
+== 1230-022721
+mkfs.xfs version 6.18.0
+e6e64f852d7736b912a8dd3a01a0e32464b5a325
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+2c1ad88e93583d423b5def2038976c1d8cc416728b84492f04244da336457db7
+cca30cd85f6723b058bbb8cae9fcafbc8ff94e1a90de62e517fa3db750334bb5  host
+f0653c72766f2b1e50aaa5015ce6da41a62e9ff154255d5b8c53afe47fd0b892  nca
+164d57fdd298e380fcaee6f0f096741b3abbc7e58504f0719a73b94de2de0dda  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by stand-in close
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+{"stage": "unrelated view", "ok": true, "status": 404}
+{"stage": "unrelated drive", "ok": true, "status": 404}
+{"stage": "unrelated live viewer", "ok": true, "status": 404}
+{"stage": "unrelated CDP", "ok": true, "status": 404}
+{"stage": "guest localhost", "ok": true, "status": 200, "browser": "159.0.8154.112"}
+{"stage": "before", "ok": true, "size": [1280, 800], "rgb": [215, 25, 131], "marker": [80, 166], "pixels": 6000, "bytes": 23150, "sha256": "c7d32ba217fa84b95f73dce51f25367aaacd9d5fcb93bdee20bd3e6a4209dd8b"}
+{"stage": "screen events", "ok": true, "events": {"click": 1, "typed": "violet", "enter": 1, "wheel": [120, 120, 120]}, "result": "Result 17: violet", "offset": 360}
+{"stage": "scripted click", "ok": true, "ignored": 8}
+Handover ready
+{"stage": "handback", "ok": true, "asked": [{"number": 3, "clicked": 3, "trusted": true, "at": 23457, "screen": [420, 576]}], "same": {"session": true, "mark": true, "url": true, "started": true, "tab": true}, "loads": 1, "typed": "violet"}
+{"stage": "after", "ok": true, "size": [1280, 800], "rgb": [20, 140, 82], "marker": [80, 166], "pixels": 6000, "bytes": 46390, "sha256": "b0fd828d1c66adcb13e38db4dbb9dbeb7526d951a0cab0d75231df735182c23c"}
+{"stage": "live viewer", "ok": true, "before": 0, "at_handback": 1}
+Handover observed in 0.32 s
+VBOX-009 REHEARSAL, stand-in close, no person: it would have said PASS
+afterwards: 0 viewers, the browser inside is closed
+
+== 1230-023057
+mkfs.xfs version 6.18.0
+e6e64f852d7736b912a8dd3a01a0e32464b5a325
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:e6792ef1b0ab8150da8dbd749d7bc824eef1b92d550464fd0bf986e7ba548f91
+2c1ad88e93583d423b5def2038976c1d8cc416728b84492f04244da336457db7
+0badf5e97cf8465f6c1eb34441dad812792e93279e24203187099284a18fd898  host
+b66e1d538ec3e17a98e395ea43cdf75b3ff0bcf7690ae9878537da9c17545cb4  nca
+164d57fdd298e380fcaee6f0f096741b3abbc7e58504f0719a73b94de2de0dda  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+playwright 1.66.1 pillow 13.0.0
+handover by stand-in reload
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+guest running
+{"stage": "unrelated view", "ok": true, "status": 404}
+{"stage": "unrelated drive", "ok": true, "status": 404}
+{"stage": "unrelated live viewer", "ok": true, "status": 404}
+{"stage": "unrelated CDP", "ok": true, "status": 404}
+{"stage": "guest localhost", "ok": true, "status": 200, "browser": "159.0.8154.112"}
+{"stage": "before", "ok": true, "size": [1280, 800], "rgb": [215, 25, 131], "marker": [80, 166], "pixels": 6000, "bytes": 22993, "sha256": "86279cec444d72b2e171b1fc79605875ea4de05d57c3f68c8498b33045ec80ec"}
+{"stage": "screen events", "ok": true, "events": {"click": 1, "typed": "violet", "enter": 1, "wheel": [120, 120, 120]}, "result": "Result 17: violet", "offset": 360}
+{"stage": "scripted click", "ok": true, "ignored": 8}
+Handover ready
+{"stage": "handback", "ok": false, "asked": [], "same": {"session": false, "mark": false, "url": true, "started": false, "tab": true}, "loads": 2, "typed": ""}
+VBOX-009 REHEARSAL, stand-in reload, no person: NOT YET: the page inside was loaded again before the number was clicked; failed: handback
