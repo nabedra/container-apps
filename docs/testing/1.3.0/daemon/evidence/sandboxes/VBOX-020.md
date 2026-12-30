@@ -1,13 +1,23 @@
 # VBOX-020 · every sentence observed
 
-On 2026-12-30 the whole check ran again and found no mismatch. The public
-API now shows all 49 sandbox events, and they are exactly the 49
-transitions the check caused. It ran on one EC2 machine at `d61758877`,
-whose product code is that of `d3c858e34`. This was attempt 1 of 3 in this
-round. The status table holds the verdict.
+On 2026-12-30 the whole check ran on the final product commit `18ad54a4c`
+with the engine and tools disk built for it, and found no mismatch. A
+sandbox whose first start fails is still `failed`, with its reason. The
+public API shows 49 sandbox events, and they are exactly the 49 transitions
+the check caused. This was attempt 2 of 3 in this round. The helper is the
+one of attempt 1, without a change. The status table holds the verdict.
 
-[Output, events and hashes](assets/VBOX-020/second.txt) ·
+[Output, events and hashes](assets/VBOX-020/third.txt) ·
 [Fixture and commands](../../helpers/VBOX-020/README.md)
+
+**Why again.** `0268faaec` and `eb8cefe67` (merged as #1093) changed what a
+sandbox becomes when its engine ends or a start fails. The setup that exits
+19 went through that code: its engine ran for 0.3 s, the answer was 409, and
+the record said `failed` with a reason that names the setup, on machine 1.
+Its events were `created`, `starting`, `failed`, `removing` and `removed`,
+each inside its own request, and no `asleep` or `waking`. An engine that
+ends under a running sandbox and a wake that fails are not part of this
+record and did not happen here.
 
 ## Events against actual transitions
 
@@ -20,7 +30,7 @@ had to cause, what systemd said about the engine, and the committed log.
 | The committed log of the first controller | Equal, with IDs and times |
 | The lists of the other two controllers, after the leader change | Equal |
 | The list through the cluster link | Equal, for all types and for two narrower filters |
-| A Python watch opened before the first sandbox | The same 49 in the same order, the slowest 21 ms after its event, across the leader change |
+| A Python watch opened before the first sandbox | The same 49 in the same order, the slowest 26 ms after its event, across the leader change |
 
 - The transitions cover pending for lack of room (`waiting`), `starting`,
   `running`, `asleep`, `failed` and `removed`, and also resize, save, fork
@@ -32,7 +42,7 @@ had to cause, what systemd said about the engine, and the committed log.
   place at a time. It noticed each of the 49 removed events, 49 doubled
   events, 40 swapped pairs, 49 other types, 45 other states, 45 other
   machines, 49 other labels, 49 late times and 49 added private fields. The
-  saved transcript without the public `asleep` event of `sb_000000000003`
+  saved transcript without the public `failed` event of `sb_000000000002`
   also fails, with exit code 1.
 - **No private data.** Random values in an environment variable, a setup
   script, its output, a command, a file and a file path appear 0 times in
@@ -47,10 +57,6 @@ had to cause, what systemd said about the engine, and the committed log.
   all 22 types and refuse an unknown one.
 
 ## The other sentences
-
-Since `3f8b8ff85` one commit changed `daemon/src`: `584a1c5ca`. It touches
-`state/sandboxes*`, through which every create, resize, save, fork, sleep
-and removal passes. So everything ran again, the leader change included.
 
 - **Routes.** All 19 method and path combinations of the build plan ran
   directly, and the 18 non-streaming ones through an admin link. Both
@@ -77,11 +83,17 @@ One m8i.2xlarge with nested KVM (Intel Xeon 6975P-C, 8 vCPUs, 32 GB), Linux
 7.0.0-1021-aws, systemd 259, Docker 29.1.3. Three voting controllers and
 one guest host with 16 GiB XFS, each guest with 1 CPU and 1 GiB. The app
 runtime and ingress used integration doubles. `nca` was built there with
-SHA-256 `c1481296…`. The check took 55 s, the machine 3.8 minutes and
-$0.03. It ended, with no disk or object left.
+SHA-256 `3f421fd4…`, the engine is `03463470…` and the tools disk
+`40f65d51…`. The machine lived 3.8 minutes for $0.03 and ended, with no disk
+or object left.
 
-## First run
+## Earlier runs
 
-On 2026-12-29 at `3f8b8ff85` the public list held 7 events and none of the
-49 committed sandbox events, because the catalog omitted their types. All
-other sentences passed. [Output](assets/VBOX-020/run.txt)
+- **2026-12-30, attempt 1 of 3**, product code of `d3c858e34`, helper
+  `d61758877`: the same result, 49 events equal to 49 transitions, on the
+  runtime before the fork and tools disk changes.
+  [Output](assets/VBOX-020/second.txt)
+- **2026-12-29**, `3f8b8ff85`: the public list held 7 events and none of the
+  49 committed sandbox events, because the catalog omitted their types.
+  `584a1c5ca` made them public. All other sentences passed.
+  [Output](assets/VBOX-020/run.txt)
