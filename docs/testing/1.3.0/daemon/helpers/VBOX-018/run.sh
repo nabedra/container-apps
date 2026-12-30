@@ -7,6 +7,12 @@ if [[ $1 == --machine ]]; then
     mount --make-private /
     mount --make-rprivate /sys
     mount -t sysfs sysfs /sys
+    # The external listener runs on this same host, so several CPUs would handle its one connection,
+    # packets would overtake each other and TCP would send some again. A network card keeps one
+    # connection on one CPU. Do the same here. Only now does /sys show this network namespace.
+    queue=/sys/class/net/outside/queues/rx-0/rps_cpus
+    echo 4 >"$queue"
+    echo "outside rps_cpus $(cat "$queue")"
     exec python3 -I -B -u "$here/check.py"
 fi
 if [[ $1 != --inside ]]; then
