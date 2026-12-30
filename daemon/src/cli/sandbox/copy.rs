@@ -5,6 +5,7 @@ use crate::api::client::encode;
 use crate::{Error, Result};
 use bytes::Bytes;
 use futures_util::{StreamExt, stream};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -95,14 +96,17 @@ impl Drop for Bare {
     }
 }
 
-fn pack(dir: &Path, writer: impl Write) -> Result<()> {
-    let dir = std::path::absolute(dir)?;
+fn copy_git(dir: &Path) -> Command {
     let mut git = Command::new("git");
-    git.current_dir(&dir)
+    git.current_dir(dir)
         .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE")
-        .env("GIT_LITERAL_PATHSPECS", "1")
+        .env_remove("GIT_LITERAL_PATHSPECS")
+        .env_remove("GIT_GLOB_PATHSPECS")
+        .env_remove("GIT_NOGLOB_PATHSPECS")
+        .env_remove("GIT_ICASE_PATHSPECS")
         .args([
             "-c",
             "core.fsmonitor=false",
@@ -110,24 +114,60 @@ fn pack(dir: &Path, writer: impl Write) -> Result<()> {
             "core.untrackedCache=false",
         ])
         .stderr(Stdio::null());
-    let inside = Command::new("git")
-        .current_dir(&dir)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
+    git
+}
+
+#[derive(Default)]
+struct Tracked {
+    files: HashSet<Vec<u8>>,
+    directories: HashSet<Vec<u8>>,
+}
+
+// Keep only exceptions to the ignore rules, including the directories we
+// must descend into to reach them. Never open a path supplied by the index.
+fn tracked_exceptions(dir: &Path) -> Result<Tracked> {
+    let paths = copy_git(dir)
+        .args([
+            "ls-files",
+            "-z",
+            "--cached",
+            "--ignored",
+            "--exclude-standard",
+        ])
+        .output()?;
+    if !paths.status.success() {
+        return Err(Error::invalid("Git could not list tracked files"));
+    }
+    let mut keep = Tracked::default();
+    for mut path in paths.stdout.split(|&b| b == 0).filter(|p| !p.is_empty()) {
+        keep.files.insert(path.to_vec());
+        while let Some(slash) = path.iter().rposition(|&b| b == b'/') {
+            path = &path[..slash];
+            if !keep.directories.insert(path.to_vec()) {
+                break;
+            }
+        }
+    }
+    Ok(keep)
+}
+
+fn pack(dir: &Path, writer: impl Write) -> Result<()> {
+    let dir = std::path::absolute(dir)?;
+    let mut git = copy_git(&dir);
+    let inside = copy_git(&dir)
         .args(["rev-parse", "--is-inside-work-tree"])
         .output()
         .map_err(|_| {
             Error::invalid("directory copy needs Git for .gitignore. Install Git and retry")
         })?;
-    let _bare = if inside.status.success() && inside.stdout.trim_ascii() == b"true" {
-        None
+    let (bare, keep) = if inside.status.success() && inside.stdout.trim_ascii() == b"true" {
+        (None, tracked_exceptions(&dir)?)
     } else {
-        let tmp = std::env::temp_dir().join(format!("nca-copy-{}", Uuid::new_v4()));
+        let tmp =
+            std::path::absolute(std::env::temp_dir())?.join(format!("nca-copy-{}", Uuid::new_v4()));
         fs::create_dir(&tmp)?;
         let bare = Bare(tmp);
-        if !Command::new("git")
-            .env_remove("GIT_DIR")
-            .env_remove("GIT_WORK_TREE")
+        if !copy_git(&dir)
             .args(["init", "--quiet", "--bare", "--template="])
             .arg(&bare.0)
             .status()?
@@ -139,14 +179,15 @@ fn pack(dir: &Path, writer: impl Write) -> Result<()> {
             .arg(&bare.0)
             .arg("--work-tree")
             .arg(&dir);
-        Some(bare)
+        (Some(bare), Tracked::default())
     };
-    // Ask Git for one decision per path. Keep tracked files even when an
-    // ignore pattern also matches them. Never traverse a symlink.
+    // check-ignore rejects literal pathspec mode. Skip its index lookup so
+    // a filename containing wildcards cannot match unrelated tracked files.
     let mut child = git
         .env("GIT_FLUSH", "1")
         .args([
             "check-ignore",
+            "--no-index",
             "--stdin",
             "-z",
             "--verbose",
@@ -168,6 +209,7 @@ fn pack(dir: &Path, writer: impl Write) -> Result<()> {
                 let info = item.metadata()?;
                 let kind = info.file_type();
                 if item.file_name().eq_ignore_ascii_case(".git")
+                    || bare.as_ref().is_some_and(|tmp| tmp.0 == item.path())
                     || linked(&info)
                     || !kind.is_file() && !kind.is_dir()
                 {
@@ -178,8 +220,8 @@ fn pack(dir: &Path, writer: impl Write) -> Result<()> {
                     .ok_or_else(|| Error::invalid("Git copy requires UTF-8 paths"))?;
                 #[cfg(windows)]
                 let raw = raw.replace('\\', "/");
-                input.write_all(raw.as_bytes())?;
-                input.write_all(&[0])?;
+                // A leading colon introduces Git pathspec syntax.
+                input.write_all(format!("./{raw}\0").as_bytes())?;
                 input.flush()?;
                 let mut field = || {
                     replies
@@ -191,7 +233,15 @@ fn pack(dir: &Path, writer: impl Write) -> Result<()> {
                 let _line = field()?;
                 let pattern = field()?;
                 let _name = field()?;
-                if !pattern.is_empty() && !pattern.starts_with(b"!") {
+                let tracked = if kind.is_dir() {
+                    &keep.directories
+                } else {
+                    &keep.files
+                };
+                if !pattern.is_empty()
+                    && !pattern.starts_with(b"!")
+                    && !tracked.contains(raw.as_bytes())
+                {
                     continue;
                 }
                 if kind.is_dir() {

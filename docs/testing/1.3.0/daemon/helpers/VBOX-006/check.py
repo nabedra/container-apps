@@ -1,4 +1,7 @@
-"""VBOX-006. Run only through run.sh on a private KVM host."""
+"""VBOX-006. Run only through run.sh on a private KVM host.
+
+Matches are printed in pairs: the restricted secret, which must be zero, and a known value put
+where the search looks, which must not be."""
 import base64
 from contextlib import contextmanager
 from hashlib import sha256
@@ -9,6 +12,7 @@ import re
 import secrets
 import subprocess as sp
 import sys
+import threading
 import time
 import traceback
 
@@ -22,8 +26,10 @@ ROOT = "/usr/local/share/ca-certificates/nca-sandbox.crt"
 BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 MARKER = b"vbox6-" + secrets.token_hex(24).encode()
 BASIC = base64.b64encode(b"id:" + MARKER)
-PATTERNS = json.dumps([[data[:n].decode(), len(data), sha256(data).hexdigest()]
-                       for data, n in [(MARKER, 6), (BASIC, 12)]])
+KNOWN = b"known-" + secrets.token_hex(24).encode()
+PATTERNS = json.dumps([[[data[:n].decode(), len(data), sha256(data).hexdigest()] for data, n in group]
+                       for group in ([(MARKER, 6), (BASIC, 12)], [(KNOWN, 6)])])
+BOXES = Path("ready/data/sandboxes/boxes")
 RESTRICTED = Secret("fixture", only_for=["exact.test"])
 returned = []
 
@@ -79,11 +85,15 @@ def rejected():
 
 
 def found(data):
-    return data.count(MARKER) + data.count(BASIC)
+    return data.count(MARKER) + data.count(BASIC), data.count(KNOWN)
+
+
+def total(parts):
+    return tuple(map(sum, zip(*map(found, parts))))
 
 
 def run(box, command):
-    response = box.run(command, timeout="90s")
+    response = box.run(command, timeout="180s")
     returned.extend([response.stdout.encode(), response.stderr.encode()])
     if response.exit_code:
         diagnostics(response.stderr)
@@ -113,44 +123,131 @@ def trust(first, second):
         assert result == [1, 0, 1]
 
 
-def inspect(box, phase):
-    env, files, memory = run(box, "python3 /fixture/scan.py " + phase)
-    print(phase, "environment entries, matches", *env)
+def inspect(box, phase, client):
+    """The five searches, and who answers for the client."""
+    env, files, (identity, own), (number, ram, environs) = run(
+        box, "KNOWN=$(cat /fixture/known) python3 /fixture/scan.py " + phase)
+    print(phase, "client boot, pid, identity", identity[0], identity[1], sha256(identity[2].encode()).hexdigest()[:12])
+    print(phase, "environment of a new command: entries, matches", *env)
+    print(phase, "environment of", number, "processes: entries, matches", *environs)
     print(phase, "regular files, bytes, matches", *files)
-    print(phase, "client memory regions, bytes, matches", *memory)
-    assert env[0] and files[1] and memory[1]
-    logs = [cmd.logs().encode() for cmd in box.commands.list()]
+    print(phase, "client memory regions, bytes, skipped, matches", *own)
+    print(phase, "memory of", number, "processes: regions, bytes, skipped, matches", *ram)
+    commands = box.commands.list()
+    same = [cmd for cmd in commands if cmd.id == client.id]
+    print(phase, "client command listed and running", len(same) == 1 and same[0].exit_code is None)
+    assert len(same) == 1 and same[0].exit_code is None
+    logs = [cmd.logs().encode() for cmd in commands]
     assert any(b"received 6" in log for log in logs)
-    log_hits = sum(map(found, logs))
-    print(phase, "command logs, bytes, matches", len(logs), sum(map(len, logs)), log_hits)
+    log_hits = total(logs)
+    print(phase, "command logs, bytes, matches", len(logs), sum(map(len, logs)), *log_hits)
     responses = box.read("/fixture/responses", binary=True)
-    returned.append(responses)
+    returned.extend([responses, box.read("/fixture/known", binary=True)])
     masked = b"Bearer " + b"*" * len(MARKER)
-    hits = sum(map(found, returned))
-    print(phase, "returned bytes, matches, masked echoes", sum(map(len, returned)), hits, responses.count(masked))
+    hits = total(returned)
+    print(phase, "returned bytes, matches", sum(map(len, returned)), *hits, "masked echoes", responses.count(masked))
     assert responses.count(masked) == 2
-    assert env[-1] == files[-1] == memory[-1] == hits == log_hits == 0
+    for clear, known in (env[1:], environs[1:], files[2:], own[3:], ram[3:], log_hits, hits):
+        assert clear == 0 and known > 0
     returned.clear()
+    return identity
+
+
+def checkpoint(box, label):
+    """All of the guest's memory, as the host keeps it while the guest is asleep."""
+    unit = "nca-sandbox@" + box.id + ".service"
+    active = sp.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip()
+    path = BOXES / box.id / "checkpoint/memory-ranges"
+    size, hits, tail = 0, (0, 0), b""
+    with path.open("rb") as file:
+        while chunk := file.read(1 << 24):
+            size += len(chunk)
+            hits = [a + b - c for a, b, c in zip(hits, found(tail + chunk), found(tail))]
+            tail = (tail + chunk)[-256:]
+    print(label, "asleep: state", box.state, "engine unit", active, "saved memory bytes, matches", size, *hits)
+    assert box.state == "asleep" and active != "active"
+    return hits
+
+
+@contextmanager
+def engine():
+    """What the daemon asks its VM engine, without any other content."""
+    pid = next(p.name for p in Path("/proc").iterdir() if p.name.isdigit()
+               and os.path.realpath(p / "exe") == str(Path("host").resolve()))
+    proc = sp.Popen(["strace", "-qq", "-f", "-s", "2048", "-e",
+                     "trace=read,write,readv,writev,recvfrom,recvmsg,sendto,sendmsg", "-p", pid],
+                    stderr=sp.PIPE)
+    seen = []
+
+    def collect():
+        for line in proc.stderr:
+            if MARKER in line:
+                continue
+            if op := re.search(rb"(?:GET|PUT) /api/v1/(vmm?\.[a-z.-]+)", line):
+                mode = re.search(rb"OnDemand|CopyOnWrite", line)
+                seen.append(" ".join(m.decode() for m in (op[1], mode and mode[0]) if m))
+            elif bad := re.search(rb"HTTP/1\.[01] ([45]\d\d)(.{0,600})", line):
+                body = re.search(rb"\[.*\]", bad[2])
+                seen.append("answer " + bad[1].decode() + (" " + body[0].decode(errors="replace") if body else ""))
+    reader = threading.Thread(target=collect)
+    reader.start()
+    try:
+        time.sleep(.2)
+        yield
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)
+        reader.join()
+        print("engine requests", [op for i, op in enumerate(seen) if i == 0 or op != seen[i - 1]][:40])
+
+
+def journal(box, since):
+    """For a guest that did not go on: its unit and what the kernel said of it."""
+    unit = "nca-sandbox@" + box.id + ".service"
+    for args in (["-u", unit], ["-k", "--grep", "nca-sandbox|oom|cloud-hyp"]):
+        out = sp.run(["journalctl", "--since", "@" + str(int(since)), "--no-pager", "-o", "short-iso-precise",
+                      *args], capture_output=True, text=True).stdout
+        print(*[line[:300] for line in out.splitlines()[-25:] if MARKER.decode() not in line], sep="\n")
 
 
 def exercise(first):
     first.write("/fixture/origin-ca.crt", Path("ca.crt").read_text())
     first.write("/fixture/scan.py", (HERE / "scan.py").read_text())
     first.write("/fixture/patterns", PATTERNS)
+    first.write("/fixture/known", KNOWN)
     client = first.start("exec python3 -u /fixture/client.py requests")
+    began = time.time()
     try:
         until(lambda: client.logs().startswith("received 6"))
         receiver()
-        inspect(first, "used")
+        before = inspect(first, "used", client)
         first.sleep()
-        assert first.state == "asleep"
-        print("asleep", 1)
-        inspect(first, "woken")
+        clear, known = checkpoint(first, "first")
+        assert clear == 0 and known > 0
+        with engine():
+            boot = first.run("cat /proc/sys/kernel/random/boot_id").stdout.strip()
+        first.refresh()
+        print("woken: state", first.state, "boot", boot, "same boot", boot == before[0],
+              "restarted_at", first.restarted_at)
+        assert boot == before[0] and first.restarted_at is None
+        after = inspect(first, "woken", client)
+        print("woken: same client", after == before)
+        assert after == before
         with first.fork("copy") as copy:
+            print("fork: another sandbox", copy.id != first.id, "state", copy.state)
             assert copy.id != first.id
-            inspect(copy, "forked")
+            child = inspect(copy, "forked", client)
+            copy.refresh()
+            print("forked: same client", child == before, "restarted_at", copy.restarted_at)
+            assert child == before and copy.restarted_at is None
     except Exception:
-        diagnostics(client.logs())
+        first.refresh()
+        print("first: state", first.state, "reason", first.reason, "restarted_at", first.restarted_at)
+        journal(first, began)
+        try:
+            diagnostics(client.logs())
+        except Exception as exc:
+            print("client logs", type(exc).__name__, getattr(exc, "status", None))
         raise
 
 
@@ -179,9 +276,13 @@ def main():
             with create("control", env={"ACCESS": Secret("fixture")}, **SIZE) as control:
                 control.write("/fixture/scan.py", (HERE / "scan.py").read_text())
                 control.write("/fixture/patterns", PATTERNS)
-                fields, matches = run(control, "python3 /fixture/scan.py control")
-                print("unrestricted environment entries, matches", fields, matches)
-                assert matches == 1
+                env, (number, ram, _) = run(control, "python3 /fixture/scan.py control")
+                print("unrestricted environment entries, matches", *env[:2])
+                print("unrestricted memory of", number, "processes: matches", ram[3])
+                assert env[1] == 1 and ram[3] > 0
+                control.start("exec sleep 600")
+                control.sleep()
+                assert checkpoint(control, "unrestricted")[0] > 0
     print("VBOX-006 remaining scenarios passed" if remaining else "VBOX-006 PASS")
 
 

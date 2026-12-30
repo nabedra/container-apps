@@ -1,0 +1,76 @@
+mkfs.xfs version 6.18.0
+ee860a6f6f5085a0a24c206192ee33042ed865b3
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+17f61b9b012fd5220a5db50fa8dd8ab9c5a7cb4a68bff1d9b96ce092eb8f3fec
+04d31a64d9c7d2897312a5626c0fd8c26079365e01cbd5205711c5c549ef8e34  host
+a9dc8d0f797a44354ade611d4e605bf622d7c9a7a23eb4b078f532e8fcdf37fa  good/nca-linux-amd64
+c7601f0408ef8face6f2c127ecfe1471712b5af34fef620aef072299b91c1f9d  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+load 0.91796875
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+app address 100.64.0.2
+ok webhook ms 10000
+guest sb_000000000001 running 0000000000000001
+ok running quota (1.0, 4.0, 4294967296, 4294967296, 1)
+ok POST 11.55.0.1 exit 0 bytes 10485760
+settled seconds 30.0
+ok resized
+ok resized quota (2.0, 8.0, 8589934592, 8589934592, 1)
+FAIL POST db.internal exit 1 bytes None
+ok pending start sb_000000000002 pending holdings 0
+ok pending start quota (0.0, 0.0, 0, 0, 0)
+settled seconds 30.0
+ok pending end sb_000000000002 pending holdings 0
+ok pending end quota (0.0, 0.0, 0, 0, 0)
+ok sleep asleep
+ok sleep quota (0.0, 0.0, 0, 0, 0)
+settled seconds 30.0
+ok wake running
+ok wake quota (2.0, 8.0, 8589934592, 8589934592, 1)
+ok GET 11.55.0.1 exit 0 bytes 10485760
+settled seconds 30.002
+ok removed quota (0.0, 0.0, 0, 0, 0)
+ok outbox drained 0
+external ['received 10485760', 'sent 10485760']
+app ['ready 0.0.0.0']
+ok verified {'attempts': 18, 'verified': 18, 'rejected': 1} unique 18
+ok one altered byte rejected
+ok unpriced
+events sb_000000000002 [(1798588170164, 'sandbox.created'), (1798588170176, 'sandbox.waiting'), (1798588200196, 'sandbox.removed')]
+ok pending zero records 0
+FAIL identity 17 [('sb_000000000001', {'team': 'red', 'work': 'meter'}, {'ingress': 'true', 'pool': 'west'})]
+events sb_000000000001 [(1798588124218, 'sandbox.created'), (1798588124244, 'sandbox.starting'), (1798588126849, 'sandbox.running'), (1798588156866, 'sandbox.resizing'), (1798588157973, 'sandbox.resized'), (1798588200207, 'sandbox.sleeping'), (1798588211140, 'sandbox.asleep'), (1798588241165, 'sandbox.waking'), (1798588241176, 'sandbox.starting'), (1798588242499, 'sandbox.running'), (1798588272789, 'sandbox.removing'), (1798588273658, 'sandbox.removed')]
+ok contiguous
+clocks ('cpu_reserved_core_ms', 'memory_reserved_mib_ms', 'pod_ms', 'disk_mib_ms') network ('egress_bytes', 'private_bytes', 'ingress_bytes') held ('reserved_cpu', 'max_cpu', 'reserved_memory', 'max_memory', 'pods', 'disk')
+ok 1798588124199..1798588124733 measured (489, 2002944, 489, 10014720) expected (489, 2002944, 489, 10014720) bytes (0, 0, 0) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798588124733..1798588132219 measured (7486, 30662656, 7486, 153313280) expected (7486, 30662656, 7486, 153313280) bytes (0, 0, 0) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798588132219..1798588142228 measured (10009, 40996864, 10009, 204984320) expected (10009, 40996864, 10009, 204984320) bytes (10884858, 0, 193093) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798588142228..1798588152218 measured (9990, 40919040, 9990, 204595200) expected (9990, 40919040, 9990, 204595200) bytes (0, 0, 0) held (1.0, 4.0, 4294967296, 4294967296, 1, 21474836480)
+ok 1798588152218..1798588162217 measured (15350, 62873600, 9999, 314368000) expected (15350, 62873600, 9999, 314368000) bytes (114, 2076300, 706) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588162217..1798588172214 measured (19994, 81895424, 9997, 409477120) expected (19994, 81895424, 9997, 409477120) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588172214..1798588182216 measured (20004, 81936384, 10002, 409681920) expected (20004, 81936384, 10002, 409681920) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588182216..1798588192276 measured (20120, 82411520, 10060, 412057600) expected (20120, 82411520, 10060, 412057600) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588192276..1798588202235 measured (19918, 81584128, 9959, 407920640) expected (19918, 81584128, 9959, 407920640) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588202235..1798588212240 measured (17810, 72949760, 8905, 409804800) expected (17810, 72949760, 8905, 409804800) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 42949672960)
+ok 1798588212240..1798588222269 measured (0, 0, 0, 410787840) expected (0, 0, 0, 410787840) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 42949672960)
+ok 1798588222269..1798588232229 measured (0, 0, 0, 407961600) expected (0, 0, 0, 407961600) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 42949672960)
+ok 1798588232229..1798588242251 measured (2150, 8806400, 1075, 410501120) expected (2150, 8806400, 1075, 410501120) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588242251..1798588252315 measured (20128, 82444288, 10064, 412221440) expected (20128, 82444288, 10064, 412221440) bytes (7771, 0, 9656374) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588252315..1798588262604 measured (20578, 84287488, 10289, 421437440) expected (20578, 84287488, 10289, 421437440) bytes (4412, 0, 2393688) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588262604..1798588272447 measured (19686, 80633856, 9843, 403169280) expected (19686, 80633856, 9843, 403169280) bytes (0, 0, 0) held (2.0, 8.0, 8589934592, 8589934592, 1, 42949672960)
+ok 1798588272447..1798588282251 measured (2422, 9920512, 1211, 49602560) expected (2422, 9920512, 1211, 49602560) bytes (0, 0, 0) held (0.0, 0.0, 0, 0, 0, 0)
+ok held each step [0, 1, 2, 3, 4]
+sum measured {'cpu_reserved_core_ms': 206134, 'disk_mib_ms': 5451898880, 'memory_reserved_mib_ms': 844324864, 'pod_ms': 119378, 'egress_bytes': 10897155, 'ingress_bytes': 12243861, 'private_bytes': 2076300} expected {'cpu_reserved_core_ms': 206134, 'memory_reserved_mib_ms': 844324864, 'pod_ms': 119378, 'disk_mib_ms': 5451898880}
+ok egress_bytes growth 10884858 from 1798588132863 to 1798588157986
+FAIL private_bytes growth 2076300 from 1798588157986 to 1798588248751
+FAIL ingress_bytes growth 12050062 from 1798588248751 to 1798588282252
+VBOX-018 FAIL ['POST db.internal', 'identity', 'private_bytes', 'ingress_bytes']

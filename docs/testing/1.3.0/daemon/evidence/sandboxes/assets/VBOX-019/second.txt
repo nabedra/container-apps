@@ -1,0 +1,57 @@
+mkfs.xfs version 6.18.0
+b2fbef211e1de6cdb8b0799635933081bcc79ff6
+6.18.58.1-microsoft-standard-WSL2 x86_64
+systemd 259 (259.5-0ubuntu3.4)
+29.1.3
+fixture image sha256:486a376a254f6f596e68c3f7bcdcf109d8326a6d2547eadecb354f44fad7f8ed
+4f9ccc6ae45b5c85ae434aa5b99a223e4646b2c482f067ea18549c69d4d3a3cd
+fc7988721ee2fce675ce29972d54298d353ef99b7c28f4353c7226c76b79fd0c  host
+67bd421159651455a06a2db4178b44095a363a1338f4ec82267ec01a02754d6c  nca
+a6355b66b8b20ec432206c1b2ae47feb408bf0a5ca45c733b4f6de1e5834ab94  good/nca-linux-amd64
+b532cac951e630b1c54f8346a759b2cffcd5a0aae1d7b99c393a0076d75897d7  good/nca-sandbox-x86_64.tar.zst
+ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 0.73046875 wildcard *.links.test ingress 10.90.23.1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+machine preparing the sandbox runtime and default image
+machine ready
+serving north 8111 8222
+serving south 8111 8222
+remaining cases only, no-domain control in first run
+ACME order 1 *.links.test replaces previous False
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 1 lifetime 60 seconds
+TLS pending north-8111.links.test SSLError None 1
+verified wildcard on ingress north-8111.links.test serial 1
+ACME order 2 *.links.test replaces previous True
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 2 lifetime 3600 seconds
+verified wildcard on ingress north-8111.links.test serial 2
+north-8111.links.test link 303 query removed True cookies 1
+north-8111.links.test cookie only 200 marker north:8111 matched True
+north-8222.links.test link 303 query removed True cookies 1
+north-8222.links.test cookie only 200 marker north:8222 matched True
+south-8111.links.test link 303 query removed True cookies 1
+south-8111.links.test cookie only 200 marker south:8111 matched True
+forced cookie north-8111.links.test to north-8222.links.test 404
+forced cookie north-8111.links.test to south-8111.links.test 404
+forced cookie north-8222.links.test to north-8111.links.test 404
+forced cookie north-8222.links.test to south-8111.links.test 404
+forced cookie south-8111.links.test to north-8111.links.test 404
+forced cookie south-8111.links.test to north-8222.links.test 404
+north-8111.links.test fresh 404 marker north:8111 matched False
+north-8222.links.test fresh 404 marker north:8222 matched False
+south-8111.links.test fresh 404 marker south:8111 matched False
+south-8222.links.test fresh 200 marker south:8222 matched True
+blocked validation UDP 53 PermissionError
+blocked validation TCP 53 TimeoutError
+DNS drops UDP TCP [1, 1]
+owner ValidationError 400 [('_common.py', 103), ('_common.py', 74), ('_certificates.py', 82), ('_transport.py', 1064), ('_transport.py', 1099), ('_transport.py', 1526)]
+ACME totals 2 orders 2 signed failure False
+VBOX-019 ['owner']

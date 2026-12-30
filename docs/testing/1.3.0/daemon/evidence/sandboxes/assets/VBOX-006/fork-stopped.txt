@@ -1,0 +1,78 @@
+mkfs.xfs version 6.18.0
+5426bd917aec29c81c4aaf68c8dffe83c85346dc
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+4b81bbe8522a1b619090f855bf82b64229a10143e92370ae70f05834cf98f8ea
+be7109553ca20c57f8e8e241a1a41b88718d0686da1cf96f4fc67600d118919d  host
+3828e0d892f1e0c546de0ec87d19af5a0ebdf8eb804b4785269e68e2c961a75a  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+load 2.3125
+App only_for rejected before deployment 1
+Job only_for rejected before deployment 1
+machine install xfsprogs for mkfs.xfs
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 01:27:14] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:27:14] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 01:27:14] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+distinct guest roots 2
+first TLS own, peer, stand-in 1 0 1
+second TLS own, peer, stand-in 1 0 1
+requests 6
+/echo real header, real body, header equals body 1 0 0
+/basic real header, real body, header equals body 1 0 0
+/plain real header, real body, header equals body 0 0 1
+/second real header, real body, header equals body 0 0 1
+/redirect real header, real body, header equals body 1 0 0
+/follow real header, real body, header equals body 0 0 1
+used client boot, pid, identity 112b766d-f5f2-4176-8360-6346578eb020 662 72fc0029a153
+used environment of a new command: entries, matches 10 0 1
+used environment of 4 processes: entries, matches 20 0 1
+used regular files, bytes, matches 12540 395447219 0 1
+used client memory regions, bytes, skipped, matches 137 31711232 0 0 1
+used memory of 4 processes: regions, bytes, skipped, matches 238 68296704 0 0 3
+used client command listed and running True
+used command logs, bytes, matches 3 269 0 1
+used returned bytes, matches 1045 0 1 masked echoes 2
+first asleep: state asleep engine unit inactive saved memory bytes, matches 1073741824 0 11
+engine requests ['vmm.ping', 'vm.restore CopyOnWrite', 'vm.resume', 'vm.info']
+woken: state running boot 112b766d-f5f2-4176-8360-6346578eb020 same boot True restarted_at None
+woken client boot, pid, identity 112b766d-f5f2-4176-8360-6346578eb020 662 72fc0029a153
+woken environment of a new command: entries, matches 10 0 1
+woken environment of 4 processes: entries, matches 20 0 1
+woken regular files, bytes, matches 12542 395447328 0 1
+woken client memory regions, bytes, skipped, matches 137 33718272 0 0 1
+woken memory of 4 processes: regions, bytes, skipped, matches 238 68300800 0 0 3
+woken client command listed and running True
+woken command logs, bytes, matches 5 499 0 1
+woken returned bytes, matches 1025 0 1 masked echoes 2
+woken: same client True
+fork: another sandbox True state running
+forked client boot, pid, identity 112b766d-f5f2-4176-8360-6346578eb020 662 72fc0029a153
+forked environment of a new command: entries, matches 10 0 1
+forked environment of 3 processes: entries, matches 13 0 1
+forked regular files, bytes, matches 12544 395447435 0 1
+forked client memory regions, bytes, skipped, matches 137 33718272 0 0 1
+forked memory of 3 processes: regions, bytes, skipped, matches 101 31293440 0 0 2
+forked client command listed and running False
+first: state running reason None restarted_at None
+2026-12-30T01:27:24.946339+00:00 machine systemd[1]: Stopping nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-1/api.sock...
+2026-12-30T01:27:24.962364+00:00 machine systemd[1]: nca-sandbox@sb_000000000001.service: Deactivated successfully.
+2026-12-30T01:27:24.962520+00:00 machine systemd[1]: Stopped nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-1/api.sock.
+2026-12-30T01:27:24.962692+00:00 machine systemd[1]: nca-sandbox@sb_000000000001.service: Consumed 3.122s CPU time over 5.083s wall clock time, 1G memory peak.
+2026-12-30T01:27:26.266012+00:00 machine systemd[1]: Starting nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-2/api.sock...
+2026-12-30T01:27:26.295155+00:00 machine systemd[1]: Started nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-2/api.sock.
+-- No entries --
+guest error lines []
+unrestricted environment entries, matches 9 1
+unrestricted memory of 3 processes: matches 4
+unrestricted asleep: state asleep engine unit inactive saved memory bytes, matches 1073741824 11 0
+AssertionError None [('check.py', 291), ('check.py', 274), ('check.py', 239), ('check.py', 139)]

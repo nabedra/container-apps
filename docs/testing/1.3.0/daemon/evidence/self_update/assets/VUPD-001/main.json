@@ -1,0 +1,649 @@
+{
+ "run": {
+  "start_call_wall": 1798587588.324,
+  "window_s": 165.9,
+  "update_started_to_finished_s": 133.75,
+  "call_answer": {
+   "state": "updating",
+   "target": "1.3.1",
+   "version": "1.3.0"
+  },
+  "uptime_start": "23:38:52 up 1 day, 15:46,  1 user,  load average: 5.55, 10.17, 11.17",
+  "uptime_end": "23:42:41 up 1 day, 15:50,  1 user,  load average: 1.12, 5.24, 8.94"
+ },
+ "requests": {
+  "observed": "true",
+  "route": {
+   "sent_in_window": 3317,
+   "needed": 2985,
+   "failed_in_window": 0,
+   "covers_the_update": true,
+   "max_ms": 179.3,
+   "max_late_ms": 5.8,
+   "sent_in_all": 4391,
+   "failed_in_all": 0,
+   "failures": []
+  },
+  "pod": {
+   "sent_in_window": 3317,
+   "needed": 2985,
+   "failed_in_window": 0,
+   "covers_the_update": true,
+   "max_ms": 55.5,
+   "max_late_ms": 3.3,
+   "sent_in_all": 4384,
+   "failed_in_all": 0,
+   "failures": []
+  }
+ },
+ "deploys": {
+  "observed": "true",
+  "needed": 29,
+  "actions": [
+   "updated"
+  ],
+  "distinct_deployments": 33,
+  "in_window": 33,
+  "bad_in_window": 0,
+  "unfinished": 0,
+  "max_deploy_ms": 47.1,
+  "max_ready_ms": 12621.3,
+  "in_all": 44,
+  "ready_in_all": 44,
+  "bad": []
+ },
+ "setup": {
+  "observed": "true",
+  "roles": [
+   "controller",
+   "controller",
+   "controller",
+   "worker",
+   "worker"
+  ],
+  "nca_version_and_sha_is_the_runs": {
+   "m1": [
+    "nca 1.3.0 (admin API v3)",
+    true
+   ],
+   "m2": [
+    "nca 1.3.0 (admin API v3)",
+    true
+   ],
+   "m3": [
+    "nca 1.3.0 (admin API v3)",
+    true
+   ],
+   "m4": [
+    "nca 1.3.0 (admin API v3)",
+    true
+   ],
+   "m5": [
+    "nca 1.3.0 (admin API v3)",
+    true
+   ]
+  },
+  "web_pods": [
+   [
+    "web:0:59",
+    "m1",
+    true
+   ],
+   [
+    "web:1:59",
+    "m2",
+    true
+   ],
+   [
+    "web:2:59",
+    "m3",
+    true
+   ],
+   [
+    "web:3:59",
+    "m4",
+    true
+   ]
+  ],
+  "start_target": "1.3.1"
+ },
+ "all_on_b": {
+  "observed": "true",
+  "seconds_from_call": 134.5,
+  "nca_version_and_sha_is_b": {
+   "m1": [
+    "nca 1.3.1 (admin API v3)",
+    true
+   ],
+   "m2": [
+    "nca 1.3.1 (admin API v3)",
+    true
+   ],
+   "m3": [
+    "nca 1.3.1 (admin API v3)",
+    true
+   ],
+   "m4": [
+    "nca 1.3.1 (admin API v3)",
+    true
+   ],
+   "m5": [
+    "nca 1.3.1 (admin API v3)",
+    true
+   ]
+  }
+ },
+ "one_controller": {
+  "observed": "true",
+  "away_s": {
+   "m1": [
+    0.181
+   ],
+   "m2": [
+    0.681
+   ],
+   "m3": [
+    0.185
+   ]
+  },
+  "away_at": {
+   "m1": [
+    [
+     79.607,
+     79.788
+    ]
+   ],
+   "m2": [
+    [
+     26.004,
+     26.685
+    ]
+   ],
+   "m3": [
+    [
+     52.314,
+     52.499
+    ]
+   ]
+  },
+  "overlapping_gaps": [],
+  "polls_with_two_controllers_updating": 0,
+  "first_such_polls": []
+ },
+ "leader_last": {
+  "observed": "true",
+  "leader_at_start": "m1",
+  "controller_move_order": [
+   "m2",
+   "m3",
+   "m1"
+  ],
+  "controller_updated_event_order": [
+   "m2",
+   "m3",
+   "m1"
+  ],
+  "hand_over_logged_by": [
+   "m1"
+  ]
+ },
+ "deploy_endpoint": {
+  "observed": "true",
+  "endpoint": "https://172.31.225.12:7400",
+  "machine": "m2",
+  "leader_at_start": "m1",
+  "moved_as_controller_number": 1
+ },
+ "one_after_another": {
+  "observed": "true",
+  "moves": [
+   {
+    "machine": "m2",
+    "id": "0000000000000002",
+    "role": "controller",
+    "download_at_s": 1.168,
+    "restart_at_s": 25.995,
+    "active_at_s": 27.253
+   },
+   {
+    "machine": "m3",
+    "id": "0000000000000003",
+    "role": "controller",
+    "download_at_s": 27.56,
+    "restart_at_s": 52.308,
+    "active_at_s": 52.74
+   },
+   {
+    "machine": "m1",
+    "id": "0000000000000001",
+    "role": "controller",
+    "download_at_s": 54.842,
+    "restart_at_s": 79.599,
+    "active_at_s": 80.797
+   },
+   {
+    "machine": "m4",
+    "id": "0000000000000004",
+    "role": "worker",
+    "download_at_s": 82.25,
+    "restart_at_s": 107.429,
+    "active_at_s": 107.842
+   },
+   {
+    "machine": "m5",
+    "id": "0000000000000005",
+    "role": "worker",
+    "download_at_s": 108.512,
+    "restart_at_s": 133.449,
+    "active_at_s": 133.85
+   }
+  ],
+  "gaps_between_moves": [
+   {
+    "next": "m3",
+    "after": "m2",
+    "s_after_the_one_before_was_active": 0.307
+   },
+   {
+    "next": "m1",
+    "after": "m3",
+    "s_after_the_one_before_was_active": 2.102
+   },
+   {
+    "next": "m4",
+    "after": "m1",
+    "s_after_the_one_before_was_active": 1.454
+   },
+   {
+    "next": "m5",
+    "after": "m4",
+    "s_after_the_one_before_was_active": 0.67
+   }
+  ],
+  "polls_out_of_order": 0,
+  "first_such_polls": [],
+  "workers_after_all_controllers": true
+ },
+ "pods_untouched": {
+  "observed": "true",
+  "before": {
+   "web:0:59": [
+    "m1",
+    "bd1417aaeb78",
+    "2026-12-29T23:38:51.340293198Z"
+   ],
+   "web:1:59": [
+    "m2",
+    "d89677b219de",
+    "2026-12-29T23:38:51.338047096Z"
+   ],
+   "web:2:59": [
+    "m3",
+    "59dff43f75c6",
+    "2026-12-29T23:38:51.316778906Z"
+   ],
+   "web:3:59": [
+    "m4",
+    "5c114cdba77d",
+    "2026-12-29T23:38:51.340130518Z"
+   ]
+  },
+  "after": {
+   "web:0:59": [
+    "m1",
+    "bd1417aaeb78",
+    "2026-12-29T23:38:51.340293198Z"
+   ],
+   "web:1:59": [
+    "m2",
+    "d89677b219de",
+    "2026-12-29T23:38:51.338047096Z"
+   ],
+   "web:2:59": [
+    "m3",
+    "59dff43f75c6",
+    "2026-12-29T23:38:51.316778906Z"
+   ],
+   "web:3:59": [
+    "m4",
+    "5c114cdba77d",
+    "2026-12-29T23:38:51.340130518Z"
+   ]
+  },
+  "machines_with_a_web_pod": 4
+ },
+ "events": {
+  "observed": "true",
+  "stream": [
+   [
+    "update.available",
+    null,
+    0.105
+   ],
+   [
+    "update.started",
+    null,
+    0.105
+   ],
+   [
+    "update.machine_updated",
+    "m2",
+    27.273
+   ],
+   [
+    "update.machine_updated",
+    "m3",
+    52.742
+   ],
+   [
+    "update.machine_updated",
+    "m1",
+    80.802
+   ],
+   [
+    "update.machine_updated",
+    "m4",
+    107.861
+   ],
+   [
+    "update.machine_updated",
+    "m5",
+    133.851
+   ],
+   [
+    "update.finished",
+    null,
+    133.851
+   ]
+  ]
+ },
+ "status_during": {
+  "observed": "true",
+  "polls": 134,
+  "failed": 0,
+  "wrong": 0,
+  "straddling_an_edge": [],
+  "wrong_examples": [],
+  "polls_showing_updating": {
+   "m1": 26,
+   "m2": 26,
+   "m3": 26,
+   "m4": 26,
+   "m5": 25
+  },
+  "machine_states_seen": [
+   "updated",
+   "updating",
+   "waiting"
+  ],
+  "failed_errors": [],
+  "polls_in_all": 221,
+  "poll_errors_in_all": 0
+ },
+ "status_after": {
+  "observed": "true",
+  "status": {
+   "version": "1.3.1",
+   "target": null,
+   "state": "idle",
+   "reason": null
+  },
+  "machines": [
+   [
+    "m1",
+    "1.3.1",
+    "updated"
+   ],
+   [
+    "m2",
+    "1.3.1",
+    "updated"
+   ],
+   [
+    "m3",
+    "1.3.1",
+    "updated"
+   ],
+   [
+    "m4",
+    "1.3.1",
+    "updated"
+   ],
+   [
+    "m5",
+    "1.3.1",
+    "updated"
+   ]
+  ]
+ },
+ "old_refused": {
+  "observed": "true",
+  "exit_status": 1,
+  "output": "error: incompatible_api: daemon version 1.3.0 cannot talk to nca 1.3.1 (same version required, except between the versions of a running update)",
+  "machines_listed": 5,
+  "binary_version": "nca 1.3.0 (admin API v3)"
+ },
+ "second_start": {
+  "observed": "true",
+  "sdk_answer": {
+   "state": "idle",
+   "target": null,
+   "last_check": {
+    "at": 1798587773.302,
+    "result": "up_to_date",
+    "version": "1.3.1",
+    "message": "the cluster is up to date: every machine runs nca 1.3.1, the version the source offers"
+   }
+  },
+  "cli_answer": {
+   "state": "idle",
+   "target": null,
+   "last_check": {
+    "at": 1798587774058,
+    "message": "the cluster is up to date: every machine runs nca 1.3.1, the version the source offers",
+    "result": "up_to_date",
+    "version": "1.3.1"
+   }
+  },
+  "changed_on_machines": [],
+  "web_containers_same": true,
+  "events_after_finish": [
+   [
+    "update.stopped",
+    null,
+    "the cluster is up to date: every machine runs nca 1.3.1, the version the source offers"
+   ],
+   [
+    "update.stopped",
+    null,
+    "the cluster is up to date: every machine runs nca 1.3.1, the version the source offers"
+   ],
+   [
+    "update.stopped",
+    null,
+    "the cluster is up to date: every machine runs nca 1.3.1, the version the source offers"
+   ]
+  ]
+ },
+ "cli_status": {
+  "observed": "true",
+  "differences": [],
+  "text_matches": true,
+  "text": [
+   "version     1.3.1",
+   "target      -",
+   "state       idle",
+   "automatic   false",
+   "source      https://172.31.225.40:8443",
+   "last check  2026-12-29T23:39:48Z",
+   "result      nca 1.3.1 is a newer release; the cluster moves to it",
+   "next check  -",
+   "",
+   "MACHINE           ROLE        VERSION  STATE",
+   "0000000000000001  controller  1.3.1    updated",
+   "0000000000000002  controller  1.3.1    updated",
+   "0000000000000003  controller  1.3.1    updated",
+   "0000000000000004  worker      1.3.1    updated",
+   "0000000000000005  worker      1.3.1    updated"
+  ]
+ },
+ "journal_warning_counts": {
+  "m1": 18,
+  "m2": 0,
+  "m3": 0,
+  "m4": 0,
+  "m5": 0
+ },
+ "load": {
+  "samples_in_window": 82,
+  "load1_min": 0.66,
+  "load1_max": 3.27,
+  "samples_with_a_rustc": 1,
+  "failed_requests": {
+   "route": [],
+   "pod": []
+  }
+ },
+ "ingress_containers": {
+  "before": {
+   "m1": [],
+   "m2": [],
+   "m3": [],
+   "m4": [],
+   "m5": []
+  },
+  "after": {
+   "m1": [],
+   "m2": [],
+   "m3": [],
+   "m4": [],
+   "m5": []
+  }
+ },
+ "web_pods_cpu": {
+  "before": {
+   "web:0:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 277145,
+     "user_usec": 45493,
+     "system_usec": 231652,
+     "nice_usec": 0,
+     "nr_periods": 306,
+     "nr_throttled": 2,
+     "throttled_usec": 240286,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:1:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1127870,
+     "user_usec": 85216,
+     "system_usec": 1042653,
+     "nice_usec": 0,
+     "nr_periods": 494,
+     "nr_throttled": 3,
+     "throttled_usec": 294506,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:2:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 284652,
+     "user_usec": 113861,
+     "system_usec": 170791,
+     "nice_usec": 0,
+     "nr_periods": 319,
+     "nr_throttled": 3,
+     "throttled_usec": 362310,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:3:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 300649,
+     "user_usec": 44873,
+     "system_usec": 255776,
+     "nice_usec": 0,
+     "nr_periods": 323,
+     "nr_throttled": 3,
+     "throttled_usec": 207647,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   }
+  },
+  "after": {
+   "web:0:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1037368,
+     "user_usec": 139300,
+     "system_usec": 898067,
+     "nice_usec": 0,
+     "nr_periods": 1350,
+     "nr_throttled": 4,
+     "throttled_usec": 268440,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:1:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 4810528,
+     "user_usec": 447987,
+     "system_usec": 4362541,
+     "nice_usec": 0,
+     "nr_periods": 2199,
+     "nr_throttled": 17,
+     "throttled_usec": 1031316,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:2:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1034769,
+     "user_usec": 228914,
+     "system_usec": 805854,
+     "nice_usec": 0,
+     "nr_periods": 1316,
+     "nr_throttled": 9,
+     "throttled_usec": 885433,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   },
+   "web:3:59": {
+    "cpu_limit": 0.05,
+    "cpu_stat": {
+     "usage_usec": 1064385,
+     "user_usec": 135355,
+     "system_usec": 929030,
+     "nice_usec": 0,
+     "nr_periods": 1332,
+     "nr_throttled": 9,
+     "throttled_usec": 644683,
+     "nr_bursts": 0,
+     "burst_usec": 0
+    }
+   }
+  }
+ },
+ "leader_ids_seen": [
+  "m1",
+  "m2"
+ ],
+ "builds": {
+  "A": "3be70cd99114ec239d555d073707f58d140ee862c7b2cad0cbfa8b9f5a9fcdce",
+  "B": "085765182ed32892b2efa30a232e1e5447d31d2f3b625ef76e1c10593fca7cf8"
+ }
+}

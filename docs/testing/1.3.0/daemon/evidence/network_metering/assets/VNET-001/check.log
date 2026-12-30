@@ -1,0 +1,166 @@
+b27530db2a0130605189015a0d8b33f5cb67a6ba
+Tue Dec 29 21:44:07 UTC 2026
+7.0.0-1020-azure
+28.0.4
+Python 3.12.3
+nca 1.3.0
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea
+The push refers to repository [127.0.0.1:32768/vnet/python]
+108a555d30ec: Preparing
+75395b4cc77d: Preparing
+22984515bfb7: Preparing
+ec942b7e34ff: Preparing
+108a555d30ec: Pushed
+22984515bfb7: Pushed
+75395b4cc77d: Pushed
+ec942b7e34ff: Pushed
+fixture: digest: sha256:bfd336f8bf3b1863ab3853a235be05e1f065db003993d7340f6a3f29f50b5f08 size: 1159
+fixture: Pulling from vnet/python
+Digest: sha256:bfd336f8bf3b1863ab3853a235be05e1f065db003993d7340f6a3f29f50b5f08
+Status: Downloaded newer image for 172.31.236.29:5000/vnet/python:fixture
+172.31.236.29:5000/vnet/python:fixture
+fixture: Pulling from vnet/python
+Digest: sha256:bfd336f8bf3b1863ab3853a235be05e1f065db003993d7340f6a3f29f50b5f08
+Status: Downloaded newer image for 172.31.236.29:5000/vnet/python:fixture
+172.31.236.29:5000/vnet/python:fixture
+fixture: Pulling from vnet/python
+Digest: sha256:bfd336f8bf3b1863ab3853a235be05e1f065db003993d7340f6a3f29f50b5f08
+Status: Downloaded newer image for 172.31.236.29:5000/vnet/python:fixture
+172.31.236.29:5000/vnet/python:fixture
+up: machines m1 m2 m3 on nca-rel-vnet123-net (172.31.236.0/24), client host 172.31.236.30
+m1
+26.1.5+dfsg1 io.containerd.runc.v2
+nftables v1.1.3 (Commodore Bullmoose #4)
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea  /usr/local/bin/nca
+m2
+26.1.5+dfsg1 io.containerd.runc.v2
+nftables v1.1.3 (Commodore Bullmoose #4)
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea  /usr/local/bin/nca
+m3
+26.1.5+dfsg1 io.containerd.runc.v2
+nftables v1.1.3 (Commodore Bullmoose #4)
+bf9b9f17b2ec0df02f074552884437f683a5622d3229eace0debc94ae8348aea  /usr/local/bin/nca
+warning: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+   Compiling libsqlite3-sys v0.40.0
+21:44:41.553 cluster: ClusterStatus(id='bb0917e7-0b0a-4d91-b7bb-bda444fa6189', name='vnet', revision=0, leader_id='0000000000000001', voter_ids=['0000000000000001'], voter_addresses={'0000000000000001': '172.31.236.11:7400'}, quorum_available=True, machine_count=3, app_count=0, pod_count=0, voters_ready=1, voters_current=1, voters_target=3, voter_zones=0, voter_action='grow', voter_blocker='need 2 trusted machines')
+21:44:41.568 deploy: Deployment(id='d-1', kind='batch', resource_id='app/sink,app/src,app/third,usage_webhook/usage_webhook', app_id=None, revision=1, action='created', changes=[Change(action='create', kind='app', resource_id='sink', requires_rollout=True), Change(action='create', kind='route', resource_id='sink.vnet.test/', requires_rollout=False), Change(action='create', kind='app', resource_id='src', requires_rollout=True), Change(action='create', kind='app', resource_id='third', requires_rollout=True), Change(action='create', kind='usage_webhook', resource_id='usage_webhook', requires_rollout=False)])
+21:44:42.713 sink pod sink:0:36 on m2 container 917f444362a9 address 100.64.1.2; src pod src:0:36 on m3 container 6ae713ef4bea address 100.64.2.2
+21:44:42.716 usage webhook status: UsageStatus(url='https://172.31.236.30:8443/', secret=Secret('usage-signing-key'), every='10s', split_by=None, undelivered=1, oldest_undelivered=datetime.datetime(2026, 12, 29, 21, 44, 42, 126000, tzinfo=datetime.timezone.utc), last_error=None, version=1)
+21:44:42.719 usage.test: ok=True receiver answered 200
+21:45:05.388 xfer ('m3', '6ae713ef4bea') post http://sink.internal:8080/up 50 - -> {'op': 'post', 'url': 'http://sink.internal:8080/up', 'status': 200, 'bytes': 52428800, 'secs': 0.327, 'start_ms': 1798580705045, 'end_ms': 1798580705372}
+   Compiling rusqlite v0.43.0
+   Compiling nabedra-container-apps v1.3.0 (/tmp/tmp.iGlGiMEyYM/control/daemon)
+21:45:23.937 STEP 1 src uploads 50 MiB to sink over the private network
+21:45:23.937     transfer: 52428800 bytes read by the server, sent in 0.327 s, answer 200
+21:45:23.937     sink address 100.64.1.2 on m2, src address 100.64.2.2 on m3; on m3: 100.64.1.2 dev nca-wg src 100.64.2.1 uid 0
+    cache
+21:45:23.937     WireGuard nca-wg transfer counters summed over m2 and m3 (rx, tx): before 2692, 2564; after 56102536, 56102104; growth rx 53.501 MiB tx 53.501 MiB
+21:45:23.937     src private_bytes: +52488752 bytes = 50.057 MiB (bound 50..55 MiB): in bounds
+21:45:23.937     sink private_bytes: +238442 bytes = 0.227 MiB (bound < 3 MiB): in bounds
+21:45:23.937     sink ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)
+21:45:23.937     sink egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)
+21:45:23.937     src ingress_bytes: +2890 bytes = 0.003 MiB (no bound in the record)
+21:45:23.937     src egress_bytes: +2588 bytes = 0.002 MiB (no bound in the record)
+21:45:23.937     records after the snapshot: 12
+21:45:24.627 xfer None get http://172.31.236.11/down?mib=50 50 sink.vnet.test -> {'op': 'get', 'url': 'http://172.31.236.11/down?mib=50', 'status': 200, 'bytes': 52428800, 'secs': 0.342, 'start_ms': 1798580724272, 'end_ms': 1798580724614}
+21:45:43.129 STEP 2 a client outside the cluster downloads 50 MiB from sink through its route
+21:45:43.129     transfer: 52428800 bytes read in 0.342 s, answer 200, via the ingress 172.31.236.11 with Host sink.vnet.test
+21:45:43.129     sink egress_bytes: +52542339 bytes = 50.108 MiB (bound 50..55 MiB): in bounds
+21:45:43.129     sink private_bytes: +0 bytes = 0.000 MiB (bound < 1 MiB): in bounds
+21:45:43.129     sink ingress_bytes: +187263 bytes = 0.179 MiB (no bound in the record)
+21:45:43.129     src ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)
+21:45:43.129     src egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)
+21:45:43.129     src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+warning: unused variable: `hostmask`
+  --> src/net/meter.rs:69:9
+   |
+69 |     let hostmask = block.hostmask();
+   |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_hostmask`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+21:45:43.865 xfer None post http://172.31.236.11/up 50 sink.vnet.test -> {'op': 'post', 'url': 'http://172.31.236.11/up', 'status': 200, 'bytes': 52428800, 'secs': 0.379, 'start_ms': 1798580743472, 'end_ms': 1798580743851}
+21:46:02.359 STEP 3 the client uploads 50 MiB to sink through the route
+21:46:02.359     transfer: 52428800 bytes read by the server, sent in 0.379 s, answer 200
+21:46:02.359     sink ingress_bytes: +53109281 bytes = 50.649 MiB (bound 50..55 MiB): in bounds
+21:46:02.359     sink egress_bytes: +339138 bytes = 0.323 MiB (no bound in the record)
+21:46:02.359     sink private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+21:46:02.359     src ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)
+21:46:02.359     src egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)
+21:46:02.359     src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+21:46:02.705 xfer ('m3', '6ae713ef4bea') get http://172.31.236.30:8081/down?mib=50 50 - -> {'op': 'get', 'url': 'http://172.31.236.30:8081/down?mib=50', 'status': 200, 'bytes': 52428800, 'secs': 0.03, 'start_ms': 1798580762659, 'end_ms': 1798580762689}
+21:46:23.473 xfer ('m3', '6ae713ef4bea') post http://172.31.236.30:8081/up 50 - -> {'op': 'post', 'url': 'http://172.31.236.30:8081/up', 'status': 200, 'bytes': 52428800, 'secs': 0.032, 'start_ms': 1798580783426, 'end_ms': 1798580783458}
+21:46:44.038 STEP 4 src downloads 50 MiB from the outside HTTP server, then uploads 50 MiB to it
+21:46:44.038     download: 52428800 bytes in 0.03 s, answer 200 from http://172.31.236.30:8081
+21:46:44.038     src ingress_bytes: +52508869 bytes = 50.076 MiB (bound 50..55 MiB): in bounds
+21:46:44.038     (download) sink ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)
+21:46:44.038     (download) sink egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)
+21:46:44.038     (download) sink private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+21:46:44.038     (download) src egress_bytes: +62234 bytes = 0.059 MiB (no bound in the record)
+21:46:44.038     (download) src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+21:46:44.038     upload: 0.032 s, answer 200
+21:46:44.038     src egress_bytes: +52508004 bytes = 50.076 MiB (bound 50..55 MiB): in bounds
+21:46:44.038     (upload) sink ingress_bytes: +2734 bytes = 0.003 MiB (no bound in the record)
+21:46:44.038     (upload) sink egress_bytes: +2448 bytes = 0.002 MiB (no bound in the record)
+21:46:44.038     (upload) sink private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+21:46:44.038     (upload) src ingress_bytes: +71632 bytes = 0.068 MiB (no bound in the record)
+21:46:44.038     (upload) src private_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+21:46:46.835 deploy of third connects_to [sink] -> [src]: action updated
+21:46:50.704 xfer ('m3', '6ae713ef4bea') post http://sink.internal:8080/up 50 - 8 -> {'op': 'post', 'url': 'http://sink.internal:8080/up', 'status': 200, 'bytes': 52428800, 'secs': 6.25, 'start_ms': 1798580804438, 'end_ms': 1798580810688}
+21:47:03.208 STEP 6 a deploy that changes connects_to of a third app is committed in the middle of a repeat of transfer (1)
+21:47:03.208     transfer started 1798580804331, ended 1798580810705 (ms), 6.25 s at 8 MiB/s at most; the deploy was sent at 1798580806831 and answered at 1798580806835: inside the transfer (2500 ms after its start, 3870 ms before its end)
+21:47:03.208     policy table (inet nca) sha256 before/after per machine: m1: 182bdd1292 -> 182bdd1292; m2: 7771175592 -> 1dbb401774; m3: 7bd0f42d31 -> 27a661f095
+21:47:03.208     src private_bytes: +52516608 bytes = 50.084 MiB (bound 50..55 MiB): in bounds
+21:47:03.208     sink private_bytes: +401890 bytes = 0.383 MiB (bound < 3 MiB): in bounds
+21:47:03.208     sink ingress_bytes: +2838 bytes = 0.003 MiB (no bound in the record)
+21:47:03.208     sink egress_bytes: +2500 bytes = 0.002 MiB (no bound in the record)
+21:47:03.208     src ingress_bytes: +2890 bytes = 0.003 MiB (no bound in the record)
+21:47:03.208     src egress_bytes: +2588 bytes = 0.002 MiB (no bound in the record)
+21:47:23.962 STEP 5 Docker tx_bytes against egress_bytes + private_bytes over the whole run, for sink and src
+21:47:23.962     sink: Docker tx_bytes 53821425 ({'eth0': {'tx_bytes': 53821425, 'rx_bytes': 159985824}}); egress_bytes 52897337 + private_bytes 640332 = 53537669; (egress+private)/tx_bytes = 0.9947, difference -0.53 %: in bounds (5 %); ingress_bytes 53314733
+21:47:23.962     src: Docker tx_bytes 157669604 ({'eth0': {'tx_bytes': 157669604, 'rx_bytes': 53458819}}); egress_bytes 52586246 + private_bytes 105005360 = 157591606; (egress+private)/tx_bytes = 0.9995, difference -0.05 %: in bounds (5 %); ingress_bytes 52598778
+21:47:23.962     the sum is over every record of the app received since the deploy (the pods ran all of the run so far, steps 1 to 4 and 6); the container ids are those of the pods at the start, none has been restarted yet
+21:47:24.133 apps.restart(src): Deployment(id='d-3', kind='app', resource_id='src', app_id='src', revision=2, action='restarted', changes=[])
+21:48:04.812 src restarted: old pod src:0:36 on m3 address 100.64.2.2; new pod src:0:111 on m3 address 100.64.2.4; ready at 1798580884812
+21:49:23.333 STEP 7 after apps.restart of src and 60 s with no transfer
+21:49:23.334     apps.restart sent at 1798580844130, answered at 1798580844133; the new pod was ready at 1798580884812 (40679 ms later); no transfer for the next 60 s; old pod address 100.64.2.2, new pod address 100.64.2.4 (another address)
+21:49:23.334     records of src with start >= the restart answer (1798580844133): 11
+21:49:23.334     src ingress_bytes in those records: 15948 bytes = 0.015 MiB (bound < 1 MiB): in bounds
+21:49:23.334     src egress_bytes in those records: 14280 bytes = 0.014 MiB (bound < 1 MiB): in bounds
+21:49:23.334     src private_bytes in those records: 0 bytes = 0.000 MiB (bound < 1 MiB): in bounds
+21:49:23.334     all records of src that arrived after the restart (including the one that spans it): ingress_bytes +20003, egress_bytes +17608, private_bytes +0
+21:49:23.334     records of src around the restart (id, start, end, ingress, egress, private):
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.16.1 1798580810007 1798580820010 1367 1224 5710888
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.17.1 1798580820010 1798580830008 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.18.1 1798580830008 1798580840007 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.19.1 1798580840007 1798580850011 4055 3328 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.20.1 1798580850011 1798580860008 2278 2040 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.21.1 1798580860008 1798580870008 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.22.1 1798580870008 1798580880007 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.23.1 1798580880007 1798580890008 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.24.1 1798580890008 1798580900009 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.25.1 1798580900009 1798580910006 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.26.1 1798580910006 1798580920006 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.27.1 1798580920006 1798580930007 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.28.1 1798580930007 1798580940008 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.29.1 1798580940008 1798580950008 1367 1224 0
+21:49:23.334       bb0917e7-0b0a-4d91-b7bb-bda444fa6189.1.30.1 1798580950008 1798580960006 1367 1224 0
+21:49:23.505 batches received: 31 (31 distinct), signatures ok: 31 of 31
+warning: `nabedra-container-apps` (lib) generated 1 warning (run `cargo fix --lib -p nabedra-container-apps` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 8m 38s
+e21871c86708b5fc0297611995a92955ddc99dae7a0b1b8ef629410b124666d1
+21:53:22.051 negative control: step 2 on the build that classifies every peer as a pod
+21:53:22.146 m1: nca binary sha256 e21871c86708b5fc0297611995a92955ddc99dae7a0b1b8ef629410b124666d1
+21:53:22.207 m2: nca binary sha256 e21871c86708b5fc0297611995a92955ddc99dae7a0b1b8ef629410b124666d1
+21:53:22.267 m3: nca binary sha256 e21871c86708b5fc0297611995a92955ddc99dae7a0b1b8ef629410b124666d1
+21:53:22.331 sink pod sink:0:36 on m2 container 917f444362a9 address 100.64.1.2
+21:53:44.921 xfer None get http://172.31.236.11/down?mib=50 50 sink.vnet.test -> {'op': 'get', 'url': 'http://172.31.236.11/down?mib=50', 'status': 200, 'bytes': 52428800, 'secs': 0.352, 'start_ms': 1798581224557, 'end_ms': 1798581224909}
+21:54:03.380 STEP 2 (negative control, every peer a pod) a client outside the cluster downloads 50 MiB from sink through its route
+21:54:03.380     transfer: 52428800 bytes read in 0.352 s, answer 200
+21:54:03.380     sink egress_bytes: +0 bytes = 0.000 MiB (bound 50..55 MiB): OUT OF BOUNDS
+21:54:03.380     sink private_bytes: +52474783 bytes = 50.044 MiB (bound < 1 MiB): OUT OF BOUNDS
+21:54:03.380     sink ingress_bytes: +0 bytes = 0.000 MiB (no bound in the record)
+down: containers, volumes and network of nca-rel-vnet123 removed

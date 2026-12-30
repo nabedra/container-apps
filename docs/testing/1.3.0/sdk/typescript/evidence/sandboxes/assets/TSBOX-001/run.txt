@@ -1,0 +1,184 @@
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+sha256:33b04370062ca8b4d563ba0377445544888bdac2b2a6c9cd3297b5db4311c3f5
+mkfs.xfs version 6.18.0
+4ef03e576ff1a17808603e90d20d84eb70226747
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+29.1.3
+fixture image sha256:33b04370062ca8b4d563ba0377445544888bdac2b2a6c9cd3297b5db4311c3f5
+c0ca166fe2000a01e0df1b9fe012ad2f97b8d96dba637739e0cb9c2c82f1a40b
+da3bbe909075d01e5b1423a7235744c9be34cb915dc4c93566138cd9d5a2d4f7  host
+2bb026993287aa73eb02411f2be561d9fce100e89aefde2c4447e425c178131d  nca
+7ae4ace3fffaf4f726c46550984030cb9cd48d683f7af781c47146f900d3e019  good/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  good/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+33622efa33a2acd00f0a0a93dfe290ecedb3d2b09f1b238690ca468097e1c13b  -
+tag now sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339
+begin fixture
+machine install xfsprogs for mkfs.xfs
+begin no eligible machine
+pending pending no machine of this cluster can run sandboxes. Enable nested virtualization or add a supported Intel type such as m8i.large to aws.Machines ['pending', 'no machine of this cluster can run sandboxes. Enable nested virtualization or add a supported Intel type such as m8i.large to aws.Machines']
+matched no eligible machine
+machine install xfsprogs for mkfs.xfs
+10.90.24.1 - - [30/Dec/2026 02:07:40] "GET /release.json HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:07:40] "GET /release.json.sig HTTP/1.1" 200 -
+10.90.24.1 - - [30/Dec/2026 02:07:40] "GET /nca-sandbox-x86_64.tar.zst HTTP/1.1" 200 -
+machine preparing the sandbox runtime and default image
+machine ready
+prepared default image
+begin plan snippet and named defaults
+named defaults stored internet True connects_to [] options equal ['connects_to', 'cpu', 'disk', 'env', 'files', 'image', 'image_credentials', 'internet', 'labels', 'memory', 'remove_after', 'setup', 'sleep_after', 'snapshot']
+snippet 0 0 sample marker True
+matched plan snippet and named defaults
+begin generated defaults
+metadata ['running', '0000000000000001', 2, 4294967296, 21474836480, {}, '10m', '1d'] IDs and dates checked against v3, restarted and copied set False False
+generated defaults stored internet True connects_to [] options equal ['connects_to', 'cpu', 'disk', 'env', 'files', 'image', 'image_credentials', 'internet', 'labels', 'memory', 'remove_after', 'setup', 'sleep_after', 'snapshot']
+matched generated defaults
+begin quota
+pending pending team=other holds 0 of its quota of 1 cores and this sandbox needs 2 ['pending', 'team=other holds 0 of its quota of 1 cores and this sandbox needs 2']
+matched quota
+begin setup
+begin setup reuse, metadata, lists
+metadata ['running', '0000000000000001', 2, 4294967296, 21474836480, {'team': 'ml'}, '1h', '30d'] IDs and dates checked against v3, restarted and copied set False False
+created stored internet ['example.com'] connects_to ['db'] options equal ['connects_to', 'cpu', 'disk', 'env', 'files', 'image', 'image_credentials', 'internet', 'labels', 'memory', 'remove_after', 'setup', 'sleep_after', 'snapshot']
+matched setup reuse, metadata, lists
+begin names of operations and properties
+cluster.sandboxes has create get list remove snapshots
+cluster.sandboxes.snapshots has list remove
+box has browser commands copied_at cpu created_at disk download edit files fork forward id labels machine memory name python read reason refresh remove remove_after resize restarted_at run save screen shell sleep sleep_after start state upload url used_at write
+box.screen has click key screenshot scroll type
+command has at background command exit_code first id logs next output stop stream timed_out wait write
+TypeScript cluster has close closed cluster_id endpoint sandboxes
+the filter finds in Python apps deploy jobs machine_scale machines
+matched names of operations and properties
+begin command
+command 9 'first\nthird\n' 'second\n' 'first\nsecond\nthird\n'
+matched command
+begin timeout
+timeout 124 True 'before\n'
+matched timeout
+begin stream
+stream [[True, 'stdout', 0, 6, '73746172740a', 'start\n', True], [True, 'stderr', 6, 11, '646f6e650a', 'done\n', True]] 0
+matched stream
+begin start resume write stop wait
+reconnected [True, True, True, None, 0, 6, False, True, 'ack-hello\n', 'ack-hello\n', 137, False, 'ready\nack-hello\n'] [True, True, True, None, 0, 6, False, True, 'ack-hello\n', 'ack-hello\n', 137, False, 'ready\nack-hello\n']
+matched start resume write stop wait
+begin shell
+shell '/case\ncart\nfound\n'
+matched shell
+begin python import
+python import exit 0 next 0 stdout '' stderr '' value None images [] error None
+matched python import
+begin python chart
+python chart exit 0 next 0 stdout '' stderr '' value 42 images ['19293 bytes eb212f3010b0'] error None
+matched python chart
+begin python error
+python traceback exit 1 next 0 stdout '' stderr '' value None images [] error 'Traceback (most recent call last):\n  File "<string>", line 54, in <module>\n  File "<string>", line 34, in evaluate\n  File "<sandbox>", line 1, in <module>\nZeroDivisionError: division by zero\n'
+matched python error
+begin python after
+python after the error exit 0 next 5 stdout 'kept\n' stderr '' value [12, 30] images [] error None
+matched python after
+begin control: the comparison names what differs
+DIFFERS control.stdout | Python 'x\n' | TypeScript ''
+DIFFERS control.stderr | Python '' | TypeScript 'x\n'
+DIFFERS control.value | Python 1 | TypeScript 2
+control, live: named ['control.stdout', 'control.stderr', 'control.value']
+DIFFERS control.exit_code | Python 0 | TypeScript 1
+DIFFERS control.timed_out | Python False | TypeScript True
+DIFFERS control.next | Python 2 | TypeScript 3
+DIFFERS control.truncated | Python False | TypeScript True
+DIFFERS control.stdout | Python 'x\n' | TypeScript 'y'
+DIFFERS control.stderr | Python '' | TypeScript 'y'
+DIFFERS control.output | Python 'x\n' | TypeScript 'y'
+DIFFERS control.value | Python 1 | TypeScript 1.5
+DIFFERS control.images | Python [] | TypeScript ['8 bytes 4c4b6a3be131']
+DIFFERS control.error | Python None | TypeScript 'y'
+DIFFERS control fields | Python ['error', 'exit_code', 'id', 'images', 'next', 'output', 'stderr', 'stdout', 'timed_out', 'truncated', 'value'] | TypeScript ['error', 'exit_code', 'id', 'images', 'next', 'output', 'stderr', 'stdout', 'timed_out', 'value']
+DIFFERS control.truncated | Python False | TypeScript None
+control, one changed or missing field each: named ['control.exit_code', 'control.timed_out', 'control.next', 'control.truncated', 'control.stdout', 'control.stderr', 'control.output', 'control.value', 'control.images', 'control.error', 'control fields', 'control.truncated']
+matched control: the comparison names what differs
+begin files
+binary bytes 256 entries [{'name': 'proof', 'directory': False, 'size': 256}]
+matched files
+begin service
+matched service
+begin tunnel
+matched tunnel
+begin no_domain
+url without a domain Python ['ValidationError', 400, 'invalid', 'this cluster has no domain for sandboxes. Deploy Sandboxes(domain=...), or use nca box forward py 3000', None] TypeScript ['ValidationError', 400, 'invalid', 'this cluster has no domain for sandboxes. Deploy Sandboxes(domain=...), or use nca box forward py 3000', None]
+matched no_domain
+begin desktop
+screen 15926 bytes 41a712b9e865 15926 bytes 41a712b9e865 click enter wheel typed [1, 1, 3, 'running shoes'] [1, 1, 3, 'running shoes']
+matched desktop
+begin fork
+live fork running running 0 0
+matched fork
+begin links
+ACME order 1 *.links.test replaces previous False
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 1 lifetime 60 seconds
+ACME order 2 *.links.test replaces previous True
+DNS UDP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+DNS TCP 10.90.23.1 53 _acme-challenge.links.test proof matched, 3 outside REFUSED
+ACME signed *.links.test serial 2 lifetime 3600 seconds
+verified wildcard on ingress py-3000.links.test serial 2
+link public False HTTP 303 200 marker True
+link public False HTTP 303 200 marker True
+link public True HTTP None 200 marker True
+link public True HTTP None 200 marker True
+matched links
+begin save and snapshot lists
+saved bytes 21474836480 21474836480 labels {'team': 'ml'} stored False
+matched save and snapshot lists
+begin other get
+other get Python ['NotFoundError', 404, 'not_found', 'sandbox', None] TypeScript ['NotFoundError', 404, 'not_found', 'sandbox', None]
+matched other get
+begin other run
+other run Python ['NotFoundError', 404, 'not_found', 'sandbox', None] TypeScript ['NotFoundError', 404, 'not_found', 'sandbox', None]
+matched other run
+begin other snapshot
+other snapshot Python ['NotFoundError', 404, 'not_found', 'sandbox snapshot', None] TypeScript ['NotFoundError', 404, 'not_found', 'sandbox snapshot', None]
+matched other snapshot
+begin no unauthorized writes
+matched no unauthorized writes
+begin restore
+restored running running 0 0
+matched restore
+begin snapshot removal
+matched snapshot removal
+begin resize
+metadata ['running', '0000000000000001', 3, 5368709120, 22548578304, {'team': 'ml'}, '1h', '30d'] IDs and dates checked against v3, restarted and copied set False False
+matched resize
+begin sleep
+sleep ['asleep', 'asleep']
+matched sleep
+begin restart from disk
+metadata ['running', '0000000000000001', 3, 5368709120, 22548578304, {'team': 'ml'}, '1h', '30d'] IDs and dates checked against v3, restarted and copied set True False
+matched restart from disk
+begin remove
+matched remove
+matched fixture
+507 values compared between the SDKs
+wrong []
+
+== the machine
+commit 4ef03e576ff1a17808603e90d20d84eb70226747, files changed on top of it:
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+docker 29.1.3
+vCPUs 8
+MemTotal:       32308548 kB
+model name	: Intel(R) Xeon(R) 6975P-C
+c0ca166fe2000a01e0df1b9fe012ad2f97b8d96dba637739e0cb9c2c82f1a40b  debug/vbox019
+7ae4ace3fffaf4f726c46550984030cb9cd48d683f7af781c47146f900d3e019  debug/nca
+dfca383ce74e9d39cab670a164b4ea87f7ac01b5999e91eb386f83d6660d637b  NOTICE
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux

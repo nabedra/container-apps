@@ -19,7 +19,7 @@ fn wait(ctx: &Ctx<'_>, mut s: SandboxRecord, why: &str) -> Response {
         return Ok(Outcome::Ignored);
     }
     s.reason = Some(reason(why)?);
-    store(ctx, s, Some("sandbox.waiting"))
+    store(ctx, s, Some(event_type::SANDBOX_WAITING))
 }
 
 pub(super) fn place(ctx: &Ctx<'_>, mut s: SandboxRecord, machine: MachineId) -> Response {
@@ -66,7 +66,7 @@ pub(super) fn place(ctx: &Ctx<'_>, mut s: SandboxRecord, machine: MachineId) -> 
     s.ip = Some(alloc::pick_address(ctx, machine)?);
     s.reason = None;
     super::super::idle_episodes::end(ctx, machine)?;
-    store(ctx, s, Some("sandbox.starting"))
+    store(ctx, s, Some(event_type::SANDBOX_STARTING))
 }
 
 pub(super) fn evict(ctx: &Ctx<'_>, mut s: SandboxRecord) -> Response {
@@ -75,7 +75,7 @@ pub(super) fn evict(ctx: &Ctx<'_>, mut s: SandboxRecord) -> Response {
     }
     // Keep the reservation until the worker has deleted this incarnation.
     s.evicting = true;
-    store(ctx, s, Some("sandbox.evicting"))
+    store(ctx, s, Some(event_type::SANDBOX_EVICTING))
 }
 
 pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Response {
@@ -119,14 +119,17 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.fork_of = None;
                     s.snapshot_id = None;
                     s.used_at = s.used_at.max(ctx.at);
-                    "sandbox.running"
+                    event_type::SANDBOX_RUNNING
                 }
-                SandboxReport::Used
+                // The time of the use, not of this report. Otherwise each use
+                // would move the sleep and removal deadlines by up to a minute.
+                SandboxReport::Used { at }
                     if s.state == Running
                         && s.task.is_none()
+                        && (*at).min(ctx.at) > s.used_at
                         && ctx.at.saturating_sub(s.used_at) >= 60_000 =>
                 {
-                    s.used_at = ctx.at;
+                    s.used_at = (*at).min(ctx.at);
                     return store(ctx, s, None);
                 }
                 SandboxReport::Idle
@@ -138,7 +141,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         && !forking(ctx.c, &s.id)? =>
                 {
                     s.task = Some(SandboxTask::Sleep);
-                    "sandbox.sleeping"
+                    event_type::SANDBOX_SLEEPING
                 }
                 SandboxReport::Asleep
                     if s.state == Running && s.task == Some(SandboxTask::Sleep) =>
@@ -151,7 +154,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     // the final writes are durable. A final Copied acknowledgement
                     // must name the new sleeping version before it can leave.
                     s.copied_at = None;
-                    "sandbox.asleep"
+                    event_type::SANDBOX_ASLEEP
                 }
                 SandboxReport::Resized if s.state == Running => {
                     let Some(SandboxTask::Resize { cpu, memory, disk }) = s.task.take() else {
@@ -160,7 +163,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.spec.cpu = cpu;
                     s.spec.memory = memory;
                     s.spec.disk = disk;
-                    "sandbox.resized"
+                    event_type::SANDBOX_RESIZED
                 }
                 SandboxReport::Saved {
                     size,
@@ -201,7 +204,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         params![saved.id, saved.name, serde_json::to_string(&saved)?],
                     )?;
                     ctx.event(
-                        "sandbox.saved",
+                        event_type::SANDBOX_SAVED,
                         json!({"id":s.id,"name":s.name,"labels":s.spec.labels,
                         "snapshot":saved.name,"snapshot_id":saved.id,"size":size}),
                     )?;
@@ -227,7 +230,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                 {
                     s.copied_at = Some(*at);
                     s.generation = Some(generation.clone());
-                    "sandbox.copied"
+                    event_type::SANDBOX_COPIED
                 }
                 SandboxReport::CopyFailed
                     if (s.state == Running || (s.state == Asleep && !s.has_copy()))
@@ -240,7 +243,7 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         return Ok(Outcome::Ignored);
                     }
                     s.reason = Some(why.into());
-                    return store(ctx, s, Some("sandbox.copy_failed"));
+                    return store(ctx, s, Some(event_type::SANDBOX_COPY_FAILED));
                 }
                 SandboxReport::Failed { reason: why } if matches!(s.state, Starting | Running) => {
                     s.reason = Some(reason(why)?);
@@ -249,21 +252,21 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                     s.ip = None;
                     s.fork_of = None;
                     s.snapshot_id = None;
-                    return store(ctx, s, Some("sandbox.failed"));
+                    return store(ctx, s, Some(event_type::SANDBOX_FAILED));
                 }
                 SandboxReport::TaskFailed { reason: why }
                     if s.state == Running && s.task.is_some() =>
                 {
                     s.task = None;
                     s.reason = Some(reason(why)?);
-                    return store(ctx, s, Some("sandbox.operation_failed"));
+                    return store(ctx, s, Some(event_type::SANDBOX_OPERATION_FAILED));
                 }
                 SandboxReport::Removed if s.state == Removing => return delete(ctx, &s),
                 SandboxReport::Removed if s.evicting && s.can_release() => {
                     s.machine = None;
                     s.evicting = false;
                     s.restore = true;
-                    "sandbox.detached"
+                    event_type::SANDBOX_DETACHED
                 }
                 _ => return Ok(Outcome::Ignored),
             };
@@ -307,11 +310,11 @@ pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId, force: bool) ->
                 s.state = Pending;
             }
             s.reason = None;
-            store(ctx, s, Some("sandbox.detached"))?;
+            store(ctx, s, Some(event_type::SANDBOX_DETACHED))?;
         } else {
             s.state = Failed;
             s.reason = Some("the machine was removed without a stored sandbox disk".into());
-            store(ctx, s, Some("sandbox.failed"))?;
+            store(ctx, s, Some(event_type::SANDBOX_FAILED))?;
         }
     }
     for mut saved in snapshots(ctx.c)? {
@@ -328,7 +331,7 @@ pub(crate) fn machine_removed(ctx: &Ctx<'_>, machine: MachineId, force: bool) ->
             ctx.c
                 .execute("DELETE FROM sandbox_snapshot WHERE id=?1", [&saved.id])?;
             ctx.event(
-                "sandbox.snapshot_lost",
+                event_type::SANDBOX_SNAPSHOT_LOST,
                 json!({"id":saved.id,"name":saved.name,"labels":saved.labels}),
             )?;
         } else {

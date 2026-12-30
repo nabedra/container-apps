@@ -1,0 +1,34 @@
+run 1, load 6.1 at the start and 3.19 at the end
+  (1) FAIL: 290 of 6369 requests failed (m1 3184, m2 3185; sent at most 4 ms late; slowest answer 1507 ms): 288 status_503, 2 status_502
+  (2) PASS: 32 answers of v1 and 1046 of v2 in the 13.7 s of the rollout
+  (3) PASS: 0 of 2527 not v2 (2500 in the last 25 s, 2527 from 5 s after the end; the rollout: ready)
+  (4) PASS: 0 requests before the ready check of 3 new pods; the first came 32, 39, 47 ms after it, and the pods had listened for 3.0, 3.0, 3.1 s before it
+  (5) NOT OBSERVED: no old pod got SIGTERM
+  old container on m1: signal 9 22 ms after the start of its replacement and 13 ms after its last request, exit code 137
+  old container on m2: signal 9 21 ms after the start of its replacement and 10 ms after its last request, exit code 137
+  old container on m3: signal 9 23 ms after the start of its replacement and 11 ms after its last request, exit code 137
+run 2, load 4.26 at the start and 2.92 at the end
+  (1) PASS: 0 of 6753 requests failed (m1 3377, m2 3376; sent at most 15 ms late; slowest answer 340 ms)
+  (2) PASS: 592 answers of v1 and 1165 of v2 in the 17.6 s of the rollout
+  (3) PASS: 0 of 2528 not v2 (2501 in the last 25 s, 2528 from 5 s after the end; the rollout: ready)
+  (4) PASS: 0 requests before the ready check of 3 new pods; the first came 32, 222, 422 ms after it, and the pods had listened for 3.1, 3.1, 3.1 s before it
+  (5) PASS: 0 requests after the SIGTERM of 3 old pods; the last came 8.68, 8.68, 8.71 s before it
+  old container on m2: signal 15 never after the start of its replacement and 8680 ms after its last request, exit code 0
+  old container on m2: signal 15 never after the start of its replacement and 8675 ms after its last request, exit code 0
+  old container on m2: signal 15 never after the start of its replacement and 8714 ms after its last request, exit code 0
+run 3, load 3.85 at the start and 6.4 at the end
+  (1) PASS: 0 of 8008 requests failed (m1 4004, m2 4004; sent at most 14 ms late; slowest answer 1010 ms)
+  (2) PASS: 1746 answers of v1 and 1261 of v2 in the 30.1 s of the rollout
+  (3) PASS: 0 of 2528 not v2 (2500 in the last 25 s, 2528 from 5 s after the end; the rollout: ready)
+  (4) PASS: 0 requests before the ready check of 3 new pods; the first came 1312, 1413, 1706 ms after it, and the pods had listened for 3.0, 3.2, 3.0 s before it
+  (5) NOT OBSERVED: 0 requests after the SIGTERM of 2 old pods; the last came 8.46, 8.47 s before it
+  old container on m2: signal 15 never after the start of its replacement and 8474 ms after its last request, exit code 0
+  old container on m2: signal 15 never after the start of its replacement and 8455 ms after its last request, exit code 0
+  old container on m3: signal 9 32 ms after the start of its replacement and 7 ms after its last request, exit code 137
+all runs
+  (1) FAIL
+  (2) PASS
+  (3) PASS
+  (4) PASS
+  (5) NOT OBSERVED
+control: it failed (1), after SIGKILL to every old container under load
