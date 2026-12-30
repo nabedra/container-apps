@@ -93,6 +93,22 @@ def waits(box):
     return row
 
 
+def engine(box):
+    return Path("/proc") / shell("systemctl", "show", "-p", "MainPID", "--value", unit(box))
+
+
+def resident(box):
+    """Bytes of guest RAM the host holds for the engine, and bytes it swapped out. The original's RAM is its only
+    mapping of 1 GiB or more, private and without a file, so a page of it that is present was written by the guest."""
+    held = swapped = 0
+    for mapping in re.split(r"(?m)^(?=[0-9a-f]+-[0-9a-f]+ )", (engine(box) / "smaps").read_text())[1:]:
+        sizes = {key: int(value) << 10 for key, value in re.findall(r"(?m)^(\w+): +(\d+) kB$", mapping)}
+        if sizes["Size"] >= 1 << 30:
+            held += sizes["Anonymous"]
+            swapped += sizes["Swap"]
+    return held, swapped
+
+
 def health(label, box):
     """The engine's unit, its memory limits and what the kernel counted against them."""
     fields = dict(line.split("=", 1) for line in shell(
@@ -144,9 +160,9 @@ def trouble(box, since):
 
 
 @contextmanager
-def saving(box):
+def saving(box, written_by):
     """When the source's engine writes during a fork, by its own count every 5 ms, and what held it up."""
-    counter = Path("/proc") / shell("systemctl", "show", "-p", "MainPID", "--value", unit(box)) / "io"
+    counter = engine(box) / "io"
     before, began, rows, done = waits(box), time.time_ns(), [], threading.Event()
 
     def watch():
@@ -165,6 +181,7 @@ def saving(box):
         done.set()
         thread.join()
         if rows:
+            written_by.append(rows[-1][1] - rows[0][1])
             most = [at for at, written in rows if written > rows[0][1] + (1 << 20)]
             print("  the source's engine wrote", rows[-1][1] - rows[0][1] >> 20, "MiB, the first MiB after", *map(ms, most[:1]), "ms, the last after",
                   *map(ms, [next(at for at, written in rows if written > rows[-1][1] - (1 << 20))]), "ms")
@@ -255,6 +272,7 @@ class Forks:
     def __init__(self, source):
         self.source = source
         self.windows = []  # host times around every fork call
+        self.memory = []  # for every fork: the server's resident bytes, the host's before and after, swapped, saved
         self.commands = {}  # name -> (first sample, all draws) of the first command in a guest
         self.programs = {}  # the same of the program that was running when the copy was made
         self.beside = {}  # what the original's program drew first after the same moment
@@ -264,9 +282,11 @@ class Forks:
     def fork(self, stack, name):
         source = self.source
         health("before", source)
+        server = run(source, ASK + 'print(json.dumps(get("resident")))')
+        held, saved = resident(source), []
         began = time.time_ns()
         try:
-            with saving(source):
+            with saving(source, saved):
                 copy = source.fork(name)
         except Exception as error:
             print("NO fork", name, type(error).__name__, getattr(error, "status", None), error)
@@ -274,6 +294,10 @@ class Forks:
             raise
         ended = time.time_ns()
         self.windows.append((name, began, ended))
+        later = resident(source)
+        self.memory.append((server, held[0], later[0], max(held[1], later[1]), *(saved or [0])))
+        print("  resident, MiB: the source's server", server >> 20, "- the source on the host before", held[0] >> 20, "after", later[0] >> 20,
+              "swapped", self.memory[-1][3] >> 20, "- saved by its engine", self.memory[-1][4] >> 20)
         stack.enter_context(copy)
         try:
             draws = run(copy, FIRST)  # the first command this copy ever gets
@@ -346,8 +370,10 @@ def pauses(live, forks, out):
         worst = max(inside, key=lambda gap: gap[1])
         longest.append(worst[1])
         rows.append(f"{name} {ms(began - start)} {ms(ended - began)} {ms(worst[1])} {ms(worst[2])} {worst[3]} "
+                    + " ".join(str(size >> 20) for size in forks.memory[i]) + " "
                     + ",".join(str(ms(g[1])) for g in inside if g[1] >= 15 * 10**6))
-    (out / "forks.txt").write_text("fork began_ms call_ms longest_gap_ms same_gap_on_guest_clock_ms beats_lost gaps_from_15_ms\n"
+    (out / "forks.txt").write_text("fork began_ms call_ms longest_gap_ms same_gap_on_guest_clock_ms beats_lost "
+                                   "server_mib host_before_mib host_after_mib swapped_mib saved_mib gaps_from_15_ms\n"
                                    + "\n".join(rows) + "\n")
     print((out / "forks.txt").read_text().strip())
     (out / "gaps.txt").write_text("began_ms gap_ms guest_clock_ms beats_lost\n" + "".join(
@@ -378,6 +404,8 @@ def fork_check(admin, live, out, copies, total, ram):
         see("the source's marker and counter", original[0] == "origin" and original[4] == 41, original[0], original[4])
         memory = run(source, ASK + 'print(json.dumps(get("memory")))')
         see("at least 1 GiB resident in the source's server", memory[1] >= 1 << 30, memory[1] >> 20, "MiB")
+        used = sp.run(["sha256sum", engine(source) / "exe"], capture_output=True, text=True).stdout.split()[0]
+        see("the source runs in the staged engine", used == Path("engine").read_text().strip(), used)
         print(source.run("free -m; nproc; uname -r; uptime").stdout.strip())
         print(source.run(KERNEL).stdout.strip())
         kernel()
@@ -392,6 +420,9 @@ def fork_check(admin, live, out, copies, total, ram):
             raise
         order = pauses(live, forks, out)
         see(f"{total} forks measured", len(order) == total, len(order))
+        least = [min(row[i] for row in forks.memory) for i in (0, 1, 2, 4)]
+        see("at least 1 GiB resident at every fork, in the server, on the host and in what was saved", min(least) >= 1 << 30,
+            *(size >> 20 for size in least), "MiB at the least")
         rank = -(-95 * len(order) // 100)
         see("p95 pause of the source at most 1 s", order[rank - 1] <= 10**9, ms(order[rank - 1]), "ms, number", rank, "of", len(order), "- longest", ms(order[-1]))
 
@@ -445,6 +476,8 @@ def copies_check(stack, boxes, forks, original, shown, memory, copies, total):
     kept("after all forks")
     view = page(source)
     see("the original page is still there", view == shown, "typed", view[5] == shown[5])
+    same = run(source, ASK + 'print(json.dumps(get("memory")))')
+    see("the original still holds its 1 GiB", same[0] == memory[0] and same[1] >= 1 << 30, same[1] >> 20, "MiB")
     source.refresh()
     see("the original was never restarted", source.state == "running" and source.restarted_at is None, source.state, source.restarted_at)
 

@@ -9,6 +9,7 @@ rm -rf "$out"
 mkdir "$out"
 cp "$stage"/* "$out/"
 chmod u+w "$out"/*
+rm -f "$out/SHA256SUMS" # two of its files change below
 python3 -I - "$out/vmlinux" <<'PY'
 from pathlib import Path
 import sys

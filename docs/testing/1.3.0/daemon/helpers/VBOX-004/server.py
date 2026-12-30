@@ -48,6 +48,8 @@ class Handler(BaseHTTPRequestHandler):
                 value = counter
         elif self.path == "/state":
             value = [instance, os.getpid(), counter]
+        elif self.path == "/resident":
+            value = resident()
         elif self.path == "/memory":  # reads every byte, so all of it is resident afterwards
             digest = hashlib.sha256()
             for block in ballast:

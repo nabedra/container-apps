@@ -50,6 +50,7 @@ if [[ $1 != --inside ]]; then
     (cd "$bin" && sha256sum nca vbox013)
     (cd "$work" && sha256sum host good/nca-linux-amd64 good/nca-sandbox-x86_64.tar.zst)
     (cd "$stage" && sha256sum cloud-hypervisor vmlinux tools.ext4)
+    sha256sum <"$stage/cloud-hypervisor" | cut -d' ' -f1 >"$work/engine"
     echo "nca-guest $(debugfs -R 'cat /nca-guest' "$stage/tools.ext4" 2>/dev/null | sha256sum)"
     ls -l /dev/kvm /dev/net/tun
     sudo -n unshare --net bash "$here/run.sh" --inside "$work" "$mode" "$out" "${@:6}"
