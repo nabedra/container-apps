@@ -15,8 +15,8 @@ native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the contr
 ```
 
 - **Credential.** Each job makes a key pair and uploads its public half as an
-  artifact. The person who started the run fetches it by run ID and hands it
-  to the machine. `serve.py` seals one administrator's key of this throwaway
+  artifact. [ec2.py](ec2.py), which started the run, takes it only from that
+  run and gives it to the machine. `serve.py` seals one administrator's key of this throwaway
   cluster to it (CMS, AES-256-GCM, RSA-OAEP). The job accepts it only if it
   names the certificate authority given at the start. The key ends after 45
   minutes. The job uses it for the context, the quota and the sandbox keys,
@@ -43,13 +43,17 @@ native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the contr
 
 ```bash
 gh workflow run record.yml --ref TEST_BRANCH -f record=VBOX-010 -f ref=BRANCH -f command=offline
-gh workflow run record.yml --ref TEST_BRANCH -f record=VBOX-010 -f ref=BRANCH \
-    -f command="full ADDRESS CA_SHA256 linux,macos,windows"
+gh workflow run record.yml --ref TEST_BRANCH -f record=VBOX-010 -f ref=BRANCH -f command=driver
+gh run download DRIVER_RUN -n driver -D ../prebuilt && chmod 755 ../prebuilt/target/debug/*
+python3 -I -B -u docs/testing/1.3.0/daemon/helpers/VBOX-010/ec2.py SETTINGS_ROOT OUT ../prebuilt \
+    TEST_BRANCH BRANCH linux,macos,windows full
 ```
 
 `offline` needs no cluster and reaches no sentence of the record. It tries
 the client, contexts against a local stub, `ssh-config` and the editor
-against a practice host.
+against a practice host, and it leaves the built clients in the cache for
+the runs with a cluster. `probe` instead of `full` tries only the way of the
+credential. The machine comes from the [shared runner](../shared-ec2/README.md).
 
 ## One Linux host
 

@@ -1,10 +1,11 @@
 """The whole check: one public EC2 machine for the cluster, GitHub's hosts for the clients.
 
-ec2.py SETTINGS_ROOT OUT PREBUILT TEST_BRANCH BRANCH SYSTEMS [probe]
+ec2.py SETTINGS_ROOT OUT PREBUILT TEST_BRANCH BRANCH SYSTEMS probe|full
 
 The shared runner starts the machine with ports 80 and 443 open.
-When the cluster is ready it starts the workflow and gives the machine the public halves of that run,
-and of no other. Nothing secret passes through this program.
+The workflow starts first, because a macOS host can take long to come. When every job has published its
+public half, and only halves of that run count, the machine starts. When the cluster is ready the jobs
+learn its address and authority from a branch that only holds those two. Nothing secret passes through here.
 """
 import importlib.util
 import io
@@ -39,74 +40,107 @@ def gh(*args, raw=False):
     return p.stdout if raw else p.stdout.decode()
 
 
-class Runner(shared.Runner):
-    def __init__(self, settings, plan):
-        super().__init__(settings)
-        self.plan = plan
+def api(path, method="GET", **fields):
+    args = [x for k, v in fields.items() for x in ("-f", f"{k}={v}")]
+    return json.loads(gh("api", "-X", method, f"repos/{REPOSITORY}/{path}", *args) or "{}")
 
-    def watch(self, run, ids, minutes):
-        threading.Thread(target=self.clients, args=(run, ids), daemon=True).start()
-        return super().watch(run, ids, minutes)
 
-    def clients(self, run, ids):
-        try:
-            self.hand_over(f"runs/{run}/inbox/", ids)
-        except Exception as error:
-            line = traceback.extract_tb(error.__traceback__)[-1].lineno
-            self.say(f"clients: {type(error).__name__} at {line}: {str(error)[:300]}")
+class Clients:
+    """One run of the workflow, started from here. Only public halves of this run are taken."""
 
-    def hand_over(self, inbox, ids):
-        test, branch, systems, probe = self.plan
-        while not (ready := self.objects(inbox).get(inbox + "ready.json")):
-            time.sleep(5)
-        ca = json.loads(self.read(inbox + "ready.json"))["ca"]
-        machine, = self.machines(("instance-id", ids))
-        assert machine["MetadataOptions"]["HttpPutResponseHopLimit"] == 1
-        address = machine["PublicIpAddress"]
-        assert re.fullmatch(r"[0-9a-f]{64}", ca)
-        head = gh("api", f"repos/{REPOSITORY}/git/ref/heads/{test}", "--jq", ".object.sha").strip()
-        me = gh("api", "user", "--jq", ".login").strip()
-        before = {r["databaseId"] for r in self.runs(test)}
+    def __init__(self, test, branch, systems, mode):
+        self.systems, self.halves, self.ref = systems.split(","), {}, None
+        self.head = api(f"git/ref/heads/{test}")["object"]["sha"]
+        self.test, self.me = test, gh("api", "user", "--jq", ".login").strip()
+        before = self.runs()
         gh("workflow", "run", "record.yml", "--repo", REPOSITORY, "--ref", test, "-f", "record=VBOX-010",
-           "-f", f"ref={branch}", "-f", f"command={'probe' if probe else 'full'} {address} {ca} {systems}")
-        while not (new := [r for r in self.runs(test) if r["databaseId"] not in before]):
+           "-f", f"ref={branch}", "-f", f"command={mode} {systems}")
+        while not (new := self.runs() - before):
             time.sleep(4)
-        assert len(new) == 1
-        job = new[0]["databaseId"]
-        self.say(f"clients: workflow run {job}")
-        missing = set(systems.split(","))
-        while missing:
-            time.sleep(5)
-            about = json.loads(gh("api", f"repos/{REPOSITORY}/actions/runs/{job}"))
-            # Ours: started by this account, by hand, from this commit of the test branch, first attempt.
-            assert (about["event"], about["head_sha"], about["head_branch"], about["run_attempt"],
-                    about["triggering_actor"]["login"], about["head_repository"]["full_name"]) == (
-                        "workflow_dispatch", head, test, 1, me, REPOSITORY)
-            rows = json.loads(gh("api", f"repos/{REPOSITORY}/actions/runs/{job}/artifacts?per_page=50"))["artifacts"]
-            for row in rows:
+        self.id, = new
+        print("workflow run", self.id, flush=True)
+
+    def runs(self):
+        return {r["databaseId"] for r in json.loads(gh(
+            "run", "list", "--repo", REPOSITORY, "--workflow", "record.yml", "--branch", self.test, "--limit", "20",
+            "--json", "databaseId"))}
+
+    def about(self):
+        """This run as GitHub has it: started by this account, by hand, from this commit, first attempt."""
+        run = api(f"actions/runs/{self.id}")
+        assert (run["event"], run["head_sha"], run["head_branch"], run["run_attempt"], run["triggering_actor"]["login"],
+                run["head_repository"]["full_name"]) == ("workflow_dispatch", self.head, self.test, 1, self.me, REPOSITORY)
+        return run
+
+    def collect(self, minutes):
+        """Wait until every system has a host and its public half is there."""
+        end = time.monotonic() + 60 * minutes
+        while set(self.halves) != set(self.systems):
+            if time.monotonic() > end or self.about()["status"] == "completed":
+                gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
+                sys.exit(f"no host in time, only {sorted(self.halves)}: nothing started on AWS")
+            for row in api(f"actions/runs/{self.id}/artifacts?per_page=50")["artifacts"]:
                 name = re.fullmatch(r"public-(linux|macos|windows)-1", row["name"])
-                if not name or name[1] not in missing or row["workflow_run"]["id"] != job:
+                if not name or name[1] in self.halves or row["workflow_run"]["id"] != self.id:
                     continue
                 packed = zipfile.ZipFile(io.BytesIO(gh("api", f"repos/{REPOSITORY}/actions/artifacts/{row['id']}/zip",
                                                        raw=True)))
                 assert packed.namelist() == [name[1] + ".pem"]
                 half = packed.read(name[1] + ".pem")
                 assert len(half) < 4096 and half.count(b"BEGIN") == 1 and b"BEGIN CERTIFICATE" in half
-                self.s3.put_object(Bucket=self.bucket, Key=f"{inbox}{name[1]}.pem", Body=half)
-                missing.remove(name[1])
-                self.say(f"clients: public half of {name[1]} from run {job}, attempt 1, handed over")
-            if about["status"] == "completed":
-                break
+                self.halves[name[1]] = half
+                print(f"public half of {name[1]} from run {self.id}, attempt 1", flush=True)
+            time.sleep(10)
 
-    @staticmethod
-    def runs(branch):
-        return json.loads(gh("run", "list", "--repo", REPOSITORY, "--workflow", "record.yml", "--branch", branch,
-                             "--limit", "20", "--json", "databaseId"))
+    def tell(self, address, ca):
+        """The address and the authority of the cluster, on a branch that holds nothing else."""
+        text = json.dumps(dict(address=address, ca=ca))
+        body = {"tree": [{"path": "cluster.json", "mode": "100644", "type": "blob", "content": text}]}
+        tree = json.loads(sp.run(["gh", "api", "-X", "POST", f"repos/{REPOSITORY}/git/trees", "--input", "-"],
+                                 input=json.dumps(body).encode(), capture_output=True, check=True).stdout)["sha"]
+        commit = api("git/commits", "POST", message="Test only: where this run's cluster is", tree=tree)["sha"]
+        self.ref = f"test/130r-cluster-{self.id}"
+        api("git/refs", "POST", ref="refs/heads/" + self.ref, sha=commit)
+
+    def end(self):
+        if self.ref:
+            gh("api", "-X", "DELETE", f"repos/{REPOSITORY}/git/refs/heads/{self.ref}")
+        for _ in range(60):
+            if self.about()["status"] == "completed":
+                break
+            time.sleep(10)
+        else:
+            gh("run", "cancel", str(self.id), "--repo", REPOSITORY)
+        for job in api(f"actions/runs/{self.id}/jobs")["jobs"]:
+            print(job["name"], job["conclusion"], flush=True)
+
+
+class Runner(shared.Runner):
+    clients = None
+
+    def watch(self, run, ids, minutes):
+        threading.Thread(target=self.join, args=(f"runs/{run}/inbox/", ids), daemon=True).start()
+        return super().watch(run, ids, minutes)
+
+    def join(self, inbox, ids):
+        try:
+            for system, half in self.clients.halves.items():
+                self.s3.put_object(Bucket=self.bucket, Key=f"{inbox}{system}.pem", Body=half)
+            while inbox + "ready.json" not in self.objects(inbox):
+                time.sleep(4)
+            ca = json.loads(self.read(inbox + "ready.json"))["ca"]
+            machine, = self.machines(("instance-id", ids))
+            assert re.fullmatch(r"[0-9a-f]{64}", ca) and machine["MetadataOptions"]["HttpPutResponseHopLimit"] == 1
+            self.clients.tell(machine["PublicIpAddress"], ca)
+            self.say("the clients know the cluster")
+        except Exception as error:
+            line = traceback.extract_tb(error.__traceback__)[-1].lineno
+            self.say(f"clients: {type(error).__name__} at {line}: {str(error)[:300]}")
 
 
 def main():
-    settings, out, prebuilt, test, branch, systems, *rest = sys.argv[1:]
-    probe = rest == ["probe"]
+    settings, out, prebuilt, test, branch, systems, mode = sys.argv[1:]
+    assert mode in ("probe", "full")
     helper = HERE.relative_to(ROOT)
     image = "ghcr.io/nabedra/nca-sandbox:wp7-local"
     command = (
@@ -121,11 +155,15 @@ def main():
         spot=False, quiet=False, public=True)
     shared.signal.signal(shared.signal.SIGTERM, lambda *_: sys.exit(143))
     shared.signal.signal(shared.signal.SIGHUP, lambda *_: sys.exit(129))
-    runner = Runner(Path(settings), (test, branch, systems, probe))
+    runner = Runner(Path(settings))
+    runner.clients = Clients(test, branch, systems, mode)
+    runner.clients.collect(60)
     try:
         runner.run(args, [command])
     except runner.check.Stop as stop:
         sys.exit(f"VBOX-010: {stop}")
+    finally:
+        runner.clients.end()
 
 
 if __name__ == "__main__":
