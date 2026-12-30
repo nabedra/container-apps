@@ -96,7 +96,7 @@ pub async fn session(ctx: &MachineContext, id: &str, incarnation: u64) -> Result
     let guard = Session(activity);
     let vm = sandbox::inspect(&ctx.cfg.data_dir, id, incarnation)
         .await?
-        .ok_or_else(absent)?;
+        .ok_or_else(|| Error::unavailable(super::STOPPED))?;
     Ok((vm, guard))
 }
 

@@ -107,7 +107,7 @@ does not establish the size of the final tagged build.
   became available at 22:03 UTC, after the rehearsal. Its Linux amd64 executable
   is 37,240,856 bytes with SHA-256
   `fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928`.
-  No repeat was requested, so verification against that binary remains open.
+  The run of 2026-12-30 started from that binary, with only the release key replaced.
 - The plans exclude GPU, ARM and Windows guests, public IPs, inbound UDP, SSH without
   the client, app-initiated guest connections, AWS volumes inside guests and streams
   over cluster links. Windows client support is included.

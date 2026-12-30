@@ -3,6 +3,8 @@ use super::super::{alloc, quota, sandbox_capacity};
 use super::*;
 use SandboxState::*;
 
+const NO_STORE: &str = "sandbox store unavailable, check the bucket and controller role";
+
 fn valid_generation(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|c| c.is_ascii_hexdigit())
 }
@@ -230,6 +232,10 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                 {
                     s.copied_at = Some(*at);
                     s.generation = Some(generation.clone());
+                    // Keep saying why it sleeps.
+                    if s.state == Asleep && s.reason.as_deref() != Some(NO_STORE) {
+                        return store(ctx, s, Some(event_type::SANDBOX_COPIED));
+                    }
                     event_type::SANDBOX_COPIED
                 }
                 SandboxReport::CopyFailed
@@ -238,21 +244,51 @@ pub(super) fn apply(ctx: &Ctx<'_>, mut s: SandboxRecord, op: &SandboxOp) -> Resp
                         && s.task.is_none()
                         && config(ctx.c)?.store.is_some() =>
                 {
-                    let why = "sandbox store unavailable, check the bucket and controller role";
-                    if s.reason.as_deref() == Some(why) {
+                    if s.reason.as_deref() == Some(NO_STORE) {
                         return Ok(Outcome::Ignored);
                     }
-                    s.reason = Some(why.into());
+                    s.reason = Some(NO_STORE.into());
                     return store(ctx, s, Some(event_type::SANDBOX_COPY_FAILED));
                 }
-                SandboxReport::Failed { reason: why } if matches!(s.state, Starting | Running) => {
+                SandboxReport::Failed { reason: why, disk }
+                    if matches!(s.state, Starting | Running) =>
+                {
                     s.reason = Some(reason(why)?);
-                    s.state = Failed;
-                    s.task = None;
                     s.ip = None;
                     s.fork_of = None;
                     s.snapshot_id = None;
-                    return store(ctx, s, Some(event_type::SANDBOX_FAILED));
+                    let task = s.task.take();
+                    let ran = s.state == Running;
+                    // A first start leaves nothing to come back to. After it,
+                    // the disk counts. A start from the store has none here yet.
+                    if !*disk || s.restore || (!ran && s.incarnation == 1) {
+                        s.state = Failed;
+                        return store(ctx, s, Some(event_type::SANDBOX_FAILED));
+                    }
+                    // The disk may have grown already, and it can't shrink.
+                    if let Some(SandboxTask::Resize { cpu, memory, disk }) = task {
+                        s.spec.cpu = cpu;
+                        s.spec.memory = memory;
+                        s.spec.disk = disk;
+                    }
+                    s.slept_at = Some(ctx.at);
+                    // The last copy is older than the disk.
+                    s.copied_at = None;
+                    // One that never sleeps comes back by itself, unless it
+                    // ends again within a minute of its last restart.
+                    let again = ran
+                        && s.spec.sleep_after.is_none()
+                        && task != Some(SandboxTask::Sleep)
+                        && s.restarted_at
+                            .is_none_or(|at| ctx.at.saturating_sub(at) >= 60_000);
+                    let kind = if again {
+                        s.state = Pending;
+                        event_type::SANDBOX_WAKING
+                    } else {
+                        s.state = Asleep;
+                        event_type::SANDBOX_ASLEEP
+                    };
+                    return store(ctx, s, Some(kind));
                 }
                 SandboxReport::TaskFailed { reason: why }
                     if s.state == Running && s.task.is_some() =>

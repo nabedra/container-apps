@@ -29,15 +29,25 @@ pub(super) fn replace(from: &Path, to: &Path) -> Result<()> {
     File::open(to.parent().unwrap())?.sync_all()
 }
 
-pub(super) fn clone_disk(base: &Path, path: &Path, bytes: u64) -> Result<()> {
-    let source = OpenOptions::new()
+pub(super) fn open(path: &Path) -> Result<File> {
+    OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
-        .open(base)?;
-    clone_from(&source, path, bytes)
+        .open(path)
+}
+
+pub(super) fn clone_disk(base: &Path, path: &Path, bytes: u64) -> Result<()> {
+    clone_from(&open(base)?, path, bytes)
 }
 
 pub(super) fn clone_from(source: &File, path: &Path, bytes: u64) -> Result<()> {
+    reflink(source, path, bytes)?;
+    publish(path)
+}
+
+/// Takes the copy without waiting for the disk. Its name stays `.partial`,
+/// which nothing reads, until `publish` has made it durable.
+pub(super) fn reflink(source: &File, path: &Path, bytes: u64) -> Result<()> {
     if source.metadata()?.len() > bytes {
         return Err(invalid("image is larger than the requested disk"));
     }
@@ -50,8 +60,20 @@ pub(super) fn clone_from(source: &File, path: &Path, bytes: u64) -> Result<()> {
     if unsafe { libc::ioctl(dest.as_raw_fd(), libc::FICLONE, source.as_raw_fd()) } < 0 {
         return Err(io::Error::last_os_error());
     }
-    dest.set_len(bytes)?;
-    replace(&tmp, path)
+    dest.set_len(bytes)
+}
+
+pub(super) fn publish(path: &Path) -> Result<()> {
+    replace(&path.with_extension("partial"), path)
+}
+
+/// For a new sandbox, whose disk is made again if its start is cut short. The
+/// copy is in use before it is durable. After a power loss it may be gone, but
+/// never half there: XFS recovers the shared blocks, the size and the name in
+/// the order in which they were made.
+pub(super) fn place(base: &Path, path: &Path, bytes: u64) -> Result<()> {
+    reflink(&open(base)?, path, bytes)?;
+    fs::rename(path.with_extension("partial"), path)
 }
 
 pub(super) fn root(data: &Path) -> PathBuf {

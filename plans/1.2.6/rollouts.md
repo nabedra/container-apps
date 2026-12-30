@@ -28,7 +28,7 @@ A request to the new version **broke** when no connection could be made, the con
 
 The trial fails when
 
-- at least 3 requests broke, and that is clearly more than at the old version: chance alone would explain it less than once in 100,000 times, at the share that broke at the old version in the same time and the minute before (taken as at least 1%). Counted over the whole trial and over its last 2 seconds; or
+- at least 3 requests broke, and that is clearly more than at the old version: chance alone would explain it less than once in 100,000 times, at the share that broke at the old version in the same time and the minute before (taken as at least 1%). Counted over the whole trial and over its last 2 seconds. (1.3.0) That share is a sample too, so chance has to explain the difference between the two versions as rarely (Fisher's exact test), where an old version of which fewer than 3 broke counts as one with at least 300 answers; or
 - a container of the new version exits.
 
 So an app that always answered some requests with 500 can still be deployed, and one unlucky request stops nothing. Tried in a simulation with 60 requests a second:

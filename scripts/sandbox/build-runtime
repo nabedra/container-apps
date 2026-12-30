@@ -50,6 +50,7 @@ tar -xJf "$tmp/src/engine.tar.xz" --strip-components=1 -C "$tmp/engine"
 (
     cd "$tmp/engine"
     patch --fuzz=0 -p1 < "$scripts/virtio-mem-cow.patch"
+    patch --fuzz=0 -p1 < "$scripts/sparse-memory.patch"
     CH_EXTRA_VERSION=nca-cow cargo build --frozen --target "$target" --release \
         -j "$jobs" -p cloud-hypervisor --features mshv --target-dir "$tmp/target"
 )

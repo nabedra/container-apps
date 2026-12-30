@@ -1,58 +1,60 @@
 # VBOX-022
 
-Start at the repository root in an isolated Linux clone with both commits
-available. Use a fresh private build directory on the Linux filesystem.
-The [1.3.0 reading](../../../README.md) calls this a branch rehearsal
-while a published 1.2 tag is unavailable.
-
-Use WSL Ubuntu on x86_64 with KVM, systemd, Docker, the Rust cache,
-passwordless sudo, Linux loop and XFS support, e2fsprogs, zstd and
-OpenSSL. The images are `nca-live-machine:1` from `scripts/live`,
-`registry:2.8.3`, `busybox:stable`, `python:3.11-slim-bookworm` and
-the [VBOX-023 Python fixture](../VBOX-023/README.md). Provide the staged
-five runtime files and the [private XFS tools](../VBOX-024/README.md).
-Keep other timed checks and builds off the laptop for the run.
+The check starts one EC2 machine with the [shared runner](../shared-ec2/README.md). Push the
+candidate with this helper first. Then, from the root of the clone in WSL:
 
 ```bash
-h=docs/testing/1.3.0/daemon/helpers/VBOX-022
-build=$(mktemp -d)
-bash "$h/build.sh" "$build"
-bash "$h/run.sh" "$build" "$proof" "$stage" >"$build/run.txt" 2>&1
+h=docs/testing/1.3.0/daemon/helpers
+python3 -I -B -u $h/shared-ec2/run.py "$settings" --record VBOX-022 --commit HEAD --minutes 60 --quiet \
+    --out "$out" --build $h/VBOX-022/build.sh \
+    --image nca-live-machine:1 --image python:3.11-slim-bookworm --image busybox:stable \
+    --image vbox023-python:da3428a54 -- \
+    bash $h/VBOX-022/run.sh ../build ../proof ../stage vbox023-python:da3428a54
 ```
 
-The candidate defaults to the current commit. If the candidate changes
-after a build and **before the first run**, check out the corrected
-candidate with this helper available, then use
-`REUSE_BASE=1 bash "$h/build.sh" "$build"`. Keep the initial 1.2.12
-revision, SDK, signing identity and Cargo cache. This rebuilds both
-1.3 versions. Check for changes in `guest/` and refresh the staged
-runtime when necessary. Record the exact source revisions and hashes.
+With `rehearse` as a fifth argument the run ends after a guest of the first update has started,
+slept and woken, and judges nothing. With `second` it starts on 1.3.0 and rehearses what follows the
+first update, again without judging. The images come from `scripts/live` (the machine) and
+[VBOX-023](../VBOX-023/README.md) (the guest).
 
-The build script archives the two source revisions and uses one Cargo
-target directory. Each release build trusts one temporary key and
-uses a 60-second scheduled interval as in VUPD-002. The release profile
-uses 16 codegen units without cross-crate LTO. The higher fixture
-changes the package version to 1.3.1. The runtime has a fresh installation
-per release, with identical compatible engine bytes. The engine check
-compares the executable inode with the expected version's installation.
+## The three versions
 
-The [update fixture](../../../../1.2.4/daemon/helpers/shared/final/README.md)
-creates a fresh five-machine cluster with a private HTTPS source and
-registry. Only worker 4 gets the formatting tools and a 20 GiB XFS
-mount. Every machine runs the production daemon, network stack and
-Docker engine under its own systemd. The source serves at 8 MB/s.
-The only update actions are the initial source declaration and two
-changes to the files offered there. The status reader polls every 200 ms.
+**1.2.12 is the published program.** `build.sh` downloads it from the GitHub release and checks the
+release signature and the SHA-256. Only a release signed with the project's key would be accepted,
+so the 113 bytes of that public key are replaced by the public key of this run. Nothing else
+changes, the daily check included. The old SDK is the one of the tag.
 
-Run the fixture's HTTP clients from a visitor and the ingress machine
-against a route and a remote pod. Its deploy client uses the archived
-1.2.12 SDK and rotates changed declarations over five apps, matching
-VUPD-001. All clients start before publication. Keep the whole interval,
-including the wait for discovery, with timestamps in monotonic seconds.
-The server in each guest stores a random marker only in its process.
-The incompatible wake changes the saved CPU description after sleep
-without touching the guest disk, memory image or running host CPU.
+**1.3.0 and 1.3.1 are the candidate,** built with that key and a check every 60 seconds, as in
+VUPD-002, so that the second update does not take a day. 1.3.1 changes the version number. Its
+sandbox runtime holds the same engine with one more byte at the end: another file with another
+hash, which can read the memory of the first. The release profile uses 16 codegen units and no LTO.
+The versions that may move to 1.3.0 come from `scripts/release/updates_from.json`, as in a release.
 
-Only retain the sanitized run output and `*.tsv.gz` samples. Remove
-the private build directory after the run. The runner removes its
-Docker cluster and unmounts XFS on exit.
+## The cluster
+
+The [update fixture of 1.2.4](../../../../1.2.4/daemon/helpers/shared/final/README.md) starts three
+controllers and two workers, each a Docker machine with its own systemd and Docker, a private HTTPS
+source at 8 MB/s and a registry. `cluster.patch` changes one thing: the time of the daily check
+follows from the random ID of the cluster, so `first.sh` creates and purges clusters on the
+three controllers until that time is 5 to 17 minutes away. The others join the one that is kept.
+
+Only worker 4 gets the formatting tools and a 20 GiB XFS filesystem, so both guests land there. Its
+`/dev/kvm` belongs to a group without a name and `/dev/net/tun` is open to root only.
+
+## What is asked
+
+The only update actions are the initial source declaration and two changes of the files offered
+there. The HTTP clients call a route and a pod on another machine, the deploy client rotates over
+five apps as in VUPD-001. They start 45 seconds before the daily check, and before the publication
+of 1.3.1. The status is read every 200 ms.
+
+While a controller and then a worker moves, one updated controller, and one on 1.2.12 as long as
+there is one, are asked for a sandbox and a sandbox key. A write that 1.2 knows goes to the same
+controller just before and after each. All of them have to be on every controller at the end.
+
+A server in each guest keeps a random value in its memory only. `/proof` is a synced file. The
+engine is compared by process ID, start time, installation and hash. The two controls change the
+memory image of a sleeping guest: the CPU model it was saved on, and then a state the engine
+cannot read. Neither touches the disk.
+
+Samples and the journals of the five machines come back in `files/`.

@@ -33,6 +33,11 @@ archive. The `-nca-cow` build maps saved base RAM privately from the read-only
 checkpoint. Each VM gets its own changed pages. The separate, empty virtio-mem
 region stays anonymous so the VM can still grow.
 
+A snapshot holds only the memory that has a page on the host, so it takes the
+time of the memory in use, not of the VM's size. The rest stays a hole in the
+file and reads as zero. The engine writes all of a VM that maps its checkpoint
+and has grown since: a missing page there still reads from the checkpoint.
+
 After memory growth, or with a stock v55 engine on a resizable VM, restore
 uses the kernel's demand pager. It needs a working `/dev/userfaultfd` and a
 device-capable host `/dev`, or a host that already allows unprivileged

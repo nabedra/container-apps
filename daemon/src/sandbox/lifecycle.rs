@@ -46,11 +46,15 @@ pub(crate) async fn copy_source(
         return fs::File::open(saved(&root, snapshot)?);
     }
     let path = vm.disk.with_file_name("transfer");
-    if asleep && record.phase == Phase::Sleeping {
+    if asleep && matches!(record.phase, Phase::Sleeping | Phase::Stopped) {
         let disk = vm.disk.clone();
         let copy = path.clone();
-        tokio::task::spawn_blocking(move || disk::clone_disk(&disk, &copy, record.spec.disk_bytes))
-            .await??;
+        // An engine that ended during a resize may have left a larger disk.
+        tokio::task::spawn_blocking(move || {
+            let size = fs::metadata(&disk)?.len();
+            disk::clone_disk(&disk, &copy, size)
+        })
+        .await??;
     } else if !asleep && record.phase == Phase::Running {
         vm.freeze_copy(&path, record.spec.disk_bytes).await?;
     } else {
@@ -179,7 +183,7 @@ impl Vm {
     pub(super) async fn clone_root(&self, source: &Path, size: u64) -> Result<()> {
         let path = self.disk.clone();
         let base = source.to_owned();
-        tokio::task::spawn_blocking(move || disk::clone_disk(&base, &path, size)).await?
+        tokio::task::spawn_blocking(move || disk::place(&base, &path, size)).await?
     }
 
     pub(super) async fn setup(&self, script: &str) -> Result<()> {
@@ -243,13 +247,15 @@ impl Vm {
             return Ok(());
         }
         let unit = self.unit();
+        let [high, max] = super::engine::memory_limits(memory, cpu)?;
         tokio::task::spawn_blocking(move || {
             run(Command::new("systemctl").args([
                 "set-property",
                 "--runtime",
                 &unit,
                 &format!("CPUQuota={}%", u64::from(cpu) * 100),
-                &format!("MemoryMax={}", super::engine::service_memory(memory, cpu)?),
+                &high,
+                &max,
             ]))
         })
         .await??;
