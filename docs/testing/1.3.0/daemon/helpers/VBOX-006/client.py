@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import socket
 import ssl
 import sys
@@ -89,3 +90,5 @@ else:
         boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         tmp.write_text(json.dumps([[boot, os.getpid(), identity], memory()]))
         tmp.rename("/fixture/counts-" + phase)
+    # The host still has to find this program running after the last search.
+    signal.pause()
