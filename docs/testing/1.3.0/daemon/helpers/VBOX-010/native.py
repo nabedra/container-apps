@@ -2,6 +2,7 @@
 
   native.py offline NCA OUT           the client, contexts, ssh-config and the editor, no cluster
   native.py key OUT                   this job's key pair. Only the public half goes to OUT
+  native.py probe NCA OUT HOST CA     only the way of the credential, no sentence of the record
   native.py full NCA OUT HOST CA      everything the record asks for. CA is the SHA-256 of the
                                       cluster's certificate authority, from the person who starts it
 Only for a machine that is thrown away: it uses the real home directory and SSH config.
@@ -438,13 +439,14 @@ def offline():
 def make_key():
     PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     run(openssl(), "req", "-x509", "-newkey", "rsa:3072", "-nodes", "-days", "1", "-subj", f"/CN={OS}",
-        "-keyout", PRIVATE / "job.key", "-out", OUT / f"{OS}.pem")
+        "-keyout", PRIVATE / "job.key", "-out", PRIVATE / "job.pem")
+    shutil.copy(PRIVATE / "job.pem", OUT / f"{OS}.pem")
     say("public half", hashlib.sha256((OUT / f"{OS}.pem").read_bytes()).hexdigest())
 
 
 def ask(path, body=None):
     """The cluster's side on port 80. It only ever sees a key's ID and this job's one-time word."""
-    c = http.client.HTTPConnection(HOST, 80, timeout=20)
+    c = http.client.HTTPConnection(HOST, int(SIDE), timeout=20)
     try:
         c.request("GET" if body is None else "POST", f"/{path}", None if body is None else json.dumps(body))
         r = c.getresponse()
@@ -468,8 +470,9 @@ def receive(expected):
     sealed = PRIVATE / "sealed"
     sealed.write_bytes(data)
     opened = run(openssl(), "cms", "-decrypt", "-binary", "-inform", "DER", "-in", sealed,
-                 "-inkey", PRIVATE / "job.key", "-recip", OUT / f"{OS}.pem")
+                 "-inkey", PRIVATE / "job.key", "-recip", PRIVATE / "job.pem")
     given = json.loads(opened.stdout)
+    (PRIVATE / "job.key").unlink()
     hide(given["key"])
     SECRETS.add(given["word"])
     if os.environ.get("GITHUB_ACTIONS"):
@@ -722,6 +725,12 @@ def minimal():
 
 def full(expected):
     versions()
+    if mode == "probe":
+        given = receive(expected)
+        select_context("owner", given["key"])
+        say("cluster side told", ask(f"{OS}/revoke-owner", {"word": given["word"]})[0],
+            ask(f"{OS}/done", {"word": given["word"]})[0])
+        return
     given = receive(expected)
     word = given["word"]
     try:
@@ -752,10 +761,10 @@ if __name__ == "__main__":
         make_key()
         sys.exit()
     CLI = str(Path(args[0]).resolve())
-    if mode == "full":
-        HOST = args[2]
-        ENDPOINT = HOST + ":443"
-        attempt("full", full, args[3])
+    if mode in ("full", "probe"):
+        HOST, API, SIDE = (args[2].split(":") + ["443", "80"])[:3]  # other ports only for a try on one host
+        ENDPOINT = f"{HOST}:{API}"
+        attempt(mode, full, args[3])
     else:
         attempt("offline", offline)
     say(OS, "incomplete cases", FAILED)

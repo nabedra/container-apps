@@ -1,4 +1,55 @@
-# VBOX-010 Linux clients
+# VBOX-010 laptop clients
+
+[native.py](native.py) runs on the real Linux, macOS and Windows hosts that
+GitHub lends, with the clients built as a release builds them. The cluster
+runs on another machine, because only Linux with KVM can hold it.
+[check.py](check.py) is the earlier check with client and cluster on one
+Linux host.
+
+## Three systems, one cluster
+
+```text
+GitHub runner (linux, macos, windows)        machine with KVM, 45 minutes at most
+native.py -> shipped nca, ssh, scp, rsync    443 -> relay.py -> API of the controller
+             VS Code with Remote SSH          80 -> relay.py -> serve.py (clock, revoke)
+```
+
+- **Credential.** Each job makes a key pair and uploads its public half as an
+  artifact. The person who started the run fetches it by run ID and hands it
+  to the machine. `serve.py` seals one administrator's key of this throwaway
+  cluster to it (CMS, AES-256-GCM, RSA-OAEP). The job accepts it only if it
+  names the certificate authority given at the start. The key ends after 45
+  minutes. The job uses it for the context, the quota and the sandbox keys,
+  then has it revoked and checks that it is refused. All other steps use
+  sandbox keys. `serve.py` revokes every key before it ends.
+- **Certificate.** The API's certificate names the machine's public address
+  and the client verifies it. A dry run shows that a certificate of another
+  authority is refused.
+- **Editor.** [editor/](editor) is a small extension for the local half of
+  VS Code. It opens the sandbox's folder through the `*.box` entry, changes
+  a file, saves it and reads it back. The sandbox's side then checks the file
+  with `nca box run`. The guest has no internet, so Remote SSH copies its
+  server there over SSH.
+- **Ends within 5 s.** Counted from before the revoke request leaves the
+  runner, or from the key's expiry by the controller's clock less the error
+  of the clock comparison.
+- **rsync on Windows** comes from MSYS2 together with its own ssh, which
+  reads the same config. macOS uses the rsync it ships with.
+
+[clients.yml](clients.yml) is the workflow. Put it in place of
+`.github/workflows/record.yml` on a test branch that is never merged.
+
+```bash
+gh workflow run record.yml --ref TEST_BRANCH -f record=VBOX-010 -f ref=BRANCH -f command=offline
+gh workflow run record.yml --ref TEST_BRANCH -f record=VBOX-010 -f ref=BRANCH \
+    -f command="full ADDRESS CA_SHA256 linux,macos,windows"
+```
+
+`offline` needs no cluster and reaches no sentence of the record. It tries
+the client, contexts against a local stub, `ssh-config` and the editor
+against a practice host.
+
+## One Linux host
 
 Use a fresh Linux x86_64 clone with the [VBOX-023 prerequisites](../VBOX-023/README.md),
 iproute2, nftables, OpenSSH and rsync. Have the Ubuntu image, BusyBox
