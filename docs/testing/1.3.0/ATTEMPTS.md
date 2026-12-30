@@ -153,6 +153,7 @@ and used no attempt. The two blocked records were taken along.
 | VBOX-003 | 2 | PASS twice. The second repeats the timed wakes on the final build | `b21858253`, `18ad54a4c` |
 | VBOX-004 | 1 | PASS | `18ad54a4c` |
 | VBOX-006 | 2 | PASS. In the first the fixture's client ended before the search in the fork | `d3c858e34` |
+| VBOX-008 | 1 | PASS. It had passed on `e9b95e0fa` before this round | `18ad54a4c` |
 | VBOX-009 | 2 | PARTIAL_PASS. Only the person is missing | `0aee66fcc` |
 | VBOX-010 | 3 | PASS. One attempt for each of Linux, Windows and macOS | `0aee66fcc` |
 | VBOX-012 | 2 | PASS. The first failed on a wrong control in the check | `0aee66fcc` |
