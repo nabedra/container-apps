@@ -1,0 +1,136 @@
+VBOX-002, attempt 1 of 3, 2026-12-30, product 63f97d169
+
+4f7946e543fd605d1e333a6c95615841e15f9ade
+57c9aaee61dde80b37776170781b8e2a43f571f8da0819de5f15607bbf013af3  1.3.0/nca-linux-amd64
+42399513d47d8a110ba1d50c811db4a4d8ef09113083b90d907becb79f9c6557  1.3.1/nca-linux-amd64
+3d39eea91d13b5bca991ccd189a2b2a1e914f5bcaf7632a0c41f37fcf93f423c  1.3.0/nca-sandbox-x86_64.tar.zst
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+dfca383ce74e9d39cab670a164b4ea87f7ac01b5999e91eb386f83d6660d637b  NOTICE
+7.0.0-1021-aws x86_64
+29.1.3
+load before setup 5.75
+guest image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+/dev/kvm mode 660 owner 0:991
+/dev/net/tun mode 600 owner 0:0
+group 991 has no name on this machine
+mke2fs 1.47.2 (1-Jan-2025)
+	Using EXT2FS Library version 1.47.2
+mkfs.xfs version 6.18.0
+xfs
+shared
+systemd 257 (257.13-1~deb13u1)
+worker runtime install xfsprogs for mkfs.xfs
+worker runtime preparing the sandbox runtime and default image
+worker runtime ready
+worker ready after 20.6 s, at 2026-12-30 03:06:48.263654+00:00
+initial [('controller', '1.3.0'), ('controller', '1.3.0'), ('controller', '1.3.0'), ('worker', '1.3.0')]
+initial leader 1 worker engine PID and start ticks 1727 45033
+caller controller 1 client exit -9 acknowledged bytes 180
+after kill running total 1 matching 1 first, next, exit [(0, 540, None)]
+after kill running True
+after kill controller 2 resume 180 through 720 exit None truncated False
+after kill True
+control repeated prefix bytes 720 lines 80
+offset zero repeats acknowledged lines True
+new leader after 3.5 s, at 2026-12-30 03:06:56.425177+00:00
+old leader stopped 1 new leader 3
+after election running total 1 matching 1 first, next, exit [(0, 1359, None)]
+after election running True
+after election controller 3 resume 720 through 1539 exit None truncated False
+after election True
+four active machines after 0.0 s, at 2026-12-30 03:06:57.444073+00:00
+signed update requested updating
+update updating on 1.3.1 []
+update updating on 1.3.1 [1]
+update updating on 1.3.1 [1, 2]
+update updating on 1.3.1 [1, 2, 3]
+update idle on 1.3.1 [1, 2, 3, 4]
+signed update after 7.6 s, at 2026-12-30 03:07:05.175816+00:00
+running daemon hashes ['42399513d47d8a110ba1d50c811db4a4d8ef09113083b90d907becb79f9c6557', '42399513d47d8a110ba1d50c811db4a4d8ef09113083b90d907becb79f9c6557', '42399513d47d8a110ba1d50c811db4a4d8ef09113083b90d907becb79f9c6557', '42399513d47d8a110ba1d50c811db4a4d8ef09113083b90d907becb79f9c6557']
+four running targets True
+updated worker engine PID and start ticks 1727 45033
+after update running total 1 matching 1 first, next, exit [(0, 2997, None)]
+after update running True
+after update controller 1 resume 1539 through 3240 exit 17 truncated False
+after update True
+guest lines 360 seconds 18.0
+20 lines a second True
+resumed bytes 3240 discontinuities 0 byte digest a216cb8984ad43d4c13f12206cf8e5197dd04d2e2341db998e408f2f7be7d752 tag digest 8a57219f00be062d1de2d7f8e1a8a1b5d9fd47ce59a977677fa4b8484bc40ebc
+resumed transcript True
+after exit total 1 matching 1 first, next, exit [(0, 3240, 17)]
+after exit True
+guest execution markers 1
+executed once True
+pieces 425 from 2026-12-30 03:06:48.873000+00:00 to 2026-12-30 03:07:06.824000+00:00 largest pause_s 0.051
+fresh controller 2 exit 17 next 3240
+fresh status True
+fresh bytes 3240 discontinuities 0 byte digest a216cb8984ad43d4c13f12206cf8e5197dd04d2e2341db998e408f2f7be7d752 tag digest 8a57219f00be062d1de2d7f8e1a8a1b5d9fd47ce59a977677fa4b8484bc40ebc
+fresh transcript True
+17 MiB complete after 0.5 s, at 2026-12-30 03:07:07.467648+00:00
+bulk history 1048576 17825792 0
+bulk bounds True
+requested zero, truncated True bytes 16777216 incorrect offsets or pipes 0 digest b6a03436f6016497ad4249583c353c18fdbf9392e11ce81dc738ba95c32e883f
+exact newest 16 MiB True
+failed or missing checks []
+
+Daemon and engine units, from each machine's journal
+2026-12-30T03:06:16.153293+00:00 m1 systemd[1]: Started nca.service
+2026-12-30T03:06:52.912933+00:00 m1 systemd[1]: Stopped nca.service
+2026-12-30T03:06:57.434954+00:00 m1 systemd[1]: Started nca.service
+2026-12-30T03:06:59.012824+00:00 m1 systemd[1]: Stopped nca.service
+2026-12-30T03:06:59.013747+00:00 m1 systemd[1]: Started nca.service
+2026-12-30T03:06:18.478868+00:00 m2 systemd[1]: Started nca.service
+2026-12-30T03:07:00.614018+00:00 m2 systemd[1]: Stopped nca.service
+2026-12-30T03:07:00.614814+00:00 m2 systemd[1]: Started nca.service
+2026-12-30T03:06:20.726464+00:00 m3 systemd[1]: Started nca.service
+2026-12-30T03:07:02.621115+00:00 m3 systemd[1]: Stopped nca.service
+2026-12-30T03:07:02.621891+00:00 m3 systemd[1]: Started nca.service
+2026-12-30T03:06:22.947180+00:00 m4 systemd[1]: Started nca.service
+2026-12-30T03:06:48.132474+00:00 m4 systemd[1]: Started nca-sandbox@sb_000000000000.service
+2026-12-30T03:06:48.200024+00:00 m4 systemd[1]: Stopped nca-sandbox@sb_000000000000.service
+2026-12-30T03:06:48.409112+00:00 m4 systemd[1]: Started nca-sandbox@sb_000000000001.service
+2026-12-30T03:07:04.438064+00:00 m4 systemd[1]: Stopped nca.service
+2026-12-30T03:07:04.438832+00:00 m4 systemd[1]: Started nca.service
+2026-12-30T03:07:07.075603+00:00 m4 systemd[1]: Started nca-sandbox@sb_000000000000.service
+2026-12-30T03:07:07.121765+00:00 m4 systemd[1]: Stopped nca-sandbox@sb_000000000000.service
+
+Completed requests to the release source: machine, release, file, status, count
+1 1.3.1 /nca-linux-amd64 200 1
+2 1.3.1 /nca-linux-amd64 200 1
+3 1.3.1 /nca-linux-amd64 200 1
+3 1.3.1 /release.json 200 1
+3 1.3.1 /release.json.sig 200 1
+4 1.3.0 /nca-sandbox-x86_64.tar.zst 200 1
+4 1.3.0 /release.json 200 1
+4 1.3.0 /release.json.sig 200 1
+4 1.3.1 /nca-linux-amd64 200 1
+4 1.3.1 /nca-sandbox-x86_64.tar.zst 200 1
+4 1.3.1 /release.json 200 1
+4 1.3.1 /release.json.sig 200 1
+
+EC2 machine
+commit 4f7946e543fd605d1e333a6c95615841e15f9ade, files changed on top of it:
+7.0.0-1021-aws x86_64
+systemd 259 (259.9-0ubuntu0.1)
+docker 29.1.3
+vCPUs 8
+MemTotal:       32308552 kB
+model name	: Intel(R) Xeon(R) 6975P-C
+42399513d47d8a110ba1d50c811db4a4d8ef09113083b90d907becb79f9c6557  release/nca
+dfca383ce74e9d39cab670a164b4ea87f7ac01b5999e91eb386f83d6660d637b  NOTICE
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+4b7d161bf7c10168191ecf996c297279c2f95ab42addca89b499ee94436bd097  cloud-hypervisor
+681bd5c2f3518b07dea37df19e72e0904ac154bee9ace5e91737c37b63e4a44e  tools.ext4
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+14 cli 2 s 
+18 repo 6 s 
+20 rust 8 s 
+48 packages 36 s 
+53 objects 41 s 
+396 build 384 s 
+397 check starts
+470 end passed (check, exit 0)
+{'type': 'm8i.2xlarge', 'spot': False, 'disk_gb': 60, 'states': ['terminated'], 'remaining_volumes': 0, 'remaining_objects': 0, 'seconds': 510, 'cost_usd': 0.0683}

@@ -1,0 +1,95 @@
+Lines of the five journals about the updates, and of worker 4 about its guests. Times are UTC on 2026-12-30.
+Dec 30 03:41:54.555377 m1 nca[8413]: 2026-12-30T03:41:54.555339Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.0 source=https://172.31.222.40:8443
+Dec 30 03:42:00.888016 m1 nca[8413]: 2026-12-30T03:42:00.887990Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.2.12" to=1.3.0
+Dec 30 03:42:00.892150 m1 nca[8413]: 2026-12-30T03:42:00.892082Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:42:00.935523 m1 nca[10130]: 2026-12-30T03:42:00.935491Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.0"
+Dec 30 03:42:01.898943 m1 nca[10130]: 2026-12-30T03:42:01.898919Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.2.12 to="1.3.0"
+Dec 30 03:42:37.006099 m1 nca[10130]: 2026-12-30T03:42:37.006059Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.1 source=https://172.31.222.40:8443
+Dec 30 03:42:43.317635 m1 nca[10130]: 2026-12-30T03:42:43.317606Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.3.0" to=1.3.1
+Dec 30 03:42:43.321448 m1 nca[10130]: 2026-12-30T03:42:43.321436Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:42:43.364552 m1 nca[10683]: 2026-12-30T03:42:43.364524Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.1"
+Dec 30 03:42:44.328658 m1 nca[10683]: 2026-12-30T03:42:44.328640Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.3.0 to="1.3.1"
+Dec 30 03:41:37.397749 m2 nca[9106]: 2026-12-30T03:41:37.397710Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.0 source=https://172.31.222.40:8443
+Dec 30 03:41:43.723073 m2 nca[9106]: 2026-12-30T03:41:43.723046Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.2.12" to=1.3.0
+Dec 30 03:41:43.726796 m2 nca[9106]: 2026-12-30T03:41:43.726786Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:41:43.771741 m2 nca[11216]: 2026-12-30T03:41:43.771704Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.0"
+Dec 30 03:41:44.233329 m2 nca[11216]: 2026-12-30T03:41:44.233297Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.2.12 to="1.3.0"
+Dec 30 03:42:53.346719 m2 nca[11216]: 2026-12-30T03:42:53.346687Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.1 source=https://172.31.222.40:8443
+Dec 30 03:42:59.596880 m2 nca[11216]: 2026-12-30T03:42:59.596848Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.3.0" to=1.3.1
+Dec 30 03:42:59.600772 m2 nca[11216]: 2026-12-30T03:42:59.600650Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:42:59.635258 m2 nca[13483]: 2026-12-30T03:42:59.635223Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.1"
+Dec 30 03:43:00.084453 m2 nca[13483]: 2026-12-30T03:43:00.084440Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.3.0 to="1.3.1"
+Dec 30 03:41:45.241779 m3 nca[8772]: 2026-12-30T03:41:45.241746Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.0 source=https://172.31.222.40:8443
+Dec 30 03:41:51.562202 m3 nca[8772]: 2026-12-30T03:41:51.562188Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.2.12" to=1.3.0
+Dec 30 03:41:51.565970 m3 nca[8772]: 2026-12-30T03:41:51.565955Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:41:51.608685 m3 nca[9474]: 2026-12-30T03:41:51.608650Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.0"
+Dec 30 03:41:51.941394 m3 nca[9474]: 2026-12-30T03:41:51.941372Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.2.12 to="1.3.0"
+Dec 30 03:42:45.187854 m3 nca[9474]: 2026-12-30T03:42:45.187821Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.1 source=https://172.31.222.40:8443
+Dec 30 03:42:51.451833 m3 nca[9474]: 2026-12-30T03:42:51.451802Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.3.0" to=1.3.1
+Dec 30 03:42:51.455730 m3 nca[9474]: 2026-12-30T03:42:51.455665Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:42:51.499803 m3 nca[9840]: 2026-12-30T03:42:51.499767Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.1"
+Dec 30 03:42:51.827412 m3 nca[9840]: 2026-12-30T03:42:51.827380Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.3.0 to="1.3.1"
+Dec 30 03:42:03.423030 m4 nca[1556]: 2026-12-30T03:42:03.422991Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.0 source=https://172.31.222.40:8443
+Dec 30 03:42:09.757589 m4 nca[1556]: 2026-12-30T03:42:09.757556Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.2.12" to=1.3.0
+Dec 30 03:42:09.761318 m4 nca[1556]: 2026-12-30T03:42:09.761306Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:42:09.809658 m4 nca[2380]: 2026-12-30T03:42:09.809626Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.0"
+Dec 30 03:42:10.112307 m4 nca[2380]: 2026-12-30T03:42:10.112274Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.2.12 to="1.3.0"
+Dec 30 03:43:01.119648 m4 nca[2380]: 2026-12-30T03:43:01.119607Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.1 source=https://172.31.222.40:8443
+Dec 30 03:43:07.386471 m4 nca[2380]: 2026-12-30T03:43:07.386438Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.3.0" to=1.3.1
+Dec 30 03:43:07.390204 m4 nca[2380]: 2026-12-30T03:43:07.390179Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:43:07.428642 m4 nca[3263]: 2026-12-30T03:43:07.428607Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.1"
+Dec 30 03:43:07.719546 m4 nca[3263]: 2026-12-30T03:43:07.719371Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.3.0 to="1.3.1"
+Dec 30 03:42:10.893280 m5 nca[1558]: 2026-12-30T03:42:10.893248Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.0 source=https://172.31.222.40:8443
+Dec 30 03:42:17.199706 m5 nca[1558]: 2026-12-30T03:42:17.199690Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.2.12" to=1.3.0
+Dec 30 03:42:17.203439 m5 nca[1558]: 2026-12-30T03:42:17.203429Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:42:17.242565 m5 nca[1713]: 2026-12-30T03:42:17.242528Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.0"
+Dec 30 03:42:17.543522 m5 nca[1713]: 2026-12-30T03:42:17.543476Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.2.12 to="1.3.0"
+Dec 30 03:43:07.907630 m5 nca[1713]: 2026-12-30T03:43:07.907606Z  INFO nabedra_container_apps::update::machine: downloading the update version=1.3.1 source=https://172.31.222.40:8443
+Dec 30 03:43:14.204032 m5 nca[1713]: 2026-12-30T03:43:14.203994Z  INFO nabedra_container_apps::update::machine: restarting on the new version from="1.3.0" to=1.3.1
+Dec 30 03:43:14.208211 m5 nca[1713]: 2026-12-30T03:43:14.208196Z  INFO nabedra_container_apps::cli: nca daemon stopping; containers keep running
+Dec 30 03:43:14.254796 m5 nca[1792]: 2026-12-30T03:43:14.254766Z  INFO nabedra_container_apps::cli: nca daemon starting version="1.3.1"
+Dec 30 03:43:14.548678 m5 nca[1792]: 2026-12-30T03:43:14.548639Z  INFO nabedra_container_apps::update::machine: this machine runs the new version from=1.3.0 to="1.3.1"
+
+Dec 30 03:42:29.456269 m4 systemd[1]: Starting nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock...
+Dec 30 03:42:29.493719 m4 systemd[1]: Started nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock.
+Dec 30 03:42:29.530067 m4 systemd[1]: Stopping nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock...
+Dec 30 03:42:29.557058 m4 systemd[1]: nca-sandbox@sb_000000000000.service: Deactivated successfully.
+Dec 30 03:42:29.557198 m4 systemd[1]: Stopped nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock.
+Dec 30 03:42:30.411574 m4 systemd[1]: Starting nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-1/api.sock...
+Dec 30 03:42:30.446343 m4 systemd[1]: Started nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-1/api.sock.
+Dec 30 03:42:31.024907 m4 systemd[1]: Starting nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-1/api.sock...
+Dec 30 03:42:31.059238 m4 systemd[1]: Started nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-1/api.sock.
+Dec 30 03:42:32.970003 m4 systemd[1]: Stopping nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-1/api.sock...
+Dec 30 03:42:32.991067 m4 systemd[1]: nca-sandbox@sb_000000000002.service: Deactivated successfully.
+Dec 30 03:42:32.991221 m4 systemd[1]: Stopped nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-1/api.sock.
+Dec 30 03:42:32.991364 m4 systemd[1]: nca-sandbox@sb_000000000002.service: Consumed 485ms CPU time, 1G memory peak.
+Dec 30 03:43:19.187615 m4 systemd[1]: Starting nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock...
+Dec 30 03:43:19.224004 m4 systemd[1]: Started nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock.
+Dec 30 03:43:19.256575 m4 systemd[1]: Stopping nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock...
+Dec 30 03:43:19.274822 m4 systemd[1]: nca-sandbox@sb_000000000000.service: Deactivated successfully.
+Dec 30 03:43:19.274941 m4 systemd[1]: Stopped nca-sandbox@sb_000000000000.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000000-1/api.sock.
+Dec 30 03:43:26.885480 m4 systemd[1]: Starting nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-2/api.sock...
+Dec 30 03:43:26.920071 m4 systemd[1]: Started nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-2/api.sock.
+Dec 30 03:43:28.643937 m4 systemd[1]: Stopping nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-1/api.sock...
+Dec 30 03:43:28.668230 m4 systemd[1]: nca-sandbox@sb_000000000001.service: Deactivated successfully.
+Dec 30 03:43:28.668376 m4 systemd[1]: Stopped nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-1/api.sock.
+Dec 30 03:43:28.668514 m4 systemd[1]: nca-sandbox@sb_000000000001.service: Consumed 618ms CPU time, 1G memory peak.
+Dec 30 03:43:28.841369 m4 systemd[1]: Starting nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-2/api.sock...
+Dec 30 03:43:28.875796 m4 systemd[1]: Started nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-2/api.sock.
+Dec 30 03:43:29.431036 m4 systemd[1]: Stopping nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-2/api.sock...
+Dec 30 03:43:29.446302 m4 systemd[1]: nca-sandbox@sb_000000000001.service: Deactivated successfully.
+Dec 30 03:43:29.446483 m4 systemd[1]: Stopped nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-2/api.sock.
+Dec 30 03:43:29.446620 m4 systemd[1]: nca-sandbox@sb_000000000001.service: Consumed 266ms CPU time, 131.7M memory peak.
+Dec 30 03:43:29.657838 m4 systemd[1]: Starting nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-3/api.sock...
+Dec 30 03:43:29.703256 m4 systemd[1]: Started nca-sandbox@sb_000000000001.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000001-3/api.sock.
+Dec 30 03:43:30.305715 m4 systemd[1]: Stopping nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-2/api.sock...
+Dec 30 03:43:30.326152 m4 systemd[1]: nca-sandbox@sb_000000000002.service: Deactivated successfully.
+Dec 30 03:43:30.326288 m4 systemd[1]: Stopped nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-2/api.sock.
+Dec 30 03:43:30.326411 m4 systemd[1]: nca-sandbox@sb_000000000002.service: Consumed 290ms CPU time, 130.2M memory peak.
+Dec 30 03:43:30.530602 m4 systemd[1]: Starting nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-3/api.sock...
+Dec 30 03:43:30.569660 m4 systemd[1]: Started nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-3/api.sock.
+Dec 30 03:43:30.587561 m4 systemd[1]: Stopping nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-3/api.sock...
+Dec 30 03:43:30.588278 m4 systemd[1]: nca-sandbox@sb_000000000002.service: Deactivated successfully.
+Dec 30 03:43:30.588388 m4 systemd[1]: Stopped nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-3/api.sock.
+Dec 30 03:43:30.598083 m4 systemd[1]: Starting nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-3/api.sock...
+Dec 30 03:43:30.635336 m4 systemd[1]: Started nca-sandbox@sb_000000000002.service - [systemd-run] /engine --seccomp true --api-socket /run/nca-sb_000000000002-3/api.sock.

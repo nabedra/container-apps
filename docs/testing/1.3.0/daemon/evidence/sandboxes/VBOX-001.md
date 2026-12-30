@@ -1,46 +1,62 @@
-# VBOX-001 · PARTIAL_PASS
+# VBOX-001 · twenty at once miss the limit by 27 ms
 
-On 2026-12-29 all 120 starts returned the expected unique marker as root
-at `46e0a0fa09eb114663b0cc013a6116b4f677f8db`. Both groups met the
-one-second limit. The delayed image control is inconclusive.
+On 2026-12-30 all 120 starts gave the right reply, and the contents and the
+control were as required. One after another the 95th percentile was 493 ms.
+With 20 at the same time it was **1,027 ms, above the limit of one second**.
+It ran on one EC2 machine at `f630af204`, whose product code is that of
+`b21858253`. This was attempt 1 of 3 in this round. The status table holds
+the verdict.
 
-[Commands and fixture](../../helpers/VBOX-001/README.md) ·
-[Samples, boot IDs and hashes](assets/VBOX-001/run.txt) ·
-[Runner result](assets/VBOX-001/done.json) ·
-[EC2 and cleanup](assets/VBOX-001/ec2.json)
+[Samples, boot IDs, hashes and requests](assets/VBOX-001/second.txt) ·
+[Fixture and commands](../../helpers/VBOX-001/README.md)
 
-| Group | Replies | One-minute load | p95 rank | p95 | Maximum |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Sequential, removed after each | 100/100 | 4.66 | 95 | 471.137 ms | 560.873 ms |
-| Concurrent, requests within 3.393 ms | 20/20 | 2.68 | 19 | 938.441 ms | 938.586 ms |
+| Group | Replies | Load before | Median | p95 (rank) | Slowest | Limit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| In sequence, each removed after use | 100 of 100 | 5.07 | 468 ms | 493 ms (95) | 519 ms | 1,000 ms |
+| Together, requests within 3.1 ms | 20 of 20 | 1.93 | 965 ms | **1,027 ms (19)** | 1,035 ms | 1,000 ms |
 
-The Python SDK timed each create call through the first command reply
-over HTTPS. The controller had the signed default Ubuntu disk cached
-and LinuxNet policy installed. All guest boot IDs differed from each
-other and the host. Output from batch 4 and 18 interleaved in the log.
-The two reply times were 933.481 and 934.675 ms. The check ranked the
-returned values in memory independently of the printed lines.
+Four of the 20 replies took longer than a second.
 
-The first guest in each group ran Ubuntu 24.04 with systemd as PID 1.
-Root enabled and started a service that wrote a marker. Each guest
-initialized a Git repository, ran Python and Node, rendered 42 in headless
-Chromium, printed the Docker hello-world greeting from a loaded image
-and produced the marker scheduled in cron.
+- **Size.** Each guest asked for 1 CPU, 3 GiB of memory and an 8 GiB disk, so
+  the 20 asked for 20 CPUs and 60 GiB. The machine offers 31.75 CPUs and 117
+  GiB to workloads. With all 20 running, 107.5 GiB of its memory was free.
+- **What is timed.** From the create call of the Python SDK to the complete
+  reply of a command that printed a unique marker as root. The default image
+  was already on the machine, and all boot IDs differ from each other and
+  from the host's.
+- **Contents**, in one guest of each group: Ubuntu 24.04, systemd as PID 1, a
+  service that root enabled and started, Git, Python, Node, a page rendered
+  in Chromium, the marker of a cron job and Docker's hello-world.
+- **Negative control.** Docker did not have the image. The registry held its
+  layer back for 2.000 s inside the call. The command then read the file from
+  that layer, 2.791 s after the call. The log shows the manifest, the
+  configuration and the layer being fetched.
 
-**Control still open.** Docker did not have the requested image locally.
-Create returned HTTP 409 `conflict` after 88.344 ms. The registry recorded
-no delayed layer delivery and there was no command result. The runner
-reported failure. The captured status alone cannot distinguish a registry
-fixture error from a product refusal. A future control needs a verified
-registry, a trace of manifest and layer requests, and a successful command
-after the two-second delay. No rerun was made. The shared converter fix
-and this measurement used the two attempts.
+## Where the time goes
 
-One on-demand m8i.8xlarge in us-east-1 provided nested KVM, 32 logical
-CPUs and 128 GiB RAM. Each VM requested one CPU, 3 GiB RAM and an 8 GiB
-disk on a 210 GiB XFS volume. The host ran Ubuntu 26.04, Linux
-7.0.0-1021-aws, systemd 259 and Docker 29.1.3. The optimized controller
-used the VBOX-024 private release trust root. Its SHA-256 was
-`a51569594c87b16ff63aa04bf2dc8044b88222c94f1a5c4864ba37a0515ea99a`.
-The runner reported five minutes and $0.19 against a 30-minute cap.
-EC2 confirmed termination. No run volumes or temporary S3 objects remained.
+From the times at which systemd started each engine, compared with the
+guests that started alone, a middle guest of the 20 lost about
+
+- 200 ms before systemd began to start its engine,
+- 75 ms while systemd started it (127 ms instead of 52 ms),
+- 240 ms from there to the reply, which is the boot and the first command.
+
+The run of 2026-12-29 at `46e0a0fa0` gave 471 ms and 938 ms on the same type
+of machine. Since then the engine has its own user and device nodes, handed
+over by an extra program at each start, new memory limits and a changed
+hypervisor, and the default image changed. This run does not show which of
+them costs the time, nor how much of the difference is chance: each run has
+one group of 20.
+
+The control of that first run failed on its own registry, which Docker 29
+could not read. [Output](assets/VBOX-001/run.txt), [result](assets/VBOX-001/done.json)
+and [machine](assets/VBOX-001/ec2.json) of that run.
+
+## Machine
+
+One m8i.8xlarge with nested KVM (Intel Xeon 6975P-C, 32 vCPUs, 128 GB), Linux
+7.0.0-1021-aws, systemd 259, Docker 29.1.3, a 210 GiB XFS volume on gp3. The
+controller used integration doubles for the app runtime and the ingress and a
+temporary release key, and was built with optimization. The machine sent
+nothing while it measured. The check took 138 s, the machine 6.3 minutes and
+$0.19. It ended, with no disk or object left.

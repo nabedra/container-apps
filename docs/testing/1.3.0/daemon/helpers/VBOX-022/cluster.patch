@@ -1,0 +1,25 @@
+--- cluster.sh
++++ cluster.sh
+@@ -117,16 +117,16 @@
+     done
+     # 1.2.5: `nca setup` and `nca join` install the daemon themselves (no `nca install`).
+     stage "nca setup and nca join"
+-    MX_TIMEOUT=240 nca_on m1 setup --name "$FIX_PREFIX" --advertise "$(ip_of m1):7400" </dev/null |
+-        python3 "$HERE/lj.py" get api_key >"$KEY_FILE"
++    local i role flags first
++    first=$(bash "$FIRST" "$KEY_FILE")
+     chmod 600 "$KEY_FILE"
+-    local i role flags
+-    for i in $(seq 2 $((CONTROLLERS + WORKERS))); do
++    for i in $(seq $((CONTROLLERS + WORKERS))); do
++        [ "m$i" != "$first" ] || continue
+         role=worker
+         [ "$i" -gt "$CONTROLLERS" ] || role=controller
+         flags=()
+-        [ "m$i" != "$ingress" ] || flags=(--ingress)
+-        MX_TIMEOUT=240 join_machine "m$i" m1 "$role" "${flags[@]}"
++        case m$i in m1 | "$ingress") flags=(--ingress) ;; esac
++        MX_TIMEOUT=240 join_machine "m$i" "$first" "$role" "${flags[@]}"
+     done
+     wait_until 180 "all machines active, $CONTROLLERS voters" all_active || die "the cluster did not form (see $LOG)"
+     if [ "$updates" = 1 ]; then
