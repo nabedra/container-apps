@@ -1,0 +1,207 @@
+fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928  published/nca-linux-amd64
+0787a10327aa97e6549f2c21757910c5a16b243e61be893f9554c7e120525bcd  1.2.12/nca-linux-amd64
+35c2b29bcf85072996fa412f251c6d2fae2964eb5de7455da44f68402ff214b2  1.3.0/nca-linux-amd64
+43466ddec84e459cc76d99b2fb68aacf521810d92ae9153bc14cd2c16f9506fc  1.3.1/nca-linux-amd64
+8faa0bed6a87f7fb70a4b1cde8c3de5433984de9902d202ab32f2336dfa4dfb1  1.3.0/nca-sandbox-x86_64.tar.zst
+1abb9c5a4d9efb51bb4829e1a6e68861a92104c1756d0c841b12900ece017970  1.3.1/nca-sandbox-x86_64.tar.zst
+03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037  engine-1.3.0/cloud-hypervisor
+a653f702e7354013664ece0336fadb35d7cc3225bb876babb35f7770bf389075  engine-1.3.1/cloud-hypervisor
+2a77651c6a628a5a0edf9ec07b79a2996104577662489ec670ae65511f17ba69  ch-remote
+75585843ea49f352d0c7d14b219b8b5e1bc48ea2ce1d5b90fabb999ecfc5e1a9  vmlinux
+40f65d51b39f5298baafa09fb48219279433e061840fd43521360552d8290831  tools.ext4
+97c255205e830b1f0eafd688ed0b0d6968e99522202e5ab1087f448c3b9c5e0a  NOTICE
+7.0.0-1021-aws x86_64
+docker 29.1.3
+load before setup 5.53 at 396 s
+up    0s machines, client, registry and images (nca-vbox022 on 172.31.222.0/24)
+up   21s release source
+up   21s CA and binary on 5 machines
+up   24s nca setup and nca join
+up  120s Updates(source=https://172.31.222.40:8443)
+up  121s ready
+m2 after 25 clusters, daily check in 500 s
+/dev/kvm 660 0:991
+/dev/net/tun 600 0:0
+the KVM group has no name; xfs; systemd 257 (257.13-1~deb13u1)
+guest image sha256:41c786ba85fdf7e1e37a4d4c66258c744850b2b9d01f18a5f74e48e381eab10c
+["1.3.0",["1.2.12"]]
+machines [('controller', '1.2.12'), ('controller', '1.2.12'), ('controller', '1.2.12'), ('worker', '1.2.12'), ('worker', '1.2.12')]
+PASS three controllers and two workers on 1.2.12
+PASS the original scoped token reads its app
+pod 0 web:0:52 True 2026-12-30T06:11:14.683000+00:00
+pod 1 web:1:52 True 2026-12-30T06:11:14.683000+00:00
+pod 2 web:2:52 True 2026-12-30T06:11:14.683000+00:00
+pod 3 web:3:52 True 2026-12-30T06:11:14.683000+00:00
+container on m1 969d3799ed8c686aa08496704c579b835eb5150946f658915bd2dd3b609e88ce 2026-12-30T06:11:14.870132157Z 0 data 3271f77ea5c8c39f0368d800a0bc5a675d4978145f1173ba72a7d1989d129ae4
+container on m2 c3a547529d2c18e5aa87466f7e3ef08a47b708260da80c26312e6ed385921fe0 2026-12-30T06:11:14.872624979Z 0 data 9bc0b0c7a438b31d8b2ee4fd9f908957c52aea401b2d857f0d8c525631535137
+container on m3 ed78fea6d914b7aba26bc412a64fbe6696f6d6b4f14cf9efcdc566c117273cf1 2026-12-30T06:11:14.864235617Z 0 data 56057102c36b48aa85898b10ea3141782c7d8c912295807b0b1e45837818bf75
+container on m4 84242b5d5525e2f4095f417af953896404a92d700c935b34db70c2d2686c341b 2026-12-30T06:11:14.867973005Z 0 data 4b290f44fee5b1b45fd807634b872106d6e61f98dc08c8297c698e8e5292c5e0
+grant deploy ('app/web',) quota (2.0, 1073741824, 4, True)
+PASS four ready pods and four distinct disks
+PASS label, route, deploy scope and quota
+target 1.3.0 leader 2 version 1.2.12 automatic True next check 2026-12-30 06:19:21.759000+00:00 last check None
+PASS the cluster updates by itself
+published; the daily check is due in s 486
+load 0.0
+442.783 idle moving [] on target [] 
+discovered s after publication 486.884 after the load began 44.305 mono 1006.49
+scheduled check 2026-12-30 06:19:22.388000+00:00 update 1.3.0
+0.0 updating moving [] on target [] 
+0.806 updating moving [1] on target [] 
+8.187 updating moving [] on target [1] 
+8.791 updating moving [3] on target [1] 
+16.049 updating moving [] on target [1, 3] 
+17.861 updating moving [2] on target [1, 3] 
+25.911 updating moving [] on target [1, 2, 3] 
+26.918 updating moving [4] on target [1, 2, 3] 
+34.16 updating moving [] on target [1, 2, 3, 4] 
+34.763 updating moving [5] on target [1, 2, 3, 4] 
+41.607 idle moving [] on target [1, 2, 3, 4, 5] 
+end mono 1048.097 from discovery to all five s 41.607
+1.3.0 route sent 1742 during the move 832 expected at least 832
+PASS route load covers the move
+HTTP 200 within 2 s 1742 slowest ms 7.6 failures {}
+PASS route answered every request with 200 within 2 s
+1.3.0 pod sent 1739 during the move 832 expected at least 832
+PASS pod load covers the move
+HTTP 200 within 2 s 1739 slowest ms 7.0 failures {}
+PASS pod answered every request with 200 within 2 s
+1.3.0 deploy sent 18 during the move 9 expected at least 8
+PASS deploy load covers the move
+accepted 18 ready 18 over 10 s 0 slowest acceptance ms 24.5 slowest ready ms 12062.7 errors []
+PASS every deploy of the old SDK accepted within 10 s and ready
+last writes on m1 {'rolling-0': '1798611517-15', 'rolling-1': '1798611517-16', 'rolling-2': '1798611517-17', 'rolling-3': '1798611517-13', 'rolling-4': '1798611517-14'} sent {'rolling-0': 15, 'rolling-1': 16, 'rolling-2': 17, 'rolling-3': 13, 'rolling-4': 14}
+PASS last writes of the old SDK are on m1
+last writes on m2 {'rolling-0': '1798611517-15', 'rolling-1': '1798611517-16', 'rolling-2': '1798611517-17', 'rolling-3': '1798611517-13', 'rolling-4': '1798611517-14'} sent {'rolling-0': 15, 'rolling-1': 16, 'rolling-2': 17, 'rolling-3': 13, 'rolling-4': 14}
+PASS last writes of the old SDK are on m2
+last writes on m3 {'rolling-0': '1798611517-15', 'rolling-1': '1798611517-16', 'rolling-2': '1798611517-17', 'rolling-3': '1798611517-13', 'rolling-4': '1798611517-14'} sent {'rolling-0': 15, 'rolling-1': 16, 'rolling-2': 17, 'rolling-3': 13, 'rolling-4': 14}
+PASS last writes of the old SDK are on m3
+release downloads [(1, 200), (3, 200), (2, 200), (4, 200), (5, 200)]
+order [1, 3, 2, 4, 5] leader at the start 2
+PASS one machine at a time, controllers first, the starting leader last of them
+PASS all five on the target within 600 s of discovery
+mixed versions: controllers updated 1 create ConflictError 409 conflict: sandboxes require every controller and worker to finish updating to nca 1.3.0 or later (request req_5ba43997f52c4003b85cc06458c0e351)
+mixed versions: controllers updated 1 sandbox key ConflictError 409 conflict: sandboxes require every controller and worker to finish updating to nca 1.3.0 or later (request req_afc23e7a3ec44405975850200ba4f3ca)
+mixed versions: controllers older 2 create NotFoundError 404 not_found: no such route (request req_950e01a95cb94358931ee4f0b9edf562)
+mixed versions: controllers older 2 sandbox key ValidationError 400 invalid: scope: unknown variant `sandbox`, expected one of `deploy`, `admin`, `read`, `infrastructure`, `join-as-worker`, `join-as-controller`, `billing`, `join-auto` (request req_190861190edf43b2b6e82397f2070409)
+mixed versions: workers updated 1 create ConflictError 409 conflict: sandboxes require every controller and worker to finish updating to nca 1.3.0 or later (request req_084871ecb25e4d7a881be6d98f5a7428)
+mixed versions: workers updated 1 sandbox key ConflictError 409 conflict: sandboxes require every controller and worker to finish updating to nca 1.3.0 or later (request req_0a8b2b04f43840cfa32aa423c53f0b97)
+PASS asked while controllers and while workers moved
+PASS every early sandbox operation refused by an explicit answer
+says that the update has to finish first: 4 of 6
+PASS no old write lost, no sandbox and no sandbox key on m1
+PASS no old write lost, no sandbox and no sandbox key on m2
+PASS no old write lost, no sandbox and no sandbox key on m3
+running on five machines {'35c2b29bcf85072996fa412f251c6d2fae2964eb5de7455da44f68402ff214b2'}
+PASS all five daemons run the published file
+PASS the original scoped token reads its app
+pod 0 web:0:52 True 2026-12-30T06:11:14.683000+00:00
+pod 1 web:1:52 True 2026-12-30T06:11:14.683000+00:00
+pod 2 web:2:52 True 2026-12-30T06:11:14.683000+00:00
+pod 3 web:3:52 True 2026-12-30T06:11:14.683000+00:00
+container on m1 969d3799ed8c686aa08496704c579b835eb5150946f658915bd2dd3b609e88ce 2026-12-30T06:11:14.870132157Z 0 data 3271f77ea5c8c39f0368d800a0bc5a675d4978145f1173ba72a7d1989d129ae4
+container on m2 c3a547529d2c18e5aa87466f7e3ef08a47b708260da80c26312e6ed385921fe0 2026-12-30T06:11:14.872624979Z 0 data 9bc0b0c7a438b31d8b2ee4fd9f908957c52aea401b2d857f0d8c525631535137
+container on m3 ed78fea6d914b7aba26bc412a64fbe6696f6d6b4f14cf9efcdc566c117273cf1 2026-12-30T06:11:14.864235617Z 0 data 56057102c36b48aa85898b10ea3141782c7d8c912295807b0b1e45837818bf75
+container on m4 84242b5d5525e2f4095f417af953896404a92d700c935b34db70c2d2686c341b 2026-12-30T06:11:14.867973005Z 0 data 4b290f44fee5b1b45fd807634b872106d6e61f98dc08c8297c698e8e5292c5e0
+grant deploy ('app/web',) quota (2.0, 1073741824, 4, True)
+PASS four ready pods and four distinct disks
+PASS label, route, deploy scope and quota
+PASS pod IDs, start times, data, token grant and quota unchanged
+worker 4 1.3.0 sandboxes: preparing the sandbox runtime and default image
+worker 4 1.3.0 sandboxes: ready
+guest running sb_000000000001 after s 0.55 disk, boot, memory ['66826678-4f67-46d5-9f65-6e26c435d172', '9d015dba-57cc-46d0-ae6d-729a5a654f13', '651 d800265b-12cc-49c4-b97c-b61a3690a602'] engine 2633 106078 1.3.0 03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037
+guest sleeping sb_000000000002 after s 0.49 disk, boot, memory ['36c21287-404a-4057-b07b-2c8355c848fa', '5974222a-70d6-4bd5-b1ab-297195e4efc3', '650 b8e2793f-0368-411b-9186-edb7214a266f'] engine 2681 106138 1.3.0 03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037
+before the second update running API running restarted_at None | worker Running restarted False | PID 2633 active result success
+before the second update sleeping API asleep restarted_at None | worker Sleeping restarted False | PID 0 inactive result success checkpoint: config.json cpu memory-ranges state.json
+PASS one guest runs and one sleeps
+target 1.3.1 leader 1 version 1.3.0 automatic True next check 2026-12-30 06:20:21.759000+00:00 last check UpdateCheck(at=datetime.datetime(2026, 12, 30, 6, 19, 22, 388000, tzinfo=datetime.timezone.utc), result='update', version='1.3.0', message='nca 1.3.0 is a newer release; the cluster moves to it')
+PASS the cluster updates by itself
+load 0.1796875
+0.204 idle moving [] on target [] 
+discovered s after publication 2.618 after the load began 2.662 mono 1066.427
+scheduled check 2026-12-30 06:20:22.404000+00:00 update 1.3.1
+0.0 updating moving [] on target [] 
+0.805 updating moving [2] on target [] 
+8.249 updating moving [] on target [2] 
+8.854 updating moving [3] on target [2] 
+15.697 updating moving [] on target [2, 3] 
+16.906 updating moving [1] on target [2, 3] 
+23.939 updating moving [4] on target [1, 2, 3] 
+31.599 updating moving [] on target [1, 2, 3, 4] 
+32.002 updating moving [5] on target [1, 2, 3, 4] 
+38.652 idle moving [] on target [1, 2, 3, 4, 5] 
+end mono 1105.079 from discovery to all five s 38.652
+1.3.1 route sent 849 during the move 773 expected at least 773
+PASS route load covers the move
+HTTP 200 within 2 s 849 slowest ms 6.8 failures {}
+PASS route answered every request with 200 within 2 s
+1.3.1 pod sent 847 during the move 773 expected at least 773
+PASS pod load covers the move
+HTTP 200 within 2 s 847 slowest ms 6.7 failures {}
+PASS pod answered every request with 200 within 2 s
+1.3.1 deploy sent 9 during the move 8 expected at least 7
+PASS deploy load covers the move
+accepted 9 ready 9 over 10 s 0 slowest acceptance ms 23.4 slowest ready ms 12552.7 errors []
+PASS every deploy of the old SDK accepted within 10 s and ready
+last writes on m1 {'rolling-0': '1798611619-5', 'rolling-1': '1798611619-6', 'rolling-2': '1798611619-7', 'rolling-3': '1798611619-8', 'rolling-4': '1798611619-4'} sent {'rolling-0': 5, 'rolling-1': 6, 'rolling-2': 7, 'rolling-3': 8, 'rolling-4': 4}
+PASS last writes of the old SDK are on m1
+last writes on m2 {'rolling-0': '1798611619-5', 'rolling-1': '1798611619-6', 'rolling-2': '1798611619-7', 'rolling-3': '1798611619-8', 'rolling-4': '1798611619-4'} sent {'rolling-0': 5, 'rolling-1': 6, 'rolling-2': 7, 'rolling-3': 8, 'rolling-4': 4}
+PASS last writes of the old SDK are on m2
+last writes on m3 {'rolling-0': '1798611619-5', 'rolling-1': '1798611619-6', 'rolling-2': '1798611619-7', 'rolling-3': '1798611619-8', 'rolling-4': '1798611619-4'} sent {'rolling-0': 5, 'rolling-1': 6, 'rolling-2': 7, 'rolling-3': 8, 'rolling-4': 4}
+PASS last writes of the old SDK are on m3
+release downloads [(2, 200), (3, 200), (1, 200), (4, 200), (5, 200)]
+order [2, 3, 1, 4, 5] leader at the start 1
+PASS one machine at a time, controllers first, the starting leader last of them
+PASS all five on the target within 600 s of discovery
+running on five machines {'43466ddec84e459cc76d99b2fb68aacf521810d92ae9153bc14cd2c16f9506fc'}
+PASS all five daemons run the published file
+PASS the original scoped token reads its app
+pod 0 web:0:52 True 2026-12-30T06:11:14.683000+00:00
+pod 1 web:1:52 True 2026-12-30T06:11:14.683000+00:00
+pod 2 web:2:52 True 2026-12-30T06:11:14.683000+00:00
+pod 3 web:3:52 True 2026-12-30T06:11:14.683000+00:00
+container on m1 969d3799ed8c686aa08496704c579b835eb5150946f658915bd2dd3b609e88ce 2026-12-30T06:11:14.870132157Z 0 data 3271f77ea5c8c39f0368d800a0bc5a675d4978145f1173ba72a7d1989d129ae4
+container on m2 c3a547529d2c18e5aa87466f7e3ef08a47b708260da80c26312e6ed385921fe0 2026-12-30T06:11:14.872624979Z 0 data 9bc0b0c7a438b31d8b2ee4fd9f908957c52aea401b2d857f0d8c525631535137
+container on m3 ed78fea6d914b7aba26bc412a64fbe6696f6d6b4f14cf9efcdc566c117273cf1 2026-12-30T06:11:14.864235617Z 0 data 56057102c36b48aa85898b10ea3141782c7d8c912295807b0b1e45837818bf75
+container on m4 84242b5d5525e2f4095f417af953896404a92d700c935b34db70c2d2686c341b 2026-12-30T06:11:14.867973005Z 0 data 4b290f44fee5b1b45fd807634b872106d6e61f98dc08c8297c698e8e5292c5e0
+grant deploy ('app/web',) quota (2.0, 1073741824, 4, True)
+PASS four ready pods and four distinct disks
+PASS label, route, deploy scope and quota
+PASS pod IDs, start times, data, token grant and quota unchanged
+running guest: engine before 2633 106078 1.3.0 03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037 after 2633 106078 1.3.0 03463470c2a406b85bea2c9ff19a91dda3a6b6a8dda6b29276541acfc7015037
+PASS running guest: same engine process, never started again
+after the call running API running restarted_at None | worker Running restarted False | PID 2633 active result success
+running guest through the update running before ['66826678-4f67-46d5-9f65-6e26c435d172', '9d015dba-57cc-46d0-ae6d-729a5a654f13', '651 d800265b-12cc-49c4-b97c-b61a3690a602'] after ['66826678-4f67-46d5-9f65-6e26c435d172', '9d015dba-57cc-46d0-ae6d-729a5a654f13', '651 d800265b-12cc-49c4-b97c-b61a3690a602'] restarted_at None -> None
+PASS running guest through the update: same disk, same boot, same program and no restart reported
+worker 4 1.3.1 sandboxes: ready
+asleep sleeping API asleep restarted_at None | worker Sleeping restarted False | PID 0 inactive result success checkpoint: config.json cpu memory-ranges state.json
+PASS sleeping guest, first wake after the update: asleep before the call
+after the call sleeping API running restarted_at None | worker Running restarted False | PID 3733 active result success restore: config.json cpu memory-ranges state.json
+sleeping guest, first wake after the update sleeping before ['36c21287-404a-4057-b07b-2c8355c848fa', '5974222a-70d6-4bd5-b1ab-297195e4efc3', '650 b8e2793f-0368-411b-9186-edb7214a266f'] after ['36c21287-404a-4057-b07b-2c8355c848fa', '5974222a-70d6-4bd5-b1ab-297195e4efc3', '650 b8e2793f-0368-411b-9186-edb7214a266f'] restarted_at None -> None
+PASS sleeping guest, first wake after the update: same disk, same boot, same program and no restart reported
+sleeping guest, first wake after the update engine 3733 111595 1.3.1 a653f702e7354013664ece0336fadb35d7cc3225bb876babb35f7770bf389075
+PASS sleeping guest, first wake after the update: the engine is the one of 1.3.1
+asleep running API asleep restarted_at None | worker Sleeping restarted False | PID 0 inactive result success checkpoint: config.json cpu memory-ranges state.json
+PASS running guest, sleep and wake after the update: asleep before the call
+after the call running API running restarted_at None | worker Running restarted False | PID 3812 active result success restore: config.json cpu memory-ranges state.json
+running guest, sleep and wake after the update running before ['66826678-4f67-46d5-9f65-6e26c435d172', '9d015dba-57cc-46d0-ae6d-729a5a654f13', '651 d800265b-12cc-49c4-b97c-b61a3690a602'] after ['66826678-4f67-46d5-9f65-6e26c435d172', '9d015dba-57cc-46d0-ae6d-729a5a654f13', '651 d800265b-12cc-49c4-b97c-b61a3690a602'] restarted_at None -> None
+PASS running guest, sleep and wake after the update: same disk, same boot, same program and no restart reported
+running guest, sleep and wake after the update engine 3812 111671 1.3.1 a653f702e7354013664ece0336fadb35d7cc3225bb876babb35f7770bf389075
+PASS running guest, sleep and wake after the update: the engine is the one of 1.3.1
+asleep running API asleep restarted_at None | worker Sleeping restarted False | PID 0 inactive result success checkpoint: config.json cpu memory-ranges state.json restore: config.json cpu memory-ranges state.json
+control: changed the saved memory image, incompatible CPU
+after the call running API running restarted_at 2026-12-30 06:21:13.858000+00:00 | worker Running restarted True | PID 3900 active result success
+incompatible CPU running before ['66826678-4f67-46d5-9f65-6e26c435d172', '9d015dba-57cc-46d0-ae6d-729a5a654f13', '651 d800265b-12cc-49c4-b97c-b61a3690a602'] after ['66826678-4f67-46d5-9f65-6e26c435d172', '68d05544-f09f-4aac-833b-9d05353fc9a7', None] restarted_at None -> 2026-12-30 06:21:13.858000+00:00
+PASS incompatible CPU: disk content kept
+PASS incompatible CPU: a new boot
+PASS incompatible CPU: no memory marker
+PASS incompatible CPU: a new restarted_at
+asleep sleeping API asleep restarted_at None | worker Sleeping restarted False | PID 0 inactive result success checkpoint: config.json cpu memory-ranges state.json restore: config.json cpu memory-ranges state.json
+control: changed the saved memory image, unreadable by the engine
+after the call sleeping API running restarted_at 2026-12-30 06:21:14.743000+00:00 | worker Running restarted True | PID 3989 active result success restore: config.json cpu memory-ranges state.json
+unreadable by the engine sleeping before ['36c21287-404a-4057-b07b-2c8355c848fa', '5974222a-70d6-4bd5-b1ab-297195e4efc3', '650 b8e2793f-0368-411b-9186-edb7214a266f'] after ['36c21287-404a-4057-b07b-2c8355c848fa', '02bf185f-a75e-485e-9ac5-5e2776a8dcbe', None] restarted_at None -> 2026-12-30 06:21:14.743000+00:00
+PASS unreadable by the engine: disk content kept
+PASS unreadable by the engine: a new boot
+PASS unreadable by the engine: no memory marker
+PASS unreadable by the engine: a new restarted_at
+failed or missing checks []
