@@ -3,7 +3,7 @@
 //! The policy below is installed atomically with pod policy. The guard
 //! stays closed until that policy recognizes this address.
 mod link;
-pub(crate) use link::{attach_tap, enable, prepare, remove, sweep};
+pub(crate) use link::{attach_tap, enable, isolated, prepare, remove, sweep};
 
 use super::{gateway, policy::set};
 use crate::types::*;

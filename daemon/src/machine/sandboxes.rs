@@ -162,6 +162,7 @@ async fn worker(
     mut view: watch::Receiver<Assignment>,
     usage: Arc<activity::Activity>,
 ) {
+    let mut last = None;
     'next: loop {
         let row = view.borrow_and_update().clone();
         if view.has_changed().is_err() {
@@ -173,6 +174,14 @@ async fn worker(
         }
         let result = reconcile(&ctx, &row, &usage, &view).await;
         drop(guard);
+        // The operation runs again. Say why it does not finish, once per cause.
+        let error = result.as_ref().err().map(|e| plain(&e.message));
+        if error != last {
+            if let Some(cause) = &error {
+                tracing::warn!(sandbox = %row.target.id, %cause, "sandbox waits, will retry");
+            }
+            last = error;
+        }
         // Keep the result of a completed operation through a lost response.
         // Never repeat a save or resize merely because its acknowledgement failed.
         if let Ok(Some(report)) = result {
@@ -301,18 +310,31 @@ async fn reconcile(
 async fn failed(
     ctx: &MachineContext,
     t: &Target,
-    why: &'static str,
+    why: impl Into<String>,
 ) -> Result<Option<SandboxReport>> {
+    let reason = why.into();
+    tracing::warn!(sandbox = %t.id, %reason, "sandbox failed");
     sandbox::retire(&ctx.cfg.data_dir, &t.id, t.incarnation, false).await?;
     ctx.sandboxes.network.close(t).await?;
-    Ok(Some(SandboxReport::Failed { reason: why.into() }))
+    Ok(Some(SandboxReport::Failed { reason }))
+}
+
+/// One line that fits the committed reason. A registry or a host command can
+/// send any text.
+fn plain(text: &str) -> String {
+    let line: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(500)
+        .collect();
+    line.trim().to_owned()
 }
 
 async fn start(
     ctx: &MachineContext,
     permit: Permit,
     view: watch::Receiver<Assignment>,
-) -> std::result::Result<SandboxReport, &'static str> {
+) -> std::result::Result<SandboxReport, String> {
     let recovered = if permit.remote {
         Some(storage::restore(ctx,&view,permit.record.spec.disk).await
             .map_err(|_| "sandbox disk recovery failed, check the bucket, controller role and disk space")?)
@@ -320,14 +342,17 @@ async fn start(
         None
     };
     if view.has_changed().unwrap_or(true) || !ctx.sandboxes.fenced.try_read().is_ok_and(|f| !*f) {
-        return Err("sandbox assignment ended during disk recovery");
+        return Err("sandbox assignment ended during disk recovery".into());
     }
     let (link, proxy) = ctx
         .sandboxes
         .network
         .prepare(ctx, &permit)
         .await
-        .map_err(|_| "sandbox network unavailable, check bridge, nftables and TAP support")?;
+        .map_err(|e| {
+            let cause = plain(&e.message);
+            format!("sandbox network unavailable: {cause}. Check bridge, nftables and TAP support")
+        })?;
     let Permit {
         record: s,
         values,
@@ -384,9 +409,9 @@ async fn start(
         .await
         .map_err(|e| match e.kind() {
             std::io::ErrorKind::InvalidInput => {
-                "sandbox setup failed, check the script and its inputs"
+                "sandbox setup failed, check the script and its inputs".to_owned()
             }
-            _ => "sandbox did not start, check the image, credentials, disk size and runtime",
+            _ => format!("sandbox did not start: {}", plain(&e.to_string())),
         })?;
     Ok(SandboxReport::Running { ip, restarted })
 }
