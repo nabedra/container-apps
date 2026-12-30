@@ -651,19 +651,17 @@ pub fn plan(
         let Some(d) = inputs.details.get(&detail_key(a)) else {
             continue; // No placement time to judge yet.
         };
-        // (1.3.1) In a slot with a disk the version has passed, or its row says that it has not. A
-        // machine that is away takes no time from it.
+        // (1.3.1) A slot with a disk whose version has not passed has a row. A machine that is away
+        // takes no time from it. One without a row is judged as before.
         let mut from = d.created_at;
         let mut on_try = false;
-        if p.own.is_some() {
-            let slots = snap.disk_slots_of(&i.app, &i.pod);
-            match slots.get(&i.ordinal).filter(|s| s.phase == Phase::Try) {
-                Some(s) if model.machines.get(&a.machine).is_some_and(|m| m.reachable) => {
-                    from = if d.settled { d.waiting_since } else { from }.max(s.since);
-                    on_try = true;
-                }
-                _ => continue,
+        if let Some(s) = snap.disk_slots.get(i) {
+            let reachable = model.machines.get(&a.machine).is_some_and(|m| m.reachable);
+            if s.phase != Phase::Try || !reachable {
+                continue;
             }
+            from = if d.settled { d.waiting_since } else { from }.max(s.since);
+            on_try = true;
         }
         let steps = p.stage == Stage::Steps;
         if (d.settled && !steps && !on_try) || p.stage == Stage::Kept {
