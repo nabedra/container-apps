@@ -358,7 +358,7 @@ with Cluster.from_env() as cluster:
     print(quota.cpu, quota.held.max_cpu, quota.held.pods)
 ```
 
-A quota bounds the apps and jobs whose labels hold the pair, counted at `max_cpu` and `max_memory`. A pod that would go over it stays pending, and its reason names the pair and the word `quota`. A limit left out is unlimited. Lowering a quota stops nothing: stop apps with `cluster.apps.stop()`. Give the receiver a key from `cluster.tokens.create(scope="billing")`. It may call the quota routes, `cluster.usage.get()`, `cluster.apps.list()`, `cluster.apps.stop()` and `cluster.apps.start()`, and nothing else.
+A quota bounds the apps and jobs whose labels hold the pair. `cpu` and `memory` count them at `max_cpu` and `max_memory`, the most they can cost. `reserved_cpu` and `reserved_memory` count what they reserve, each pod with at least 0.05 CPU and 64 MiB, to divide a cluster between teams or environments: `cluster.quotas.set({"env": "production"}, reserved_cpu=4, reserved_memory="8Gi")`. They need 1.3.1 on every machine. A pod that would go over it stays pending, and its reason names the pair and the word `quota`. A limit left out is unlimited. Lowering a quota stops nothing: stop apps with `cluster.apps.stop()`. Give the receiver a key from `cluster.tokens.create(scope="billing")`. It may call the quota routes, `cluster.usage.get()`, `cluster.apps.list()`, `cluster.apps.stop()` and `cluster.apps.start()`, and nothing else.
 
 ## Serve your own certificate
 
