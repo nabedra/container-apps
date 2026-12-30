@@ -40,20 +40,25 @@ pub(crate) async fn retire(data: &Path, id: &str, incarnation: u64, remove: bool
     stop(data, id, incarnation, remove, true).await
 }
 
-/// After an engine ended or did not start. Says whether the disk is still
-/// here. Once the guest `ran`, memory saved earlier no longer fits the disk,
-/// so it has to be gone before anyone hears that the sandbox can wake.
-pub(crate) async fn park(data: &Path, id: &str, incarnation: u64, ran: bool) -> Result<bool> {
+/// After an engine ended or did not start. Says whether the disk is still here.
+pub(crate) async fn park(data: &Path, id: &str, incarnation: u64) -> Result<bool> {
     retire(data, id, incarnation, false).await?;
-    let root = disk::root(data);
-    let _guard = disk::lock(&root, id).await?;
-    let disk = Vm::new(&root, id, incarnation).disk;
-    let checkpoint = disk.with_file_name("checkpoint");
-    if ran && checkpoint.try_exists()? {
-        tokio::fs::remove_dir_all(checkpoint).await?;
-        fs::File::open(disk.parent().unwrap())?.sync_all()?;
+    Vm::new(&disk::root(data), id, incarnation)
+        .disk
+        .try_exists()
+}
+
+impl Vm {
+    /// A guest that ran has changed its disk, so memory saved before no longer
+    /// fits. Called while the record still says Running: a machine that stops
+    /// halfway finds that again and comes back here.
+    pub(super) async fn forget(&self) -> Result<()> {
+        let checkpoint = self.disk.with_file_name("checkpoint");
+        if checkpoint.try_exists()? {
+            tokio::fs::remove_dir_all(checkpoint).await?;
+        }
+        fs::File::open(self.disk.parent().unwrap())?.sync_all()
     }
-    disk.try_exists()
 }
 
 pub(super) async fn stop(
@@ -99,6 +104,9 @@ pub(super) async fn stop(
             vm.sync().await?;
         }
         vm.halt().await?;
+        if record.phase == Phase::Running {
+            vm.forget().await?;
+        }
         if record.phase != Phase::Removed {
             record.spec.incarnation = incarnation;
             record.phase = if remove {

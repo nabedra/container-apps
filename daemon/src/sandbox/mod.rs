@@ -330,6 +330,9 @@ async fn start_locked(
             return Err(invalid("sandbox disk is missing"));
         }
         vm.halt().await?;
+        if old.phase == Phase::Running {
+            vm.forget().await?;
+        }
     } else {
         if !remote && wake && assignment.is_some() {
             return Err(invalid("missing sandbox disk for wake"));

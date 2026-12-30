@@ -318,8 +318,7 @@ async fn failed(
     let t = &a.target;
     let reason = why.into();
     tracing::warn!(sandbox = %t.id, %reason, "sandbox failed");
-    let ran = a.state == SandboxState::Running;
-    let disk = sandbox::park(&ctx.cfg.data_dir, &t.id, t.incarnation, ran).await?;
+    let disk = sandbox::park(&ctx.cfg.data_dir, &t.id, t.incarnation).await?;
     ctx.sandboxes.network.close(t).await?;
     Ok(Some(SandboxReport::Failed { reason, disk }))
 }

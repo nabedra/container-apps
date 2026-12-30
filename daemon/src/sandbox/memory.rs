@@ -204,6 +204,15 @@ impl Vm {
             }
             .await;
             if let Err(e) = saved {
+                // The record can say Sleeping although its write failed. The
+                // guest goes on only once it says Running again.
+                if self.read()?.is_some_and(|r| r.phase == Phase::Sleeping) {
+                    record.phase = Phase::Running;
+                    if let Err(e) = self.persist(record).await {
+                        record.phase = Phase::Sleeping;
+                        return Err(e);
+                    }
+                }
                 record.phase = Phase::Running;
                 self.request("PUT", "vm.resume", None).await?;
                 return Err(e);
@@ -220,8 +229,12 @@ impl Vm {
         if restore.try_exists()? {
             fs::remove_dir_all(&restore)?;
         }
-        // A wake that was cut short has already used it up.
-        if !checkpoint.is_dir() {
+        // A wake that was cut short has used it up, or a part of it.
+        if PARTS
+            .iter()
+            .chain(&["cpu"])
+            .any(|name| !checkpoint.join(name).is_file())
+        {
             return Ok(None);
         }
         if fs::read_to_string(checkpoint.join("cpu"))? != model()? {
