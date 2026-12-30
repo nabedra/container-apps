@@ -21,7 +21,7 @@
 
 use super::apply::Ctx;
 use super::steps::{Halt, Template};
-use super::{alloc, db, lifecycle, rollout, steps, trial};
+use super::{alloc, db, deploy, lifecycle, rollout, steps, trial};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -573,6 +573,31 @@ pub(super) fn matters(c: &Connection, i: &InstanceId, at: LogIndex) -> Result<bo
                        AND (phase = 'try' OR (at = ?4 AND fetched = 1)))",
     )?
     .query_row(params![i.app, i.pod, i.ordinal, db::i(at)], |r| r.get(0))?)
+}
+
+/// For so long after a phase began a request waits for the pod that comes ([`switching`]).
+const SWITCHES_MS: Millis = 15_000;
+
+/// Whether a slot of the app has no ready pod because of its update: the old one stopped for the
+/// declared version, or that one failed and the one before starts again. Once a pod that came back
+/// has exited or stopped being ready, the app is down for another reason.
+pub(super) fn switching(c: &Connection, app: &str, now: Millis) -> Result<bool> {
+    for (i, slot) in rows(c, Some((app, deploy::MAIN_POD)))? {
+        let recent = now.saturating_sub(slot.since) < SWITCHES_MS;
+        if recent && slot.phase == Phase::Try {
+            return Ok(true);
+        }
+        if recent && slot.phase == Phase::Back {
+            let pods = rollout::details_where(c, "WHERE instance = ?1", &[&i.to_string()])?;
+            let broke = pods.iter().any(|((_, _, placed), pod)| {
+                *placed > slot.at && (pod.exits > 0 || pod.waiting_since != pod.created_at)
+            });
+            if !broke {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// `ReplaceSlot` in a slot with a row: whether its pod `old` stops with this entry.

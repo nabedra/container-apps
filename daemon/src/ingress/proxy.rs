@@ -36,6 +36,10 @@ const WAKE: Duration = Duration::from_secs(30);
 /// How long one waits for a pod that no request can wake: a pod is announced as ready a moment
 /// before every ingress machine knows it.
 const READY: Duration = Duration::from_millis(500);
+/// And how long while an update replaces the only pod, because its disk can't take two at once. A
+/// good version is ready after a second. A bad one exits three times before the version before
+/// starts again, which took up to 11 s.
+const SWITCH: Duration = Duration::from_secs(15);
 /// After one side of an upgraded connection has ended, for what the other still has to say.
 const LAST_WORDS: Duration = Duration::from_secs(60);
 
@@ -696,6 +700,9 @@ impl Trip<'_> {
                         }
                         Woken::Asked(Some(WakeResult::NotWakeable)) => {
                             (end, late) = (began + READY, "no ready upstream");
+                        }
+                        Woken::Asked(Some(WakeResult::Switching)) => {
+                            (end, late) = (began + SWITCH, "no ready upstream");
                         }
                         Woken::NoDaemon => return Err(unavailable("no ready upstream")),
                         Woken::Asked(Some(WakeResult::Started | WakeResult::Running) | None) => {}

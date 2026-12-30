@@ -2,7 +2,7 @@
 //! Both paths use the same idempotent wake decision and quota check. The leader's
 //! autoscaler (`scaling::sleep`) stops the last pod again after a quiet cooldown.
 
-use super::{StateReader, activation, apply::Ctx, db, deploy, update, workloads};
+use super::{StateReader, activation, apply::Ctx, db, deploy, disk_slots, update, workloads};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -137,7 +137,12 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
         .as_ref()
         .is_some_and(|p| p.min_replicas == 0)
     {
-        return Ok(WakeResult::NotWakeable);
+        let switching = !a.stopped && disk_slots::switching(c, app, now)?;
+        return Ok(if switching {
+            WakeResult::Switching
+        } else {
+            WakeResult::NotWakeable
+        });
     }
     if let Some(run) = activation::load(c, app)?
         && (run.reason.as_deref() == Some("max_runtime")
