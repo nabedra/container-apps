@@ -51,7 +51,8 @@ if until_said 'Handover ready' && [[ -z $stopped ]]; then
         echo "READY. You have 10 minutes. In the browser tab that opens now, click the number it asks for."
         echo "No tab? Open this address: $url"
         echo
-        /mnt/c/Windows/System32/rundll32.exe url.dll,FileProtocolHandler "$url" >/dev/null 2>&1 || true
+        # WSL can lose its rule for starting Windows programs. /init starts them without it.
+        /init /mnt/c/Windows/System32/rundll32.exe rundll32.exe url.dll,FileProtocolHandler "$url" >/dev/null 2>&1 || true
     fi
 fi
 until_said 'VBOX-009 ' || true
