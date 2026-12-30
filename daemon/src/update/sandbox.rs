@@ -280,14 +280,39 @@ async fn install(cfg: &NodeConfig, url: &str) -> Result<Installed, String> {
     .map_err(|e| e.to_string())
 }
 
-async fn provision(cfg: &NodeConfig, url: &str) -> Result<(), String> {
+/// What the log says, and what the machine's status says about it.
+struct Refusal {
+    reason: String,
+    status: String,
+}
+
+impl From<String> for Refusal {
+    fn from(reason: String) -> Self {
+        Self {
+            reason,
+            status: "check the signed release, image and machine log".into(),
+        }
+    }
+}
+
+async fn provision(cfg: &NodeConfig, url: &str) -> Result<(), Refusal> {
     let installed = install(cfg, url).await?;
     crate::sandbox::prepare(cfg, &installed.runtime.default_image).await?;
+    crate::sandbox::trial(cfg, &installed.runtime)
+        .await
+        .map_err(|e| {
+            let reason = format!("this machine cannot start sandboxes: {e}");
+            Refusal {
+                status: reason.clone(),
+                reason,
+            }
+        })?;
     READY
         .lock()
-        .map_err(|_| "sandbox runtime unavailable")?
+        .map_err(|_| "sandbox runtime unavailable".to_owned())?
         .insert(cfg.data_dir.clone(), installed);
-    ready(&cfg.data_dir).map(|_| ())
+    ready(&cfg.data_dir)?;
+    Ok(())
 }
 
 /// Patch the current report in one statement so a concurrent capacity or
@@ -374,12 +399,12 @@ pub(crate) async fn run(
                     last = None;
                     advertise("ready");
                 }
-                Err(reason) => {
+                Err(Refusal { reason, status }) => {
                     if last.as_ref() != Some(&reason) {
                         tracing::warn!(%reason, "sandbox installation failed, will retry");
                         last = Some(reason);
                     }
-                    advertise("check the signed release, image and machine log");
+                    advertise(&status);
                 }
             }
             tokio::time::sleep(Duration::from_secs(15)).await;
