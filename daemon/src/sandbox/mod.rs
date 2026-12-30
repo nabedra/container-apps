@@ -28,6 +28,7 @@ use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
+use tokio::task::JoinHandle;
 
 /// One assignment to this host. A restart is a new incarnation. Credentials
 /// are passed independently and never reach persistent state or the guest.
@@ -208,6 +209,34 @@ impl Vm {
         .await?
     }
 
+    /// Writes the record that a new sandbox gets once it runs, and makes it and
+    /// the disk durable. Nothing reads it until `reveal`, and any `persist`
+    /// before that takes its place.
+    fn settle(&self, spec: &Spec) -> Result<JoinHandle<Result<()>>> {
+        let data = serde_json::to_vec(&Record {
+            spec: spec.clone(),
+            phase: Phase::Running,
+            restarted: false,
+        })?;
+        let (tmp, disk) = (self.record().with_extension("tmp"), self.disk.clone());
+        Ok(tokio::task::spawn_blocking(move || {
+            fs::write(&tmp, data)?;
+            fs::File::open(&disk)?.sync_all()?;
+            fs::File::open(&tmp)?.sync_all()
+        }))
+    }
+
+    /// One wait for the disk instead of two. The folder holds both names, the
+    /// disk's and the record's.
+    async fn reveal(&self) -> Result<()> {
+        let path = self.record();
+        tokio::task::spawn_blocking(move || {
+            fs::rename(path.with_extension("tmp"), &path)?;
+            fs::File::open(path.parent().unwrap())?.sync_all()
+        })
+        .await?
+    }
+
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -362,8 +391,7 @@ async fn start_locked(
     }
     // A new disk becomes durable beside the boot, but before anyone hears
     // that the sandbox runs.
-    let disk = vm.disk.clone();
-    let settled = placed.then(|| tokio::task::spawn_blocking(move || disk::settle(&disk)));
+    let settled = placed.then(|| vm.settle(spec)).transpose()?;
     let boot = tokio::time::timeout(Duration::from_secs(60), async {
         if !remote && (fork.is_some() || (wake && assignment.is_some())) {
             return vm.restore(spec, &runtime, options, fork.is_some()).await;
@@ -405,18 +433,25 @@ async fn start_locked(
                 }
             }
         }
-        if let Some(settled) = settled {
-            settled.await?.map_err(step("could not keep the disk"))?;
-        }
         Ok(())
     }
     .await;
-    if let Err(e) = configured {
+    // Also after a failure: the next to write the record must be the last.
+    let settled = match settled {
+        Some(task) => task.await.map_err(io::Error::from).and_then(|kept| kept),
+        None => Ok(()),
+    };
+    if let Err(e) = configured.and(settled.map_err(step("could not keep the disk"))) {
         vm.halt().await?;
         return Err(e);
     }
     record.phase = Phase::Running;
-    if let Err(e) = vm.persist(&record).await {
+    let saved = if placed && !record.restarted {
+        vm.reveal().await
+    } else {
+        vm.persist(&record).await
+    };
+    if let Err(e) = saved {
         vm.halt().await?;
         return Err(e);
     }

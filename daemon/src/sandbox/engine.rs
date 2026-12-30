@@ -11,10 +11,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 use tokio::net::UnixStream;
+use tokio::sync::Semaphore;
 use tokio::time::{Instant, sleep, timeout};
 
 /// Room for file pages above the limit that slows the engine down.
 const FILE_ROOM: u64 = 256 << 20;
+
+/// systemd starts no unit while requests wait, so without a limit the first of
+/// many sandboxes would wait for the request of the last.
+static REQUESTS: Semaphore = Semaphore::const_new(2);
 
 /// The service cgroup also pays for the VMM, vCPU threads and host/KVM
 /// page tables. This bounded overhead comes from the machine system reserve.
@@ -390,9 +395,11 @@ impl Vm {
         // through SO_PEERCRED it has no access to the writable disk.
         unit.args(["/engine", "--seccomp", "true", "--api-socket"])
             .arg(self.socket_path("api.sock"));
+        let turn = REQUESTS.acquire().await.map_err(io::Error::other)?;
         tokio::task::spawn_blocking(move || run(&mut unit))
             .await?
             .map_err(step("the machine could not start the sandbox engine"))?;
+        drop(turn);
         let peer = timeout(Duration::from_secs(30), async {
             let mut check = Instant::now() + Duration::from_secs(1);
             loop {
