@@ -1,7 +1,7 @@
 //! The meter reads the engine's own cgroup. The idle clock is monotonic and
-//! includes open relay sessions. Every idle Linux guest has short bursts of
-//! its own (a timer unit, a device interrupt), so the limit of 5% of one core
-//! applies to an average, never to a single reading.
+//! includes open relay sessions. On a busy machine a single reading of an
+//! idle guest can exceed 5% of one core, or come late. The limit therefore
+//! applies to an average, and a late reading doesn't restart the clock.
 use super::{Assignment, MachineContext, Result, Vm};
 use crate::types::*;
 use crate::{Error, sandbox};
