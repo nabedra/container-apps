@@ -328,12 +328,21 @@ def urls(box):
     print("private", link.scheme, link.netloc, link.path, "query", list(parse_qs(link.query)))
     assert (link.scheme, link.netloc, link.path) == ("https", hostname, "/") and list(parse_qs(link.query)) == ["nca"]
 
-    def served():
+    # The ingress loads a new domain within seconds. Only the link tells a loaded one from an unknown one.
+    seen = []
+
+    def opened():
         try:
-            return visit(hostname)[0]
-        except OSError:
-            return None
-    wait(lambda: served() == 404)
+            answer = visit(hostname, "/?" + link.query)[0]
+        except OSError as exc:
+            answer = type(exc).__name__
+        if answer not in seen:
+            seen.append(answer)
+        return answer == 303
+    try:
+        wait(opened)
+    finally:
+        print("answers to the link until the first success", seen)
     status, headers, _ = visit(hostname, "/?" + link.query)
     jar = SimpleCookie(headers.get("Set-Cookie", ""))
     cookie = "; ".join(f"{item.key}={item.value}" for item in jar.values())
@@ -549,6 +558,7 @@ def listed(cluster):
         allowed = box.run('curl -s -H "Authorization: Bearer $GITHUB_TOKEN" https://github.com/user')
         wild = box.run("curl -s https://registry.npmjs.org/wild")
         private = box.run("""python3 -c 'import socket; print(socket.create_connection(("10.0.5.20",5432),10).recv(80).decode().strip())'""")
+        print("curl sees", box.run("curl -sS -o /dev/null -w 'HTTP/%{http_version} %{http_code}' https://api.github.com/user").output)
         # Only these: a name beside the listed ones and another port of the listed address.
         other = box.run('curl -s --max-time 15 -H "Authorization: Bearer $GITHUB_TOKEN" https://gist.github.com/user')
         port = box.run("""python3 -c 'import socket; socket.create_connection(("10.0.5.20",5433),5)'""")
