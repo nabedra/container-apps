@@ -130,13 +130,19 @@ def v3(method, path, folder, data=None, observe=None):
             return answer.read()
 
 
-def v3_folder(box, reference):
+def packed(source):
+    """A tar of the whole folder except .git, without any ignore rule."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as archive:
-        for path in sorted(SOURCE.rglob("*")):
-            archive.add(path, arcname=str(path.relative_to(SOURCE)), recursive=False)
+        for path in sorted(source.rglob("*")):
+            if path.relative_to(source).parts[0] != ".git":
+                archive.add(path, arcname=str(path.relative_to(source)), recursive=False)
+    return buf.getvalue()
+
+
+def v3_folder(box, reference):
     root = "/v3-folder"
-    v3("PUT", root, True, buf.getvalue())
+    v3("PUT", root, True, packed(SOURCE))
     uploaded(box, root, reference)
     data = v3("GET", root, True)
     result = {}
@@ -254,13 +260,13 @@ def cli(box):
     assert result.returncode == 0
     copied = guest(box, TREE.format("/copy"))
     print("copied", copied)
-    # Control. The SDK copies a folder as it is, so the same comparison has to notice the ignored files.
-    box.upload(source, "/whole")
+    print("tracked present", all(p in copied for p in TRACKED), "ignored present", [p for p in IGNORED if p in copied])
+    assert copied == wanted
+    # Control. The v3 route has no ignore rules, so the same comparison has to notice the ignored files.
+    v3("PUT", "/whole", True, packed(source))
     whole = guest(box, TREE.format("/whole"))
     print("control, without the ignore rules", sorted(set(whole) & set(IGNORED)), "same", whole == wanted)
     assert sorted(set(whole) & set(IGNORED)) == sorted(IGNORED) and whole != wanted
-    print("tracked present", all(p in copied for p in TRACKED), "ignored present", [p for p in IGNORED if p in copied])
-    assert copied == wanted
 
 
 def report(label, exc):

@@ -31,8 +31,9 @@ tracks three matching files anyway, one of them inside the ignored folder.
 Four matching files stay ignored, one with a `*` in its name that also
 matches a tracked file. Compare every path, size and SHA-256 digest in the
 guest with the folder minus the ignored files and `.git`. As the control,
-copy the same folder with the SDK, which has no ignore rules: the same
-comparison must then report all four ignored files. The check prints the
+send a tar of the same folder through the v3 route, which has no ignore
+rules: the same comparison must then report all four ignored files. The
+SDK cannot be the control. Its folder upload applies `.gitignore` too. The check prints the
 CLI's message with the work directory replaced. The negative edit supplies
 absent text and compares the entire file with the expected bytes after the
 refusal.
