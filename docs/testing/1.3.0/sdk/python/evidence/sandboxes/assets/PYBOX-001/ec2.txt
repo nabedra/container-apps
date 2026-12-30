@@ -1,0 +1,8 @@
+dry run 1: m8i.2xlarge, helper commit 03e46e5ee, 818 s, $0.110, terminated, disks left 0, objects left 0
+attempt 1: m8i.4xlarge, helper commit f8e7a09d5, 914 s, $0.237, terminated, disks left 0, objects left 0
+dry run 2: m8i.2xlarge, helper commit fbcebbc37, 807 s, $0.109, terminated, disks left 0, objects left 0
+attempt 2: m8i.4xlarge, helper commit 8c25b1b41, 923 s, $0.240, terminated, disks left 0, objects left 0
+attempt 3: m8i.2xlarge, helper commit fe788e2d0, 864 s, $0.121, terminated, disks left 0, objects left 0
+one start stopped after 12 s: m8i.4xlarge, $0.016, terminated, disks left 0, objects left 0
+one start stopped before it had a machine
+machines with the tag of an NCA helper in the account after the last run: 0
