@@ -37,5 +37,6 @@ running and a manually sleeping sandbox. Read the allocated disk count and check
 file at each removal. After the hour come the shifted deadlines. The two controls run from the first
 minutes of the hour through day 31, checked by guest process identity and state.
 
+The line `exit status of each part` near the end gives eviction, begin, removal and lifetime one each.
 [engines.py](../VBOX-003/README.md) writes down every engine's memory events, unit result and kernel
 lines to `$RECORD_OUT`, together with the daemon's log.

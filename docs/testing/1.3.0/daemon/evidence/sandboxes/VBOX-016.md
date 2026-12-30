@@ -35,8 +35,8 @@ the controller process got the shifted clock.
 - **Uses:** after 23 h one command wrote a marker in the named and in the unnamed
   box. `used_at` was 4 ms after the start of each command and visible within 28 ms.
   The last use before the real hour was recorded to the same millisecond.
-- **Reads:** 23 h later both boxes were asleep and metadata reads gave the same
-  `used_at` as before.
+- **Reads:** 23 h after that both boxes were asleep, and after a metadata read
+  `used_at` was still 23 h old.
 - **Day 31:** the named box was asleep, woke and returned its marker.
 - **Control:** with both deadlines disabled, a named and an unnamed box kept the
   same running engines through the real hour and day 31. The younger one was

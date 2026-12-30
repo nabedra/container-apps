@@ -45,8 +45,13 @@ program so its input is still valid. The CPU loop spends six seconds of process 
 as a background job. The capacity case fills the remaining memory with a separate live sandbox and
 times one command on the box whose disk is pinned there.
 
+**Exit status.** Every part prints a line `"case":"part"` with its own exit status and what failed, and
+the last line lists them all. A failed part does not stop the others. A timed wake that loses its box
+counts as infinitely slow and the next one gets a new box, up to three times.
+
 **When an engine is killed or hangs.** `engines.py` reads the control group of every engine ten
 times a second. The line `engines` in the output counts kills, waits at the memory limits and units
 that failed. `$RECORD_OUT` gets one line for each engine with its limits and memory events, the
 committed sandbox events, the units' journal, the kernel's lines about memory, processes and disks,
-the daemon's log, and the threads of an engine that is starting for 5 s or going to sleep for 15 s.
+the daemon's log, and the threads of an engine that is starting for 5 s or going to sleep for 15 s. The
+line `stuck` then shows how much CPU each of those threads used over half a second.
