@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess as sp
 import sys
+import threading
 import time
 import traceback
 
@@ -125,6 +126,31 @@ def trouble(box, since):
         print("   ", line[:300])
 
 
+@contextmanager
+def saving(box):
+    """When the engine writes the source's memory file during a fork, seen from outside every 5 ms."""
+    path = Path("ready/data/sandboxes/boxes") / box.id / "snapshots/memory-ranges"
+    began, rows, done = time.time_ns(), [], threading.Event()
+
+    def watch():
+        while not done.wait(.005):
+            try:
+                size = path.stat().st_size
+            except OSError:
+                continue
+            if not rows or rows[-1][1] != size:
+                rows.append((time.time_ns() - began, size))
+    thread = threading.Thread(target=watch)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
+        print("  memory file:", *([f"first seen {ms(rows[0][0])} ms after the call, last grown {ms(rows[-1][0])} ms, {rows[-1][1] >> 20} MiB"]
+                                  if rows else ["not seen"]))
+
+
 class Beats:
     """The source's heartbeat as the host received it."""
 
@@ -219,7 +245,8 @@ class Forks:
         health("before", source)
         began = time.time_ns()
         try:
-            copy = source.fork(name)
+            with saving(source):
+                copy = source.fork(name)
         except Exception as error:
             print("NO fork", name, type(error).__name__, getattr(error, "status", None), error)
             trouble(source, self.born)
@@ -336,58 +363,69 @@ def fork_check(admin, live, out, copies, total, ram):
         time.sleep(5)  # the heartbeat of an undisturbed source
 
         forks = Forks(source)
-        guests = [source]
-        for i in range(1, copies + 1):
-            guests.append(forks.fork(stack, f"copy-{i}"))
-        names = [box.name for box in guests]
-        see(f"{len(guests)} machines", len({box.id for box in guests}) == len(guests), *(box.id for box in guests))
-        command, program = forks.random_state(names)
-        see("first random samples are distinct", command)
-        see("a program that was running shares no random bytes either", program)
-        identities = [run(box, IDENTITY) for box in guests]
-        for field in identities[0]:
-            values = [row[field] for row in identities]
-            see(f"distinct {field}", all(values) and len(set(values)) == len(guests), *values)
-        print(guests[-1].run(KERNEL).stdout.strip())
-        for box in guests:
-            now, view = run(box, STATE), page(box)
-            see(f"{box.name} has the original page, files, service and counter", now == original and view == shown,
-                "marker", now[0] == original[0], "file", now[1] == original[1], "service", now[2:4] == original[2:4], "counter", now[4],
-                "tab", view[0] == shown[0], "loaded once", view[3] == shown[3], "typed", view[5] == shown[5])
-            same = run(box, ASK + 'print(json.dumps(get("memory")))')
-            see(f"{box.name} holds the same 1 GiB", same[0] == memory[0] and same[1] >= 1 << 30, same[1] >> 20, "MiB, rounds", same[2])
-            health("read", box)
-        room()
-
-        for i, box in enumerate(guests, 1):
-            count = run(box, ASK + f'Path("/marker").write_text("disk-{i}")\nprint(get("add/{i}"))')
-            see(f"{box.name} changed", count == 41 + i, "marker", f"disk-{i}", "counter", count)
-        own = {box.name: [f"disk-{i}", *original[1:4], 41 + i] for i, box in enumerate(guests, 1)}
-
-        def kept(when):
-            for box in guests:
-                now = run(box, STATE)
-                see(f"{when} {box.name} keeps its values", now == own[box.name], now[0], now[4], "service", now[2:4] == original[2:4])
-
-        kept("before a removal")
-        gone = guests.pop(copies // 2 + 1)
-        gone.remove()
-        left = {box.id for box in boxes.list()}
-        see(f"{gone.name} is gone, the others are listed", left == {box.id for box in guests}, len(left))
-        kept("after the removal")
-        for i in range(copies + 1, total + 1):
-            forks.fork(stack, f"copy-{i}").remove()
-        command, program = forks.random_state(list(forks.commands))
-        see(f"distinct random samples in all {total} copies", command and program)
-        kept("after all forks")
-        view = page(source)
-        see("the original page is still there", view == shown, "typed", view[5] == shown[5])
-        source.refresh()
-        see("the original was never restarted", source.state == "running" and source.restarted_at is None, source.state, source.restarted_at)
+        try:
+            copies_check(stack, boxes, forks, original, shown, memory, copies, total)
+        except Exception:
+            if forks.windows:
+                pauses(live, forks, out)
+            raise
         order = pauses(live, forks, out)
         see(f"{total} forks measured", len(order) == total, len(order))
         rank = -(-95 * len(order) // 100)
         see("p95 pause of the source at most 1 s", order[rank - 1] <= 10**9, ms(order[rank - 1]), "ms, number", rank, "of", len(order), "- longest", ms(order[-1]))
+
+
+def copies_check(stack, boxes, forks, original, shown, memory, copies, total):
+    """What the copies share with the original at first, and that they share nothing afterwards."""
+    source = forks.source
+    guests = [source]
+    for i in range(1, copies + 1):
+        guests.append(forks.fork(stack, f"copy-{i}"))
+    names = [box.name for box in guests]
+    see(f"{len(guests)} machines", len({box.id for box in guests}) == len(guests), *(box.id for box in guests))
+    command, program = forks.random_state(names)
+    see("first random samples are distinct", command)
+    see("a program that was running shares no random bytes either", program)
+    identities = [run(box, IDENTITY) for box in guests]
+    for field in identities[0]:
+        values = [row[field] for row in identities]
+        see(f"distinct {field}", all(values) and len(set(values)) == len(guests), *values)
+    print(guests[-1].run(KERNEL).stdout.strip())
+    for box in guests:
+        now, view = run(box, STATE), page(box)
+        see(f"{box.name} has the original page, files, service and counter", now == original and view == shown,
+            "marker", now[0] == original[0], "file", now[1] == original[1], "service", now[2:4] == original[2:4], "counter", now[4],
+            "tab", view[0] == shown[0], "loaded once", view[3] == shown[3], "typed", view[5] == shown[5])
+        same = run(box, ASK + 'print(json.dumps(get("memory")))')
+        see(f"{box.name} holds the same 1 GiB", same[0] == memory[0] and same[1] >= 1 << 30, same[1] >> 20, "MiB, rounds", same[2])
+        health("read", box)
+    room()
+
+    for i, box in enumerate(guests, 1):
+        count = run(box, ASK + f'Path("/marker").write_text("disk-{i}")\nprint(get("add/{i}"))')
+        see(f"{box.name} changed", count == 41 + i, "marker", f"disk-{i}", "counter", count)
+    own = {box.name: [f"disk-{i}", *original[1:4], 41 + i] for i, box in enumerate(guests, 1)}
+
+    def kept(when):
+        for box in guests:
+            now = run(box, STATE)
+            see(f"{when} {box.name} keeps its values", now == own[box.name], now[0], now[4], "service", now[2:4] == original[2:4])
+
+    kept("before a removal")
+    gone = guests.pop(copies // 2 + 1)
+    gone.remove()
+    left = {box.id for box in boxes.list()}
+    see(f"{gone.name} is gone, the others are listed", left == {box.id for box in guests}, len(left))
+    kept("after the removal")
+    for i in range(copies + 1, total + 1):
+        forks.fork(stack, f"copy-{i}").remove()
+    command, program = forks.random_state(list(forks.commands))
+    see(f"distinct random samples in all {total} copies", command and program)
+    kept("after all forks")
+    view = page(source)
+    see("the original page is still there", view == shown, "typed", view[5] == shown[5])
+    source.refresh()
+    see("the original was never restarted", source.state == "running" and source.restarted_at is None, source.state, source.restarted_at)
 
 
 def control(admin, live, out):
