@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE PYTHON_IMAGE [all|rehearse]
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE PYTHON_IMAGE [all|rehearse|wakes|wakes-rehearse]
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 common="$here/../VBOX-024"

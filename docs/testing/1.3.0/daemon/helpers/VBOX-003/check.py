@@ -2,6 +2,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait as finished
 from contextlib import closing, contextmanager, nullcontext
+import ctypes
 import http.client
 import json
 import math
@@ -30,8 +31,8 @@ READ = "/usr/local/bin/python3 /probe.py read"
 FILE = {"/probe.py": (HERE / "server.py").read_text()}
 DATA = Path("ready/data")
 FAILURES = []
-PART = threading.local()  # the failures of the part that this thread runs
-PARTS = {}
+PART = threading.local()  # the failures of the part that this thread runs, and whether it is judged
+PARTS, REPORTED = {}, {}
 
 
 def emit(case, **fields):
@@ -41,7 +42,8 @@ def emit(case, **fields):
 def check(case, condition, **fields):
     emit(case, ok=bool(condition), **fields)
     if not condition:
-        FAILURES.append(case)
+        if getattr(PART, "judged", True):
+            FAILURES.append(case)
         getattr(PART, "failed", []).append(case)
 
 
@@ -114,8 +116,38 @@ def checkpoint(box, name):
     return dict(present=True, same_cpu=(path / "cpu").read_text() == text,
                 ram=(path / "memory-ranges").stat().st_size,
                 state=(path / "state.json").stat().st_size,
+                disks=[{k: disk.get(k) for k in ("path", "direct", "disable_io_uring", "disable_aio")}
+                       for disk in cfg["disks"]],
                 hotplug=cfg["memory"].get("hotplug_size"), tap=cfg["net"][0].get("tap") == "tap0",
                 cid=cfg["vsock"].get("cid"), host_mac_cleared=cfg["net"][0].get("host_mac") is None)
+
+
+def cached(path):
+    """MiB of this file in the host's page cache (cachestat, Linux 6.5)."""
+    span, found = (ctypes.c_uint64 * 2)(0, 0), (ctypes.c_uint64 * 5)()
+    with open(path, "rb") as file:
+        if ctypes.CDLL(None, use_errno=True).syscall(451, file.fileno(), span, found, 0):
+            raise OSError(ctypes.get_errno(), "cachestat")
+    return round(found[0] * os.sysconf("SC_PAGE_SIZE") / 2**20, 1)
+
+
+def disk_read():
+    """MiB read so far from the disk under the fixture's volume."""
+    dev = os.stat("ready/volume").st_dev
+    stat = Path(f"/sys/dev/block/{os.major(dev)}:{os.minor(dev)}/stat").read_text().split()
+    return int(stat[2]) * 512 / 2**20
+
+
+def forget(box):
+    """Empty the host's page cache, and show that the saved memory was in it and no longer is."""
+    # The volume is a file on the host's disk, so its pages can be cached a second time there.
+    files = DATA / "sandboxes/boxes" / box.id / "checkpoint/memory-ranges", Path("ready/volume")
+    before = [cached(f) for f in files]
+    os.sync()
+    Path("/proc/sys/vm/drop_caches").write_text("3")
+    after = [cached(f) for f in files]
+    return dict(saved_mib=files[0].stat().st_size >> 20, memory_file_mib=[before[0], after[0]],
+                volume_mib=[before[1], after[1]])
 
 
 def serve(box, gib):
@@ -158,9 +190,10 @@ def group(box, expected, route, count, fetch, gib=1):
             boot, marker, rss, status = None, None, 0, f"{type(exc).__name__}: {said(exc)}"
         return start, CLOCK() - start, boot, marker, rss, status
 
-    initial_load = load()
+    initial_load, disk = load(), disk_read()
     with ThreadPoolExecutor(count) as pool:
         rows = list(pool.map(visit, range(count)))
+    disk = disk_read() - disk
     after = snapshot(box)
     wakes = after["wakes"] - before["wakes"]
     starts = after["starts"] - before["starts"]
@@ -174,7 +207,7 @@ def group(box, expected, route, count, fetch, gib=1):
           count=count, matches=good, wakes=wakes, starts=starts, running=running, load=initial_load,
           statuses=Counter(r[-1] for r in rows), boots=Counter(r[2] or "missing" for r in rows),
           spread_ms=round((max(r[0] for r in rows) - min(r[0] for r in rows))*1000, 3),
-          max_ms=round(slowest*1000, 3), post=after)
+          max_ms=round(slowest*1000, 3), disk_read_mib=round(disk, 1), post=after)
     return slowest, good == count, after["restarted_at"] != before["restarted_at"]
 
 
@@ -243,7 +276,8 @@ def wakes(admin, route, count):
             group(box, expected, route, count, fetch)
 
 
-def timed(admin, gib, samples, quiet):
+def timed(admin, gib, samples, quiet, drop=False):
+    label = f"{'cold-' if drop else ''}{gib}Gi"
     times, good, lost, box = [], 0, 0, None
     try:
         # A box that is lost costs its sample, not the ones after it.
@@ -251,11 +285,13 @@ def timed(admin, gib, samples, quiet):
             quiet()
             try:
                 if box is None:
-                    box = admin.sandboxes.create(f"timed-{gib}-{sample}", cpu=1, memory=f"{gib+1}Gi", disk="2Gi",
+                    box = admin.sandboxes.create(f"{label.lower()}-{sample}", cpu=1, memory=f"{gib+1}Gi", disk="2Gi",
                                                  files=FILE, sleep_after=None)
                     expected = serve(box, gib)
                 box.sleep()
-                duration, matched, reboot = group(box, expected, f"{gib}Gi-{sample}", 1,
+                if drop:
+                    emit("dropped", sample=f"{label}-{sample}", **forget(box))
+                duration, matched, reboot = group(box, expected, f"{label}-{sample}", 1,
                                                   lambda: command(box, False), gib=gib)
                 times.append(duration)
                 good += int(matched)
@@ -264,7 +300,7 @@ def timed(admin, gib, samples, quiet):
             except Exception as exc:
                 if len(times) < sample:
                     times.append(math.inf)
-                issue(f"{gib}Gi-{sample}-box", exc)
+                issue(f"{label}-{sample}-box", exc)
                 lost += 1
                 if box is not None:
                     box.remove()
@@ -274,10 +310,18 @@ def timed(admin, gib, samples, quiet):
     finally:
         if box is not None:
             box.remove()
+    if drop:
+        emit(label, judged=False, n=len(times), matches=good, lost=lost, ms=[round(s*1000, 3) for s in times],
+             median_ms=round(sorted(times)[len(times) // 2]*1000, 3), max_ms=round(max(times)*1000, 3))
+        return
     times.sort()
     p95 = times[min(len(times), math.ceil(.95 * samples)) - 1]
     check(f"p95-{gib}Gi", p95 <= 1 and good == len(times) == samples, n=len(times), matches=good, lost=lost,
           ms=round(p95*1000, 3), median_ms=round(times[len(times) // 2]*1000, 3), max_ms=round(times[-1]*1000, 3))
+
+
+def cold(admin, gib, samples):
+    timed(admin, gib, samples, lambda: None, drop=True)
 
 
 def held(tunnel):
@@ -298,6 +342,7 @@ def force(admin):
             except ConnectionResetError:
                 closed = True
             check("forced", closed and box.state == "asleep", closed=closed, state=box.state)
+        emit("checkpoint", **checkpoint(box, "checkpoint"))
 
 
 def cpu_counters(box):
@@ -399,15 +444,16 @@ def capacity(admin):
                   elapsed_s=round(elapsed, 3))
 
 
-def attempt(fn, *args):
+def attempt(fn, *args, judged=True):
     name = "-".join([fn.__name__, *(str(a) for a in args[1:] if not callable(a))])
-    PART.failed = []
+    PART.failed, PART.judged = [], judged
     try:
         fn(*args)
     except Exception as exc:
         issue(name, exc)
-    PARTS[name] = int(bool(PART.failed))
-    emit("part", name=name, exit=PARTS[name], failed=PART.failed)
+    parts = PARTS if judged else REPORTED
+    parts[name] = int(bool(PART.failed))
+    emit("part", name=name, judged=judged, exit=parts[name], failed=PART.failed)
 
 
 def rest(admin, rehearsal):
@@ -436,15 +482,29 @@ def rest(admin, rehearsal):
             attempt(timed, admin, gib, 3 if rehearsal else 20, quiet)
 
 
+def short(admin, rehearsal):
+    # The sentences that a change to every wake touches, for a repeat on another commit.
+    attempt(wakes, admin, "command", 50)
+    attempt(force, admin)
+    for gib in (1, 4):
+        attempt(timed, admin, gib, 3 if rehearsal else 20, lambda: None)
+    # No bound of the record covers these: they show what a wake from the disk costs.
+    for gib in (1, 4):
+        attempt(cold, admin, gib, 5, judged=False)
+
+
 def main():
     mode = sys.argv[1]
-    assert mode in ("all", "rehearse")
+    assert mode in ("all", "rehearse", "wakes", "wakes-rehearse")
     emit("start", mode=mode, load=load())
     with Engines(), ingress(), controller() as key, Cluster("10.90.23.1:7400", api_key=key,
                                                             timeout="90s") as admin:
-        attempt(first, admin)
-        rest(admin, mode == "rehearse")
-    emit("finished", mode=mode, parts=PARTS, failed=FAILURES)
+        if mode.startswith("wakes"):
+            short(admin, mode != "wakes")
+        else:
+            attempt(first, admin)
+            rest(admin, mode == "rehearse")
+    emit("finished", mode=mode, parts=PARTS, not_judged=REPORTED, failed=FAILURES)
     if FAILURES:
         sys.exit(1)
 
