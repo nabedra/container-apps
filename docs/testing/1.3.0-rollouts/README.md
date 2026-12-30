@@ -16,4 +16,20 @@ VROLL-005 also has versions that cannot start, (a) to (d), and asks that good ve
 with a volume and one pod, (l) and (m): it can't run two versions at once, so the old one has to come back by itself.
 VROLL-002 keeps its text and stays valid beside it.
 
-Not run yet.
+**Result on 1.3.0:** [FAIL](daemon/evidence/rollouts/VROLL-005.md), 40 sentences PASS and 22 FAIL. This was expected: the check is there
+to show the gaps, and the program was not changed.
+
+| | Bad versions that took over |
+| --- | --- |
+| Never answers, after one slow answer or one refused connection at the old version (f), (g), (h) | **15 of 15** |
+| Never answers, and the old version was quick (e) | 0 of 5 |
+| Breaks every request, 2 requests a second or fewer (i), (j) | **10 of 10** |
+| Cannot start (a) to (d) | 0 of 4 |
+
+**An app with a volume has no way back by itself.** The old version stops before the new one starts, because both can't write to one
+disk. When the new one failed, the old one did not come back in 6 of 6 deploys, and visitors got errors until somebody asked for a
+rollback. That brought it back in 2 to 4 s, with its files. If the new one starts and then breaks every request, the deploy even reads
+as `ready`.
+
+VROLL-002 ran once more on the same program: [PASS](daemon/evidence/VROLL-002.md), 49 of 49 sentences.
+It can't see these faults, as the first table says.

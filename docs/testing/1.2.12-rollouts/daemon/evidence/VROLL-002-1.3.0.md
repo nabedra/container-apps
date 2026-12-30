@@ -3,7 +3,8 @@
 **PASS**, 2026-12-30, in the second of two runs: 49 PASS, 0 FAIL, 0 NOT OBSERVED ([output](assets/VROLL-002-1.3.0/result.txt)).
 Sentence (8), which failed [on 1.2.12](VROLL-002.md), passes: 20 of 20 good versions took over. The first run had no FAIL either, but
 the check had not recorded long enough to judge one number ([below](#the-first-run-one-number-not-observed)).
-[Record](../../../1.2.6-rollouts/daemon/rubrics/rollouts.csv) · [The check](../helpers/VROLL-002/EXPECTED.md)
+[Record](../../../1.2.6-rollouts/daemon/rubrics/rollouts.csv) · [The check](../helpers/VROLL-002/EXPECTED.md) ·
+[A later run on 1.3.0](../../../1.3.0-rollouts/daemon/evidence/VROLL-002.md)
 
 - **Program:** `nca 1.3.0`, release build of `1c67938a9` on `release/1.3.0`, SHA-256
   `c56bd9cc5127a9a09b021d6c64a621b38b0bfc9d80ab7e961b3ba158624b448e`, the same file in both runs.

@@ -1,0 +1,10 @@
+INFO (b) 1: failed 12.1 s after its call; failed 103 of 710 GET and 27 of 178 POST (130x 503); the new version broke 0 of the 0 requests that it got; 3 of 3 old containers stopped; status failed 'pod vb:0:87 is crash-looping: container exited with code 3 (5 exits)'; the next good version took over: True
+FAIL (1)b 103 of 710 GET failed
+FAIL (3)b 3 of 3 old containers stopped, the first 0.12 s after the first container of the new version started
+INFO (e) 1: TOOK OVER 10.5 s after its pods were ready; failed 268 of 605 GET and 88 of 152 POST (213x 502, 143x TimeoutError); the new version broke 350 of the 350 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+FAIL (1)e 268 of 605 GET failed
+FAIL (3)e 3 of 3 old containers stopped, the first 0.10 s after the first container of the new version started
+INFO (i) 1: TOOK OVER 10.5 s after its pods were ready; failed 35 of 60 GET and 8 of 16 POST (43x 500); the new version broke 41 of the 41 requests that it got; 3 of 3 old containers stopped; status ready None; the next good version took over: True
+FAIL (1)i 35 of 60 GET failed
+FAIL (3)i 3 of 3 old containers stopped, the first 0.10 s after the first container of the new version started
+CONTROL held
