@@ -1,9 +1,63 @@
 # VBOX-003
 
-On 2026-12-30 every sentence and the control were observed in one run on one
-build. The default and the 30 s timers put idle sandboxes to sleep on time, both
-HTTPS groups woke the same server, and p95 of a wake was 453 ms with 1 GiB
-resident and 461 ms with 4 GiB.
+On 2026-12-30 every sentence and the control were observed in one run at
+`b21858253`. The sentences about memory after a wake ran again on the release
+commit `18ad54a4c`: 41 of 41 wakes brought the programs back, and p95 was 445 ms
+with 1 GiB resident and 447 ms with 4 GiB.
+
+**Limit:** these times hold while the host still has the saved memory in its page
+cache. A wake that reads it from the disk took 1.1 to 1.7 s.
+
+## The wakes on the release commit
+
+[Output and hashes](assets/VBOX-003/repeat.txt) ·
+[Machine and runtime](assets/VBOX-003/repeat-machine.txt) ·
+[Every engine](assets/VBOX-003/repeat-engines.txt)
+
+The product is `18ad54a4c` with the release's final runtime (engine `03463470c2a4`,
+tools `40f65d51b39f`), the helpers are `8a4aa5908`. The machine and the guests are
+the same as below. It cost $0.04 and nothing was left.
+
+| Use | Matches | Median | p95 (19th of 20) | Slowest |
+| --- | ---: | ---: | ---: | ---: |
+| Command, 1 GiB resident | 20 of 20 | 430 ms | 445 ms | 445 ms |
+| Command, 4 GiB resident | 20 of 20 | 434 ms | 447 ms | 452 ms |
+| 50 commands at once, 1 GiB | 50 of 50 | | | 5,328 ms |
+
+Each of these had one wake, one start, the same marker and the same boot ID.
+`restarted_at` stayed unset. This version starts a sandbox from its disk in the same
+call when its memory can't come back. That is no wake here, so the check counts such
+starts and fails them: 0 of 51 in this run. A forced sleep closed its open connection.
+
+All 58 engines ended cleanly, none was killed and none reached its hard memory limit.
+A save leaves out memory that was never used: 1,162 of 2,048 MiB and 4,376 of 5,120 MiB
+were written. The first save with 4 GiB resident took 8.1 s, the next nineteen 0.2 s.
+
+Not repeated: the timers and holds, the control, metadata reads, the reservation, single
+wakes and bursts through SSH, TCP and HTTPS, and the capacity answer. Between the two
+commits the idle clock changed only in one error text. The code that waits for a wake
+got one more case, for a wake that failed.
+
+## Limit: a wake from the disk
+
+Five more wakes at each size, not judged, came after the host's page cache was emptied.
+All ten kept the marker and the boot ID.
+
+| Resident | Median | Range | Read from the disk |
+| --- | ---: | ---: | ---: |
+| 1 GiB | 1,420 ms | 1,110 to 1,501 ms | 134 to 147 MiB |
+| 4 GiB | 1,575 ms | 1,339 to 1,655 ms | 179 to 188 MiB |
+
+The 40 timed wakes above read 0 MiB. The volume is a file mounted through a loop
+device, as the product does it where the data directory is not on XFS with reflink,
+and the host had 7.4 GiB of that file in memory. The saved memory file itself had 0 MiB
+in the cache, also right after a sleep. So a sandbox whose pages the host has dropped
+wakes at the slower times. By the code, one on a data directory that is already XFS
+always does, but that layout was not run. The disk delivers up to 500 MB/s and 6,000
+operations a second. A rehearsal with the previous engine gave medians of 1,539 and
+1,701 ms.
+
+## The whole record
 
 [Output and hashes](assets/VBOX-003/whole.txt) ·
 [Machine](assets/VBOX-003/whole-machine.txt) ·
@@ -16,7 +70,7 @@ with nested KVM (Ubuntu 26.04, Linux 7.0.0-1021-aws, systemd 259, Docker
 guests of 1 CPU on XFS. The check took 11.4 minutes and cost $0.11 with the
 build. Nothing was left.
 
-## Falling asleep
+### Falling asleep
 
 | Sandbox | Held | Then |
 | --- | ---: | --- |
@@ -31,7 +85,7 @@ reservation of 0 CPU and 0 memory. A forced sleep closed the open connection.
 After another sleep, three reads and three lists all said `asleep`, and the
 record, its wake count and its reservation of zero did not change.
 
-## Waking
+### Waking
 
 The server held 1 GiB in memory. Each group had a new sleeping box, one wake,
 one start, the same marker and the same boot ID in every answer.
@@ -49,18 +103,18 @@ one start, the same marker and the same boot ID in every answer.
 | 4 GiB | 20 of 20 | 448 ms | 461 ms | 467 ms |
 
 A time runs from the SDK call to the complete answer. Load was at most 1.8 and no
-other box was saved meanwhile. Each timed wake came about 15 ms after its sleep, so
-the saved memory was probably still in the machine's page cache. A wake that has
-to read it from the disk was not timed.
+other box was saved meanwhile. Each timed wake came about 15 ms after its sleep, with
+the volume in the page cache as measured in the later run.
 
 With another box taking all available memory, one wake returned HTTP 503 after
 59.5 s: `starved waits: waiting for space on a ready machine holding the source
 disk`.
 
-## Engines
+### Engines
 
 All 67 engines ended cleanly. None was killed and none reached its hard memory
-limit. The kernel slowed them 7,268 times at the lower limit. The first save with 4 GiB resident took 11.7 s, the next nineteen 0.2 s.
+limit. The kernel slowed them 7,268 times at the lower limit. The first save with
+4 GiB resident took 11.7 s, the next nineteen 0.2 s.
 
 ## Earlier attempts
 
