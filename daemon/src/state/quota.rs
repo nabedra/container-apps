@@ -384,6 +384,16 @@ pub(crate) fn blocked(
     instance: &InstanceId,
     need: &Held,
 ) -> Result<Option<String>> {
+    blocked_without(c, instance, &Held::default(), need)
+}
+
+/// (1.3.1) [`blocked`], once the workload gives back `gone` of what it holds.
+pub(super) fn blocked_without(
+    c: &Connection,
+    instance: &InstanceId,
+    gone: &Held,
+    need: &Held,
+) -> Result<Option<String>> {
     if !any_quota(c)? {
         return Ok(None);
     }
@@ -394,7 +404,8 @@ pub(crate) fn blocked(
         let Some((limits, _)) = in_force(c, key, value)? else {
             continue;
         };
-        let held = held(c, key, value)?;
+        let mut held = held(c, key, value)?;
+        held.subtract(gone);
         if let Some(why) = over_reason(key, value, &limits, &held, need) {
             return Ok(Some(why));
         }

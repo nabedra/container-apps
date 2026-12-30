@@ -834,7 +834,7 @@ impl PendingForRoom {
     }
 }
 
-/// (1.3.1) Whether the declared version of a pod with a disk finds a place once its old pod is gone.
+/// (1.3.1) Whether what follows the pod of a slot with a disk finds a place once that pod is gone.
 pub(crate) enum Next {
     Fits,
     /// A quota or the machine of its local volume is in the way.
@@ -843,8 +843,9 @@ pub(crate) enum Next {
     NoRoom(PendingForRoom),
 }
 
-/// (1.3.1) What becomes of the declared version when `old`, the pod in its slot, stops now. The old
-/// one goes on until there is room, for nothing serves in between.
+/// (1.3.1) What becomes of the version that is next in a slot with a disk when `old`, its pod, stops
+/// now: the declared one, or after a `:restart` the one that `old` has. That one goes on until there is
+/// room, for nothing serves in between.
 pub(crate) fn next_version(
     snap: &ClusterSnapshot,
     old: &AllocationRecord,
@@ -853,7 +854,8 @@ pub(crate) fn next_version(
     let i = &old.instance;
     let next = snap.once_replaced(old);
     let model = Model::build(&next);
-    let Some(p) = model.pod_of(i) else {
+    let has_slot = |p: &&PodModel<'_>| model.alloc_generation(p, i).is_some();
+    let Some(p) = (model.pod_of(i)).and_then(|p| p.versions().find(has_slot)) else {
         return Next::Held;
     };
     let need = crate::state::quota::need(p.pod.resources.as_ref());
@@ -904,13 +906,20 @@ pub(crate) fn needs(request: &Quantity, architectures: &[String]) -> String {
 /// The same pass as [`schedule`], dry: every image counts as resolved.
 pub fn pending_for_room(snap: &ClusterSnapshot) -> Vec<PendingForRoom> {
     let model = Model::build(snap);
-    // (1.3.1) A new version whose old pod with the disk serves until there is room.
-    let ready = |s: &DiskSlot| s.phase == Phase::Fetch && s.fetched;
+    // (1.3.1) A pod with a disk that goes on until there is room for what follows it.
+    let waits = |s: &DiskSlot, old: &AllocationRecord| match s.phase {
+        Phase::Fetch => s.fetched,
+        Phase::Back => old.allocated_at < s.renew,
+        Phase::Waits | Phase::Try => false,
+    };
     let mut out: Vec<PendingForRoom> = (snap.disk_slots.iter())
-        .filter(|(i, slot)| ready(slot) && model.desired(i))
-        .filter_map(|(i, _)| {
+        .filter(|(i, _)| model.desired(i))
+        .filter_map(|(i, slot)| {
             let mut rows = model.rows_of(i).iter();
             let old = rows.find(|r| r.state == AllocationState::Active)?;
+            if !waits(slot, old) {
+                return None;
+            }
             match next_version(snap, old, MachineRecord::eligible) {
                 Next::NoRoom(pending) => Some(pending),
                 Next::Fits | Next::Held => None,

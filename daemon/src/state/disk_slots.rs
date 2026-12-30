@@ -109,19 +109,29 @@ impl super::ClusterSnapshot {
             .collect()
     }
 
-    /// What is there once `old` is gone and the declared version has its slot.
+    /// What is there once `old` is gone. When the image of the declared version is what it waited
+    /// for, the slot is for that one then, and else for the one that it is for now.
     pub(crate) fn once_replaced(&self, old: &AllocationRecord) -> super::ClusterSnapshot {
         let i = &old.instance;
         let mut next = self.clone();
         let Some(slot) = self.disk_slots.get(i) else {
             return next;
         };
-        if let Some(before) = &slot.template {
-            let gone = super::quota::need(before.pod.resources.as_ref());
+        let before = slot.template.as_deref();
+        let before = before.filter(|t| t.generation == old.generation);
+        let declared = || {
+            let mut pods = self.pods.iter();
+            pods.find(|(app, p, _)| *app == i.app && p.name == i.pod)
+        };
+        if let Some(pod) = (before.map(|t| &t.pod)).or_else(|| Some(&declared()?.1)) {
+            let gone = super::quota::need(pod.resources.as_ref());
             next.quotas.release(i, &gone);
         }
         let slot = DiskSlot {
-            phase: Phase::Try,
+            phase: match slot.phase {
+                Phase::Fetch => Phase::Try,
+                phase => phase,
+            },
             ..slot.clone()
         };
         (next.disk_slots).put(|(of, _)| of.cmp(i), [(i.clone(), slot)]);
@@ -546,11 +556,12 @@ pub(super) fn reported(
     Ok(Outcome::Done)
 }
 
-/// Whether the download `at` for slot `i` is over.
-pub(super) fn is_fetched(c: &Connection, i: &InstanceId, at: LogIndex) -> Result<bool> {
+/// Whether the leader has to look at slot `i` after this report: the download `at` is over, or the
+/// pod that tries the new version said something.
+pub(super) fn matters(c: &Connection, i: &InstanceId, at: LogIndex) -> Result<bool> {
     Ok(c.prepare_cached(
-        "SELECT EXISTS(SELECT 1 FROM disk_slot
-                       WHERE app = ?1 AND pod = ?2 AND ordinal = ?3 AND at = ?4 AND fetched = 1)",
+        "SELECT EXISTS(SELECT 1 FROM disk_slot WHERE app = ?1 AND pod = ?2 AND ordinal = ?3
+                       AND (phase = 'try' OR (at = ?4 AND fetched = 1)))",
     )?
     .query_row(params![i.app, i.pod, i.ordinal, db::i(at)], |r| r.get(0))?)
 }
@@ -890,20 +901,36 @@ pub(super) fn sentence(
             runs(new)
         ),
     };
-    let Some((_, fetch)) = rows.iter().find(|(_, s)| s.phase == Phase::Fetch) else {
+    let Some((declared, _)) = db::get_typed::<Pod>(c, Kind::Pod, app, pod)? else {
+        return Ok(Some(counts));
+    };
+    // What `next` waits for before the pod of slot `i` stops.
+    let waits = |what: &str, i: &InstanceId, slot: &DiskSlot, next: &Pod| -> Result<String> {
+        let old = slot.template.as_ref().map_or(&declared, |t| &t.pod);
+        let gone = super::quota::need(old.resources.as_ref());
+        let need = super::quota::need(next.resources.as_ref());
+        if let Some(why) = super::quota::blocked_without(c, i, &gone, &need)? {
+            return Ok(format!("{counts}; {what} when the quota has room: {why}"));
+        }
+        let mut request = alloc::resources_quantity(next.resources.as_ref())?;
+        let (disk, _) = super::machines::pod_volume_disk(c, app, next)?;
+        request.disk_bytes = request.disk_bytes.saturating_add(disk);
+        let needs = crate::scheduler::needs(&request, &[]);
+        Ok(format!("{counts}; {what} when there is room: {needs}"))
+    };
+    let runs_on = |(i, s): &&(InstanceId, DiskSlot)| {
+        let its = |a: &&&AllocationRecord| a.instance == *i && a.allocated_at < s.renew;
+        ready.iter().any(|a| its(&a))
+    };
+    if let Some((i, slot)) = rows.iter().find(runs_on) {
+        let again = slot.template.as_ref().map_or(&declared, |t| &t.pod);
+        return waits("the restart goes on", i, slot, again).map(Some);
+    }
+    let Some((i, fetch)) = rows.iter().find(|(_, s)| s.phase == Phase::Fetch) else {
         return Ok(Some(counts));
     };
     if fetch.fetched {
-        let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, app, pod)? else {
-            return Ok(Some(counts));
-        };
-        let mut request = alloc::resources_quantity(pod.resources.as_ref())?;
-        let (disk, _) = super::machines::pod_volume_disk(c, app, &pod)?;
-        request.disk_bytes = request.disk_bytes.saturating_add(disk);
-        let needs = crate::scheduler::needs(&request, &[]);
-        return Ok(Some(format!(
-            "{counts}; the new one waits for room: {needs}"
-        )));
+        return waits("the new one starts", i, fetch, &declared).map(Some);
     }
     let machine = fetch.machine.map_or(String::new(), |m| m.to_string());
     let last = match &fetch.message {

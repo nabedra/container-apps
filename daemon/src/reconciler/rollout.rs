@@ -484,10 +484,13 @@ pub(crate) fn plan_stateful_update(
 
 /// (1.3.1) What is next in the update of a pod with a disk whose `slots` have a row
 /// (`state/disk_slots.rs`), or after it failed. A pod of a version that its slot is not for stops at
-/// once. A new pod that has been ready for [`HEALTHY_HOLD_MS`] has passed. Beside that, one slot
-/// after another: its machine downloads the image, then its old pod stops, if the new one has a place
-/// after that; or, after a `:restart`, its pod starts again. A slot whose old pod does not work goes
-/// first. Apply checks again all but the place.
+/// once. A new pod that has been ready for [`HEALTHY_HOLD_MS`] has passed, and one that exits for the
+/// third time has failed: nothing serves in its slot meanwhile, so it doesn't get the time that
+/// [`plan`] gives one beside an old pod.
+///
+/// Beside that, one slot after another: its machine downloads the image, then its old pod stops; or,
+/// after a `:restart`, its pod starts again. Neither stops before what follows it has a place. A slot
+/// whose old pod does not work goes first. Apply checks again all but the place.
 pub(crate) fn plan_disk_slots(
     snap: &ClusterSnapshot,
     model: &Model<'_>,
@@ -532,8 +535,18 @@ pub(crate) fn plan_disk_slots(
                     continue;
                 }
                 Some(s) if s.phase == Phase::Try => {
-                    if r.status == CommittedStatus::Ready && held(r) {
-                        out.push(step(n, DiskStep::Passed));
+                    let detail = inputs.details.get(&detail_key(r));
+                    let exits = detail.filter(|d| d.exits >= CRASH_LOOP_EXITS && !halted);
+                    if r.status == CommittedStatus::Ready {
+                        out.extend(held(r).then(|| step(n, DiskStep::Passed)));
+                    } else if let Some(d) = exits {
+                        out.push(Command::SetRolloutState {
+                            app: p.app.to_string(),
+                            pod: p.pod.name.clone(),
+                            generation: p.generation,
+                            state: "failed".to_string(),
+                            message: Some(crash_looping(r, d)),
+                        });
                     }
                     false
                 }
@@ -542,18 +555,18 @@ pub(crate) fn plan_disk_slots(
                 None => r.generation < p.generation && !halted,
             };
             stands |= outdated || ready(r);
+            let fits = || {
+                let found = next_version(snap, r, |m| snap.placeable(m));
+                matches!(found, Next::Fits)
+            };
             let then = match slot.map(|s| (s.phase, s)) {
                 Some((Phase::Waits, _)) => step(n, DiskStep::Fetch),
-                Some((Phase::Fetch, s)) => {
-                    let fits = || {
-                        let found = next_version(snap, r, |m| snap.placeable(m));
-                        matches!(found, Next::Fits)
-                    };
-                    if !s.fetched || s.machine != Some(r.machine) || !fits() {
-                        continue;
-                    }
-                    replace(r)
+                Some((Phase::Fetch, s))
+                    if !s.fetched || s.machine != Some(r.machine) || !fits() =>
+                {
+                    continue;
                 }
+                Some((Phase::Back, _)) if outdated && !fits() => continue,
                 _ => replace(r),
             };
             if outdated {
@@ -583,6 +596,14 @@ fn version_before_serves(model: &Model<'_>, p: &PodModel<'_>) -> bool {
                 && q.status == CommittedStatus::Ready
                 && (model.machines.get(&q.machine)).is_some_and(|m| m.reachable)
         })
+}
+
+const NOT_READY: &str = "not ready";
+
+fn crash_looping(a: &AllocationRecord, d: &PodDetail) -> String {
+    let id = pod_id(&a.instance, a.allocated_at);
+    let reason = d.message.as_deref().unwrap_or(NOT_READY);
+    format!("pod {id} is crash-looping: {reason}")
 }
 
 /// The rollout task's commands for one pass: `SetRolloutState` `failed` for each current
@@ -648,7 +669,7 @@ pub fn plan(
             continue; // it was healthy: a later failure is the pod's, not the rollout's
         }
         let id = pod_id(i, a.allocated_at);
-        let reason = d.message.as_deref().unwrap_or("not ready");
+        let reason = d.message.as_deref().unwrap_or(NOT_READY);
         let message = if steps && !(model.machines.get(&a.machine)).is_some_and(|m| m.reachable) {
             continue; // the machine is lost, not the pod: it is placed again
         } else if steps && (d.settled || d.waiting_since != d.created_at) {
@@ -667,7 +688,7 @@ pub fn plan(
                 next = Some(next.map_or(counts_from, |n| n.min(counts_from)));
             }
             if d.exits >= CRASH_LOOP_EXITS && now >= counts_from {
-                format!("pod {id} is crash-looping: {reason}")
+                crash_looping(a, d)
             } else if now.saturating_sub(from) >= PROGRESS_DEADLINE_MS {
                 format!("pod {id} did not become healthy within 10 minutes: {reason}")
             } else {

@@ -195,10 +195,7 @@ async fn worker(
                 }
                 if let Ok(applied) = peer_call::<bool>(&ctx, SANDBOX_REPORT, &message).await {
                     if applied
-                        || !matches!(
-                            message.report,
-                            SandboxReport::Used { .. } | SandboxReport::Idle
-                        )
+                        || !matches!(message.report, SandboxReport::Used { .. } | SandboxReport::Idle)
                     {
                         if view.changed().await.is_err() {
                             return;

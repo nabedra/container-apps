@@ -311,16 +311,16 @@ impl DispatchChanges {
                 | Command::DiskSlot { .. },
                 _,
             ) => &[Placement, Reconciliation],
-            // 1.3.1: the image is on the machine with the disk, so its old pod can stop.
+            // 1.3.1: the image is on the machine with the disk, so its old pod can stop. Or the new
+            // one has exited once more, and nothing serves meanwhile.
             (
                 Command::RecordPodDetail {
                     instance,
-                    status: crate::types::InstanceStatus::Starting,
                     allocated_at,
                     ..
                 },
                 _,
-            ) if super::disk_slots::is_fetched(c, instance, *allocated_at).unwrap_or(true) => {
+            ) if super::disk_slots::matters(c, instance, *allocated_at).unwrap_or(true) => {
                 &[Reconciliation]
             }
             (

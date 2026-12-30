@@ -484,6 +484,7 @@ pub(crate) fn target_status(
     let ready: Vec<&AllocationRecord> = ready.filter(|a| a.instance.ordinal < wanted).collect();
     let disks = disk_slots::sentence(c, &t.app, MAIN_POD, generation, wanted, &ready)?;
     older_left |= disks.is_some();
+    let restarts = disks.clone().filter(|_| t.renewed.is_some());
     for a in allocs.iter().filter(|a| a.generation > kept) {
         if a.generation < t.generation {
             older_left = true;
@@ -674,7 +675,7 @@ pub(crate) fn target_status(
             again if count(again) >= wanted => S::Ready,
             _ => S::RollingOut,
         };
-        return Ok((status, state, None));
+        return Ok((status, state, restarts.filter(|_| state == S::RollingOut)));
     }
     Ok((status, state, message))
 }
