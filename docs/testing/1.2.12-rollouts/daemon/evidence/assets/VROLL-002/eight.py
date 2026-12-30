@@ -3,7 +3,11 @@ daemon/src/ingress/trial.rs of 1.2.12.
 
 eight.jsonl.gz has each answer of the versions fl1 to fl5 in order: [ingress machine, time in s, version, status,
 second try]. Time 0 is the first answer. A GET that broke at a new version is sent once more, to the version
-before. The program does not count that second try, so it is left out here too.
+before. It is left out here.
+
+Corrected on 2026-12-30: this said that the program does not count that second try. It does, as an answer of the
+version before, unless the rollout has steps. With them fl4 had 83 of 1,022 on machine 1 instead of 78 of 963, and fl5
+is stopped as well. ../VROLL-002-1.3.0/replay.sh runs the program's own code with them.
 
     python3 eight.py [trials]
 """

@@ -16,6 +16,18 @@ The judge says 48 PASS, 0 FAIL, 1 NOT OBSERVED ([output](assets/VROLL-002/result
 here.** The judge compares the answers of each version with those of the one before. A version that was stopped has none, so it
 said "not observed" about a deploy that it had seen fail. That is corrected after this run, in a commit of its own.
 
+## Corrected on 2026-12-30
+
+The verdict and the output of the run stay as they were.
+
+| | It said | It is | Why |
+| --- | --- | --- | --- |
+| Second tries in (8) | "Without second tries": fl4 had 78 of 963 on machine 1, and the chance was 8.4 in a million | 83 of 1,022, also 8.1%, and 9.2 in a million | The program does count the second try as an answer of the version before. It leaves it out only in a rollout with steps, and `flaky` has none. [Its own code](assets/VROLL-002-1.3.0/replay.txt) names 83 of 1,022 at the stop |
+| Other work beside the run | "No other build overlapped" | True, but small Docker runs of another session went on until about 01:42 UTC, in the first three minutes | That session said so afterwards. The log shows two more containers at 01:40:23 to 01:40:44. Only (a) was judged by 01:42, and (8) began at 01:58:26 |
+
+The limit is 10 in a million, so fl5 is stopped with either number. The table of (8) below still shows the answers without second
+tries.
+
 ## (5): how many of how many requests broke
 
 | | The message | On the wire at that moment | Reached a pod, in all | The check before | Now |
