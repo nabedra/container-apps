@@ -37,6 +37,11 @@ pub(crate) struct PodModel<'a> {
     pub mixed: bool,
     /// (1.2.12) The version before, while it has slots of its own.
     pub before: Option<Box<PodModel<'a>>>,
+    /// (1.3.1) During the update of a pod with a disk, and after it failed: the slots that are for
+    /// this version (`state/disk_slots.rs`). `None`: all.
+    pub own: Option<BTreeSet<u32>>,
+    /// (1.3.1) The older versions that have the other ones.
+    pub older: Vec<PodModel<'a>>,
     /// What one replica counts for: `cpu`/`memory` ([`crate::state::least`]), and as disk its own
     /// request plus the declared `size` of its local volumes (rule 1, "Fit").
     pub request: Quantity,
@@ -49,7 +54,13 @@ pub(crate) struct PodModel<'a> {
     pub volume_waits: Vec<(Option<u32>, &'a str)>,
 }
 
-impl PodModel<'_> {
+impl<'a> PodModel<'a> {
+    /// The versions of this pod that have slots, this one last.
+    pub fn versions(&self) -> impl Iterator<Item = &PodModel<'a>> {
+        let older = self.before.as_deref().into_iter().chain(&self.older);
+        older.chain([self])
+    }
+
     /// Whether a copy of `generation` takes a slot of this version.
     pub fn owns(&self, generation: u64) -> bool {
         match self.reserve {
@@ -208,6 +219,8 @@ impl<'a> Model<'a> {
                 stage: Stage::Replaced,
                 mixed: false,
                 before: None,
+                own: None,
+                older: Vec::new(),
                 request,
                 platforms,
                 volume_zones,
@@ -231,6 +244,34 @@ impl<'a> Model<'a> {
                 p.slots = slots;
                 (p.reserve, p.stage) = (Some(before.generation), stage);
                 p.before = Some(Box::new(old));
+            }
+            let slots = snap.disk_slots_of(app_name, &pod.name);
+            if !slots.is_empty() {
+                let mut own: BTreeSet<u32> = (0..p.replicas).collect();
+                for (ordinal, slot) in slots {
+                    let due = slot.due(p.generation);
+                    if due == p.generation || !own.remove(&ordinal) {
+                        continue;
+                    }
+                    let older = match p.older.iter_mut().find(|o| o.generation == due) {
+                        Some(older) => older,
+                        None => {
+                            let Some(before) = &slot.template else {
+                                continue;
+                            };
+                            let mut older = model_of(app_name, &before.pod, due);
+                            (older.replicas, older.slots) = (p.replicas, p.replicas);
+                            older.own = Some(BTreeSet::new());
+                            p.older.push(older);
+                            let Some(older) = p.older.last_mut() else {
+                                continue;
+                            };
+                            older
+                        }
+                    };
+                    older.own.get_or_insert_default().insert(ordinal);
+                }
+                p.own = Some(own);
             }
             let by_name: &mut BTreeMap<&str, PodModel<'_>> =
                 pods.entry(app_name.as_str()).or_default();
@@ -385,15 +426,15 @@ impl<'a> Model<'a> {
 
     /// Every version that has slots, by app then pod: the version before goes first.
     pub fn versions(&self) -> impl Iterator<Item = &PodModel<'a>> {
-        self.all_pods()
-            .flat_map(|p| p.before.as_deref().into_iter().chain([p]))
+        self.all_pods().flat_map(PodModel::versions)
     }
 
     /// The version whose slots a copy of `i` at `generation` takes.
     pub fn version(&self, i: &InstanceId, generation: u64) -> Option<&PodModel<'a>> {
         let p = self.pod_of(i)?;
         let before = p.before.as_deref().filter(|b| b.owns(generation));
-        Some(before.unwrap_or(p))
+        let older = p.older.iter().find(|o| o.generation == generation);
+        Some(older.or(before).unwrap_or(p))
     }
 
     /// [`Self::version`] of copy `r`.
@@ -493,6 +534,10 @@ impl<'a> Model<'a> {
             return None;
         }
         let rows = self.rows_of(i);
+        if let Some(own) = &p.own {
+            // One disk, one pod: also when the version that has the slot now mounts none.
+            return (own.contains(&i.ordinal) && rows.is_empty()).then_some(p.generation);
+        }
         if p.reserve.is_some() {
             let mine = |r: &&AllocationRecord| p.fills(r) && (p.stateful || self.keeps(r.machine));
             return (!rows.iter().any(mine)).then_some(p.generation);

@@ -16,4 +16,4 @@ One function, `at_least` in `daemon/src/state/least.rs`, says what a pod counts 
 
 **Older versions in the cluster.** Every controller has to judge a command alike, and 1.3.0 counts what is reserved. So the least starts with one entry of the log: the one after which every machine runs 1.3.1. It leaves a row in the new table `pod_least`, and everybody who applies a later entry reads it. Until then the API refuses the two new limits, so a 1.3.0 controller never gets a command with them. They are in a table of their own, `quota_reserved`, because a 1.3.0 controller copies the tables it knows from a snapshot column by column.
 
-**After the update** nothing that runs is stopped or moved. A machine that is over because its pods now count more gets no new pods until it has room.
+**After the update** nothing that runs is stopped or moved. A machine that is over because its pods now count more gets no new pods until it has room. An app with a disk that somebody restarts there runs on until its new pod has room ([failed updates](failed-updates.md)).

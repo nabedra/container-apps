@@ -463,6 +463,16 @@ pub(crate) fn blocked(
     instance: &InstanceId,
     need: &Held,
 ) -> Result<Option<String>> {
+    blocked_without(c, instance, &Held::default(), need)
+}
+
+/// (1.3.1) [`blocked`], once the workload gives back `gone` of what it holds.
+pub(super) fn blocked_without(
+    c: &Connection,
+    instance: &InstanceId,
+    gone: &Held,
+    need: &Held,
+) -> Result<Option<String>> {
     if !any_quota(c)? {
         return Ok(None);
     }
@@ -473,7 +483,8 @@ pub(crate) fn blocked(
         let Some((limits, _)) = in_force(c, key, value)? else {
             continue;
         };
-        let held = held(c, key, value)?;
+        let mut held = held(c, key, value)?;
+        held.subtract(gone);
         if let Some(why) = over_reason(key, value, &limits, &held, need) {
             return Ok(Some(why));
         }
@@ -843,6 +854,19 @@ impl QuotaBook {
             let limits = self.in_force(k, v)?;
             over_reason(k, v, limits, &self.held(k, v), need)
         })
+    }
+
+    /// (1.3.1) One pod of `i` that holds `gone` is there no more.
+    pub(super) fn release(&mut self, i: &InstanceId, gone: &Held) {
+        let Some(labels) = self.labels_of(i).cloned() else {
+            return;
+        };
+        let held = Arc::make_mut(&mut self.held);
+        for (key, value) in &labels {
+            if let Some(its) = held.get_mut(key).and_then(|values| values.get_mut(value)) {
+                its.subtract(gone);
+            }
+        }
     }
 
     /// Counts one more pod `need` of `i` in every group of its workload.

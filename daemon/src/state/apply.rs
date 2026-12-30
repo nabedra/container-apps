@@ -316,6 +316,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::SetShare { app, pod, change } => super::steps::set_share(ctx, app, pod, change),
         Command::EndKept { app, pod, at } => super::steps::end_kept(ctx, app, pod, *at),
         Command::Redeploy { batch, revision } => super::batch::redeploy(ctx, batch, *revision),
+        Command::DiskSlot {
+            instance,
+            generation,
+            step,
+        } => super::disk_slots::step(ctx, instance, *generation, *step),
         Command::ReleaseUnacknowledged {
             instance,
             generation,

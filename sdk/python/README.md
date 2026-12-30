@@ -90,7 +90,7 @@ api = App(
 
 Create secrets with `cluster.secrets.set(name, value)`. An equal value leaves the version unchanged. The target apps and secret must exist when the batch commits. The target's primary port is reachable at `db.internal`. `0.db.internal` names its first serving slot. Inspect incoming grants with `cluster.apps.sources("db")` before removal. `disconnect=True` rewrites referring declarations as part of removal.
 
-Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
+Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. A new version of an app with a `local` or `persistent` volume takes the place of one pod at a time, and the version before starts again when it fails, with the data as the new one left it. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
 
 ## Release to a few visitors first
 

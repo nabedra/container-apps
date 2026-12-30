@@ -695,6 +695,14 @@ impl StateReader {
                 assignment.generation,
                 assignment.allocated_at,
             )?;
+            if current.is_none()
+                && let Some(image) = super::disk_slots::pull_of(tx, worker, assignment)?
+            {
+                // (1.3.1) No pod has the image yet: the login, and nothing that a pod gets.
+                let mut secrets = WorkerSecrets::default();
+                let ecr = registry(tx, key, image, &mut secrets)?;
+                return Ok((secrets, ecr));
+            }
             if !current.is_some_and(|rec| rec.machine == worker && rec.state == AllocationState::Active) {
                 return Err(Error::forbidden("the allocation is not assigned to this worker"));
             }

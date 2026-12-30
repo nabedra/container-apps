@@ -29,7 +29,7 @@
 use super::ResourceRow;
 use super::apply::Ctx;
 use super::workloads;
-use super::{db, steps};
+use super::{db, disk_slots, steps};
 use crate::contract::normalize::RequestOrder;
 use crate::contract::wire;
 use crate::error::{Error, Result};
@@ -478,6 +478,13 @@ pub(crate) fn target_status(
     // generation and of any generation.
     let mut live_slots = BTreeSet::new();
     let mut live_any = BTreeSet::new();
+    // (1.3.1) Until the version has passed in every slot with a disk, or what is there instead.
+    let ready = allocs.iter().filter(counted);
+    let ready = ready.filter(|a| a.status == CommittedStatus::Ready);
+    let ready: Vec<&AllocationRecord> = ready.filter(|a| a.instance.ordinal < wanted).collect();
+    let disks = disk_slots::sentence(c, &t.app, MAIN_POD, generation, wanted, &ready)?;
+    older_left |= disks.is_some();
+    let restarts = disks.clone().filter(|_| t.renewed.is_some());
     for a in allocs.iter().filter(|a| a.generation > kept) {
         if a.generation < t.generation {
             older_left = true;
@@ -540,7 +547,8 @@ pub(crate) fn target_status(
         .optional()?;
     // (1.2.12) The version before of an app with `rollout` starts again after a stop, and the
     // deployment stays the one that failed.
-    let stays_failed = failed.is_some() && steps::comes_back(c, &t.app, MAIN_POD)?;
+    let stays_failed = failed.is_some()
+        && (steps::comes_back(c, &t.app, MAIN_POD)? || disk_slots::went_back(c, &t.app, MAIN_POD)?);
     let (state, message) = if decl.as_ref().is_none_or(|d| d.incarnation != t.incarnation) {
         (S::Superseded, Some("app was removed".to_string()))
     } else if generation > t.generation {
@@ -554,10 +562,9 @@ pub(crate) fn target_status(
     } else if !stays_failed && (stopped || t.activation.is_some_and(|id| id != activation.id)) {
         (S::Stopped, Some("app activation stopped".to_string()))
     } else if let Some((_, message)) = failed.filter(|(s, _)| s == "failed") {
-        (
-            S::Failed,
-            Some(message.unwrap_or_else(|| "rollout failed".to_string())),
-        )
+        let message = message.unwrap_or_else(|| "rollout failed".to_string());
+        let both = std::iter::once(message).chain(disks).collect::<Vec<_>>();
+        (S::Failed, Some(both.join("; ")))
     } else if pod_row.is_none()
         || wanted == 0
         || (count(ready_slots.len()) >= wanted && !older_left)
@@ -566,10 +573,11 @@ pub(crate) fn target_status(
     } else if !placed_slots.is_empty() {
         // (P3) Why it is not ready yet: a new pod's reported reason (a pull failure, an exit).
         let problem = super::rollout::problem(c, &t.app, MAIN_POD, t.generation)?;
-        let both = sentence.iter().cloned().chain(problem).collect::<Vec<_>>();
+        let said = sentence.iter().cloned().chain(disks);
+        let both = said.chain(problem).collect::<Vec<_>>();
         (S::RollingOut, (!both.is_empty()).then(|| both.join("; ")))
     } else {
-        (S::Pending, None)
+        (S::Pending, disks)
     };
     // Decision 61: while the autoscaler adds pods the app keeps its state. When the only
     // desired slots without a ready pod of the generation are new slots the autoscaler added
@@ -641,6 +649,7 @@ pub(crate) fn target_status(
                     incarnation: d.incarnation,
                     activation: None,
                     generation,
+                    renewed: None,
                 };
                 let (now, _, _) = target_status(c, &current, now)?;
                 (now.state, now.message)
@@ -658,6 +667,15 @@ pub(crate) fn target_status(
             .filter(|d| super::wake::request_woken(&d.declared))
     {
         status.message = Some(super::wake::sleeping_message(c, &t.app, &d.declared)?);
+    }
+    if let Some(at) = t.renewed.filter(|_| state == S::Failed) {
+        // This one only started the pods again. What failed is said of the app.
+        let state = match ready.iter().filter(|a| a.allocated_at >= at).count() {
+            _ if stopped => S::Stopped,
+            again if count(again) >= wanted => S::Ready,
+            _ => S::RollingOut,
+        };
+        return Ok((status, state, restarts.filter(|_| state == S::RollingOut)));
     }
     Ok((status, state, message))
 }
@@ -868,6 +886,7 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
                 incarnation: stored.incarnation,
                 activation: super::activation::load(ctx.c, &cand.id)?.map(|a| a.id),
                 generation: pod_generation(ctx.c, &cand.id)?,
+                renewed: None,
             });
             actions.push(wire::DeploymentAction::Unchanged);
             continue;
@@ -948,6 +967,7 @@ fn commit(ctx: &Ctx<'_>, kind: &str, current: u64, candidates: Vec<Candidate>) -
             incarnation,
             activation: super::activation::load(ctx.c, &cand.id)?.map(|a| a.id),
             generation: m.generation,
+            renewed: None,
         });
     }
     let (resource_id, app_id, action) = if kind == "app" {
@@ -1897,6 +1917,9 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
             {
                 steps::keep_template(ctx, old, row, decl)?;
                 steps::replaced(ctx, decl, MAIN_POD, cand.why)?;
+                if let Some(old) = old_pod.as_ref().filter(|_| bumped) {
+                    disk_slots::replaced(ctx, &a, old, row.generation, &pod)?;
+                }
             }
             if let Some(p) = &mut pod.autoscaling {
                 p.paused = old_pod
@@ -1923,14 +1946,11 @@ fn materialize_app(ctx: &Ctx<'_>, cand: &Candidate, incarnation: u64) -> Result<
             // Decision 61: the slots a raised count adds to a running app do not degrade it
             // before their pod first reports; the app reads `rolling_out` meanwhile.
             match &old_pod {
-                Some(old) if pod.replicas > old.replicas => super::lifecycle::slots_added(
-                    c,
-                    id,
-                    MAIN_POD,
-                    old.replicas,
-                    pod.replicas,
-                    false,
-                )?,
+                Some(old) if pod.replicas > old.replicas => {
+                    let (from, to) = (old.replicas, pod.replicas);
+                    super::lifecycle::slots_added(c, id, MAIN_POD, from, to, false)?;
+                    disk_slots::added(ctx, id, MAIN_POD, from, to)?;
+                }
                 Some(_) => {}
                 None => super::lifecycle::forget_new_slots(c, id)?,
             }
@@ -2097,6 +2117,11 @@ pub(crate) fn rollback_app(
     {
         why = steps::Why::Back;
         forced = v.stage(pod_generation(ctx.c, app)?) != steps::Stage::Replaced;
+    }
+    if let Some(before) = disk_slots::before(ctx.c, app, MAIN_POD)?
+        && Some(before.containers()?) == containers(&old.spec, &old.resolved_images)
+    {
+        (why, forced) = (steps::Why::Back, true);
     }
     let result = commit(
         ctx,
@@ -2326,13 +2351,18 @@ pub(crate) fn restart(
     {
         return Err(Error::not_found(format!("pod {app}/{MAIN_POD}")));
     }
-    let generation = steps::restart(ctx, &spec, &pod_row, token)?;
+    let renewed = disk_slots::restart(ctx, app, &pod_row)?;
+    let generation = match renewed {
+        true => pod_row.generation,
+        false => steps::restart(ctx, &spec, &pod_row, token)?,
+    };
     let revision = cluster_revision(ctx.c)?;
     let target = DeploymentTarget {
         app: app.to_string(),
         incarnation: decl.incarnation,
         activation: super::activation::load(ctx.c, app)?.map(|a| a.id),
         generation,
+        renewed: renewed.then_some(ctx.idx),
     };
     let id = record_deployment(ctx, "app", app, revision, &[target])?;
     deployment_outcome(wire::Deployment {

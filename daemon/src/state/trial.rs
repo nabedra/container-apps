@@ -79,19 +79,22 @@ pub(crate) fn on_trial(
     if trials.is_empty() {
         return BTreeMap::new();
     }
-    let routed: BTreeSet<(&str, &str)> = snap
-        .routes
+    let routed = with_route(snap);
+    trials
         .iter()
+        .filter(|((app, pod), _)| routed.contains(&(app.as_str(), pod.as_str())))
+        .cloned()
+        .collect()
+}
+
+/// The pods that a route sends requests to.
+pub(super) fn with_route(snap: &super::ClusterSnapshot) -> BTreeSet<(&str, &str)> {
+    (snap.routes.iter())
         .filter_map(|(app, route)| {
             let named = route.app.as_deref().unwrap_or_default();
             let app = if app.is_empty() { named } else { app.as_str() };
             Some((app, crate::net::route_target(&route.target)?.0))
         })
-        .collect();
-    trials
-        .iter()
-        .filter(|((app, pod), _)| routed.contains(&(app.as_str(), pod.as_str())))
-        .cloned()
         .collect()
 }
 

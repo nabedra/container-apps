@@ -25,6 +25,7 @@
 //! - `G07_NoConcurrentStatefulWriter`: after a daemon start, a stateful instance starts only
 //!   once a voter confirmed the view (boot fencing).
 
+use crate::state::secrets::Assignment;
 use crate::types::*;
 use crate::{Error, ErrorCode};
 use std::collections::{BTreeMap, BTreeSet};
@@ -622,7 +623,7 @@ struct RegistryScope {
 }
 
 /// Where one pull's login comes from.
-enum PullAuth {
+pub(super) enum PullAuth {
     Anonymous,
     /// Handed over by a voter with the allocation's secrets.
     Delivered(RegistryAuth),
@@ -633,11 +634,38 @@ enum PullAuth {
     },
 }
 
+/// The login for `image`, which `assignment` pulls as `declared`.
+pub(super) async fn pull_auth(
+    ctx: &super::MachineContext,
+    declared: Option<&ImageAuth>,
+    assignment: &Assignment,
+    image: &ImageRef,
+) -> crate::Result<PullAuth> {
+    Ok(match declared {
+        Some(ImageAuth::Login | ImageAuth::AwsKeys) => {
+            let delivered = super::secrets::for_assignment(ctx, assignment).await?;
+            match delivered.registry {
+                Some(creds) => PullAuth::Delivered(RegistryAuth {
+                    server: creds.server,
+                    username: creds.username,
+                    password: creds.password,
+                }),
+                None => PullAuth::Anonymous,
+            }
+        }
+        Some(ImageAuth::AwsRole { region }) => PullAuth::Role {
+            server: crate::scheduler::digest::image_host(&image.0).to_string(),
+            region: region.clone(),
+        },
+        None => PullAuth::Anonymous,
+    })
+}
+
 /// Pulls `image`, which was missing, and records it as this machine's (image collection,
 /// `super::images`).
-async fn pull_with(
+pub(super) async fn pull_with(
     ctx: super::MachineContext,
-    record: AllocationRecord,
+    record: Assignment,
     image: ImageRef,
     auth: PullAuth,
 ) -> crate::Result<ImageDigest> {
@@ -652,7 +680,7 @@ async fn pull_with(
 /// more (a voter for a delivered login, ECR for a role login).
 async fn pull_again_if_refused(
     ctx: super::MachineContext,
-    record: AllocationRecord,
+    record: Assignment,
     image: ImageRef,
     auth: PullAuth,
 ) -> crate::Result<ImageDigest> {
@@ -750,26 +778,8 @@ impl Pulls {
         key: &AllocKey,
         image: ImageRef,
     ) -> crate::Result<()> {
-        let auth = match &alloc.image_auth {
-            Some(ImageAuth::Login | ImageAuth::AwsKeys) => {
-                match super::secrets::for_assignment(ctx, &alloc.record)
-                    .await?
-                    .registry
-                {
-                    Some(creds) => PullAuth::Delivered(RegistryAuth {
-                        server: creds.server,
-                        username: creds.username,
-                        password: creds.password,
-                    }),
-                    None => PullAuth::Anonymous,
-                }
-            }
-            Some(ImageAuth::AwsRole { region }) => PullAuth::Role {
-                server: crate::scheduler::digest::image_host(&image.0).to_string(),
-                region: region.clone(),
-            },
-            None => PullAuth::Anonymous,
-        };
+        let assignment = Assignment::from(&alloc.record);
+        let auth = pull_auth(ctx, alloc.image_auth.as_ref(), &assignment, &image).await?;
         let scope = match &auth {
             PullAuth::Anonymous => None,
             PullAuth::Delivered(login) => Some(RegistryScope {
@@ -796,12 +806,9 @@ impl Pulls {
                 // The next view, completion or periodic pass reconsiders this allocation.
                 return Ok(());
             }
-            let task = self.workers.spawn(pull_with(
-                ctx.clone(),
-                alloc.record.clone(),
-                pull.image.clone(),
-                auth,
-            ));
+            let task =
+                self.workers
+                    .spawn(pull_with(ctx.clone(), assignment, pull.image.clone(), auth));
             self.pending.insert(
                 pull,
                 PendingPull {
@@ -981,6 +988,20 @@ fn report_exit(
     send(ctx, memory, r);
 }
 
+/// (1.3.1) At the third exit the leader gives a slot with a disk back to the version before. Another
+/// start just before that would only have to be stopped again, and to stop a container that is still
+/// starting takes seconds in which nothing serves.
+fn leave_to_leader(memory: &mut LocalMemory, view: &View, key: &AllocKey, now: Millis) {
+    const LEADER_ACTS_MS: Millis = 3_000;
+    let exits = memory.exits.get(key).map_or(0, |(n, _)| *n);
+    if exits >= crate::state::rollout::CRASH_LOOP_EXITS
+        && (crate::state::disk_slots::of_view(view).tries).contains(&key.instance)
+    {
+        let (_, next) = memory.backoff.entry(key.clone()).or_default();
+        *next = (*next).max(now + LEADER_ACTS_MS);
+    }
+}
+
 /// The message of a container's exit (`Pod.message`, a run's message): its exit code (read
 /// back by [`crate::state::rollout::exit_code`]), whether the kernel's OOM killer ended it,
 /// and how often it exited when more than once.
@@ -1097,7 +1118,7 @@ async fn create_and_start(
                 .as_ref()
                 .is_some_and(|j| crate::state::handlers::is_handler_run_id(&j.run.0));
             let secrets = if handler_run || super::secrets::needs_delivery(alloc) {
-                super::secrets::for_assignment(ctx, &alloc.record).await?
+                super::secrets::for_assignment(ctx, &Assignment::from(&alloc.record)).await?
             } else {
                 Default::default()
             };
@@ -2033,6 +2054,7 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
                             }
                             let by_itself = docker_ran && machine_stops == Some(false);
                             report_exit(&ctx, &mut memory, &k, c, by_itself);
+                            leave_to_leader(&mut memory, &view, &k, now);
                         }
                     }
                     memory.backoff.retain(|k, _| listed.contains_key(k));

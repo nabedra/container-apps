@@ -65,6 +65,7 @@ enum Table {
     Sandbox,
     Snapshot,
     SandboxHolding,
+    DiskSlot,
     Least,
 }
 
@@ -107,7 +108,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 30] = [
+const SOURCES: [Source; 31] = [
     source(
         Table::Resource,
         "resource",
@@ -164,6 +165,7 @@ const SOURCES: [Source; 30] = [
     source(Table::Sandbox, "sandbox", "id"),
     source(Table::Snapshot, "sandbox_snapshot", "id"),
     source(Table::SandboxHolding, "sandbox_holding", "machine"),
+    source(Table::DiskSlot, "disk_slot", "app || char(1) || pod"),
     whole(Table::Least, "pod_least"),
 ];
 
@@ -606,6 +608,13 @@ impl Copy {
             changed |= snap.versions.put(
                 |((app, pod), _)| (app.as_str(), pod.as_str()).cmp(&one),
                 super::steps::versions(c, Some(one))?,
+            );
+        }
+        for key in t.keys(Table::DiskSlot).chain(t.keys(Table::Template)) {
+            let one = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
+            changed |= snap.disk_slots.put(
+                |(i, _)| (i.app.as_str(), i.pod.as_str()).cmp(&one),
+                super::disk_slots::rows(c, Some(one))?,
             );
         }
         if t.any(Table::ImagePlatform) {
