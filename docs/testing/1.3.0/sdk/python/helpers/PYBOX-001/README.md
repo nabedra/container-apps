@@ -19,6 +19,9 @@ python3 -I -B -u $runner "$settings_root" "${common[@]}" --minutes 35 --out ~/ou
 # The record.
 python3 -I -B -u $runner "$settings_root" "${common[@]}" --type m8i.4xlarge --disk 256 --minutes 40 \
     --out ~/out/all -- "bash $h/run.sh $arguments all"
+# Only the examples of section 4: the allowed list, the granted app and the masked secret.
+python3 -I -B -u $runner "$settings_root" "${common[@]}" --minutes 35 --out ~/out/list -- \
+    "bash $h/run.sh $arguments list"
 ```
 
 ## The build
@@ -75,4 +78,5 @@ The granted app must answer at `db.internal` six times on one connection over
 five seconds, then on three new connections. The length matters: a kernel
 redirect to an app on the same bridge once cut a connection after its first
 packets. The check prints how many redirects the kernel sent in that time. A
-sandbox without the grant must get no byte from the app.
+sandbox without the grant must get no byte from the app. A grant opens only the
+port that the app declares, 8080 by default, so the fixture declares 5432.

@@ -584,7 +584,8 @@ def redirects():
 @contextmanager
 def application(cluster):
     """The app of the example. The runtime double starts no container: this listener has the app's address on nca0."""
-    cluster.deploy(App("db", image="busybox:latest", env={"FIXTURE_ROLE": "db"}))
+    # A grant opens the port that the app declares and no other one.
+    cluster.deploy(App("db", image="busybox:latest", port=5432, env={"FIXTURE_ROLE": "db"}))
     wait(lambda: Path("pod-db").exists() and Path("pod-db").read_text())
     ip = Path("pod-db").read_text()
     run = lambda *args: sp.run(args, check=True)
@@ -686,7 +687,7 @@ def ingress():
         proc.wait(timeout=12)
 
 
-def main(dry):
+def main(part):
     Path("shop").mkdir()
     Path("shop/change").write_text("cart fixed\n")
     Path("fullchain.pem").write_bytes(Path("web.crt").read_bytes() + Path("web-root.crt").read_bytes())
@@ -696,7 +697,7 @@ def main(dry):
         try:
             stored = admin.certificates.add("fullchain.pem", "web.key")
             print("wildcard", *stored.domains, stored.state)
-            if dry:
+            if part == "dry":
                 assert Path("aws-image").read_text().strip().encode() in Path("host").read_bytes()
                 assert re.fullmatch(r"127\.0\.0\.1:\d+/wp1/base@sha256:[0-9a-f]{64}\n", Path("image").read_text())
                 print("hello-world", Path("hello-world.tar").stat().st_size)
@@ -704,6 +705,11 @@ def main(dry):
                     print("Playwright", p.chromium.name)
                 with endpoints(admin), application(admin):
                     return not FAILURES
+            if part == "list":
+                with endpoints(admin), application(admin):
+                    attempt("allowlist", listed, admin)
+                print("remaining guests", len(admin.sandboxes.list()))
+                return not FAILURES
             attempt("deploy without Sandboxes", deploy, False)
             attempt("generated context and cleanup", context, admin)
             attempt("lifetime and collection removal", lifetime, admin)
@@ -722,6 +728,6 @@ def main(dry):
 
 
 if __name__ == "__main__":
-    success = attempt("fixture" if sys.argv[1] == "dry" else "controller", main, sys.argv[1] == "dry")
+    success = attempt("fixture" if sys.argv[1] == "dry" else "controller", main, sys.argv[1])
     print("failed observations", FAILURES)
     sys.exit(0 if success and not FAILURES else 1)

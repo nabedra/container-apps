@@ -1,8 +1,8 @@
 #!/bin/bash
-# bash run.sh BUILD_DIR WP0_FIXTURE STAGE SANDBOX_IMAGE [all|dry]
+# bash run.sh BUILD_DIR WP0_FIXTURE STAGE SANDBOX_IMAGE [all|dry|list]
 # The launcher of VBOX-003 supplies the private network, mounts, registry, signed runtime and cleanup. This file
 # adds the origin of the examples, their names, the wildcard of the sandbox domain and room for six guests.
-# `dry` prepares all of it and ends before the first example.
+# `dry` prepares all of it and ends before the first example. `list` runs the examples of section 4 alone.
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 if [[ $1 == --origin ]]; then # in the network of the check, in its work directory
@@ -31,7 +31,7 @@ if [[ $1 == --origin ]]; then # in the network of the check, in its work directo
 fi
 daemon=$(realpath "$here/../../../../daemon/helpers")
 build=$(realpath "$1")
-[[ ${5:-all} =~ ^(all|dry)$ ]]
+[[ ${5:-all} =~ ^(all|dry|list)$ ]]
 launcher=$build/pybox.sh
 sed -e "s|^here=.*|here=$here|" -e "s|^common=.*|common=$daemon/VBOX-024|" \
     -e 's/vbox003/pybox/g; s/wake\.test/box.example.com/g; s/40G/210G/; s|target/debug|target/release|' \
