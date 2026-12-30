@@ -36,6 +36,10 @@ const ENOUGH: u64 = 3;
 const CHANCE: f64 = 1e-5;
 /// The share that may break at any version.
 const NORMAL: f64 = 0.01;
+/// While fewer than [`ENOUGH`] broke at the version before, it counts as one with at least so many
+/// answers, of which [`NORMAL`] would be [`ENOUGH`]. Otherwise a few good answers could never show
+/// that the new version is worse.
+const FEW: u64 = 300;
 /// How long a trial that left the table is remembered (ms): its last counts are still told, and it
 /// comes back when its only pod is ready again.
 const REMEMBERED: u64 = 60_000;
@@ -366,8 +370,14 @@ impl Trial {
             });
         let old = self.compared(&tally);
         let share = (old.1 as f64 / old.0.max(1) as f64).max(NORMAL);
-        let clear = |(asked, broken): (u64, u64)| {
-            broken >= ENOUGH && by_chance(asked, broken, share) < CHANCE
+        // That share is a sample too, and can be low by chance. So the difference between the two
+        // versions has to be as rare.
+        let few = if old.1 < ENOUGH { FEW } else { 0 };
+        let before = (old.0.max(few), old.1);
+        let clear = |new: (u64, u64)| {
+            new.1 >= ENOUGH
+                && by_chance(new.0, new.1, share) < CHANCE
+                && if_alike(new, before) < CHANCE
         };
         if clear(whole) || clear(last) {
             self.fail(&tally);
@@ -512,6 +522,25 @@ fn by_chance(asked: u64, broken: u64, share: f64) -> f64 {
     while term > sum * 1e-6 && sum < CHANCE {
         sum += term;
         term *= (n - at) / (at + 1.0) * odds;
+        at += 1.0;
+    }
+    sum
+}
+
+/// How likely as many or more of all the broken requests would have been the new version's if the
+/// two were alike (Fisher's exact test, one-sided). Of each: asked, broken.
+fn if_alike(new: (u64, u64), old: (u64, u64)) -> f64 {
+    let (n, k, m, j) = (new.0 as f64, new.1 as f64, old.0 as f64, old.1 as f64);
+    if k * m <= n * j {
+        return 1.0;
+    }
+    let ln_choose = |n, k| ln_factorial(n) - ln_factorial(k) - ln_factorial(n - k);
+    let mut term = (ln_choose(n, k) + ln_choose(m, j) - ln_choose(n + m, k + j)).exp();
+    let (mut sum, mut at) = (0.0, 0.0);
+    // Each term is smaller than the one before, as above.
+    while term > sum * 1e-6 && sum < CHANCE {
+        sum += term;
+        term *= (n - k - at) * (j - at) / ((k + at + 1.0) * (m - j + at + 1.0));
         at += 1.0;
     }
     sum
