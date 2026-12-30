@@ -94,15 +94,29 @@ impl Vm {
     async fn try_snapshot(&self, copy: Option<(&Vm, u64)>) -> Result<()> {
         clear(&self.snapshot_dir())?;
         self.sync().await?;
+        // The guest stands still until save_paused resumes it. A thread and
+        // runtime of its own keep that independent of the daemon's other
+        // tasks, which may block a worker on the disk for seconds, and of a
+        // caller that gives up.
+        let vm = self.clone();
+        let copy = copy.map(|(child, size)| (child.disk.clone(), size));
+        tokio::task::spawn_blocking(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?
+                .block_on(vm.save_paused(copy))
+        })
+        .await?
+    }
+
+    async fn save_paused(&self, copy: Option<(PathBuf, u64)>) -> Result<()> {
         let result = async {
             self.request("PUT", "vm.pause", None).await?;
-            if let Some((child, size)) = copy {
+            if let Some((path, size)) = &copy {
                 // The pause finished every disk request. Copy the disk before
-                // the engine queues its memory: the reflink writes back what
+                // the engine writes its memory: the reflink writes back what
                 // is still dirty, and must not wait behind gigabytes.
-                let source = disk::open(&self.disk)?;
-                let path = child.disk.clone();
-                tokio::task::spawn_blocking(move || disk::reflink(&source, &path, size)).await??;
+                disk::reflink(&disk::open(&self.disk)?, path, *size)?;
             }
             self.request(
                 "PUT",
