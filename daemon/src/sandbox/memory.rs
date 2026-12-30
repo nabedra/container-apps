@@ -220,8 +220,9 @@ impl Vm {
         if restore.try_exists()? {
             fs::remove_dir_all(&restore)?;
         }
+        // A wake that was cut short has already used it up.
         if !checkpoint.is_dir() {
-            return Err(invalid("missing memory checkpoint"));
+            return Ok(None);
         }
         if fs::read_to_string(checkpoint.join("cpu"))? != model()? {
             return Ok(None);
@@ -323,12 +324,23 @@ impl Vm {
             return Err(invalid("cannot restore programs in the fork"));
         }
         // Invalidate before any vCPU can change the matching disk.
-        fs::remove_dir_all(self.checkpoint())?;
+        let checkpoint = self.checkpoint();
+        if checkpoint.try_exists()? {
+            fs::remove_dir_all(checkpoint)?;
+        }
         File::open(self.disk.parent().unwrap())?.sync_all()?;
         if restored {
-            self.request("PUT", "vm.resume", None).await?;
-            guest::configure(self, &spec.hostname, options).await?;
-            return Ok(false);
+            let answered = async {
+                self.request("PUT", "vm.resume", None).await?;
+                guest::configure(self, &spec.hostname, options).await
+            };
+            match answered.await {
+                Ok(()) => return Ok(false),
+                Err(e) if fork => return Err(e),
+                // The guest may have written to its disk, so its saved
+                // programs can't be used twice. Its files can.
+                Err(_) => self.halt().await?,
+            }
         }
         self.boot(spec, runtime, options).await?;
         Ok(true)
