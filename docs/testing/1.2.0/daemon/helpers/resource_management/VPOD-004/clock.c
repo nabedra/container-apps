@@ -39,11 +39,12 @@ void nca_fixture_enable_meter_clock(void) {
         unsigned long begin, size;
         int consumed = 0;
         while (entry && sscanf(entry, "%lx:%lx,%n", &begin, &size, &consumed) == 2) {
-            if (!consumed || metering_len == sizeof(metering) / sizeof(*metering)) abort();
+            /* An empty range is a site that test-exec.sh did not find in the program. */
+            if (!consumed || !size || metering_len == sizeof(metering) / sizeof(*metering)) abort();
             metering[metering_len++] = (struct text_range){begin, begin + size};
             entry += consumed;
         }
-        if (metering_len < 5) abort();
+        if (!metering_len || *entry) abort();
     }
     atomic_store(&meter_enabled, 1);
 }
