@@ -89,14 +89,26 @@ impl Held {
 /// (`rollout::pin_allocation`) and `apps.pods` shows them. A pod without a maximum (1.3.1) needs
 /// `u64::MAX`, which no limit has room for.
 pub(crate) fn need(resources: Option<&Resources>) -> Held {
+    with_most(resources, u64::MAX, u64::MAX)
+}
+
+/// (1.3.1) What a placed pod of a template with `resources` holds on `machine`, as its row says
+/// ([`row_held`]): without a maximum, all that the machine has.
+pub(super) fn placed(resources: Option<&Resources>, machine: Option<&MachineRecord>) -> Held {
+    let all = machine.map(|m| m.info.capacity).unwrap_or_default();
+    with_most(resources, all.cpu_milli, all.memory_bytes)
+}
+
+/// What one pod holds that takes at most `cpu` and `memory` where it has no maximum.
+fn with_most(resources: Option<&Resources>, cpu: u64, memory: u64) -> Held {
     let reserved = super::alloc::resources_quantity(resources).unwrap_or_default();
     let caps = crate::contract::wire::PodResources::from_template(resources);
     let max_cpu = (!caps.unlimited_cpu).then(|| cpu_milli(caps.max_cpu));
     let max_memory = (!caps.unlimited_memory).then_some(caps.max_memory);
     pod_held(
         reserved,
-        max_cpu.unwrap_or(u64::MAX),
-        max_memory.unwrap_or(u64::MAX),
+        max_cpu.unwrap_or(cpu),
+        max_memory.unwrap_or(memory),
     )
 }
 
