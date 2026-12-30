@@ -1,6 +1,7 @@
 """VBOX-001. One timed pass, then the delayed cold-layer control. `rehearse` tries the fixture with few guests."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from datetime import datetime
 import json
 import math
 import os
@@ -118,9 +119,10 @@ def look(name, box):
                  engine=f"/run/nca-{box.id}-1/api.sock", vm=f"/run/nca-{box.id}-1/guest.sock")
     offset = time.time() - now()
     for step, path in paths.items():
-        born = sp.run(["stat", "-c", "%.6W", path], capture_output=True, text=True).stdout.strip()
-        if born and float(born) > 0:
-            STEPS[name][step] = float(born) - offset
+        # %w, because the stat of Ubuntu 26.04 gives %.6W in whole seconds.
+        born = sp.run(["stat", "-c", "%w", path], capture_output=True, text=True).stdout.split()
+        if len(born) == 3:
+            STEPS[name][step] = datetime.fromisoformat(f"{born[0]}T{born[1][:15]}{born[2]}").timestamp() - offset
     STEPS[name]["id"] = box.id
 
 
