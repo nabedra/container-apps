@@ -12,6 +12,7 @@
 //! Debug builds and the `integration-faults` feature compare it with a full read every time
 //! the applied index moved ([`Copy::check`]).
 
+use super::disk_slots::DiskSlot;
 use super::rollout::RolloutInputs;
 use super::rows::Rows;
 use super::{ClusterSnapshot, StateReader, db, quota, read, rollout, volumes};
@@ -612,10 +613,11 @@ impl Copy {
         }
         for key in t.keys(Table::DiskSlot).chain(t.keys(Table::Template)) {
             let one = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
-            changed |= snap.disk_slots.put(
-                |(i, _)| (i.app.as_str(), i.pod.as_str()).cmp(&one),
-                super::disk_slots::rows(c, Some(one))?,
-            );
+            let its = |(i, _): &(InstanceId, DiskSlot)| (i.app.as_str(), i.pod.as_str()).cmp(&one);
+            let kept = |(_, s): &(InstanceId, DiskSlot)| Some(s.kept?.machine);
+            rooms.extend(snap.disk_slots.range(its).filter_map(kept));
+            changed |= (snap.disk_slots).put(its, super::disk_slots::rows(c, Some(one))?);
+            rooms.extend(snap.disk_slots.range(its).filter_map(kept));
         }
         if t.any(Table::ImagePlatform) {
             // The platform of an image became known: that of any app's, and of any cron's, which

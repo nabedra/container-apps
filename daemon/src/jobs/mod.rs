@@ -714,6 +714,12 @@ impl<'a> MachineUsage<'a> {
             u.count += 1;
             u.apps.insert(a.instance.app.as_str());
         }
+        for (i, machine, left) in snap.kept() {
+            let u = by_machine.entry(machine).or_default();
+            u.cpu = u.cpu.saturating_add(left.cpu_milli);
+            u.mem = u.mem.saturating_add(left.memory_bytes);
+            u.apps.insert(i.app.as_str());
+        }
         MachineUsage {
             by_machine,
             isolated_apps: snap

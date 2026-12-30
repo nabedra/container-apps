@@ -99,6 +99,9 @@ CREATE TABLE IF NOT EXISTS disk_slot (
     fetched INTEGER NOT NULL DEFAULT 0,                      -- the new image is there
     message TEXT,                                            -- why the last download failed
     renew INTEGER NOT NULL DEFAULT 0,                        -- log index: older pods start again
+    kept TEXT,                                               -- machine with room for what runs
+    kept_cpu INTEGER NOT NULL DEFAULT 0,                     -- how much: milli
+    kept_memory INTEGER NOT NULL DEFAULT 0,                  -- and bytes
     PRIMARY KEY (app, pod, ordinal)
 );";
 

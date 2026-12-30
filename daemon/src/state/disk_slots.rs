@@ -4,7 +4,8 @@
 //!
 //! - The machine with the disk downloads the image of the new version while the old pod serves.
 //! - A slot remembers the last version that worked in it. When the new one fails there, that one
-//!   starts again, with the same disk and with what it had ([`Template`]).
+//!   starts again, with the same disk and with what it had ([`Template`]). Nothing that came since
+//!   keeps it out: its room is kept for it ([`Kept`]).
 //!
 //! A `disk_slot` row says that for each slot whose declared version has not passed yet. A slot
 //! without one runs the declared version, and what happens to its pods is no matter of an update.
@@ -20,6 +21,7 @@
 //! `alloc::allocate` places its pod only when the slot has none that may still mount the disk.
 
 use super::apply::Ctx;
+use super::least::Counting;
 use super::steps::{Halt, Template};
 use super::{alloc, db, lifecycle, rollout, steps, trial};
 use crate::types::*;
@@ -83,6 +85,59 @@ pub struct DiskSlot {
     pub message: Option<String>,
     /// A pod that was placed before this entry starts again (`:restart`).
     pub renew: LogIndex,
+    /// Its room, from when its pod stops for this module until it is placed again.
+    pub kept: Option<Kept>,
+}
+
+/// What the pod of the last version that worked in a slot had on its machine. No other pod, job or
+/// sandbox gets it while another version is tried there, and no quota that came since keeps that
+/// version out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Kept {
+    pub machine: MachineId,
+    pub cpu_milli: u64,
+    pub memory_bytes: u64,
+}
+
+impl Kept {
+    fn of(a: &AllocationRecord) -> Kept {
+        Kept {
+            machine: a.machine,
+            cpu_milli: a.cpu_milli,
+            memory_bytes: a.memory_bytes,
+        }
+    }
+
+    /// What of it the `pods` of its slot don't have now.
+    fn left<'a>(
+        &self,
+        counting: Counting,
+        pods: impl IntoIterator<Item = &'a AllocationRecord>,
+    ) -> Quantity {
+        let counted = |cpu_milli, memory_bytes| {
+            counting.of(Quantity {
+                cpu_milli,
+                memory_bytes,
+                ..Default::default()
+            })
+        };
+        let mut left = counted(self.cpu_milli, self.memory_bytes);
+        for a in pods.into_iter().filter(|a| a.machine == self.machine) {
+            let has = counted(a.cpu_milli, a.memory_bytes);
+            left.cpu_milli = left.cpu_milli.saturating_sub(has.cpu_milli);
+            left.memory_bytes = left.memory_bytes.saturating_sub(has.memory_bytes);
+        }
+        left
+    }
+}
+
+/// Whether `q` more is too much for a machine that has `all` and has given `used`. What is `kept`
+/// for the slot is part of `used` and is room for it, also on a machine that gave more than it has.
+pub(crate) fn over(used: u64, q: u64, kept: Option<u64>, all: u64) -> bool {
+    match kept {
+        Some(kept) if q <= kept => false,
+        kept => used.saturating_add(q - kept.unwrap_or(0)) > all,
+    }
 }
 
 impl DiskSlot {
@@ -92,6 +147,11 @@ impl DiskSlot {
             Phase::Try => current,
             _ => self.runs,
         }
+    }
+
+    /// Whether `generation` worked here and comes back to what is kept for it.
+    pub fn returns(&self, generation: u64) -> bool {
+        self.kept.is_some() && self.runs == generation
     }
 
     /// Whether the declared version may still come to this slot without another deploy.
@@ -109,6 +169,15 @@ impl super::ClusterSnapshot {
             .collect()
     }
 
+    /// The slots for which room is kept, on which machine, and what of it their pods don't have.
+    pub(crate) fn kept(&self) -> impl Iterator<Item = (&InstanceId, MachineId, Quantity)> {
+        self.disk_slots.iter().filter_map(|(i, slot)| {
+            let kept = slot.kept?;
+            let pods = self.allocations.range(|a| a.instance.cmp(i));
+            Some((i, kept.machine, kept.left(self.counting, pods)))
+        })
+    }
+
     /// What is there once `old` is gone. When the image of the declared version is what it waited
     /// for, the slot is for that one then, and else for the one that it is for now.
     pub(crate) fn once_replaced(&self, old: &AllocationRecord) -> super::ClusterSnapshot {
@@ -123,6 +192,7 @@ impl super::ClusterSnapshot {
                 Phase::Fetch => Phase::Try,
                 phase => phase,
             },
+            kept: Some(Kept::of(old)),
             ..slot.clone()
         };
         (next.disk_slots).put(|(of, _)| of.cmp(i), [(i.clone(), slot)]);
@@ -170,9 +240,10 @@ pub(super) fn rows(
         "WHERE ?1 = ?2 ORDER BY app, pod, ordinal"
     };
     let (app, pod) = one.unwrap_or_default();
-    let found: Vec<(InstanceId, String, Option<String>, DiskSlot)> = {
+    let found: Vec<(InstanceId, String, [Option<String>; 2], [u64; 2], DiskSlot)> = {
         let mut st = c.prepare_cached(&format!(
-            "SELECT app, pod, ordinal, phase, machine, runs, at, since, fetched, message, renew
+            "SELECT app, pod, ordinal, phase, machine, runs, at, since, fetched, message, renew,
+                    kept, kept_cpu, kept_memory
              FROM disk_slot {clause}"
         ))?;
         let rows = st.query_map([app, pod], |r| {
@@ -180,7 +251,8 @@ pub(super) fn rows(
             Ok((
                 InstanceId::new(&app, &pod, r.get(2)?),
                 r.get(3)?,
-                r.get(4)?,
+                [r.get(4)?, r.get(11)?],
+                [db::u(r.get(12)?), db::u(r.get(13)?)],
                 DiskSlot {
                     runs: db::u(r.get(5)?),
                     template: None,
@@ -191,6 +263,7 @@ pub(super) fn rows(
                     fetched: r.get(8)?,
                     message: r.get(9)?,
                     renew: db::u(r.get(10)?),
+                    kept: None,
                 },
             ))
         })?;
@@ -198,7 +271,7 @@ pub(super) fn rows(
     };
     let mut templates: BTreeMap<(String, String, u64), Option<Arc<Template>>> = BTreeMap::new();
     let mut out = Vec::with_capacity(found.len());
-    for (i, phase, machine, slot) in found {
+    for (i, phase, [machine, kept], [cpu_milli, memory_bytes], slot) in found {
         let template = match templates.entry((i.app.clone(), i.pod.clone(), slot.runs)) {
             std::collections::btree_map::Entry::Occupied(known) => known.get().clone(),
             std::collections::btree_map::Entry::Vacant(new) => {
@@ -210,6 +283,14 @@ pub(super) fn rows(
             template,
             phase: Phase::parse(&phase)?,
             machine: machine.map(|m| m.parse()).transpose()?,
+            kept: match kept {
+                Some(machine) => Some(Kept {
+                    machine: machine.parse()?,
+                    cpu_milli,
+                    memory_bytes,
+                }),
+                None => None,
+            },
             ..slot
         };
         out.push((i, slot));
@@ -234,6 +315,49 @@ pub(super) fn named(c: &Connection, app: &str, pod: &str) -> Result<BTreeSet<u64
     let mut st = c.prepare_cached("SELECT runs FROM disk_slot WHERE app = ?1 AND pod = ?2")?;
     let rows = st.query_map([app, pod], |r| Ok(db::u(r.get(0)?)))?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+/// The slots for which `machine` keeps room, and what of it their pods don't have
+/// ([`super::ClusterSnapshot::kept`]).
+pub(super) fn kept_on(c: &Connection, machine: MachineId) -> Result<Vec<(InstanceId, Quantity)>> {
+    let counting = Counting::read(c)?;
+    let mut st = c.prepare_cached(
+        "SELECT app, pod, ordinal, kept_cpu, kept_memory FROM disk_slot WHERE kept = ?1
+         ORDER BY app, pod, ordinal",
+    )?;
+    let kept = st.query_map([machine.to_string()], |r| {
+        let (app, pod): (String, String) = (r.get(0)?, r.get(1)?);
+        let kept = Kept {
+            machine,
+            cpu_milli: db::u(r.get(3)?),
+            memory_bytes: db::u(r.get(4)?),
+        };
+        Ok((InstanceId::new(&app, &pod, r.get(2)?), kept))
+    })?;
+    let mut out = Vec::new();
+    for row in kept {
+        let (i, kept) = row?;
+        let left = kept.left(counting, &db::allocs_of_instance(c, &i)?);
+        out.push((i, left));
+    }
+    Ok(out)
+}
+
+/// Keeps `room` for what slot `i` runs.
+fn keep(c: &Connection, i: &InstanceId, room: &Kept) -> Result<()> {
+    c.execute(
+        "UPDATE disk_slot SET kept = ?4, kept_cpu = ?5, kept_memory = ?6
+         WHERE app = ?1 AND pod = ?2 AND ordinal = ?3",
+        params![
+            i.app,
+            i.pod,
+            i.ordinal,
+            room.machine.to_string(),
+            db::i(room.cpu_milli),
+            db::i(room.memory_bytes)
+        ],
+    )?;
+    Ok(())
 }
 
 /// Whether an update of the pod is on its way.
@@ -423,8 +547,13 @@ pub(super) fn added(ctx: &Ctx<'_>, app: &str, pod: &str, from: u32, to: u32) -> 
 }
 
 /// The pod has only `replicas` slots left. What failed in one of the others is remembered for when
-/// it comes back, and an app that sleeps goes on with its update when it wakes up.
+/// it comes back, and an app that sleeps goes on with its update when it wakes up. Without a pod they
+/// need no room.
 pub(super) fn dropped(c: &Connection, app: &str, pod: &str, replicas: u32) -> Result<()> {
+    c.execute(
+        "UPDATE disk_slot SET kept = NULL WHERE app = ?1 AND pod = ?2 AND ordinal >= ?3",
+        params![app, pod, replicas],
+    )?;
     if replicas > 0 {
         c.execute(
             "DELETE FROM disk_slot
@@ -589,14 +718,18 @@ pub(super) fn replace(
         return Ok(Outcome::Ignored);
     }
     let stopped = alloc::stop_intent(ctx, old)?;
-    if next && matches!(stopped, Outcome::Done) {
-        enter(ctx, i, Phase::Try, None)?;
+    if matches!(stopped, Outcome::Done) {
+        keep(ctx.c, i, &Kept::of(old))?;
+        if next {
+            enter(ctx, i, Phase::Try, None)?;
+        }
     }
     Ok(stopped)
 }
 
 /// A pod of slot `i` was placed on `machine`. When that is another one in the middle of the
-/// download, the new one begins with it.
+/// download, the new one begins with it. The version that worked here is back with it, unless the
+/// declared one is tried.
 pub(super) fn placed(
     ctx: &Ctx<'_>,
     i: &InstanceId,
@@ -609,10 +742,38 @@ pub(super) fn placed(
         }
         return Ok(());
     }
+    let on_try = slot.phase == Phase::Try;
     ctx.c.execute(
-        "UPDATE disk_slot SET machine = ?4 WHERE app = ?1 AND pod = ?2 AND ordinal = ?3",
-        params![i.app, i.pod, i.ordinal, machine.to_string()],
+        "UPDATE disk_slot SET machine = ?4, kept = CASE WHEN ?5 THEN kept END
+         WHERE app = ?1 AND pod = ?2 AND ordinal = ?3",
+        params![i.app, i.pod, i.ordinal, machine.to_string(), on_try],
     )?;
+    if on_try && slot.kept.is_none() {
+        keep_if_room(ctx, i, slot, machine)?;
+    }
+    Ok(())
+}
+
+/// The declared version is tried in slot `i` on `machine`, and no pod has stopped for it: the app
+/// slept or was stopped. From now on there is room for the version before too, if there is any.
+fn keep_if_room(ctx: &Ctx<'_>, i: &InstanceId, slot: &DiskSlot, machine: MachineId) -> Result<()> {
+    let (Some(before), Some(m)) = (&slot.template, db::get_machine(ctx.c, machine)?) else {
+        return Ok(());
+    };
+    let q = alloc::resources_quantity(before.pod.resources.as_ref())?;
+    let room = Kept {
+        machine,
+        cpu_milli: q.cpu_milli,
+        memory_bytes: q.memory_bytes,
+    };
+    let more = room.left(Counting::read(ctx.c)?, &db::allocs_of_instance(ctx.c, i)?);
+    let volumes = super::machines::Volumes::Running;
+    let (cpu, memory, _) = super::machines::machine_resources(ctx.c, &m, volumes)?.available();
+    if i128::from(more.cpu_milli) <= cpu && i128::from(more.memory_bytes) <= memory {
+        keep(ctx.c, i, &room)?;
+        // What this entry places next reads the room again.
+        ctx.allocations.borrow_mut().clear();
+    }
     Ok(())
 }
 
@@ -840,6 +1001,10 @@ pub(super) fn halted(ctx: &Ctx<'_>, app: &str, pod: &str, halt: Halt) -> Result<
         steps::cut_short(ctx.c, app, pod, generation, &halt.reason(), ctx.at)?;
         failed(ctx, app, pod, generation)?;
     }
+    ctx.c.execute(
+        "UPDATE disk_slot SET kept = NULL WHERE app = ?1 AND pod = ?2",
+        params![app, pod],
+    )?;
     Ok(())
 }
 
@@ -875,7 +1040,7 @@ pub(super) fn restored(c: &Connection, reason: &str, now: Millis) -> Result<()> 
     c.execute(
         // The log begins anew, so no pod is older than a `:restart` that the backup knows of.
         "UPDATE disk_slot SET phase = 'back', machine = NULL, fetched = 0, message = NULL,
-                renew = 0",
+                renew = 0, kept = NULL",
         [],
     )?;
     Ok(())
@@ -932,17 +1097,18 @@ pub(crate) fn view_section(
 }
 
 /// Going back must not wait for a download, so the image of what a slot runs is in use for as long
-/// as it has a row.
+/// as it has a row, also where its room is kept.
 fn section(c: &Connection, machine: MachineId) -> Result<ViewDiskSlots> {
     let mut out = ViewDiskSlots::default();
     for (i, slot) in rows(c, None)? {
-        if slot.machine != Some(machine) {
+        let here = slot.machine == Some(machine);
+        if !here && slot.kept.is_none_or(|k| k.machine != machine) {
             continue;
         }
         let before = slot.template.as_ref();
         out.images
             .extend(before.map(|t| ImageRef(t.pod.image.clone())));
-        if !matches!(slot.phase, Phase::Fetch | Phase::Try) {
+        if !here || !matches!(slot.phase, Phase::Fetch | Phase::Try) {
             continue;
         }
         let Some((pod, generation)) = db::get_typed::<Pod>(c, Kind::Pod, &i.app, &i.pod)? else {
@@ -1022,7 +1188,7 @@ pub(super) fn sentence(
             ));
         }
         let request = alloc::resources_quantity(next.resources.as_ref())?;
-        let mut request = super::least::Counting::read(c)?.of(request);
+        let mut request = Counting::read(c)?.of(request);
         let (disk, _) = super::machines::pod_volume_disk(c, app, next)?;
         request.disk_bytes = request.disk_bytes.saturating_add(disk);
         let needs = crate::scheduler::needs(&request, &[]);
