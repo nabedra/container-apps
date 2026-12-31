@@ -25,6 +25,8 @@ fn secret_info_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SecretInfoRow> {
 }
 
 pub(crate) struct ViewCoreSource {
+    /// The applied index all of this was read at.
+    pub at: LogIndex,
     pub runtimes: BTreeMap<String, ViewRuntime>,
     pub secret_pins: BTreeMap<(String, u64), String>,
     pub record: MachineRecord,
@@ -329,6 +331,7 @@ impl StateReader {
     /// Keep the specs as JSON text so decoding does not occupy the shared reader.
     pub(crate) fn view_core_source(&self, machine: MachineId) -> Result<ViewCoreSource> {
         self.read(|c| {
+            let at = super::read_applied(c)?;
             let record = db::get_machine(c, machine)?
                 .ok_or_else(|| Error::gone(format!("machine {machine} was removed")))?;
             let settings =
@@ -406,6 +409,7 @@ impl StateReader {
                 withdrawn_ports.insert(key, serde_json::from_str(&row.get::<_, String>(3)?)?);
             }
             Ok(ViewCoreSource {
+                at,
                 runtimes,
                 record,
                 settings,
