@@ -1,12 +1,14 @@
 # VROLL-005 on 1.3.1
 
-**PASS**, 2026-12-31, on the second and last attempt: 62 sentences PASS, 0 FAIL, 0 NOT OBSERVED ([output](assets/VROLL-005-1.3.1/result.txt)).
-The negative control that the record names held. **The judge's own control did not hold:** it missed 2 wrong numbers, both in (4) of
-the app with a volume. [What that means](#the-judges-own-control-did-not-hold).
+**PASS**, 2026-12-31, on the second and last attempt: 62 sentences PASS, 0 FAIL, 0 NOT OBSERVED.
+The run had two halves, 43 and 19 sentences. The "62 PASS" in [result.txt](assets/VROLL-005-1.3.1/result.txt) is the frozen judge over both
+halves joined, after the run. The negative control that the record names held. **The judge's own control did not hold:** it missed 2
+wrong numbers, both in (4) of the app with a volume. [What that means](#the-judges-own-control-did-not-hold).
 [Record](../../rubrics/rollouts.csv), [how it is read](../../helpers/VROLL-005/EXPECTED.md), [the run on 1.3.0](VROLL-005.md).
 
-- **Program:** `nca 1.3.1`, release build of `868b8f34d` on `release/1.3.1`, SHA-256
-  `e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871`. The result is for this commit and no later one.
+- **Program:** `nca 1.3.1`, release build of `5b58884b9`, SHA-256
+  `e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871`. That test commit has the same
+  `daemon/` (tree `d8efbbec9`) and toolchain as `868b8f34d` on `release/1.3.1`. The result is for this program only.
 - **Control:** the same commit with [control.patch](../../../../1.2.12-rollouts/daemon/helpers/VROLL-003/control.patch) of VROLL-003,
   unchanged, SHA-256 `06c66c0155015fa91674ed3134f0284048d03c51d07eab3ba198173ed9d34bf0`.
 - **Check:** as frozen in `613b46030`. No file of it changed.
@@ -84,8 +86,8 @@ every 4 s from each ingress machine. A `POST` that was sent twice would look goo
   | Its last request | 5.0 | 5.0 to 6.0 | 6.0 | 6.0 to 7.0 | 2.0 | 12.0 | 60.0 |
   | Read as failed | 5.1 to 5.6 | 6.0 to 6.5 | 6.0 to 6.6 | 6.1 to 7.5 | 2.1 to 2.7 | 12.1 to 12.3 | 60.1 to 60.5 |
 
-- **Why these times are here:** the limit of 5 POST in (2) no longer notices a slow stop well, because so few POST go out. In a simulation
-  a stop after 12 s failed (2) in about 5% of the runs, before this rule in about 87%. (4) allows 300 s.
+- **Why these times are here:** the limit of 5 POST in (2) notices a slow stop less well than before, because so few POST go out. (4) allows
+  300 s.
 
 ## The negative control held
 
@@ -120,17 +122,28 @@ Seconds after the call:
 **A check by hand, made after the run, that decides nothing:** with every "failed" line moved to 1 s after the limit, the frozen judge
 says FAIL for (4) in 6 of 6 deploys of (l) and (m) ([script](assets/VROLL-005-1.3.1/by-hand.py), [output](assets/VROLL-005-1.3.1/by-hand.txt)).
 
-**Why the verdict is PASS all the same.** [AGENTS.md](../../../../../../AGENTS.md) says: "PASS means every sentence of the pass criteria was observed,
-the negative control included." The criteria name one negative control, the build above, and it held. No rule says what follows when the
-judge's own control fails. Who counts it as part of the negative control has to read this as PARTIAL_PASS, with (4) of (l) and (m) open.
-Attempt 1 had such a gap too, 1 of 347. The frozen check was not changed, so the next version of this check should move every status line.
+**What the judge doesn't see either.** For (4) it takes the first line that says "failed". A deploy that fails, goes on and fails again after the
+limit would still get PASS. None of the 75 did: in the 45 deploys of (a) to (m), whose status lines are recorded, nothing follows "failed" but
+"failed", and the 30 of (n), (o) and (6) to (8) are good versions that took over.
+
+**Why the verdict is PASS all the same.** The texts pull both ways:
+
+- [AGENTS.md](../../../../../../AGENTS.md): "PASS means every sentence of the pass criteria was observed, the negative control included."
+- [EXPECTED.md of 1.2.6](../../../../1.2.6-rollouts/daemon/helpers/VROLL-002/EXPECTED.md), for VROLL-002: "The record passes when every line says PASS
+  and the control says "held"." The control there is the build.
+- [EXPECTED.md of this check](../../helpers/VROLL-005/EXPECTED.md#the-controls) lists the judge's control under "The controls", beside the build. `run.sh`
+  ends with exit 1 when a wrong number is not seen, and so did the second half.
+
+It is PASS because the record names one negative control, "a build that stops the old containers as soon as their replacements start", and
+that one held. Who counts the judge's control as part of it has to read this as PARTIAL_PASS, with (4) of (l) and (m) open. The owner
+decides. Attempt 1 had such a gap too, 1 of 347. The frozen check was not changed.
 
 ## Not observed
 
 - **#1116**, that a machine refuses a view with older pods or endpoints. No sentence depends on it and no controller was made to lag on
   purpose, so this PASS does not prove it.
-- A version that answers `GET` well and breaks only `POST`, and one that breaks after a first good answer. In a simulation such a version
-  passes at 2 requests a second. [v3.md](../../../../../api/v3.md#rollouts) says so.
+- A version that answers `GET` well and breaks only `POST`. [v3.md](../../../../../api/v3.md#rollouts) says that it can pass where few visitors come.
+- With few visitors, a version that breaks after a first good answer. [VROLL-002](../VROLL-002-1.3.1.md) has one in (f), with 120 requests a second.
 - How the limit of one request every 4 s ends after the first good answer.
 - A real network: the three machines share one kernel, one disk and one clock.
 - `persistent` volumes, an app with a volume and more than one pod, HTTPS, connections that stay open, and an ingress machine lost
@@ -138,7 +151,8 @@ Attempt 1 had such a gap too, 1 of 347. The frozen check was not changed, so the
 
 **Attempts:** 2 of 2. Before it: starts with one deploy each and the control on candidates of 1.3.1, on free GitHub runners, not counted.
 
-**Raw:** [every failed request](assets/VROLL-005-1.3.1/failed.tsv.xz), [the requests of each second](assets/VROLL-005-1.3.1/seconds.tsv.xz),
+**Raw:** [the 131 requests that failed during a deploy](assets/VROLL-005-1.3.1/failed.tsv.xz) (another 124 failed in (7) between its deploys, by
+design: that app answers one in ten with 500), [the requests of each second](assets/VROLL-005-1.3.1/seconds.tsv.xz),
 [deploys](assets/VROLL-005-1.3.1/deploys.jsonl.xz), [Docker's events](assets/VROLL-005-1.3.1/events.jsonl.xz) and
 [what the pods said](assets/VROLL-005-1.3.1/pods.jsonl.xz). The good requests and the packets are not in the repository, and the check by hand
 needs them.

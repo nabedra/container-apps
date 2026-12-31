@@ -44,3 +44,12 @@ It can't see these faults, as the first table says.
 
 VROLL-002 on the same program: [PASS](daemon/evidence/VROLL-002-1.3.1.md), 49 of 49. **In both, the judge's own control missed wrong numbers,**
 2 and 1, while the negative control of the record held. The notes say which sentences that touches and what else was not observed.
+
+## For the next version of these checks
+
+Nothing was changed for the runs above. The notes of [VROLL-005](daemon/evidence/rollouts/VROLL-005-1.3.1.md#the-judges-own-control-did-not-hold)
+and [VROLL-002](daemon/evidence/VROLL-002-1.3.1.md#the-judges-own-control-did-not-hold) say what each one hides.
+
+- **VROLL-005, `others.py`:** move every status line that says "failed" to after the limit, not only the last.
+- **VROLL-005, `judge.py`:** reject a deploy that leaves "failed" again.
+- **VROLL-002, `judge.py`:** leave out requests that the ingress took back from the new version before their 3 s were over.
