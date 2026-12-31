@@ -70,8 +70,10 @@ def daemon(n):
 
 def containers(app=None):
     """Every pod container: machine, app, allocation, container, start, restarts, state and the files on its disk."""
-    rows = []
+    rows, on = [], set(invoke("docker", "ps", "--format", "{{.Names}}").split())
     for n in sorted(ALL):
+        if f"{PREFIX}-m{n}" not in on:
+            continue
         text = machine(n, r"""
 for id in $(docker ps -aq --no-trunc --filter label=nca.alloc); do
     docker inspect -f '{{index .Config.Labels "nca.alloc"}} {{.Id}} {{.State.StartedAt}} {{.RestartCount}} {{.State.Status}}' "$id" 2>/dev/null || continue
