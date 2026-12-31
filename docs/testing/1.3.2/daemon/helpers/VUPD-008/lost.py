@@ -3,6 +3,7 @@
     before         controller 2 is off before the update starts. Removed, and machine 6 joins with the old version. At the end 2 comes back
     daily          a controller is off, and the cluster's own daily check starts the update. Removed, and 6 joins with the new version
     none           controller 3 is lost while the first one downloads. Nobody does anything: worker 5 may become a controller. At the end 3 comes back
+    moving         controller 2 is lost while it downloads itself. Removed, and 6 joins with the old version
     one            controller 2 is lost when it is the only one that has moved. Removed, and 6 joins with the new version
     leader         the leader is lost while the first one downloads. Removed, and 6 joins with the old version
     two            controller 2 is lost when 2 and 3 have moved. Removed, and 6 joins with the new version
@@ -35,7 +36,7 @@ SIZE = (BUILD / TARGET / "nca-linux-amd64").stat().st_size
 WAIT = 210  # s from the loss, or from the start of the update, until a person acts
 PLAN = {  # when it is lost, which one, what a person does, the version on machine 6
     "before": ("before", 2, "remove join", FROM), "daily": ("before", None, "remove join", TARGET),
-    "none": (0, 3, "", None), "one": (1, 2, "remove join", TARGET), "leader": (0, 1, "remove join", FROM),
+    "none": (0, 3, "", None), "moving": (0, 2, "remove join", FROM), "one": (1, 2, "remove join", TARGET), "leader": (0, 1, "remove join", FROM),
     "two": (2, 2, "remove join", TARGET), "worker": ("before", 4, "remove join", FROM),
     "remove-before": ("before", 2, "remove", None), "remove-one": (1, 2, "remove", None), "change": ("before", 2, "remove join", FROM), "mixed": (1, 1, "remove join", FROM)}
 CUT = ("daily", "one", "leader", "mixed")  # the log is cut before, so machine 6 gets a snapshot
@@ -290,7 +291,7 @@ def history():
     moves = {}
     for n, rows in downloads(TARGET).items():
         grant = min([r["t"] - r.get("seconds", 0) for r in rows] + [said.get(n, float("inf"))])
-        end = done.get(n)
+        end = done.get(n, off_ever.get(n))  # one that is lost does not move any more
         moves[n] = dict(grant=grant, stop=next((t for t, m in stops if m == n and t >= grant), None), end=end)
     return changes, moves, stops, settled
 
