@@ -1,0 +1,44 @@
+41 requests reached the bad version, the end of 41 is in the packets
+machine	request	method	open_s	3_s_old_before_the_message_s	ended_before_the_message_s
+m2	82378	GET	3.001	0.537	0.536
+m1	82379	GET	3.000	0.527	0.526
+m1	82398	GET	3.001	0.367	0.366
+m2	82399	GET	3.001	0.357	0.355
+m1	82418	POST	3.001	0.203	0.202
+m2	82419	GET	3.001	0.196	0.195
+m2	82438	POST	3.001	0.032	0.030
+m1	82439	GET	2.825	taken back	0.202
+m1	82458	GET	2.664	taken back	0.202
+m2	82459	GET	2.661	taken back	0.195
+m2	82478	GET	2.502	taken back	0.195
+m1	82479	GET	2.485	taken back	0.202
+m2	82498	GET	2.341	taken back	0.195
+m1	82499	GET	2.325	taken back	0.202
+m1	82518	GET	2.165	taken back	0.202
+m2	82519	GET	2.161	taken back	0.195
+m2	82539	GET	2.001	taken back	0.195
+m1	82540	GET	1.985	taken back	0.202
+m1	82559	GET	1.826	taken back	0.202
+m2	82560	GET	1.822	taken back	0.195
+m1	82578	GET	1.665	taken back	0.202
+m2	82579	GET	1.661	taken back	0.195
+m2	82598	GET	1.501	taken back	0.195
+m1	82599	GET	1.486	taken back	0.202
+m2	82618	GET	1.341	taken back	0.195
+m1	82619	GET	1.325	taken back	0.202
+m1	82638	GET	1.164	taken back	0.202
+m2	82639	GET	1.162	taken back	0.195
+m2	82659	GET	1.002	taken back	0.195
+m1	82660	GET	0.986	taken back	0.202
+m1	82679	GET	0.826	taken back	0.202
+m2	82680	GET	0.822	taken back	0.195
+m1	82698	GET	0.664	taken back	0.202
+m2	82699	GET	0.660	taken back	0.195
+m2	82718	GET	0.502	taken back	0.195
+m1	82719	GET	0.486	taken back	0.202
+m2	82738	GET	0.340	taken back	0.195
+m1	82739	GET	0.325	taken back	0.202
+m1	82758	GET	0.165	taken back	0.202
+m2	82759	GET	0.162	taken back	0.195
+m2	82779	GET	0.002	taken back	0.195
+open for the full 3 s: 7. Taken back by the ingress before that: 34

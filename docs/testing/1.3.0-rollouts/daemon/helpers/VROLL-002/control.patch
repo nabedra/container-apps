@@ -1,0 +1,56 @@
+diff --git a/daemon/src/ingress/trial.rs b/daemon/src/ingress/trial.rs
+index a69a2f07c..24b4e0c57 100644
+--- a/daemon/src/ingress/trial.rs
++++ b/daemon/src/ingress/trial.rs
+@@ -382,7 +382,7 @@ impl Trial {
+     /// counted on: whether it passes is for the daemon to say, who hears all ingress machines.
+     fn close(&self, tally: &mut Tally) -> bool {
+         let over = !tally.paused && tally.until != 0 && clock::now() >= tally.until;
+-        tally.closed |= over && self.answered.load(Relaxed);
++        tally.closed |= over && (!crate::state::trial::TRIAL_CAN_FAIL || self.answered.load(Relaxed));
+         over || tally.closed
+     }
+ 
+@@ -528,7 +528,7 @@ impl Trial {
+ 
+     /// From now on it gets nothing. Whether that is new.
+     fn fail(&self, tally: &Tally) -> bool {
+-        if self.failed.swap(true, Relaxed) {
++        if !crate::state::trial::TRIAL_CAN_FAIL || self.failed.swap(true, Relaxed) {
+             return false;
+         }
+         tracing::warn!(
+@@ -559,7 +559,9 @@ impl Trial {
+         TrialCount {
+             complete: (over && tally.pending == 0 && !self.failed.load(Relaxed))
+                 .then_some(tally.wave),
+-            unanswered: tally.whole().0 > 0 && !self.answered.load(Relaxed),
++            unanswered: crate::state::trial::TRIAL_CAN_FAIL
++                && tally.whole().0 > 0
++                && !self.answered.load(Relaxed),
+             id: self.id.to_string(),
+             asked: tally.asked,
+             broken: tally.broken,
+diff --git a/daemon/src/state/trial.rs b/daemon/src/state/trial.rs
+index bf8c57395..e9f1add97 100644
+--- a/daemon/src/state/trial.rs
++++ b/daemon/src/state/trial.rs
+@@ -18,6 +18,8 @@ use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// How the message of a failed trial begins, whoever writes it.
+ pub(crate) const FAILED: &str = "the new version ";
++/// The control of VROLL-002: no answer and no exit ends a trial.
++pub(crate) const TRIAL_CAN_FAIL: bool = false;
+ 
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Trial {
+@@ -225,6 +227,9 @@ pub(super) fn start(
+ ///
+ /// [`rollout::HANGS`]: super::rollout::HANGS
+ pub(super) fn exited(ctx: &Ctx<'_>, a: &AllocationRecord, message: &str) -> Result<()> {
++    if !TRIAL_CAN_FAIL {
++        return Ok(());
++    }
+     let (app, pod) = (a.instance.app.as_str(), a.instance.pod.as_str());
+     let Some(trial) = of(ctx.c, app, pod)?.filter(|t| t.exited.is_none()) else {
+         return Ok(());
