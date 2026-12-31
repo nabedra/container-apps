@@ -66,6 +66,30 @@ def write(c, count):
         t.join()
 
 
+def entries():
+    """How many entries the log gets per minute, on 1.2.12."""
+    def rate(what, seconds, each=None):
+        time.sleep(10)
+        first, began_at, n = max(lag().values()), now(), 0
+        while now() < began_at + seconds:
+            if each:
+                n += 1
+                each(n)
+            time.sleep(5)
+        say(f"{what}: {(max(lag().values()) - first) * 60 / (now() - began_at):.0f} entries a minute")
+    with client() as c:
+        rate("nothing deployed", 180)
+        c.deploy(before.web(), before.front()).wait_ready(timeout="180s")
+        rate("7 pods, no deploys", 180)
+        from nabedra_container_apps import Secret, UsageWebhook
+        c.secrets.set("usage-key", "dummy-live-secret")
+        c.deploy(UsageWebhook(url=f"https://{SUBNET}.41:8443/", secret=Secret("usage-key")))
+        rate("7 pods, a usage webhook with its default window", 300)
+        c.deploy(UsageWebhook(url=f"https://{SUBNET}.41:8443/", secret=Secret("usage-key"), every="10s"))
+        rate("7 pods, a usage webhook every 10 s", 180)
+        rate("and a changed app with one pod every 5 s", 180, lambda n: c.deploy(before.page(f"rolling-{n % 5}", f"v{n}")))
+
+
 def main():
     global number_of_leader
     with client() as c:
@@ -176,7 +200,7 @@ def join(peer, n):
 
 began, number_of_leader = now(), 1
 try:
-    main()
+    entries() if os.environ.get("REMEDY") == "entries" else main()
 except Exception as exc:  # noqa: BLE001
     traceback.print_exc()
     print("the run broke:", type(exc).__name__, str(exc)[:900])
