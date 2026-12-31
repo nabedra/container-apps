@@ -710,7 +710,8 @@ const SWITCHES_MS: Millis = 15_000;
 /// long after that.
 pub(super) fn switching(c: &Connection, app: &str, now: Millis, sleeps: bool) -> Result<bool> {
     for (i, slot) in rows(c, Some((app, deploy::MAIN_POD)))? {
-        let recent = sleeps || now.saturating_sub(slot.since) < SWITCHES_MS;
+        let recent =
+            now.saturating_sub(slot.since) < SWITCHES_MS || (sleeps && slot.phase == Phase::Try);
         if recent && slot.phase == Phase::Try {
             return Ok(true);
         }

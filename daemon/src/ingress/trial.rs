@@ -99,7 +99,9 @@ impl Replies {
 
     /// (1.3.1) The most requests that waited at once in the last minute in which there were any.
     fn most(&self) -> u64 {
-        self.buckets.iter().map(|b| b.3).fold(0, u64::max)
+        let newest = self.buckets.iter().map(|b| b.0).fold(0, u64::max);
+        let last = self.buckets.iter().filter(|b| newest - b.0 < 7);
+        last.map(|b| b.3).fold(0, u64::max)
     }
 }
 
@@ -774,6 +776,11 @@ impl Asked {
 
     pub fn is_new(&self) -> bool {
         self.new
+    }
+
+    /// (1.3.1) It goes to a version that has failed, because no pod of the one before is back yet.
+    pub fn has_failed(&self) -> bool {
+        self.new && self.trial.as_ref().is_some_and(|t| t.has_failed())
     }
 
     fn tell(&mut self, broke: Option<Broke>) {

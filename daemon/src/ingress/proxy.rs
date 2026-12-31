@@ -687,6 +687,8 @@ impl Trip<'_> {
                 {
                     Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
                     Way::Empty(..) => {}
+                    // The version before comes back. Until then the line stands still.
+                    Way::Pod { asked, .. } if turn.is_some() && asked.has_failed() => {}
                     way => return Ok(way.in_turn(turn)),
                 }
             }
