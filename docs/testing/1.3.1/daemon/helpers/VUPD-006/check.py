@@ -2,6 +2,7 @@
 
 Every sentence of the record is a line "PASS (n) ..." or "FAIL (n) ...". A run in a mode that judges nothing says
 "seen" and "NOT seen" instead. The control is over when the sentences that it has to break read FAIL."""
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -285,6 +286,10 @@ def stayed(c, old, before_pods, skip):
         a, b = old[part], after[part]
         if part == "apps":  # one of them got a new version on purpose
             a, b = ({k: v for k, v in x.items() if k not in skip} for x in (a, b))
+        if part == "tokens":  # the invitations with which the machines joined end by themselves after 15 minutes
+            over = [t for t in a if t[3] != "None" and datetime.fromisoformat(t[3]) <= datetime.now(timezone.utc)]
+            a = [t for t in a if t not in over]
+            b = [t for t in b if t not in over]
         if part == "volumes":
             a, b = ([v for v in x if "rolling" not in v] for x in (a, b))
         check(3, f"{part} are the same for the old SDK", a == b and len(a) > 0, f"{len(a)}" if a == b else f"{str(a)[:500]} -> {str(b)[:500]}")

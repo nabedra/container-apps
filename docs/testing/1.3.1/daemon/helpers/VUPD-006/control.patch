@@ -2,7 +2,7 @@ diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
 index 3714ea3b0..b72f58a2b 100644
 --- a/daemon/src/machine/reconciler.rs
 +++ b/daemon/src/machine/reconciler.rs
-@@ -1963,6 +1963,11 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
+@@ -1963,6 +1963,13 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
              _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
          }
      };
@@ -10,6 +10,8 @@ index 3714ea3b0..b72f58a2b 100644
 +        for container in found {
 +            let _ = ctx.runtime.remove(&container.id).await;
 +        }
++        // Nothing is made again for 3 s, so a request to a pod misses its 2 s on a fast machine too.
++        tokio::time::sleep(std::time::Duration::from_secs(3)).await;
 +    }
      let mut views = ctx.view.subscribe();
      let mut loaded = ctx.status.subscribe_loaded();
