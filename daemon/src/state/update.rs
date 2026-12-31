@@ -618,13 +618,16 @@ fn waits(
     let mut machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
     machines.retain(|m| controllers.contains(&m.id));
     let older = |m: &MachineRecord| m.info.daemon_version != t.version;
-    // As `status_of` in `api::admin::machines` says it.
+    let moving = moving(c)?;
+    // As `status_of` in `api::admin::machines` says it. One that moves restarts, so it is away
+    // only once the cluster has recorded that, a minute later.
     let up = |m: &MachineRecord| {
         m.reachable
-            && !matches!(
-                swim.liveness(m.id),
-                Some(Liveness::Suspect | Liveness::Dead)
-            )
+            && (moving.iter().any(|o| o.machine == m.id)
+                || !matches!(
+                    swim.liveness(m.id),
+                    Some(Liveness::Suspect | Liveness::Dead)
+                ))
     };
     let held = machines.iter().any(|m| up(m) && older(m));
     let away = machines
@@ -634,16 +637,14 @@ fn waits(
     let Some(id) = away.map(|m| m.id) else {
         return Ok(None);
     };
-    let away = format!("the update waits for controller {id}, which is not reachable");
-    Ok(Some(if moving(c)?.iter().any(|m| m.machine == id) {
-        format!("{away} since it was told to restart: after 10 minutes the update stops")
-    } else {
-        let first = match voters.contains(&id) {
-            true => ", best after another controller has joined",
-            false => "",
-        };
-        format!("{away}: start it again, or run `nca machine remove {id} --force`{first}")
-    }))
+    let first = match voters.contains(&id) {
+        true => ", best after another controller has joined",
+        false => "",
+    };
+    Ok(Some(format!(
+        "the update waits for controller {id}, which is not reachable: start it again, or run \
+         `nca machine remove {id} --force`{first}"
+    )))
 }
 
 impl StateReader {
@@ -677,13 +678,13 @@ impl StateReader {
         Ok(all)
     }
 
-    /// (1.3.2) The controller that moves to the target now. The voting group stays as it is
-    /// until it reported the target, failed or was given up (`update::cluster`).
-    pub(crate) fn controller_moving(&self) -> Result<Option<MachineId>> {
+    /// (1.3.2) The controller that was told to move to the target and has not reported it.
+    pub(crate) fn controller_moving(&self) -> Result<Option<Moving>> {
         self.read(|c| {
             let controllers = super::machines::controllers(c)?;
-            let moving = moving(c)?.into_iter().map(|m| m.machine);
-            Ok(moving.into_iter().find(|m| controllers.contains(m)))
+            Ok(moving(c)?
+                .into_iter()
+                .find(|m| controllers.contains(&m.machine)))
         })
     }
 

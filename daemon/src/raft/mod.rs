@@ -1246,7 +1246,7 @@ impl RaftHandle {
         let _guard = self.inner.membership_lock.lock().await;
         let m = self.require_leader()?;
         if !voters::stable(&m)
-            || self.inner.store.reader().controller_moving()?.is_some()
+            || self.controller_moves()?.is_some()
             || !self
                 .inner
                 .store

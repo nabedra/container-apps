@@ -11,7 +11,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
-const LOSS: Duration = Duration::from_secs(300);
+pub(crate) const LOSS: Duration = Duration::from_secs(300);
 const MAX_STANDBYS: usize = 2;
 
 pub(crate) fn target<'a>(machines: impl IntoIterator<Item = &'a MachineRecord>) -> usize {
@@ -107,7 +107,7 @@ pub(crate) fn status(
             })
             .sum::<Result<usize>>()?;
         let missing = target.saturating_sub(staying + spare);
-        if let Some(id) = state.controller_moving()? {
+        if let Some(id) = raft.controller_moves()? {
             health.blocker = Some(format!("waiting for controller {id} to finish its update"));
         } else if !super::activation::pending_promotions(state)?.is_empty() {
             health.action = "prepare controllers".into();
@@ -227,9 +227,10 @@ impl LeaderTask for VoterTask {
                 return ctx.raft.remove_learner(id).await;
             }
         }
-        // (1.3.2) An open update does not hold a change back, only a controller that moves now.
+        // (1.3.2) An open update does not hold a change back, only a controller that moves now
+        // and is not lost.
         // `update::cluster` in turn moves none while the group changes or misses a voter.
-        if ctx.state.controller_moving()?.is_some() {
+        if ctx.raft.controller_moves()?.is_some() {
             return Ok(());
         }
         let mut keep: BTreeSet<_> = members

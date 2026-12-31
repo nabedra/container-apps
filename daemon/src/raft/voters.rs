@@ -3,8 +3,13 @@
 //! further edit, even if a different leader now owns the work.
 
 use super::{Membership, Metrics, RaftHandle, caught_up, membership_from};
+use crate::cluster::voters::LOSS;
 use crate::update::cluster::quorum_without;
-use crate::{Error, Result, state::StateReader, types::MachineId};
+use crate::{
+    Error, Result,
+    state::StateReader,
+    types::{MachineId, now_ms},
+};
 use openraft::{ChangeMembers, Precondition, vote::RaftLeaderId};
 use std::collections::BTreeSet;
 
@@ -69,6 +74,19 @@ impl RaftHandle {
 
     pub(crate) fn committed_membership(&self) -> Membership {
         committed(&self.metrics())
+    }
+
+    /// (1.3.2) The controller that moves to the target of an update now. The voting group stays
+    /// as it is meanwhile, unless that one is lost: away for as long as any lost voter.
+    pub(crate) fn controller_moves(&self) -> Result<Option<MachineId>> {
+        let reader = self.inner.store.reader();
+        let Some(m) = reader.controller_moving()? else {
+            return Ok(None);
+        };
+        let lost = now_ms() - m.since >= LOSS.as_millis() as i64
+            && self.acked_within(m.machine, LOSS) != Some(true)
+            && reader.machine(m.machine)?.is_some_and(|r| !r.reachable);
+        Ok((!lost).then_some(m.machine))
     }
 
     pub(crate) async fn remove_learner(&self, id: MachineId) -> Result<()> {
@@ -159,7 +177,7 @@ impl RaftHandle {
             if !handover && !departing && target.len() != wanted {
                 return Err(Error::conflict("the voter target changed"));
             }
-            if let Some(id) = reader.controller_moving()? {
+            if let Some(id) = self.controller_moves()? {
                 return Err(Error::conflict(format!("controller {id} is being updated")));
             }
         }

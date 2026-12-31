@@ -11,17 +11,19 @@
 //! A controller that is lost meanwhile is replaced as at any other time (`cluster::voters`).
 //! No controller moves while the voting group changes, and the group does not change while one
 //! moves. Each side looks again when it writes, under one lock and with the whole log applied
-//! (`raft::voters`). Neither waits for the other for good: a move ends by itself, done or given
-//! up, and a change that is open is finished whatever the update does.
+//! (`raft::voters`). Neither waits for the other for good: a change that is open is finished
+//! whatever the update does, and a move ends by itself: done, failed or, when the controller
+//! is lost, with its vote. The update then goes on without it.
 
 use super::SignedRelease;
 use super::release::Release;
 use super::source::{Problem, Source};
-use crate::Result;
+use crate::cluster::voters::LOSS;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::StateReader;
 use crate::state::update::{Plan, Target};
 use crate::types::*;
+use crate::{Error, Result};
 use async_trait::async_trait;
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
@@ -36,6 +38,10 @@ const SILENT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// A machine that was told to move and says nothing for this long has failed. Longer than the
 /// longest download (`source`), the restart and the guard together.
 const MOVE_TIMEOUT: Duration = Duration::from_secs(45 * 60);
+
+/// Why a controller that was lost while it moved is given up. The update does not stay stopped
+/// for it: the voting group does without it, so the others can move.
+const LOST: &str = "it was lost during its restart and has no vote any more";
 
 /// The first check after `base`: a fixed time of day (of each [`CHECK_INTERVAL`]) that depends
 /// on the cluster's id, so that clusters are spread over the day.
@@ -89,6 +95,9 @@ pub struct UpdateTask {
     checking: Option<tokio::task::JoinHandle<()>>,
     /// Since when a machine that moves is not reachable.
     silent: HashMap<MachineId, Instant>,
+    /// When a controller that moves came back. It may have been away for longer than a move
+    /// takes.
+    back: HashMap<MachineId, Instant>,
 }
 
 impl Drop for UpdateTask {
@@ -116,6 +125,7 @@ impl LeaderTask for UpdateTask {
             Some(target) => self.advance(ctx, &plan, target).await,
             None => {
                 self.silent.clear();
+                self.back.clear();
                 Ok(())
             }
         }
@@ -125,6 +135,21 @@ impl LeaderTask for UpdateTask {
 async fn propose(ctx: &LeaderContext, op: UpdateOp) -> Result<()> {
     ctx.propose(Command::Update { op }).await??;
     Ok(())
+}
+
+/// Goes on with the release that the cluster was moving to, as a check does that finds it again.
+async fn go_on(ctx: &LeaderContext, target: &Target) -> Result<()> {
+    let signed = &target.release;
+    let release = Release::verified(signed.manifest.as_bytes(), signed.signature.as_bytes())
+        .map_err(Error::invalid)?;
+    let found = UpdateFound::Offer {
+        version: release.version,
+        updates_from: release.updates_from,
+        release: signed.clone(),
+        leader: target.leader,
+    };
+    let by_hand = true;
+    propose(ctx, UpdateOp::Checked { by_hand, found }).await
 }
 
 impl UpdateTask {
@@ -173,8 +198,14 @@ impl UpdateTask {
             })
             .map(|m| m.id)
             .collect();
-        self.give_up(ctx, plan, &up).await?;
+        let membership = ctx.raft.membership();
+        let voters: BTreeSet<MachineId> = membership.voters.iter().copied().collect();
+        self.give_up(ctx, plan, &up, &controllers, &voters).await?;
         if target.stopped {
+            // `give_up` did the first half, perhaps on a leader that is gone.
+            if target.reason.as_ref().is_some_and(|r| r.ends_with(LOST)) {
+                return go_on(ctx, target).await;
+            }
             return Ok(());
         }
         let moving: BTreeSet<MachineId> = plan.moving.iter().map(|m| m.machine).collect();
@@ -187,8 +218,6 @@ impl UpdateTask {
             limit,
         };
 
-        let membership = ctx.raft.membership();
-        let voters: BTreeSet<MachineId> = membership.voters.iter().copied().collect();
         let member = |id: &MachineId| voters.contains(id) || membership.learners.contains(id);
         let current = |id: &MachineId| {
             up.contains(id) && (*id == ctx.me || !member(id) || ctx.raft.is_caught_up(*id))
@@ -238,30 +267,46 @@ impl UpdateTask {
         Ok(())
     }
 
-    /// A machine that was told to move and never comes back stops the update too.
+    /// A machine that was told to move and never comes back stops the update too. A controller
+    /// does not: the update waits until it is back, removed or replaced (`cluster::voters`).
     async fn give_up(
         &mut self,
         ctx: &LeaderContext,
         plan: &Plan,
         up: &BTreeSet<MachineId>,
+        controllers: &BTreeSet<MachineId>,
+        voters: &BTreeSet<MachineId>,
     ) -> Result<()> {
-        self.silent
-            .retain(|id, _| !up.contains(id) && plan.moving.iter().any(|m| m.machine == *id));
+        for id in up {
+            if self.silent.remove(id).is_some() && controllers.contains(id) {
+                self.back.insert(*id, Instant::now());
+            }
+        }
+        let moves = |id: &MachineId| plan.moving.iter().any(|m| m.machine == *id);
+        self.silent.retain(|id, _| moves(id));
+        self.back.retain(|id, _| moves(id));
         for m in &plan.moving {
             let minutes = |d: Duration| d.as_secs() / 60;
-            let silent = !up.contains(&m.machine)
-                && self
-                    .silent
-                    .entry(m.machine)
-                    .or_insert_with(Instant::now)
-                    .elapsed()
-                    >= SILENT_TIMEOUT;
-            let reason = if silent {
+            let id = m.machine;
+            let silent = match up.contains(&id) {
+                true => Duration::ZERO,
+                false => self.silent.entry(id).or_insert_with(Instant::now).elapsed(),
+            };
+            let back = self
+                .back
+                .get(&id)
+                .is_some_and(|at| at.elapsed() < MOVE_TIMEOUT);
+            let reason = if controllers.contains(&id) && !up.contains(&id) {
+                if voters.contains(&id) || silent < LOSS {
+                    continue;
+                }
+                LOST.to_string()
+            } else if silent >= SILENT_TIMEOUT {
                 format!(
                     "the machine has not been reachable for {} minutes",
                     minutes(SILENT_TIMEOUT)
                 )
-            } else if now_ms() - m.since >= MOVE_TIMEOUT.as_millis() as i64 {
+            } else if now_ms() - m.since >= MOVE_TIMEOUT.as_millis() as i64 && !back {
                 format!(
                     "the machine did not finish within {} minutes",
                     minutes(MOVE_TIMEOUT)
@@ -269,12 +314,16 @@ impl UpdateTask {
             } else {
                 continue;
             };
+            let lost = reason == LOST;
             let op = UpdateOp::Failed {
-                machine: m.machine,
+                machine: id,
                 attempt: m.attempt,
                 reason,
             };
             propose(ctx, op).await?;
+            if lost && let Some(target) = &plan.target {
+                go_on(ctx, target).await?;
+            }
         }
         Ok(())
     }
