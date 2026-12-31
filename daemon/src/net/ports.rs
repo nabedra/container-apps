@@ -233,18 +233,11 @@ async fn lookup(
         .map_err(|e| Error::unavailable(format!("container {}: {}", id.0, e.message)))
 }
 
-/// The first process of a container, from the cgroup Docker made for it (cgroup v2; with the
-/// systemd or the cgroupfs driver).
+/// The first process of a container.
 fn first_process(id: &str) -> Option<u32> {
-    [
-        format!("/sys/fs/cgroup/system.slice/docker-{id}.scope/cgroup.procs"),
-        format!("/sys/fs/cgroup/docker/{id}/cgroup.procs"),
-    ]
-    .iter()
-    .find_map(|path| {
-        let processes = std::fs::read_to_string(path).ok()?;
-        processes.lines().next()?.parse().ok()
-    })
+    let processes = crate::docker::cgroup(id)?.join("cgroup.procs");
+    let processes = std::fs::read_to_string(processes).ok()?;
+    processes.lines().next()?.parse().ok()
 }
 
 /// The port of `bridge` that leads to the network namespace of process `pid`. Each end must

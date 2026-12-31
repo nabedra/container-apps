@@ -19,9 +19,10 @@ use rustls::sign::CertifiedKey;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::net::SocketAddr;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
-use tokio::sync::watch;
+use tokio::sync::{OwnedSemaphorePermit, watch};
 
 /// The table in use. Read with [`domain`].
 #[derive(Default)]
@@ -265,6 +266,19 @@ pub enum Way {
     Nowhere,
 }
 
+/// (1.3.1) A place in a line. It ends with the request's turn.
+pub type Line = Pin<Box<dyn Future<Output = Option<OwnedSemaphorePermit>> + Send>>;
+
+impl Way {
+    /// (1.3.1) For a request that stood in line.
+    pub fn in_turn(mut self, turn: Option<OwnedSemaphorePermit>) -> Way {
+        if let (Way::Pod { asked, .. }, Some(turn)) = (&mut self, turn) {
+            asked.has_turn(turn);
+        }
+        self
+    }
+}
+
 /// A pod that failed is passed over for so long (ms).
 const PASSED_OVER: u64 = 10_000;
 
@@ -327,16 +341,24 @@ impl Domain {
             .map_or(Way::Nowhere, |r| r.way(who, old, clock::now()))
     }
 
+    /// (1.3.1) A place in the line of the requests that wait for the next pod, see [`Past::line`].
+    pub fn line(&self, https: bool, path: &str) -> Option<Line> {
+        let all = self.route(https, path)?.past.line();
+        Some(Box::pin(async move { all.acquire_owned().await.ok() }))
+    }
+
     /// Re-resolution may narrow the destination of a request, never change its owner.
     /// A fallback must still be a live member of the original reserve, including
     /// after a second deploy, a stale pooled connection or an address withdrawal.
+    /// (1.3.1) A new version that has passed counts by itself. A request that has waited since
+    /// before it was ready has gone nowhere yet, and goes there.
     pub fn permits(&self, current: &Domain, https: bool, path: &str, reserve: bool) -> bool {
         let (Some(from), Some(to)) = (self.route(https, path), current.route(https, path)) else {
             return false;
         };
         from.app == to.app
             && from.path == to.path
-            && Arc::ptr_eq(&from.past, &to.past)
+            && (from.pods.is_empty() || Arc::ptr_eq(&from.past, &to.past))
             && !to.over()
             && (!reserve
                 || !to.pods.is_empty()

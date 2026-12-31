@@ -6,12 +6,12 @@ mod support;
 
 use mach::{Fleet, MIB, Spec};
 use nabedra_container_apps::{
-    cluster::{InitOptions, init},
+    cluster::{InitOptions, init, keys},
     raft::TypeConfig,
     state::{RaftApplyEntry, StateReader, StateStore},
     types::{
-        AllocationRecord, AllocationState, Command, Entry, ImageDigest, InstanceId, MachineId,
-        Outcome, ReserveRequest, now_ms,
+        AllocationRecord, AllocationState, Command, Entry, FactsReport, ImageDigest, InstanceId,
+        MachineId, Outcome, ReserveRequest, now_ms,
     },
 };
 use openraft::{EntryPayload, type_config::alias::EntryOf};
@@ -182,6 +182,15 @@ impl Fixture {
         self.0.c.kill(n).await;
         self.0.c.start(n).await;
         self.wait_local(n).await;
+        // A start measures the machine and writes its own size over the one that a test gave it,
+        // so a test that gives one again has to come after that.
+        wait_until(LONG, "this start has measured the machine", || async {
+            let node = &self.0.c.nodes[n];
+            let raw = node.node.as_ref()?.local.get(keys::FACTS).ok()??;
+            let report: FactsReport = serde_json::from_slice(&raw).ok()?;
+            (report.reserve == node.cfg.reserve).then_some(())
+        })
+        .await;
     }
 
     async fn wait_local(&self, n: usize) {
@@ -660,6 +669,38 @@ async fn placement_volume_locality() {
     f.0.c.shutdown_all().await;
 }
 
+/// The last applied entry of a state database and all of its allocations, read as of one moment.
+fn ledger(path: &std::path::Path) -> (u64, Vec<String>) {
+    let mut connection = db::open(path).unwrap();
+    let read = connection.transaction().unwrap();
+    let number = |n: i64| u64::try_from(n).expect("negative accounting or log value");
+    let at = read
+        .query_row("SELECT log_idx FROM applied WHERE id=1", [], |r| r.get(0))
+        .map(number)
+        .unwrap();
+    let mut rows = read
+        .prepare("SELECT instance,machine,generation,state,status,cpu_milli,memory_bytes,allocated_at FROM allocation ORDER BY instance,generation,allocated_at")
+        .unwrap();
+    let allocations = rows
+        .query_map([], |r| {
+            Ok(format!(
+                "{}:{}:{}:{}:{}:{}:{}:{}",
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                number(r.get(2)?),
+                r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
+                number(r.get(5)?),
+                number(r.get(6)?),
+                number(r.get(7)?)
+            ))
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    (at, allocations)
+}
+
 /// A separate SQLite replica fed the authoritative committed log one entry at a time.
 /// The checks read the reservation ledger directly, including rows in stopping state.
 struct Replay {
@@ -694,9 +735,36 @@ impl Replay {
     }
 
     async fn catch_up(&mut self, f: &Fixture, seed: u64) {
-        let leader = f.leader().await;
+        let fence = f.state(f.leader().await).applied();
+        self.apply_until(f, seed, fence).await;
+
+        // Confirm that both the traffic and storage facts land identically on every voter. A voter
+        // may already have applied more by now, so the replay goes on to the entry that the voter
+        // is at, and both are compared there.
+        for n in 0..3 {
+            wait_until(LONG, "follower replay fence", || async {
+                (f.state(n).applied() >= self.last).then_some(())
+            })
+            .await;
+            let (at, current) = ledger(&f.0.c.nodes[n].cfg.state_db());
+            self.apply_until(f, seed, at).await;
+            let (_, replayed) = ledger(&self.db);
+            assert_eq!(
+                current, replayed,
+                "voter {n} ledger differs from one-entry replay at entry {at}"
+            );
+        }
+    }
+
+    /// Applies the entries up to `fence` one at a time and checks the replica after each.
+    async fn apply_until(&mut self, f: &Fixture, seed: u64, fence: u64) {
+        // An entry that a voter has applied is in the leader's log once the leader has applied it.
+        let leader = wait_until(LONG, "the leader has applied the fence", || async {
+            f.current_leader()
+                .filter(|&leader| f.state(leader).applied() >= fence)
+        })
+        .await;
         let n = &f.0.c.nodes[leader];
-        let fence = f.state(leader).applied();
         let mut expected = self.last + 1;
         let raft = db::open(&n.cfg.raft_db()).unwrap();
         let mut query = raft
@@ -755,40 +823,6 @@ impl Replay {
         }
         assert_eq!(expected, fence + 1);
         self.last = fence;
-
-        // Confirm that both the traffic and storage facts land identically on every voter.
-        let sql = "SELECT instance,machine,generation,state,status,cpu_milli,memory_bytes,allocated_at FROM allocation WHERE allocated_at<=?1 ORDER BY instance,generation,allocated_at";
-        let ledger = |connection: &rusqlite::Connection| -> Vec<String> {
-            let mut rows = connection.prepare(sql).unwrap();
-            rows.query_map([i64::try_from(fence).unwrap()], |r| {
-                Ok(format!(
-                    "{}:{}:{}:{}:{}:{}:{}:{}",
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    u64::try_from(r.get::<_, i64>(2)?).expect("negative accounting or log value"),
-                    r.get::<_, String>(3)?,
-                    r.get::<_, String>(4)?,
-                    u64::try_from(r.get::<_, i64>(5)?).expect("negative accounting or log value"),
-                    u64::try_from(r.get::<_, i64>(6)?).expect("negative accounting or log value"),
-                    u64::try_from(r.get::<_, i64>(7)?).expect("negative accounting or log value")
-                ))
-            })
-            .unwrap()
-            .map(Result::unwrap)
-            .collect()
-        };
-        let replayed = ledger(&check);
-        for n in 0..3 {
-            wait_until(LONG, "follower replay fence", || async {
-                (f.state(n).applied() >= fence).then_some(())
-            })
-            .await;
-            let current = ledger(&db::open(&f.0.c.nodes[n].cfg.state_db()).unwrap());
-            assert_eq!(
-                current, replayed,
-                "voter {n} ledger differs from one-entry replay at fence {fence}"
-            );
-        }
     }
 
     fn audit(&self, seed: u64, idx: u64, term: u64, action: Value, db: &rusqlite::Connection) {

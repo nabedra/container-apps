@@ -21,6 +21,7 @@ pub(crate) mod cells;
 pub(crate) mod certificates; // 1.2.1 P2
 mod db;
 pub(crate) mod decl_cron; // P4 (1.1.0 crons and their runs)
+pub mod disk_slots; // 1.3.1 updates of an app with a disk
 mod dispatch;
 pub(crate) mod event_jobs;
 pub(crate) mod idle_episodes;
@@ -55,6 +56,7 @@ pub mod drain; // P6
 pub mod handlers; // P8
 mod held; // 1.2.12 what only the version before uses
 pub mod ingress; // 1.2.6
+pub mod least; // 1.3.1 what a pod counts for
 pub mod links; // 1.2.5 cluster links
 pub mod pairs; // 1.2.6
 pub(crate) mod placements;
@@ -199,6 +201,7 @@ impl StateStore {
         tx.execute_batch(schema::MACHINE_PLACEMENT)?;
         tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
         tx.execute_batch(schema::ROLLOUT_STEPS)?;
+        tx.execute_batch(schema::RESERVED_LIMITS)?;
         tx.execute_batch(schema::SANDBOXES)?;
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
@@ -480,6 +483,16 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
                     tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
                     continue;
                 }
+                // A leader before 1.3.1 counts what the pods reserve and has no such limits.
+                if matches!(name.as_str(), "pod_least" | "quota_reserved") {
+                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
+                    continue;
+                }
+                // Nor does one before 1.3.1 have any for this one.
+                if name == "disk_slot" {
+                    tx.execute("DELETE FROM disk_slot", [])?;
+                    continue;
+                }
                 // A 1.2.8 leader can still send a snapshot during the update.
                 // It could never have enabled zones, so it has no path evidence.
                 if name == "zone_probe"
@@ -627,6 +640,8 @@ pub struct ClusterSnapshot {
     pub allocations: Rows<AllocationRecord>,
     /// (1.2.12) The versions of pods whose version before has slots of its own ([`steps`]).
     pub versions: Rows<(trial::TrialKey, steps::Versions)>,
+    /// (1.3.1) The slots with a disk whose declared version has not passed yet.
+    pub disk_slots: Rows<(InstanceId, disk_slots::DiskSlot)>,
     /// Apps without their children.
     pub apps: Rows<App>,
     /// (app, pod spec, generation).
@@ -680,6 +695,8 @@ pub struct ClusterSnapshot {
     /// (1.2.3) Label quotas, the labels of the workloads they bound and what each group holds
     /// (`quota::QuotaBook`); empty when no quota exists.
     pub quotas: quota::QuotaBook,
+    /// (1.3.1) What a pod counts for on its machine ([`least`]).
+    pub counting: least::Counting,
 }
 
 /// A job run the jobs pass still drives.

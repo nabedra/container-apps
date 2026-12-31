@@ -912,12 +912,14 @@ class Metric(_Spec):
 
     @classmethod
     def cpu(cls, *, target: float) -> Self:
-        """Scale when CPU use reaches ``target`` percent of each pod's ``max_cpu``."""
+        """Scale when CPU use reaches ``target`` percent of each pod's ``max_cpu``. A pod without
+        a maximum counts as 2 cores, or as what it reserves if that is more."""
         return cls("cpu", target=target)
 
     @classmethod
     def memory(cls, *, target: float) -> Self:
-        """Scale when memory use reaches ``target`` percent of each pod's ``max_memory``."""
+        """Scale when memory use reaches ``target`` percent of each pod's ``max_memory``. A pod
+        without a maximum counts as 1 GiB, or as what it reserves if that is more."""
         return cls("memory", target=target)
 
     @classmethod
@@ -1642,6 +1644,19 @@ def _read_image(value: object) -> Any:
     return value
 
 
+_MAXIMUMS = ("max_cpu", "max_memory")
+_UNLIMITED = "unlimited"  # the wire's word for a maximum of None
+
+
+def _maximum_in(value: object, name: str) -> Any:
+    """A wire maximum as the constructor takes it: there ``null`` is what the pod reserves."""
+    if value is None:
+        return "reserved"
+    if value == "reserved":
+        return _refused(name, "must be a number, null or \"unlimited\"")
+    return None if value == _UNLIMITED else value
+
+
 class _Workload(_Resource):
     """Shared template. Fields are flat in both declaration types."""
 
@@ -1658,6 +1673,7 @@ class _Workload(_Resource):
     labels: Mapping[str, str]
     requires: Mapping[str, str]
     connects_to: tuple[str, ...]
+    _follow: frozenset[str]  # the maximums that are "reserved"
 
     _FIELDS = ("id", "image", "command", "env", "reserved_cpu", "max_cpu",
                "reserved_memory", "max_memory", "files", "stop_timeout", "labels", "requires", "connects_to")
@@ -1670,9 +1686,9 @@ class _Workload(_Resource):
         command: Sequence[str] | None = None,
         env: Mapping[str, str | Secret] | None = None,
         reserved_cpu: float = 0.25,
-        max_cpu: float | None = None,
+        max_cpu: float | Literal["reserved"] | None = "reserved",
         reserved_memory: Size = "256Mi",
-        max_memory: Size | None = None,
+        max_memory: Size | Literal["reserved"] | None = "reserved",
         files: Mapping[str, str | Secret] | None = None,
         stop_timeout: Duration = "30s",
         labels: Mapping[str, str] | None = None,
@@ -1691,13 +1707,15 @@ class _Workload(_Resource):
                 raise invalid(_index("command", i), "must be a string without NUL")
         env = _contents(env, "env")
         cpu = _check_millicores(reserved_cpu, "reserved_cpu")
-        cap = None if max_cpu is None else _check_millicores(max_cpu, "max_cpu")
+        fastest = cpu / 1000 if max_cpu == "reserved" else _now(max_cpu)
+        cap = None if fastest is None else _check_millicores(fastest, "max_cpu")
         if cap is not None and cap < cpu:
             raise invalid("max_cpu", "must be at least reserved_cpu")
         memory = _check_size(_now(reserved_memory), "reserved_memory")
         if memory < _MIN_MEMORY:
             raise invalid("reserved_memory", "must be at least 6Mi")
-        limit = None if max_memory is None else _check_size(_now(max_memory), "max_memory")
+        most = memory if max_memory == "reserved" else _now(max_memory)
+        limit = None if most is None else _check_size(most, "max_memory")
         if limit is not None and limit < memory:
             raise invalid("max_memory", "must be at least reserved_memory")
         files = _contents(files, "files")
@@ -1720,6 +1738,9 @@ class _Workload(_Resource):
             reserved_memory=format_size(memory), max_memory=None if limit is None else format_size(limit),
             files=files, stop_timeout=format_duration(grace), labels=MappingProxyType(labels),
             requires=MappingProxyType(requires), connects_to=tuple(grants),
+            _follow=frozenset(
+                name for name, value in zip(_MAXIMUMS, (max_cpu, max_memory)) if value == "reserved"
+            ),
         )
 
     @staticmethod
@@ -1727,9 +1748,9 @@ class _Workload(_Resource):
         return {
             "id": fields.need("id"), "image": _read_image(fields.need("image")), "command": fields.get("command"),
             "env": _read_map(fields.optional("env"), "env", _read_env_value),
-            "reserved_cpu": fields.get("reserved_cpu", 0.25), "max_cpu": fields.get("max_cpu"),
+            "reserved_cpu": fields.get("reserved_cpu", 0.25), "max_cpu": _maximum_in(fields.get("max_cpu"), "max_cpu"),
             "reserved_memory": _size_in(fields.get("reserved_memory", "256Mi"), "reserved_memory"),
-            "max_memory": _size_in(fields.get("max_memory"), "max_memory"),
+            "max_memory": _size_in(_maximum_in(fields.get("max_memory"), "max_memory"), "max_memory"),
             "files": _read_map(fields.optional("files"), "files", _read_env_value),
             "stop_timeout": _duration_in(fields.get("stop_timeout", "30s"), "stop_timeout"),
             "labels": fields.optional("labels"), "requires": fields.optional("requires"),
@@ -1741,13 +1762,18 @@ class _Workload(_Resource):
             return self.image.to_dict()
         return {"builtin": self.image.removeprefix(_BUILTIN)} if _is_builtin(self.image) else self.image
 
+    def _wire_maximum(self, name: str, value: float | int | None) -> float | int | str | None:
+        return None if name in self._follow else _UNLIMITED if value is None else value
+
     def to_dict(self) -> JSON:
+        most = None if self.max_memory is None else parse_size(self.max_memory)
         return {
             "id": self.id, "image": self._wire_image(),
             "command": list(self.command) if self.command else None,
-            "env": _values(self.env), "reserved_cpu": self.reserved_cpu, "max_cpu": self.max_cpu,
+            "env": _values(self.env), "reserved_cpu": self.reserved_cpu,
+            "max_cpu": self._wire_maximum("max_cpu", self.max_cpu),
             "reserved_memory": parse_size(self.reserved_memory),
-            "max_memory": None if self.max_memory is None else parse_size(self.max_memory),
+            "max_memory": self._wire_maximum("max_memory", most),
             "files": _values(self.files), "stop_timeout": parse_duration_ms(self.stop_timeout),
             "labels": dict(self.labels), "requires": dict(self.requires), "connects_to": list(self.connects_to),
         }
@@ -1781,9 +1807,9 @@ class _AppChanges(TypedDict, total=False):
     command: Sequence[str] | None
     env: Mapping[str, str | Secret] | None
     reserved_cpu: float
-    max_cpu: float | None
+    max_cpu: float | Literal["reserved"] | None
     reserved_memory: Size
-    max_memory: Size | None
+    max_memory: Size | Literal["reserved"] | None
     files: Mapping[str, str | Secret] | None
     stop_timeout: Duration
     labels: Mapping[str, str] | None
@@ -1804,6 +1830,18 @@ class App(_Workload):
 
     ``rollout``: how new versions reach the visitors of its routes, a :class:`Rollout`. ``None``:
     everybody gets one within seconds, and it goes back by itself if it breaks in the first ten.
+
+    Each pod reserves ``reserved_cpu`` and ``reserved_memory``. ``max_cpu`` and ``max_memory`` are the
+    most it may take, each by itself:
+
+    - ``"reserved"``, the default: what the pod reserves. The attribute is that number:
+      ``App("web", image="nginx").max_cpu == 0.25``.
+    - Cores or a size: at least what the pod reserves.
+    - ``None``: no maximum. The pod may take all that is free on its machine. Without a memory maximum,
+      a program that leaks memory takes what its machine has free before it is stopped.
+
+    ``None`` needs nca 1.3.1 on every machine of the cluster. Update every client of this cluster to
+    1.3.1 before you use it: an older SDK fails when it reads or lists an app or job without a maximum.
     """
 
     port: int | None
@@ -1823,9 +1861,9 @@ class App(_Workload):
         command: Sequence[str] | None = None,
         env: Mapping[str, str | Secret] | None = None,
         reserved_cpu: float = 0.25,
-        max_cpu: float | None = None,
+        max_cpu: float | Literal["reserved"] | None = "reserved",
         reserved_memory: Size = "256Mi",
-        max_memory: Size | None = None,
+        max_memory: Size | Literal["reserved"] | None = "reserved",
         files: Mapping[str, str | Secret] | None = None,
         stop_timeout: Duration = "30s",
         labels: Mapping[str, str] | None = None,
@@ -1936,6 +1974,7 @@ class App(_Workload):
         replaces its entire value. The new declaration has no server version.
         """
         fields = {name: getattr(self, name) for name in _AppChanges.__annotations__}
+        fields.update(dict.fromkeys(self._follow, "reserved"))
         fields.update(changes)
         return App(**fields)
 
@@ -2020,6 +2059,8 @@ class Job(_Workload):
     declaration, log or event. A variable that ``env`` sets wins. For ready-made responders see
     ``nabedra_container_apps.aws``.
 
+    ``reserved_cpu``, ``max_cpu``, ``reserved_memory`` and ``max_memory`` are those of :class:`App`.
+
     A job from ``cluster.jobs`` also has ``version``, ``paused``, ``incarnation`` and, when its image
     is one that is built into ``nca``, ``resolved_image``: the image with its digest that runs now.
     """
@@ -2045,9 +2086,9 @@ class Job(_Workload):
         command: Sequence[str] | None = None,
         env: Mapping[str, str | Secret] | None = None,
         reserved_cpu: float = 0.25,
-        max_cpu: float | None = None,
+        max_cpu: float | Literal["reserved"] | None = "reserved",
         reserved_memory: Size = "256Mi",
-        max_memory: Size | None = None,
+        max_memory: Size | Literal["reserved"] | None = "reserved",
         files: Mapping[str, str | Secret] | None = None,
         stop_timeout: Duration = "30s",
         labels: Mapping[str, str] | None = None,

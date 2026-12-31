@@ -52,6 +52,8 @@ pub(super) fn bump_pod(ctx: &Ctx<'_>, app: &App, row: &ResourceRow) -> Result<u6
     let generation = row.generation + 1;
     if let Some(decl) = super::deploy::load_decl(ctx.c, &app.name)? {
         super::steps::keep_template(ctx, app, row, &decl)?;
+        let pod: Pod = db::typed(row)?;
+        super::disk_slots::replaced(ctx, app, &pod, row.generation, &pod)?;
     }
     db::write_resource(
         ctx.c,
@@ -87,6 +89,7 @@ pub(super) fn delete_key(ctx: &Ctx<'_>, key: &Key) -> Result<()> {
                 super::alloc::stop_intent(ctx, &alloc)?;
             }
             super::steps::forget(ctx.c, app, name)?;
+            super::disk_slots::forget(ctx.c, app, name)?;
             db::gc_generation_rows(ctx.c, app, name)?;
             ctx.c.execute(
                 "DELETE FROM pod_scale_clock WHERE app = ?1 AND pod = ?2",
@@ -203,6 +206,7 @@ pub(crate) fn release_dropped_slots(
         }
     }
     super::trial::settle(ctx.c, app, pod)?;
+    super::disk_slots::dropped(ctx.c, app, pod, replicas)?;
     super::lifecycle::slots_dropped(ctx.c, app, pod, replicas)
 }
 
@@ -230,12 +234,16 @@ pub(crate) fn scale(
     }
     // An app does not go to sleep before the version before is gone: the autoscaler asked for this
     // before it knew of the rollout.
-    if replicas == 0 && super::steps::load(ctx.c, app, pod)?.is_some() {
+    if replicas == 0
+        && (super::steps::load(ctx.c, app, pod)?.is_some()
+            || super::disk_slots::updating(ctx.c, app, pod)?)
+    {
         return Ok(Outcome::Ignored);
     }
     // Decision 61: slots the autoscaler adds do not degrade the app before their pod reports.
     if replicas > p.replicas {
         super::lifecycle::slots_added(ctx.c, app, pod, p.replicas, replicas, true)?;
+        super::disk_slots::added(ctx, app, pod, p.replicas, replicas)?;
     }
     p.replicas = replicas;
     db::write_resource(
@@ -356,6 +364,9 @@ pub(crate) fn set_stopped(
         super::activation::suspension(ctx, app, stopped)?;
         if let Some(halt) = halt {
             super::steps::halted(ctx, app, super::deploy::MAIN_POD, halt)?;
+            super::disk_slots::halted(ctx, app, super::deploy::MAIN_POD, halt)?;
+        } else {
+            super::disk_slots::started(ctx, app)?;
         }
     }
     Ok(Outcome::Done)

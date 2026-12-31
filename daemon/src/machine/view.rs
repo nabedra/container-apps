@@ -350,6 +350,7 @@ impl Trials {
                         wave: TrialWave::default(),
                         failed: v.trial.exited.is_some(),
                         steps: None,
+                        in_place: false,
                     }),
                     stage: v.stage(of.current),
                     kept: BTreeSet::new(),
@@ -463,7 +464,7 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, mut published, pods, trials) =
+        let (at, allocs, unreachable, mut published, pods, trials, tries) =
             state.endpoint_source(&|a: &str, p: &str| {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
@@ -510,6 +511,13 @@ impl Voter {
             rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine)
         };
         let trials = Trials::of(trials, &allocs, &ready);
+        let tries: Vec<_> = (tries.into_iter())
+            .map(|t| t.with(allocs.iter().filter(|a| ready(a))))
+            .collect();
+        let on_trial = |rec: &AllocationRecord| {
+            let in_place = || tries.iter().find(|t| t.has(rec)).map(|t| t.trial.clone());
+            trials.on_trial(rec).or_else(in_place)
+        };
         // A healthy old copy serves its slot until the roll-out commits its retirement.
         // That commit (after the continuous readiness hold) withdraws the old endpoint
         // and admits the new one in the same view. If the old copy is unavailable, only
@@ -555,7 +563,7 @@ impl Voter {
                 });
             // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
-                trial: ready(rec).then(|| trials.on_trial(rec)).flatten(),
+                trial: ready(rec).then(|| on_trial(rec)).flatten(),
                 ready: ready(rec)
                     && serving_generation.get(&rec.instance)
                         == Some(&(rec.generation, rec.allocated_at)),
@@ -1348,6 +1356,7 @@ fn build_sections(
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     crate::state::sandboxes::worker::view_section(state, machine, &mut extra)?;
     crate::state::update::view_section(state, machine, &mut extra)?;
+    crate::state::disk_slots::view_section(state, machine, &mut extra)?;
     if ingress {
         crate::state::ingress::view_section(state, machine, &mut extra)?;
         let rollouts = state.rollouts_with_steps()?;

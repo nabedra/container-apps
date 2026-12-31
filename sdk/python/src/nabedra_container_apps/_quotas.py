@@ -32,21 +32,21 @@ def _path(selector: object) -> str:
     return f"/v3/quotas/{seg(key)}/{seg(value)}"
 
 
-def _cpu_milli(value: object) -> int:
+def _cpu_milli(value: object, path: str = "cpu") -> int:
     """Cores as whole millicores, rounded to the nearest (a half millicore up), as ``nca quota set
     --cpu`` rounds them: from the decimal form of the number, so ``0.5005`` is 501."""
-    cores = _check_number(value, "cpu")
+    cores = _check_number(value, path)
     if cores < 0:
-        raise invalid("cpu", "must be at least 0")
+        raise invalid(path, "must be at least 0")
     if cores > 1e12:
-        raise invalid("cpu", "is too large")
+        raise invalid(path, "is too large")
     return int((Decimal(str(cores)) * 1000).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def _memory_bytes(value: object) -> int:
+def _memory_bytes(value: object, path: str = "memory") -> int:
     """A ``Size`` in bytes; unlike a reservation, a quota of no memory (``0``, ``"0Gi"``) is valid."""
     try:
-        return parse_size(value, path="memory")
+        return parse_size(value, path=path)
     except ValidationError:
         if (isinstance(value, int) and not isinstance(value, bool) and value == 0) or (
             isinstance(value, str) and _ZERO_SIZE.fullmatch(value)
@@ -58,7 +58,10 @@ def _memory_bytes(value: object) -> int:
 @masked
 class QuotaCollection:
     """``cluster.quotas``: bounds on what the apps, jobs and sandboxes with a label pair hold.
-    Apps and jobs count at ``max_cpu`` and ``max_memory``, running sandboxes at their full size.
+    ``cpu`` and ``memory`` count apps and jobs at ``max_cpu`` and ``max_memory`` and running
+    sandboxes at their full size. A pod without that maximum doesn't start there.
+    ``reserved_cpu`` and ``reserved_memory`` count what they reserve, each pod with at least
+    0.05 CPU and 64 MiB.
 
     A selector is one label pair such as ``{"account": "acct_42"}``; the value ``"*"`` is the
     quota of every value of the key that has none of its own. The scheduler places no pod that
@@ -79,16 +82,23 @@ class QuotaCollection:
         cpu: float | None = None,
         memory: Size | None = None,
         pods: int | None = None,
+        reserved_cpu: float | None = None,
+        reserved_memory: Size | None = None,
     ) -> Quota:
         """Sets the quota of the pair, replacing it whole: a limit left ``None`` is unlimited.
-        ``cpu`` is in cores (rounded to the nearest whole millicore), ``memory`` a ``Size``. ``pods=0``
-        lets nothing new start."""
+        ``cpu`` and ``reserved_cpu`` are in cores (rounded to the nearest whole millicore), ``memory``
+        and ``reserved_memory`` are a ``Size``. ``pods=0`` lets nothing new start."""
         path = _path(selector)
         body: dict[str, Any] = {
             "cpu_milli": None if cpu is None else _cpu_milli(cpu),
             "memory_bytes": None if memory is None else _memory_bytes(memory),
             "pods": None if pods is None else _check_int(pods, "pods", minimum=0),
         }
+        # A cluster before 1.3.1 refuses names it does not know.
+        if reserved_cpu is not None:
+            body["reserved_cpu_milli"] = _cpu_milli(reserved_cpu, "reserved_cpu")
+        if reserved_memory is not None:
+            body["reserved_memory_bytes"] = _memory_bytes(reserved_memory, "reserved_memory")
         return Quota._from_wire(self._transport.request("PUT", path, body, write="repeatable"))
 
     def get(self, selector: Mapping[str, str]) -> Quota:

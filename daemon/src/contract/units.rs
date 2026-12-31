@@ -2,9 +2,11 @@
 //! canonical strings, durations in milliseconds, CPU in cores on the wire and millicores
 //! inside the daemon.
 
+use crate::contract::wire::{Max, UNLIMITED};
 use crate::error::{Error, Result};
 use serde::Deserializer;
 use serde::de;
+use serde_json::Value;
 use std::fmt;
 
 const BINARY: [(&str, u64); 5] = [
@@ -228,6 +230,39 @@ pub fn de_size<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<u64, D::E
 /// As [`de_size`], nullable.
 pub fn de_opt_size<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<Option<u64>, D::Error> {
     d.deserialize_option(OptionOf(SizeVisitor))
+}
+
+/// `#[serde(deserialize_with)]` for a declared `max_cpu`: cores, [`UNLIMITED`] or `null`.
+pub fn de_max_cpu<'de, D: Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<Max<f64>>, D::Error> {
+    de_max(d, |v| {
+        let cores = v.as_f64();
+        cores.ok_or_else(|| format!("expected a number of cores or {UNLIMITED:?}, got {v}"))
+    })
+}
+
+/// As [`de_max_cpu`], for `max_memory`: a size.
+pub fn de_max_memory<'de, D: Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<Max<u64>>, D::Error> {
+    de_max(d, |v| de_size(v).map_err(|e| e.to_string()))
+}
+
+fn de_max<'de, D: Deserializer<'de>, T>(
+    d: D,
+    number: fn(Value) -> std::result::Result<T, String>,
+) -> std::result::Result<Option<Max<T>>, D::Error> {
+    match de::Deserialize::deserialize(d)? {
+        Value::Null => Ok(None),
+        Value::String(word) if word == UNLIMITED => Ok(Some(Max::Unlimited)),
+        v => (number(v).map(|n| Some(Max::At(n)))).map_err(de::Error::custom),
+    }
+}
+
+/// `#[serde(serialize_with)]` of [`Max::Unlimited`].
+pub fn unlimited<S: serde::Serializer>(s: S) -> std::result::Result<S::Ok, S::Error> {
+    s.serialize_str(UNLIMITED)
 }
 
 /// `#[serde(deserialize_with)]` for a duration in ms: an integer or a duration string.

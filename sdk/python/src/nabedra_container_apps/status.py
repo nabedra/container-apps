@@ -184,6 +184,9 @@ class _Wire:
             raise self._bad(name, "must be true or false")
         return value
 
+    def optional_flag(self, name: str) -> bool:
+        return self._data.get(name) is not None and self.flag(name)
+
     def time(self, name: str) -> datetime:
         value = self._need(name)
         try:
@@ -646,7 +649,8 @@ class Source:
 
 @dataclass(frozen=True)
 class Pod:
-    """An app replica or job attempt with its own effective resource limits."""
+    """An app replica or job attempt with its own effective resource limits. ``max_cpu`` and
+    ``max_memory`` are ``None`` for a pod without that maximum."""
 
     id: str
     app_id: str | None
@@ -654,9 +658,9 @@ class Pod:
     job_id: str | None
     run_id: str | None
     reserved_cpu: float
-    max_cpu: float
+    max_cpu: float | None
     reserved_memory: int
-    max_memory: int
+    max_memory: int | None
     machine_id: str | None
     generation: int
     image: str
@@ -678,9 +682,9 @@ class Pod:
             job_id=wire.opt_text("job_id"),
             run_id=wire.opt_text("run_id"),
             reserved_cpu=wire.number("reserved_cpu"),
-            max_cpu=wire.number("max_cpu"),
+            max_cpu=None if wire.optional_flag("unlimited_cpu") else wire.number("max_cpu"),
             reserved_memory=wire.integer("reserved_memory"),
-            max_memory=wire.integer("max_memory"),
+            max_memory=None if wire.optional_flag("unlimited_memory") else wire.integer("max_memory"),
             machine_id=wire.opt_text("machine_id"),
             generation=wire.integer("generation"),
             image=wire.text("image"),
@@ -839,7 +843,9 @@ class UsageRow:
 class Held:
     """What a resource or a quota's group holds: placed ``pods``, CPU in cores at the reservation
     and at the maximum, memory in bytes at the reservation and at the maximum, and ``disk`` in
-    bytes. Zero for what does not apply."""
+    bytes. Zero for what does not apply. In a quota the reservation of each pod counts with at
+    least 0.05 CPU and 64 MiB, in usage as it is. A pod without a maximum counts with all that its
+    machine has."""
 
     pods: int
     reserved_cpu: float
@@ -972,9 +978,10 @@ class UsageStatus:
 @dataclass(frozen=True)
 class Quota:
     """The limits in force for one label pair (``selector``, value ``"*"`` for the default of its
-    key) and what the apps and jobs with that pair hold now, counted at their maximums. ``cpu`` is
-    in cores and ``memory`` in bytes; ``None`` is unlimited. ``explicit`` is ``False`` when the
-    pair has no quota of its own and the ``*`` quota of the key (or none) applies."""
+    key) and what the apps and jobs with that pair hold now. ``cpu`` (in cores) and ``memory`` (in
+    bytes) limit ``max_cpu`` and ``max_memory`` of ``held``, ``reserved_cpu`` and ``reserved_memory``
+    its fields of the same name; ``None`` is unlimited. ``explicit`` is ``False`` when the pair has
+    no quota of its own and the ``*`` quota of the key (or none) applies."""
 
     selector: Mapping[str, str]
     cpu: float | None
@@ -982,11 +989,14 @@ class Quota:
     pods: int | None
     explicit: bool
     held: Held
+    reserved_cpu: float | None = None
+    reserved_memory: int | None = None
 
     @classmethod
     def _from_wire(cls, data: Any, *, path: str = "") -> Self:
         wire = _Wire(data, path, "Quota")
         cpu_milli = wire.opt_integer("cpu_milli")
+        reserved_milli = wire.opt_integer("reserved_cpu_milli")
         return cls(
             selector=MappingProxyType({wire.text("key"): wire.text("value")}),
             cpu=None if cpu_milli is None else cpu_milli / 1000,
@@ -994,6 +1004,8 @@ class Quota:
             pods=wire.opt_integer("pods"),
             explicit=wire.flag("explicit"),
             held=Held._from_wire(wire.sub("held"), path=wire.at("held")),
+            reserved_cpu=None if reserved_milli is None else reserved_milli / 1000,
+            reserved_memory=wire.opt_integer("reserved_memory_bytes"),
         )
 
 

@@ -4,7 +4,7 @@
 use super::MachineContext;
 use crate::auth::DataKey;
 use crate::state::secrets::{Assignment, WorkerSecrets};
-use crate::types::{AllocationRecord, AllocationState, ImageAuth, View, ViewAllocation};
+use crate::types::{AllocationState, ImageAuth, View, ViewAllocation};
 use crate::{Error, Result};
 use futures_util::{StreamExt, stream::FuturesUnordered};
 use rusqlite::{OptionalExtension, params};
@@ -41,8 +41,8 @@ pub(crate) fn needs_delivery(alloc: &ViewAllocation) -> bool {
 
 /// Drops the sealed copy of one allocation's secrets, so the next [`for_assignment`] asks a
 /// voter again (the registry refused the login it held).
-pub(crate) async fn forget(ctx: &MachineContext, allocation: &AllocationRecord) -> Result<()> {
-    let record = Assignment::from(allocation);
+pub(crate) async fn forget(ctx: &MachineContext, assignment: &Assignment) -> Result<()> {
+    let record = assignment.clone();
     let local = ctx.local.clone();
     crate::probe::blocking(move || -> Result<()> {
         let conn = local.conn.lock().map_err(|_| Error::internal("local.db lock poisoned"))?;
@@ -94,9 +94,9 @@ pub(super) fn prune(conn: &rusqlite::Connection, view: &View) -> Result<()> {
 
 pub(crate) async fn for_assignment(
     ctx: &MachineContext,
-    allocation: &AllocationRecord,
+    assignment: &Assignment,
 ) -> Result<WorkerSecrets> {
-    let assignment = Assignment::from(allocation);
+    let assignment = assignment.clone();
     let cache_key = ctx.secret_cache_key.clone();
     let local = ctx.local.clone();
     let record = assignment.clone();

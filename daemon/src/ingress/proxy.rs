@@ -10,7 +10,7 @@ use super::head::{self, Link, Refused};
 use super::pool::{self, NoConnection, Pod};
 use super::protocol::WhenEmpty;
 use super::steps::{self, Who};
-use super::table::{self, Domain, Open, Way};
+use super::table::{self, Domain, Line, Open, Way};
 use super::trial::Broke;
 use super::{Stage, clock};
 use crate::types::WakeResult;
@@ -36,6 +36,10 @@ const WAKE: Duration = Duration::from_secs(30);
 /// How long one waits for a pod that no request can wake: a pod is announced as ready a moment
 /// before every ingress machine knows it.
 const READY: Duration = Duration::from_millis(500);
+/// And how long while an update replaces the only pod, because its disk can't take two at once. A
+/// good version is ready after a second. A bad one exits three times before the version before
+/// starts again, which took up to 11 s.
+const SWITCH: Duration = Duration::from_secs(15);
 /// After one side of an upgraded connection has ended, for what the other still has to say.
 const LAST_WORDS: Duration = Duration::from_secs(60);
 
@@ -672,19 +676,32 @@ impl Trip<'_> {
         let mut tables = ingress.tables.number();
         let mut asks = std::pin::pin!(ingress.daemons.wake(&app));
         let mut asking = when == WhenEmpty::Ask;
+        // (1.3.1) Its place in the line, and then its turn.
+        let (mut line, mut turn): (Option<Line>, _) = (None, None);
         loop {
             tables.borrow_and_update();
-            match self
-                .retry(false)
-                .ok_or_else(|| status(StatusCode::NOT_FOUND))?
-            {
-                Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
-                Way::Empty(..) => {}
-                way => return Ok(way),
+            if line.is_none() {
+                match self
+                    .retry(false)
+                    .ok_or_else(|| status(StatusCode::NOT_FOUND))?
+                {
+                    Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
+                    Way::Empty(..) => {}
+                    // The version before comes back. Until then the line stands still.
+                    Way::Pod { asked, .. } if turn.is_some() && asked.has_failed() => {}
+                    way => return Ok(way.in_turn(turn)),
+                }
             }
+            let next = async {
+                match &mut line {
+                    Some(place) => place.await,
+                    None => std::future::pending().await,
+                }
+            };
             tokio::select! {
                 _ = tables.changed() => {}
                 _ = tokio::time::sleep_until(end) => return Err(unavailable(late)),
+                next = next => (line, turn) = (None, next),
                 woken = &mut asks, if asking => {
                     asking = false;
                     match woken {
@@ -696,6 +713,13 @@ impl Trip<'_> {
                         }
                         Woken::Asked(Some(WakeResult::NotWakeable)) => {
                             (end, late) = (began + READY, "no ready upstream");
+                        }
+                        Woken::Asked(Some(WakeResult::Switching)) => {
+                            (end, late) = (began + SWITCH, "no ready upstream");
+                            line = self.domain.line(self.visitor.https, &self.path);
+                        }
+                        Woken::Asked(Some(WakeResult::Updating)) => {
+                            line = self.domain.line(self.visitor.https, &self.path);
                         }
                         Woken::NoDaemon => return Err(unavailable("no ready upstream")),
                         Woken::Asked(Some(WakeResult::Started | WakeResult::Running) | None) => {}

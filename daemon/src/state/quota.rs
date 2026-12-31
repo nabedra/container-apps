@@ -2,16 +2,21 @@
 //!
 //! A quota bounds what the apps and jobs whose labels hold one pair `(key, value)` may hold:
 //! `cpu_milli` and `memory_bytes` count every placed pod at its `max_cpu` and `max_memory`
-//! (which default to the reservation), `pods` counts the pods. A dimension left `NULL` is
-//! unlimited. The value [`ANY`] (`*`) is the quota of every value of the key that has none of
-//! its own. Replicated in the `quota` table: `SetQuota` and `RemoveQuota`.
+//! (which default to the reservation; a pod without a maximum fits in no limit on it, and one that
+//! runs counts with all that its machine had when it was placed), `pods` counts the pods, and
+//! (1.3.1) `reserved_cpu_milli` and `reserved_memory_bytes` count what they reserve, each pod with
+//! the least of `state/least.rs`. A dimension left `NULL` is unlimited. The value [`ANY`] (`*`) is the
+//! quota of every value of the key that has none of its own. Replicated in the `quota` table, the
+//! two reserved ones beside it in `quota_reserved`: `SetQuota` and `RemoveQuota`.
 //!
 //! What a group holds comes from the allocations, never from usage rows: every allocation row
 //! (from its placement until its confirmed stop deletes it, rollout extras, drain moves, cron
 //! runs and handler runs included) of a workload whose current labels hold the pair. An
 //! allocation belongs to a cron when its pod is `<job>.<run>` and a cron with that engine key
 //! exists (the cron's labels count), otherwise to its app (the app's labels count), as usage
-//! attributes it (`state::usage::attribution`).
+//! attributes it (`state::usage::attribution`). (1.3.1) While a version is tried in a slot with a
+//! disk, the version before may come back: until then the slot holds at least what that one had
+//! (`disk_slot.kept`, [`Own`]).
 //!
 //! Enforcement: the scheduler and the job pass place no pod that would take a group over a
 //! limit ([`QuotaBook`], from the snapshot, with the pods of the same pass added as they are
@@ -21,7 +26,9 @@
 
 use super::apply::Ctx;
 use super::db;
-use crate::error::Result;
+use super::least::at_least;
+use super::rows::Rows;
+use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -36,9 +43,19 @@ pub struct Limits {
     pub cpu_milli: Option<u64>,
     pub memory_bytes: Option<u64>,
     pub pods: Option<u64>,
+    pub reserved_cpu_milli: Option<u64>,
+    pub reserved_memory_bytes: Option<u64>,
 }
 
-/// What a group holds (or what one more pod adds, with `pods` 1).
+impl Limits {
+    /// Whether it has a limit that controllers before 1.3.1 don't know.
+    pub(crate) fn on_reserved(&self) -> bool {
+        self.reserved_cpu_milli.is_some() || self.reserved_memory_bytes.is_some()
+    }
+}
+
+/// What a group holds (or what one more pod adds, with `pods` 1). `reserved_*` count each pod
+/// with [`at_least`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Held {
     pub pods: u64,
@@ -68,34 +85,121 @@ impl Held {
         self.reserved_memory = self.reserved_memory.saturating_sub(other.reserved_memory);
         self.max_memory = self.max_memory.saturating_sub(other.max_memory);
     }
+
+    fn most(&self, other: &Held) -> Held {
+        Held {
+            pods: self.pods.max(other.pods),
+            reserved_cpu_milli: self.reserved_cpu_milli.max(other.reserved_cpu_milli),
+            max_cpu_milli: self.max_cpu_milli.max(other.max_cpu_milli),
+            reserved_memory: self.reserved_memory.max(other.reserved_memory),
+            max_memory: self.max_memory.max(other.max_memory),
+        }
+    }
+}
+
+/// (1.3.1) What one instance holds in the groups of its workload.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Own {
+    /// Its allocations.
+    pods: Held,
+    /// What is kept for the version before while another one is tried in its slot.
+    kept: Held,
+}
+
+impl Own {
+    fn held(&self) -> Held {
+        self.pods.most(&self.kept)
+    }
+
+    /// What of it the next pod may take without the group holding more.
+    fn free(&self) -> Held {
+        let mut free = self.kept;
+        free.subtract(&self.pods);
+        free
+    }
+
+    /// Once its pod has stopped for another version, and its place is kept.
+    fn replaced(self) -> Own {
+        Own {
+            pods: Held::default(),
+            kept: self.pods,
+        }
+    }
 }
 
 /// What one more pod of a template with `resources` adds to a group: one pod, its reservation,
 /// and its `max_cpu` and `max_memory` (each at least the reservation), as `apply` pins them
-/// (`rollout::pin_allocation`) and `apps.pods` shows them.
+/// (`rollout::pin_allocation`) and `apps.pods` shows them. A pod without a maximum (1.3.1) needs
+/// `u64::MAX`, which no limit has room for.
 pub(crate) fn need(resources: Option<&Resources>) -> Held {
     let reserved = super::alloc::resources_quantity(resources).unwrap_or_default();
     let caps = crate::contract::wire::PodResources::from_template(resources);
+    let max_cpu = (!caps.unlimited_cpu).then(|| cpu_milli(caps.max_cpu));
+    let max_memory = (!caps.unlimited_memory).then_some(caps.max_memory);
+    pod_held(
+        reserved,
+        max_cpu.unwrap_or(u64::MAX),
+        max_memory.unwrap_or(u64::MAX),
+    )
+}
+
+/// What one pod holds that reserves `q` and may take `max_cpu` and `max_memory`.
+fn pod_held(q: Quantity, max_cpu: u64, max_memory: u64) -> Held {
+    let counted = at_least(q);
     Held {
         pods: 1,
-        reserved_cpu_milli: reserved.cpu_milli,
-        max_cpu_milli: cpu_milli(caps.max_cpu).max(reserved.cpu_milli),
-        reserved_memory: reserved.memory_bytes,
-        max_memory: caps.max_memory.max(reserved.memory_bytes),
+        reserved_cpu_milli: counted.cpu_milli,
+        max_cpu_milli: max_cpu.max(q.cpu_milli),
+        reserved_memory: counted.memory_bytes,
+        max_memory: max_memory.max(q.memory_bytes),
     }
 }
 
 /// What one allocation row holds: its reservation and its pinned limits
 /// (`allocation_limits`, each at least the reservation; the reservation when none is pinned).
 fn row_held(cpu: i64, memory: i64, max_cpu: Option<f64>, max_memory: Option<i64>) -> Held {
-    let (cpu, memory) = (db::u(cpu), db::u(memory));
-    Held {
-        pods: 1,
-        reserved_cpu_milli: cpu,
-        max_cpu_milli: max_cpu.map_or(0, cpu_milli).max(cpu),
-        reserved_memory: memory,
-        max_memory: max_memory.map_or(0, db::u).max(memory),
-    }
+    let reserved = Quantity {
+        cpu_milli: db::u(cpu),
+        memory_bytes: db::u(memory),
+        ..Default::default()
+    };
+    pod_held(
+        reserved,
+        max_cpu.map_or(0, |m| cpu_milli(m.abs())),
+        max_memory.map_or(0, i64::unsigned_abs),
+    )
+}
+
+/// [`over_reason`] for a pod whose instance has `free` of what the group holds ([`Own::free`]). It
+/// may take that in any case, also in a group that is over its quota.
+fn over_beyond(
+    key: &str,
+    value: &str,
+    limits: &Limits,
+    held: &Held,
+    need: &Held,
+    free: &Held,
+) -> Option<String> {
+    let beyond =
+        |limit: Option<u64>, need: u64, free: u64| limit.filter(|_| free == 0 || need > free);
+    let limits = Limits {
+        cpu_milli: beyond(limits.cpu_milli, need.max_cpu_milli, free.max_cpu_milli),
+        memory_bytes: beyond(limits.memory_bytes, need.max_memory, free.max_memory),
+        pods: beyond(limits.pods, need.pods, free.pods),
+        reserved_cpu_milli: beyond(
+            limits.reserved_cpu_milli,
+            need.reserved_cpu_milli,
+            free.reserved_cpu_milli,
+        ),
+        reserved_memory_bytes: beyond(
+            limits.reserved_memory_bytes,
+            need.reserved_memory,
+            free.reserved_memory,
+        ),
+    };
+    let mut others = *held;
+    others.subtract(free);
+    over_reason(key, value, &limits, &others, need)
 }
 
 /// `"1"`, `"7.5"`: cores of a millicore count.
@@ -103,9 +207,19 @@ fn cores(milli: u64) -> String {
     format!("{}", milli as f64 / 1000.0)
 }
 
+/// How the reason of a limit on the maximum ends for a pod that needs `n` of it ([`need`]).
+fn needs(n: u64, shown: fn(u64) -> String, field: &str) -> String {
+    if n == u64::MAX {
+        return format!(
+            ", which counts the maximum of each pod, and this pod has none: set {field}"
+        );
+    }
+    format!(" and this pod needs {}", shown(n))
+}
+
 /// The text a pending pod's reason gains when one more pod `need` would take group
 /// `key=value` (limits `limits`, holding `held`) over a limit; `None` when it fits. CPU first,
-/// then memory, then the pod count (plan and CONTRACT.md, "Quotas").
+/// then memory, then both as reserved, then the pod count (plan and CONTRACT.md, "Quotas").
 pub(crate) fn over_reason(
     key: &str,
     value: &str,
@@ -113,36 +227,50 @@ pub(crate) fn over_reason(
     held: &Held,
     need: &Held,
 ) -> Option<String> {
-    if let Some(l) = limits.cpu_milli
-        && held.max_cpu_milli.saturating_add(need.max_cpu_milli) > l
-    {
-        return Some(format!(
-            "{key}={value} holds {} of its quota of {} cores and this pod needs {}",
-            cores(held.max_cpu_milli),
-            cores(l),
-            cores(need.max_cpu_milli)
-        ));
-    }
-    if let Some(l) = limits.memory_bytes
-        && held.max_memory.saturating_add(need.max_memory) > l
-    {
+    let over =
+        |limit: Option<u64>, held: u64, need: u64| limit.filter(|l| held.saturating_add(need) > *l);
+    let cpu = |verb: &str, limit, held, need| {
+        over(limit, held, need).map(|l| {
+            format!(
+                "{key}={value} {verb} {} of its quota of {} cores{}",
+                cores(held),
+                cores(l),
+                needs(need, cores, "max_cpu")
+            )
+        })
+    };
+    let memory = |verb: &str, limit, held, need| {
         let size = crate::contract::units::canonical_size;
-        return Some(format!(
-            "{key}={value} holds {} of its quota of {} and this pod needs {}",
-            size(held.max_memory),
-            size(l),
-            size(need.max_memory)
-        ));
-    }
-    if let Some(l) = limits.pods
-        && held.pods.saturating_add(need.pods) > l
-    {
-        return Some(format!(
-            "{key}={value} holds {} of its quota of {l} pods",
-            held.pods
-        ));
-    }
-    None
+        over(limit, held, need).map(|l| {
+            format!(
+                "{key}={value} {verb} {} of its quota of {}{}",
+                size(held),
+                size(l),
+                needs(need, size, "max_memory")
+            )
+        })
+    };
+    let pods = || {
+        over(limits.pods, held.pods, need.pods)
+            .map(|l| format!("{key}={value} holds {} of its quota of {l} pods", held.pods))
+    };
+    let (h, n) = (held, need);
+    cpu("holds", limits.cpu_milli, h.max_cpu_milli, n.max_cpu_milli)
+        .or_else(|| memory("holds", limits.memory_bytes, h.max_memory, n.max_memory))
+        .or_else(|| {
+            let limit = limits.reserved_cpu_milli;
+            cpu(
+                "reserves",
+                limit,
+                h.reserved_cpu_milli,
+                n.reserved_cpu_milli,
+            )
+        })
+        .or_else(|| {
+            let limit = limits.reserved_memory_bytes;
+            memory("reserves", limit, h.reserved_memory, n.reserved_memory)
+        })
+        .or_else(pods)
 }
 
 // ───────────────────────────── rows ─────────────────────────────
@@ -151,20 +279,27 @@ fn opt_u(v: Option<i64>) -> Option<u64> {
     v.map(db::u)
 }
 
-fn limits_from_row(r: &rusqlite::Row<'_>, at: usize) -> rusqlite::Result<Limits> {
+/// Every stored quota: its pair, then what [`limits_from_row`] reads.
+const QUOTAS: &str = "SELECT label_key, label_value, q.cpu_milli, q.memory_bytes, q.pods, \
+     r.cpu_milli, r.memory_bytes \
+     FROM quota q LEFT JOIN quota_reserved r USING (label_key, label_value)";
+
+fn limits_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Limits> {
     Ok(Limits {
-        cpu_milli: opt_u(r.get(at)?),
-        memory_bytes: opt_u(r.get(at + 1)?),
-        pods: opt_u(r.get(at + 2)?),
+        cpu_milli: opt_u(r.get(2)?),
+        memory_bytes: opt_u(r.get(3)?),
+        pods: opt_u(r.get(4)?),
+        reserved_cpu_milli: opt_u(r.get(5)?),
+        reserved_memory_bytes: opt_u(r.get(6)?),
     })
 }
 
 /// The quota of exactly `(key, value)` (`value` may be [`ANY`]).
 pub(crate) fn get(c: &Connection, key: &str, value: &str) -> Result<Option<Limits>> {
-    Ok(c.prepare_cached(
-        "SELECT cpu_milli, memory_bytes, pods FROM quota WHERE label_key = ?1 AND label_value = ?2",
-    )?
-    .query_row(params![key, value], |r| limits_from_row(r, 0))
+    Ok(c.prepare_cached(&format!(
+        "{QUOTAS} WHERE label_key = ?1 AND label_value = ?2"
+    ))?
+    .query_row(params![key, value], limits_from_row)
     .optional()?)
 }
 
@@ -189,16 +324,16 @@ pub struct QuotaRow {
 /// character; `""` for the first page), in (key, value) order, at most `limit`.
 pub(crate) fn list(c: &Connection, after: &str, limit: u32) -> Result<Vec<QuotaRow>> {
     let (key, value) = after.split_once('\u{1}').unwrap_or((after, ""));
-    let mut st = c.prepare_cached(
-        "SELECT label_key, label_value, cpu_milli, memory_bytes, pods FROM quota
+    let mut st = c.prepare_cached(&format!(
+        "{QUOTAS}
          WHERE ?1 = '' OR label_key > ?1 OR (label_key = ?1 AND label_value > ?2)
-         ORDER BY label_key, label_value LIMIT ?3",
-    )?;
+         ORDER BY label_key, label_value LIMIT ?3"
+    ))?;
     let rows = st.query_map(params![key, value, i64::from(limit)], |r| {
         Ok(QuotaRow {
             key: r.get(0)?,
             value: r.get(1)?,
-            limits: limits_from_row(r, 2)?,
+            limits: limits_from_row(r)?,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -218,9 +353,22 @@ pub(crate) fn check_pair(key: &str, value: &str) -> Result<()> {
 
 // ───────────────────────────── apply ─────────────────────────────
 
+/// Refuses `limits` that a controller before 1.3.1 would apply without what they say of the
+/// reservation. The API asks before it proposes `SetQuota`, so such a controller never gets one.
+pub(crate) fn require(c: &Connection, limits: &Limits) -> Result<()> {
+    if limits.on_reserved() && !super::least::begun(c)? {
+        return Err(Error::conflict(
+            "a quota with reserved_cpu_milli or reserved_memory_bytes needs nca 1.3.1 on every \
+             machine: try again once the update of the cluster is over",
+        ));
+    }
+    Ok(())
+}
+
 /// `SetQuota`: replaces the whole quota of `(key, value)`.
 pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &str, limits: &Limits) -> Response {
     check_pair(key, value)?;
+    require(ctx.c, limits)?;
     let i = |v: Option<u64>| v.map(db::i);
     ctx.c.execute(
         "INSERT INTO quota (label_key, label_value, cpu_milli, memory_bytes, pods)
@@ -235,7 +383,30 @@ pub(crate) fn set(ctx: &Ctx<'_>, key: &str, value: &str, limits: &Limits) -> Res
             i(limits.pods)
         ],
     )?;
+    forget_reserved(ctx.c, key, value)?;
+    if limits.on_reserved() {
+        ctx.c.execute(
+            "INSERT INTO quota_reserved (label_key, label_value, cpu_milli, memory_bytes)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![
+                key,
+                value,
+                i(limits.reserved_cpu_milli),
+                i(limits.reserved_memory_bytes)
+            ],
+        )?;
+    }
     Ok(Outcome::Done)
+}
+
+/// The row beside the one in `quota`, which every change writes too: the copy of the cluster in
+/// memory watches that one.
+fn forget_reserved(c: &Connection, key: &str, value: &str) -> Result<()> {
+    c.execute(
+        "DELETE FROM quota_reserved WHERE label_key = ?1 AND label_value = ?2",
+        params![key, value],
+    )?;
+    Ok(())
 }
 
 /// `RemoveQuota`: `applied` is whether a quota was removed.
@@ -245,6 +416,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, key: &str, value: &str) -> Response {
         "DELETE FROM quota WHERE label_key = ?1 AND label_value = ?2",
         params![key, value],
     )?;
+    forget_reserved(ctx.c, key, value)?;
     Ok(Outcome::Applied { applied: n > 0 })
 }
 
@@ -297,14 +469,41 @@ const ROWS: &str = "SELECT a.instance, a.cpu_milli, a.memory_bytes, l.max_cpu, l
      FROM allocation a LEFT JOIN allocation_limits l
        ON l.instance = a.instance AND l.generation = a.generation AND l.allocated_at = a.allocated_at";
 
-type Row = (String, i64, i64, Option<f64>, Option<i64>);
+/// What is kept for the slots, in the form of [`ROWS`].
+const KEPT: &str = "SELECT instance, kept_cpu, kept_memory, kept_max_cpu, kept_max_memory
+     FROM (SELECT *, app || '/' || pod || '/' || ordinal AS instance FROM disk_slot
+           WHERE kept IS NOT NULL)";
 
-fn read_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Row> {
-    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+fn read_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<(String, Held)> {
+    let held = row_held(r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
+    Ok((r.get(0)?, held))
+}
+
+/// What each instance from `from` up to `to` holds ([`db::instances_of`]).
+fn owns(c: &Connection, [from, to]: &[String; 2]) -> Result<BTreeMap<InstanceId, Own>> {
+    let mut out: BTreeMap<InstanceId, Own> = BTreeMap::new();
+    let mut st = c.prepare_cached(&format!(
+        "{ROWS} WHERE a.instance >= ?1 AND a.instance < ?2"
+    ))?;
+    for row in st.query_map([from, to], read_row)? {
+        let (instance, held) = row?;
+        if let Ok(i) = instance.parse::<InstanceId>() {
+            out.entry(i).or_default().pods.add(&held);
+        }
+    }
+    let mut st = c.prepare_cached(&format!("{KEPT} WHERE instance >= ?1 AND instance < ?2"))?;
+    for row in st.query_map([from, to], read_row)? {
+        let (instance, held) = row?;
+        if let Ok(i) = instance.parse::<InstanceId>() {
+            out.entry(i).or_default().kept = held;
+        }
+    }
+    Ok(out)
 }
 
 /// What group `key=value` holds now: every allocation of the apps and crons whose labels hold
-/// the pair. A group of [`ANY`] holds nothing (no workload is in the `*` group).
+/// the pair, and what is kept for their slots. A group of [`ANY`] holds nothing (no workload is in
+/// the `*` group).
 pub(crate) fn held(c: &Connection, key: &str, value: &str) -> Result<Held> {
     let mut out = Held::default();
     if value == ANY {
@@ -331,19 +530,9 @@ pub(crate) fn held(c: &Connection, key: &str, value: &str) -> Result<Held> {
         ))?
         .query_map(params![path, value], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    let mut range = c.prepare_cached(&format!(
-        "{ROWS} WHERE a.instance >= ?1 AND a.instance < ?2"
-    ))?;
     for app in &apps {
-        // `app/` up to `app0`: every instance of the app (`0` follows `/`).
-        let rows = range
-            .query_map(params![format!("{app}/"), format!("{app}0")], read_row)?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
         let mut crons_of_app: HashMap<String, bool> = HashMap::new();
-        for (instance, cpu, memory, max_cpu, max_memory) in rows {
-            let Ok(i) = instance.parse::<InstanceId>() else {
-                continue;
-            };
+        for (i, own) in owns(c, &db::instances_of(Some(app)))? {
             if let Some((job, _)) = i.pod.split_once('.') {
                 let cron = match crons_of_app.get(job) {
                     Some(v) => *v,
@@ -358,19 +547,13 @@ pub(crate) fn held(c: &Connection, key: &str, value: &str) -> Result<Held> {
                     continue;
                 }
             }
-            out.add(&row_held(cpu, memory, max_cpu, max_memory));
+            out.add(&own.held());
         }
     }
     for (scope, id) in &crons {
         // `scope/id.` up to `scope/id/`: every run of the cron (`/` follows `.`).
-        let rows = range
-            .query_map(
-                params![format!("{scope}/{id}."), format!("{scope}/{id}/")],
-                read_row,
-            )?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        for (_, cpu, memory, max_cpu, max_memory) in rows {
-            out.add(&row_held(cpu, memory, max_cpu, max_memory));
+        for own in owns(c, &[format!("{scope}/{id}."), format!("{scope}/{id}/")])?.values() {
+            out.add(&own.held());
         }
     }
     Ok(out)
@@ -384,18 +567,43 @@ pub(crate) fn blocked(
     instance: &InstanceId,
     need: &Held,
 ) -> Result<Option<String>> {
+    blocked_as(c, instance, need, |own| own)
+}
+
+/// (1.3.1) [`blocked`], once the pod that `instance` has now has stopped for another version.
+pub(super) fn blocked_without(
+    c: &Connection,
+    instance: &InstanceId,
+    need: &Held,
+) -> Result<Option<String>> {
+    blocked_as(c, instance, need, Own::replaced)
+}
+
+/// [`blocked`], once `instance` holds what `then` makes of what it holds now.
+fn blocked_as(
+    c: &Connection,
+    instance: &InstanceId,
+    need: &Held,
+    then: fn(Own) -> Own,
+) -> Result<Option<String>> {
     if !any_quota(c)? {
         return Ok(None);
     }
     let Some(labels) = workload_labels(c, instance)? else {
         return Ok(None);
     };
+    // Only the instance itself: `/` comes before every digit.
+    let mut own = owns(c, &[instance.to_string(), format!("{instance}/")])?;
+    let now = own.remove(instance).unwrap_or_default();
+    let then = then(now);
     for (key, value) in &labels {
         let Some((limits, _)) = in_force(c, key, value)? else {
             continue;
         };
-        let held = held(c, key, value)?;
-        if let Some(why) = over_reason(key, value, &limits, &held, need) {
+        let mut held = held(c, key, value)?;
+        held.subtract(&now.held());
+        held.add(&then.held());
+        if let Some(why) = over_beyond(key, value, &limits, &held, need, &then.free()) {
             return Ok(Some(why));
         }
     }
@@ -467,7 +675,7 @@ fn add_to(groups: &mut Groups, labels: &Labels, held: &Held) {
 /// Empty (and free to read) when no quota exists. A pass places a pod only when
 /// [`QuotaBook::admit`] allows it, which adds it, so the pods of one pass add up. A clone
 /// shares everything but what its pass added.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct QuotaBook {
     sandbox_holds: Arc<Groups>,
     /// key -> value (or [`ANY`]) -> limits.
@@ -476,8 +684,10 @@ pub struct QuotaBook {
     apps: Arc<BTreeMap<String, Labels>>,
     /// Every cron, by engine key `scope/id` -> its labels whose key has a quota.
     crons: Arc<BTreeMap<String, Labels>>,
-    /// What the committed allocations hold.
+    /// What the committed allocations hold, and what is kept for slots.
     held: Arc<Groups>,
+    /// What each instance holds of it.
+    own: Rows<(InstanceId, Own)>,
     /// What this pass added.
     added: Groups,
 }
@@ -531,11 +741,7 @@ impl Kept {
             ..QuotaBook::default()
         };
         kept.refresh_sandboxes(c)?;
-        let mut st = c.prepare_cached(ROWS)?;
-        let mut rows = st.query([])?;
-        while let Some(row) = rows.next()? {
-            kept.count(read_row(row)?);
-        }
+        kept.book.own = kept.count(owns(c, &db::instances_of(None))?).into();
         let held = Arc::make_mut(&mut kept.book.held);
         for (k, v, h) in kept.by_app.values().flat_map(each) {
             held.entry(k.clone())
@@ -547,21 +753,23 @@ impl Kept {
         Ok(kept)
     }
 
-    /// Adds one allocation to what its scope holds.
-    fn count(&mut self, (instance, cpu, memory, max_cpu, max_memory): Row) {
-        let Ok(i) = instance.parse::<InstanceId>() else {
-            return;
-        };
-        if let Some(labels) = self.book.labels_of(&i)
-            && !labels.is_empty()
-        {
-            let held = row_held(cpu, memory, max_cpu, max_memory);
-            add_to(self.by_app.entry(i.app).or_default(), labels, &held);
+    /// Adds what the instances hold to what their scopes do, for those with a label that has a quota.
+    fn count(&mut self, own: BTreeMap<InstanceId, Own>) -> Vec<(InstanceId, Own)> {
+        let mut out = Vec::new();
+        for (i, own) in own {
+            if let Some(labels) = self.book.labels_of(&i)
+                && !labels.is_empty()
+            {
+                let groups = self.by_app.entry(i.app.clone()).or_default();
+                add_to(groups, labels, &own.held());
+                out.push((i, own));
+            }
         }
+        out
     }
 
-    /// Reads again the labels and the allocations of `apps`, and of the crons among the `decls`
-    /// ([`DECL_KEY`]). Every quota is unchanged. Whether anything differs.
+    /// Reads again the labels and what the instances hold of `apps`, and of the crons among the
+    /// `decls` ([`DECL_KEY`]). Every quota is unchanged. Whether anything differs.
     pub fn refresh<'a>(
         &mut self,
         c: &Connection,
@@ -587,13 +795,8 @@ impl Kept {
             let now = app_labels(c, &limits, Some(app))?.pop();
             changed |= set_labels(&mut self.book.apps, app.to_string(), now);
             let was = self.by_app.remove(app);
-            let mut st = c.prepare_cached(&format!(
-                "{ROWS} WHERE a.instance >= ?1 AND a.instance < ?2"
-            ))?;
-            let mut rows = st.query(db::instances_of(Some(app)))?;
-            while let Some(row) = rows.next()? {
-                self.count(read_row(row)?);
-            }
+            let own = self.count(owns(c, &db::instances_of(Some(app)))?);
+            changed |= (self.book.own).put(|(i, _)| i.app.as_str().cmp(app), own);
             let now = self.by_app.get(app);
             if was.as_ref() == now {
                 continue;
@@ -760,10 +963,35 @@ impl QuotaBook {
             return None;
         }
         let labels = self.labels_of(i)?;
+        let free = self.free(i);
         labels.iter().find_map(|(k, v)| {
             let limits = self.in_force(k, v)?;
-            over_reason(k, v, limits, &self.held(k, v), need)
+            over_beyond(k, v, limits, &self.held(k, v), need, &free)
         })
+    }
+
+    /// (1.3.1) The pod that `i` has now stops for another version, and its place is kept.
+    pub(super) fn keep(&mut self, i: &InstanceId) {
+        let Some(now) = self.own.get(i).copied() else {
+            return;
+        };
+        let Some(labels) = self.labels_of(i).cloned() else {
+            return;
+        };
+        let then = now.replaced();
+        let held = Arc::make_mut(&mut self.held);
+        for (key, value) in &labels {
+            if let Some(its) = held.get_mut(key).and_then(|values| values.get_mut(value)) {
+                its.subtract(&now.held());
+                its.add(&then.held());
+            }
+        }
+        (self.own).put(|(of, _)| of.cmp(i), [(i.clone(), then)]);
+    }
+
+    /// What of its groups' `held` the next pod of `i` may take in any case ([`Own::free`]).
+    fn free(&self, i: &InstanceId) -> Held {
+        self.own.get(i).map(Own::free).unwrap_or_default()
     }
 
     /// Counts one more pod `need` of `i` in every group of its workload.
@@ -774,7 +1002,9 @@ impl QuotaBook {
         let Some(labels) = self.labels_of(i).cloned() else {
             return;
         };
-        add_to(&mut self.added, &labels, need);
+        let mut more = *need;
+        more.subtract(&self.free(i));
+        add_to(&mut self.added, &labels, &more);
     }
 }
 

@@ -41,6 +41,8 @@ from .specs import (
     Updates,
     UsageWebhook,
     Webhook,
+    _MAXIMUMS,
+    _UNLIMITED,
     _Fields,
     _Resource,
     _sequence,
@@ -252,7 +254,14 @@ class Cluster:
                   for value in entry["spec"].get(field, {}).values() if isinstance(value, str)]
         if "review_token" in body:
             redact.append(body["review_token"])
-        data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+        try:
+            data = self._transport.request("POST", "/v3/deploy", body, write="repeatable", redact=redact)
+        except ValidationError as error:
+            if any(error.path == f"resources[{i}].{name}" and entry["spec"].get(name) == _UNLIMITED
+                   for i, entry in enumerate(body["resources"]) for name in _MAXIMUMS):
+                # Only a cluster before 1.3.1 does not know the word.
+                error.message = f"{error.path}: None (no maximum) needs nca 1.3.1 on every machine of the cluster"
+            raise
         if dry_run:
             return Preview._from_wire(data, body)
         return Deployment._from_wire(data, self._transport)

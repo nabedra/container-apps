@@ -8,7 +8,7 @@ use nabedra_container_apps::{
     ContainerRuntime, ErrorCode,
     cluster::{InitOptions, init},
     raft::TypeConfig,
-    types::{Command, ContainerId, Entry, Millis, Outcome, now_ms},
+    types::{Command, ContainerId, Entry, ImageRef, Millis, Outcome, now_ms},
 };
 use openraft::{EntryPayload, type_config::alias::EntryOf};
 use serde_json::{Value, json};
@@ -530,6 +530,15 @@ async fn activation_clock_preserved() {
     assert_eq!(pending.len(), 3);
     assert!(pending.iter().all(|(id, _)| id.ends_with(":pending")));
     clock(start);
+    // A held create keeps every later start wave of its machine waiting. With the image there
+    // already, the pods of a machine start in one wave: a pull that ends between two of them
+    // would split it.
+    for node in &fx.cluster.nodes {
+        node.rt
+            .pull(&ImageRef("docker.io/fixture/clock:1".into()), None)
+            .await
+            .unwrap();
+    }
     for node in 0..3 {
         fx.label(node, "clock").await;
     }
@@ -539,6 +548,12 @@ async fn activation_clock_preserved() {
     tokio::time::timeout(TEST_WAIT, late_two.reached.notified())
         .await
         .unwrap();
+    let pulls = |c: &&support::Call| matches!(c.op, Op::Pull(_));
+    assert_eq!(
+        world.calls().iter().filter(pulls).count(),
+        3,
+        "the image was on every machine before the pods"
+    );
     fx.wait_status(app, "only first replica running", |s| {
         s["ready_pods"] == 1 && s["started_at"] == start
     })
