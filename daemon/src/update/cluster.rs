@@ -43,6 +43,8 @@ const MOVE_TIMEOUT: Duration = Duration::from_secs(45 * 60);
 /// How the reason starts for a controller that was lost or removed while it moved: the update
 /// goes on by itself once a controller that runs the target is reachable.
 const LOST: &str = "it was lost on its way to nca";
+/// The same for one that ran the target already, as the last that could be reached.
+const LOST_AFTER: &str = "was lost or removed after it moved to nca";
 
 /// Why such a controller is given up. `proven`: another one that runs `version` is reachable.
 pub(crate) fn lost(version: &str, proven: bool) -> String {
@@ -55,6 +57,14 @@ pub(crate) fn lost(version: &str, proven: bool) -> String {
     } else {
         format!("{LOST} {version} and no reachable controller runs {version} yet: {next}")
     }
+}
+
+/// Why the update stops when the last reachable controller that runs `version` is removed.
+pub(crate) fn lost_after(version: &str) -> String {
+    format!(
+        "{LOST_AFTER} {version}, and no other reachable controller runs {version}: `nca update` \
+         tries again once the voting group is whole"
+    )
 }
 
 /// The first check after `base`: a fixed time of day (of each [`CHECK_INTERVAL`]) that depends
@@ -166,7 +176,8 @@ async fn go_on(ctx: &LeaderContext, target: &Target) -> Result<()> {
         leader: target.leader,
     };
     let by_hand = true;
-    propose(ctx, UpdateOp::Checked { by_hand, found }).await
+    let op = UpdateOp::Checked { by_hand, found };
+    ctx.raft.go_on(&target.version, op).await
 }
 
 impl UpdateTask {
@@ -223,7 +234,8 @@ impl UpdateTask {
         self.give_up(ctx, plan, target, &up, &controllers, proven)
             .await?;
         if target.stopped {
-            if proven && target.reason.as_ref().is_some_and(|r| r.contains(LOST)) {
+            let says = |text: &str| target.reason.as_ref().is_some_and(|r| r.contains(text));
+            if proven && (says(LOST) || says(LOST_AFTER)) {
                 return go_on(ctx, target).await;
             }
             return Ok(());

@@ -3,7 +3,7 @@
 //! further edit, even if a different leader now owns the work.
 
 use super::{Membership, Metrics, RaftHandle, caught_up, membership_from};
-use crate::update::cluster::{lost, quorum_without};
+use crate::update::cluster::{lost, lost_after, quorum_without};
 use crate::{
     Error, Result,
     state::StateReader,
@@ -114,29 +114,57 @@ impl RaftHandle {
             .map_err(|e| Error::unavailable(e.to_string()))
     }
 
+    /// Whether a controller other than `but` runs `version` and can be reached.
+    fn runs_there(&self, version: &str, but: Option<MachineId>) -> Result<bool> {
+        let (machines, controllers) = self.inner.store.reader().update_machines()?;
+        Ok(machines.iter().any(|m| {
+            Some(m.id) != but
+                && m.reachable
+                && controllers.contains(&m.id)
+                && m.info.daemon_version == version
+        }))
+    }
+
+    /// (1.3.2) Goes on by `op` with an update to `version` that stopped when a controller was
+    /// lost. The one that shows that `version` works can't be removed between this and the write.
+    pub(crate) async fn go_on(&self, version: &str, op: UpdateOp) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        self.confirm_quorum().await?;
+        self.grants_applied().await?;
+        if !self.runs_there(version, None)? {
+            return Ok(());
+        }
+        let entry = Entry {
+            at: now_ms(),
+            idempotency: None,
+            command: Command::Update { op },
+        };
+        self.append(entry).await?.0.map(drop)
+    }
+
     /// (1.3.2) Before `id` is removed, with nothing between this and the write: when it is a
-    /// controller that was told to move, the update records that it was lost on the way. Else
-    /// the next one would take its turn as if nothing had happened.
+    /// controller that was told to move, or the last one there that runs the target, the update
+    /// records that it was lost. Else the next one would take its turn as if nothing had happened.
     pub(super) async fn give_up_move(&self, id: MachineId) -> Result<()> {
         self.grants_applied().await?;
         let reader = self.inner.store.reader();
         let plan = reader.update_plan()?;
         let (machines, controllers) = reader.update_machines()?;
-        let moving = plan.moving.iter().find(|m| m.machine == id);
-        let (Some(target), Some(moving), true) = (plan.target, moving, controllers.contains(&id))
-        else {
+        let Some(target) = plan.target.filter(|_| controllers.contains(&id)) else {
             return Ok(());
         };
-        let proven = machines.iter().any(|m| {
-            m.id != id
-                && m.reachable
-                && controllers.contains(&m.id)
-                && m.info.daemon_version == target.version
-        });
+        let proven = self.runs_there(&target.version, Some(id))?;
+        let runs = (machines.iter()).any(|m| m.id == id && m.info.daemon_version == target.version);
+        let (attempt, reason) = match plan.moving.iter().find(|m| m.machine == id) {
+            Some(moving) => (moving.attempt, lost(&target.version, proven)),
+            // It has reported the target, so it has no grant any more.
+            None if runs && !proven && !target.stopped => (0, lost_after(&target.version)),
+            None => return Ok(()),
+        };
         let op = UpdateOp::Failed {
             machine: id,
-            attempt: moving.attempt,
-            reason: lost(&target.version, proven),
+            attempt,
+            reason,
         };
         let entry = Entry {
             at: now_ms(),
