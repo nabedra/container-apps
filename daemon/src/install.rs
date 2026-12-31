@@ -405,7 +405,8 @@ pub(crate) fn delete_dir(path: &Path) -> std::io::Result<()> {
     std::fs::remove_dir(path)
 }
 
-/// Removes files and whole directories; one that isn't there is fine.
+/// Removes files and whole directories; one that isn't there is fine. One that is a mount point
+/// itself, a disk of its own or a container's volume, is emptied and stays.
 fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<String>) {
     for path in paths {
         // Never a root or a top-level system directory, whatever the config says.
@@ -417,6 +418,15 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
         match delete_dir(path) {
             Ok(()) => removed.push(format!("{kind} {}", path.display())),
             Err(_) if std::fs::symlink_metadata(path).is_err() => {}
+            Err(e)
+                if e.kind() == std::io::ErrorKind::ResourceBusy
+                    && std::fs::read_dir(path).is_ok_and(|mut left| left.next().is_none()) =>
+            {
+                removed.push(format!(
+                    "what was in {} (a mount point, so the empty directory stays)",
+                    path.display()
+                ));
+            }
             Err(e) => failed.push(format!("{}: {e}", path.display())),
         }
     }
@@ -553,9 +563,16 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
         let mut data = vec![cfg.data_dir.clone(), PathBuf::from(DATA_DIR)];
         data.dedup();
         let before = failed.len();
-        match unmount_below(&data, &mut removed) {
-            Ok(()) => remove_paths(&data, &mut removed, &mut failed),
-            Err(e) => failed.push(e.message),
+        // One after the other: the first can be a mount point in the second, and is emptied
+        // before that is unmounted.
+        for dir in data.chunks(1) {
+            match unmount_below(dir, &mut removed) {
+                Ok(()) => remove_paths(dir, &mut removed, &mut failed),
+                Err(e) => failed.push(e.message),
+            }
+            if failed.len() > before {
+                break;
+            }
         }
         // The config names the data directory to the next try.
         if failed.len() == before {
