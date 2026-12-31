@@ -185,7 +185,7 @@ for name, in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND n
     name = name.decode()
     rows = sorted(repr(r) for r in db.execute(f'SELECT * FROM "{name}"'))
     out[name] = [len(rows), hashlib.sha256("\\n".join(rows).encode()).hexdigest()[:16]]
-out["at"] = db.execute("SELECT log_idx FROM applied").fetchone()[0]
+out["at"] = (db.execute("SELECT log_idx FROM applied").fetchone() or [None])[0]
 print(json.dumps(out))
 """
 

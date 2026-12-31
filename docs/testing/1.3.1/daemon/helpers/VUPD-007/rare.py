@@ -152,33 +152,53 @@ systemctl restart nca""")
             say("it catches up by itself:", not broken)
             if not broken:
                 return
-            say("does another try of the update help?", at.updates.start().state)
-            time.sleep(90)
-            status = at.updates.status()
-            say("after 90 s:", status.state, status.reason, [(nodes[m.machine_id], m.version, m.state) for m in status.machines], state_of(first))
-
-            if os.environ.get("REMEDY") == "replace":
+            print(machine(number_of_leader, "nca update status"))
+            if not REMEDY.endswith("stopped"):
+                say("does another try of the update help?", at.updates.start().state)
+                time.sleep(90)
+                status = at.updates.status()
+                say("after 90 s:", status.state, status.reason, [(nodes[m.machine_id], m.version, m.state) for m in status.machines], state_of(first))
+            began_at = now()
+            if REMEDY.startswith("replace"):
                 say("put the program of 1.3.1 there by hand and start it")
-                invoke("docker", "cp", BUILD / "1.3.1/nca-linux-amd64", f"{PREFIX}-m{first}:/usr/local/bin/nca.new")
-                machine(first, "chmod 755 /usr/local/bin/nca.new; mv /usr/local/bin/nca.new /usr/local/bin/nca; systemctl reset-failed nca || true; systemctl restart nca")
+                by_hand(first)
             else:
                 say("remove the machine and let it join again")
-                at.machines.remove(ids[first], force=True)
-                print(invoke("docker", "exec", f"{PREFIX}-m{first}", "sh", "-c",
-                             "nca --json uninstall --purge 2>&1 | tail -n 2; rm -rf /root/.config/nca; ls -A /var/lib/nca; ls -d /etc/nca 2>/dev/null; nca version", timeout=300))
+                machine(number_of_leader, f"nca machine remove {ids[first]} --force")
+                print(invoke("docker", "exec", f"{PREFIX}-m{first}", "sh", "-c", "nca uninstall --purge 2>&1 | tail -n 3; ls -A /var/lib/nca"))
                 join(number_of_leader, first)
-            for _ in range(8):
-                time.sleep(15)
-                status = at.updates.status()
-                say(state_of(first), "| last entries", lag(), "| voters", at.status().voters_ready, "of", at.status().voters_target, at.status().voter_blocker,
-                    "|", [(number(m.address), m.role, m.state, m.raft_role, m.daemon_version) for m in at.machines.list()],
-                    "| update", status.state, status.reason, [(m.machine_id, m.version, m.state) for m in status.machines])
-                if status.state == "idle":
+
+            def look():
+                status, cluster = at.updates.status(), at.status()
+                say(state_of(first), "| voters", cluster.voters_ready, "of", cluster.voters_target, cluster.voter_action, cluster.voter_blocker,
+                    "|", [(number(m.address), m.state, m.raft_role, m.daemon_version) for m in at.machines.list()], "| update", status.state, status.reason)
+                return status, cluster.voters_ready == 3 and all(m.state == "active" for m in at.machines.list()) and state_of(first).count("| active |")
+            for _ in range(40):
+                status, well = look()
+                if well and status.state != "updating" or REMEDY == "join" and now() > began_at + 120:
                     break
+                time.sleep(3)
+            say(f"after {now() - began_at:.0f} s: all well", bool(well))
+            if REMEDY == "join" and not well:
+                # The removed one is still a voter, its replacement waits for the update, and the update for a third voter.
+                say("put the program of 1.3.1 on the other controllers by hand, the leader last")
+                leads = nodes[at.status().leader_id]
+                for n in sorted(CONTROLLERS - {first}, key=lambda n: n == leads):
+                    by_hand(n)
+                    until(f"m{n} is back", lambda: "answers" in answer(n), 60)
+                    time.sleep(10)
+                    look()
+                for _ in range(20):
+                    status, well = look()
+                    if well and status.state == "idle":
+                        break
+                    time.sleep(5)
+            at_entry, differ, count = same_tables()
+            say(f"{count} tables at entry {at_entry}, not the same: {differ}")
             nodes = {m.id: number(m.address) for m in at.machines.list()}
             status = at.updates.status()
             if status.state != "updating" and {m.version for m in status.machines} != {"1.3.1"}:
-                say("the update again:", at.updates.start().state)
+                say("the update again:", at.updates.start().state, f"{now() - began_at:.0f} s after the repair began")
             until("the update is over", lambda: (s := client(number_of_leader).updates.status()).state in ("idle", "stopped")
                   and {m.version for m in s.machines} == {"1.3.1"} or s.state == "stopped", 600, 2)
         with client(number_of_leader) as at:
@@ -187,6 +207,11 @@ systemctl restart nca""")
         time.sleep(10)
         at, differ, count = same_tables()
         say(f"{count} tables at entry {at}, not the same: {differ}")
+
+
+def by_hand(n):
+    invoke("docker", "cp", BUILD / "1.3.1/nca-linux-amd64", f"{PREFIX}-m{n}:/root/nca-linux-amd64")
+    machine(n, "install -m 755 /root/nca-linux-amd64 /usr/local/bin/nca; systemctl restart nca")
 
 
 def join(peer, n):
@@ -198,9 +223,11 @@ def join(peer, n):
     say("join exit", done.returncode, done.stderr.strip()[-300:])
 
 
+# join, replace: with the update started again. join-stopped, replace-stopped: while it is stopped. entries: only counts.
+REMEDY = os.environ.get("REMEDY", "join-stopped")
 began, number_of_leader = now(), 1
 try:
-    entries() if os.environ.get("REMEDY") == "entries" else main()
+    entries() if REMEDY == "entries" else main()
 except Exception as exc:  # noqa: BLE001
     traceback.print_exc()
     print("the run broke:", type(exc).__name__, str(exc)[:900])
