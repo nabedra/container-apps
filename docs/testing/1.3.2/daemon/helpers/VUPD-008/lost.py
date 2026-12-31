@@ -40,7 +40,8 @@ PLAN = {  # when it is lost, which one, what a person does, the version on machi
     "two": (2, 2, "remove join", TARGET), "worker": ("before", 4, "remove join", FROM),
     "remove-before": ("before", 2, "remove", None), "remove-one": (1, 2, "remove", None), "change": ("before", 2, "remove join", FROM), "mixed": (1, 1, "remove join", FROM)}
 CUT = ("daily", "one", "leader", "mixed")  # the log is cut before, so machine 6 gets a snapshot
-DO = re.compile(r"\b(remove|join|add|replace|invite)", re.I)
+# What to do. In `none` nobody has to do anything, and it is enough to say what the update waits for.
+DO = re.compile(r"\b(remove|join|add|replace|invite)" if CASE != "none" else r"\w+ \w+ \w+", re.I)
 ids, off, results = {}, {}, []  # number: machine ID; number: when it was lost
 cli = 1  # the machine where `nca` is signed in
 
