@@ -4,7 +4,7 @@ At most two judged attempts. Tries that judge nothing do not count, and are list
 
 | Record | Used | What happened |
 | --- | --- | --- |
-| VUPD-006 | AWS1 | AWS2 |
+| VUPD-006 | 1 of 2 | Every sentence and the control observed, on AWS, for $0.27. The program that watches the run was lost halfway with the tester's computer. The run did not need it and went on |
 | VUPD-007 | 1 of 2 | Every sentence and the control observed. [52958623108](https://github.com/nabedra/container-apps/actions/runs/52958623108) |
 
 ## Tries that judged nothing
