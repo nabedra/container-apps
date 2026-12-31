@@ -31,7 +31,7 @@ pub use digest::{RuntimeResolver, pinned_digest};
 
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::ClusterSnapshot;
-use crate::state::disk_slots::{DiskSlot, Phase};
+use crate::state::disk_slots::{DiskSlot, Phase, over};
 use crate::state::shortage::{NoNewMachine, zone_key};
 use crate::types::*;
 use async_trait::async_trait;
@@ -99,6 +99,9 @@ struct Slot<'a> {
     /// Set on an overcommitted machine: the slots whose volumes it holds, the only ones it
     /// takes (`ClusterSnapshot::overcommitted`).
     only: Option<&'a BTreeSet<InstanceId>>,
+    /// (1.3.1) What `cpu` and `memory` have for slots beyond their pods
+    /// (`ClusterSnapshot::kept`), which it takes as well.
+    kept: BTreeMap<&'a InstanceId, Quantity>,
 }
 
 impl<'a> Slot<'a> {
@@ -123,6 +126,7 @@ impl<'a> Slot<'a> {
             pod_iso: BTreeSet::new(),
             stored: BTreeMap::new(),
             only: snap.overcommitted.get(&m.id),
+            kept: BTreeMap::new(),
         }
     }
 
@@ -203,14 +207,25 @@ impl<'a> Slot<'a> {
         let a = &self.allocatable;
         let q = self.need(i, p);
         // A machine with less than nothing available takes no new pod, whatever the pod needs.
-        if self.only.is_some_and(|slots| !slots.contains(i)) {
+        let kept = self.kept.get(i);
+        if kept.is_none() && self.only.is_some_and(|slots| !slots.contains(i)) {
             return false;
         }
         // Capacity: CPU, memory, disk (only when the pod needs more of it: a slot whose volumes
         // are all here still comes back to a machine short of disk), GPU, pod addresses (G05).
-        if self.rows >= self.addresses
-            || self.cpu.saturating_add(q.cpu_milli) > a.cpu_milli
-            || self.memory.saturating_add(q.memory_bytes) > a.memory_bytes
+        if (kept.is_none() && self.rows >= self.addresses)
+            || over(
+                self.cpu,
+                q.cpu_milli,
+                kept.map(|k| k.cpu_milli),
+                a.cpu_milli,
+            )
+            || over(
+                self.memory,
+                q.memory_bytes,
+                kept.map(|k| k.memory_bytes),
+                a.memory_bytes,
+            )
             || (q.disk_bytes > 0 && disk.saturating_add(q.disk_bytes) > a.disk_bytes)
             || self.gpu.saturating_add(u64::from(q.gpu)) > u64::from(a.gpu)
         {
@@ -367,6 +382,23 @@ impl<'a> Index<'a> {
                 );
             }
         }
+        // For the others a slot that has room here is as good as there.
+        for (i, machine, left) in snap.kept() {
+            let Some(slot) = pos.get(&machine).and_then(|&n| slots.get_mut(n)) else {
+                continue;
+            };
+            let iso = (model.pod_of(i)).map_or(Isolation::Shared, |p| p.placement.isolation);
+            slot.add(
+                &i.app,
+                &i.pod,
+                i.ordinal,
+                left.cpu_milli,
+                left.memory_bytes,
+                Quantity::default(),
+                iso,
+            );
+            slot.kept.insert(i, left);
+        }
         sandboxes::account(snap, &mut slots, &pos);
         let can_reclaim = slots.iter().any(|slot| slot.sleeping.bytes > 0);
         // Local persistent volumes keep their disk reserved on the machine storing them
@@ -484,12 +516,13 @@ impl<'a> Index<'a> {
     fn reserve(&mut self, n: usize, i: &InstanceId, p: &'a PodModel<'a>) {
         if let Some(slot) = self.slots.get_mut(n) {
             let need = slot.need(i, p);
+            let kept = slot.kept.get(i).copied().unwrap_or_default();
             slot.add(
                 p.app,
                 p.pod.name.as_str(),
                 i.ordinal,
-                need.cpu_milli,
-                need.memory_bytes,
+                need.cpu_milli.saturating_sub(kept.cpu_milli),
+                need.memory_bytes.saturating_sub(kept.memory_bytes),
                 need,
                 p.placement.isolation,
             );
@@ -544,10 +577,14 @@ struct Placer<'s, 'i> {
 impl<'s> Placer<'s, '_> {
     fn place(&mut self, i: &InstanceId, p: &'s PodModel<'s>, generation: u64, surge: bool) -> Try {
         // 1.2.3: no placement takes a label group of the app over its quota; the pod
-        // stays pending, and it is no shortage.
+        // stays pending, and it is no shortage. (1.3.1) None keeps out a version that worked in
+        // the slot before another one was tried.
+        let slot = self.snap.disk_slots.get(i);
+        let returns = slot.is_some_and(|s| s.returns(generation));
         let need =
             (!self.book.is_empty()).then(|| crate::state::quota::need(p.pod.resources.as_ref()));
-        if let Some(why) = need.as_ref().and_then(|n| self.book.blocked(i, n)) {
+        let asked = need.as_ref().filter(|_| !returns);
+        if let Some(why) = asked.and_then(|n| self.book.blocked(i, n)) {
             self.out.over_quota.insert(i.clone(), why);
             return Try::Held;
         }
@@ -560,9 +597,13 @@ impl<'s> Placer<'s, '_> {
                 Some(n) if self.index.slots.get(n).is_some_and(|s| s.fits(i, p)) => Some(n),
                 _ => None,
             },
-            // (1.3.1) A slot with a disk stays where its images are, and a disk that can move.
-            None => (self.snap.disk_slots.get(i))
-                .and_then(|slot| self.index.slot_of(slot.machine?))
+            // (1.3.1) A slot with a disk stays where its images are, and a disk that can move, or
+            // goes back to the machine that keeps room for it.
+            None => slot
+                .and_then(|s| {
+                    let kept = s.kept.filter(|_| returns).map(|k| k.machine);
+                    self.index.slot_of(kept.or(s.machine)?)
+                })
                 .filter(|&n| self.index.slots.get(n).is_some_and(|s| s.fits(i, p)))
                 .or_else(|| self.index.best(i, p)),
         };
@@ -1324,6 +1365,8 @@ pub fn removable_set(snap: &ClusterSnapshot, candidates: &[MachineId]) -> BTreeS
             .filter(|s| !s.can_release())
             .filter_map(|s| s.machine),
     );
+    // (1.3.1) A pod may come back to the room that is kept for it.
+    busy.extend(snap.kept().map(|(_, machine, _)| machine));
     busy.extend(
         snap.sandbox_snapshots
             .iter()

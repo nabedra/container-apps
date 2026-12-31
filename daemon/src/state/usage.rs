@@ -1212,7 +1212,8 @@ type Key = (String, String, String, String);
 /// it stopped (its allocation row is deleted then, `alloc::delete_released`, a job attempt's
 /// terminal state, a fence, the machine's removal), the same instants its meter starts and
 /// ends at; a pod with a stop intent (state `stopping`) still runs and still counts. This is
-/// the rule of a quota's `held` (`state::quota::held`), which counts every allocation row.
+/// the rule of a quota's `held` (`state::quota::held`), which counts every allocation row and, as
+/// nobody uses it, only there what is kept for a version that may come back.
 fn held_now(c: &Connection) -> Result<HashMap<Key, Held>> {
     type Alloc = (String, i64, i64, String, i64, i64, Option<f64>, Option<i64>);
     let allocs: Vec<Alloc> = {

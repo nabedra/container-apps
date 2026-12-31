@@ -198,6 +198,8 @@ struct Reservations {
     // Keep SQL's instance/generation order so a rejection identifies the same conflicting row.
     instances: BTreeMap<(String, i64), InstanceId>,
     ips: BTreeSet<Ipv4Addr>,
+    /// (1.3.1) What `used` has for slots beyond their pods ([`disk_slots::Kept`]).
+    kept: BTreeMap<InstanceId, Quantity>,
 }
 
 impl Reservations {
@@ -212,8 +214,12 @@ impl Reservations {
         // Controller attempts already consume the dedicated responder pool.
         if !super::handlers::is_handler_run(&instance) {
             let qty = self.counting.of(qty);
-            self.used.cpu_milli = self.used.cpu_milli.saturating_add(qty.cpu_milli);
-            self.used.memory_bytes = self.used.memory_bytes.saturating_add(qty.memory_bytes);
+            let kept = self.kept.get(&instance).copied().unwrap_or_default();
+            let more = |q: u64, kept: u64| q.saturating_sub(kept);
+            self.used.cpu_milli =
+                (self.used.cpu_milli).saturating_add(more(qty.cpu_milli, kept.cpu_milli));
+            self.used.memory_bytes =
+                (self.used.memory_bytes).saturating_add(more(qty.memory_bytes, kept.memory_bytes));
         }
         self.used.disk_bytes = self.used.disk_bytes.saturating_add(qty.disk_bytes);
         self.used.gpu = self.used.gpu.saturating_add(qty.gpu);
@@ -281,6 +287,13 @@ impl Reservations {
                 },
             );
         }
+        // For the others the slot is as good as there.
+        for (i, left) in disk_slots::kept_on(c, machine)? {
+            held.used.cpu_milli = held.used.cpu_milli.saturating_add(left.cpu_milli);
+            held.used.memory_bytes = held.used.memory_bytes.saturating_add(left.memory_bytes);
+            held.instances.insert((i.to_string(), 0), i.clone());
+            held.kept.insert(i, left);
+        }
         Ok(held)
     }
 }
@@ -330,8 +343,15 @@ fn check_fit_with(
         super::machines::is_controller(c, machine.id)?,
         &super::machines::handler_reserve(c)?,
     );
-    if used.cpu_milli.saturating_add(qty.cpu_milli) > cap.cpu_milli
-        || used.memory_bytes.saturating_add(qty.memory_bytes) > cap.memory_bytes
+    let kept = held.kept.get(instance);
+    let (cpu, memory) = (kept.map(|k| k.cpu_milli), kept.map(|k| k.memory_bytes));
+    if disk_slots::over(used.cpu_milli, qty.cpu_milli, cpu, cap.cpu_milli)
+        || disk_slots::over(
+            used.memory_bytes,
+            qty.memory_bytes,
+            memory,
+            cap.memory_bytes,
+        )
         || (qty.disk_bytes > 0 && used.disk_bytes.saturating_add(qty.disk_bytes) > cap.disk_bytes)
         || used.gpu.saturating_add(qty.gpu) > cap.gpu
     {
@@ -905,8 +925,11 @@ pub(crate) fn allocate(
         .clone()
         .unwrap_or_else(|| app.placement.clone());
     let mut qty = resources_quantity(pod.resources.as_ref())?;
-    // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too.
-    super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
+    // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too. (1.3.1)
+    // None keeps out a version that worked in the slot before another one was tried.
+    if !slot.as_ref().is_some_and(|s| s.returns(generation)) {
+        super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
+    }
     // 1.1.0 (P6), rule 1: the declared size of the pod's local volumes is disk it holds on
     // the machine (the quota above counts requests only).
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
