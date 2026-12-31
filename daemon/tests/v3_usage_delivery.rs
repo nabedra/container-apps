@@ -47,7 +47,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use support::v3::{invite_v3, wait_serving_v3};
-use support::{Admin, Cluster, LONG, NodeOpts, Rng, SHORT, wait_until};
+use support::{Admin, Cluster, LONG, NodeOpts, Rng, SHORT, db, wait_until};
 
 const MIB: u64 = 1 << 20;
 const SECRET: &str = "vuse-002-signing-key-value";
@@ -67,8 +67,12 @@ const MIN_RUN_MS: u64 = 60_000;
 const MIN_RETRIED: usize = 20;
 const MAX_RUN_MS: u64 = 240_000;
 /// Quiescence: a record that ends this long after the last pod stopped (three seals) was
-/// delivered and nothing is undelivered.
+/// delivered and nothing is undelivered. Every machine has reported past the last stop, and a seal
+/// came after that and after the last accepted batch with a pod's usage: an app with an undelivered
+/// batch gets no record until the next seal.
 const QUIET_MS: i64 = 32_000;
+/// So long the leader may take to commit an answer of the receiver.
+const ACK_MS: i64 = 1_000;
 
 /// One cluster at a time on a shared machine.
 static CLUSTERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
@@ -177,6 +181,20 @@ impl Fx {
             fx.wait_applied(n, spec).await;
         }
         fx
+    }
+
+    /// Through when the usage of each machine is in the cluster's state, as the leader has it.
+    fn settled(&self) -> Vec<(String, i64)> {
+        let read = || {
+            let leader = self.leader_index()?;
+            let c = db::open(&self.cluster.nodes[leader].cfg.state_db()).ok()?;
+            let mut st = c
+                .prepare("SELECT machine, settled_ms FROM usage_report")
+                .ok()?;
+            let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).ok()?;
+            rows.collect::<Result<Vec<_>, _>>().ok()
+        };
+        read().unwrap_or_default()
     }
 
     /// Makes node `n` report exactly `spec` (the way `v3_placement.rs` sizes its machines).
@@ -532,6 +550,22 @@ impl Run {
         }
     }
 
+    /// When the receiver last accepted a batch with usage of pods.
+    fn last_pods_accepted(&self) -> i64 {
+        let delays = self.delays.lock().unwrap();
+        self.rx
+            .requests()
+            .iter()
+            .filter(|r| is_2xx(r))
+            .filter(|r| {
+                ur::Batch::parse(&r.body)
+                    .is_ok_and(|b| b.records.iter().any(|r| r.kind != "machine"))
+            })
+            .map(|r| r.at_ms + delays.get(&r.n).map_or(0, |d| *d as i64))
+            .max()
+            .unwrap_or(0)
+    }
+
     fn retried(&self) -> usize {
         let reqs = self.rx.requests();
         let ids: BTreeSet<String> = reqs.iter().filter_map(|r| r.batch_id()).collect();
@@ -664,15 +698,31 @@ async fn run_seed(seed: u64) -> Vec<String> {
     .await;
     let last_stop = lives.iter().filter_map(|l| l.stopped).max().unwrap();
     let end = Instant::now() + Duration::from_secs(300);
+    let machines: BTreeSet<String> = lives.iter().map(|l| l.machine.clone()).collect();
+    // When a machine's report from after the last stop was first seen in the cluster's state.
+    let mut reported: BTreeMap<String, i64> = BTreeMap::new();
     let quiet = loop {
-        run.pump(Duration::from_millis(500)).await;
+        // Both read before the sample of what is undelivered, so that it is not older than the seal.
         let newest_end = ur::unique_batches(&run.rx.requests())
             .ok()
             .and_then(|b| b.iter().flat_map(|b| b.records.iter().map(|r| r.end)).max());
+        let accepted = run.last_pods_accepted();
+        run.pump(Duration::from_millis(500)).await;
+        for (machine, settled) in run.fx.settled() {
+            if settled >= last_stop && machines.contains(&machine) {
+                reported.entry(machine).or_insert_with(now_ms);
+            }
+        }
         let undelivered = run.samples.last().map(|s| s.undelivered);
-        if newest_end.is_some_and(|e| e >= last_stop + QUIET_MS)
+        // Every seal has a record of the machines' capacity, which ends at it.
+        let sealed_since = |at: i64| newest_end.is_some_and(|e| e >= at);
+        if sealed_since(last_stop + QUIET_MS)
             && undelivered == Some(0)
             && now_ms() >= last_stop + QUIET_MS
+            && machines
+                .iter()
+                .all(|m| reported.get(m).is_some_and(|at| sealed_since(*at)))
+            && sealed_since(accepted + ACK_MS)
         {
             break true;
         }
@@ -684,6 +734,25 @@ async fn run_seed(seed: u64) -> Vec<String> {
         "apps stopped {} s after the deploy; quiescence reached {} s after the deploy",
         stopped_after.as_secs(),
         deployed_at.elapsed().as_secs()
+    ));
+    let late: Vec<String> = machines
+        .iter()
+        .map(|m| match reported.get(m) {
+            Some(at) => format!("{m} {:.1} s", (at - last_stop) as f64 / 1000.0),
+            None => format!("{m} never"),
+        })
+        .collect();
+    let last_usage = ur::unique_batches(&run.rx.requests())
+        .unwrap_or_default()
+        .iter()
+        .filter(|b| b.records.iter().any(|r| r.kind != "machine"))
+        .map(|b| b.first_at_ms)
+        .max()
+        .unwrap_or(last_stop);
+    o.note(format!(
+        "how late after the last stop: each machine's report {late:?}; the last batch with usage of pods sent {:.1} s, accepted {:.1} s",
+        (last_usage - last_stop) as f64 / 1000.0,
+        (run.last_pods_accepted() - last_stop) as f64 / 1000.0
     ));
     o.check(
         quiet,
