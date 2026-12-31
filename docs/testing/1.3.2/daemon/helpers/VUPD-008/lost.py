@@ -378,7 +378,7 @@ def judge_words(loss, acted):
               f"{sum(map(bool, good))} of {len(rows)} answers: {texts[:3]}")
         check(7, f"{what} says it in one sentence", texts and all(len(t) <= 300 and len(re.findall(r"[.!?](?:\s|$)", t)) <= 1 for t in texts))
     for what, text in words.items():
-        lines = [line for line in text.splitlines() if gone in line and DO.search(line)]
+        lines = [line for line in text.splitlines() if gone in line and DO.search(line) and not line.startswith("voter_")]
         check(7, f"`{what}` says it too", lines, lines[:2] or text[:400])
 
 
