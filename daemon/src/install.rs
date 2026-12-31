@@ -334,8 +334,9 @@ fn remove_unit(removed: &mut Vec<String>) -> Result<()> {
     if let Some(pid) = daemon_process() {
         let why = stopped.err().map(|e| format!(" ({})", e.message));
         return Err(Error::unavailable(format!(
-            "the daemon still runs as process {pid}{}, so nothing was deleted. End it with \
-             `systemctl kill nca` or `kill {pid}`, then run this again",
+            "the daemon still runs as process {pid}{}, so nothing was deleted. Stop it with \
+             `systemctl stop nca`, or with `kill {pid}` if it was started by hand, then run this \
+             again",
             why.unwrap_or_default()
         )));
     }
