@@ -51,12 +51,21 @@ def look(c, last=[None]):
     return status, cluster, machines
 
 
-def watch(c, seconds, over=lambda *_: False):
-    """Until the update has settled (or `over`), at most so long. Returns whether it did."""
+def updated(status, _, machines):
+    return status.state == "idle" and {m.daemon_version for m in machines} == {TARGET}
+
+
+def well(status, cluster, machines):
+    """The update is over and three controllers vote."""
+    return updated(status, cluster, machines) and cluster.voters_ready == 3 and sum(m.raft_role in ("leader", "follower") for m in machines) == 3
+
+
+def watch(c, seconds, over=updated):
+    """Until `over`, at most so long. Returns whether it was."""
     end = now() + seconds
     while now() < end:
         seen = look(c)
-        if seen and (over(*seen) or seen[0].state == "idle" and {m.daemon_version for m in seen[2]} == {TARGET}):
+        if seen and over(*seen):
             return True
         time.sleep(1)
     return False
@@ -180,14 +189,13 @@ def main():
         elif CASE in ("before-hand", "early", "one", "two"):
             lost = 3 if CASE == "early" else 2
             replace(c, lost)
-            ended = watch(c, 180, lambda s, cluster, m: s.state == "idle" and cluster.voters_ready == 3)
+            ended = watch(c, 180, well)
             say("replaced, and all is well by itself:", ended)
             if not ended:
                 way_out(c)
         still = invoke("docker", "ps", "-a", "--filter", "status=exited", "--filter", f"name={PREFIX}-m", "--format", "{{.Names}}").split()
         say("machines that are off:", still)
-        well = watch(c, 120, lambda s, cluster, m: s.state == "idle" and cluster.voters_ready == 3)
-        say("the end: update over and 3 controllers ready:", well)
+        say("the end: update over and 3 controllers vote:", watch(c, 120, well))
         print(machine(1, "nca update status; nca machines"))
         for name, (summary, rows) in load.stop().items():
             if name == "deploy":
