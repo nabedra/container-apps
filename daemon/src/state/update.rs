@@ -17,6 +17,7 @@ use super::deploy::{append_revision, bump_cluster_revision, cluster_revision, re
 use super::{StateReader, db};
 use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
+use crate::swim::{Liveness, SwimHandle};
 use crate::types::*;
 use crate::update::{Go, SignedRelease, ViewUpdate};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -607,15 +608,28 @@ impl Target {
 
 /// The controller that is away while the update needs it: without its vote no other controller
 /// moves (`update::cluster`), and without its version, or its removal, the update does not end.
-fn waits(c: &Connection, t: &Target, voters: &[MachineId]) -> Result<Option<String>> {
+fn waits(
+    c: &Connection,
+    t: &Target,
+    voters: &[MachineId],
+    swim: &SwimHandle,
+) -> Result<Option<String>> {
     let controllers = super::machines::controllers(c)?;
     let mut machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
     machines.retain(|m| controllers.contains(&m.id));
     let older = |m: &MachineRecord| m.info.daemon_version != t.version;
-    let held = machines.iter().any(|m| m.reachable && older(m));
+    // As `status_of` in `api::admin::machines` says it.
+    let up = |m: &MachineRecord| {
+        m.reachable
+            && !matches!(
+                swim.liveness(m.id),
+                Some(Liveness::Suspect | Liveness::Dead)
+            )
+    };
+    let held = machines.iter().any(|m| up(m) && older(m));
     let away = machines
         .iter()
-        .filter(|m| !m.reachable && (older(m) || held && voters.contains(&m.id)))
+        .filter(|m| !up(m) && (older(m) || held && voters.contains(&m.id)))
         .min_by_key(|m| !voters.contains(&m.id));
     let Some(id) = away.map(|m| m.id) else {
         return Ok(None);
@@ -674,12 +688,16 @@ impl StateReader {
     }
 
     /// (1.3.2) The controller that a running update waits for and what to do, in one sentence.
-    pub(crate) fn update_waits(&self, voters: &[MachineId]) -> Result<Option<String>> {
+    pub(crate) fn update_waits(
+        &self,
+        voters: &[MachineId],
+        swim: &SwimHandle,
+    ) -> Result<Option<String>> {
         self.read(|c| {
             let Some(t) = target(c)?.filter(|t| !t.stopped) else {
                 return Ok(None);
             };
-            waits(c, &t, voters)
+            waits(c, &t, voters, swim)
         })
     }
 
@@ -729,12 +747,13 @@ impl StateReader {
         cluster_id: &str,
         now: Millis,
         voters: &[MachineId],
+        swim: &SwimHandle,
     ) -> Result<Value> {
         self.read(|c| {
             let (automatic, source) = config(c)?;
             let target = target(c)?;
             let reason = match &target {
-                Some(t) if !t.stopped => waits(c, t, voters)?,
+                Some(t) if !t.stopped => waits(c, t, voters, swim)?,
                 stopped => stopped.as_ref().and_then(|t| t.reason.clone()),
             };
             let machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;

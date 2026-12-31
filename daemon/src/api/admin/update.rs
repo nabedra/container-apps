@@ -17,7 +17,7 @@ fn status(r: &Req) -> ApiResult {
     let raft = cluster.raft.as_ref();
     let voters = raft.map_or_else(Vec::new, |raft| raft.committed_membership().voters);
     let id = cluster.identity.cluster.to_string();
-    http::ok(&state.update_status(&id, now_ms(), &voters)?)
+    http::ok(&state.update_status(&id, now_ms(), &voters, &cluster.swim)?)
 }
 
 /// Asks the source on the controller that got the call, commits what it found (which starts the

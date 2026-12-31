@@ -56,6 +56,7 @@ pub(crate) struct Health {
 pub(crate) fn status(
     state: &StateReader,
     raft: &RaftHandle,
+    swim: &crate::swim::SwimHandle,
     membership: &Membership,
     quorum: bool,
 ) -> Result<Health> {
@@ -160,7 +161,7 @@ pub(crate) fn status(
     } else if target == 3 && zones < target {
         health.blocker = Some("reduced zone protection".into());
     }
-    if quorum && let Some(waits) = state.update_waits(&membership.voters)? {
+    if quorum && let Some(waits) = state.update_waits(&membership.voters, swim)? {
         health.blocker = Some(waits);
     }
     Ok(health)
