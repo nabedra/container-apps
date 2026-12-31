@@ -63,8 +63,9 @@ def watch(c, seconds, over=lambda *_: False):
 
 
 def lose(n):
-    invoke("docker", "kill", f"{PREFIX}-m{n}")
-    say(f"machine {n} is off")
+    invoke("docker", "update", "--restart", "no", f"{PREFIX}-m{n}")
+    invoke("docker", "stop", "-t", "0", f"{PREFIX}-m{n}")
+    say(f"machine {n} is off:", invoke("docker", "inspect", "-f", "{{.State.Status}}", f"{PREFIX}-m{n}"))
 
 
 def replace(c, n):
@@ -183,9 +184,11 @@ def main():
             say("replaced, and all is well by itself:", ended)
             if not ended:
                 way_out(c)
+        still = invoke("docker", "ps", "-a", "--filter", "status=exited", "--filter", f"name={PREFIX}-m", "--format", "{{.Names}}").split()
+        say("machines that are off:", still)
         well = watch(c, 120, lambda s, cluster, m: s.state == "idle" and cluster.voters_ready == 3)
         say("the end: update over and 3 controllers ready:", well)
-        print(machine(1, "nca update status; nca machine list"))
+        print(machine(1, "nca update status; nca machines"))
         for name, (summary, rows) in load.stop().items():
             if name == "deploy":
                 say("deploys", {k: summary[k] for k in ("sent", "deploy_ok", "ready", "max_deploy_ms", "max_ready_ms", "errors")})
