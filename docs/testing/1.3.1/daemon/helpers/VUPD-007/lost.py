@@ -2,6 +2,7 @@
 Start it with `run.sh BUILD lost OUT` of VUPD-006 and CASE:
 
   before-hand    controller 2 is off before the update starts. Replaced, then 1.3.1 by hand on controllers 3 and 1
+  daily          controller 2 is off, and the cluster's own daily check starts the update. Then as before-hand
   before-back    controller 2 is off before the update starts, and comes back with its data
   before-first   controller 2 is off and replaced with automatic updates off, and only then the update starts
   early          controller 3 is lost while the first one, 2, still downloads
@@ -149,7 +150,7 @@ def main():
         source("publish", BUILD / TARGET)
         start = lambda: say("nca update:", " / ".join(machine(1, "nca update").splitlines()[:4]))
         stuck = 180
-        if CASE.startswith("before"):
+        if CASE.startswith("before") or CASE == "daily":
             lose(2)
             until("it is seen", lambda: (s := look(c)) and any(m.state != "active" for m in s[2]), 60, 1)
             if CASE == "before-first":
@@ -157,7 +158,13 @@ def main():
                 say("automatic updates:", c.updates.status().automatic)
                 replace(c, 2)
                 say("three controllers ready:", watch(c, 240, lambda s, cluster, m: cluster.voters_ready == 3))
-            start()
+            if CASE == "daily":
+                due = c.updates.status().next_check.timestamp()
+                say(f"no client starts it: the daily check is due in {due - time.time():.0f} s")
+                until("the daily check", lambda: c.updates.status().target, due - time.time() + 60, 1)
+                say(f"found {time.time() - due:.0f} s after that:", c.updates.status().last_check.message)
+            else:
+                start()
             stuck = 660 if CASE == "before-hand" else 180
         elif CASE == "early":
             source("rate", SIZE // 30)
@@ -186,7 +193,7 @@ def main():
             invoke("docker", "start", f"{PREFIX}-m2")
             ended = watch(c, 300)
             say("the update ends by itself then:", ended)
-        elif CASE in ("before-hand", "early", "one", "two"):
+        elif CASE in ("before-hand", "daily", "early", "one", "two"):
             lost = 3 if CASE == "early" else 2
             replace(c, lost)
             ended = watch(c, 180, well)

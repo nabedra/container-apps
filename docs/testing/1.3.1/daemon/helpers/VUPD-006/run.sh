@@ -30,7 +30,8 @@ case $MODE in mix | rare | lost)
     sed -i 's/\[ "m$i" != "$ingress" \] || flags=(--ingress)/case m$i in "$ingress" | m5) flags=(--ingress) ;; esac/' "$shared/cluster.sh"
     grep -q '| m5) flags' "$shared/cluster.sh"
     ;;
-count | rehearse | control)
+esac
+case $MODE-${CASE:-} in count-* | rehearse-* | control-* | lost-daily)
     patch -s "$shared/cluster.sh" "$model/cluster.patch"
     sed 's/left >= 300 \&\& left <= 1020/left >= 480 \&\& left <= 1020/' "$model/first.sh" >"$FIRST"
     grep -q 'left >= 480 ' "$FIRST"
