@@ -71,8 +71,8 @@ def main():
         nodes = {m.id: number(m.address) for m in c.machines.list()}
         ids = {n: i for i, n in nodes.items()}
         for n in sorted(CONTROLLERS):
-            machine(n, """sed -i '0,/{/s//{"snapshot_logs_since_last": 200,/' /etc/nca/config.json
-grep -o '"snapshot_logs_since_last": *[0-9]*' /etc/nca/config.json
+            machine(n, """sed -i 's/"snapshot_logs_since_last": *[0-9]*/"snapshot_logs_since_last": 200/' /etc/nca/config.json
+grep -q '"snapshot_logs_since_last": 200\\b' /etc/nca/config.json
 systemctl restart nca""")
             until(f"m{n} is back", lambda: "answers" in answer(n), 60)
             time.sleep(5)
