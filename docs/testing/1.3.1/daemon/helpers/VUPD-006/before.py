@@ -80,6 +80,11 @@ def wait(what, look, seconds=180):
     return found
 
 
+def waiting(c, app):
+    """Why pods of the app are pending: what they say and what the app's status says."""
+    return " | ".join(str(m) for m in [p.message for p in c.apps.pods(app) if not p.ready] + [c.apps.status(app).message] if m)
+
+
 def make(c):
     started = time.monotonic()
     hosts = {int(m.address.split(":")[0].split(".")[-1]) - 10: m.id for m in c.machines.list()}
@@ -88,7 +93,8 @@ def make(c):
     c.secrets.set("usage-key", "dummy-live-secret")  # what the receiver of VUSE-001 knows
     c.secrets.set("greeting", "hello-from-1.2.12")
     c.deploy(UsageWebhook(url=f"https://{SUBNET}.41:8443/", secret=Secret("usage-key"), every="10s"))
-    print("usage receiver:", c.usage.test())
+    print("usage receiver:", test := c.usage.test())
+    assert test.ok, test
     c.quotas.set({"team": "blue"}, cpu=2, memory="1Gi", pods=4)
     c.quotas.set({"environment": "production"}, cpu=2)
     c.quotas.set({"environment": "staging"}, cpu=4)
@@ -102,7 +108,7 @@ def make(c):
     first.wait_ready(timeout="180s")
     c.quotas.set({"environment": "staging"}, cpu=1)
     wait("two pods of shop, and the third held back", lambda: sum(p.ready for p in c.apps.pods("shop")) == 2
-         and "environment=production" in str(c.apps.status("shop").message))
+         and "environment=production" in waiting(c, "shop"))
     token = c.tokens.create(scope="deploy", workloads=["app/web"])
     (LIVE / "scoped").write_text(token.value)  # 0600: run.sh sets the umask
     wait("sleeper asleep", lambda: "sleeping" in str(c.apps.status("sleeper").message) and not c.apps.pods("sleeper"))

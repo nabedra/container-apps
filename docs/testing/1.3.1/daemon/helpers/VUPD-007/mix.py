@@ -218,7 +218,7 @@ def full(c, ids, old):
     new = c.deploy(one("v2"))
     time.sleep(20)
     status, body, _ = get("one.test")
-    message = c.apps.status("one").message
+    message = before.waiting(c, "one")
     say("the small app waits:", new.status().state, "|", message)
     check(3, "its old pod goes on answering and the status names the CPU", left < 0 and (status, body) == (200, "v1") and "cpu" in str(message).lower())
     at = now()

@@ -95,6 +95,12 @@ docker run -d --name "$FIX_PREFIX-usage" --network "$FIX_PREFIX-net" --ip "$FIX_
     -v "$FIX_WORK/pki/server.crt:/pki/srv.crt:ro" -v "$FIX_WORK/pki/server.key:/pki/srv.key:ro" \
     -v "$root/docs/testing/1.2.5/daemon/helpers/VUSE-001/final/receiver.py:/receiver.py:ro" \
     python:3.11-slim-bookworm python -u /receiver.py >/dev/null
+for ((i = 0; ; i++)); do
+    if curl -sk -o /dev/null -X POST --max-time 2 "https://$FIX_SUBNET.41:8443/"; then break; fi
+    if ((i == 40)); then docker logs "$FIX_PREFIX-usage" | tail -n 20; exit 3; fi
+    sleep .5
+done
+rm -f "$FIX_WORK/usage/batches.ndjson"
 bash "$shared/source.sh" rate 8000000
 export PYTHONDONTWRITEBYTECODE=1
 python3 -u "$check" "$shared"

@@ -54,8 +54,8 @@ def inventory(c):
 
 
 def words(c, app):
-    """What the app's status says of its limit."""
-    found = WORDS.search(str(c.apps.status(app).message))
+    """What its waiting pod says of the limit."""
+    found = WORDS.search(before.waiting(c, app))
     return found and found.group()
 
 
