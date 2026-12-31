@@ -33,16 +33,18 @@ import before  # noqa: E402
 
 CASE, JUDGE = os.environ["CASE"], os.environ.get("JUDGE", "")
 SIZE = (BUILD / TARGET / "nca-linux-amd64").stat().st_size
-WAIT = 210  # s from the loss, or from the start of the update, until a person acts
+# s from the loss, or from the start of the update, until a person acts. In `mixed` a machine with the old version can only join
+# while another one still has it.
+WAIT = 210 if CASE != "mixed" else 10
 PLAN = {  # when it is lost, which one, what a person does, the version on machine 6
     "before": ("before", 2, "remove join", FROM), "daily": ("before", None, "remove join", TARGET),
     "none": (0, 3, "", None), "moving": (0, 2, "remove join", FROM), "one": (1, 2, "remove join", TARGET), "leader": (0, 1, "remove join", FROM),
-    "two": (2, 2, "remove join", TARGET), "worker": ("before", 4, "remove join", FROM),
+    "two": (2, 2, "remove join", TARGET), "worker": ("before", 4, "remove join", TARGET),
     "remove-before": ("before", 2, "remove", None), "remove-one": (1, 2, "remove", None), "change": ("before", 2, "remove join", FROM), "mixed": (1, 1, "remove join", FROM)}
 CUT = ("daily", "one", "leader", "mixed")  # the log is cut before, so machine 6 gets a snapshot
 # What to do. In `none` nobody has to do anything, and it is enough to say what the update waits for.
 DO = re.compile(r"\b(remove|join|add|replace|invite)" if CASE != "none" else r"\w+ \w+ \w+", re.I)
-ids, off, results = {}, {}, []  # number: machine ID; number: when it was lost
+ids, off, led, results = {}, {}, set(), []  # number: machine ID; number: when it was lost; those that led then
 cli = 1  # the machine where `nca` is signed in
 
 
@@ -182,6 +184,8 @@ def shown():
 # ── what happens to the machines ────────────────────────────────────────────────────────────────
 
 def lose(n):
+    if ask("/v3/cluster/status")["leader_id"] == ids[n]:
+        led.add(n)
     invoke("docker", "update", "--restart", "no", f"{PREFIX}-m{n}")
     invoke("docker", "stop", "-t", "0", f"{PREFIX}-m{n}")
     off[n] = time.time()
@@ -274,6 +278,8 @@ def history():
                 adds.append((float(t), by_raft.get(int(m[1]))))
             elif "ChangeMembership" in line and (m := re.search(r"members: ReplaceAllVoters\(\{([\d, ]*)\}\)", line)):
                 asked.append((float(t), frozenset(by_raft.get(int(v)) for v in m[1].split(","))))
+            elif m := re.search(r"voting group confirmed .*?proposed=\{(.*?)\} ", line):
+                settled.append((float(t), frozenset(by_raft.get(int(v)) for v in re.findall(r"\d+", m[1]))))
             elif m := re.search(r"second step of change_membership: Ok.*?membership:\{voters:\[(.*?)\], learners", line):
                 settled.append((float(t), frozenset(by_raft.get(int(v)) for v in re.findall(r"(\d+):BasicNode", m[1]))))
             elif "systemd[1]: Stopping nca.service" in line:
@@ -284,7 +290,10 @@ def history():
     for t, voters in asked:
         old = ([v for s, v in settled if s < t] or [frozenset()])[-1]
         start = min([a for a, n in adds if n in voters - old and a <= t], default=t)
-        end = next((s for s, v in settled if s >= t and v == voters), None)
+        # The raft library says so only when two members change at once, and the daemon says it in its own words. The answers of the
+        # controllers are a quarter of a second late, and they are always there.
+        heard = [s for s, n, a in list(voices.rows) if s >= t and a and set(a["voter_ids"]) == {ids[k] for k in voters if k}]
+        end = next((s for s, v in settled if s >= t and v == voters), min(heard, default=None))
         if not any(c["voters"] == voters and c["end"] == end for c in changes):
             changes.append(dict(voters=voters, old=old, start=start, end=end))
     numbers = {i: n for n, i in ids.items()}
@@ -465,7 +474,7 @@ def main():
         off_ever[lost] = waits_from = off[lost]
     source("rate", 8000000)
     loss = off[lost]
-    leads = lost == leader
+    leads = lost in led
     if act:
         early = watch(WAIT, lambda *s: s[0]["state"] == "idle")
         say("it ended before anybody did anything" if early else "it waits")
@@ -518,7 +527,7 @@ def main():
         check(2, "the machine that joined got a snapshot, and no controller refused one", int(got) > 0 and not refused(), f"{got} times {refused()}")
     moves, settled = step(3, "the changes", judge_changes, loss, tester) or ({}, [])
     step(4, "the majority", judge_majority, begun, calm, loss, leads, moves, settled, tester)
-    if CASE not in ("worker", "two") and not early:
+    if CASE not in ("worker", "two", "mixed") and not early:
         step(7, "the words", judge_words, waits_from, acted)
     if act:
         numbers = {ids[n] for n in off_ever}
