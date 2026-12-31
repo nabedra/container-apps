@@ -591,8 +591,14 @@ def main():
         for what, text in words.items():
             print(f"--- {what}\n{text}\n---")
         spares = {4, 5} if CASE == "kills" else {5}
-        voted = watch((500 if JUDGE or CASE != "kills" else 1300) - WAIT, lambda u, c, m: {ids[n] for n in spares} & set(c["voter_ids"]) and ids[lost] not in c["voter_ids"])
-        spare = next((n for n in spares if ids[n] in ask("/v3/cluster/status")["voter_ids"]), 5)
+        if EASY and TURN:
+            # The version from before the fix stops the update after 10 minutes, and gives no worker a vote while it is open or stopped.
+            say("1.3.1 stopped it:", bool(watch(900, lambda *s: s[0]["state"] == "stopped")))
+            remove(lost)
+            join(FROM)
+            spares = {6}
+        voted = watch(500 - WAIT, lambda u, c, m: {ids[n] for n in spares} & set(c["voter_ids"]) and ids[lost] not in c["voter_ids"])
+        spare = next((n for n in spares if ids[n] in ask("/v3/cluster/status")["voter_ids"]), min(spares))
         acted = voted or time.time()
         check(1, "the worker votes in the place of the lost controller within 7 minutes of the loss, and nobody did anything", voted and voted - loss <= 420, voted and f"{voted - loss:.0f} s")
         voters = voters - {lost} | {spare}
