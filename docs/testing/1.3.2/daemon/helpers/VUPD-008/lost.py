@@ -254,6 +254,12 @@ def restart_in_the_change(n):
 case $line in *"members: AddNodes("*) date +%s.%N >/run/restarted; systemctl restart nca; break ;; esac; done""")
 
 
+def restarted(n):
+    """When that was, or None."""
+    text = machine(n, "cat /run/restarted 2>/dev/null || true")
+    return float(text) if text else None
+
+
 # ── afterwards: the votes and the restarts, from the journals of raft and systemd ───────────────
 
 def history():
@@ -478,7 +484,8 @@ def main():
         done, limit = time.time(), 600 if JUDGE == "control" else 300
         over = watch(limit, ended(voters))
         if CASE == "change":
-            tester = float(machine(leader, "cat /run/restarted"))
+            tester = restarted(leader)
+            check(3, "control: the leader was restarted while machine 6 was being made a voter", tester)
         check(1, "every machine runs the new version and the update is over within 3 minutes of the last command, with nobody touching a program",
               over and over - done <= 180, over and f"{over - done:.0f} s after it, {over - loss:.0f} s after the loss")
     else:
@@ -628,18 +635,26 @@ def outside():
     time.sleep(60)
     look()
     say("machine 2, removed, says:", *told(2))
-    say("machine 6 joins, and the leader is lost")
+    say("machine 6 joins, and the leader's daemon is restarted in that change. Then the leader is lost")
+    restart_in_the_change(leader)
     join(FROM)
-    watch(60, lambda u, c, m: ids[6] in c["voter_ids"])
+    watch(60, lambda u, c, m: ids[6] in c["voter_ids"] and c["voters_ready"] == 3)
+    tester = restarted(leader)
     sign_in(6)
     globals().update(cli=6, anchor=6)
     time.sleep(20)
+    leader = next(n for n, i in ids.items() if i == ask("/v3/cluster/status")["leader_id"])
+    if leader == 6:
+        sign_in(5)
+        globals().update(cli=5, anchor=5)
+    say("the leader now:", leader)
     lose(leader)
     off_ever[leader] = off[leader]
     watch(60, lambda *_: False)
     for start, seconds in voices.gaps(at - 10, time.time()):
         print(f"no majority heard for {seconds:.1f} s,", {n: round(start - t, 1) for n, t in off_ever.items()}, "s after each loss")
     changes, _, stops, _ = history()
+    print("the restart of the tester is in a change:", tester, [c for c in changes if tester and c["start"] <= tester <= (c["end"] or tester)])
     for ch in changes:
         print("vote:", sorted(ch["old"], key=str), "->", sorted(ch["voters"], key=str), "took", ch["end"] and round(ch["end"] - ch["start"], 2), "s")
     print("containers that are not as before:", kept(old, set(off_ever)))
