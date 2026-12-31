@@ -715,8 +715,9 @@ fn answer(
     need: LogIndex,
 ) -> Result<(Option<ViewDelta>, LogIndex, bool)> {
     let voter = voter_of(state);
-    let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
+    // Out of the sections: their hash must not change with every commit.
+    let applied = std::mem::take(&mut sec.cursor);
     // A view that names a stop gate lists endpoints from at least that withdrawal: the
     // machine that loads it reports it no longer sends to the withdrawn pods (decision 55).
     // So does a view that names a stop gate of a pod on this machine: the machine stops
@@ -759,7 +760,9 @@ fn answer(
         .filter_map(|m| b.routes.get(m).cloned())
         .collect();
     let pairs = b.pairs.clone();
-    let to = applied.max(at);
+    // The index of the pods, also when the endpoints are newer: a view that claims a later index
+    // than its pods have lets a voter that is behind take the newest pods away again.
+    let to = applied;
     let digest = reach
         .iter()
         .filter_map(|a| b.apps.get(a))
@@ -1400,7 +1403,7 @@ fn build_sections(
     };
     let view = View {
         machine,
-        cursor: 0,
+        cursor: source.at,
         settings: source.settings,
         record: source.record,
         allocations,
@@ -2184,8 +2187,9 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             Ok(delta) => {
                 failures = 0;
                 ctx.view.answered(addr);
-                if delta.to < cursor {
-                    // A lagging voter: its answer is older than what we hold.
+                let endpoints_at = held.as_ref().map_or(0, |v| v.endpoints_at);
+                if delta.to < cursor || (1..endpoints_at).contains(&delta.endpoints_at) {
+                    // A lagging voter: its pods or its endpoints are older than what we hold.
                     next += 1;
                     continue;
                 }
