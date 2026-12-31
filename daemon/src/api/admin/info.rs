@@ -43,8 +43,10 @@ pub async fn cluster_status(r: Req) -> ApiResult {
     }
     let (settings, counts) = state.cluster_overview()?;
     let (leader, membership, quorum_available) = raft.status_view();
-    let health =
-        crate::cluster::voters::status(state, raft, &cluster.swim, &membership, quorum_available)?;
+    let mut health = crate::cluster::voters::status(state, raft, &membership, quorum_available)?;
+    if quorum_available && let Some(waits) = super::update::waits(&r).await? {
+        health.blocker = Some(waits);
+    }
     let mut voters: Vec<String> = membership.voters.iter().map(|v| v.to_string()).collect();
     voters.sort();
     ok(&ClusterStatus {

@@ -3,12 +3,11 @@
 //! further edit, even if a different leader now owns the work.
 
 use super::{Membership, Metrics, RaftHandle, caught_up, membership_from};
-use crate::cluster::voters::LOSS;
-use crate::update::cluster::quorum_without;
+use crate::update::cluster::{lost, quorum_without};
 use crate::{
     Error, Result,
     state::StateReader,
-    types::{MachineId, now_ms},
+    types::{Command, Entry, MachineId, UpdateOp, now_ms},
 };
 use openraft::{ChangeMembers, Precondition, vote::RaftLeaderId};
 use std::collections::BTreeSet;
@@ -76,19 +75,6 @@ impl RaftHandle {
         committed(&self.metrics())
     }
 
-    /// (1.3.2) The controller that moves to the target of an update now. The voting group stays
-    /// as it is meanwhile, unless that one is lost: away for as long as any lost voter.
-    pub(crate) fn controller_moves(&self) -> Result<Option<MachineId>> {
-        let reader = self.inner.store.reader();
-        let Some(m) = reader.controller_moving()? else {
-            return Ok(None);
-        };
-        let lost = now_ms() - m.since >= LOSS.as_millis() as i64
-            && self.acked_within(m.machine, LOSS) != Some(true)
-            && reader.machine(m.machine)?.is_some_and(|r| !r.reachable);
-        Ok((!lost).then_some(m.machine))
-    }
-
     pub(crate) async fn remove_learner(&self, id: MachineId) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
         self.confirm_quorum().await?;
@@ -115,6 +101,51 @@ impl RaftHandle {
         Ok(())
     }
 
+    /// The grant of a restart may still be on its way through the log: one of the leader
+    /// before, or one whose answer never came. The membership lock keeps new ones out.
+    async fn grants_applied(&self) -> Result<()> {
+        let log = self.metrics().last_log_index;
+        self.inner
+            .raft
+            .wait(Some(self.inner.cfg.propose_timeout))
+            .applied_index_at_least(log, "the grants of restarts")
+            .await
+            .map(drop)
+            .map_err(|e| Error::unavailable(e.to_string()))
+    }
+
+    /// (1.3.2) Before `id` is removed, with nothing between this and the write: when it is a
+    /// controller that was told to move, the update records that it was lost on the way. Else
+    /// the next one would take its turn as if nothing had happened.
+    pub(super) async fn give_up_move(&self, id: MachineId) -> Result<()> {
+        self.grants_applied().await?;
+        let reader = self.inner.store.reader();
+        let plan = reader.update_plan()?;
+        let (machines, controllers) = reader.update_machines()?;
+        let moving = plan.moving.iter().find(|m| m.machine == id);
+        let (Some(target), Some(moving), true) = (plan.target, moving, controllers.contains(&id))
+        else {
+            return Ok(());
+        };
+        let proven = machines.iter().any(|m| {
+            m.id != id
+                && m.reachable
+                && controllers.contains(&m.id)
+                && m.info.daemon_version == target.version
+        });
+        let op = UpdateOp::Failed {
+            machine: id,
+            attempt: moving.attempt,
+            reason: lost(&target.version, proven),
+        };
+        let entry = Entry {
+            at: now_ms(),
+            idempotency: None,
+            command: Command::Update { op },
+        };
+        self.append(entry).await?.0.map(drop)
+    }
+
     /// Retain displaced controllers as learners. A planned departure removes
     /// its learner in a later pass, after confirming the new majority.
     pub(crate) async fn set_voters(
@@ -127,15 +158,7 @@ impl RaftHandle {
     ) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
         self.confirm_quorum().await?;
-        // The grant of a restart may still be on its way through the log: one of the leader
-        // before, or one whose answer never came. The lock keeps new ones out.
-        let log = self.metrics().last_log_index;
-        self.inner
-            .raft
-            .wait(Some(self.inner.cfg.propose_timeout))
-            .applied_index_at_least(log, "the log before a change of the voters")
-            .await
-            .map_err(|e| Error::unavailable(e.to_string()))?;
+        self.grants_applied().await?;
         let m = self.require_leader()?;
         if m.current_term != term
             || !applied(&m)
@@ -177,7 +200,7 @@ impl RaftHandle {
             if !handover && !departing && target.len() != wanted {
                 return Err(Error::conflict("the voter target changed"));
             }
-            if let Some(id) = self.controller_moves()? {
+            if let Some(id) = reader.controller_moving()? {
                 return Err(Error::conflict(format!("controller {id} is being updated")));
             }
         }

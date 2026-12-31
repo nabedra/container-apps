@@ -56,7 +56,6 @@ pub(crate) struct Health {
 pub(crate) fn status(
     state: &StateReader,
     raft: &RaftHandle,
-    swim: &crate::swim::SwimHandle,
     membership: &Membership,
     quorum: bool,
 ) -> Result<Health> {
@@ -107,7 +106,7 @@ pub(crate) fn status(
             })
             .sum::<Result<usize>>()?;
         let missing = target.saturating_sub(staying + spare);
-        if let Some(id) = raft.controller_moves()? {
+        if let Some(id) = state.controller_moving()? {
             health.blocker = Some(format!("waiting for controller {id} to finish its update"));
         } else if !super::activation::pending_promotions(state)?.is_empty() {
             health.action = "prepare controllers".into();
@@ -161,10 +160,25 @@ pub(crate) fn status(
     } else if target == 3 && zones < target {
         health.blocker = Some("reduced zone protection".into());
     }
-    if quorum && let Some(waits) = state.update_waits(&membership.voters, swim)? {
-        health.blocker = Some(waits);
-    }
     Ok(health)
+}
+
+/// (1.3.2) Whether controllers that are up complete the voting group soon.
+pub(crate) fn growing(
+    state: &StateReader,
+    raft: &RaftHandle,
+    members: &Membership,
+) -> Result<bool> {
+    let mut snap = state.cron_inputs()?;
+    let missing = target(&snap.machines).saturating_sub(members.voters.len());
+    if missing == 0 {
+        return Ok(false);
+    }
+    machines::fill_liveness(state, &mut snap);
+    Ok(
+        candidates(state, raft, &snap, members, false)?.len() >= missing
+            || !super::activation::pending_promotions(state)?.is_empty(),
+    )
 }
 
 #[derive(Default)]
@@ -227,10 +241,10 @@ impl LeaderTask for VoterTask {
                 return ctx.raft.remove_learner(id).await;
             }
         }
-        // (1.3.2) An open update does not hold a change back, only a controller that moves now
-        // and is not lost.
-        // `update::cluster` in turn moves none while the group changes or misses a voter.
-        if ctx.raft.controller_moves()?.is_some() {
+        // (1.3.2) An open update does not hold a change back, only a controller that moves now.
+        // `update::cluster` gives it up when it is lost, and moves none while the group changes
+        // or misses a voter.
+        if ctx.state.controller_moving()?.is_some() {
             return Ok(());
         }
         let mut keep: BTreeSet<_> = members

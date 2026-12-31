@@ -13,7 +13,8 @@
 //! moves. Each side looks again when it writes, under one lock and with the whole log applied
 //! (`raft::voters`). Neither waits for the other for good: a change that is open is finished
 //! whatever the update does, and a move ends by itself: done, failed or, when the controller
-//! is lost, with its vote. The update then goes on without it.
+//! is lost, given up. The release may be what took it down, so the others go on without it only
+//! while a controller that runs the target is reachable. Else the update stays stopped.
 
 use super::SignedRelease;
 use super::release::Release;
@@ -39,9 +40,22 @@ const SILENT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// longest download (`source`), the restart and the guard together.
 const MOVE_TIMEOUT: Duration = Duration::from_secs(45 * 60);
 
-/// Why a controller that was lost while it moved is given up. The update does not stay stopped
-/// for it: the voting group does without it, so the others can move.
-const LOST: &str = "it was lost during its restart and has no vote any more";
+/// How the reason starts for a controller that was lost or removed while it moved: the update
+/// goes on by itself once a controller that runs the target is reachable.
+const LOST: &str = "it was lost on its way to nca";
+
+/// Why such a controller is given up. `proven`: another one that runs `version` is reachable.
+pub(crate) fn lost(version: &str, proven: bool) -> String {
+    let next = "`nca update` tries again once the voting group is whole";
+    if proven {
+        format!(
+            "{LOST} {version}; the others go on while a controller that runs it is reachable, \
+             else {next}"
+        )
+    } else {
+        format!("{LOST} {version} and no reachable controller runs {version} yet: {next}")
+    }
+}
 
 /// The first check after `base`: a fixed time of day (of each [`CHECK_INTERVAL`]) that depends
 /// on the cluster's id, so that clusters are spread over the day.
@@ -95,9 +109,8 @@ pub struct UpdateTask {
     checking: Option<tokio::task::JoinHandle<()>>,
     /// Since when a machine that moves is not reachable.
     silent: HashMap<MachineId, Instant>,
-    /// When a controller that moves came back. It may have been away for longer than a move
-    /// takes.
-    back: HashMap<MachineId, Instant>,
+    /// Since when a voter waits for its turn because the voting group grows.
+    growing: Option<Instant>,
 }
 
 impl Drop for UpdateTask {
@@ -125,7 +138,7 @@ impl LeaderTask for UpdateTask {
             Some(target) => self.advance(ctx, &plan, target).await,
             None => {
                 self.silent.clear();
-                self.back.clear();
+                self.growing = None;
                 Ok(())
             }
         }
@@ -138,14 +151,18 @@ async fn propose(ctx: &LeaderContext, op: UpdateOp) -> Result<()> {
 }
 
 /// Goes on with the release that the cluster was moving to, as a check does that finds it again.
+/// One that a check would refuse for the machines there are now stays stopped.
 async fn go_on(ctx: &LeaderContext, target: &Target) -> Result<()> {
-    let signed = &target.release;
-    let release = Release::verified(signed.manifest.as_bytes(), signed.signature.as_bytes())
-        .map_err(Error::invalid)?;
+    let (_, versions, architectures) = ctx.state.update_inputs()?;
+    let Some(release) = (target.release.verify().ok())
+        .filter(|release| release.offers(&versions, &architectures) == Ok(true))
+    else {
+        return Ok(());
+    };
     let found = UpdateFound::Offer {
         version: release.version,
         updates_from: release.updates_from,
-        release: signed.clone(),
+        release: target.release.clone(),
         leader: target.leader,
     };
     let by_hand = true;
@@ -200,10 +217,13 @@ impl UpdateTask {
             .collect();
         let membership = ctx.raft.membership();
         let voters: BTreeSet<MachineId> = membership.voters.iter().copied().collect();
-        self.give_up(ctx, plan, &up, &controllers, &voters).await?;
+        // A controller that runs the target and is reachable is the sign that the release works.
+        let moved = |m: &&MachineRecord| !older(m) && controllers.contains(&m.id);
+        let proven = machines.iter().filter(moved).any(|m| up.contains(&m.id));
+        self.give_up(ctx, plan, target, &up, &controllers, proven)
+            .await?;
         if target.stopped {
-            // `give_up` did the first half, perhaps on a leader that is gone.
-            if target.reason.as_ref().is_some_and(|r| r.ends_with(LOST)) {
+            if proven && target.reason.as_ref().is_some_and(|r| r.contains(LOST)) {
                 return go_on(ctx, target).await;
             }
             return Ok(());
@@ -233,6 +253,19 @@ impl UpdateTask {
             });
             if !moving.is_empty() || moved_behind || !quorum_without(next.id, &voters, &current) {
                 return Ok(());
+            }
+            // Those that moved are all away: this release does not take another one down.
+            if !proven && machines.iter().any(|m| moved(&m)) {
+                return Ok(());
+            }
+            // A bigger group can spare a voter. One that never gets there does not hold up the
+            // update for good.
+            if crate::cluster::voters::growing(&ctx.state, &ctx.raft, &membership)? {
+                if self.growing.get_or_insert_with(Instant::now).elapsed() < SILENT_TIMEOUT {
+                    return Ok(());
+                }
+            } else {
+                self.growing = None;
             }
             if next.id == ctx.me && voters.len() > 1 {
                 let heir = machines
@@ -268,23 +301,22 @@ impl UpdateTask {
     }
 
     /// A machine that was told to move and never comes back stops the update too. A controller
-    /// does not: the update waits until it is back, removed or replaced (`cluster::voters`).
+    /// is lost as at any other time (`cluster::voters`), and once that is recorded the voting
+    /// group can change.
     async fn give_up(
         &mut self,
         ctx: &LeaderContext,
         plan: &Plan,
+        target: &Target,
         up: &BTreeSet<MachineId>,
         controllers: &BTreeSet<MachineId>,
-        voters: &BTreeSet<MachineId>,
+        proven: bool,
     ) -> Result<()> {
-        for id in up {
-            if self.silent.remove(id).is_some() && controllers.contains(id) {
-                self.back.insert(*id, Instant::now());
-            }
-        }
+        // Without its quorum this leader can't tell who is away.
+        let quorum = ctx.raft.quorum_lease(ctx.term).is_some_and(|l| l.holds);
         let moves = |id: &MachineId| plan.moving.iter().any(|m| m.machine == *id);
-        self.silent.retain(|id, _| moves(id));
-        self.back.retain(|id, _| moves(id));
+        self.silent
+            .retain(|id, _| quorum && moves(id) && !up.contains(id));
         for m in &plan.moving {
             let minutes = |d: Duration| d.as_secs() / 60;
             let id = m.machine;
@@ -292,21 +324,17 @@ impl UpdateTask {
                 true => Duration::ZERO,
                 false => self.silent.entry(id).or_insert_with(Instant::now).elapsed(),
             };
-            let back = self
-                .back
-                .get(&id)
-                .is_some_and(|at| at.elapsed() < MOVE_TIMEOUT);
-            let reason = if controllers.contains(&id) && !up.contains(&id) {
-                if voters.contains(&id) || silent < LOSS {
-                    continue;
-                }
-                LOST.to_string()
+            let reason = if controllers.contains(&id)
+                && silent >= LOSS
+                && ctx.raft.acked_within(id, LOSS) != Some(true)
+            {
+                lost(&target.version, proven)
             } else if silent >= SILENT_TIMEOUT {
                 format!(
                     "the machine has not been reachable for {} minutes",
                     minutes(SILENT_TIMEOUT)
                 )
-            } else if now_ms() - m.since >= MOVE_TIMEOUT.as_millis() as i64 && !back {
+            } else if now_ms() - m.since >= MOVE_TIMEOUT.as_millis() as i64 {
                 format!(
                     "the machine did not finish within {} minutes",
                     minutes(MOVE_TIMEOUT)
@@ -314,16 +342,12 @@ impl UpdateTask {
             } else {
                 continue;
             };
-            let lost = reason == LOST;
             let op = UpdateOp::Failed {
                 machine: id,
                 attempt: m.attempt,
                 reason,
             };
             propose(ctx, op).await?;
-            if lost && let Some(target) = &plan.target {
-                go_on(ctx, target).await?;
-            }
         }
         Ok(())
     }

@@ -17,8 +17,8 @@ use super::deploy::{append_revision, bump_cluster_revision, cluster_revision, re
 use super::{StateReader, db};
 use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
-use crate::swim::{Liveness, SwimHandle};
 use crate::types::*;
+use crate::update::machine::GUARD_TIMEOUT;
 use crate::update::{Go, SignedRelease, ViewUpdate};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
@@ -606,44 +606,46 @@ impl Target {
     }
 }
 
-/// The controller that is away while the update needs it: without its vote no other controller
+/// How long a controller is away before the status calls it lost: longer than it takes to start
+/// again, and for one that moves longer than the guard needs to put the old version back.
+const AWAY: Duration = Duration::from_secs(60);
+const AWAY_MOVING: Duration = Duration::from_secs(30).saturating_add(GUARD_TIMEOUT);
+
+/// The controller that is lost while the update needs it: without its vote no other controller
 /// moves (`update::cluster`), and without its version, or its removal, the update does not end.
+/// `away`: whether a machine was neither reachable nor copying the log for that long.
 fn waits(
     c: &Connection,
     t: &Target,
     voters: &[MachineId],
-    swim: &SwimHandle,
+    away: &dyn Fn(&MachineRecord, Duration) -> bool,
 ) -> Result<Option<String>> {
     let controllers = super::machines::controllers(c)?;
+    let moving = moving(c)?;
     let mut machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
     machines.retain(|m| controllers.contains(&m.id));
     let older = |m: &MachineRecord| m.info.daemon_version != t.version;
-    let moving = moving(c)?;
-    // As `status_of` in `api::admin::machines` says it. One that moves restarts, so it is away
-    // only once the cluster has recorded that, a minute later.
-    let up = |m: &MachineRecord| {
-        m.reachable
-            && (moving.iter().any(|o| o.machine == m.id)
-                || !matches!(
-                    swim.liveness(m.id),
-                    Some(Liveness::Suspect | Liveness::Dead)
-                ))
-    };
-    let held = machines.iter().any(|m| up(m) && older(m));
-    let away = machines
-        .iter()
-        .filter(|m| !up(m) && (older(m) || held && voters.contains(&m.id)))
-        .min_by_key(|m| !voters.contains(&m.id));
-    let Some(id) = away.map(|m| m.id) else {
+    let (lost, up): (Vec<_>, Vec<_>) = machines.iter().partition(|m| {
+        let moves = moving.iter().any(|o| o.machine == m.id);
+        away(m, if moves { AWAY_MOVING } else { AWAY })
+    });
+    let held = up.iter().any(|m| older(m));
+    let proven = up.iter().any(|m| !older(m));
+    let voter = |m: &MachineRecord| voters.contains(&m.id);
+    let Some(m) = lost
+        .into_iter()
+        .filter(|m| older(m) || held && (voter(m) || !proven))
+        .min_by_key(|m| !voter(m))
+    else {
         return Ok(None);
     };
-    let first = match voters.contains(&id) {
-        true => ", best after another controller has joined",
-        false => "",
+    let (id, first) = match voter(m) {
+        true => (m.id, "let another controller join and "),
+        false => (m.id, ""),
     };
     Ok(Some(format!(
-        "the update waits for controller {id}, which is not reachable: start it again, or run \
-         `nca machine remove {id} --force`{first}"
+        "the update waits for controller {id}, which is not reachable: start it again or, if it \
+         won't come back, {first}remove it with `nca machine remove {id} --force`"
     )))
 }
 
@@ -679,12 +681,11 @@ impl StateReader {
     }
 
     /// (1.3.2) The controller that was told to move to the target and has not reported it.
-    pub(crate) fn controller_moving(&self) -> Result<Option<Moving>> {
+    pub(crate) fn controller_moving(&self) -> Result<Option<MachineId>> {
         self.read(|c| {
             let controllers = super::machines::controllers(c)?;
-            Ok(moving(c)?
-                .into_iter()
-                .find(|m| controllers.contains(&m.machine)))
+            let mut moving = moving(c)?.into_iter().map(|m| m.machine);
+            Ok(moving.find(|id| controllers.contains(id)))
         })
     }
 
@@ -692,13 +693,13 @@ impl StateReader {
     pub(crate) fn update_waits(
         &self,
         voters: &[MachineId],
-        swim: &SwimHandle,
+        away: &dyn Fn(&MachineRecord, Duration) -> bool,
     ) -> Result<Option<String>> {
         self.read(|c| {
             let Some(t) = target(c)?.filter(|t| !t.stopped) else {
                 return Ok(None);
             };
-            waits(c, &t, voters, swim)
+            waits(c, &t, voters, away)
         })
     }
 
@@ -742,19 +743,18 @@ impl StateReader {
         })
     }
 
-    /// `GET /v3/update`.
+    /// `GET /v3/update`. `waits`: what [`StateReader::update_waits`] says on the leader.
     pub fn update_status(
         &self,
         cluster_id: &str,
         now: Millis,
-        voters: &[MachineId],
-        swim: &SwimHandle,
+        waits: Option<String>,
     ) -> Result<Value> {
         self.read(|c| {
             let (automatic, source) = config(c)?;
             let target = target(c)?;
             let reason = match &target {
-                Some(t) if !t.stopped => waits(c, t, voters, swim)?,
+                Some(t) if !t.stopped => waits,
                 stopped => stopped.as_ref().and_then(|t| t.reason.clone()),
             };
             let machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
