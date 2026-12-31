@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 HEADER = ["id", "type", "functionality", "name", "specification", "pass_criteria"]
-COUNTS = {"daemon": 1}
+COUNTS = {"daemon": 2}
 STATES = {"PENDING", "PARTIAL_PASS", "BLOCKED", "FAIL", "PASS"}
 
 
