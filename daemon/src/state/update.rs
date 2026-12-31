@@ -662,8 +662,12 @@ impl Target {
 const AWAY: Duration = Duration::from_secs(60);
 const AWAY_MOVING: Duration = Duration::from_secs(30).saturating_add(GUARD_TIMEOUT);
 
+/// What every sentence about a lost controller has, and nothing else that the status says.
+pub(crate) const REMOVE: &str = "remove it with `nca machine remove";
+
 /// The controller that is lost while the update needs it: without its vote no other controller
 /// moves (`update::cluster`), and without its version, or its removal, the update does not end.
+/// Once the update has stopped: the one that is lost and still votes.
 /// `away`: whether a machine was neither reachable nor copying the log for that long.
 fn waits(
     c: &Connection,
@@ -685,7 +689,10 @@ fn waits(
     let voter = |m: &MachineRecord| voters.contains(&m.id);
     let Some(m) = lost
         .into_iter()
-        .filter(|m| older(m) || held && (voter(m) || !proven))
+        .filter(|m| match t.stopped {
+            true => voter(m),
+            false => older(m) || held && (voter(m) || !proven),
+        })
         .min_by_key(|m| !voter(m))
     else {
         return Ok(None);
@@ -694,9 +701,12 @@ fn waits(
         true => (m.id, "let another controller join and "),
         false => (m.id, ""),
     };
+    let what = match t.stopped {
+        true => format!("controller {id} is not reachable"),
+        false => format!("the update waits for controller {id}, which is not reachable"),
+    };
     Ok(Some(format!(
-        "the update waits for controller {id}, which is not reachable: start it again or, if it \
-         won't come back, {first}remove it with `nca machine remove {id} --force`"
+        "{what}: start it again or, if it won't come back, {first}{REMOVE} {id} --force`"
     )))
 }
 
@@ -740,17 +750,16 @@ impl StateReader {
         })
     }
 
-    /// (1.3.2) The controller that a running update waits for and what to do, in one sentence.
+    /// (1.3.2) The controller that an update waits for, or that is lost and still votes after the
+    /// update stopped, and what to do, in one sentence.
     pub(crate) fn update_waits(
         &self,
         voters: &[MachineId],
         away: &dyn Fn(&MachineRecord, Duration) -> bool,
     ) -> Result<Option<String>> {
-        self.read(|c| {
-            let Some(t) = target(c)?.filter(|t| !t.stopped) else {
-                return Ok(None);
-            };
-            waits(c, &t, voters, away)
+        self.read(|c| match target(c)? {
+            Some(t) => waits(c, &t, voters, away),
+            None => Ok(None),
         })
     }
 
