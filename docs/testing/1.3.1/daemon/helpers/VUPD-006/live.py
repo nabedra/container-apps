@@ -169,6 +169,11 @@ class Load:
 TABLES = """
 import hashlib, json, sqlite3, sys
 db = sqlite3.connect("file:/d/state.db?mode=ro", uri=True, isolation_level=None)
+if sys.argv[1:]:  # the negative control: one changed row, in a copy
+    copy = sqlite3.connect(":memory:", isolation_level=None)
+    db.backup(copy)
+    copy.execute("UPDATE quota SET pods = COALESCE(pods, 0) + 1 WHERE rowid = (SELECT MIN(rowid) FROM quota)")
+    db = copy
 db.text_factory = bytes
 db.execute("BEGIN")
 out = {}
@@ -181,13 +186,13 @@ print(json.dumps(out))
 """
 
 
-def tables():
-    """{controller: {table: [rows, digest]}}, each in one read transaction."""
+def tables(spoiled=None):
+    """{controller: {table: [rows, digest]}}, each in one read transaction. `spoiled`: the controller whose copy gets a changed row."""
     found, threads = {}, []
     for n in sorted(CONTROLLERS):
         def read(n=n):
             found[n] = json.loads(invoke("docker", "run", "--rm", "-v", f"{PREFIX}-m{n}-data:/d", "python:3.11-slim-bookworm",
-                                         "python", "-c", TABLES))
+                                         "python", "-c", TABLES, *["spoil"] * (n == spoiled)))
         threads.append(threading.Thread(target=read))
         threads[-1].start()
     for thread in threads:
@@ -195,10 +200,10 @@ def tables():
     return found
 
 
-def same_tables(tries=60):
+def same_tables(spoiled=None, tries=60):
     """Compares the three at one entry of the log: that entry or None, the tables that differ, and how many there are."""
     for _ in range(tries):
-        found = list(tables().values())
+        found = list(tables(spoiled).values())
         if len(found) == 3 and len({f["at"] for f in found}) == 1:
             names = set().union(*found)
             return found[0]["at"], sorted(t for t in names if len({json.dumps(f.get(t)) for f in found}) != 1), len(names) - 1

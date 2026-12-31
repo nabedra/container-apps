@@ -3,6 +3,7 @@
 #   count          the check                              rehearse        the same, and it judges nothing
 #   control        the negative control                   quick           rehearse, with the update started by hand
 #   control-quick  the control, its first part by hand
+#   mix, rare      ../VUPD-007/mix.py and rare.py
 set -euo pipefail
 umask 077
 here=$(realpath "$(dirname "$0")")
@@ -22,11 +23,19 @@ mkdir "$FIX_WORK"
 cp -r docs/testing/1.2.4/daemon/helpers/shared "$FIX_WORK/shared"
 shared="$FIX_WORK/shared/final"
 sed -i "s|^ROOT=.*|ROOT=$root|" "$shared/common.sh"
-if [[ $MODE != *quick ]]; then
+check=$here/check.py
+case $MODE in mix | rare)
+    check=$here/../VUPD-007/$MODE.py
+    # Machine 5, a worker, is an ingress machine too.
+    sed -i 's/\[ "m$i" != "$ingress" \] || flags=(--ingress)/case m$i in "$ingress" | m5) flags=(--ingress) ;; esac/' "$shared/cluster.sh"
+    grep -q '| m5) flags' "$shared/cluster.sh"
+    ;;
+count | rehearse | control)
     patch -s "$shared/cluster.sh" "$model/cluster.patch"
     sed 's/left >= 300 \&\& left <= 1020/left >= 480 \&\& left <= 1020/' "$model/first.sh" >"$FIRST"
     grep -q 'left >= 480 ' "$FIRST"
-fi
+    ;;
+esac
 
 cd "$build"
 function sign() { # DIR VERSION [WORDS...]
@@ -88,4 +97,4 @@ docker run -d --name "$FIX_PREFIX-usage" --network "$FIX_PREFIX-net" --ip "$FIX_
     python:3.11-slim-bookworm python -u /receiver.py >/dev/null
 bash "$shared/source.sh" rate 8000000
 export PYTHONDONTWRITEBYTECODE=1
-python3 -u "$here/check.py" "$shared"
+python3 -u "$check" "$shared"

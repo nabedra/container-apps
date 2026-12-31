@@ -26,10 +26,12 @@ fi
 # About 1% of a CPU, so that the CPU that the usage records count is worth a comparison.
 BUSY = "(while :; do i=0; while [ $i -lt 4000 ]; do i=$((i+1)); done; sleep 1; done) &\n"
 SERVER = """
-import http.server, os
+import http.server, os, time
 version = os.environ["VERSION"]
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if version.startswith("hang") and self.path != "/health":
+            time.sleep(600)
         self.send_response(500 if version.startswith("bad") and self.path != "/health" else 200)
         self.send_header("Content-Length", str(len(version)))
         self.end_headers()
@@ -59,9 +61,10 @@ def web():
                 routes=[Route("web.test", https=False)])
 
 
-def front(version="v1"):
-    return App("front", image=PYTHON, command=["python", "-uc", SERVER], env={"VERSION": version}, port=8080, health="/health",
-               scale=3, routes=[Route("front.test", https=False)], **SMALL)
+def front(version="v1", name="front"):
+    """Its versions: v... answers, bad... answers 500, hang... never answers. Each says that it is healthy."""
+    return App(name, image=PYTHON, command=["python", "-uc", SERVER], env={"VERSION": version}, port=8080, health="/health",
+               scale=3, routes=[Route(name + ".test", https=False)], **SMALL)
 
 
 def store(version="v1", script=FILES):
