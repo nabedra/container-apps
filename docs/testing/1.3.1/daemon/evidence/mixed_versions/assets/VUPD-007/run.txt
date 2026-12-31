@@ -1,0 +1,69 @@
+v1.2.12 821c59b81575a77556e80e4e124327ac13020bb3
+candidate 2813097206e58cec6c99267028cf0202574b099b, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+Signature Verified Successfully
+nca-linux-amd64: OK
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run 07e7669f391c8a9928e8e3991089a433482e50bc515b4b27fe9d1eed25934bde, 37240856 bytes
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run 99fb9d0125dede7a46ef741babc2ea55b9c9e981f5c1a7f6afdd2eda7de3fb0e, 41874064 bytes
+1.2.12 offers ["1.2.12",["1.2.11"]]
+1.3.1 offers ["1.3.1",["1.2.12","1.3.0"]]
+7.0.0-1024-azure x86_64
+docker 29.4.2, 4 CPUs
+up   35s ready
+PASS (0) three controllers and two workers on 1.2.12
+[   7.8 s] worker 4 is off: suspect
+[  31.0 s] worker 5 before the move: allocatable 3.75 CPU, allocated 3.75
+PASS (3) the worker is full before the update
+[  31.1 s] leader 1 | the update starts: updating
+[  39.5 s] hold: machine 3 downloads for 170 s, updated [2]
+PASS (0) at the first hold the leader is still on 1.2.12
+PASS (4) sandbox is refused by the updated controller 2: 409 conflict: sandboxes require every controller and worker to finish updating to nca 1.3.0 or later (request req_448d0d6cbd484c0da5aab665f675701b)
+PASS (4) no maximum is refused by the updated controller 2: 409 conflict: max_cpu or max_memory "unlimited" needs nca 1.3.1 on every machine: try again once the update of the cluster is over (request req_c3d653fd0c1a45a590bf07d752af3c7a)
+PASS (4) reserved limit is refused by the updated controller 2: 409 conflict: a quota with reserved_cpu_milli or reserved_memory_bytes needs nca 1.3.1 on every machine: try again once the update of the cluster is over (request req_bddc3ad825bd47959764af51036e5c64)
+PASS (4) sandbox is refused by the older controller 1: 404 not_found: no such route (request req_ace8b5a6052f4ac09b6784aa53004c1e)
+PASS (4) no maximum is refused by the older controller 1: 400 invalid: resources[0].max_cpu: None (no maximum) needs nca 1.3.1 on every machine of the cluster (request req_762c702251f64ee79838382968b7ba9a)
+PASS (4) reserved limit is refused by the older controller 1: 400 invalid: reserved_cpu_milli: unknown field (request req_019c8a0fb76a4d75a04c3728135769c5)
+[ 109.8 s] stage old-leader: (s after the deploy, its state, old containers that run) [(5.0, 'pending', 3), (10.7, 'failed', 3)]
+[ 131.1 s] stage old-leader, old ingress 1: answered 200 of sent {'before': (148, 148), 'while it was the newest': (202, 202), 'until the good one was ready': (65, 65), 'after': (40, 40)} slowest ms 3005.9 {}
+[ 131.1 s] stage old-leader, new ingress 2: answered 200 of sent {'before': (148, 148), 'while it was the newest': (201, 201), 'until the good one was ready': (65, 65), 'after': (41, 41)} slowest ms 3004.2 {}
+PASS (5) stage old-leader: a good version deployed next is ready within 60 s and answers every request: 13 s
+[ 131.1 s] stage old-leader: the version that never answers has not taken over in 40 s
+PASS (0) all of the first hold was over before machine 3 moved
+[ 211.1 s] hold: machine 1 downloads for 260 s, updated [2, 3]
+PASS (2) at the second hold the lead is with 1.3.1: machine 2
+[ 223.5 s] attempt 1: stopped the leader 2, now machine 3 leads, 7.9 s after the deploy
+[ 237.5 s] attempt 2: stopped the leader 3, now machine 1 leads, 8.4 s after the deploy
+PASS (2) the controller on 1.2.12 leads again: attempt 2
+PASS (2) the deploy that was on trial ends as ready within 120 s: 11.8 s
+PASS (2) a new deploy sent to the old leader is ready within 60 s: 0.5 s
+PASS (2) it leads all the time until then
+PASS (2) no container of another app stops or restarts: 29 containers 
+PASS (0) all of the second hold was over before machine 1 moved
+[ 473.7 s] hold: machine 5 downloads for 150 s, updated [1, 2, 3]
+PASS (0) at the third hold only the last running worker is on 1.2.12
+[ 544.8 s] stage new-leader: (s after the deploy, its state, old containers that run) [(5.1, 'pending', 3), (11.0, 'failed', 3)]
+[ 565.6 s] stage new-leader, old ingress 5: answered 200 of sent {'before': (150, 150), 'while it was the newest': (204, 204), 'until the good one was ready': (63, 63), 'after': (40, 40)} slowest ms 3004.0 {}
+[ 565.6 s] stage new-leader, new ingress 1: answered 200 of sent {'before': (149, 149), 'while it was the newest': (204, 204), 'until the good one was ready': (63, 63), 'after': (40, 40)} slowest ms 3003.9 {}
+PASS (5) stage new-leader: a good version deployed next is ready within 60 s and answers every request: 13 s
+[ 565.6 s] stage new-leader: the version that never answers has not taken over in 40 s
+PASS (0) all of the third hold was over before machine 5 moved
+[ 630.2 s] with the worker off: updating to 1.3.1 | None | machines {1: ('1.3.1', 'updated'), 2: ('1.3.1', 'updated'), 3: ('1.3.1', 'updated'), 4: ('1.2.12', 'waiting'), 5: ('1.3.1', 'updated')}
+PASS (6) with the worker off the others run 1.3.1, the update goes on and a deploy becomes ready
+PASS (6) it moves within 5 minutes of its return, and the update is over: 9 s
+[ 699.4 s] worker 5 after the move: allocatable 3.75 CPU, allocated 4.59
+PASS (3) for 60 s no pod or container on the full worker stops, moves or restarts: 22 containers
+[ 703.5 s] the environment holds Held(pods=20, reserved_cpu=1.0, max_cpu=2.0, reserved_memory=1342177280, max_memory=1342177280, disk=0)
+[ 723.5 s] the small app waits: pending | no machine has room: needs 0.05 CPU, 64Mi memory, 0 disk on amd64 | pod one:0:pending: no machine has room: needs 0.05 CPU, 64Mi memory, 0 disk on amd64
+PASS (3) its old pod goes on answering and the status names the CPU
+PASS (3) the new version is ready at most 60 s after the large app has stopped: 13.1 s
+[ 736.5 s] it waited 20 s before that
+[ 864.0 s] stage all-new: (s after the deploy, its state, old containers that run) [(5.0, 'pending', 3), (10.6, 'failed', 3)]
+[ 885.3 s] stage all-new, one ingress 1: answered 200 of sent {'before': (329, 329), 'while it was the newest': (307, 307), 'until the good one was ready': (65, 65), 'after': (40, 40)} slowest ms 3003.3 {}
+[ 885.3 s] stage all-new, two ingress 5: answered 200 of sent {'before': (328, 328), 'while it was the newest': (307, 307), 'until the good one was ready': (65, 65), 'after': (41, 41)} slowest ms 3003.4 {}
+PASS (5) stage all-new: a good version deployed next is ready within 60 s and answers every request: 13 s
+PASS (5) when every machine runs 1.3.1 the version does not take over within 60 s and the old pods go on
+[ 894.0 s] deploys of the old SDK: {'sent': 175, 'deploy_ok': 175, 'ready': 175, 'max_deploy_ms': 1582.9, 'max_ready_ms': 15080.3, 'errors': []}
+PASS (1) every table is the same on the three controllers after the move: 115 tables at entry 2468, not the same: []
+PASS (control) a changed row in the copy of controller 2 is reported: ['quota']
+PASS (control) a container that is restarted by hand is reported
+PASS (1) every table is the same on the three controllers at the end: 115 tables at entry 2472, not the same: []
+32 sentences, not observed: []

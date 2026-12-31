@@ -1,0 +1,446 @@
+a mended program: 62 of 62 sentences PASS
+ok  a mended program, (1)a one GET without an answer: FAIL
+ok  a mended program, (1)a one GET answered with 502: FAIL
+ok  a mended program, (2)a 1 POST without an answer: FAIL
+ok  a mended program, (3)a an old container has stopped: FAIL
+ok  a mended program, (3)a an old container has started again: FAIL
+ok  a mended program, (3)a Docker saw an old container end: FAIL
+ok  a mended program, (3)a one answer of the new version in that time: FAIL
+ok  a mended program, (3)a the deploy passed: FAIL
+ok  a mended program, (1)a the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)a one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)a a dropped packet: NOT OBSERVED
+ok  a mended program, (4)a the deploy passed: FAIL
+ok  a mended program, (4)a failed 1 s after the limit of 660 s: FAIL
+ok  a mended program, (4)a the status is another: FAIL
+ok  a mended program, (4)a the status names no reason: FAIL
+ok  a mended program, (5)a the good version did not take over: FAIL
+ok  a mended program, (5)a the old version still answers: FAIL
+ok  a mended program, (1)b one GET without an answer: FAIL
+ok  a mended program, (1)b one GET answered with 502: FAIL
+ok  a mended program, (2)b 1 POST without an answer: FAIL
+ok  a mended program, (3)b an old container has stopped: FAIL
+ok  a mended program, (3)b an old container has started again: FAIL
+ok  a mended program, (3)b Docker saw an old container end: FAIL
+ok  a mended program, (3)b one answer of the new version in that time: FAIL
+ok  a mended program, (3)b the deploy passed: FAIL
+ok  a mended program, (1)b the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)b one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)b a dropped packet: NOT OBSERVED
+ok  a mended program, (4)b the deploy passed: FAIL
+ok  a mended program, (4)b failed 1 s after the limit of 660 s: FAIL
+ok  a mended program, (4)b the status is another: FAIL
+ok  a mended program, (4)b the status names no reason: FAIL
+ok  a mended program, (5)b the good version did not take over: FAIL
+ok  a mended program, (5)b the old version still answers: FAIL
+ok  a mended program, (1)c one GET without an answer: FAIL
+ok  a mended program, (1)c one GET answered with 502: FAIL
+ok  a mended program, (2)c 1 POST without an answer: FAIL
+ok  a mended program, (3)c an old container has stopped: FAIL
+ok  a mended program, (3)c an old container has started again: FAIL
+ok  a mended program, (3)c Docker saw an old container end: FAIL
+ok  a mended program, (3)c one answer of the new version in that time: FAIL
+ok  a mended program, (3)c the deploy passed: FAIL
+ok  a mended program, (1)c the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)c one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)c a dropped packet: NOT OBSERVED
+ok  a mended program, (4)c the deploy passed: FAIL
+ok  a mended program, (4)c failed 1 s after the limit of 660 s: FAIL
+ok  a mended program, (name)c the call was taken: FAIL
+ok  a mended program, (name)c it names no image: FAIL
+ok  a mended program, (name)c the app changed: FAIL
+ok  a mended program, (4)c the status is another: FAIL
+ok  a mended program, (4)c the status names no reason: FAIL
+ok  a mended program, (5)c the good version did not take over: FAIL
+ok  a mended program, (5)c the old version still answers: FAIL
+ok  a mended program, (1)d one GET without an answer: FAIL
+ok  a mended program, (1)d one GET answered with 502: FAIL
+ok  a mended program, (2)d 1 POST without an answer: FAIL
+ok  a mended program, (3)d an old container has stopped: FAIL
+ok  a mended program, (3)d an old container has started again: FAIL
+ok  a mended program, (3)d Docker saw an old container end: FAIL
+ok  a mended program, (3)d one answer of the new version in that time: FAIL
+ok  a mended program, (3)d the deploy passed: FAIL
+ok  a mended program, (1)d the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)d one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)d a dropped packet: NOT OBSERVED
+ok  a mended program, (4)d it failed: FAIL
+ok  a mended program, (4)d the message names no memory: FAIL
+ok  a mended program, (4)d watched for 659 s: FAIL
+ok  a mended program, (4)d the status is another: FAIL
+ok  a mended program, (4)d the status names no reason: FAIL
+ok  a mended program, (5)d the good version did not take over: FAIL
+ok  a mended program, (5)d the old version still answers: FAIL
+ok  a mended program, (1)e one GET without an answer: FAIL
+ok  a mended program, (1)e one GET answered with 502: FAIL
+ok  a mended program, (2)e 6 POST without an answer: FAIL
+ok  a mended program, (3)e an old container has stopped: FAIL
+ok  a mended program, (3)e an old container has started again: FAIL
+ok  a mended program, (3)e Docker saw an old container end: FAIL
+ok  a mended program, (3)e one answer of the new version in that time: FAIL
+ok  a mended program, (3)e the deploy passed: FAIL
+ok  a mended program, (1)e the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)e one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)e a dropped packet: NOT OBSERVED
+ok  a mended program, (3)e the minute before was another: NOT OBSERVED
+ok  a mended program, (4)e the deploy passed: FAIL
+ok  a mended program, (4)e failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)e the status is another: FAIL
+ok  a mended program, (4)e the status names no reason: FAIL
+ok  a mended program, (5)e the good version did not take over: FAIL
+ok  a mended program, (5)e the old version still answers: FAIL
+ok  a mended program, (2)e 5 POST without an answer: PASS
+ok  a mended program, (1)f one GET without an answer: FAIL
+ok  a mended program, (1)f one GET answered with 502: FAIL
+ok  a mended program, (2)f 6 POST without an answer: FAIL
+ok  a mended program, (3)f an old container has stopped: FAIL
+ok  a mended program, (3)f an old container has started again: FAIL
+ok  a mended program, (3)f Docker saw an old container end: FAIL
+ok  a mended program, (3)f one answer of the new version in that time: FAIL
+ok  a mended program, (3)f the deploy passed: FAIL
+ok  a mended program, (1)f the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)f one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)f a dropped packet: NOT OBSERVED
+ok  a mended program, (3)f the minute before was another: NOT OBSERVED
+ok  a mended program, (4)f the deploy passed: FAIL
+ok  a mended program, (4)f failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)f the status is another: FAIL
+ok  a mended program, (4)f the status names no reason: FAIL
+ok  a mended program, (5)f the good version did not take over: FAIL
+ok  a mended program, (5)f the old version still answers: FAIL
+ok  a mended program, (2)f 5 POST without an answer: PASS
+ok  a mended program, (1)g one GET without an answer: FAIL
+ok  a mended program, (1)g one GET answered with 502: FAIL
+ok  a mended program, (2)g 6 POST without an answer: FAIL
+ok  a mended program, (3)g an old container has stopped: FAIL
+ok  a mended program, (3)g an old container has started again: FAIL
+ok  a mended program, (3)g Docker saw an old container end: FAIL
+ok  a mended program, (3)g one answer of the new version in that time: FAIL
+ok  a mended program, (3)g the deploy passed: FAIL
+ok  a mended program, (1)g the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)g one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)g a dropped packet: NOT OBSERVED
+ok  a mended program, (3)g the minute before was another: NOT OBSERVED
+ok  a mended program, (4)g the deploy passed: FAIL
+ok  a mended program, (4)g failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)g the status is another: FAIL
+ok  a mended program, (4)g the status names no reason: FAIL
+ok  a mended program, (5)g the good version did not take over: FAIL
+ok  a mended program, (5)g the old version still answers: FAIL
+ok  a mended program, (2)g 5 POST without an answer: PASS
+ok  a mended program, (1)h one GET without an answer: FAIL
+ok  a mended program, (1)h one GET answered with 502: FAIL
+ok  a mended program, (2)h 6 POST without an answer: FAIL
+ok  a mended program, (3)h an old container has stopped: FAIL
+ok  a mended program, (3)h an old container has started again: FAIL
+ok  a mended program, (3)h Docker saw an old container end: FAIL
+ok  a mended program, (3)h one answer of the new version in that time: FAIL
+ok  a mended program, (3)h the deploy passed: FAIL
+ok  a mended program, (1)h the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)h one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)h a dropped packet: NOT OBSERVED
+ok  a mended program, (3)h the minute before was another: NOT OBSERVED
+ok  a mended program, (4)h the deploy passed: FAIL
+ok  a mended program, (4)h failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)h the status is another: FAIL
+ok  a mended program, (4)h the status names no reason: FAIL
+ok  a mended program, (5)h the good version did not take over: FAIL
+ok  a mended program, (5)h the old version still answers: FAIL
+ok  a mended program, (2)h 5 POST without an answer: PASS
+ok  a mended program, (1)i one GET without an answer: FAIL
+ok  a mended program, (1)i one GET answered with 502: FAIL
+ok  a mended program, (2)i 6 POST without an answer: FAIL
+ok  a mended program, (3)i an old container has stopped: FAIL
+ok  a mended program, (3)i an old container has started again: FAIL
+ok  a mended program, (3)i Docker saw an old container end: FAIL
+ok  a mended program, (3)i one answer of the new version in that time: FAIL
+ok  a mended program, (3)i the deploy passed: FAIL
+ok  a mended program, (1)i the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)i one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)i a dropped packet: NOT OBSERVED
+ok  a mended program, (4)i the deploy passed: FAIL
+ok  a mended program, (4)i failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)i the status is another: FAIL
+ok  a mended program, (4)i the status names no reason: FAIL
+ok  a mended program, (5)i the good version did not take over: FAIL
+ok  a mended program, (5)i the old version still answers: FAIL
+ok  a mended program, (2)i 5 POST without an answer: PASS
+ok  a mended program, (1)j one GET without an answer: FAIL
+ok  a mended program, (1)j one GET answered with 502: FAIL
+ok  a mended program, (2)j 6 POST without an answer: FAIL
+ok  a mended program, (3)j an old container has stopped: FAIL
+ok  a mended program, (3)j an old container has started again: FAIL
+ok  a mended program, (3)j Docker saw an old container end: FAIL
+ok  a mended program, (3)j one answer of the new version in that time: FAIL
+ok  a mended program, (3)j the deploy passed: FAIL
+ok  a mended program, (1)j the old version had served for 59 s: NOT OBSERVED
+ok  a mended program, (1)j one deploy is missing: NOT OBSERVED
+ok  a mended program, (1)j a dropped packet: NOT OBSERVED
+ok  a mended program, (4)j the deploy passed: FAIL
+ok  a mended program, (4)j failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)j the status is another: FAIL
+ok  a mended program, (4)j the status names no reason: FAIL
+ok  a mended program, (5)j the good version did not take over: FAIL
+ok  a mended program, (5)j the old version still answers: FAIL
+ok  a mended program, (2)j 5 POST without an answer: PASS
+ok  a mended program, (back)l a request fails 61 s after the trouble: FAIL
+ok  a mended program, (back)l the new version answers later: FAIL
+ok  a mended program, (back)l it needed help: FAIL
+ok  a mended program, (file)l the file says something else: FAIL
+ok  a mended program, (file)l the file is gone: FAIL
+ok  a mended program, (back)l nothing was seen to break: NOT OBSERVED
+ok  a mended program, (back)l one deploy is missing: NOT OBSERVED
+ok  a mended program, (4)l the deploy passed: FAIL
+ok  a mended program, (4)l failed 1 s after the limit of 660 s: FAIL
+ok  a mended program, (4)l the status is another: FAIL
+ok  a mended program, (4)l the status names no reason: FAIL
+ok  a mended program, (5)l the good version did not take over: FAIL
+ok  a mended program, (5)l the old version still answers: FAIL
+ok  a mended program, (back)m a request fails 61 s after the trouble: FAIL
+ok  a mended program, (back)m the new version answers later: FAIL
+ok  a mended program, (back)m it needed help: FAIL
+ok  a mended program, (file)m the file says something else: FAIL
+ok  a mended program, (file)m the file is gone: FAIL
+ok  a mended program, (back)m nothing was seen to break: NOT OBSERVED
+ok  a mended program, (back)m one deploy is missing: NOT OBSERVED
+ok  a mended program, (4)m the deploy passed: FAIL
+ok  a mended program, (4)m failed 1 s after the limit of 300 s: FAIL
+ok  a mended program, (4)m the status is another: FAIL
+ok  a mended program, (4)m the status names no reason: FAIL
+ok  a mended program, (5)m the good version did not take over: FAIL
+ok  a mended program, (5)m the old version still answers: FAIL
+ok  a mended program, (6) one deploy failed: FAIL
+ok  a mended program, (6) taken over after 61 s: FAIL
+ok  a mended program, (6) an old container still runs: FAIL
+ok  a mended program, (6) one deploy is missing: NOT OBSERVED
+ok  a mended program, (6) the old version still answers after 61 s: FAIL
+ok  a mended program, (7) one deploy failed: FAIL
+ok  a mended program, (7) taken over after 61 s: FAIL
+ok  a mended program, (7) an old container still runs: FAIL
+ok  a mended program, (7) one deploy is missing: NOT OBSERVED
+ok  a mended program, (7) the old version still answers after 61 s: FAIL
+ok  a mended program, (8) one deploy failed: FAIL
+ok  a mended program, (8) taken over after 61 s: FAIL
+ok  a mended program, (8) an old container still runs: FAIL
+ok  a mended program, (8) one deploy is missing: NOT OBSERVED
+ok  a mended program, (8) a request came: NOT OBSERVED
+ok  this run, (1)a one GET without an answer: FAIL
+ok  this run, (1)a one GET answered with 502: FAIL
+ok  this run, (2)a 1 POST without an answer: FAIL
+ok  this run, (3)a an old container has stopped: FAIL
+ok  this run, (3)a an old container has started again: FAIL
+ok  this run, (3)a Docker saw an old container end: FAIL
+ok  this run, (3)a one answer of the new version in that time: FAIL
+ok  this run, (3)a the deploy passed: FAIL
+ok  this run, (1)a the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)a one deploy is missing: NOT OBSERVED
+ok  this run, (1)a a dropped packet: NOT OBSERVED
+ok  this run, (4)a the deploy passed: FAIL
+ok  this run, (4)a failed 1 s after the limit of 660 s: FAIL
+ok  this run, (4)a the status is another: FAIL
+ok  this run, (4)a the status names no reason: FAIL
+ok  this run, (5)a the good version did not take over: FAIL
+ok  this run, (5)a the old version still answers: FAIL
+ok  this run, (1)b one GET without an answer: FAIL
+ok  this run, (1)b one GET answered with 502: FAIL
+ok  this run, (2)b 1 POST without an answer: FAIL
+ok  this run, (3)b an old container has stopped: FAIL
+ok  this run, (3)b an old container has started again: FAIL
+ok  this run, (3)b Docker saw an old container end: FAIL
+ok  this run, (3)b one answer of the new version in that time: FAIL
+ok  this run, (3)b the deploy passed: FAIL
+ok  this run, (1)b the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)b one deploy is missing: NOT OBSERVED
+ok  this run, (1)b a dropped packet: NOT OBSERVED
+ok  this run, (4)b the deploy passed: FAIL
+ok  this run, (4)b failed 1 s after the limit of 660 s: FAIL
+ok  this run, (4)b the status is another: FAIL
+ok  this run, (4)b the status names no reason: FAIL
+ok  this run, (5)b the good version did not take over: FAIL
+ok  this run, (5)b the old version still answers: FAIL
+ok  this run, (1)c one GET without an answer: FAIL
+ok  this run, (1)c one GET answered with 502: FAIL
+ok  this run, (2)c 1 POST without an answer: FAIL
+ok  this run, (3)c an old container has stopped: FAIL
+ok  this run, (3)c an old container has started again: FAIL
+ok  this run, (3)c Docker saw an old container end: FAIL
+ok  this run, (3)c one answer of the new version in that time: FAIL
+ok  this run, (3)c the deploy passed: FAIL
+ok  this run, (1)c the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)c one deploy is missing: NOT OBSERVED
+ok  this run, (1)c a dropped packet: NOT OBSERVED
+ok  this run, (4)c the deploy passed: FAIL
+ok  this run, (4)c failed 1 s after the limit of 660 s: FAIL
+ok  this run, (name)c the call was taken: FAIL
+ok  this run, (name)c it names no image: FAIL
+ok  this run, (name)c the app changed: FAIL
+ok  this run, (4)c the status is another: FAIL
+ok  this run, (4)c the status names no reason: FAIL
+ok  this run, (5)c the good version did not take over: FAIL
+ok  this run, (5)c the old version still answers: FAIL
+ok  this run, (1)d one GET without an answer: FAIL
+ok  this run, (1)d one GET answered with 502: FAIL
+ok  this run, (2)d 1 POST without an answer: FAIL
+ok  this run, (3)d an old container has stopped: FAIL
+ok  this run, (3)d an old container has started again: FAIL
+ok  this run, (3)d Docker saw an old container end: FAIL
+ok  this run, (3)d one answer of the new version in that time: FAIL
+ok  this run, (3)d the deploy passed: FAIL
+ok  this run, (1)d the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)d one deploy is missing: NOT OBSERVED
+ok  this run, (1)d a dropped packet: NOT OBSERVED
+ok  this run, (4)d it failed: FAIL
+ok  this run, (4)d the message names no memory: FAIL
+ok  this run, (4)d watched for 659 s: FAIL
+ok  this run, (4)d the status is another: FAIL
+ok  this run, (4)d the status names no reason: FAIL
+ok  this run, (5)d the good version did not take over: FAIL
+ok  this run, (5)d the old version still answers: FAIL
+ok  this run, (1)e one GET without an answer: FAIL
+ok  this run, (1)e one GET answered with 502: FAIL
+ok  this run, (2)e 6 POST without an answer: FAIL
+ok  this run, (3)e an old container has stopped: FAIL
+ok  this run, (3)e an old container has started again: FAIL
+ok  this run, (3)e Docker saw an old container end: FAIL
+ok  this run, (3)e one answer of the new version in that time: FAIL
+ok  this run, (3)e the deploy passed: FAIL
+ok  this run, (1)e the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)e one deploy is missing: NOT OBSERVED
+ok  this run, (1)e a dropped packet: NOT OBSERVED
+ok  this run, (3)e the minute before was another: NOT OBSERVED
+ok  this run, (4)e the deploy passed: FAIL
+ok  this run, (4)e failed 1 s after the limit of 300 s: FAIL
+ok  this run, (4)e the status is another: FAIL
+ok  this run, (4)e the status names no reason: FAIL
+ok  this run, (5)e the good version did not take over: FAIL
+ok  this run, (5)e the old version still answers: FAIL
+ok  this run, (1)f one GET without an answer: FAIL
+ok  this run, (1)f one GET answered with 502: FAIL
+ok  this run, (2)f 6 POST without an answer: FAIL
+ok  this run, (3)f an old container has stopped: FAIL
+ok  this run, (3)f an old container has started again: FAIL
+ok  this run, (3)f Docker saw an old container end: FAIL
+ok  this run, (3)f one answer of the new version in that time: FAIL
+ok  this run, (3)f the deploy passed: FAIL
+ok  this run, (1)f the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)f one deploy is missing: NOT OBSERVED
+ok  this run, (1)f a dropped packet: NOT OBSERVED
+ok  this run, (3)f the minute before was another: NOT OBSERVED
+ok  this run, (4)f the deploy passed: FAIL
+ok  this run, (4)f failed 1 s after the limit of 300 s: FAIL
+ok  this run, (4)f the status is another: FAIL
+ok  this run, (4)f the status names no reason: FAIL
+ok  this run, (5)f the good version did not take over: FAIL
+ok  this run, (5)f the old version still answers: FAIL
+ok  this run, (1)g one GET without an answer: FAIL
+ok  this run, (1)g one GET answered with 502: FAIL
+ok  this run, (2)g 6 POST without an answer: FAIL
+ok  this run, (3)g an old container has stopped: FAIL
+ok  this run, (3)g an old container has started again: FAIL
+ok  this run, (3)g Docker saw an old container end: FAIL
+ok  this run, (3)g one answer of the new version in that time: FAIL
+ok  this run, (3)g the deploy passed: FAIL
+ok  this run, (1)g the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)g one deploy is missing: NOT OBSERVED
+ok  this run, (1)g a dropped packet: NOT OBSERVED
+ok  this run, (3)g the minute before was another: NOT OBSERVED
+ok  this run, (4)g the deploy passed: FAIL
+ok  this run, (4)g failed 1 s after the limit of 300 s: FAIL
+ok  this run, (4)g the status is another: FAIL
+ok  this run, (4)g the status names no reason: FAIL
+ok  this run, (5)g the good version did not take over: FAIL
+ok  this run, (5)g the old version still answers: FAIL
+ok  this run, (1)h one GET without an answer: FAIL
+ok  this run, (1)h one GET answered with 502: FAIL
+ok  this run, (2)h 6 POST without an answer: FAIL
+ok  this run, (3)h an old container has stopped: FAIL
+ok  this run, (3)h an old container has started again: FAIL
+ok  this run, (3)h Docker saw an old container end: FAIL
+ok  this run, (3)h one answer of the new version in that time: FAIL
+ok  this run, (3)h the deploy passed: FAIL
+ok  this run, (1)h the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)h one deploy is missing: NOT OBSERVED
+ok  this run, (1)h a dropped packet: NOT OBSERVED
+ok  this run, (3)h the minute before was another: NOT OBSERVED
+ok  this run, (4)h the deploy passed: FAIL
+ok  this run, (4)h failed 1 s after the limit of 300 s: FAIL
+ok  this run, (4)h the status is another: FAIL
+ok  this run, (4)h the status names no reason: FAIL
+ok  this run, (5)h the good version did not take over: FAIL
+ok  this run, (5)h the old version still answers: FAIL
+ok  this run, (1)i one GET without an answer: FAIL
+ok  this run, (1)i one GET answered with 502: FAIL
+ok  this run, (2)i 6 POST without an answer: FAIL
+ok  this run, (3)i an old container has stopped: FAIL
+ok  this run, (3)i an old container has started again: FAIL
+ok  this run, (3)i Docker saw an old container end: FAIL
+ok  this run, (3)i one answer of the new version in that time: FAIL
+ok  this run, (3)i the deploy passed: FAIL
+ok  this run, (1)i the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)i one deploy is missing: NOT OBSERVED
+ok  this run, (1)i a dropped packet: NOT OBSERVED
+ok  this run, (4)i the deploy passed: FAIL
+ok  this run, (4)i failed 1 s after the limit of 300 s: FAIL
+ok  this run, (4)i the status is another: FAIL
+ok  this run, (4)i the status names no reason: FAIL
+ok  this run, (5)i the good version did not take over: FAIL
+ok  this run, (5)i the old version still answers: FAIL
+ok  this run, (1)j one GET without an answer: FAIL
+ok  this run, (1)j one GET answered with 502: FAIL
+ok  this run, (2)j 6 POST without an answer: FAIL
+ok  this run, (3)j an old container has stopped: FAIL
+ok  this run, (3)j an old container has started again: FAIL
+ok  this run, (3)j Docker saw an old container end: FAIL
+ok  this run, (3)j one answer of the new version in that time: FAIL
+ok  this run, (3)j the deploy passed: FAIL
+ok  this run, (1)j the old version had served for 59 s: NOT OBSERVED
+ok  this run, (1)j one deploy is missing: NOT OBSERVED
+ok  this run, (1)j a dropped packet: NOT OBSERVED
+ok  this run, (4)j the deploy passed: FAIL
+ok  this run, (4)j failed 1 s after the limit of 300 s: FAIL
+ok  this run, (4)j the status is another: FAIL
+ok  this run, (4)j the status names no reason: FAIL
+ok  this run, (5)j the good version did not take over: FAIL
+ok  this run, (5)j the old version still answers: FAIL
+ok  this run, (back)l a request fails 61 s after the trouble: FAIL
+ok  this run, (back)l the new version answers later: FAIL
+ok  this run, (back)l it needed help: FAIL
+ok  this run, (file)l the file says something else: FAIL
+ok  this run, (file)l the file is gone: FAIL
+ok  this run, (back)l nothing was seen to break: NOT OBSERVED
+ok  this run, (back)l one deploy is missing: NOT OBSERVED
+ok  this run, (4)l the deploy passed: FAIL
+WRONG this run, (4)l failed 1 s after the limit of 660 s: PASS
+ok  this run, (4)l the status is another: FAIL
+ok  this run, (4)l the status names no reason: FAIL
+ok  this run, (5)l the good version did not take over: FAIL
+ok  this run, (5)l the old version still answers: FAIL
+ok  this run, (back)m a request fails 61 s after the trouble: FAIL
+ok  this run, (back)m the new version answers later: FAIL
+ok  this run, (back)m it needed help: FAIL
+ok  this run, (file)m the file says something else: FAIL
+ok  this run, (file)m the file is gone: FAIL
+ok  this run, (back)m nothing was seen to break: NOT OBSERVED
+ok  this run, (back)m one deploy is missing: NOT OBSERVED
+ok  this run, (4)m the deploy passed: FAIL
+WRONG this run, (4)m failed 1 s after the limit of 300 s: PASS
+ok  this run, (4)m the status is another: FAIL
+ok  this run, (4)m the status names no reason: FAIL
+ok  this run, (5)m the good version did not take over: FAIL
+ok  this run, (5)m the old version still answers: FAIL
+ok  this run, (6) one deploy failed: FAIL
+ok  this run, (6) taken over after 61 s: FAIL
+ok  this run, (6) an old container still runs: FAIL
+ok  this run, (6) one deploy is missing: NOT OBSERVED
+ok  this run, (6) the old version still answers after 61 s: FAIL
+ok  this run, (7) one deploy failed: FAIL
+ok  this run, (7) taken over after 61 s: FAIL
+ok  this run, (7) an old container still runs: FAIL
+ok  this run, (7) one deploy is missing: NOT OBSERVED
+ok  this run, (7) the old version still answers after 61 s: FAIL
+ok  this run, (8) one deploy failed: FAIL
+ok  this run, (8) taken over after 61 s: FAIL
+ok  this run, (8) an old container still runs: FAIL
+ok  this run, (8) one deploy is missing: NOT OBSERVED
+ok  this run, (8) a request came: NOT OBSERVED
+438 wrong numbers. CONTROL DID NOT HOLD

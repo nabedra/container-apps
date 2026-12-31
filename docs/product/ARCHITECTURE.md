@@ -30,7 +30,7 @@ Workers use existing outbound routes or the installer's gateway in each zone. Th
 2. A majority of voting controllers stores it. I get my answer.
 3. The leader picks a machine for each pod.
 4. That machine sees the new pod, pulls the image and starts it.
-5. Once the pod is ready, ingress sends it traffic. Only then does an old pod stop. If the app has a disk, the old pod stops first.
+5. Once the pod is ready, ingress sends it traffic. Only then does an old pod stop. If the app has a disk, the old pod stops first, once the new image is on its machine. If the new version fails, the old one starts again.
 
 ## Who decides what
 

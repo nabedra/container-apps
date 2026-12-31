@@ -1,0 +1,51 @@
+candidate 7a6a6fb2c992998031b473a78670fceade086b1a, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run 99bc85901c1c5fcbe22d7e06aeb8548814cadabcba7556c8c9fca05c2b1a09d3, 37240856 byt
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run 203881f6e6644c9c83a3af2fb30457959a296523b033f1d1ce7dd45d29d2d323, 41874064 byte
+[   0.0 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+ready
+[  11.8 s] machine 2 is off: exited
+[  16.8 s] idle None voters 2 of 3 observe voter loss waiting for sustained loss or recovery {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+[  18.8 s] idle None voters 2 of 3 observe voter loss waiting for sustained loss or recovery {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'suspect', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+[  19.0 s] nca update: version     1.2.12 / target      1.3.1 / state       updating / automatic   true
+[  19.0 s] updating None voters 2 of 3 observe voter loss waiting for sustained loss or recovery {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'suspect', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'waiting', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[  78.2 s] updating None voters 2 of 3 observe voter loss waiting for sustained loss or recovery {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'unreachable', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'waiting', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[ 199.7 s] the update ends by itself: False
+[ 199.7 s] the lost controller comes back with its data
+[ 201.9 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'waiting', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[ 202.9 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'updating', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[ 209.9 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'updated', 3: 'updating', 4: 'waiting', 5: 'waiting'}
+[ 217.0 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[ 218.0 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updating', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[ 225.0 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[ 226.0 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updating', 5: 'waiting'}
+[ 233.1 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updating'}
+[ 240.1 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+[ 240.1 s] the update ends by itself then: True
+[ 240.1 s] machines that are off: []
+[ 240.1 s] the end: update over and 3 controllers ready: True
+version     1.3.1
+target      -
+state       idle
+automatic   true
+source      https://172.31.206.40:8443
+last check  2026-12-31T11:52:20Z
+result      nca 1.3.1 is a newer release; the cluster moves to it
+next check  2027-01-01T06:55:38Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.3.1    updated
+0000000000000002  controller  1.3.1    updated
+0000000000000003  controller  1.3.1    updated
+0000000000000004  worker      1.3.1    updated
+0000000000000005  worker      1.3.1    updated
+ID                ROLE        RAFT      STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN             SANDBOXES
+0000000000000001  controller  follower  active  172.31.206.11:7400  -     amd64  1.3.1    true     2026-12-31T11:56:01Z  no: waiting for the cluster update or machine facts
+0000000000000002  controller  leader    active  172.31.206.12:7400  -     amd64  1.3.1    true     2026-12-31T11:56:01Z  no: waiting for the cluster update or machine facts
+0000000000000003  controller  follower  active  172.31.206.13:7400  -     amd64  1.3.1    false    2026-12-31T11:56:01Z  no: waiting for the cluster update or machine facts
+0000000000000004  worker      -         active  172.31.206.14:7400  -     amd64  1.3.1    false    2026-12-31T11:56:01Z  no: waiting for the cluster update or machine facts
+0000000000000005  worker      -         active  172.31.206.15:7400  -     amd64  1.3.1    true     2026-12-31T11:56:01Z  no: waiting for the cluster update or machine facts
+[ 248.4 s] requests {'sent': 4777, 'ok': 4777, 'failures': {}, 'max_ms': 1005.3}
+[ 248.4 s] deploys {'sent': 48, 'deploy_ok': 48, 'ready': 48, 'max_deploy_ms': 38.7, 'max_ready_ms': 11560.7, 'errors': []}
+[ 248.4 s] not accepted or not ready, at s: []
+[ 258.9 s] 115 tables at entry 677, not the same: []
+This run judges nothing.

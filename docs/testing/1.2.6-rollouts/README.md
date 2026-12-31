@@ -11,7 +11,7 @@ Each record gets at most two attempts.
 | Record | Name | Kind | Status | Note |
 |---|---|---|---|---|
 | VROLL-001 | A new version answers as soon as it is ready | use-case | FAIL | [Final PR #804 head `6c7c8590d`, base `b768847ae`, candidate `0fd97afe0`](daemon/evidence/VROLL-001-final.md). Product 7/7. Control met (6). |
-| VROLL-002 | A version that breaks on real requests never takes over | invariant | PASS | [Final PR #804 preview `0fd97afe0`](daemon/evidence/VROLL-002-final.md). 49 PASS, control held. [Earlier sample](daemon/evidence/VROLL-002.md). |
+| VROLL-002 | A version that breaks on real requests never takes over | invariant | PASS | [Final PR #804 preview `0fd97afe0`](daemon/evidence/VROLL-002-final.md). 49 PASS, control held. [Earlier sample](daemon/evidence/VROLL-002.md). [Newest run, on 1.3.1](../1.3.0-rollouts/daemon/evidence/VROLL-002-1.3.1.md). |
 
 ## Older records to check again on the commit that holds this
 

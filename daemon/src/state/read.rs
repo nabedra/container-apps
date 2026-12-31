@@ -25,6 +25,8 @@ fn secret_info_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<SecretInfoRow> {
 }
 
 pub(crate) struct ViewCoreSource {
+    /// The applied index all of this was read at.
+    pub at: LogIndex,
     pub runtimes: BTreeMap<String, ViewRuntime>,
     pub secret_pins: BTreeMap<(String, u64), String>,
     pub record: MachineRecord,
@@ -329,6 +331,7 @@ impl StateReader {
     /// Keep the specs as JSON text so decoding does not occupy the shared reader.
     pub(crate) fn view_core_source(&self, machine: MachineId) -> Result<ViewCoreSource> {
         self.read(|c| {
+            let at = super::read_applied(c)?;
             let record = db::get_machine(c, machine)?
                 .ok_or_else(|| Error::gone(format!("machine {machine} was removed")))?;
             let settings =
@@ -406,6 +409,7 @@ impl StateReader {
                 withdrawn_ports.insert(key, serde_json::from_str(&row.get::<_, String>(3)?)?);
             }
             Ok(ViewCoreSource {
+                at,
                 runtimes,
                 record,
                 settings,
@@ -437,8 +441,8 @@ impl StateReader {
     /// applied index, every allocation (the active ones are the endpoints; a stopping one's
     /// machine stays a peer until it is gone), the machines committed unreachable (their pods
     /// are not ready endpoints: no traffic, no DNS; decision 43),
-    /// the trials of new versions (1.2.6), and each pod's
-    /// `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
+    /// the trials of new versions (1.2.6), those that have the disk of the version before (1.3.1),
+    /// and each pod's `(app, name, version, spec)` (the spec only when its `version` is not `known`'s for that
     /// pod; versions are never reused, so an unchanged version is an unchanged spec).
     #[allow(clippy::type_complexity)]
     pub fn endpoint_source(
@@ -451,6 +455,7 @@ impl StateReader {
         BTreeMap<super::rollout::DetailKey, Vec<u16>>,
         Vec<(String, String, u64, Option<serde_json::Value>)>,
         Vec<PodTrial>,
+        Vec<super::disk_slots::OnTry>,
     )> {
         self.read(|c| {
             let at: Option<i64> = c
@@ -497,6 +502,7 @@ impl StateReader {
                 ports,
                 pods,
                 pod_trials(c)?,
+                super::disk_slots::all_on_try(c)?,
             ))
         })
     }
@@ -976,7 +982,9 @@ pub(super) fn snapshot_from(
         volume_waits: super::volumes::volume_waits(c, None)?.into(),
         volume_home_disk: super::volumes::volume_home_disk(c, None)?.into(),
         versions: super::steps::versions(c, None)?.into(),
+        disk_slots: super::disk_slots::rows(c, None)?.into(),
         quotas,
+        counting: super::least::Counting::read(c)?,
         ..Default::default()
     };
     let mut overcommitted = Vec::new();

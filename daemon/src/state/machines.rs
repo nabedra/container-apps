@@ -122,9 +122,10 @@ pub(crate) fn register(
     if invitation.expires_at.is_none_or(|at| at <= ctx.at) {
         return Err(Error::unauthenticated("the join token expired"));
     }
-    super::batch::check_scaling_reader(ctx.c, info)?;
+    super::batch::check_reader(ctx.c, info)?;
     super::sandboxes::check_reader(ctx.c, info)?;
     super::steps::check_reader(ctx.c, info, control_plane)?;
+    super::disk_slots::check_reader(ctx.c, info)?;
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
     }
@@ -294,6 +295,9 @@ pub(crate) fn set_state(
                 data.clone(),
             )?;
         }
+        if r && !m.reachable {
+            super::disk_slots::contact(ctx, id)?;
+        }
         m.reachable = r;
     }
     if let Some(j) = joined {
@@ -301,9 +305,10 @@ pub(crate) fn set_state(
             return Err(Error::invalid("a joined machine cannot be un-joined"));
         }
         if j && !m.joined {
-            super::batch::check_scaling_reader(ctx.c, &m.info)?;
+            super::batch::check_reader(ctx.c, &m.info)?;
             super::sandboxes::check_reader(ctx.c, &m.info)?;
             super::steps::check_reader(ctx.c, &m.info, is_controller(ctx.c, id)?)?;
+            super::disk_slots::check_reader(ctx.c, &m.info)?;
             ctx.event(
                 event_type::MACHINE_JOINED,
                 joined_data(id, &m.info, is_controller(ctx.c, id)?),
@@ -484,6 +489,7 @@ pub(crate) fn remove(ctx: &Ctx<'_>, id: MachineId, force: bool) -> Response {
     // (ForceOnlyWhenStopped); its rows go without confirmation.
     for a in &allocs {
         db::delete_alloc_copy(ctx.c, a)?;
+        super::disk_slots::emptied(ctx, &a.instance)?;
         super::rollout::pod_event(ctx, event_type::POD_STOPPED, a)?;
     }
     // Job attempts placed there are lost with it (a handler run's key is refused now).
@@ -1021,7 +1027,8 @@ fn beyond_allocation(
 
 /// What is reserved on `machine`: the requests of every allocation row there (stopping
 /// ones keep theirs until deleted) plus the local persistent volumes it stores, at their
-/// declared size now ([`homed_volume_disk`]).
+/// declared size now ([`homed_volume_disk`]). As they reserve it, without the least that a pod
+/// counts for ([`resources_with_pool`] has it).
 pub(crate) fn allocated_on(
     c: &Connection,
     machine: MachineId,
@@ -1067,7 +1074,13 @@ pub(crate) fn resources_with_pool(
     pool: &Quantity,
     volumes: Volumes,
 ) -> Result<MachineResources> {
-    let mut res = resources(&m.info, controller, pool, allocated_on(c, m.id, volumes)?);
+    let mut held = allocated_on(c, m.id, volumes)?;
+    super::least::count(c, m.id, &mut held)?;
+    for (_, left) in super::disk_slots::kept_on(c, m.id)? {
+        held.cpu_milli = held.cpu_milli.saturating_add(left.cpu_milli);
+        held.memory_bytes = held.memory_bytes.saturating_add(left.memory_bytes);
+    }
+    let mut res = resources(&m.info, controller, pool, held);
     if controller {
         res.responder_allocated = c
             .prepare_cached(

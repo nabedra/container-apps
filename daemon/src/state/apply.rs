@@ -113,6 +113,7 @@ pub(crate) fn run(
         super::lifecycle::observe(&ctx, &entry.command, &outcome)?;
         // Decision 57: the pod addresses this entry released carry its time.
         alloc::stamp_released(&ctx)?;
+        super::least::begin(&ctx, &entry.command)?;
         Ok(outcome)
     });
     match &response {
@@ -315,6 +316,11 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
         Command::SetShare { app, pod, change } => super::steps::set_share(ctx, app, pod, change),
         Command::EndKept { app, pod, at } => super::steps::end_kept(ctx, app, pod, *at),
         Command::Redeploy { batch, revision } => super::batch::redeploy(ctx, batch, *revision),
+        Command::DiskSlot {
+            instance,
+            generation,
+            step,
+        } => super::disk_slots::step(ctx, instance, *generation, *step),
         Command::ReleaseUnacknowledged {
             instance,
             generation,
@@ -552,6 +558,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
             cpu_milli,
             memory_bytes,
             pods,
+            reserved_cpu_milli,
+            reserved_memory_bytes,
         } => super::quota::set(
             ctx,
             key,
@@ -560,6 +568,8 @@ fn dispatch(ctx: &Ctx<'_>, command: &Command) -> Response {
                 cpu_milli: *cpu_milli,
                 memory_bytes: *memory_bytes,
                 pods: *pods,
+                reserved_cpu_milli: *reserved_cpu_milli,
+                reserved_memory_bytes: *reserved_memory_bytes,
             },
         ),
         Command::RemoveQuota { key, value } => super::quota::remove(ctx, key, value),

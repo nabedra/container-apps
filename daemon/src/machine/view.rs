@@ -350,6 +350,7 @@ impl Trials {
                         wave: TrialWave::default(),
                         failed: v.trial.exited.is_some(),
                         steps: None,
+                        in_place: false,
                     }),
                     stage: v.stage(of.current),
                     kept: BTreeSet::new(),
@@ -463,7 +464,7 @@ impl Voter {
                 })
                 .collect()
         };
-        let (at, allocs, unreachable, mut published, pods, trials) =
+        let (at, allocs, unreachable, mut published, pods, trials, tries) =
             state.endpoint_source(&|a: &str, p: &str| {
                 known.get(&(a.to_string(), p.to_string())).copied()
             })?;
@@ -510,6 +511,13 @@ impl Voter {
             rec.status == CommittedStatus::Ready && !unreachable.contains(&rec.machine)
         };
         let trials = Trials::of(trials, &allocs, &ready);
+        let tries: Vec<_> = (tries.into_iter())
+            .map(|t| t.with(allocs.iter().filter(|a| ready(a))))
+            .collect();
+        let on_trial = |rec: &AllocationRecord| {
+            let in_place = || tries.iter().find(|t| t.has(rec)).map(|t| t.trial.clone());
+            trials.on_trial(rec).or_else(in_place)
+        };
         // A healthy old copy serves its slot until the roll-out commits its retirement.
         // That commit (after the continuous readiness hold) withdraws the old endpoint
         // and admits the new one in the same view. If the old copy is unavailable, only
@@ -555,7 +563,7 @@ impl Voter {
                 });
             // Only eligible ready pods on reachable machines get traffic and DNS.
             let e = Endpoint {
-                trial: ready(rec).then(|| trials.on_trial(rec)).flatten(),
+                trial: ready(rec).then(|| on_trial(rec)).flatten(),
                 ready: ready(rec)
                     && serving_generation.get(&rec.instance)
                         == Some(&(rec.generation, rec.allocated_at)),
@@ -707,8 +715,9 @@ fn answer(
     need: LogIndex,
 ) -> Result<(Option<ViewDelta>, LogIndex, bool)> {
     let voter = voter_of(state);
-    let applied = state.applied();
     let (mut sec, reach, mut peer_set) = build_sections(state, machine)?;
+    // Out of the sections: their hash must not change with every commit.
+    let applied = std::mem::take(&mut sec.cursor);
     // A view that names a stop gate lists endpoints from at least that withdrawal: the
     // machine that loads it reports it no longer sends to the withdrawn pods (decision 55).
     // So does a view that names a stop gate of a pod on this machine: the machine stops
@@ -751,7 +760,9 @@ fn answer(
         .filter_map(|m| b.routes.get(m).cloned())
         .collect();
     let pairs = b.pairs.clone();
-    let to = applied.max(at);
+    // The index of the pods, also when the endpoints are newer: a view that claims a later index
+    // than its pods have lets a voter that is behind take the newest pods away again.
+    let to = applied;
     let digest = reach
         .iter()
         .filter_map(|a| b.apps.get(a))
@@ -1348,6 +1359,7 @@ fn build_sections(
     crate::machine::usage::view_section(state, &allocations, &mut extra)?;
     crate::state::sandboxes::worker::view_section(state, machine, &mut extra)?;
     crate::state::update::view_section(state, machine, &mut extra)?;
+    crate::state::disk_slots::view_section(state, machine, &mut extra)?;
     if ingress {
         crate::state::ingress::view_section(state, machine, &mut extra)?;
         let rollouts = state.rollouts_with_steps()?;
@@ -1391,7 +1403,7 @@ fn build_sections(
     };
     let view = View {
         machine,
-        cursor: 0,
+        cursor: source.at,
         settings: source.settings,
         record: source.record,
         allocations,
@@ -2175,8 +2187,9 @@ pub async fn sync(ctx: super::MachineContext, mut shutdown: watch::Receiver<bool
             Ok(delta) => {
                 failures = 0;
                 ctx.view.answered(addr);
-                if delta.to < cursor {
-                    // A lagging voter: its answer is older than what we hold.
+                let endpoints_at = held.as_ref().map_or(0, |v| v.endpoints_at);
+                if delta.to < cursor || (1..endpoints_at).contains(&delta.endpoints_at) {
+                    // A lagging voter: its pods or its endpoints are older than what we hold.
                     next += 1;
                     continue;
                 }

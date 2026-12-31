@@ -10,7 +10,7 @@ use super::head::{self, Link, Refused};
 use super::pool::{self, NoConnection, Pod};
 use super::protocol::WhenEmpty;
 use super::steps::{self, Who};
-use super::table::{self, Domain, Open, Way};
+use super::table::{self, Domain, Line, Open, Way};
 use super::trial::Broke;
 use super::{Stage, clock};
 use crate::types::WakeResult;
@@ -36,6 +36,10 @@ const WAKE: Duration = Duration::from_secs(30);
 /// How long one waits for a pod that no request can wake: a pod is announced as ready a moment
 /// before every ingress machine knows it.
 const READY: Duration = Duration::from_millis(500);
+/// And how long while an update replaces the only pod, because its disk can't take two at once. A
+/// good version is ready after a second. A bad one exits three times before the version before
+/// starts again, which took up to 11 s.
+const SWITCH: Duration = Duration::from_secs(15);
 /// After one side of an upgraded connection has ended, for what the other still has to say.
 const LAST_WORDS: Duration = Duration::from_secs(60);
 
@@ -224,7 +228,9 @@ async fn routed(
     {
         return answer;
     }
-    let (guard, way, who) = domain.begin(visitor.https, &request);
+    let whole = body.as_ref().is_none_or(Body::is_end_stream);
+    let again = whole && matches!(*request.method(), Method::GET | Method::HEAD);
+    let (guard, way, who) = domain.begin(visitor.https, &request, again);
     *open = Some(guard);
     if let Way::Nowhere = way {
         if visitor.https || !domain.only_https() {
@@ -252,8 +258,8 @@ async fn routed(
         path: request.uri().path().to_string(),
         domain,
         who,
+        again,
     };
-    let whole = body.as_ref().is_none_or(Body::is_end_stream);
     let request = prepare(visitor, request, whole, &sent_host, upgrade);
     let mut answer = trip.send(request, body, way, open).await;
     if let Some(number) = number
@@ -464,6 +470,9 @@ struct Trip<'a> {
     domain: Arc<Domain>,
     /// (1.2.12) In a rollout with steps.
     who: Option<Who>,
+    /// It can be sent again if the pod went away without a word, or if it is a new version that
+    /// gives no good answer.
+    again: bool,
 }
 
 impl Trip<'_> {
@@ -479,17 +488,14 @@ impl Trip<'_> {
             .headers()
             .contains_key(header::UPGRADE)
             .then(|| hyper::upgrade::on(&mut request));
-        // These can be sent again if the pod went away without a word, or if it is a new version
-        // that gives no good answer.
-        let again = matches!(*request.method(), Method::GET | Method::HEAD)
-            && body.as_ref().is_none_or(Body::is_end_stream);
+        let again = self.again;
         let mut parts = Some(request.into_parts().0);
         let mut tried = 0;
         // It broke at a new version once: from then on only the version before gets it.
         // Its vote is known before that retry. The reserve may itself
         // take arbitrarily long to reply without extending the trial.
         let mut fallback = false;
-        loop {
+        'send: loop {
             let (pod, tries, mut asked) = match way {
                 Way::Pod { pod, tries, asked } => (pod, tries, asked),
                 Way::Empty(when, app) => match self.wait(when, app).await {
@@ -522,17 +528,23 @@ impl Trip<'_> {
                     let this = Request::from_parts(these, body_of_this);
                     let mut sent = std::pin::pin!(connection.send.try_send_request(this));
                     let gate = connection.gate.clone();
-                    let sent = tokio::select! {
-                        biased;
-                        sent = &mut sent => sent,
-                        () = asked.silence(again, || whole.or_else(|| gate.sent())) => {
-                            asked.broke(Broke::Silent);
-                            if again && let Some(next) = self.retry(true) {
-                                way = next;
-                                fallback = true;
-                                continue;
+                    let sent = loop {
+                        tokio::select! {
+                            biased;
+                            sent = &mut sent => break sent,
+                            goes_on = asked.silence(again, || whole.or_else(|| gate.sent())) => {
+                                if !goes_on {
+                                    asked.broke(Broke::Silent);
+                                }
+                                if again && let Some(next) = self.retry(true) {
+                                    way = next;
+                                    fallback = true;
+                                    continue 'send;
+                                }
+                                if !goes_on {
+                                    return status(StatusCode::GATEWAY_TIMEOUT);
+                                }
                             }
-                            return status(StatusCode::GATEWAY_TIMEOUT);
                         }
                     };
                     let why = match sent {
@@ -639,10 +651,8 @@ impl Trip<'_> {
         }
         self.domain = domain;
         let who = self.who.as_ref();
-        Some(
-            self.domain
-                .way(self.visitor.https, &self.path, who, reserve),
-        )
+        let https = self.visitor.https;
+        Some((self.domain).way(https, &self.path, who, reserve, self.again))
     }
 
     /// The visitor broke off, or broke the rules in the middle of the body.
@@ -666,19 +676,32 @@ impl Trip<'_> {
         let mut tables = ingress.tables.number();
         let mut asks = std::pin::pin!(ingress.daemons.wake(&app));
         let mut asking = when == WhenEmpty::Ask;
+        // (1.3.1) Its place in the line, and then its turn.
+        let (mut line, mut turn): (Option<Line>, _) = (None, None);
         loop {
             tables.borrow_and_update();
-            match self
-                .retry(false)
-                .ok_or_else(|| status(StatusCode::NOT_FOUND))?
-            {
-                Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
-                Way::Empty(..) => {}
-                way => return Ok(way),
+            if line.is_none() {
+                match self
+                    .retry(false)
+                    .ok_or_else(|| status(StatusCode::NOT_FOUND))?
+                {
+                    Way::Empty(WhenEmpty::Stopped, _) => return Err(unavailable("app is stopped")),
+                    Way::Empty(..) => {}
+                    // The version before comes back. Until then the line stands still.
+                    Way::Pod { asked, .. } if turn.is_some() && asked.has_failed() => {}
+                    way => return Ok(way.in_turn(turn)),
+                }
             }
+            let next = async {
+                match &mut line {
+                    Some(place) => place.await,
+                    None => std::future::pending().await,
+                }
+            };
             tokio::select! {
                 _ = tables.changed() => {}
                 _ = tokio::time::sleep_until(end) => return Err(unavailable(late)),
+                next = next => (line, turn) = (None, next),
                 woken = &mut asks, if asking => {
                     asking = false;
                     match woken {
@@ -690,6 +713,13 @@ impl Trip<'_> {
                         }
                         Woken::Asked(Some(WakeResult::NotWakeable)) => {
                             (end, late) = (began + READY, "no ready upstream");
+                        }
+                        Woken::Asked(Some(WakeResult::Switching)) => {
+                            (end, late) = (began + SWITCH, "no ready upstream");
+                            line = self.domain.line(self.visitor.https, &self.path);
+                        }
+                        Woken::Asked(Some(WakeResult::Updating)) => {
+                            line = self.domain.line(self.visitor.https, &self.path);
                         }
                         Woken::NoDaemon => return Err(unavailable("no ready upstream")),
                         Woken::Asked(Some(WakeResult::Started | WakeResult::Running) | None) => {}

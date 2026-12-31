@@ -246,7 +246,7 @@ fn affinity_cores() -> Option<u64> {
     u64::try_from(n).ok().filter(|n| *n > 0)
 }
 
-fn mem_total() -> Option<u64> {
+pub(super) fn mem_total() -> Option<u64> {
     let s = std::fs::read_to_string("/proc/meminfo").ok()?;
     let kb = s
         .lines()

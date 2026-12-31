@@ -182,7 +182,8 @@ the invitation unused. Run `nca machines` to see each machine's constraint, role
 
 Each machine keeps a system reservation (by default 0.25 cores, 512Mi plus 5% of memory and
 10% of disk); `--reserve-cpu`, `--reserve-memory` and `--reserve-disk` on `nca setup` and
-`nca join` change it. Workloads can select machines with `requires={"capacity_type": "spot"}`.
+`nca join` change it. For the rest of the machine a pod counts with what it reserves, and with at least
+0.05 CPU and 64 MiB. Workloads can select machines with `requires={"capacity_type": "spot"}`.
 
 ### Apps, jobs and resources
 
@@ -197,6 +198,8 @@ worker = App("worker", image="ghcr.io/acme/worker:2", port=None,
              max_runtime="2h", stop_timeout="5m")
 report = Job("report", image="ghcr.io/acme/report:2", schedule="0 3 * * *")
 ```
+
+A pod may take at most what it reserves, or `max_cpu` and `max_memory` if you set them. `None` takes that maximum away: the pod may then use all that is free on its machine. Without a memory maximum, a program that leaks memory takes what its machine has free before it is stopped.
 
 Each API replica reserves half a core and 512 MiB. Three need 1.5 cores and 1.5 GiB. A rollout starts a new replica beside every old one, as far as there is room, so for a moment it uses up to twice that. Room for one more is enough: then the replicas are replaced in turn. A missing maximum caps that resource at the reservation. A portless worker becomes ready when its process runs. Its two-hour budget starts when the first replica runs. After expiration the cluster suspends the app and gives its processes five minutes to shut down.
 
@@ -374,6 +377,12 @@ nca quotas
 
 A pod that would take the account over its quota stays pending, and its reason says so: `account=acct_42 holds 7.5 of its quota of 8 cores and this pod needs 1`. Lowering a quota does not stop a running pod; `cluster.apps.stop(id)` does. The most an account can run up between reports is the cost per second of its full quota × (`every` + the time your receiver takes to act): 8 cores at 0.04 per core-hour, 60 s and 5 s to act, is 8 × 0.04 / 3600 × 65 ≈ 0.006.
 
+To divide a cluster between teams or environments, limit what their pods reserve instead. Each pod counts with at least 0.05 CPU and 64 MiB, and what it may take at most counts for nothing:
+
+```sh
+nca quota set env=production --reserved-cpu 4 --reserved-memory 8Gi
+```
+
 Give the receiver its own key, `nca token create --scope billing`: it may set and read quotas, read the usage webhook's status, list apps, and stop and start them, and nothing else.
 
 ```python
@@ -477,12 +486,13 @@ nca link list
   `--admin-san` at `nca setup`.
 - **Ingress machines** run [NCA’s built-in ingress](docs/api/v3.md#the-ingress) on ports 80 and 443.
   It keeps serving while the daemon restarts.
-- **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
+- **Clients**: the CLI runs on Linux, macOS and Windows. The SDK runs anywhere with Python 3.11 or later.
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud
   disks with your own tooling.
-- **Requests**: nothing queues them. A request is held only while its app wakes from zero pods,
-  for at most 30 seconds; with pods running there is no per-pod request limit.
+- **Requests**: a request is held only while its app wakes from zero pods, for at most 30 seconds,
+  or while an update of an app with a disk changes its pod, for at most 15. With pods running
+  nothing queues requests, and there is no per-pod request limit.
 - **Not supported**: interactive `exec` into a container, GPU scheduling, several containers in
   one pod, custom roles (scopes are `admin`, `read`, `infrastructure`, `deploy`, `billing`,
   `join-as-worker`, `join-as-controller`), prices or usage history in the cluster (a usage

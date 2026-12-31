@@ -52,7 +52,9 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
         .filter(|p| {
             let slot = |n| InstanceId::new(p.app, p.pod.name.as_str(), n);
             let outdated = |r: &&AllocationRecord| r.generation < p.generation;
-            p.stateful && (0..p.replicas).any(|n| model.rows_of(&slot(n)).iter().any(outdated))
+            p.own.is_some()
+                || (p.stateful
+                    && (0..p.replicas).any(|n| model.rows_of(&slot(n)).iter().any(outdated)))
         })
         .collect();
     let in_place: BTreeSet<InstanceId> = updating
@@ -63,6 +65,12 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                     && crate::net::route_target(&r.target).is_some_and(|(pod, _)| pod == p.pod.name)
             };
             let routed = snap.routes.iter().any(to);
+            if p.own.is_some() {
+                out.extend(rollout::plan_disk_slots(
+                    snap, &model, p, inputs, routed, now,
+                ));
+                return None;
+            }
             rollout::plan_stateful_update(&model, p, inputs, routed, now)
         })
         .collect();
@@ -85,8 +93,11 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
                 .get(&(instance.app.as_str(), instance.pod.as_str()))
                 .copied()
                 .unwrap_or(0);
+            // 1.3.1: which version has the slot is said by its row.
+            let by_slot = p.is_some_and(|p| p.own.is_some());
             // 1.2.12: the last version that served stays until a newer one works.
             if desired
+                && !by_slot
                 && p.is_some_and(|p| rollout::keeps_place(&model, p, rows, r, ready, inputs, now))
             {
                 continue;
@@ -118,10 +129,12 @@ pub fn reconcile_with(snap: &ClusterSnapshot, inputs: &RolloutInputs, now: Milli
             let misplaced = model.version_of(r).is_some_and(|p| {
                 r.generation == p.generation && machine.is_some_and(|m| !p.runs_on(m))
             });
-            let needs_release = if !desired || (draining && stateful) || misplaced {
+            let needs_release = if !desired || (draining && (stateful || by_slot)) || misplaced {
                 // Not wanted, or a slot with a persistent volume on a machine being vacated:
                 // stop, then start (its volume moves with it). Or misplaced (above).
                 true
+            } else if by_slot {
+                false // `rollout::plan_disk_slots` above
             } else if let Some(p) = p.filter(|p| p.reserve.is_some()) {
                 // 1.2.12: the version before has slots of its own.
                 rollout::retire_beside(&model, p, rows, r, ready, inputs, now)

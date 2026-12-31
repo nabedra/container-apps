@@ -1020,7 +1020,7 @@ pub fn pending_pods(
                 continue;
             }
         }
-        let (cpu, memory) = crate::jobs::resources_request(job.resources.as_ref());
+        let (cpu, memory) = crate::jobs::counted_request(snap, job);
         let mut placement = placements
             .get(r.app.as_str())
             .copied()

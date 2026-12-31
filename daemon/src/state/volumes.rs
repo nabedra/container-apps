@@ -1096,7 +1096,7 @@ fn fence(ctx: &Ctx<'_>, row: &VolumeRow) -> Result<()> {
             super::rollout::pod_event(ctx, event_type::POD_STOPPED, &a)?;
         }
     }
-    Ok(())
+    super::disk_slots::emptied(ctx, &instance)
 }
 
 // ───────────────────────────── hooks of the deploy core ─────────────────────────────

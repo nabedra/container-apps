@@ -6,6 +6,10 @@
 //! break than at the version before, this process sends it nothing more from the next request on,
 //! and says so to the daemon. Nobody else is asked: it works without a controller.
 //!
+//! (1.3.1) No answer for 3 s is a broken request at both versions alike. And a version that has
+//! answered nothing well doesn't pass: it is counted beyond the ten seconds, until it has or fails.
+//! Until then it gets hardly any request that can't be sent again, see [`ONCE_EACH`].
+//!
 //! (1.2.12) During a rollout with steps [`steps`](super::steps) says who gets the new version, and
 //! [`rule`](super::rule) judges it for as long as a step lasts. A slow request then counts and
 //! goes on. Once everybody has the new version, the trial above judges it for its ten seconds.
@@ -19,13 +23,18 @@ use hyper::StatusCode;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
-use tokio::sync::Notify;
+use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
 /// So long the new version gets a tenth (ms).
 const CAREFUL: u64 = 2_000;
-/// No answer for so long is a broken request (ms), where the version before is quick.
+/// (1.3.1) Until it has answered one well it gets one after so long (ms), if a tenth is less.
+const ASKED_EACH: u64 = 1_000;
+/// (1.3.1) Until then it gets one that can't be sent again, such as a `POST`, only every so often
+/// (ms). Where others come too, a version that never answers has failed before it gets a third.
+const ONCE_EACH: u64 = 4_000;
+/// No answer for so long is a broken request (ms).
 const SILENT: u64 = 3_000;
 const WINDOW: u64 = crate::state::rollout::HEALTHY_HOLD_MS as u64;
 /// Quick is an answer within this time (ms).
@@ -34,6 +43,10 @@ const QUICK: u64 = 1_000;
 const ENOUGH: u64 = 3;
 /// Chance explains what broke less often than this.
 const CHANCE: f64 = 1e-5;
+/// (1.3.1) The same where little is known of the version before, see [`Trial::counted`]. Where it
+/// breaks 1%, 4 broken of 4 have a chance of 1e-8.
+const RARE: f64 = 2e-8;
+const HINT: f64 = 1e-4;
 /// The share that may break at any version.
 const NORMAL: f64 = 0.01;
 /// While fewer than [`ENOUGH`] broke at the version before, it counts as one with at least so many
@@ -43,6 +56,11 @@ const FEW: u64 = 300;
 /// How long a trial that left the table is remembered (ms): its last counts are still told, and it
 /// comes back when its only pod is ready again.
 const REMEMBERED: u64 = 60_000;
+
+/// (1.3.1) See [`Past::patience`]. Where nobody has asked the version before for a minute (ms).
+const PATIENCE: u64 = 10_000;
+/// (1.3.1) At least so many of a [`Past::line`] go to the pod at once.
+const AT_ONCE: u64 = 2;
 
 /// One bucket of [`Past`] (ms). Together they are the minute before and the one that fills.
 const BUCKET: u64 = 10_000;
@@ -60,46 +78,104 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// Actual outcomes, including the last slow answer even in a bucket still filling.
 /// Only completed observations are copied during handover. A cancellation is not a reply.
+/// (1.3.1) The number is of the requests that wait for an answer now, see [`Waits`].
 #[derive(Default)]
-pub struct Past(Mutex<Replies>);
+pub struct Past(Mutex<Replies>, AtomicU64);
 
 #[derive(Default)]
 struct Replies {
-    buckets: [(u64, u64, u64); 7],
+    /// When, how many requests, how many of them broke, and (1.3.1) how many waited for an answer at
+    /// once, at most.
+    buckets: [(u64, u64, u64, u64); 7],
     answer: u64,
     slow: u64,
+    /// (1.3.1) The longest that an answer took in the last minute (ms), and when it came.
+    longest: (u64, u64),
+    line: Weak<Semaphore>,
+}
+
+impl Replies {
+    /// The end of the minute that a new version is compared with: now, or (1.3.1) where no pod of
+    /// this one is left, when it last answered.
+    fn end(&self, now: u64, reserve: bool) -> u64 {
+        if reserve { now } else { self.answer }
+    }
+
+    /// (1.3.1) The most requests that waited at once in the last minute in which there were any.
+    fn most(&self) -> u64 {
+        let newest = self.buckets.iter().map(|b| b.0).fold(0, u64::max);
+        let last = self.buckets.iter().filter(|b| newest - b.0 < 7);
+        last.map(|b| b.3).fold(0, u64::max)
+    }
 }
 
 impl Past {
-    fn ended(&self, asked_at: u64, broke: Option<Broke>) {
+    /// `late`: the request has counted as silent, and this is what became of it.
+    fn ended(&self, asked_at: u64, broke: Option<Broke>, late: bool) {
         let mut r = lock(&self.0);
         let now = clock::now();
-        let stamp = now / BUCKET;
-        let bucket = &mut r.buckets[(stamp % 7) as usize];
-        if bucket.0 != stamp {
-            *bucket = (stamp, 0, 0);
+        if !late {
+            let stamp = now / BUCKET;
+            let bucket = &mut r.buckets[(stamp % 7) as usize];
+            if bucket.0 != stamp {
+                *bucket = (stamp, 0, 0, 0);
+            }
+            bucket.1 += 1;
+            bucket.2 += u64::from(broke.is_some());
+            bucket.3 = bucket.3.max(self.1.load(Relaxed));
         }
-        bucket.1 += 1;
-        bucket.2 += u64::from(broke.is_some());
-        if matches!(broke, None | Some(Broke::Answer(_))) {
+        let took = now.saturating_sub(asked_at);
+        let answered = matches!(broke, None | Some(Broke::Answer(_)));
+        if answered {
             r.answer = now;
+            if took >= r.longest.0 || now.saturating_sub(r.longest.1) > REMEMBERED {
+                r.longest = (took, now);
+            }
         }
-        if now.saturating_sub(asked_at) > QUICK || !matches!(broke, None | Some(Broke::Answer(_))) {
+        if took > QUICK || !answered {
             r.slow = now;
         }
     }
 
-    fn counts(&self, now: u64) -> (u64, u64) {
-        lock(&self.0)
-            .buckets
-            .iter()
-            .filter(|(at, ..)| (now / BUCKET).saturating_sub(*at) < 7)
-            .fold((0, 0), |(a, b), (_, asked, broken)| (a + asked, b + broken))
+    /// (1.3.1) The line of the requests that wait because one version takes the place of another. As
+    /// many go to the new pod at once as the version before had to answer at once in its last minute,
+    /// and the next one goes when an answer begins. So the pod never gets the whole crowd, and a
+    /// request that comes now waits behind these few at most.
+    pub fn line(&self) -> Arc<Semaphore> {
+        let mut r = lock(&self.0);
+        r.line.upgrade().unwrap_or_else(|| {
+            let line = Arc::new(Semaphore::new(r.most().max(AT_ONCE) as usize));
+            r.line = Arc::downgrade(&line);
+            line
+        })
     }
 
-    fn quick(&self, now: u64) -> bool {
+    /// What was counted in its last minute.
+    fn counts(&self, now: u64, reserve: bool) -> (u64, u64) {
         let r = lock(&self.0);
-        now.saturating_sub(r.answer) <= REMEMBERED && now.saturating_sub(r.slow) > REMEMBERED
+        let end = r.end(now, reserve) / BUCKET;
+        r.buckets
+            .iter()
+            .filter(|(at, ..)| end.saturating_sub(*at) < 7)
+            .fold((0, 0), |(a, b), (_, asked, broken, _)| {
+                (a + asked, b + broken)
+            })
+    }
+
+    fn quick(&self, now: u64, reserve: bool) -> bool {
+        let r = lock(&self.0);
+        let end = r.end(now, reserve);
+        end.saturating_sub(r.answer) <= REMEMBERED && end.saturating_sub(r.slow) > REMEMBERED
+    }
+
+    /// (1.3.1) How long a visitor waits for the new version while an old pod could answer (ms):
+    /// three times as long as for the slowest answer of the last minute.
+    fn patience(&self, now: u64) -> u64 {
+        let (took, at) = lock(&self.0).longest;
+        if now.saturating_sub(at) > REMEMBERED {
+            return PATIENCE;
+        }
+        took.saturating_mul(3).max(SILENT)
     }
 
     fn snapshot(&self, now: u64) -> History {
@@ -109,20 +185,27 @@ impl Past {
             buckets: r
                 .buckets
                 .iter()
-                .filter(|(_, n, _)| *n > 0)
-                .map(|(at, n, b)| (now.saturating_sub(*at * BUCKET), *n, *b))
+                .filter(|(_, n, ..)| *n > 0)
+                .map(|(at, n, b, _)| (now.saturating_sub(*at * BUCKET), *n, *b))
                 .collect(),
             answer: age(r.answer),
             slow: age(r.slow),
+            silence: true,
+            most: r.most(),
         }
     }
 
     fn restore(&self, now: u64, history: History) {
         let mut r = lock(&self.0);
         let time = |age| now.saturating_sub(age);
+        // An older process counted no silence. Where answers were slow, its numbers would make the
+        // new version look worse than it is.
+        let slow = history.slow.is_some_and(|age| age <= REMEMBERED);
         for (age, n, b) in history.buckets {
-            let at = time(age) / BUCKET;
-            r.buckets[(at % 7) as usize] = (at, n, b);
+            if history.silence || !slow {
+                let at = time(age) / BUCKET;
+                r.buckets[(at % 7) as usize] = (at, n, b, history.most);
+            }
         }
         r.answer = history.answer.map_or(0, time);
         r.slow = history.slow.map_or(0, time);
@@ -158,7 +241,12 @@ pub struct Trial {
     /// When this process, or the one before it, first saw a pod of the new version.
     began: u64,
     turn: AtomicU64,
-    /// The new version has answered a request well.
+    /// (1.3.1) Of these turns, how many it got while it gets a few only, and when the last one.
+    given: AtomicU64,
+    last: AtomicU64,
+    /// (1.3.1) When the last one that can't be sent again.
+    once: AtomicU64,
+    /// The new version has answered a request well, if late.
     answered: AtomicBool,
     /// It gets nothing more.
     failed: AtomicBool,
@@ -189,6 +277,8 @@ struct Tally {
     /// (1.2.12) What of these the trial of ten seconds doesn't judge: they came during the steps,
     /// or when it had ended.
     skipped: (u64, u64),
+    /// (1.3.1) How many of the others were silent while the version before was not quick.
+    slow: u64,
     /// At the version before in the minute before the trial, and what of `old_asked` and
     /// `old_broken` was counted until then.
     before: (u64, u64),
@@ -206,10 +296,12 @@ struct Tally {
 }
 
 impl Tally {
-    fn close(&mut self, now: u64) {
-        if !self.paused && self.until != 0 && now >= self.until {
-            self.closed = true;
-        }
+    /// What the trial of ten seconds judges.
+    fn whole(&self) -> (u64, u64) {
+        (
+            self.asked.saturating_sub(self.skipped.0),
+            self.broken.saturating_sub(self.skipped.1),
+        )
     }
 
     fn why(&self) -> String {
@@ -249,6 +341,7 @@ impl Tally {
             self.ways.clear();
             self.slots = Default::default();
             self.skipped = (self.asked, self.broken);
+            self.slow = 0;
             (self.before, self.old_skipped) = (before, old);
             self.rule = (!split.over).then(Box::default);
         }
@@ -262,6 +355,9 @@ impl Trial {
             id: id.into(),
             began,
             turn: AtomicU64::new(0),
+            given: AtomicU64::new(0),
+            last: AtomicU64::new(0),
+            once: AtomicU64::new(0),
             answered: AtomicBool::new(false),
             failed: AtomicBool::new(false),
             stopped: Notify::new(),
@@ -295,72 +391,95 @@ impl Trial {
     }
 
     /// Whether the next request goes to the new version, of which `ready` pods of `of` are there.
-    pub fn takes(&self, ready: u64, of: u64, now: u64) -> bool {
+    /// `again`: it can be sent again.
+    pub fn takes(&self, ready: u64, of: u64, again: bool, now: u64) -> bool {
         if self.failed.load(Relaxed) || ready == 0 {
             return false;
         }
-        let careful = now.saturating_sub(self.began) < CAREFUL || !self.answered.load(Relaxed);
+        let answered = self.answered.load(Relaxed);
+        let careful = now.saturating_sub(self.began) < CAREFUL || !answered;
         if !careful && ready >= of {
             return true;
         }
-        let (part, whole) = if careful && ready.saturating_mul(10) >= of {
-            (1, 10)
-        } else {
-            (ready, of)
-        };
         let turn = self.turn.fetch_add(1, Relaxed);
-        turn.wrapping_mul(part) % whole < part
+        let part = ready >= of || turn.wrapping_mul(ready) % of < ready;
+        if !careful || !part {
+            return part;
+        }
+        // (1.3.1) A tenth can be nothing where few visitors come.
+        let due = !answered && now.saturating_sub(self.last.load(Relaxed)) >= ASKED_EACH;
+        let mut takes = due || self.given.load(Relaxed).saturating_mul(10) <= turn;
+        if takes && !again && !answered {
+            let next = |last| (now.saturating_sub(last) >= ONCE_EACH).then_some(now);
+            takes = self.once.fetch_update(Relaxed, Relaxed, next).is_ok();
+        }
+        if takes {
+            self.given.fetch_add(1, Relaxed);
+            self.last.store(now, Relaxed);
+        }
+        takes
+    }
+
+    /// Whether the ten seconds are over. (1.3.1) A version that has answered nothing well yet is
+    /// counted on: whether it passes is for the daemon to say, who hears all ingress machines.
+    fn close(&self, tally: &mut Tally) -> bool {
+        let over = !tally.paused && tally.until != 0 && clock::now() >= tally.until;
+        tally.closed |= over && self.answered.load(Relaxed);
+        over || tally.closed
     }
 
     /// The cutoff and admissions use one lock. Everything admitted before
     /// the cutoff must finish before this process can report a pass.
-    /// Return the original deadline so later waves cannot extend a request.
-    fn admit(&self, new: &mut bool, reserve: bool, steps: bool) -> u64 {
+    /// Return the original deadline so later waves cannot extend a request, and whether the
+    /// verdict waits for it: one that comes after the cutoff holds up nobody.
+    fn admit(&self, new: &mut bool, reserve: bool, steps: bool) -> (u64, bool) {
         let mut tally = lock(&self.tally);
         let closed = tally.paused || tally.until == 0;
         if self.failed.load(Relaxed) || closed && !steps {
             // A transfer in progress or a verdict since route selection.
             // Never send a request to an empty reserve.
             *new = !reserve;
-            return 0;
+            return (0, false);
         }
         if closed {
             // In a rollout with steps a visitor keeps the version through both.
-            return 0;
+            return (0, false);
         }
-        tally.close(clock::now());
+        let over = self.close(&mut tally);
         if tally.closed {
-            return 0;
+            return (0, false);
+        }
+        if over {
+            return (clock::now() + WINDOW, false);
         }
         tally.pending += 1;
-        tally.until
+        (tally.until, true)
     }
 
-    /// What the trial of ten seconds judges.
-    fn counted(&self, broke: Option<Broke>) {
+    /// What the trial of ten seconds judges. `slow`: silence, where the version before isn't quick
+    /// either.
+    fn counted(&self, broke: Option<Broke>, slow: bool) {
         let mut tally = lock(&self.tally);
         let now = clock::now();
         let broken = u64::from(broke.is_some());
         tally.asked += 1;
         tally.broken += broken;
+        tally.slow += u64::from(slow);
         let stamp = now / SLOT;
         let slots = tally.slots.len() as u64;
-        let slot = &mut tally.slots[(stamp % slots) as usize];
-        if slot.0 != stamp {
-            *slot = (stamp, 0, 0);
+        // Silence is about a request of 3 s ago. Beside those of now, or alone after the last one,
+        // it would look like more than it is.
+        if broke != Some(Broke::Silent) {
+            let slot = &mut tally.slots[(stamp % slots) as usize];
+            if slot.0 != stamp {
+                *slot = (stamp, 0, 0);
+            }
+            slot.1 += 1;
+            slot.2 += broken;
         }
-        slot.1 += 1;
-        slot.2 += broken;
-        let Some(broke) = broke else {
-            drop(tally);
-            self.answered.store(true, Relaxed);
-            return;
-        };
+        let Some(broke) = broke else { return };
         tally.broke(broke);
-        let whole = (
-            tally.asked.saturating_sub(tally.skipped.0),
-            tally.broken.saturating_sub(tally.skipped.1),
-        );
+        let whole = tally.whole();
         let last = tally
             .slots
             .iter()
@@ -372,14 +491,25 @@ impl Trial {
         let share = (old.1 as f64 / old.0.max(1) as f64).max(NORMAL);
         // That share is a sample too, and can be low by chance. So the difference between the two
         // versions has to be as rare.
+        let clear = |new: (u64, u64), old: (u64, u64), chance: f64| {
+            new.1 >= ENOUGH
+                && by_chance(new.0, new.1, share) < chance
+                && if_alike(new, old) < chance
+        };
         let few = if old.1 < ENOUGH { FEW } else { 0 };
         let before = (old.0.max(few), old.1);
-        let clear = |new: (u64, u64)| {
-            new.1 >= ENOUGH
-                && by_chance(new.0, new.1, share) < CHANCE
-                && if_alike(new, before) < CHANCE
+        // (1.3.1) What is only assumed of the version before needs more: either its real answers
+        // hint at the same, or chance explains it even less.
+        let differs = |new| {
+            clear(new, before, CHANCE) && if_alike(new, old) < HINT || clear(new, before, RARE)
         };
-        if clear(whole) || clear(last) {
+        let quick = (
+            whole.0.saturating_sub(tally.slow),
+            whole.1.saturating_sub(tally.slow),
+        );
+        // Where the version before isn't quick, what it answered says how often it is silent.
+        // Nothing is assumed of it.
+        if differs(quick) || differs(last) || clear(whole, old, RARE) {
             self.fail(&tally);
         }
         drop(tally);
@@ -467,10 +597,11 @@ impl Trial {
 
     fn count(&self) -> TrialCount {
         let mut tally = lock(&self.tally);
-        tally.close(clock::now());
+        let over = self.close(&mut tally);
         TrialCount {
-            complete: (tally.closed && tally.pending == 0 && !self.failed.load(Relaxed))
+            complete: (over && tally.pending == 0 && !self.failed.load(Relaxed))
                 .then_some(tally.wave),
+            unanswered: tally.whole().0 > 0 && !self.answered.load(Relaxed),
             id: self.id.to_string(),
             asked: tally.asked,
             broken: tally.broken,
@@ -566,8 +697,33 @@ pub struct Asked {
     late: bool,
     /// (1.2.12) Where it goes, in a step.
     pod: Option<Arc<Pod>>,
+    /// Its silence counts for the version before as it does for this one, but not as proof.
+    slow: bool,
     /// The cutoff at admission, independent of later waves. Zero once released.
     until: u64,
+    /// The verdict and a handover wait for it.
+    held: bool,
+    /// An old pod was there to answer it instead.
+    reserve: bool,
+    /// (1.3.1) One of the two: it came by itself, or out of a [`Past::line`].
+    waits: Option<Waits>,
+    turn: Option<OwnedSemaphorePermit>,
+}
+
+/// (1.3.1) A request that waits for an answer.
+struct Waits(Arc<Past>);
+
+impl Waits {
+    fn at(past: &Arc<Past>) -> Self {
+        past.1.fetch_add(1, Relaxed);
+        Waits(past.clone())
+    }
+}
+
+impl Drop for Waits {
+    fn drop(&mut self) {
+        self.0.1.fetch_sub(1, Relaxed);
+    }
 }
 
 impl Asked {
@@ -580,10 +736,11 @@ impl Asked {
         now: u64,
     ) -> Self {
         let mut new = new;
-        let until = match trial {
+        let (until, held) = match trial {
             Some(t) if new => t.admit(&mut new, reserve, split.is_some()),
-            _ => 0,
+            _ => (0, false),
         };
+        let waits = Waits::at(trial.filter(|_| new).map_or(past, |t| &t.replies));
         Asked {
             past: past.clone(),
             trial: trial.cloned(),
@@ -594,8 +751,19 @@ impl Asked {
             told: false,
             late: false,
             pod: None,
+            slow: false,
             until,
+            held,
+            reserve,
+            waits: Some(waits),
+            turn: None,
         }
+    }
+
+    /// (1.3.1) It stood in line, and its turn has come.
+    pub fn has_turn(&mut self, turn: OwnedSemaphorePermit) {
+        self.waits = None;
+        self.turn = Some(turn);
     }
 
     pub fn at(mut self, pod: &Arc<Pod>) -> Self {
@@ -622,16 +790,34 @@ impl Asked {
         self.new
     }
 
+    /// (1.3.1) It goes to a version that has failed, because no pod of the one before is back yet.
+    pub fn has_failed(&self) -> bool {
+        self.new && self.trial.as_ref().is_some_and(|t| t.has_failed())
+    }
+
     fn tell(&mut self, broke: Option<Broke>) {
         if std::mem::replace(&mut self.told, true) {
             return;
         }
-        match &self.trial {
-            Some(trial) if self.new => trial.replies.ended(self.at, broke),
-            _ => self.past.ended(self.at, broke),
+        if broke.is_none()
+            && self.new
+            && self.split.is_none_or(|split| split.over)
+            && let Some(trial) = &self.trial
+        {
+            trial.answered.store(true, Relaxed);
         }
+        self.replies().ended(self.at, broke, self.late);
+        drop((self.waits.take(), self.turn.take()));
         if !self.late {
             self.count(broke);
+        }
+    }
+
+    /// Of the version that it goes to.
+    fn replies(&self) -> &Past {
+        match &self.trial {
+            Some(trial) if self.new => &trial.replies,
+            _ => &self.past,
         }
     }
 
@@ -644,7 +830,7 @@ impl Asked {
             && self.split.is_none_or(|split| split.over)
             && (broke == Some(Broke::Silent) || clock::now() <= self.until + SILENT);
         if votes {
-            trial.counted(broke);
+            trial.counted(broke, self.slow);
         } else if let Some(split) = self.split {
             self.count_in_step(trial, broke, split);
         } else if !self.new {
@@ -665,7 +851,7 @@ impl Asked {
             Some(Broke::NoConnection) => (false, None),
             Some(Broke::Closed | Broke::Silent) => (false, self.pod.clone()),
         };
-        trial.passed_by(self.new, broke, judged.then_some(split), self.until != 0);
+        trial.passed_by(self.new, broke, judged.then_some(split), self.held);
         if let Some(pod) = unsure.filter(|_| self.fair) {
             let (trial, new) = (trial.clone(), self.new);
             tokio::spawn(async move {
@@ -687,62 +873,35 @@ impl Asked {
         broke && self.new
     }
 
-    /// Observe through the last possible 3 s silence for a request sent
-    /// in this window. A visitor still uploading or waiting for a normally
-    /// slow app can keep going after observation ends. Only an eligible
-    /// silence ends the request. A reserve retry has no vote of its own.
+    /// (1.3.1) A request without an answer 3 s after it was sent counts as broken, at both versions
+    /// alike, and goes on: a report that takes long has to survive a deploy. Only what was sent in
+    /// the window can vote, and neither a pause nor a table change can shorten that. A late upload
+    /// can't extend it, or be cut off by its expiry.
+    ///
+    /// This returns when somebody else is to answer. `false`: it ends here in any case, at a new
+    /// version beside one that is quick, or at a pod that is gone. `true`: an old pod is asked if
+    /// there is one, because the new version has failed or takes too long, and else it goes on.
     /// `again`: the request can be sent again.
-    pub async fn silence(&mut self, again: bool, ended: impl Fn() -> Option<u64>) {
-        if self.split.is_some_and(|split| !split.over) && !self.told {
-            return self.slow(again, ended).await;
-        }
-        if !self.new || self.told {
+    pub async fn silence(&mut self, again: bool, ended: impl Fn() -> Option<u64>) -> bool {
+        if self.told || self.late {
             return std::future::pending().await;
         }
-        let mut slow = false;
-        loop {
+        let in_a_step = self.split.is_some_and(|split| !split.over);
+        let back = again && self.new;
+        let now = loop {
             let now = clock::now();
+            if now.saturating_sub(self.at) >= SILENT {
+                // An answer or an upload that takes long doesn't hold up the line.
+                drop(self.turn.take());
+            }
             let sent = ended();
             let left = SILENT.saturating_sub(now.saturating_sub(sent.unwrap_or(now)));
-            if !slow && left == 0 {
-                if self.past.quick(now) {
-                    // A late poll can see both deadlines at once. Only
-                    // sends completed in the window can vote for silence.
-                    if sent.is_some_and(|at| at > self.until) {
-                        self.release();
-                    }
-                    return;
-                }
-                slow = true;
-            }
-            // Neither a pause nor a table change can shorten the vote.
-            // A late upload cannot extend it, or be cut off by its expiry.
-            let mut wait = if slow { u64::MAX } else { left };
-            if self.until != 0 {
-                let end = self.until + SILENT;
-                if now >= end {
-                    self.release();
-                } else {
-                    wait = wait.min(end - now);
-                }
-            }
-            if wait == u64::MAX {
-                return std::future::pending().await;
-            }
-            tokio::time::sleep(Duration::from_millis(wait)).await;
-        }
-    }
-
-    /// (1.2.12) In a step a request without an answer after 3 s counts as broken, at both versions
-    /// alike, and goes on: a report that takes long has to survive a rollout of a day. This returns
-    /// only for a request that the version before can still answer, when the new version has failed
-    /// or its pod takes no connection any more.
-    async fn slow(&mut self, again: bool, ended: impl Fn() -> Option<u64>) {
-        loop {
-            let now = clock::now();
-            let left = SILENT.saturating_sub(now.saturating_sub(ended().unwrap_or(now)));
             if left == 0 {
-                break;
+                // A late poll can see both deadlines at once.
+                if !in_a_step && sent.is_some_and(|at| at > self.until) {
+                    self.release();
+                }
+                break now;
             }
             let mut wait = left;
             if self.until != 0 {
@@ -754,28 +913,69 @@ impl Asked {
                     wait = wait.min(end - now);
                 }
             }
-            tokio::time::sleep(Duration::from_millis(wait)).await;
+            tokio::select! {
+                () = tokio::time::sleep(Duration::from_millis(wait)) => {}
+                () = self.has_stopped(), if back && !in_a_step => {
+                    // Nobody knows what would have become of it.
+                    self.told = true;
+                    drop(self.turn.take());
+                    self.release();
+                    return true;
+                }
+            }
+        };
+        if self.is_silent(now) {
+            return false;
         }
-        self.late = true;
-        self.count(Some(Broke::Silent));
-        self.release();
-        let (true, Some(trial), Some(pod)) = (again && self.new, &self.trial, &self.pod) else {
+        if !back {
             return std::future::pending().await;
+        }
+        let patience = self.past.patience(now) - SILENT;
+        let enough = async {
+            match &self.pod {
+                Some(pod) => pod.has_gone().await,
+                None => tokio::time::sleep(Duration::from_millis(patience)).await,
+            }
         };
         tokio::select! {
-            () = trial.has_stopped() => {}
-            () = pod.has_gone() => {}
+            () = self.has_stopped() => true,
+            () = enough => self.pod.is_none(),
+        }
+    }
+
+    /// It has had no answer for 3 s, and counts as broken now. Or it ends here and somebody else
+    /// answers: at a version on trial beside a quick one that is how it is, as long as it can vote.
+    fn is_silent(&mut self, now: u64) -> bool {
+        let quick = self.past.quick(now, self.reserve);
+        let votes = self.new && self.until != 0 && self.split.is_none_or(|split| split.over);
+        if votes && quick && self.reserve {
+            return true;
+        }
+        self.slow = !quick;
+        self.replies().ended(self.at, Some(Broke::Silent), false);
+        self.count(Some(Broke::Silent));
+        self.late = true;
+        self.release();
+        false
+    }
+
+    /// Returns once the new version has failed.
+    async fn has_stopped(&self) {
+        match &self.trial {
+            Some(trial) => trial.has_stopped().await,
+            None => std::future::pending().await,
         }
     }
 
     fn release(&mut self) {
-        if std::mem::take(&mut self.until) != 0
+        self.until = 0;
+        if std::mem::take(&mut self.held)
             && let Some(t) = &self.trial
         {
             let mut tally = lock(&t.tally);
             tally.pending -= 1;
             if tally.pending == 0 {
-                if tally.closed {
+                if t.close(&mut tally) {
                     t.news.notify_one();
                 }
                 if tally.paused {
@@ -837,10 +1037,9 @@ impl Known {
     /// windows that actually reached the cutoff. The admitted replies
     /// still count and must settle before a snapshot or a positive vote.
     fn pause(&self) {
-        let now = clock::now();
         for kept in self.trials.values() {
             let mut tally = lock(&kept.trial.tally);
-            tally.close(now);
+            kept.trial.close(&mut tally);
             tally.paused = true;
         }
     }
@@ -919,10 +1118,11 @@ impl Trials {
         wave: TrialWave,
         split: Option<Split>,
         verdict: Option<&TrialCount>,
+        reserve: bool,
     ) -> Arc<Trial> {
         let mut known = lock(&self.known);
         let now = clock::now();
-        let old = known.past.get(app).map_or((0, 0), |past| past.counts(now));
+        let old = (known.past.get(app)).map_or((0, 0), |past| past.counts(now, reserve));
         let paused = known.handing_over || known.retired;
         let kept = known.trials.entry(id.into()).or_insert_with(|| Kept {
             app: app.into(),
@@ -1075,6 +1275,7 @@ impl Trials {
                 old_asked,
                 old_broken,
                 skipped: tally.skipped,
+                slow: tally.slow,
                 step: tally.split.map(|split| TakenStep {
                     split,
                     rule: tally.rule.as_ref().map(|rule| rule.held(now)),
@@ -1099,6 +1300,7 @@ impl Trials {
             {
                 let mut tally = lock(&trial.tally);
                 tally.skipped = taken.skipped;
+                tally.slow = taken.slow;
                 if let Some(step) = taken.step {
                     tally.split = Some(step.split);
                     tally.rule = step.rule.map(|held| Box::new(Rule::resume(&held, now)));
@@ -1106,7 +1308,9 @@ impl Trials {
                 tally.wave = taken.wave;
                 // Start partial windows when their routes are installed,
                 // never while waiting for the table or certificates.
-                tally.closed = taken.observed && taken.count.complete == Some(taken.wave);
+                // One that has answered nothing well gets another.
+                tally.closed =
+                    taken.observed && taken.count.complete == Some(taken.wave) && taken.answered;
                 for (age, n, b) in taken.recent {
                     let at = now.saturating_sub(age) / SLOT;
                     let slot = (at % tally.slots.len() as u64) as usize;

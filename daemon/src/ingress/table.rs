@@ -19,9 +19,10 @@ use rustls::sign::CertifiedKey;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::net::SocketAddr;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
-use tokio::sync::watch;
+use tokio::sync::{OwnedSemaphorePermit, watch};
 
 /// The table in use. Read with [`domain`].
 #[derive(Default)]
@@ -161,6 +162,7 @@ impl Route {
                     },
                     share.as_ref().map(Share::split),
                     t.verdict.as_ref(),
+                    !route.pods.is_empty(),
                 ),
                 pods: pods(&t.pods),
                 of: t.of,
@@ -264,13 +266,26 @@ pub enum Way {
     Nowhere,
 }
 
+/// (1.3.1) A place in a line. It ends with the request's turn.
+pub type Line = Pin<Box<dyn Future<Output = Option<OwnedSemaphorePermit>> + Send>>;
+
+impl Way {
+    /// (1.3.1) For a request that stood in line.
+    pub fn in_turn(mut self, turn: Option<OwnedSemaphorePermit>) -> Way {
+        if let (Way::Pod { asked, .. }, Some(turn)) = (&mut self, turn) {
+            asked.has_turn(turn);
+        }
+        self
+    }
+}
+
 /// A pod that failed is passed over for so long (ms).
 const PASSED_OVER: u64 = 10_000;
 
 impl Route {
     /// `old`: not to a version on trial, because the request failed there. `who`: in a rollout
-    /// with steps.
-    fn way(&self, who: Option<&Who>, old: bool, now: u64) -> Way {
+    /// with steps. `again`: the request can be sent again.
+    fn way(&self, who: Option<&Who>, old: bool, again: bool, now: u64) -> Way {
         if who.is_some()
             && let Some(t) = &self.trial
             && t.share.as_ref().is_some_and(|share| share.is_open_to(who))
@@ -286,7 +301,7 @@ impl Route {
         let new = new.filter(|t| {
             let takes = || match &t.share {
                 Some(share) => !t.trial.has_failed() && share.covers(who),
-                None => t.trial.takes(t.pods.len() as u64, t.of.into(), now),
+                None => (t.trial).takes(t.pods.len() as u64, t.of.into(), again, now),
             };
             !old && (self.pods.is_empty() || takes())
         });
@@ -300,7 +315,12 @@ impl Route {
 impl Domain {
     /// Count once on the selected route, before waiting for a pod. Retries reuse this guard.
     /// The last is for the retries: who asks, in a rollout with steps.
-    pub fn begin(&self, https: bool, request: &Request<()>) -> (Open, Way, Option<Who>) {
+    pub fn begin(
+        &self,
+        https: bool,
+        request: &Request<()>,
+        again: bool,
+    ) -> (Open, Way, Option<Who>) {
         let route = self.route(https, request.uri().path());
         let now = clock::now();
         let open = Open {
@@ -311,31 +331,39 @@ impl Domain {
             return (open, Way::Nowhere, None);
         };
         let Some(share) = route.trial.as_ref().and_then(|t| t.share.as_ref()) else {
-            return (open, route.way(None, false, now), None);
+            return (open, route.way(None, false, again, now), None);
         };
         if share.opens(request.uri().query()) {
             return (open, Way::Link(share.pass(&route.path, https)), None);
         }
         let who = share.who(request.headers());
-        let way = route.way(Some(&who), false, now);
+        let way = route.way(Some(&who), false, again, now);
         (open, way, Some(who))
     }
 
-    pub fn way(&self, https: bool, path: &str, who: Option<&Who>, old: bool) -> Way {
+    pub fn way(&self, https: bool, path: &str, who: Option<&Who>, old: bool, again: bool) -> Way {
         self.route(https, path)
-            .map_or(Way::Nowhere, |r| r.way(who, old, clock::now()))
+            .map_or(Way::Nowhere, |r| r.way(who, old, again, clock::now()))
+    }
+
+    /// (1.3.1) A place in the line of the requests that wait for the next pod, see [`Past::line`].
+    pub fn line(&self, https: bool, path: &str) -> Option<Line> {
+        let all = self.route(https, path)?.past.line();
+        Some(Box::pin(async move { all.acquire_owned().await.ok() }))
     }
 
     /// Re-resolution may narrow the destination of a request, never change its owner.
     /// A fallback must still be a live member of the original reserve, including
     /// after a second deploy, a stale pooled connection or an address withdrawal.
+    /// (1.3.1) A new version that has passed counts by itself. A request that has waited since
+    /// before it was ready has gone nowhere yet, and goes there.
     pub fn permits(&self, current: &Domain, https: bool, path: &str, reserve: bool) -> bool {
         let (Some(from), Some(to)) = (self.route(https, path), current.route(https, path)) else {
             return false;
         };
         from.app == to.app
             && from.path == to.path
-            && Arc::ptr_eq(&from.past, &to.past)
+            && (from.pods.is_empty() || Arc::ptr_eq(&from.past, &to.past))
             && !to.over()
             && (!reserve
                 || !to.pods.is_empty()

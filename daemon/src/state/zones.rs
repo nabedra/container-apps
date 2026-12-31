@@ -326,6 +326,8 @@ pub(super) fn can_retire(ctx: &Ctx<'_>, old: &AllocationRecord) -> Result<bool> 
     if i.ordinal >= pod.replicas
         || super::alloc::is_stateful(c, &i.app, version.as_ref().unwrap_or(&pod))?
         || super::steps::only_kept(c, old)?
+        // Its slot gets a disk, or had one: nothing may be beside it, whatever its own version has.
+        || super::disk_slots::of(c, i)?.is_some()
         || db::get_typed::<App>(c, Kind::App, "", &i.app)?.is_none_or(|(a, _)| a.stopped)
     {
         return Ok(true);

@@ -37,6 +37,7 @@
 //!   once it is due. A Docker that hangs or refuses is tried again later, with one warning
 //!   until a removal succeeds again.
 
+use crate::state::disk_slots;
 use crate::types::*;
 use crate::{Error, ErrorCode, Result};
 use std::collections::{BTreeMap, BTreeSet};
@@ -85,12 +86,14 @@ pub fn owned_reference(image: &str) -> Option<String> {
 }
 
 /// The references a view uses: the pinned image of every listed allocation, whatever its state,
-/// and every handler image it asks this machine to pre-pull.
+/// every handler image it asks this machine to pre-pull, and (1.3.1) the images of the versions
+/// before and after an update of a pod whose disk is here.
 pub(crate) fn used(view: &View) -> BTreeSet<String> {
     view.allocations
         .iter()
         .filter_map(|a| owned_reference(&super::reconciler::pinned_image(a).0))
         .chain(view.prepull.iter().filter_map(|i| owned_reference(&i.0)))
+        .chain((disk_slots::of_view(view).images.iter()).filter_map(|i| owned_reference(&i.0)))
         .collect()
 }
 

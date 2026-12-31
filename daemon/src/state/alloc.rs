@@ -2,7 +2,8 @@
 //! itself (spec `archive/design-review-2026-12-07:specs/allocation`, rules "Machine state", "Release", "Status reports").
 
 use super::apply::{Ctx, violates};
-use super::db;
+use super::least::Counting;
+use super::{db, disk_slots};
 use crate::error::{Error, Result};
 use crate::types::*;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -177,14 +178,15 @@ pub(crate) fn check_fit(
             "machine is reserved for cluster work or its zone is not available",
         ));
     }
+    let held = Reservations::read(c, machine.id)?;
     check_fit_with(
         c,
         &mut IsolationCache::new(),
-        &Reservations::read(c, machine.id)?,
+        &held,
         machine,
         instance,
         placement,
-        qty,
+        held.counting.of(qty),
     )
 }
 
@@ -192,9 +194,12 @@ pub(crate) fn check_fit(
 struct Reservations {
     // G05_NoOverCapacity: a stopping allocation keeps its reservation until it is deleted.
     used: Quantity,
+    counting: Counting,
     // Keep SQL's instance/generation order so a rejection identifies the same conflicting row.
     instances: BTreeMap<(String, i64), InstanceId>,
     ips: BTreeSet<Ipv4Addr>,
+    /// (1.3.1) What `used` has for slots beyond their pods ([`disk_slots::Kept`]).
+    kept: BTreeMap<InstanceId, Quantity>,
 }
 
 impl Reservations {
@@ -208,8 +213,13 @@ impl Reservations {
     ) {
         // Controller attempts already consume the dedicated responder pool.
         if !super::handlers::is_handler_run(&instance) {
-            self.used.cpu_milli = self.used.cpu_milli.saturating_add(qty.cpu_milli);
-            self.used.memory_bytes = self.used.memory_bytes.saturating_add(qty.memory_bytes);
+            let qty = self.counting.of(qty);
+            let kept = self.kept.get(&instance).copied().unwrap_or_default();
+            let more = |q: u64, kept: u64| q.saturating_sub(kept);
+            self.used.cpu_milli =
+                (self.used.cpu_milli).saturating_add(more(qty.cpu_milli, kept.cpu_milli));
+            self.used.memory_bytes =
+                (self.used.memory_bytes).saturating_add(more(qty.memory_bytes, kept.memory_bytes));
         }
         self.used.disk_bytes = self.used.disk_bytes.saturating_add(qty.disk_bytes);
         self.used.gpu = self.used.gpu.saturating_add(qty.gpu);
@@ -218,7 +228,10 @@ impl Reservations {
     }
 
     fn read(c: &Connection, machine: MachineId) -> Result<Self> {
-        let mut held = Self::default();
+        let mut held = Self {
+            counting: Counting::read(c)?,
+            ..Self::default()
+        };
         // 1.1.0 (P6): local persistent volumes stored here for slots running elsewhere (or
         // stopped) keep their disk reserved.
         held.used.disk_bytes =
@@ -274,6 +287,13 @@ impl Reservations {
                 },
             );
         }
+        // For the others the slot is as good as there.
+        for (i, left) in disk_slots::kept_on(c, machine)? {
+            held.used.cpu_milli = held.used.cpu_milli.saturating_add(left.cpu_milli);
+            held.used.memory_bytes = held.used.memory_bytes.saturating_add(left.memory_bytes);
+            held.instances.insert((i.to_string(), 0), i.clone());
+            held.kept.insert(i, left);
+        }
         Ok(held)
     }
 }
@@ -323,8 +343,15 @@ fn check_fit_with(
         super::machines::is_controller(c, machine.id)?,
         &super::machines::handler_reserve(c)?,
     );
-    if used.cpu_milli.saturating_add(qty.cpu_milli) > cap.cpu_milli
-        || used.memory_bytes.saturating_add(qty.memory_bytes) > cap.memory_bytes
+    let kept = held.kept.get(instance);
+    let (cpu, memory) = (kept.map(|k| k.cpu_milli), kept.map(|k| k.memory_bytes));
+    if disk_slots::over(used.cpu_milli, qty.cpu_milli, cpu, cap.cpu_milli)
+        || disk_slots::over(
+            used.memory_bytes,
+            qty.memory_bytes,
+            memory,
+            cap.memory_bytes,
+        )
         || (qty.disk_bytes > 0 && used.disk_bytes.saturating_add(qty.disk_bytes) > cap.disk_bytes)
         || used.gpu.saturating_add(qty.gpu) > cap.gpu
     {
@@ -546,7 +573,7 @@ pub(crate) fn insert_alloc(
         ],
     )?;
     super::idle_episodes::end(ctx, machine)?;
-    super::rollout::allocated(ctx, instance, generation, ctx.idx)?;
+    super::rollout::allocated(ctx, instance, machine, generation, ctx.idx)?;
     ctx.c.execute(
         "INSERT OR REPLACE INTO allocation_extra (instance, generation, disk_bytes, gpu)
          VALUES (?1, ?2, ?3, ?4)",
@@ -594,14 +621,7 @@ pub(crate) fn vacating(c: &Connection, id: MachineId) -> Result<bool> {
 /// Whether the rollout of `generation` of `instance`'s pod halted (rule 4, `rollout_state`
 /// `failed`).
 fn rollout_halted(c: &Connection, instance: &InstanceId, generation: u64) -> Result<bool> {
-    Ok(c.prepare_cached(
-        "SELECT EXISTS(SELECT 1 FROM rollout_state
-                       WHERE app = ?1 AND pod = ?2 AND generation = ?3 AND state = 'failed')",
-    )?
-    .query_row(
-        params![instance.app, instance.pod, db::i(generation)],
-        |r| r.get(0),
-    )?)
+    super::rollout::has_failed(c, &instance.app, &instance.pod, generation)
 }
 
 /// Whether copy `a` is being retired: it is stopping, or its machine is being vacated, so a
@@ -674,9 +694,22 @@ pub(crate) fn allocate(
     // kept and after the rollout failed. A copy of it runs what it ran before.
     let versions = super::steps::of(ctx.c, &instance.app, &instance.pod)?;
     let beside = versions.and_then(|v| Some((v.new_pods(current, pod.replicas)?, v.before?)));
-    let before = beside.as_ref().filter(|(_, b)| b.generation == generation);
+    // 1.3.1: a slot with a disk is for one version at a time.
+    let slot = disk_slots::of(ctx.c, instance)?;
+    if let Some(due) = slot
+        .as_ref()
+        .map(|s| s.due(current))
+        .filter(|due| *due != generation)
+    {
+        return Err(not_desired(format!("its slot is for generation {due}")));
+    }
+    let before = match &slot {
+        Some(slot) => slot.template.as_ref(),
+        None => beside.as_ref().map(|(_, b)| b),
+    };
+    let before = before.filter(|b| b.generation == generation);
     let (app, pod) = match before {
-        Some((_, b)) => (
+        Some(b) => (
             std::rc::Rc::new(App {
                 env: b.env.clone(),
                 secrets: b.secrets.clone(),
@@ -694,8 +727,21 @@ pub(crate) fn allocate(
             "generation {generation} has {slots} pods at this step of its rollout"
         )));
     }
-    // Copies of a version that has other slots are not in the way.
     let mut rows = db::allocs_of_instance(ctx.c, instance)?;
+    // G07_NoConcurrentStatefulWriter: whatever versions the slot had, two pods never mount one of
+    // its disks. The one before may still write until its machine says that it is gone.
+    for a in &rows {
+        if disk_slots::writes_with(ctx.c, a, &pod)? {
+            return Err(violates(
+                "OneCopyPerStatefulOrdinal",
+                format!(
+                    "{instance}: generation {} still has its disk on machine {}",
+                    a.generation, a.machine
+                ),
+            ));
+        }
+    }
+    // Copies of a version that has other slots are not in the way.
     let same_slot = |a: &AllocationRecord| {
         (beside.as_ref())
             .is_none_or(|(_, b)| (a.generation <= b.generation) == (generation <= b.generation))
@@ -704,7 +750,7 @@ pub(crate) fn allocate(
     // Rule 4: while the rollout of the current generation is halted, its copies stand beside
     // the older ones that serve and nothing retires them; they are no surge in progress.
     let halted = rollout_halted(ctx.c, instance, current)?.then_some(current);
-    if before.is_some() {
+    if before.is_some() || (slot.is_some() && generation == current) {
         // Its slot is empty or its machine is being vacated (G04 below).
     } else if generation != current {
         // Decision 24 under a halted rollout: a drain moves the copy that serves, an older
@@ -753,7 +799,7 @@ pub(crate) fn allocate(
     if !rows.is_empty() {
         // OneCopyPerStatefulOrdinal: a stateful instance never has two rows (its volume moves
         // with it: stop, then start).
-        if is_stateful(ctx.c, &instance.app, &pod)? {
+        if slot.is_some() || is_stateful(ctx.c, &instance.app, &pod)? {
             return Err(violates(
                 "OneCopyPerStatefulOrdinal",
                 format!("{instance} is stateful and still allocated"),
@@ -879,8 +925,11 @@ pub(crate) fn allocate(
         .clone()
         .unwrap_or_else(|| app.placement.clone());
     let mut qty = resources_quantity(pod.resources.as_ref())?;
-    // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too.
-    super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
+    // 1.2.3: the label quotas of the app (`state::quota`), which the scheduler checked too. (1.3.1)
+    // None keeps out a version that worked in the slot before another one was tried.
+    if !slot.as_ref().is_some_and(|s| s.returns(generation)) {
+        super::quota::check(ctx.c, instance, &super::quota::need(pod.resources.as_ref()))?;
+    }
     // 1.1.0 (P6), rule 1: the declared size of the pod's local volumes is disk it holds on
     // the machine (the quota above counts requests only).
     let (volume_disk, _) = super::machines::pod_volume_disk(ctx.c, &instance.app, &pod)?;
@@ -912,11 +961,15 @@ pub(crate) fn allocate(
                 entry.insert(Reservations::read(ctx.c, machine)?)
             }
         };
+        let need = held.counting.of(need);
         check_fit_with(ctx.c, iso, held, &m, instance, &placement, need)?
     };
     let ip = insert_alloc(ctx, instance, machine, generation, &digest.0, qty, ip)?;
     if generation > 1 && generation == current && !is_stateful(ctx.c, &instance.app, &pod)? {
         super::trial::placed(ctx, instance, generation)?;
+    }
+    if let Some(slot) = &slot {
+        disk_slots::placed(ctx, instance, slot, machine)?;
     }
     super::secrets::pin_assignment(
         ctx,
@@ -1118,6 +1171,12 @@ pub(crate) fn replace_slot(
     else {
         return Ok(Outcome::Ignored);
     };
+    if let Some(slot) = disk_slots::of(ctx.c, instance)?
+        && old.state == AllocationState::Active
+        && instance.ordinal < pod.replicas
+    {
+        return disk_slots::replace(ctx, &old, &slot, &pod, current);
+    }
     if old.state != AllocationState::Active
         || generation >= current
         || instance.ordinal >= pod.replicas
@@ -1560,6 +1619,7 @@ impl crate::leader::LeaderTask for StopGateTask {
 
 fn delete_released(ctx: &Ctx<'_>, a: &AllocationRecord) -> Result<()> {
     db::delete_alloc_copy(ctx.c, a)?;
+    disk_slots::emptied(ctx, &a.instance)?;
     if a.state == AllocationState::Active {
         super::trial::withdrawn(ctx.c, a)?;
     }

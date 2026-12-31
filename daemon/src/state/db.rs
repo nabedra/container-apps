@@ -311,8 +311,13 @@ pub(crate) fn gc_generation_rows(c: &Connection, app: &str, pod: &str) -> Result
         rows.collect::<rusqlite::Result<Vec<i64>>>()?
     };
     let before = super::steps::before(c, app, pod)?;
+    let named = super::disk_slots::named(c, app, pod)?;
     for g in gens {
-        if held.contains(&u(g)) || current.is_some_and(|cur| g >= cur) || before == Some(u(g)) {
+        if held.contains(&u(g))
+            || current.is_some_and(|cur| g >= cur)
+            || before == Some(u(g))
+            || named.contains(&u(g))
+        {
             continue;
         }
         for table in ["generation_digest", "pinned_secret", "generation_template"] {

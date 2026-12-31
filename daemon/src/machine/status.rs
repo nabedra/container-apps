@@ -725,6 +725,9 @@ async fn send_reports(
                 .view
                 .current()
                 .map(|v| {
+                    let downloads = crate::state::disk_slots::of_view(&v).fetch;
+                    let downloads =
+                        (downloads.into_iter()).map(|f| (f.instance, f.generation, f.at));
                     v.allocations
                         .iter()
                         .map(|a| {
@@ -734,6 +737,7 @@ async fn send_reports(
                                 a.record.allocated_at,
                             )
                         })
+                        .chain(downloads)
                         .collect()
                 })
                 .unwrap_or_default();

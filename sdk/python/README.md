@@ -38,7 +38,7 @@ worker = App(
 )
 ```
 
-The scheduler needs a matching machine with 0.5 core and 512 MiB available for each replica. Each can use up to 2 cores and 1 GiB. If you omit either maximum, that resource is capped at its reservation. Leave `max_runtime` unset for a service that should run indefinitely. Set `port=None` for process readiness without a listener.
+The scheduler needs a matching machine with 0.5 core and 512 MiB available for each replica. Each can use up to 2 cores and 1 GiB. If you omit either maximum, that resource is capped at its reservation, and `worker.max_cpu` is that number. Leave `max_runtime` unset for a service that should run indefinitely. Set `port=None` for process readiness without a listener.
 
 ```python
 with Cluster.from_env() as cluster:
@@ -48,6 +48,8 @@ with Cluster.from_env() as cluster:
     print(status.started_at, status.expires_at, status.max_runtime)
     cluster.apps.set_max_runtime("worker", None)
 ```
+
+`max_cpu=None` or `max_memory=None` is no maximum: the pod may use all that is free on its machine, and beside other busy pods it gets a share of the CPU in proportion to what it reserves. Without a memory maximum, a program that leaks memory takes what its machine has free before it is stopped. `None` needs a cluster that has finished updating to 1.3.1. Update every client of this cluster to 1.3.1 before you use it: an older SDK fails when it reads or lists such an app or job.
 
 The limit measures total elapsed time since the first replica started in this activation. A live override survives redeploys. Clearing it removes the current deadline. An explicit start after a stop restores the declared default. The separate shutdown grace starts at SIGTERM. SDK duration arguments accept positive strings, numeric seconds or `datetime.timedelta`. Serialized durations are milliseconds.
 
@@ -90,7 +92,7 @@ api = App(
 
 Create secrets with `cluster.secrets.set(name, value)`. An equal value leaves the version unchanged. The target apps and secret must exist when the batch commits. The target's primary port is reachable at `db.internal`. `0.db.internal` names its first serving slot. Inspect incoming grants with `cluster.apps.sources("db")` before removal. `disconnect=True` rewrites referring declarations as part of removal.
 
-Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
+Use `Volume("data", type="local", size="50Gi")` for host-pinned storage. A new version of an app with a `local` or `persistent` volume takes the place of one pod at a time, and the version before starts again when it fails, with the data as the new one left it. Persistent and shared storage require configured infrastructure responders. Inspect `cluster.volumes.list(state="retained")` and use `cluster.deploy(app, adopt=[volume_id])` to claim a compatible retained disk. `cluster.volumes.remove(volume_id)` requests irreversible disposal.
 
 ## Release to a few visitors first
 
@@ -160,7 +162,7 @@ The rule asking for the most pods wins. Here is what each rule asks for on its o
 | Memory | At 80% of 1 GiB in use. |
 | Requests | At 51 simultaneous HTTP requests across the app's public routes, including requests waiting for a pod. Exactly 50 fit on one pod. |
 
-CPU and memory use the reservation when you omit the corresponding maximum. The requests rule needs a public route and a positive whole number. It guides scaling without limiting how many requests a pod can receive.
+CPU and memory use the reservation when you omit the corresponding maximum. With a maximum of `None` they use 2 cores and 1 GiB, or the reservation if that is more. The requests rule needs a public route and a positive whole number. It guides scaling without limiting how many requests a pod can receive.
 
 `Autoscale()` keeps at least one pod and uses `Metric.cpu(target=70)`. Set `min=0` to let the app sleep. Add `max=20` to cap the app at 20 pods. Omitting `max` leaves the pod count uncapped. The cluster's machine limits still apply. Request scaling and an omitted `max` require the cluster to finish updating to 1.2.11.
 
@@ -358,7 +360,7 @@ with Cluster.from_env() as cluster:
     print(quota.cpu, quota.held.max_cpu, quota.held.pods)
 ```
 
-A quota bounds the apps and jobs whose labels hold the pair, counted at `max_cpu` and `max_memory`. A pod that would go over it stays pending, and its reason names the pair and the word `quota`. A limit left out is unlimited. Lowering a quota stops nothing: stop apps with `cluster.apps.stop()`. Give the receiver a key from `cluster.tokens.create(scope="billing")`. It may call the quota routes, `cluster.usage.get()`, `cluster.apps.list()`, `cluster.apps.stop()` and `cluster.apps.start()`, and nothing else.
+A quota bounds the apps and jobs whose labels hold the pair. `cpu` and `memory` count them at `max_cpu` and `max_memory`, the most they can cost, so a pod without that maximum doesn't start there. `reserved_cpu` and `reserved_memory` count what they reserve, each pod with at least 0.05 CPU and 64 MiB, to divide a cluster between teams or environments: `cluster.quotas.set({"env": "production"}, reserved_cpu=4, reserved_memory="8Gi")`. They need 1.3.1 on every machine. A pod that would go over it stays pending, and its reason names the pair and the word `quota`. A limit left out is unlimited. Lowering a quota stops nothing: stop apps with `cluster.apps.stop()`. Give the receiver a key from `cluster.tokens.create(scope="billing")`. It may call the quota routes, `cluster.usage.get()`, `cluster.apps.list()`, `cluster.apps.stop()` and `cluster.apps.start()`, and nothing else.
 
 ## Serve your own certificate
 

@@ -1,0 +1,7 @@
+v1.2.12 821c59b81575a77556e80e4e124327ac13020bb3
+candidate 65fec060059c0c0753364dfc54eb8cc68c5579f5, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+Signature Verified Successfully
+nca-linux-amd64: OK
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run 9b1512267b2a83c09577622a7f2e11e25428ff313b3a0d069b7b3d84ae8b79dc, 37240856 bytes
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run 6daa2b6f1ca6019a5ba94d042a72ad72d3a0c76cf36eccdb14f1c4652e6b308e, 41874064 bytes
+nca 1.3.1 (admin API v3) from 29673727ded1edf7aba15c198de8a2dbe65bda179bd22c7b11c200abbb760927, with the key of this run 11fdfc228003c22b0a91039c154f96f237b1e4a83eed9d37d4aaae2036e78b80, 41875600 bytes

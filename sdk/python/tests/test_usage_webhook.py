@@ -896,7 +896,8 @@ class QuotaRouteTests(ServerCase):
 class QuotaModelTests(unittest.TestCase):
     def test_a_quota_is_a_frozen_value_with_the_contract_fields(self) -> None:
         names = [f.name for f in dataclasses.fields(nca.Quota)]
-        self.assertEqual(names, ["selector", "cpu", "memory", "pods", "explicit", "held"])
+        self.assertEqual(names, ["selector", "cpu", "memory", "pods", "explicit", "held",
+                                 "reserved_cpu", "reserved_memory"])
         self.assertEqual([f.name for f in dataclasses.fields(nca.Held)],
                          ["pods", "reserved_cpu", "max_cpu", "reserved_memory", "max_memory", "disk"])
         self.assertEqual([f.name for f in dataclasses.fields(nca.UsageBatch)], ["id", "cluster_id", "split", "records"])

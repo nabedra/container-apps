@@ -198,7 +198,7 @@ export class Transport {
     const headers: Record<string, string> = {
       Authorization: "Bearer " + this.#auth.key,
       "X-NCA-API-Version": "3", "X-Request-Id": "req_" + requestId(),
-      "User-Agent": "nabedra-sandbox-node/1.3.0",
+      "User-Agent": "nabedra-sandbox-node/1.3.1",
       Accept: mode === "stream" ? "application/x-ndjson" : dedicated ? "*/*" : "application/json",
     };
     if (key) headers["Idempotency-Key"] = key;

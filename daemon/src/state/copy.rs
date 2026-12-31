@@ -12,6 +12,7 @@
 //! Debug builds and the `integration-faults` feature compare it with a full read every time
 //! the applied index moved ([`Copy::check`]).
 
+use super::disk_slots::DiskSlot;
 use super::rollout::RolloutInputs;
 use super::rows::Rows;
 use super::{ClusterSnapshot, StateReader, db, quota, read, rollout, volumes};
@@ -65,6 +66,8 @@ enum Table {
     Sandbox,
     Snapshot,
     SandboxHolding,
+    DiskSlot,
+    Least,
 }
 
 struct Source {
@@ -106,7 +109,7 @@ const fn whole(table: Table, name: &'static str) -> Source {
 const ACTIVE_RUN: &str = "WHERE id IN (SELECT id FROM run WHERE done = 0)";
 
 /// Every table the copy is made of, in the order of [`Table`].
-const SOURCES: [Source; 29] = [
+const SOURCES: [Source; 31] = [
     source(
         Table::Resource,
         "resource",
@@ -163,6 +166,8 @@ const SOURCES: [Source; 29] = [
     source(Table::Sandbox, "sandbox", "id"),
     source(Table::Snapshot, "sandbox_snapshot", "id"),
     source(Table::SandboxHolding, "sandbox_holding", "machine"),
+    source(Table::DiskSlot, "disk_slot", "app || char(1) || pod"),
+    whole(Table::Least, "pod_least"),
 ];
 
 const _: () = {
@@ -461,6 +466,11 @@ impl Copy {
     fn refresh(&mut self, c: &Connection, rows: &HashSet<(Table, i64)>) -> Result<bool> {
         let touched = self.touched(c, rows)?;
         let t = &touched;
+        if t.any(Table::Least) {
+            // Once in the life of a cluster: every machine has another amount of room.
+            *self = Copy::build(c)?;
+            return Ok(true);
+        }
         let snap = &mut self.snap;
         let mut changed = false;
         // The apps whose stored volumes to size again; every app's when a volume of no app
@@ -600,6 +610,14 @@ impl Copy {
                 |((app, pod), _)| (app.as_str(), pod.as_str()).cmp(&one),
                 super::steps::versions(c, Some(one))?,
             );
+        }
+        for key in t.keys(Table::DiskSlot).chain(t.keys(Table::Template)) {
+            let one = key.split_once(SEP).ok_or_else(|| bad_key(key))?;
+            let its = |(i, _): &(InstanceId, DiskSlot)| (i.app.as_str(), i.pod.as_str()).cmp(&one);
+            let kept = |(_, s): &(InstanceId, DiskSlot)| Some(s.kept?.machine);
+            rooms.extend(snap.disk_slots.range(its).filter_map(kept));
+            changed |= (snap.disk_slots).put(its, super::disk_slots::rows(c, Some(one))?);
+            rooms.extend(snap.disk_slots.range(its).filter_map(kept));
         }
         if t.any(Table::ImagePlatform) {
             // The platform of an image became known: that of any app's, and of any cron's, which
@@ -754,6 +772,11 @@ impl Copy {
                 .chain(t.keys(Table::Limits))
                 .map(app_of)
                 .chain(t.keys(Table::AppDecl))
+                // What is kept for a slot. The keys are of the app and the pod.
+                .chain(
+                    t.keys(Table::DiskSlot)
+                        .map(|k| k.split_once(SEP).map_or(k, |(app, _)| app)),
+                )
                 .collect();
             changed |= self.quota.refresh(c, apps, t.keys(Table::Decl))?;
             if t.any(Table::SandboxHolding) && t.any(Table::Sandbox) {

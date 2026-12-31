@@ -29,7 +29,7 @@ pub mod cron;
 pub mod webhook;
 
 use crate::contract::units;
-use crate::contract::wire::{self, Change, ChangeAction, DiffEntry, EnvValue};
+use crate::contract::wire::{self, Change, ChangeAction, DiffEntry, EnvValue, Max};
 use crate::error::{Error, Result};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -203,8 +203,9 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
         ));
     }
     let max_cpu = match p.max_cpu {
-        None => None,
-        Some(m) => {
+        None => Value::Null,
+        Some(Max::Unlimited) => Value::from(wire::UNLIMITED),
+        Some(Max::At(m)) => {
             let m = millicores(&at("max_cpu"), m)?;
             if m < cpu {
                 return Err(bad(
@@ -215,10 +216,10 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
                     ),
                 ));
             }
-            Some(m)
+            if m == cpu { Value::Null } else { cores(m) }
         }
     };
-    if let Some(m) = p.max_memory
+    if let Some(Max::At(m)) = p.max_memory
         && m < p.memory
     {
         return Err(bad(
@@ -334,15 +335,14 @@ pub(crate) fn pod_spec(path: &str, p: &wire::PodSpec) -> Result<Value> {
     out.insert("stop_timeout".into(), Value::from(p.stop_timeout));
     out.insert("requires".into(), labels(&at("requires"), &p.requires)?);
     out.insert("files".into(), serde_json::to_value(&p.files)?);
-    out.insert(
-        "max_cpu".into(),
-        max_cpu.filter(|n| *n != cpu).map_or(Value::Null, cores),
-    );
+    out.insert("max_cpu".into(), max_cpu);
     out.insert(
         "max_memory".into(),
-        p.max_memory
-            .filter(|n| *n != p.memory)
-            .map_or(Value::Null, Value::from),
+        match p.max_memory {
+            Some(Max::Unlimited) => Value::from(wire::UNLIMITED),
+            Some(Max::At(m)) if m != p.memory => Value::from(m),
+            _ => Value::Null,
+        },
     );
     out.insert("env".into(), Value::Object(env));
     out.insert("command".into(), command);
