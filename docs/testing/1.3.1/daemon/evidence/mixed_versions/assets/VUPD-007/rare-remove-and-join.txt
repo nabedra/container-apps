@@ -1,0 +1,51 @@
+candidate d458cff141cc20c37cf4a7cf472e4f17c0f28119, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run 8d6f7e4e2545bf132330b483a353b90aeaf2ffb025083026729eee560daff0da, 37240856 byt
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run a5f49c23a3ed6214dd8c91efbfe7e9884d15c7f988f32e381e6201c84976c35d, 41874064 byte
+[  17.9 s] leader 1 | the first to move is 2
+[ 154.0 s] the update: stopped | machine 0000000000000002 could not be updated: nca 1.3.1 started but was not an active member of the cluster within 2 minutes; nca 1.2.12 was put back
+[ 154.0 s] controller 2: nca 1.2.12 (admin API v3) | active | starts again 0 | answers, leader 0000000000000001
+[ 154.7 s] tables that only this controller has: ['disk_slot', 'pod_least', 'quota_reserved', 'sandbox', 'sandbox_holding', 'sandbox_snapshot']
+[ 165.2 s] at entry 123 the tables that differ (a table that is missing differs): ['disk_slot', 'pod_least', 'quota_reserved', 'sandbox', 'sandbox_holding', 'sandbox_snapshot']
+[ 165.2 s] short absence: the log is enough
+[ 176.6 s] last entries {1: 127, 2: 127, 3: 127} | nca 1.2.12 (admin API v3) | active | starts again 0
+[ 176.6 s] long absence: it needs a snapshot
+[ 183.2 s] last entries {1: 2734, 2: 127, 3: 2734}
+[ 199.2 s] controller 2: nca 1.2.12 (admin API v3) | active | starts again 5 | answers, leader 0000000000000001 | last entries {1: 2760, 2: 127, 3: 2760}
+[ 217.4 s] controller 2: nca 1.2.12 (admin API v3) | activating | starts again 10 | answers, leader 0000000000000001 | last entries {1: 2788, 2: 127, 3: 2788}
+[ 235.5 s] controller 2: nca 1.2.12 (admin API v3) | activating | starts again 16 | answers, leader 0000000000000001 | last entries {1: 2813, 2: 127, 3: 2813}
+[ 252.8 s] controller 2: nca 1.2.12 (admin API v3) | activating | starts again 22 | answers, leader 0000000000000001 | last entries {1: 2842, 2: 127, 3: 2842}
+[ 276.7 s] controller 2: nca 1.2.12 (admin API v3) | active | starts again 28 | TransportError transport: GET /v3/cluster/status: no answer from https://172.31.206.12:7400 after 5 attempt(s): cannot connect to https://172.31.206.12:7400: Connection refuse | last entries {1: 2875, 2: 127, 3: 2875}
+[ 301.3 s] controller 2: nca 1.2.12 (admin API v3) | active | starts again 36 | TransportError transport: GET /v3/cluster/status: no answer from https://172.31.206.12:7400 after 5 attempt(s): cannot connect to https://172.31.206.12:7400: Connection refuse | last entries {1: 2915, 2: 127, 3: 2915}
+[ 301.3 s] its log says (lines, the first two and the last): 473 ['2026-12-31T11:46:41+00:00 m2 nca[5819]: 2026-12-31T11:46:41.808005Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 83, node_id: 1 }, committed: true }, last_update: Some(TokioInstant(Instant { tv_sec: 319, tv_nsec: 403423723 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [LogId { leader_id: LeaderI', '2026-12-31T11:46:41+00:00 m2 nca[5819]: 2026-12-31T11:46:41.989851Z  INFO openraft::raft::api::protocol: Raft::install_full_snapshot()', '2026-12-31T11:48:39+00:00 m2 nca[7012]: 2026-12-31T11:48:39.124791Z  INFO openraft::engine::engine_impl: startup begin: state: RaftState { vote: Leased { data: Vote { leader_id: LeaderId { term: 83, node_id: 1 }, committed: true }, last_update: Some(TokioInstant(Instant { tv_sec: 436, tv_nsec: 717873789 })), lease: 0ns, lease_enabled: true }, log_ids: LogIdList { purged: None, key_log_ids: [LogId { leader_id: LeaderI']
+[ 301.4 s] the leader says: 475 ['2026-12-31T11:46:41+00:00 m1 nca[1801]: 2026-12-31T11:46:41.977420Z  INFO openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::worker_loop: get snapshot', '2026-12-31T11:46:41+00:00 m1 nca[1801]: 2026-12-31T11:46:41.977445Z  INFO get_snapshot: openraft::core::sm::worker: openraft::core::sm::worker::Worker<_, _, _>::get_snapshot', '2026-12-31T11:48:38+00:00 m1 nca[1801]: 2026-12-31T11:48:38.971597Z  INFO stream_snapshot: openraft::replication::snapshot_transmitter: 122-th snapshot sending: has read snapshot: meta:{last_log:T83-N1.2802, last_membership: {log_id:T2-N1.35, {voters:[{1:BasicNode { addr: "172.31.206.11:7400" },2:BasicNode { addr: "172.31.206.12:7400" },3:BasicNode { addr: "172.31.206.13:7400" }}], learners:[]}}}']
+[ 301.4 s] the cluster meanwhile: machine [(1, 'active', 'leader'), (2, 'active', 'follower'), (3, 'active', 'follower'), (4, 'active', None), (5, 'active', None)]
+[ 317.5 s] a deploy meanwhile: ready
+[ 318.6 s] it catches up by itself: False
+version     1.2.12
+target      1.3.1
+state       stopped
+reason      machine 0000000000000002 could not be updated: nca 1.3.1 started but was not an active member of the cluster within 2 minutes; nca 1.2.12 was put back
+automatic   true
+source      https://172.31.206.40:8443
+last check  2026-12-31T11:43:56Z
+result      nca 1.3.1 is a newer release; the cluster moves to it
+next check  2026-12-31T23:37:02Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.2.12   waiting
+0000000000000002  controller  1.2.12   failed
+0000000000000003  controller  1.2.12   waiting
+0000000000000004  worker      1.2.12   waiting
+0000000000000005  worker      1.2.12   waiting
+0000000000000002: nca 1.3.1 started but was not an active member of the cluster within 2 minutes; nca 1.2.12 was put back
+[ 318.7 s] remove the machine and let it join again
+error: unavailable: uninstall did not remove everything: /var/lib/nca: Device or resource busy (os error 16)
+[ 321.3 s] join exit 0 
+[ 321.4 s] nca 1.2.12 (admin API v3) | active | starts again 0 | voters 2 of 3 grow standbys catching up | [(1, 'active', 'leader', '1.2.12'), (3, 'active', 'follower', '1.2.12'), (4, 'active', None, '1.2.12'), (5, 'active', None, '1.2.12'), (2, 'active', None, '1.2.12')] | update stopped machine 0000000000000002 could not be updated: nca 1.3.1 started but was not an active member of the cluster within 2 minutes; nca 1.2.12 was put back
+[ 324.5 s] nca 1.2.12 (admin API v3) | active | starts again 0 | voters 3 of 3 steady reduced zone protection | [(1, 'active', 'leader', '1.2.12'), (3, 'active', 'follower', '1.2.12'), (4, 'active', None, '1.2.12'), (5, 'active', None, '1.2.12'), (2, 'active', 'follower', '1.2.12')] | update stopped machine 0000000000000002 could not be updated: nca 1.3.1 started but was not an active member of the cluster within 2 minutes; nca 1.2.12 was put back
+[ 324.5 s] after 6 s: all well True
+[ 325.1 s] 109 tables at entry 2973, not the same: []
+[ 325.2 s] the update again: updating 7 s after the repair began
+[ 363.3 s] the end: idle None [(1, '1.3.1'), (3, '1.3.1'), (4, '1.3.1'), (5, '1.3.1'), (2, '1.3.1')]
+[ 373.9 s] 115 tables at entry 3019, not the same: []
+This run judges nothing.

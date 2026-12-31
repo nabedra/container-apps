@@ -1,0 +1,34 @@
+diff --git a/daemon/src/machine/reconciler.rs b/daemon/src/machine/reconciler.rs
+index 3714ea3b0..b72f58a2b 100644
+--- a/daemon/src/machine/reconciler.rs
++++ b/daemon/src/machine/reconciler.rs
+@@ -1963,6 +1963,13 @@ pub async fn run(ctx: super::MachineContext, mut shutdown: tokio::sync::watch::R
+             _ = tokio::time::sleep(ctx.cfg.machine_reconcile_interval) => {}
+         }
+     };
++    if let Ok(found) = ctx.runtime.list().await {
++        for container in found {
++            let _ = ctx.runtime.remove(&container.id).await;
++        }
++        // Nothing is made again for 3 s, so a request to a pod misses its 2 s on a fast machine too.
++        tokio::time::sleep(std::time::Duration::from_secs(3)).await;
++    }
+     let mut views = ctx.view.subscribe();
+     let mut loaded = ctx.status.subscribe_loaded();
+     let mut ended = ctx.ended.subscribe();
+diff --git a/daemon/src/machine/usage.rs b/daemon/src/machine/usage.rs
+index 2f007584c..2eed30de0 100644
+--- a/daemon/src/machine/usage.rs
++++ b/daemon/src/machine/usage.rs
+@@ -428,7 +428,10 @@ impl Recorder {
+             let mut st = conn.prepare("SELECT body FROM meter")?;
+             let bodies = st.query_map([], |r| r.get::<_, String>(0))?;
+             for body in bodies {
+-                let row: MeterRow = serde_json::from_str(&body?).map_err(Error::internal)?;
++                let mut row: MeterRow = serde_json::from_str(&body?).map_err(Error::internal)?;
++                if !row.closed {
++                    row.settled_ms -= 30_000;
++                }
+                 meters.insert(row.id.clone(), Meter::new(row, None, false));
+             }
+         }

@@ -1,0 +1,125 @@
+1.2.12 offers ["1.2.12",["1.2.11"]]
+1.3.1 offers ["1.3.1",["1.2.12","1.3.0"]]
+7.0.0-1021-aws x86_64
+docker 29.1.3, 8 CPUs
+up   48s ready
+m2 after 6 clusters, daily check in 595 s
+PASS (0) three controllers and two workers on 1.2.12
+usage receiver: CheckResult(ok=True, message='receiver answered 200')
+made in s 33
+leader 2 | next check 2026-12-31 12:18:59.688000+00:00 | automatic True | source https://172.31.206.40:8443
+offered 541 s before the check
+the check: UpdateCheck(at=datetime.datetime(2026, 12, 31, 12, 19, 0, 353000, tzinfo=datetime.timezone.utc), result='update', version='1.3.1', message='nca 1.3.1 is a newer release; the cluster moves to it') | target 1.3.1 | state updating
+PASS (1) finds 1.3.1 within 60 s of the time named for its daily check, and no client starts it: after 0.8 s
+    0.2 s updating [] [] 2 
+    0.8 s updating [1] [] 2 
+    7.8 s updating [] [1] 2 
+    8.0 s updating [3] [1] 2 
+   14.3 s updating [] [1, 3] 2 
+   14.9 s updating [] [1, 3] 1 
+   16.0 s updating [2] [1, 3] 1 
+   93.0 s updating [] [1, 2, 3] 1 
+   93.8 s updating [4] [1, 2, 3] 1 
+  100.4 s updating [] [1, 2, 3, 4] 1 
+  101.0 s updating [5] [1, 2, 3, 4] 1 
+  177.4 s idle [] [1, 2, 3, 4, 5] 1 
+the move took 177.4 s, 27.4 s without the held downloads; downloads in s {1: 5.234, 2: 75.0, 3: 5.234, 4: 5.234, 5: 75.0}
+order [1, 3, 2, 4, 5] | leader at the start 2 | leaders [2, 1] | leader at each turn {1: 2, 3: 2, 2: 1, 4: 1, 5: 1} | polls 870 without an answer 0 with two moving 0
+PASS (1) all five run 1.3.1 within 10 minutes, the holds not counted
+PASS (1) one machine at a time, controllers first, the leader of the start as their last, then the workers
+PASS (1) another controller had the lead before the first leader moved
+PASS (1) all five daemons run the offered file: 6daa2b6f1ca6
+route-m1: {'sent': 5073, 'ok': 5073, 'failures': {}, 'max_ms': 18.4, 'p99_ms': 3.9} during the move 3566
+PASS (2) route-m1: every request answered 200 within 2 s, 20 a second: 5073 of 5073
+route-m2: {'sent': 5070, 'ok': 5070, 'failures': {}, 'max_ms': 8.7, 'p99_ms': 4.2} during the move 3565
+PASS (2) route-m2: every request answered 200 within 2 s, 20 a second: 5070 of 5070
+pod: {'sent': 5068, 'ok': 5068, 'failures': {}, 'max_ms': 10.8, 'p99_ms': 3.9} during the move 3565
+PASS (2) pod: every request answered 200 within 2 s, 20 a second: 5068 of 5068
+deploys: {'sent': 51, 'deploy_ok': 51, 'ready': 51, 'max_deploy_ms': 25.3, 'max_ready_ms': 12124.1, 'errors': []} during the move 36
+PASS (2) every deploy accepted within 10 s and ready within 60 s, one each 5 s: 51 of 51
+PASS (2) the last deploy of each app is on m1
+PASS (2) the last deploy of each app is on m2
+PASS (2) the last deploy of each app is on m3
+while versions differ: a updated 1 reserved limit 409 ConflictError: conflict: a quota with reserved_cpu_milli or reserved_memory_bytes needs nca 1.3.1 on every machine: try again once the update of the cluster is over (request req_22abd8c7ad19425f99a88c5c5162f0a8)
+while versions differ: a updated 1 no maximum 409 ConflictError: conflict: max_cpu or max_memory "unlimited" needs nca 1.3.1 on every machine: try again once the update of the cluster is over (request req_58addb7ebdbe44448bbfb68d897a7f1f)
+while versions differ: a updated 1 old limit 200 
+while versions differ: a updated 1 old maximum 200 
+while versions differ: a older 2 reserved limit 400 ValidationError: invalid: reserved_cpu_milli: unknown field (request req_cf291d28de08408582e11149f091c34b)
+while versions differ: a older 2 no maximum 400 ValidationError: invalid: resources[0].max_cpu: None (no maximum) needs nca 1.3.1 on every machine of the cluster (request req_462b2fc585534f9794c5acbe93512d3f)
+while versions differ: a older 2 old limit 200 
+while versions differ: a older 2 old maximum 200 
+while versions differ: b updated 1 reserved limit 409 ConflictError: conflict: a quota with reserved_cpu_milli or reserved_memory_bytes needs nca 1.3.1 on every machine: try again once the update of the cluster is over (request req_fc4f8336a626485b8b51b9deea33cf6d)
+while versions differ: b updated 1 no maximum 409 ConflictError: conflict: max_cpu or max_memory "unlimited" needs nca 1.3.1 on every machine: try again once the update of the cluster is over (request req_87e93d41b5fd4d4f91cb46e7eec32223)
+while versions differ: b updated 1 old limit 200 
+while versions differ: b updated 1 old maximum 200 
+PASS (4) asked an updated and the older controller at the first hold, and an updated one at the second
+PASS (4) a limit on what pods reserve and an app without maximums are refused, with the version or the field: [409, 409, 400, 400, 409, 409]
+PASS (4) the old forms are accepted: [200, 200, 200, 200, 200, 200]
+PASS (4) hold a: each controller has the old forms and nothing of the new ones
+PASS (4) hold b: each controller has the old forms and nothing of the new ones
+PASS (4) and so it is after the move
+hold a: machine 2 downloaded for 75.0 s at 558320 bytes/s; it logged 0 lines of level ERROR in its life []
+PASS (4) hold a: all of it was asked while machine 2 ran 1.2.12, in the same process and without a panic
+hold b: machine 5 downloaded for 75.0 s at 558320 bytes/s; it logged 0 lines of level ERROR in its life []
+PASS (4) hold b: all of it was asked while machine 5 ran 1.2.12, in the same process and without a panic
+PASS (4) a new version of the app with a disk on the last machine with 1.2.12 became ready: ready 1.5
+PASS (4) and it has its files
+PASS (3) deploying the app of the route again as it was, with the old SDK, changes nothing: unchanged
+PASS (3) apps are the same for the old SDK: 7
+PASS (3) limits are the same for the old SDK: 3
+PASS (3) secrets are the same for the old SDK: 2
+PASS (3) tokens are the same for the old SDK: 6
+PASS (3) volumes are the same for the old SDK: 7
+14 pods and 13 containers before, 14 and 13 after, without ['note-5']
+PASS (3) pods keep their ID, creation time and machine
+PASS (3) containers keep their ID, start time and count of restarts
+PASS (3) files on the disks are the same: 6 disks with 3 files each
+PASS (3) the token for one app reads that app and is refused another one: 403
+PASS (3) the environment over its limit has both pods
+PASS (3) the sleeping app started no pod during the move and wakes with its secret: 200 after 0.1 s, sleeping: no request since 2026-12-31T12:09:26Z
+the third pod of shop waits: environment=production holds 2 of its quota of 2 cores and this pod needs 1
+PASS (3) the limit of 1.2.12 holds the same pod back with the same words
+PASS (3) and lets it start at 3 CPUs, set in the old form
+bad version without a disk: failed after 2 s: the new version failed 3 of 3 requests (500), the version before keeps serving | the new version failed 3 of 3 requests (500), the version before keeps serving
+PASS (5) a version that answers 500 ends as failed within 5 minutes: 2 s
+PASS (5) every GET is answered 200 meanwhile: 1979 of 1979, {}
+PASS (5) the old containers go on: 3 of 3, and 1 of the new version runs without requests
+bad version with a disk: failed | failed: pod store:0:1193 is crash-looping: container exited with code 1 (3 exits); 1 of 1 pods runs the version before | 3 exits, 199 requests, not 200: [] slowest s 2.6
+PASS (5) the old version of the app with a disk answers again by itself at most 60 s after the new one first exited: 1.4 s
+PASS (5) with the same files, and the status says that the update failed
+the fourth pod of tight waits: environment=tight reserves 0.3 of its quota of 0.3 cores and this pod needs 0.1
+PASS (5) a limit of 0.3 CPU on what pods reserve lets three of four start, and the fourth names it
+app without maximums: unlimited unlimited | pod None None | Docker 0 0 0
+PASS (5) an app with None as both maximums is ready and reads as having none, and Docker has no limit for it
+PASS (5) null as both maximums is accepted and means what the pod reserves: (0.1, 67108864)
+volumes in the records ['note-4/disk', 'note-5/disk', 'store/disk', 'web/disk']
+usage (app, pod intervals, ms in the event log, ms in the records, difference) crowd 2 1892339 1892339 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) free 1 9330 9330 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) front 6 2921397 2921397 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) note-4 1 946200 946200 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) note-5 2 946175 946175 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) null 1 5528 5528 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) plain-a-m1 1 353056 353056 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) plain-a-m2 1 353019 353019 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) plain-b-m1 1 268043 268043 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-0 11 527228 527227 -1
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-1 10 511024 511023 -1
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-2 10 505996 505996 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-3 10 500965 500964 -1
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-4 10 495912 495912 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) shop 3 2035444 2035444 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) sleeper 2 66220 66220 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) store 3 946192 946192 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) tight 3 44611 44610 -1
+usage (app, pod intervals, ms in the event log, ms in the records, difference) web 4 3784797 3784797 0
+PASS (6) every batch has a good signature: 100 requests, 0 bad []
+PASS (6) no batch is missing: 99 batches, [1] to [99], missing []
+PASS (6) no batch has two contents: 0 sent again, with other bytes []
+PASS (6) each record starts where the one before ended: 2528 records of 45 series, breaks []
+PASS (6) every pod has stopped: still there: []
+PASS (6) the time and the reserved CPU and memory of each app are those of the event log: 19 apps, 82 pod intervals; largest difference in ms of pod time {'pod_ms': (-1.0, 'rolling-0'), 'cpu_reserved_core_ms': (-25.0, 'rolling-3'), 'memory_reserved_mib_ms': (-1.0, 'rolling-0')}; outside []
+PASS (6) the disk time of each volume is its size from its placement on: (volume, slots, MiB, difference in ms) [('note-4/disk', 1, 64, -5), ('note-5/disk', 1, 64, -5), ('store/disk', 1, 64, -5), ('web/disk', 4, 64, -20)]; outside []
+PASS (6) the CPU used by web is at most what its containers counted: 29382 of 29824 ms in 4 containers, 98.5% of it
+the events of the update: [('update.available', None), ('update.started', None), ('update.machine_updated', 1), ('update.machine_updated', 3), ('update.machine_updated', 2), ('update.machine_updated', 4), ('update.machine_updated', 5), ('update.finished', None)]
+not part of this record (VUPD-007 asks it): 115 tables of the three controllers at entry 1343, not the same: []
+53 sentences, not observed: []

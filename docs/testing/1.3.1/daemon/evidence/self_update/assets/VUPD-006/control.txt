@@ -1,0 +1,74 @@
+1.2.12 offers ["1.2.12",["1.2.11"]]
+1.3.1 offers ["1.3.1",["1.2.12","1.3.0"]]
+before-1119 offers ["1.3.1",["1.3.0"]]
+control offers ["1.3.1",["1.2.12","1.3.0"]]
+7.0.0-1021-aws x86_64
+docker 29.1.3, 8 CPUs
+up  142s ready
+m3 after 47 clusters, daily check in 943 s
+PASS (0) three controllers and two workers on 1.2.12
+usage receiver: CheckResult(ok=True, message='receiver answered 200')
+made in s 35
+offered 888 s before the check
+the check: UpdateCheck(at=datetime.datetime(2026, 12, 31, 12, 43, 33, 898000, tzinfo=datetime.timezone.utc), result='refused', version='1.3.1', message="release 1.3.1 can't take over from nca 1.2.12: its updates_from lists 1.3.0") | target None | state idle
+FAIL (1) finds 1.3.1 within 60 s of the time named for its daily check, and no client starts it: never
+leader 3 | next check 2027-01-01 12:43:32.986000+00:00 | automatic True | source https://172.31.206.40:8443
+    0.2 s updating [] [] 3 
+    0.8 s updating [1] [] 3 
+    7.6 s updating [] [1] 3 
+    7.8 s updating [2] [1] 3 
+   14.6 s updating [] [1, 2] 3 
+   15.0 s updating [3] [1, 2] 1 
+   22.1 s updating [] [1, 2, 3] 1 
+   22.9 s updating [4] [1, 2, 3] 1 
+   29.4 s updating [] [1, 2, 3, 4] 1 
+   29.8 s updating [5] [1, 2, 3, 4] 1 
+   37.4 s idle [] [1, 2, 3, 4, 5] 1 
+the move took 37.4 s, 37.4 s without the held downloads; downloads in s {1: 5.235, 2: 5.235, 3: 5.235, 4: 5.235, 5: 5.235}
+order [1, 2, 3, 4, 5] | leader at the start 3 | leaders [3, 1] | leader at each turn {1: 3, 2: 3, 3: 1, 4: 1, 5: 1} | polls 183 without an answer 0 with two moving 0
+PASS (1) all five run 1.3.1 within 10 minutes, the holds not counted
+PASS (1) one machine at a time, controllers first, the leader of the start as their last, then the workers
+PASS (1) another controller had the lead before the first leader moved
+PASS (1) all five daemons run the offered file: 11fdfc228003
+route-m1: {'sent': 2076, 'ok': 2076, 'failures': {}, 'max_ms': 1003.6, 'p99_ms': 1002.4} during the move 750
+PASS (2) route-m1: every request answered 200 within 2 s, 20 a second: 2076 of 2076
+route-m2: {'sent': 2072, 'ok': 2072, 'failures': {}, 'max_ms': 1004.7, 'p99_ms': 7.2} during the move 750
+PASS (2) route-m2: every request answered 200 within 2 s, 20 a second: 2072 of 2072
+pod: {'sent': 2069, 'ok': 2004, 'failures': {'TimeoutError': 60, 'over the timeout': 5}, 'max_ms': 2664.8, 'p99_ms': 2002.1} during the move 750
+FAIL (2) pod: every request answered 200 within 2 s, 20 a second: 2004 of 2069
+deploys: {'sent': 21, 'deploy_ok': 21, 'ready': 21, 'max_deploy_ms': 24.8, 'max_ready_ms': 19108.9, 'errors': []} during the move 8
+PASS (2) every deploy accepted within 10 s and ready within 60 s, one each 5 s: 21 of 21
+PASS (2) the last deploy of each app is on m1
+PASS (2) the last deploy of each app is on m2
+PASS (2) the last deploy of each app is on m3
+15 pods and 14 containers before, 15 and 14 after, without []
+PASS (3) pods keep their ID, creation time and machine
+FAIL (3) containers keep their ID, start time and count of restarts: 14 of 14 are others
+PASS (3) files on the disks are the same: 7 disks with 3 files each
+volumes in the records ['note-4/disk', 'note-5/disk', 'store/disk', 'web/disk']
+usage (app, pod intervals, ms in the event log, ms in the records, difference) crowd 2 2090922 2150922 60000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) front 3 3136456 3226456 90000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) note-4 1 1045463 1075463 30000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) note-5 1 1045653 1075653 30000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-0 5 163714 175112 11398
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-1 4 147649 177648 29999
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-2 4 150064 210064 60000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-3 4 140149 170149 30000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) rolling-4 4 132588 162588 30000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) shop 2 2091221 2151221 60000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) sleeper 1 34385 34385 0
+usage (app, pod intervals, ms in the event log, ms in the records, difference) store 1 1045675 1075675 30000
+usage (app, pod intervals, ms in the event log, ms in the records, difference) web 4 4182744 4302744 120000
+PASS (6) every batch has a good signature: 110 requests, 0 bad []
+PASS (6) no batch is missing: 109 batches, [1] to [109], missing []
+PASS (6) no batch has two contents: 0 sent again, with other bytes []
+PASS (6) each record starts where the one before ended: 2628 records of 35 series, breaks []
+PASS (6) every pod has stopped: still there: []
+FAIL (6) the time and the reserved CPU and memory of each app are those of the event log: 13 apps, 36 pod intervals; largest difference in ms of pod time {'pod_ms': (120000.0, 'web'), 'cpu_reserved_core_ms': (119976.0, 'web'), 'memory_reserved_mib_ms': (120000.0, 'web')}; outside [('crowd', 'pod_ms', 60000, 50), ('crowd', 'cpu_reserved_core_ms', 14998, 12), ('crowd', 'memory_reserved_mib_ms', 3840000, 3200), ('front', 'pod_ms', 90000, 75), ('front', 'cpu_reserved_core_ms', 8998, 8), ('front', 'memory_reserved_mib_ms', 5760000, 4800)]
+PASS (6) the disk time of each volume is its size from its placement on: (volume, slots, MiB, difference in ms) [('note-4/disk', 1, 64, -9), ('note-5/disk', 1, 64, -9), ('store/disk', 1, 64, -9), ('web/disk', 4, 64, -36)]; outside []
+FAIL (6) the CPU used by web is at most what its containers counted: 24000 of 2879 ms in 4 containers, 833.7% of it
+CONTROL holds (a) the list without 1.2.12 is refused, and (1) reads FAIL
+CONTROL holds (b) requests fail in (2)
+CONTROL holds (b) other containers in (3)
+CONTROL holds (b) too much usage in (6)
+the control holds
