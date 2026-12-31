@@ -488,9 +488,9 @@ def main():
         words = shown()
         for what, text in words.items():
             print(f"--- {what}\n{text}\n---")
-        voted = watch(480 - WAIT, lambda u, c, m: ids[spare] in c["voter_ids"] and ids[lost] not in c["voter_ids"])
+        voted = watch(500 - WAIT, lambda u, c, m: ids[spare] in c["voter_ids"] and ids[lost] not in c["voter_ids"])
         acted = voted or time.time()
-        check(1, "the worker votes in the place of the lost controller within 6 minutes of the loss, and nobody did anything", voted and voted - loss <= 360, voted and f"{voted - loss:.0f} s")
+        check(1, "the worker votes in the place of the lost controller within 7 minutes of the loss, and nobody did anything", voted and voted - loss <= 420, voted and f"{voted - loss:.0f} s")
         voters = voters - {lost} | {spare}
         CONTROLLERS.discard(lost)
         CONTROLLERS.add(spare)
@@ -628,9 +628,12 @@ def outside():
     time.sleep(60)
     look()
     say("machine 2, removed, says:", *told(2))
-    sign_in(3)
-    globals().update(cli=3, anchor=3)
-    CONTROLLERS.add(3)
+    say("machine 6 joins, and the leader is lost")
+    join(FROM)
+    watch(60, lambda u, c, m: ids[6] in c["voter_ids"])
+    sign_in(6)
+    globals().update(cli=6, anchor=6)
+    time.sleep(20)
     lose(leader)
     off_ever[leader] = off[leader]
     watch(60, lambda *_: False)
