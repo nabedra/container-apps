@@ -5,8 +5,31 @@ listed too.
 
 | Record | Used | What happened |
 | --- | --- | --- |
-| VUPD-008 | 0 of 2 | |
-| VUPD-009 | 0 of 2 | |
+| VUPD-008 | 2 of 2 | First, on commit ed1da9183: FAIL in one sentence of (7), in `kills`. Second, on fb1c9b348: FAIL in (3) and (4), in `change` |
+| VUPD-009 | 2 of 2 | First, on commit ed1da9183: every sentence and the control observed. Second, on fb1c9b348: the same |
+
+Each attempt was one round of 20 GitHub runs side by side, on 2026-12-31. The second was run whole on the program meant for the release,
+also for VUPD-009, which had nothing left to repair.
+
+**What failed in the first.** In `kills` the update stops 308 s after the loss, and the worker votes after 369 s. In the 61 s between,
+`GET /v3/cluster/status` named no machine and said only `waiting for sustained loss or recovery`. So 534 of 1,032 answers had the
+sentence, and (7) asks for 19 of 20. The other 22 sentences of `kills` and all those of the other cases were observed.
+
+**What failed in the second.** In `change` the leader gave controller 3 its turn while machine 6 was being added, which is the product's.
+And no controller heard a majority for 4.9 s after the update had ended, which is probably the runner's. The first round passed `change`
+without testing this, because controller 3 had moved before the copy to machine 6 began. `change` was not started again. The times are in
+[the note](daemon/evidence/lost_controllers/VUPD-008.md).
+
+**Between the two.** Commit fb1c9b348 differs from ed1da9183 in `daemon/src/api/admin/update.rs`, `daemon/src/state/update.rs` (that
+sentence), `daemon/src/install.rs` (the purge below) and `docs/api/v3.md`. The records and the check are the same.
+
+**Starts that judged nothing**, as no sentence had begun:
+
+- The first start of `daily` in the first round, [53033597742](https://github.com/nabedra/container-apps/actions/runs/53033597742). Its set-up makes clusters and purges them until one has its daily
+  check soon. On ed1da9183 `nca uninstall --purge` left `/etc/nca` where `/var/lib/nca` is a mount point, which 1.3.1 does not. That was a
+  fault of the product, seen again in [53035825597](https://github.com/nabedra/container-apps/actions/runs/53035825597) and repaired in fb1c9b348. In the first round `daily` then ran with a set-up that
+  deletes the folder itself, in the second with the strict one.
+- 20 runs at 20:25 UTC. The workflow refused their names before it built anything.
 
 ## Why VUPD-008 was frozen twice
 
