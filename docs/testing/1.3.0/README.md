@@ -90,9 +90,10 @@ authorizes neither a further increase nor a change to any other release. The
 [original results](daemon/evidence/performance/PERF-001.md) remain visible. No
 test ran again and no attempt was restored.
 
-The [release workflow](../../../.github/workflows/release.yml) enforces
-41,206,040 bytes only for `v1.3.0`'s `nca-linux-amd64`. Every other Linux asset
-keeps the 40,000,000-byte limit. The arm64 build is 34,121,080 bytes. The limit
+1.3.0 was never published. The owner accepted about 41.9 MB for 1.3.1 on
+2026-12-31, so the [release workflow](../../../.github/workflows/release.yml) now
+allows 41,900,000 bytes only for `v1.3.1`'s `nca-linux-amd64`. Every other Linux
+asset keeps the 40,000,000-byte limit. The arm64 build is 34,121,080 bytes. The limit
 has no room to spare: a change to the product, the toolchain or the build machine
 before the tag can exceed it, so measure again after one.
 

@@ -486,12 +486,13 @@ nca link list
   `--admin-san` at `nca setup`.
 - **Ingress machines** run [NCA’s built-in ingress](docs/api/v3.md#the-ingress) on ports 80 and 443.
   It keeps serving while the daemon restarts.
-- **Clients**: the CLI runs on Linux. The SDK runs anywhere with Python 3.11 or later.
+- **Clients**: the CLI runs on Linux, macOS and Windows. The SDK runs anywhere with Python 3.11 or later.
 - **Data**: a local persistent volume stays on its machine: if the machine is lost, its slot
   waits rather than starting with empty data. Volume snapshots are not taken; snapshot cloud
   disks with your own tooling.
-- **Requests**: nothing queues them. A request is held only while its app wakes from zero pods,
-  for at most 30 seconds; with pods running there is no per-pod request limit.
+- **Requests**: a request is held only while its app wakes from zero pods, for at most 30 seconds,
+  or while an update of an app with a disk changes its pod, for at most 15. With pods running
+  nothing queues requests, and there is no per-pod request limit.
 - **Not supported**: interactive `exec` into a container, GPU scheduling, several containers in
   one pod, custom roles (scopes are `admin`, `read`, `infrastructure`, `deploy`, `billing`,
   `join-as-worker`, `join-as-controller`), prices or usage history in the cluster (a usage
