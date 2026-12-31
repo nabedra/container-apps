@@ -3,7 +3,7 @@
 #   count          the check                              rehearse        the same, and it judges nothing
 #   control        the negative control                   quick           rehearse, with the update started by hand
 #   control-quick  the control, its first part by hand
-#   mix, rare      ../VUPD-007/mix.py and rare.py
+#   mix, rare, lost  ../VUPD-007/mix.py, rare.py and lost.py
 set -euo pipefail
 umask 077
 here=$(realpath "$(dirname "$0")")
@@ -24,7 +24,7 @@ cp -r docs/testing/1.2.4/daemon/helpers/shared "$FIX_WORK/shared"
 shared="$FIX_WORK/shared/final"
 sed -i "s|^ROOT=.*|ROOT=$root|" "$shared/common.sh"
 check=$here/check.py
-case $MODE in mix | rare)
+case $MODE in mix | rare | lost)
     check=$here/../VUPD-007/$MODE.py
     # Machine 5, a worker, is an ingress machine too.
     sed -i 's/\[ "m$i" != "$ingress" \] || flags=(--ingress)/case m$i in "$ingress" | m5) flags=(--ingress) ;; esac/' "$shared/cluster.sh"
