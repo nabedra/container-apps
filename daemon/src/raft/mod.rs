@@ -579,6 +579,14 @@ impl RaftHandle {
         }
         let _in_flight = InFlight(&self.inner.writes);
         self.confirm_quorum().await?;
+        for command in proposal_commands(&entry.command)? {
+            if let Command::Update {
+                op: UpdateOp::Go { machine, .. },
+            } = command
+            {
+                self.check_restart(*machine)?;
+            }
+        }
         let fut = self.inner.raft.client_write(entry);
         let t = std::time::Instant::now();
         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
@@ -1238,7 +1246,7 @@ impl RaftHandle {
         let _guard = self.inner.membership_lock.lock().await;
         let m = self.require_leader()?;
         if !voters::stable(&m)
-            || self.inner.store.reader().update_running()?
+            || self.inner.store.reader().controller_moving()?.is_some()
             || !self
                 .inner
                 .store

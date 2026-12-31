@@ -7,6 +7,12 @@
 //! [`WORKERS_PART`] at a time. A machine is done when it reported the target as an active
 //! member (`machine::Report`), and the next controller moves only when every member of the
 //! Raft group that already moved has caught up with the log.
+//!
+//! A controller that is lost meanwhile is replaced as at any other time (`cluster::voters`).
+//! No controller moves while the voting group changes, and the group does not change while one
+//! moves. Each side looks again when it writes, under one lock and with the whole log applied
+//! (`raft::voters`). Neither waits for the other for good: a move ends by itself, done or given
+//! up, and a change that is open is finished whatever the update does.
 
 use super::SignedRelease;
 use super::release::Release;
@@ -276,15 +282,13 @@ impl UpdateTask {
 
 /// Whether the voters keep a majority while `machine` restarts. A group too small to spare a
 /// voter (one or two) moves all the same once its others are fine: it has no better moment.
-fn quorum_without(
+/// A standby stays while a voter is missing: it may be the one that takes the vote.
+pub(crate) fn quorum_without(
     machine: MachineId,
     voters: &BTreeSet<MachineId>,
     fine: &impl Fn(&MachineId) -> bool,
 ) -> bool {
-    if !voters.contains(&machine) {
-        return true;
-    }
     let others = voters.iter().filter(|v| **v != machine);
     let up = others.clone().filter(|v| fine(v)).count();
-    up > voters.len() / 2 || up == others.count()
+    up == others.count() || voters.contains(&machine) && up > voters.len() / 2
 }

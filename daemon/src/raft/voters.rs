@@ -3,6 +3,7 @@
 //! further edit, even if a different leader now owns the work.
 
 use super::{Membership, Metrics, RaftHandle, caught_up, membership_from};
+use crate::update::cluster::quorum_without;
 use crate::{Error, Result, state::StateReader, types::MachineId};
 use openraft::{ChangeMembers, Precondition, vote::RaftLeaderId};
 use std::collections::BTreeSet;
@@ -81,6 +82,21 @@ impl RaftHandle {
             .await
     }
 
+    /// (1.3.2) Before `id` is told to restart for an update, with nothing between this and the
+    /// write: the voting group does not change, and it keeps its majority meanwhile.
+    pub(super) fn check_restart(&self, id: MachineId) -> Result<()> {
+        let m = self.require_leader()?;
+        let voters: BTreeSet<_> = membership_from(&m).voters.into_iter().collect();
+        let fine =
+            |v: &MachineId| *v == self.me() || caught_up(&m, self.inner.me, v.0, &self.inner.cfg);
+        if !stable(&m) || voters.contains(&id) && !quorum_without(id, &voters, &fine) {
+            return Err(Error::unavailable(format!(
+                "the voting group can't spare controller {id} now"
+            )));
+        }
+        Ok(())
+    }
+
     /// Retain displaced controllers as learners. A planned departure removes
     /// its learner in a later pass, after confirming the new majority.
     pub(crate) async fn set_voters(
@@ -93,6 +109,15 @@ impl RaftHandle {
     ) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
         self.confirm_quorum().await?;
+        // The grant of a restart may still be on its way through the log: one of the leader
+        // before, or one whose answer never came. The lock keeps new ones out.
+        let log = self.metrics().last_log_index;
+        self.inner
+            .raft
+            .wait(Some(self.inner.cfg.propose_timeout))
+            .applied_index_at_least(log, "the log before a change of the voters")
+            .await
+            .map_err(|e| Error::unavailable(e.to_string()))?;
         let m = self.require_leader()?;
         if m.current_term != term
             || !applied(&m)
@@ -131,8 +156,11 @@ impl RaftHandle {
                             .next()
                             .is_none_or(|m| m.state == crate::types::OperationalState::Leaving)
                     });
-            if (!handover && !departing && target.len() != wanted) || reader.update_running()? {
-                return Err(Error::conflict("the voter target or update state changed"));
+            if !handover && !departing && target.len() != wanted {
+                return Err(Error::conflict("the voter target changed"));
+            }
+            if let Some(id) = reader.controller_moving()? {
+                return Err(Error::conflict(format!("controller {id} is being updated")));
             }
         }
         if let Some((id, changed)) = lost
@@ -156,6 +184,7 @@ impl RaftHandle {
                 "waiting for a majority of each voting group",
             ));
         }
+        let versions = reader.voter_versions()?;
         let old = &configs[0];
         for id in target {
             if old.contains(&id.0) {
@@ -182,7 +211,7 @@ impl RaftHandle {
                     || matched.is_none_or(|index| index < through)
                     || !reader
                         .machine(*id)?
-                        .is_some_and(|r| r.eligible() && r.info.daemon_version == crate::VERSION)
+                        .is_some_and(|r| r.eligible() && versions.contains(&r.info.daemon_version))
                 {
                     return Err(Error::conflict(
                         "waiting for eligible standbys to copy the committed log",

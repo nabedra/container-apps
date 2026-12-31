@@ -597,12 +597,35 @@ pub(crate) fn view_section(
 }
 
 impl Target {
-    /// Every version a daemon accepts as a peer while this is the target.
+    /// Every version a daemon accepts as a peer while this is the target, itself last.
     pub fn versions(&self) -> Vec<String> {
         let mut all = self.from.clone();
         all.push(self.version.clone());
         all
     }
+}
+
+/// A controller that is away and does not move. Without its vote no other controller moves
+/// (`update::cluster`), and without its version, or its removal, the update does not end.
+fn waits(c: &Connection, t: &Target, voters: &[MachineId]) -> Result<Option<String>> {
+    let controllers = super::machines::controllers(c)?;
+    let moving = moving(c)?;
+    let mut machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
+    machines.retain(|m| controllers.contains(&m.id));
+    let older = |m: &MachineRecord| m.info.daemon_version != t.version;
+    let held = machines.iter().any(|m| m.reachable && older(m));
+    let away = machines
+        .iter()
+        .filter(|m| !m.reachable && !moving.iter().any(|o| o.machine == m.id))
+        .filter(|m| older(m) || held && voters.contains(&m.id))
+        .min_by_key(|m| !voters.contains(&m.id));
+    Ok(away.map(|m| {
+        let id = m.id;
+        format!(
+            "the update waits for controller {id}, which is not reachable: start it again, or run \
+             `nca machine remove {id} --force`, best after another controller has joined"
+        )
+    }))
 }
 
 impl StateReader {
@@ -627,6 +650,33 @@ impl StateReader {
     /// The versions daemons of this cluster accept, or none without a target.
     pub fn update_versions(&self) -> Result<Vec<String>> {
         self.read(|c| Ok(target(c)?.map(|t| t.versions()).unwrap_or_default()))
+    }
+
+    /// (1.3.2) The versions a voter can run now, the one the cluster moves to last.
+    pub(crate) fn voter_versions(&self) -> Result<Vec<String>> {
+        let mut all = vec![crate::VERSION.to_string()];
+        all.extend(self.update_versions()?);
+        Ok(all)
+    }
+
+    /// (1.3.2) The controller that moves to the target now. The voting group stays as it is
+    /// until it reported the target, failed or was given up (`update::cluster`).
+    pub(crate) fn controller_moving(&self) -> Result<Option<MachineId>> {
+        self.read(|c| {
+            let controllers = super::machines::controllers(c)?;
+            let moving = moving(c)?.into_iter().map(|m| m.machine);
+            Ok(moving.into_iter().find(|m| controllers.contains(m)))
+        })
+    }
+
+    /// (1.3.2) The controller that a running update waits for and what to do, in one sentence.
+    pub(crate) fn update_waits(&self, voters: &[MachineId]) -> Result<Option<String>> {
+        self.read(|c| {
+            let Some(t) = target(c)?.filter(|t| !t.stopped) else {
+                return Ok(None);
+            };
+            waits(c, &t, voters)
+        })
     }
 
     /// (1.2.5) Whether an update is running: machines still move to its target.
@@ -670,10 +720,19 @@ impl StateReader {
     }
 
     /// `GET /v3/update`.
-    pub fn update_status(&self, cluster_id: &str, now: Millis) -> Result<Value> {
+    pub fn update_status(
+        &self,
+        cluster_id: &str,
+        now: Millis,
+        voters: &[MachineId],
+    ) -> Result<Value> {
         self.read(|c| {
             let (automatic, source) = config(c)?;
             let target = target(c)?;
+            let reason = match &target {
+                Some(t) if !t.stopped => waits(c, t, voters)?,
+                stopped => stopped.as_ref().and_then(|t| t.reason.clone()),
+            };
             let machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
             let controllers = super::machines::controllers(c)?;
             let mut rows: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
@@ -746,7 +805,7 @@ impl StateReader {
                     Some(t) if t.stopped => STOPPED,
                     Some(_) => UPDATING,
                 },
-                "reason": target.as_ref().and_then(|t| t.reason.as_ref()),
+                "reason": reason,
                 "automatic": automatic,
                 "source": source,
                 "last_check": last,

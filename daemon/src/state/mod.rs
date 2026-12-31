@@ -197,12 +197,9 @@ impl StateStore {
                 "preserve the original directory and use the matching daemon",
             )));
         }
-        tx.execute_batch(schema::ZONE_PROBE)?;
-        tx.execute_batch(schema::MACHINE_PLACEMENT)?;
-        tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
-        tx.execute_batch(schema::ROLLOUT_STEPS)?;
-        tx.execute_batch(schema::RESERVED_LIMITS)?;
-        tx.execute_batch(schema::SANDBOXES)?;
+        for added in schema::ADDED {
+            tx.execute_batch(added)?;
+        }
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -412,6 +409,20 @@ pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> Stri
     )
 }
 
+/// Whether the state of this version has the table `name`.
+fn knows_table(name: &str) -> Result<bool> {
+    let own = rusqlite::Connection::open_in_memory()?;
+    own.execute_batch(schema::STATE_DB)?;
+    for added in schema::ADDED {
+        own.execute_batch(added)?;
+    }
+    Ok(own.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+        [name],
+        |r| r.get(0),
+    )?)
+}
+
 fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Result<()> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Installation copies complete tables. Check worker-receipt allocation references at
@@ -448,6 +459,12 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
+                // (1.3.2) A newer version ran here and was taken back. The leader has no such
+                // table, so nothing in it is committed.
+                if !knows_table(&name)? {
+                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
+                    continue;
+                }
                 if matches!(
                     name.as_str(),
                     "sandbox" | "sandbox_snapshot" | "sandbox_holding"

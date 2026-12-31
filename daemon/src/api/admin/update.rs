@@ -9,8 +9,15 @@ use axum::http::Uri;
 
 pub async fn get(r: Req) -> ApiResult {
     read_barrier(&r).await?;
+    status(&r)
+}
+
+fn status(r: &Req) -> ApiResult {
     let (cluster, state) = voter(&r.ctx)?;
-    http::ok(&state.update_status(&cluster.identity.cluster.to_string(), now_ms())?)
+    let raft = cluster.raft.as_ref();
+    let voters = raft.map_or_else(Vec::new, |raft| raft.committed_membership().voters);
+    let id = cluster.identity.cluster.to_string();
+    http::ok(&state.update_status(&id, now_ms(), &voters)?)
 }
 
 /// Asks the source on the controller that got the call, commits what it found (which starts the
@@ -29,5 +36,5 @@ pub async fn start(uri: Uri, r: Req) -> ApiResult {
         found,
     };
     propose(&r, &uri, Command::Update { op }).await?;
-    http::ok(&state.update_status(&cluster.identity.cluster.to_string(), now_ms())?)
+    status(&r)
 }
