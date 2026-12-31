@@ -326,6 +326,71 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
     }
 }
 
+/// The mount points below `dirs`, the deepest first. None for a directory that
+/// [`remove_paths`] refuses.
+fn mounts_below(dirs: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    let real = |d: &PathBuf| std::fs::canonicalize(d).unwrap_or_else(|_| d.clone());
+    let dirs: Vec<PathBuf> = dirs
+        .iter()
+        .filter(|d| d.components().count() >= 3)
+        .map(real)
+        .collect();
+    let mut mounts: Vec<PathBuf> = std::fs::read_to_string("/proc/self/mountinfo")?
+        .lines()
+        .filter_map(|line| line.split(' ').nth(4))
+        .map(|path| PathBuf::from(crate::machine::facts::unescape(path)))
+        .filter(|path| dirs.iter().any(|d| path != d && path.starts_with(d)))
+        .collect();
+    mounts.sort_by_key(|path| std::cmp::Reverse(path.components().count()));
+    Ok(mounts)
+}
+
+/// (1.3.2) Unmounts what is mounted below `dirs`: the file system of the sandboxes, whose
+/// engines run on without the daemon and are stopped first, and provisioned volumes. Deleting a
+/// directory goes on into what is mounted there, a shared folder for example, so nothing may be
+/// deleted while one of them stays.
+fn unmount_below(dirs: &[PathBuf], removed: &mut Vec<String>) -> Result<()> {
+    let stop = systemctl(&["stop", "nca-sandbox@*.service"]);
+    let mut why = Vec::new();
+    // The last process of a container or a sandbox may take a moment to let go.
+    for attempt in 0..3 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+        why.clear();
+        for path in mounts_below(dirs)? {
+            // A file server that is gone does not answer.
+            let out = Command::new("timeout")
+                .args(["30", "umount"])
+                .arg(&path)
+                .env("LC_ALL", "C")
+                .output()?;
+            if out.status.success() {
+                removed.push(format!("mount {}", path.display()));
+            } else {
+                why.push(String::from_utf8_lossy(&out.stderr).trim().to_string());
+            }
+        }
+        if mounts_below(dirs)?.is_empty() {
+            return Ok(());
+        }
+    }
+    why.extend(stop.err().map(|e| e.message));
+    let list = |paths: &[PathBuf], between: &str| {
+        let names: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
+        names.join(between)
+    };
+    let left = mounts_below(dirs)?;
+    Err(Error::unavailable(format!(
+        "{} can't be unmounted ({}), so nothing in {} and {CONFIG_DIR} was deleted. Stop what \
+         uses it (`fuser -vm {}` lists that), then run `nca uninstall --purge` again",
+        list(&left, " and "),
+        why.join("; "),
+        list(dirs, " and "),
+        list(&left, " "),
+    )))
+}
+
 /// `nca uninstall [--purge]`. Without `purge`: the unit goes, `/run/nca` goes, the data, the
 /// node config and the containers stay (a later `nca setup` resumes the machine).
 ///
@@ -336,9 +401,10 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
 /// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
 /// the `inet nca*` and `netdev nca_ports` nftables tables; the WireGuard device (its routes
 /// go with it), a bridge device left behind; the `DOCKER-USER`
-/// accept rule for overlay traffic; then `/run/nca`, the data directory and `/etc/nca`. Every step runs even
-/// when an earlier one failed; the answer lists what was removed, and a step that failed
-/// makes the whole command fail naming it.
+/// accept rule for overlay traffic; the sandboxes; then `/run/nca`, the data directory and
+/// `/etc/nca`. Every step runs even when an earlier one failed, but the last two directories
+/// stay while something is mounted in the first ([`unmount_below`]). The answer lists what was
+/// removed, and a step that failed makes the whole command fail naming it. It can be repeated.
 pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
     require_root()?;
     // The node config names the devices, network and directories; read it before it goes.
@@ -372,11 +438,16 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
         dirs.push(dir.to_path_buf());
     }
     if purge {
-        dirs.extend([
-            cfg.data_dir.clone(),
-            PathBuf::from(DATA_DIR),
-            PathBuf::from(CONFIG_DIR),
-        ]);
+        let mut data = vec![cfg.data_dir.clone(), PathBuf::from(DATA_DIR)];
+        data.dedup();
+        match unmount_below(&data, &mut removed) {
+            Ok(()) => {
+                dirs.extend(data);
+                dirs.push(PathBuf::from(CONFIG_DIR));
+            }
+            // The config names the data directory to the next try.
+            Err(e) => failed.push(e.message),
+        }
     }
     dirs.dedup();
     remove_paths(&dirs, &mut removed, &mut failed);
