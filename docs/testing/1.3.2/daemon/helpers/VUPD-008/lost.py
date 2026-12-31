@@ -3,7 +3,11 @@
     before         controller 2 is off before the update starts. Removed, and machine 6 joins with the old version. At the end 2 comes back
     daily          a controller is off, and the cluster's own daily check starts the update. Removed, and 6 joins with the new version
     none           controller 3 is lost while the first one downloads. Nobody does anything: worker 5 may become a controller. At the end 3 comes back
-    moving         controller 2 is lost while it downloads itself. Removed, and 6 joins with the old version
+    moving         controller 2 is lost while it downloads itself. Removed, and 6 joins with the old version. The update is stopped, and
+                   4 minutes later `nca update` is run
+    moving-one     controller 3 is lost while it downloads itself, and 2 has moved. Removed, and 6 joins with the old version
+    kills          the new version turns off every machine on which it starts. Nobody does anything: both workers may become controllers.
+                   The update is stopped after the first one. At the end `nca update` is run and takes one more machine
     one            controller 2 is lost when it is the only one that has moved. Removed, and 6 joins with the new version
     leader         the leader is lost while the first one downloads. Removed, and 6 joins with the old version
     two            controller 2 is lost when 2 and 3 have moved. Removed, and 6 joins with the new version
@@ -35,17 +39,20 @@ import before  # noqa: E402
 CASE, JUDGE = os.environ["CASE"], os.environ.get("JUDGE", "")
 EASY = not JUDGE and os.environ.get("EASY")
 SIZE = (BUILD / TARGET / "nca-linux-amd64").stat().st_size
+TURN = CASE in ("moving", "moving-one", "kills")  # the lost controller had been given its turn
 # s from the loss, or from the start of the update, until a person acts. In `mixed` a machine with the old version can only join
 # while another one still has it.
-WAIT = 210 if CASE != "mixed" else 10
+WAIT = 270 if TURN else 210 if CASE != "mixed" else 10
 PLAN = {  # when it is lost, which one, what a person does, the version on machine 6
     "before": ("before", 2, "remove join", FROM), "daily": ("before", None, "remove join", TARGET),
-    "none": (0, 3, "", None), "moving": (0, 2, "remove join", FROM), "one": (1, 2, "remove join", TARGET), "leader": (0, 1, "remove join", FROM),
+    "none": (0, 3, "", None), "moving": (0, 2, "remove join", FROM), "moving-one": (1, 3, "remove join", FROM), "kills": ("turn", 2, "", None),
+    "one": (1, 2, "remove join", TARGET), "leader": (0, 1, "remove join", FROM),
     "two": (2, 2, "remove join", TARGET), "worker": ("before", 4, "remove join", TARGET),
     "remove-before": ("before", 2, "remove", None), "remove-one": (1, 2, "remove", None), "change": ("before", 2, "remove join", FROM), "mixed": (1, 1, "remove join", FROM)}
 CUT = ("daily", "one", "leader", "mixed")  # the log is cut before, so machine 6 gets a snapshot
 # What to do. In `none` nobody has to do anything, and it is enough to say what the update waits for.
 DO = re.compile(r"\b(remove|join|add|replace|invite)" if CASE != "none" else r"\w+ \w+ \w+", re.I)
+REMOVE = re.compile(r"\bremove\b", re.I)
 ids, off, led, results = {}, {}, set(), []  # number: machine ID; number: when it was lost; those that led then
 cli = 1  # the machine where `nca` is signed in
 
@@ -168,14 +175,20 @@ def watch(seconds, over):
     return None
 
 
-def advice(value, machine_id):
+def advice(value, machine_id, what=DO):
     """Every text of an answer that says what to do about this machine, with its ID in it or beside it."""
     if isinstance(value, dict):
         mine = value.get("machine_id") == machine_id
-        return [t for k, v in value.items() for t in ([v] if mine and isinstance(v, str) and DO.search(v) else advice(v, machine_id))]
+        return [t for v in value.values() for t in ([v] if mine and isinstance(v, str) and what.search(v) else advice(v, machine_id, what))]
     if isinstance(value, list):
-        return [t for v in value for t in advice(v, machine_id)]
-    return [value] if isinstance(value, str) and machine_id in value and DO.search(value) else []
+        return [t for v in value for t in advice(v, machine_id, what)]
+    return [value] if isinstance(value, str) and machine_id in value and what.search(value) else []
+
+
+def reason(update):
+    """Why it is stopped, if that names the lost machine and says how to try again."""
+    why = update["reason"] or ""
+    return [why] if update["state"] == "stopped" and ids[lost] in why and "nca update" in why else []
 
 
 def shown():
@@ -192,6 +205,26 @@ def lose(n):
     invoke("docker", "stop", "-t", "0", f"{PREFIX}-m{n}")
     off[n] = time.time()
     say(f"machine {n} is off:", invoke("docker", "inspect", "-f", "{{.State.Status}}", f"{PREFIX}-m{n}"))
+
+
+def turn_off_with(version):
+    """A version that ends the machine on which it starts: the service of each machine turns it off just before."""
+    script = f"""#!/bin/sh
+/usr/local/bin/nca version | grep -qF "nca {version} " && systemctl --force --force poweroff
+exit 0
+"""
+    for n in sorted(ALL):
+        invoke("docker", "update", "--restart", "no", f"{PREFIX}-m{n}")
+        machine(n, "mkdir -p /etc/systemd/system/nca.service.d; printf %s \"$1\" >/usr/local/bin/turn-off; chmod 755 /usr/local/bin/turn-off; "
+                   "printf '[Service]\\nExecStartPre=/usr/local/bin/turn-off\\n' >/etc/systemd/system/nca.service.d/turn-off.conf; systemctl daemon-reload", script)
+        threading.Thread(target=turned_off, args=(n,), daemon=True).start()
+
+
+def turned_off(n):
+    subprocess.run(["docker", "wait", f"{PREFIX}-m{n}"], capture_output=True)
+    off_ever.setdefault(n, time.time())
+    off.setdefault(n, off_ever[n])
+    say(f"machine {n} has turned itself off:", invoke("docker", "inspect", "-f", "{{.State.Status}}", f"{PREFIX}-m{n}"))
 
 
 def back(n):
@@ -368,18 +401,46 @@ def judge_majority(since, until, loss, leader, moves, settled, tester):
 
 
 def judge_words(loss, acted):
-    """(7): from 2 minutes after the loss or the start until a person acts, or the replacement votes."""
+    """(7): from 2.5 minutes after the loss or the start, or 4 where it had its turn, until a person acts or the replacement votes."""
     gone = ids[lost]
-    window = lambda rows: [(t, n, a) for t, n, a in rows if a and loss + 120 <= t < acted]
+    window = lambda rows: [(t, n, a) for t, n, a in rows if a and loss + (240 if TURN else 150) <= t < acted]
+    stops = set()  # the reasons of a stopped update, which may take the place of the sentence
     for what, rows in (("GET /v3/update", window(voices.updates)), ("GET /v3/cluster/status", window(voices.rows))):
-        good = [advice(a, gone) for _, _, a in rows]
+        good = [advice(a, gone) or (reason(a) if "update" in what else []) for _, _, a in rows]
+        stops |= {t for _, _, a in rows if "update" in what for t in reason(a)}
         texts = sorted({t for g in good for t in g})
         check(7, f"{what} says what it waits for and what to do, on every controller", rows and sum(map(bool, good)) >= .95 * len(good),
               f"{sum(map(bool, good))} of {len(rows)} answers: {texts[:3]}")
         check(7, f"{what} says it in one sentence", texts and all(len(t) <= 300 and len(re.findall(r"[.!?](?:\s|$)", t)) <= 1 for t in texts))
     for what, text in words.items():
-        lines = [line for line in text.splitlines() if gone in line and DO.search(line) and not line.startswith("voter_")]
+        lines = [line for line in text.splitlines() if gone in line and not line.startswith("voter_") and (DO.search(line) or "update" in what and any(t in line for t in stops))]
         check(7, f"`{what}` says it too", lines, lines[:2] or text[:400])
+
+
+def judge_quiet(moves):
+    """(7): no status asks to remove a controller that only restarts for the update, or one that was lost a moment ago."""
+    spans = [(n, m["grant"], m["end"] + 60, "moves") for n, m in moves.items() if n in CONTROLLERS and n not in off_ever and m["end"]]
+    spans += [(n, t, t + (140 if TURN else 50), "was just lost") for n, t in list(off_ever.items())]
+    asked, bad = 0, []
+    for n, since, until, why in spans:
+        rows = [(t, a) for t, _, a in voices.rows + voices.updates if a and since <= t <= until]
+        asked += len(rows)
+        bad += [(n, why, round(t - since, 1), text) for t, a in rows for text in advice(a, ids[n], REMOVE)]
+    print("nobody may ask to remove:", [(n, why, f"for {until - since:.0f} s") for n, since, until, why in spans])
+    check(7, "no status asks to remove a controller that moves as it should, or a machine that was lost a moment ago", asked > 100 and not bad, bad[:3] or f"{asked} answers")
+
+
+def judge_stop(loss, since, until, voters, text, moves):
+    """(1) of `moving` and `kills`: the update is stopped between these times, and nobody else had a turn since the loss."""
+    rows = [a for t, _, a in voices.updates if a and since <= t < until]
+    good = [t for a in rows for t in reason(a)]
+    check(1, "the update is stopped, and the reason names the lost machine and `nca update`", rows and len(good) >= .95 * len(rows),
+          f"{len(good)} of {len(rows)} answers in {until - since:.0f} s: {sorted(set(good))[:2] or sorted({(a['state'], a['reason']) for a in rows}, key=str)[:3]}")
+    check(1, "`nca update status` shows that reason", good and any(t in text for t in set(good)), "" if good else text[:400])
+    votes = [set(a["voter_ids"]) == {ids[n] for n in voters} for t, _, a in voices.rows if a and since <= t < until]
+    check(1, "three controllers vote in that time", len(voters) == 3 and votes and sum(votes) >= .95 * len(votes), f"{sum(votes)} of {len(votes)} answers")
+    others = {n: round(m["grant"] - loss, 1) for n, m in moves.items() if n != lost and m["grant"] < until}
+    check(1, "no other machine was given a turn or got the new version", not others, f"s after the loss: {others}" if others else "")
 
 
 def judge_load(loss_mono, gaps):
@@ -439,11 +500,14 @@ def prepare():
 
 
 def start():
-    say("nca update:", " / ".join(machine(cli, "nca update").splitlines()[:4]))
+    try:
+        say("nca update:", " / ".join(machine(cli, "nca update").splitlines()[:4]))
+    except Exception as exc:  # noqa: BLE001
+        say("nca update was refused:", str(exc)[-400:])
 
 
 def main():
-    global words, first_boxes
+    global words, first_boxes, lost
     leader = prepare()
     old = first_boxes = containers()
     voters = set(CONTROLLERS)
@@ -467,19 +531,30 @@ def main():
             until("the first download", lambda: downloads(TARGET), 60, .1)
             lose(5)
             off_ever[5] = off[5]
+    elif when == "turn":
+        turn_off_with(TARGET)
+        start()
+        until("a machine is lost", lambda: off, 200, .1)
+        lost = next(iter(off))
+        waits_from = off[lost]
     else:
         if when == 0:
             source("rate", SIZE // 40)
-        if not EASY:
+        if not EASY or TURN:
             start()
             hold(when, 40)
+            assert not TURN or lost in set(downloads(TARGET)) - moved(), "another machine has its turn"
         lose(lost)
         off_ever[lost] = waits_from = off[lost]
     source("rate", 8000000)
     loss = off[lost]
     leads = lost in led
+    stop = None  # since when the update has to be stopped, until when, and what `nca update status` said then
     if act:
-        early = watch(WAIT, lambda *s: s[0]["state"] == "idle")
+        # The version from before the fix stops such an update after 10 minutes. A trial waits for that.
+        if EASY and TURN:
+            say("1.3.1 stopped it:", bool(watch(900, lambda *s: s[0]["state"] == "stopped")))
+        early = watch(10 if EASY and TURN else WAIT, lambda *s: s[0]["state"] == "idle")
         say("it ended before anybody did anything" if early else "it waits")
         words = shown() if not early else {}
         for what, text in words.items():
@@ -494,7 +569,12 @@ def main():
             join(version, "worker" if CASE == "worker" else "controller")
         if CASE != "worker":
             voters = voters - {lost} | ({6} if "join" in act else set())
-        if EASY:
+        if CASE == "moving":
+            joined = time.time()
+            watch(240, lambda *_: False)
+            stop = joined + 60, time.time(), machine(cli, "nca update status")
+            start()
+        elif EASY:
             say("the voters are there:", bool(watch(60, lambda u, c, m: set(c["voter_ids"]) == {ids[n] for n in voters} and c["voters_ready"] == len(voters))))
             start()
         done, limit = time.time(), 600 if JUDGE == "control" else 300
@@ -506,25 +586,32 @@ def main():
               over and over - done <= 180, over and f"{over - done:.0f} s after it, {over - loss:.0f} s after the loss")
     else:
         early, tester, acted = None, None, None
-        spare = 5
         watch(WAIT, lambda *s: False)
         words = shown()
         for what, text in words.items():
             print(f"--- {what}\n{text}\n---")
-        voted = watch(500 - WAIT, lambda u, c, m: ids[spare] in c["voter_ids"] and ids[lost] not in c["voter_ids"])
+        spares = {4, 5} if CASE == "kills" else {5}
+        voted = watch((500 if JUDGE or CASE != "kills" else 1300) - WAIT, lambda u, c, m: {ids[n] for n in spares} & set(c["voter_ids"]) and ids[lost] not in c["voter_ids"])
+        spare = next((n for n in spares if ids[n] in ask("/v3/cluster/status")["voter_ids"]), 5)
         acted = voted or time.time()
         check(1, "the worker votes in the place of the lost controller within 7 minutes of the loss, and nobody did anything", voted and voted - loss <= 420, voted and f"{voted - loss:.0f} s")
         voters = voters - {lost} | {spare}
         CONTROLLERS.discard(lost)
         CONTROLLERS.add(spare)
         voices.listen(spare)
-        if EASY:
-            start()
-        over = watch(300, moved_all(voters))
-        check(1, "and 3 minutes later every machine that is there runs the new version", over and voted and over - voted <= 180, over and voted and f"{over - voted:.0f} s")
+        if CASE == "kills":
+            watch(300, lambda *_: False)
+            stop = acted, time.time(), machine(cli, "nca update status")
+            check(1, "no other machine is lost", set(off_ever) == {lost}, sorted(off_ever))
+        else:
+            if EASY:
+                start()
+            over = watch(300, moved_all(voters))
+            check(1, "and 3 minutes later every machine that is there runs the new version", over and voted and over - voted <= 180, over and voted and f"{over - voted:.0f} s")
     if JUDGE == "control":
         return control(waits_from, acted, early)
-    time.sleep(35)
+    if CASE != "kills":
+        time.sleep(65)
     calm = time.time()
     # ── what the record asks ──
     step(2, "the voters", lambda: check(2, "exactly the controllers that are there vote", set(ask("/v3/cluster/status")["voter_ids"]) == {ids[n] for n in voters}, sorted(voters)))
@@ -534,9 +621,13 @@ def main():
         got = machine(6, "journalctl -q -u nca -o cat --no-pager | grep -c 'install full snapshot' || true")
         check(2, "the machine that joined got a snapshot, and no controller refused one", int(got) > 0 and not refused(), f"{got} times {refused()}")
     moves, settled = step(3, "the changes", judge_changes, loss, tester) or ({}, [])
+    if stop:
+        step(1, "the stop", judge_stop, loss, *stop[:2], voters, stop[2], moves)
     step(4, "the majority", judge_majority, begun, calm, loss, leads, moves, settled, tester)
     if CASE not in ("worker", "two", "mixed") and not early:
         step(7, "the words", judge_words, waits_from, acted)
+    if CASE != "mixed":
+        step(7, "the quiet", judge_quiet, moves)
     if act:
         numbers = {ids[n] for n in off_ever}
         texts = [t for a in (ask("/v3/update"), ask("/v3/cluster/status")) for i in numbers for t in advice(a, i)]
@@ -551,6 +642,12 @@ def main():
     check(6, "no pod of an app that nobody deployed stopped, moved or restarted, on the machines that were not lost", whole >= 3 and not broken, broken or f"{whole} containers")
     if CASE == "before":
         step(6, "the controls of the comparisons", spoil, old)
+    if CASE == "kills":
+        start()
+        again = time.time()
+        watch(180, lambda *_: len(off) > 1)
+        time.sleep(1)
+        check(1, "control: after `nca update` one more machine is lost within 3 minutes, so this version still ends machines", len(off) == 2, {n: f"{t - again:.0f} s" for n, t in off.items() if t > again})
     print("events:", [(e["type"], next((n for n, i in ids.items() if i == (e.get("data") or {}).get("machine_id")), None)) for e in events(client(anchor)) if e["type"].startswith("update.")])
 
 

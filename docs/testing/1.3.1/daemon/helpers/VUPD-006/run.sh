@@ -34,12 +34,12 @@ case $MODE-${CASE:-} in count- | rehearse- | control- | lost-daily | gone-daily)
     ;;
 esac
 if [ "$MODE" = gone ]; then
-    # Machine 6 is there from the start and joins when a lost controller is replaced. AUTO: the worker that may become one.
+    # Machine 6 is there from the start and joins when a lost controller is replaced. AUTO: the workers that may become one.
     export SPARE=1
-    case $CASE in none | outside) AUTO=m5 ;; esac
+    case $CASE in none | outside) AUTO=m5 ;; kills) AUTO="m4 m5" ;; esac
     export AUTO=${AUTO:-}
     sed -i 's/seq $((CONTROLLERS + WORKERS))); do MACHINES/seq $((CONTROLLERS + WORKERS + ${SPARE:-0}))); do MACHINES/
-        s/^\( *\)\(MX_TIMEOUT=240 join_machine .*\)/\1[ "m$i" != "${AUTO:-}" ] || role=auto\n\1\2/' "$shared/cluster.sh"
+        s/^\( *\)\(MX_TIMEOUT=240 join_machine .*\)/\1case " ${AUTO:-} " in *" m$i "*) role=auto ;; esac\n\1\2/' "$shared/cluster.sh"
     grep -q 'SPARE:-0' "$shared/cluster.sh"
     grep -q 'role=auto' "$shared/cluster.sh"
 fi
