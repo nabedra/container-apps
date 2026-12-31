@@ -16,8 +16,12 @@ pub async fn get(r: Req) -> ApiResult {
 }
 
 async fn status(r: &Req) -> ApiResult {
-    let waits = waits(r).await?;
     let (cluster, state) = voter(&r.ctx)?;
+    // One that stopped says why instead.
+    let waits = match state.update_running()? {
+        true => waits(r).await?,
+        false => None,
+    };
     let id = cluster.identity.cluster.to_string();
     http::ok(&state.update_status(&id, now_ms(), waits)?)
 }
@@ -25,7 +29,8 @@ async fn status(r: &Req) -> ApiResult {
 /// How long another controller waits for the leader's word. Without it the status says nothing.
 const LEADER_WORD: Duration = Duration::from_secs(1);
 
-/// (1.3.2) The lost controller that an open update waits for and what to do, in one sentence.
+/// (1.3.2) The lost controller of an update that is open or stopped, and what to do, in one
+/// sentence ([`crate::state::StateReader::update_waits`]).
 /// Only the leader knows whether a controller still copies its log, so the others ask it.
 pub(super) async fn waits(r: &Req) -> crate::Result<Option<String>> {
     let (cluster, state) = voter(&r.ctx)?;
@@ -33,7 +38,7 @@ pub(super) async fn waits(r: &Req) -> crate::Result<Option<String>> {
     let (Some(raft), Some(leader)) = (&cluster.raft, leader) else {
         return Ok(None);
     };
-    if !state.update_running()? {
+    if state.update_plan()?.target.is_none() {
         return Ok(None);
     }
     if !leader.is_self {
@@ -61,7 +66,7 @@ async fn leader_says(
         cluster,
         leader,
         &Method::GET,
-        "/v3/update",
+        "/v3/cluster/status",
         &HeaderMap::new(),
         Bytes::new(),
         true,
@@ -70,8 +75,8 @@ async fn leader_says(
     .await?;
     let body = http::read_body(answer.into_body(), http::ADMIN_BODY_LIMIT).await?;
     let status: serde_json::Value = serde_json::from_slice(&body)?;
-    let reason = status["reason"].as_str().map(str::to_string);
-    Ok(reason.filter(|_| status["state"] == "updating"))
+    let says = status["voter_blocker"].as_str().map(str::to_string);
+    Ok(says.filter(|says| says.contains(crate::state::update::REMOVE)))
 }
 
 /// Asks the source on the controller that got the call, commits what it found (which starts the
