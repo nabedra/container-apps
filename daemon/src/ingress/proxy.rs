@@ -228,7 +228,9 @@ async fn routed(
     {
         return answer;
     }
-    let (guard, way, who) = domain.begin(visitor.https, &request);
+    let whole = body.as_ref().is_none_or(Body::is_end_stream);
+    let again = whole && matches!(*request.method(), Method::GET | Method::HEAD);
+    let (guard, way, who) = domain.begin(visitor.https, &request, again);
     *open = Some(guard);
     if let Way::Nowhere = way {
         if visitor.https || !domain.only_https() {
@@ -256,8 +258,8 @@ async fn routed(
         path: request.uri().path().to_string(),
         domain,
         who,
+        again,
     };
-    let whole = body.as_ref().is_none_or(Body::is_end_stream);
     let request = prepare(visitor, request, whole, &sent_host, upgrade);
     let mut answer = trip.send(request, body, way, open).await;
     if let Some(number) = number
@@ -468,6 +470,9 @@ struct Trip<'a> {
     domain: Arc<Domain>,
     /// (1.2.12) In a rollout with steps.
     who: Option<Who>,
+    /// It can be sent again if the pod went away without a word, or if it is a new version that
+    /// gives no good answer.
+    again: bool,
 }
 
 impl Trip<'_> {
@@ -483,10 +488,7 @@ impl Trip<'_> {
             .headers()
             .contains_key(header::UPGRADE)
             .then(|| hyper::upgrade::on(&mut request));
-        // These can be sent again if the pod went away without a word, or if it is a new version
-        // that gives no good answer.
-        let again = matches!(*request.method(), Method::GET | Method::HEAD)
-            && body.as_ref().is_none_or(Body::is_end_stream);
+        let again = self.again;
         let mut parts = Some(request.into_parts().0);
         let mut tried = 0;
         // It broke at a new version once: from then on only the version before gets it.
@@ -649,10 +651,8 @@ impl Trip<'_> {
         }
         self.domain = domain;
         let who = self.who.as_ref();
-        Some(
-            self.domain
-                .way(self.visitor.https, &self.path, who, reserve),
-        )
+        let https = self.visitor.https;
+        Some((self.domain).way(https, &self.path, who, reserve, self.again))
     }
 
     /// The visitor broke off, or broke the rules in the middle of the body.

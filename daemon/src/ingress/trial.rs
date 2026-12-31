@@ -8,6 +8,7 @@
 //!
 //! (1.3.1) No answer for 3 s is a broken request at both versions alike. And a version that has
 //! answered nothing well doesn't pass: it is counted beyond the ten seconds, until it has or fails.
+//! Until then it gets hardly any request that can't be sent again, see [`ONCE_EACH`].
 //!
 //! (1.2.12) During a rollout with steps [`steps`](super::steps) says who gets the new version, and
 //! [`rule`](super::rule) judges it for as long as a step lasts. A slow request then counts and
@@ -30,6 +31,9 @@ use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 const CAREFUL: u64 = 2_000;
 /// (1.3.1) Until it has answered one well it gets one after so long (ms), if a tenth is less.
 const ASKED_EACH: u64 = 1_000;
+/// (1.3.1) Until then it gets one that can't be sent again, such as a `POST`, only every so often
+/// (ms). Where others come too, a version that never answers has failed before it gets a third.
+const ONCE_EACH: u64 = 4_000;
 /// No answer for so long is a broken request (ms).
 const SILENT: u64 = 3_000;
 const WINDOW: u64 = crate::state::rollout::HEALTHY_HOLD_MS as u64;
@@ -240,6 +244,8 @@ pub struct Trial {
     /// (1.3.1) Of these turns, how many it got while it gets a few only, and when the last one.
     given: AtomicU64,
     last: AtomicU64,
+    /// (1.3.1) When the last one that can't be sent again.
+    once: AtomicU64,
     /// The new version has answered a request well, if late.
     answered: AtomicBool,
     /// It gets nothing more.
@@ -351,6 +357,7 @@ impl Trial {
             turn: AtomicU64::new(0),
             given: AtomicU64::new(0),
             last: AtomicU64::new(0),
+            once: AtomicU64::new(0),
             answered: AtomicBool::new(false),
             failed: AtomicBool::new(false),
             stopped: Notify::new(),
@@ -384,7 +391,8 @@ impl Trial {
     }
 
     /// Whether the next request goes to the new version, of which `ready` pods of `of` are there.
-    pub fn takes(&self, ready: u64, of: u64, now: u64) -> bool {
+    /// `again`: it can be sent again.
+    pub fn takes(&self, ready: u64, of: u64, again: bool, now: u64) -> bool {
         if self.failed.load(Relaxed) || ready == 0 {
             return false;
         }
@@ -400,7 +408,11 @@ impl Trial {
         }
         // (1.3.1) A tenth can be nothing where few visitors come.
         let due = !answered && now.saturating_sub(self.last.load(Relaxed)) >= ASKED_EACH;
-        let takes = due || self.given.load(Relaxed).saturating_mul(10) <= turn;
+        let mut takes = due || self.given.load(Relaxed).saturating_mul(10) <= turn;
+        if takes && !again && !answered {
+            let next = |last| (now.saturating_sub(last) >= ONCE_EACH).then_some(now);
+            takes = self.once.fetch_update(Relaxed, Relaxed, next).is_ok();
+        }
         if takes {
             self.given.fetch_add(1, Relaxed);
             self.last.store(now, Relaxed);
