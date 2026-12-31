@@ -144,7 +144,7 @@ def main():
             lose(2)
             until("it is seen", lambda: (s := look(c)) and any(m.state != "active" for m in s[2]), 60, 1)
             if CASE == "before-first":
-                c._transport.request("POST", "/v3/deploy", {"resources": [{"kind": "updates", "spec": {"automatic": False}}]}, write="repeatable")
+                c._transport.request("POST", "/v3/deploy", {"resources": [{"kind": "updates", "spec": {"automatic": False, "source": c.updates.status().source}}]}, write="repeatable")
                 say("automatic updates:", c.updates.status().automatic)
                 replace(c, 2)
                 say("three controllers ready:", watch(c, 240, lambda s, cluster, m: cluster.voters_ready == 3))
