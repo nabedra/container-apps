@@ -21,7 +21,7 @@ if [[ ! -e /var/lib/nca-prepared && $1 != prepared ]]; then
     cat >trusted.pem <<'TRUSTED'
 @RELEASE_PUBLIC_KEY@
 TRUSTED
-    version=1.2.10
+    version=1.3.1
     for asset in release.json release.json.sig nca-linux-amd64; do
         curl --fail --silent --location --proto '=https' --retry 3 --max-time 120 \
             -o "$asset" "https://github.com/nabedra/container-apps/releases/download/v$version/$asset"
