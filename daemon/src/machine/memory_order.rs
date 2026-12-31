@@ -8,7 +8,9 @@
 //! these pods is looked at, and while it uses more than it reserves, all its processes have the
 //! highest value and go before any other. The kernel then also stops the pod as a whole
 //! (`memory.oom.group`): one small process at a time, a program that starts new ones keeps the
-//! machine full, and nothing on it answers, the ingress neither.
+//! machine full, and nothing on it answers, the ingress neither. For the same reason a pod that the
+//! kernel can't stop as a whole does not go first: its processes keep the usual value, or get it
+//! back.
 //!
 //! What is left is a pod that gets from within its reservation to a full machine between two looks,
 //! in many processes; a container that was just made is first looked at after the next pass of the
@@ -94,12 +96,14 @@ fn put_in_order(pod: &Unlimited, total: u64, refused: &mut BTreeSet<String>) -> 
     let read = |file| std::fs::read_to_string(group.join(file)).ok();
     let used = used(&read("memory.current")?, &read("memory.stat")?)?;
     let over = used > pod.reserved;
-    if let Err(error) = stop_as_a_whole(&group, over)
+    let whole = stop_as_a_whole(&group, over);
+    if let Err(error) = &whole
         && group.is_dir()
         && refused.insert(pod.id.clone())
     {
         tracing::warn!(instance = %pod.instance, %error, "the kernel can't stop this pod as a whole");
     }
+    let first = over && whole.is_ok();
     let usual = burst_oom_score_adj(pod.reserved, total);
     for process in read("cgroup.procs")?.lines() {
         // One that ended meanwhile is no error.
@@ -110,7 +114,7 @@ fn put_in_order(pod: &Unlimited, total: u64, refused: &mut BTreeSet<String>) -> 
         else {
             continue;
         };
-        let wanted = if over {
+        let wanted = if first {
             FIRST
         } else if value == FIRST {
             usual
