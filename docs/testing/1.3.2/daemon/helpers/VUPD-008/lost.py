@@ -715,12 +715,13 @@ def control(waits_from, acted, early):
         print("CONTROL", "holds" if ok else "does NOT hold", what)
     if script := os.environ.get("WAY_OUT"):
         say("the way out of docs/api/v3.md")
-        machines = " ".join(str(n) for n in sorted(CONTROLLERS - set(off)))
-        env = {**os.environ, "MACHINES": machines, "ANCHOR": str(anchor), "NEW": str(BUILD / TARGET / "nca-linux-amd64")}
-        print(invoke("bash", script, env=env, timeout=600))
-        at = time.time()
+        env = {**os.environ, "ANCHOR": str(anchor), "NEW": str(BUILD / TARGET / "nca-linux-amd64")}
+        text = invoke("bash", script, env=env, timeout=600)
+        print(text)
+        last = float(text.split()[-1])
         over = watch(300, ended(set(CONTROLLERS)))
-        print("WAY OUT", "holds" if over else "does NOT hold", over and f"over {over - at:.0f} s after the last command")
+        over = over if over and over - last <= 300 else None
+        print("WAY OUT", "holds" if over else "does NOT hold", over and f"over {over - last:.0f} s after the last command")
         at, differ, count = same_tables()
         whole, broken = kept(first_boxes, set(off_ever))
         print("WAY OUT", "holds" if at and not differ and not broken else "does NOT hold", f"{count} tables, not the same: {differ}; {whole} containers, others: {broken}")
