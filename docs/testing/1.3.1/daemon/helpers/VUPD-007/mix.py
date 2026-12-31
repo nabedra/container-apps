@@ -122,7 +122,7 @@ def never_answers(c, stage, ingresses, bound=None):
     """A version that never answers, then a good one. With `bound` it must not take over within so many seconds."""
     load = Load(f"mute-{stage}")
     for kind, n in ingresses.items():
-        load.start(kind, "requests", "--url", f"http://{before.SUBNET}.{10+n}/", "--host", "mute.test", "--rate", "5", "--timeout", "15")
+        load.start(f"{stage}-{kind}", "requests", "--url", f"http://{before.SUBNET}.{10+n}/", "--host", "mute.test", "--rate", "5", "--timeout", "15")
     time.sleep(62 if bound else 25)
     old = {b["id"] for b in containers("mute")}
     at, seen, gone = now(), [], None
@@ -139,7 +139,8 @@ def never_answers(c, stage, ingresses, bound=None):
     ready_at = now()
     time.sleep(8)
     whole = True
-    for kind, (summary, rows) in load.stop().items():
+    for name, (summary, rows) in load.stop().items():
+        kind = name.removeprefix(stage + "-")
         phases = {"before": lambda t: t < at, "while it was the newest": lambda t: at <= t < good_at,
                   "until the good one was ready": lambda t: good_at <= t < ready_at, "after": lambda t: t >= ready_at}
         counts = {k: (sum(r["ok"] for r in rows if f(r["mono"])), sum(f(r["mono"]) for r in rows)) for k, f in phases.items()}

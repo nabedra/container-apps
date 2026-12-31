@@ -81,6 +81,8 @@ for id in $(docker ps -aq --no-trunc --filter label=nca.alloc); do
 done""")
         for line in text.splitlines():
             word = line.split()
+            if not word:  # `docker inspect` prints an empty line for a container that is gone by then
+                continue
             if word[0] == "file":
                 rows[-1]["files"][word[2]] = word[1]
             else:
