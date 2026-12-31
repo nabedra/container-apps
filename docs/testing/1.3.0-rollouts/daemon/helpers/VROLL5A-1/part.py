@@ -89,13 +89,14 @@ def posts(run, case):
         first = min((r["t"] for r in d["got"]), default=0)
         near = [b - a for g in (1, 2) for a, b in zip(*[[t for t, at, _ in sent if at == g][n:] for n in (0, 1)])]
         twice = sorted({i for _, _, i in sent if ok(visitors[i])} | {i for n, (_, _, i) in enumerate(sent) if i in {x[2] for x in sent[:n]}})
-        elsewhere = [r for i, r in visitors.items() if r["m"] == "P" and not ok(r) and i not in {x[2] for x in sent}]
+        lost = [r for i, r in visitors.items() if r["m"] == "P" and not ok(r) and i not in {x[2] for x in sent}]
+        elsewhere, later = [r for r in lost if r["s"] < d["t_after"]], [r for r in lost if r["s"] >= d["t_after"]]
         over = next((at for at, state, _ in d["states"] if state == "failed"), None)
-        said = "ok" if not twice and not elsewhere and len(got) == len(d["got"]) and all(n >= APART - LATE for n in near) else "LOOK"
+        said = "ok" if not twice and not lost and len(got) == len(d["got"]) and all(n >= APART - LATE for n in near) else "LOOK"
         print(f"BESIDE {said} ({case}) {d['n']}: {len(sent)} POST among the {len(d['got'])} requests that reached the version, "
               f"{[(f'm{g}', round(t - first, 1)) for t, g, _ in sent]} s after the first; the nearest two of one ingress machine "
               f"{f'{min(near):.2f} s apart' if near else 'do not exist'}; {len(twice)} of them sent twice or answered with 200 all the same {twice[:5]}; "
-              f"{len(elsewhere)} POST failed without reaching it; {len(d['got']) - len(got)} requests without a visitor; "
+              f"{len(elsewhere)} POST failed without reaching it, {len(later)} after its packets were read; {len(d['got']) - len(got)} requests without a visitor; "
               + (f"read as failed {over - first:.1f} s after its first request" if over else "never read as failed"))
 
 
