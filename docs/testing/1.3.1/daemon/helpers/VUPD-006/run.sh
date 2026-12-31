@@ -31,6 +31,9 @@ case $MODE-${CASE:-} in count- | rehearse- | control- | lost-daily | gone-daily)
     patch -s "$shared/cluster.sh" "$model/cluster.patch"
     sed 's/left >= 300 \&\& left <= 1020/left >= 480 \&\& left <= 1020/' "$model/first.sh" >"$FIRST"
     grep -q 'left >= 480 ' "$FIRST"
+    # 1.3.2 leaves /etc/nca when it is purged on a machine where /var/lib/nca is a mount point.
+    sed -i 's|ls -d /etc/nca 2>/dev/null|rm -rf /etc/nca|' "$FIRST"
+    grep -q 'rm -rf /etc/nca' "$FIRST"
     ;;
 esac
 if [ "$MODE" = gone ]; then
