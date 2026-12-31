@@ -1,4 +1,5 @@
-"""VUPD-006: a cluster on the published 1.2.12 moves to 1.3.1. Start it through run.sh, which says what MODE is.
+"""VUPD-006: a cluster on the published 1.2.12 moves to 1.3.1. Start it through run.sh, which says what MODE is. VUPD-009
+asks the same of other versions: FROM and TARGET.
 
 Every sentence of the record is a line "PASS (n) ..." or "FAIL (n) ...". A run in a mode that judges nothing says
 "seen" and "NOT seen" instead. The control is over when the sentences that it has to break read FAIL."""
@@ -13,7 +14,7 @@ import threading
 import time
 import traceback
 
-from live import (ALL, API, BUILD, CONTROLLERS, LIVE, OUT, PREFIX, SUBNET, WORKERS, Load, client, containers, daemon,
+from live import (ALL, API, BUILD, CONTROLLERS, FROM, LIVE, OUT, PREFIX, SUBNET, TARGET, WORKERS, Load, client, containers, daemon,
                   downloads, events, get, invoke, machine, now, number, old_sdk, same_tables, source, until)
 import before
 import usage as records
@@ -21,7 +22,8 @@ from nabedra_container_apps import App
 
 MODE = os.environ["MODE"]
 JUDGED, CONTROL, BY_HAND = MODE in ("count", "control"), MODE.startswith("control"), MODE.endswith("quick")
-TARGET, HOLD = "1.3.1", 75  # s that a slow download holds the move
+HOLD = 75  # s that a slow download holds the move
+REFUSED = FROM == "1.2.12"  # what this version cannot do is refused until every machine has moved
 KEPT = ("web", "front", "store", "shop", "crowd", "note-4", "note-5")
 WORDS = re.compile(r"environment=\S+ (?:holds|reserves) .*? and this pod needs [\d.]+\w*")
 results = []
@@ -81,7 +83,7 @@ def compare(old, new, skip=()):
 # ── the move ────────────────────────────────────────────────────────────────────────────────────
 
 class Asked:
-    """What is asked of the cluster while one machine still runs 1.2.12."""
+    """What is asked of the cluster while one machine still runs the old version."""
 
     def __init__(self, nodes):
         self.nodes, self.rows, self.done, self.threads = nodes, [], {}, {}
@@ -101,8 +103,8 @@ class Asked:
             name, kind = f"{stage}-m{n}", "updated" if n == updated else "older"
             with client(n, "15s") as c:
                 for what, call, good in [
-                    ("reserved limit", lambda: c.quotas.set({"early": name}, reserved_cpu=1, reserved_memory="1Gi"), False),
-                    ("no maximum", lambda: c.deploy(App(f"early-{name}", max_cpu=None, max_memory=None, **small)), False),
+                    ("reserved limit", lambda: c.quotas.set({"early": name}, reserved_cpu=1, reserved_memory="1Gi"), not REFUSED),
+                    ("no maximum", lambda: c.deploy(App(f"early-{name}", max_cpu=None, max_memory=None, **small)), not REFUSED),
                     ("old limit", lambda: c.quotas.set({"early": "old-" + name}, cpu=1), True),
                     ("old maximum", lambda: c.deploy(App(f"plain-{name}", max_cpu=.1, max_memory="64Mi", **small)), True),
                 ]:
@@ -125,27 +127,39 @@ class Asked:
         apps = {a.id: a.max_cpu for a in c.apps.list() if a.id.startswith(("early", "plain"))}
         return limits, apps
 
+    @staticmethod
+    def wanted(names):
+        limits, apps = {f"old-{n}": (1, None) for n in names}, {f"plain-{n}": .1 for n in names}
+        if not REFUSED:
+            limits.update({n: (None, 1) for n in names})
+            apps.update({f"early-{n}": None for n in names})
+        return limits, apps
+
     def judge(self, processes, served):
         for thread in self.threads.values():
             thread.join(150)
         for row in self.rows:
             print("while versions differ:", *(row[k] for k in ("stage", "kind", "m", "what", "status", "said")))
-        new, old = [r for r in self.rows if not r["good"]], [r for r in self.rows if r["good"]]
+        new, old = ([r for r in self.rows if r["what"].startswith("old") != is_new] for is_new in (True, False))
         check(4, "asked an updated and the older controller at the first hold, and an updated one at the second",
               [(r["stage"], r["kind"]) for r in new] == [("a", "updated")] * 2 + [("a", "older")] * 2 + [("b", "updated")] * 2)
-        check(4, "a limit on what pods reserve and an app without maximums are refused, with the version or the field",
-              new and all(400 <= (r["status"] or 0) < 500 and re.search(r"1\.3\.1|max_cpu|max_memory|reserved_", r["said"]) for r in new),
-              [r["status"] for r in new])
+        if REFUSED:
+            check(4, "a limit on what pods reserve and an app without maximums are refused, with the version or the field",
+                  new and all(400 <= (r["status"] or 0) < 500 and re.search(re.escape(TARGET) + r"|1\.3\.\d|max_cpu|max_memory|reserved_", r["said"])
+                              for r in new), [r["status"] for r in new])
+        else:
+            check(4, "a limit on what pods reserve and an app without maximums are accepted", new and all(r["status"] == 200 for r in new),
+                  [r["status"] for r in new])
         check(4, "the old forms are accepted", old and all(r["status"] == 200 for r in old), [r["status"] for r in old])
         names = {f"{r['stage']}-m{r['m']}" for r in self.rows}
         with client() as c:
             last = self.present(c)
         for stage, found in self.done.items():
             so_far = {n for n in names if n[0] <= stage}
-            want = ({f"old-{n}": (1, None) for n in so_far}, {f"plain-{n}": .1 for n in so_far})
-            check(4, f"hold {stage}: each controller has the old forms and nothing of the new ones",
+            want = self.wanted(so_far)
+            check(4, f"hold {stage}: each controller has the old forms and " + ("nothing of the new ones" if REFUSED else "the new ones"),
                   len(found["seen"]) == 3 and all(s == want for s in found["seen"].values()), "" if last else found["seen"])
-        check(4, "and so it is after the move", last == ({f"old-{n}": (1, None) for n in names}, {f"plain-{n}": .1 for n in names}))
+        check(4, "and so it is after the move", last == self.wanted(names), "" if last == self.wanted(names) else last)
         rows = downloads(served)
         for stage, found in sorted(self.done.items()):
             held = found["held"]
@@ -154,10 +168,10 @@ class Asked:
             errors = [line for line in text.splitlines() if re.search(r"\bERROR\b", line)]
             print(f"hold {stage}: machine {held} downloaded for {slow['seconds']} s at {slow['rate']} bytes/s;",
                   f"it logged {len(errors)} lines of level ERROR in its life", errors[:3])
-            check(4, f"hold {stage}: all of it was asked while machine {held} ran 1.2.12, in the same process and without a panic",
+            check(4, f"hold {stage}: all of it was asked while machine {held} ran {FROM}, in the same process and without a panic",
                   found["at"] < slow["t"] and found["daemon"] == processes[held] and "panicked" not in text)
         note = (self.done.get("b") or {}).get("note")
-        check(4, "a new version of the app with a disk on the last machine with 1.2.12 became ready", str(note).startswith("ready"), note)
+        check(4, f"a new version of the app with a disk on the last machine with {FROM} became ready", str(note).startswith("ready"), note)
         return self.done.get("b", {}).get("held")
 
 
@@ -184,7 +198,7 @@ def found_by_itself(c, due, by_hand):
 
 def judge_found(seconds, status, by_hand):
     print("the check:", status.last_check, "| target", status.target, "| state", status.state)
-    check(1, "finds 1.3.1 within 60 s of the time named for its daily check, and no client starts it",
+    check(1, f"finds {TARGET} within 60 s of the time named for its daily check, and no client starts it",
           seconds is not None and seconds <= 60 and not by_hand, "never" if seconds is None else f"after {seconds:.1f} s")
 
 
@@ -241,7 +255,7 @@ def judge_move(seen, served, leader, asked):
           "downloads in s", {n: r["seconds"] for n, r in sorted(ends.items())})
     print("order", seen["order"], "| leader at the start", leader, "| leaders", seen["lead"], "| leader at each turn", seen["lead_at"],
           "| polls", seen["polls"], "without an answer", seen["silent"], "with two moving", seen["together"])
-    check(1, "all five run 1.3.1 within 10 minutes, the holds not counted",
+    check(1, f"all five run {TARGET} within 10 minutes, the holds not counted",
           set(seen["done"]) == ALL and seen["state"] == "idle" and seen["seconds"] - held <= 600, seen["reason"] or "")
     # The log of the source says it too: each download begins after the one before has ended.
     turns = sorted((r["t"] - r["seconds"], r["t"], n) for n, r in ends.items())
@@ -319,7 +333,7 @@ def wakes(c, since):
 def old_limit(c, said):
     after, ready = words(c, "shop"), sum(p.ready for p in c.apps.pods("shop"))
     print("the third pod of shop waits:", after)
-    check(3, "the limit of 1.2.12 holds the same pod back with the same words", ready == 2 and after == said and after)
+    check(3, "the limit from before the move holds the same pod back with the same words", ready == 2 and after == said and after)
     c.quotas.set({"environment": "production"}, cpu=3)
     until("the third pod of shop", lambda: sum(p.ready for p in c.apps.pods("shop")) == 3, 60)
     check(3, "and lets it start at 3 CPUs, set in the old form", True)
@@ -444,7 +458,7 @@ def records_mib(size):
 def ready_state(c):
     nodes = {m.id: number(m.address) for m in c.machines.list()}
     kinds = sorted((m.role, m.daemon_version) for m in c.machines.list())
-    check(0, "three controllers and two workers on 1.2.12", kinds == [("controller", "1.2.12")] * 3 + [("worker", "1.2.12")] * 2)
+    check(0, f"three controllers and two workers on {FROM}", kinds == [("controller", FROM)] * 3 + [("worker", FROM)] * 2)
     print(old_sdk("make"))
     return nodes, json.loads(old_sdk("read")), inventory(c)
 
@@ -474,22 +488,22 @@ def main():
     with client() as c:
         nodes, old, first = ready_state(c)
         said = words(c, "shop")
-        leader, load, processes, due = attended(c, nodes, "1.3.1", BY_HAND)
+        leader, load, processes, due = attended(c, nodes, TARGET, BY_HAND)
         asked, due_mono = Asked(nodes), now() - (time.time() - due)
         judge_found(*found_by_itself(c, due, BY_HAND), BY_HAND)
-        seen = move("1.3.1", nodes, asked)
+        seen = move(TARGET, nodes, asked)
         time.sleep(31)
         found = load.stop()
-        step(1, "the move", judge_move, seen, "1.3.1", leader, asked)
+        step(1, "the move", judge_move, seen, TARGET, leader, asked)
         step(2, "the load", judge_load, found, due_mono, seen["end"])
-        last = step(4, "the holds", asked.judge, processes, "1.3.1")
+        last = step(4, "the holds", asked.judge, processes, TARGET)
         note = f"note-{last}"
         files = lambda rows: [r[7] for r in rows[1] if r[0] == note]
         step(4, "the disk of the app that was updated then", lambda: check(4, "and it has its files", files(first) == [b["files"] for b in containers(note)]
              and get_version(note) == "v2"))
         step(3, "what has to stay", stayed, c, old, first, (note,))
         step(3, "the sleeping app", wakes, c, due - 45)
-        step(3, "the limit of 1.2.12", old_limit, c, said)
+        step(3, "the limit from before the move", old_limit, c, said)
         step(5, "a bad version without a disk", bad_without_disk, c)
         step(5, "a bad version with a disk", bad_with_disk, c)
         step(5, "the new forms", new_forms, c)
@@ -528,7 +542,7 @@ def control():
         step(6, "the usage records", counted, c, nodes, first)
     broken = [(p, w) for p, w, ok in results if not ok]
     asked = {
-        "(a) the list without 1.2.12 is refused, and (1) reads FAIL": refused.result == "refused" and any(p == 1 and w.startswith("finds") for p, w in broken),
+        f"(a) the list without {FROM} is refused, and (1) reads FAIL": refused.result == "refused" and any(p == 1 and w.startswith("finds") for p, w in broken),
         "(b) requests fail in (2)": any(p == 2 and "answered 200" in w for p, w in broken),
         "(b) other containers in (3)": any(p == 3 and w.startswith("containers") for p, w in broken),
         "(b) too much usage in (6)": any(p == 6 and w.startswith("the time") for p, w in broken),

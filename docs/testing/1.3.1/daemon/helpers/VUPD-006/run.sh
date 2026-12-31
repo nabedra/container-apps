@@ -4,10 +4,13 @@
 #   control        the negative control                   quick           rehearse, with the update started by hand
 #   control-quick  the control, its first part by hand
 #   mix, rare, lost  ../VUPD-007/mix.py, rare.py and lost.py
+#   gone           VUPD-008 of 1.3.2
 set -euo pipefail
 umask 077
 here=$(realpath "$(dirname "$0")")
 build=$(realpath "$1")
+read -r FROM TARGET <"$build/VERSIONS"
+export FROM TARGET
 export MODE=$2 RECORD_OUT=$3
 mkdir -p "$RECORD_OUT"
 RECORD_OUT=$(realpath "$RECORD_OUT")
@@ -24,14 +27,25 @@ cp -r docs/testing/1.2.4/daemon/helpers/shared "$FIX_WORK/shared"
 shared="$FIX_WORK/shared/final"
 sed -i "s|^ROOT=.*|ROOT=$root|" "$shared/common.sh"
 check=$here/check.py
-case $MODE-${CASE:-} in count- | rehearse- | control- | lost-daily)
+case $MODE-${CASE:-} in count- | rehearse- | control- | lost-daily | gone-daily)
     patch -s "$shared/cluster.sh" "$model/cluster.patch"
     sed 's/left >= 300 \&\& left <= 1020/left >= 480 \&\& left <= 1020/' "$model/first.sh" >"$FIRST"
     grep -q 'left >= 480 ' "$FIRST"
     ;;
 esac
-case $MODE in mix | rare | lost)
+if [ "$MODE" = gone ]; then
+    # Machine 6 is there from the start and joins when a lost controller is replaced. AUTO: the worker that may become one.
+    export SPARE=1
+    case $CASE in none | outside) AUTO=m5 ;; esac
+    export AUTO=${AUTO:-}
+    sed -i 's/seq $((CONTROLLERS + WORKERS))); do MACHINES/seq $((CONTROLLERS + WORKERS + ${SPARE:-0}))); do MACHINES/
+        s/^\( *\)\(MX_TIMEOUT=240 join_machine .*\)/\1[ "m$i" != "${AUTO:-}" ] || role=auto\n\1\2/' "$shared/cluster.sh"
+    grep -q 'SPARE:-0' "$shared/cluster.sh"
+    grep -q 'role=auto' "$shared/cluster.sh"
+fi
+case $MODE in mix | rare | lost | gone)
     check=$here/../VUPD-007/$MODE.py
+    [ "$MODE" != gone ] || check=$root/docs/testing/1.3.2/daemon/helpers/VUPD-008/lost.py
     # Machine 5, a worker, is an ingress machine too. The patch above has changed that line and gives one of its own.
     [ "${CASE:-}" = daily ] ||
         sed -i 's/\[ "m$i" != "$ingress" \] || flags=(--ingress)/case m$i in "$ingress" | m5) flags=(--ingress) ;; esac/' "$shared/cluster.sh"
@@ -46,20 +60,22 @@ function sign() { # DIR VERSION [WORDS...]
     python3 -I "$root/scripts/release/sign_release.py" "$dir" --version "$version" --key local.key --trusted local.pem "$@" >/dev/null
     echo "$dir offers $(jq -c '[.version, .updates_from]' "$dir/release.json")"
 }
-sign 1.2.12 1.2.12
-sign 1.3.1 1.3.1
+# UPDATES_FROM: the list of a target that the real list doesn't name.
+real=(${UPDATES_FROM:+--updates-from $UPDATES_FROM})
+sign "$FROM" "$FROM"
+sign "$TARGET" "$TARGET" "${real[@]}"
 if [[ $MODE == control* ]]; then
     mkdir -p before-1119 # the list as it was, for the same file
-    cp 1.3.1/nca-linux-amd64 before-1119/
-    sign before-1119 1.3.1 --updates-from 1.3.0
-    sign control 1.3.1
+    cp "$TARGET/nca-linux-amd64" before-1119/
+    sign before-1119 "$TARGET" --updates-from 1.3.0
+    sign control "$TARGET" "${real[@]}"
 fi
 uname -mr
 echo "docker $(docker version --format '{{.Server.Version}}'), $(nproc) CPUs"
 
 cleanup() {
     set +e
-    for n in 1 2 3 4 5; do
+    for n in 1 2 3 4 5 ${SPARE:+6}; do
         docker exec "$FIX_PREFIX-m$n" journalctl --no-pager -o short-precise -u nca 2>/dev/null |
             tail -c 6000000 >"$RECORD_OUT/m$n.journal.txt"
     done
@@ -71,8 +87,8 @@ cleanup() {
 }
 trap cleanup EXIT
 while ! awk '{exit !($1 < 8)}' /proc/loadavg; do sleep 2; done
-if ! bash "$shared/cluster.sh" up --controllers 3 --workers 2 --binary "$build/1.2.12/nca-linux-amd64" \
-    --serve "$build/1.2.12" >"$FIX_WORK/setup.log" 2>&1; then
+if ! bash "$shared/cluster.sh" up --controllers 3 --workers 2 --binary "$build/$FROM/nca-linux-amd64" \
+    --serve "$build/$FROM" >"$FIX_WORK/setup.log" 2>&1; then
     tail -n 30 "$FIX_WORK/setup.log"
     exit 3
 fi
@@ -85,7 +101,7 @@ docker tag python:3.11-slim-bookworm "$image"
 docker push -q "$image" >/dev/null
 docker image rm "$image" >/dev/null
 pids=()
-for n in 1 2 3 4 5; do
+for n in 1 2 3 4 5 ${SPARE:+6}; do
     docker exec "$FIX_PREFIX-m$n" docker pull -q "$FIX_SUBNET.29:5000/live/python:slim" >/dev/null &
     pids+=($!)
 done
