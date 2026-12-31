@@ -14,7 +14,7 @@
 //! ingress is not root.
 
 use crate::ingress::client;
-use crate::install::{sync_dir, systemctl, systemd_quote, write_if_changed};
+use crate::install::{delete_dir, sync_dir, systemctl, systemd_quote, write_if_changed};
 use crate::{Error, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::os::fd::AsRawFd;
@@ -369,7 +369,7 @@ pub(crate) fn remove() -> Vec<String> {
     }
     let _ = std::fs::remove_file(LOCK);
     let _ = std::fs::remove_file(SERVING);
-    let _ = std::fs::remove_dir_all(crate::ingress::protocol::RUN_DIR);
+    let _ = delete_dir(Path::new(crate::ingress::protocol::RUN_DIR));
     if std::fs::remove_file(BINARY).is_ok() {
         removed.push(format!("file {BINARY}"));
         // Only if nothing else is in it.
@@ -384,13 +384,8 @@ pub(crate) fn remove() -> Vec<String> {
 /// The last table and the certificates with their keys. Whether there were any.
 fn remove_state() -> bool {
     // With systemd the first is a link to the second.
-    let state = Path::new(crate::ingress::protocol::STATE_DIR);
-    let gone = match std::fs::symlink_metadata(state) {
-        Ok(m) if m.file_type().is_symlink() => std::fs::remove_file(state).is_ok(),
-        Ok(_) => std::fs::remove_dir_all(state).is_ok(),
-        Err(_) => false,
-    };
-    std::fs::remove_dir_all(PRIVATE_STATE).is_ok() || gone
+    let gone = delete_dir(Path::new(crate::ingress::protocol::STATE_DIR)).is_ok();
+    delete_dir(Path::new(PRIVATE_STATE)).is_ok() || gone
 }
 
 // ───────────────────────────── nca ingress --switch ─────────────────────────────

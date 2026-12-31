@@ -197,12 +197,9 @@ impl StateStore {
                 "preserve the original directory and use the matching daemon",
             )));
         }
-        tx.execute_batch(schema::ZONE_PROBE)?;
-        tx.execute_batch(schema::MACHINE_PLACEMENT)?;
-        tx.execute_batch(schema::MACHINE_AUTOMATIC)?;
-        tx.execute_batch(schema::ROLLOUT_STEPS)?;
-        tx.execute_batch(schema::RESERVED_LIMITS)?;
-        tx.execute_batch(schema::SANDBOXES)?;
+        for added in schema::ADDED {
+            tx.execute_batch(added)?;
+        }
         tx.commit()?;
         // An applied batch does not wait for the disk ([`StateStore::sync`]).
         conn.pragma_update(None, "synchronous", "NORMAL")?;
@@ -412,6 +409,25 @@ pub(crate) fn state_format_refusal(what: &str, found: i64, remedy: &str) -> Stri
     )
 }
 
+/// Whether every version has the table `name`. Any other can be missing in a snapshot: the
+/// leader's version is older than the table. (1.3.2) That holds for each one in
+/// [`schema::ADDED`], and for one that this version doesn't know: a newer version ran here and
+/// was taken back.
+fn always_there(name: &str) -> Result<bool> {
+    let creates = |sql: &[&str]| -> Result<bool> {
+        let c = rusqlite::Connection::open_in_memory()?;
+        for part in sql {
+            c.execute_batch(part)?;
+        }
+        Ok(c.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+            [name],
+            |r| r.get(0),
+        )?)
+    };
+    Ok(creates(&[schema::STATE_DB])? && !creates(&schema::ADDED)?)
+}
+
 fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Result<()> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     // Installation copies complete tables. Check worker-receipt allocation references at
@@ -448,65 +464,26 @@ fn copy_from_snap(conn: &mut rusqlite::Connection, memory: &copy::Memory) -> Res
         while let Some(row) = rows.next()? {
             let name: String = row.get(0)?;
             if !row.get::<_, bool>(1)? {
-                if matches!(
-                    name.as_str(),
-                    "sandbox" | "sandbox_snapshot" | "sandbox_holding"
-                ) && !tx.query_row(
-                    "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key='sandbox_format')",
-                    [],
-                    |r| r.get::<_, bool>(0),
-                )? {
-                    // A 1.2 leader cannot have committed any of these rows.
-                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
-                    continue;
-                }
-                if name == "machine_placement" {
-                    // Snapshots from before the update have no launch decisions.
-                    tx.execute("DELETE FROM machine_placement", [])?;
-                    continue;
-                }
-                // Pre-1.2.10 snapshots have no automatic grants. Never inherit a local
-                // decision or infer eligibility from a worker's labels or its token.
-                if name == "machine_automatic" {
-                    tx.execute("DELETE FROM machine_automatic", [])?;
-                    continue;
-                }
-                if name == "machine_promotion" {
-                    tx.execute("DELETE FROM machine_promotion", [])?;
-                    continue;
-                }
-                // A leader before 1.2.12 has no rows for them.
-                if matches!(
-                    name.as_str(),
-                    "rollout_step" | "generation_template" | "withdrawn_revision" | "held_resource"
-                ) {
-                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
-                    continue;
-                }
-                // A leader before 1.3.1 counts what the pods reserve and has no such limits.
-                if matches!(name.as_str(), "pod_least" | "quota_reserved") {
-                    tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
-                    continue;
-                }
-                // Nor does one before 1.3.1 have any for this one.
-                if name == "disk_slot" {
-                    tx.execute("DELETE FROM disk_slot", [])?;
-                    continue;
-                }
-                // A 1.2.8 leader can still send a snapshot during the update.
-                // It could never have enabled zones, so it has no path evidence.
-                if name == "zone_probe"
-                    && !tx.query_row(
+                let has = |sql: &str| tx.query_row(sql, [], |r| r.get::<_, bool>(0));
+                let lacks = match name.as_str() {
+                    // A 1.2 leader can't have committed a sandbox, nor a 1.2.8 one a policy with
+                    // zones. One that did sends the tables too.
+                    "sandbox" | "sandbox_snapshot" | "sandbox_holding" => has(
+                        "SELECT EXISTS(SELECT 1 FROM snap.state_meta WHERE key='sandbox_format')",
+                    )?,
+                    "zone_probe" => has(
                         "SELECT EXISTS(SELECT 1 FROM snap.decl WHERE kind='machine_scale'
-                     AND json_array_length(declared,'$.zones')>0)",
-                        [],
-                        |r| r.get::<_, bool>(0),
-                    )?
-                {
-                    zones::clear_probes(&tx)?;
-                    continue;
+                         AND json_array_length(declared,'$.zones')>0)",
+                    )?,
+                    _ => always_there(&name)?,
+                };
+                if lacks {
+                    return Err(Error::unavailable(format!("snapshot lacks table {name}")));
                 }
-                return Err(Error::unavailable(format!("snapshot lacks table {name}")));
+                // The leader has no such table, so nothing in it is committed. Never keep a
+                // local decision.
+                tx.execute_batch(&format!("DELETE FROM main.\"{name}\""))?;
+                continue;
             }
             tables.push(name);
         }

@@ -175,7 +175,7 @@ jobs:
           objcopy --only-keep-debug daemon/target/release/nca "dist/$ASSET.debug"
           strip --strip-all -o "dist/$ASSET" daemon/target/release/nca
           limit=40000000
-          if [[ "$TAG" == v1.3.1 && "$ASSET" == nca-linux-amd64 ]]; then
+          if [[ "$TAG" == v1.3.[12] && "$ASSET" == nca-linux-amd64 ]]; then
             limit=41900000
           fi
           size=$(stat -c %s "dist/$ASSET")

@@ -16,7 +16,7 @@ three zonal NAT gateways and their addresses, public addresses on the applicatio
 NLB, data transfer, and installation services. The defaults select x86-64 Ubuntu
 24.04, t3.large and a root disk of at least 32 GiB. See [the layout and tradeoffs](../../plans/aws-deployment-architectures.md).
 
-**Release prerequisite.** Stock machines fetch and verify the signed 1.3.1 release
+**Release prerequisite.** Stock machines fetch and verify the signed 1.3.2 release
 from GitHub. Until that release is published, supply a trusted, clean `PreparedAmi`
 built from the matching revision. Include cloud-init, a running SSM Agent, Python
 3.11+ with boto3, curl, Docker, the [host prerequisites](../../README.md#requirements-and-limits)

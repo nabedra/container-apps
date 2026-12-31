@@ -495,7 +495,6 @@ impl RaftHandle {
     /// [`Self::write_entry`], with the log index of the entry. OpenRaft answers once the
     /// leader applied it, so this node's state already shows it.
     async fn write_entry_at(&self, entry: Entry) -> Result<(Response, u64)> {
-        use std::sync::atomic::Ordering::Relaxed;
         // The check and the write share a critical section with membership edits.
         // A second departure cannot rely on the same first majority.
         let commands = proposal_commands(&entry.command)?;
@@ -579,6 +578,21 @@ impl RaftHandle {
         }
         let _in_flight = InFlight(&self.inner.writes);
         self.confirm_quorum().await?;
+        for command in proposal_commands(&entry.command)? {
+            match command {
+                Command::Update {
+                    op: UpdateOp::Go { machine, .. },
+                } => self.check_restart(*machine)?,
+                Command::RemoveMachine { id, .. } => self.give_up_move(*id).await?,
+                _ => {}
+            }
+        }
+        self.append(entry).await
+    }
+
+    /// The write itself, after every check.
+    async fn append(&self, entry: Entry) -> Result<(Response, u64)> {
+        use std::sync::atomic::Ordering::Relaxed;
         let fut = self.inner.raft.client_write(entry);
         let t = std::time::Instant::now();
         crate::probe::IN_FLIGHT.fetch_add(1, Relaxed);
@@ -1238,7 +1252,7 @@ impl RaftHandle {
         let _guard = self.inner.membership_lock.lock().await;
         let m = self.require_leader()?;
         if !voters::stable(&m)
-            || self.inner.store.reader().update_running()?
+            || self.inner.store.reader().controller_moving()?.is_some()
             || !self
                 .inner
                 .store
