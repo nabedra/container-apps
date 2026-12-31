@@ -9,6 +9,7 @@
     worker         worker 4 is off before the update starts, worker 5 is lost while it runs. Both removed, and 6 joins as a worker
     remove-before  as before, and nothing but the removal
     remove-one     as one, and nothing but the removal
+    mixed          the leader is lost when controller 2 is the only one that has moved. Removed, and 6 joins with the old version. For VUPD-009
     change         as before, and the leader's daemon is restarted while machine 6 is being made a voter
     outside        the same losses with no update at all: what the others are compared with. It judges nothing
 
@@ -36,7 +37,8 @@ PLAN = {  # when it is lost, which one, what a person does, the version on machi
     "before": ("before", 2, "remove join", FROM), "daily": ("before", None, "remove join", TARGET),
     "none": (0, 3, "", None), "one": (1, 2, "remove join", TARGET), "leader": (0, 1, "remove join", FROM),
     "two": (2, 2, "remove join", TARGET), "worker": ("before", 4, "remove join", FROM),
-    "remove-before": ("before", 2, "remove", None), "remove-one": (1, 2, "remove", None), "change": ("before", 2, "remove join", FROM)}
+    "remove-before": ("before", 2, "remove", None), "remove-one": (1, 2, "remove", None), "change": ("before", 2, "remove join", FROM), "mixed": (1, 1, "remove join", FROM)}
+CUT = ("daily", "one", "leader", "mixed")  # the log is cut before, so machine 6 gets a snapshot
 DO = re.compile(r"\b(remove|join|add|replace|invite)", re.I)
 ids, off, results = {}, {}, []  # number: machine ID; number: when it was lost
 cli = 1  # the machine where `nca` is signed in
@@ -208,6 +210,22 @@ def join(version, role="controller"):
     if role == "controller":
         CONTROLLERS.add(6)
         voices.listen(6)
+
+
+def cut_log():
+    """More entries than the 10,000 after which a controller writes a snapshot and cuts its log."""
+    at = now()
+
+    def write(k):
+        with client(anchor, "60s") as c:
+            for i in range(960):
+                c.quotas.set({"load": f"v{k}"}, pods=i + 1)
+    threads = [threading.Thread(target=write, args=(k,)) for k in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    say(f"11,520 entries written in {now() - at:.0f} s")
 
 
 def moved():
@@ -383,6 +401,9 @@ def prepare():
     lost = PLAN.get(CASE, (0, 2))[1] or next(n for n in (2, 3) if n not in (cli, leader))
     say(f"{FROM} -> {TARGET}, case {CASE}: leader {leader}, nca is signed in on {cli}, machine {lost} will be lost")
     anchor = cli
+    if CASE in CUT:
+        cut_log()
+        assert ids[leader] == ask("/v3/cluster/status")["leader_id"], "the lead changed"
     if lost == cli:
         anchor = 3
         sign_in(3)
@@ -392,7 +413,7 @@ def prepare():
         c.deploy(before.web(), before.front()).wait_ready(timeout="180s")
     voices = Voices(CONTROLLERS)
     load = Load("gone")
-    load.route("route", "web.test", 5 if CASE in ("leader", "outside") else 1)  # an ingress machine that stays
+    load.route("route", "web.test", 5 if CASE in ("leader", "mixed", "outside") else 1)  # an ingress machine that stays
     load.start("deploy", "deploy", "--endpoint", f"https://{SUBNET}.{10+anchor}:7400", "--interval", "5")
     time.sleep(30)
     return leader
@@ -407,7 +428,7 @@ def main():
     leader = prepare()
     old = first_boxes = containers()
     voters = set(CONTROLLERS)
-    assert CASE != "leader" or lost == leader
+    assert CASE not in ("leader", "mixed") or lost == leader
     when, _, act, version = PLAN[CASE]
     begun = time.time()
     source("publish", BUILD / TARGET)
@@ -483,6 +504,9 @@ def main():
     step(2, "the voters", lambda: check(2, "exactly the controllers that are there vote", set(ask("/v3/cluster/status")["voter_ids"]) == {ids[n] for n in voters}, sorted(voters)))
     at, differ, count = same_tables()
     check(2, "every table is the same on all of them", at and not differ and count > 50, f"{count} tables at entry {at}, not the same: {differ}")
+    if CASE in CUT:
+        got = machine(6, "journalctl -q -u nca -o cat --no-pager | grep -c 'install full snapshot' || true")
+        check(2, "the machine that joined got a snapshot, and no controller refused one", int(got) > 0 and not refused(), f"{got} times {refused()}")
     moves, settled = step(3, "the changes", judge_changes, loss, tester) or ({}, [])
     step(4, "the majority", judge_majority, begun, calm, loss, leads, moves, settled, tester)
     if CASE not in ("worker", "two") and not early:
@@ -502,6 +526,11 @@ def main():
     if CASE == "before":
         step(6, "the controls of the comparisons", spoil, old)
     print("events:", [(e["type"], next((n for n, i in ids.items() if i == (e.get("data") or {}).get("machine_id")), None)) for e in events(client(anchor)) if e["type"].startswith("update.")])
+
+
+def refused():
+    """The controllers whose journal says that a snapshot could not be installed."""
+    return [n for n in sorted(CONTROLLERS) if int(machine(n, "journalctl -q -u nca -o cat --no-pager | grep -c 'snapshot install failed' || true"))]
 
 
 def spoil(old):
