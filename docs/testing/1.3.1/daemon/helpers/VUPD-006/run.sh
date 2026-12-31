@@ -24,17 +24,18 @@ cp -r docs/testing/1.2.4/daemon/helpers/shared "$FIX_WORK/shared"
 shared="$FIX_WORK/shared/final"
 sed -i "s|^ROOT=.*|ROOT=$root|" "$shared/common.sh"
 check=$here/check.py
-case $MODE in mix | rare | lost)
-    check=$here/../VUPD-007/$MODE.py
-    # Machine 5, a worker, is an ingress machine too.
-    sed -i 's/\[ "m$i" != "$ingress" \] || flags=(--ingress)/case m$i in "$ingress" | m5) flags=(--ingress) ;; esac/' "$shared/cluster.sh"
-    grep -q '| m5) flags' "$shared/cluster.sh"
-    ;;
-esac
-case $MODE-${CASE:-} in count-* | rehearse-* | control-* | lost-daily)
+case $MODE-${CASE:-} in count- | rehearse- | control- | lost-daily)
     patch -s "$shared/cluster.sh" "$model/cluster.patch"
     sed 's/left >= 300 \&\& left <= 1020/left >= 480 \&\& left <= 1020/' "$model/first.sh" >"$FIRST"
     grep -q 'left >= 480 ' "$FIRST"
+    ;;
+esac
+case $MODE in mix | rare | lost)
+    check=$here/../VUPD-007/$MODE.py
+    # Machine 5, a worker, is an ingress machine too. The patch above has changed that line and gives one of its own.
+    [ "${CASE:-}" = daily ] ||
+        sed -i 's/\[ "m$i" != "$ingress" \] || flags=(--ingress)/case m$i in "$ingress" | m5) flags=(--ingress) ;; esac/' "$shared/cluster.sh"
+    grep -qE '(\| m5|m1 \| "\$ingress")\) flags' "$shared/cluster.sh"
     ;;
 esac
 

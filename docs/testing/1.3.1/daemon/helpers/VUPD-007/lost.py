@@ -25,6 +25,7 @@ import before  # noqa: E402
 CASE, TARGET = os.environ["CASE"], "1.3.1"
 SIZE = (BUILD / TARGET / "nca-linux-amd64").stat().st_size
 names = {}  # machine ID: number, also of removed ones
+cli = 1  # the machine that was set up first: `nca` is signed in there
 
 
 def say(*words):
@@ -82,12 +83,12 @@ def replace(c, n):
     """The commands that a person gives. The new machine is the container of the lost one without its data."""
     old, = [i for i, k in names.items() if k == n]
     began_at = now()
-    say(f"nca machine remove {old} --force:", machine(1, f"nca machine remove {old} --force") or "done")
+    say(f"nca machine remove {old} --force:", machine(cli, f"nca machine remove {old} --force") or "done")
     invoke("docker", "start", f"{PREFIX}-m{n}")
     until("systemd", lambda: subprocess.run(["docker", "exec", f"{PREFIX}-m{n}", "systemctl", "stop", "nca"], capture_output=True).returncode == 0, 60)
     invoke("docker", "exec", f"{PREFIX}-m{n}", "sh", "-c", "nca uninstall --purge >/dev/null 2>&1; ls -A /var/lib/nca")
     until("Docker in it", lambda: subprocess.run(["docker", "exec", f"{PREFIX}-m{n}", "docker", "info"], capture_output=True).returncode == 0, 60)
-    token = json.loads(machine(1, "nca --json machine invite --role controller"))["value"]
+    token = json.loads(machine(cli, "nca --json machine invite --role controller"))["value"]
     done = subprocess.run(["docker", "exec", "-i", f"{PREFIX}-m{n}", "nca", "--json", "join", "--peer", f"{SUBNET}.11:7400", "--token-stdin",
                            "--advertise", f"{SUBNET}.{10+n}:7400"], input=token + "\n", capture_output=True, text=True, timeout=240)
     names.pop(old)
@@ -140,18 +141,22 @@ def hold(k, seconds):
 
 
 def main():
+    global cli
     with client() as c:
         look(c)
+        cli = next(n for n in CONTROLLERS if subprocess.run(["docker", "exec", f"{PREFIX}-m{n}", "nca", "update", "status"],
+                                                            capture_output=True).returncode == 0)
+        gone = next(n for n in (2, 3) if n not in (cli, names[c.status().leader_id]))
         print(c.deploy(before.web(), before.front()).wait_ready(timeout="180s").state)
         load = Load("lost")
         load.route("route", "web.test", 1)
         load.start("deploy", "deploy", "--endpoint", f"https://{SUBNET}.11:7400", "--interval", "5")
         time.sleep(10)
         source("publish", BUILD / TARGET)
-        start = lambda: say("nca update:", " / ".join(machine(1, "nca update").splitlines()[:4]))
+        start = lambda: say("nca update:", " / ".join(machine(cli, "nca update").splitlines()[:4]))
         stuck = 180
         if CASE.startswith("before") or CASE == "daily":
-            lose(2)
+            lose(gone)
             until("it is seen", lambda: (s := look(c)) and any(m.state != "active" for m in s[2]), 60, 1)
             if CASE == "before-first":
                 c._transport.request("POST", "/v3/deploy", {"resources": [{"kind": "updates", "spec": {"automatic": False, "source": c.updates.status().source}}]}, write="repeatable")
@@ -184,7 +189,7 @@ def main():
             watch(c, 90)
             for n in (4, 5):
                 old, = [i for i, k in names.items() if k == n]
-                say(f"nca machine remove {old} --force:", machine(1, f"nca machine remove {old} --force") or "done")
+                say(f"nca machine remove {old} --force:", machine(cli, f"nca machine remove {old} --force") or "done")
         source("rate", 8000000)
         ended = watch(c, stuck)
         say("the update ends by itself:", ended)
@@ -194,7 +199,7 @@ def main():
             ended = watch(c, 300)
             say("the update ends by itself then:", ended)
         elif CASE in ("before-hand", "daily", "early", "one", "two"):
-            lost = 3 if CASE == "early" else 2
+            lost = 3 if CASE == "early" else gone
             replace(c, lost)
             ended = watch(c, 180, well)
             say("replaced, and all is well by itself:", ended)
@@ -203,7 +208,7 @@ def main():
         still = invoke("docker", "ps", "-a", "--filter", "status=exited", "--filter", f"name={PREFIX}-m", "--format", "{{.Names}}").split()
         say("machines that are off:", still)
         say("the end: update over and 3 controllers vote:", watch(c, 120, well))
-        print(machine(1, "nca update status; nca machines"))
+        print(machine(cli, "nca update status; nca machines"))
         for name, (summary, rows) in load.stop().items():
             if name == "deploy":
                 say("deploys", {k: summary[k] for k in ("sent", "deploy_ok", "ready", "max_deploy_ms", "max_ready_ms", "errors")})
