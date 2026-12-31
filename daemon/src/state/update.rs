@@ -23,6 +23,7 @@ use crate::update::{Go, SignedRelease, ViewUpdate};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 const KIND: &str = "updates";
 /// The only id of the declaration.
