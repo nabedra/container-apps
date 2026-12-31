@@ -120,7 +120,7 @@ def refused(updated, older):
 
 def never_answers(c, stage, ingresses, bound=None):
     """A version that never answers, then a good one. With `bound` it must not take over within so many seconds."""
-    load = Load(f"mute-{stage}")
+    load = Load("mute")
     for kind, n in ingresses.items():
         load.start(f"{stage}-{kind}", "requests", "--url", f"http://{before.SUBNET}.{10+n}/", "--host", "mute.test", "--rate", "5", "--timeout", "15")
     time.sleep(62 if bound else 25)
@@ -172,10 +172,11 @@ def old_leader(c, nodes, held):
                 return None
         after = until("a new leader", other, 60, .2)
         say(f"attempt {attempt}: stopped the leader {leader}, now machine {after} leads, {now() - at:.1f} s after the deploy")
+        # At once: a machine whose daemon is away for a minute counts as lost, and its pods start elsewhere.
+        machine(leader, "systemctl start nca")
+        until("the stopped one is back", lambda: client(leader, "3s").status().id, 60)
         if after == held:
             break
-        machine(leader, "systemctl start nca")
-        until("the old one is back", lambda: client(leader, "3s").status().id, 60)
         time.sleep(5)
         leader = after
     check(2, "the controller on 1.2.12 leads again", after == held and held in progress()[1], f"attempt {attempt}")
@@ -186,10 +187,9 @@ def old_leader(c, nodes, held):
         state = old.deploy(before.page("later")).wait_ready(timeout="60s").state
         check(2, "a new deploy sent to the old leader is ready within 60 s", state == "ready", f"{now() - later:.1f} s")
     check(2, "it leads all the time until then", lead(held) == held)
-    check(2, "no container of another app stops or restarts", boxes("web", "mute", *FULL) == others and len(others) == 29, f"{len(others)} containers")
-    machine(leader, "systemctl start nca")
-    until("the stopped one is back", lambda: client(leader, "3s").status().id, 60)
-    say("leader now", lead(held))
+    left = boxes("web", "mute", *FULL)
+    changed = [(b[0], b[2], b[3][:12], *b[4:]) for b in sorted(set(others) ^ set(left))]
+    check(2, "no container of another app stops or restarts", not changed and len(others) == 29, f"{len(others)} containers {changed or ''}")
 
 
 def worker_returns(c, nodes, ids):
