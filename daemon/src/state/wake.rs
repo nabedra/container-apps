@@ -2,7 +2,7 @@
 //! Both paths use the same idempotent wake decision and quota check. The leader's
 //! autoscaler (`scaling::sleep`) stops the last pod again after a quiet cooldown.
 
-use super::{StateReader, activation, apply::Ctx, db, deploy, update, workloads};
+use super::{StateReader, activation, apply::Ctx, db, deploy, disk_slots, update, workloads};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -111,9 +111,12 @@ pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Resu
 
 /// The apply of `WakeApp`.
 pub(super) fn wake(ctx: &Ctx<'_>, app: &str) -> Response {
-    let result = decide(ctx.c, ctx.at, app)?;
+    let mut result = decide(ctx.c, ctx.at, app)?;
     if result == WakeResult::Started {
         workloads::scale(ctx, app, deploy::MAIN_POD, 1, None)?;
+        if disk_slots::switching(ctx.c, app, ctx.at, true)? {
+            result = WakeResult::Updating;
+        }
     }
     Ok(Outcome::Wake { result })
 }
@@ -137,7 +140,12 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
         .as_ref()
         .is_some_and(|p| p.min_replicas == 0)
     {
-        return Ok(WakeResult::NotWakeable);
+        let switching = !a.stopped && disk_slots::switching(c, app, now, false)?;
+        return Ok(if switching {
+            WakeResult::Switching
+        } else {
+            WakeResult::NotWakeable
+        });
     }
     if let Some(run) = activation::load(c, app)?
         && (run.reason.as_deref() == Some("max_runtime")
@@ -149,7 +157,11 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
         return Ok(WakeResult::Stopped);
     }
     if pod.replicas > 0 {
-        return Ok(WakeResult::Running);
+        return Ok(if disk_slots::switching(c, app, now, true)? {
+            WakeResult::Updating
+        } else {
+            WakeResult::Running
+        });
     }
     // 1.2.3: a label group of the app at its quota starts no pod (`state::quota`).
     // (1.3.1) A slot with a disk may be for the version before (`state::disk_slots`).

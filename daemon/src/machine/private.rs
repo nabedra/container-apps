@@ -261,7 +261,10 @@ async fn upstream(
                     .wake
                     .request(ctx, &grant.app, Some(source.clone()))
                     .await?;
-                if !matches!(result, WakeResult::Started | WakeResult::Running) {
+                if !matches!(
+                    result,
+                    WakeResult::Started | WakeResult::Running | WakeResult::Updating
+                ) {
                     return None;
                 }
                 asked = true;

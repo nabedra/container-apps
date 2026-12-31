@@ -23,7 +23,7 @@
 use super::apply::Ctx;
 use super::least::Counting;
 use super::steps::{Halt, Template};
-use super::{alloc, db, lifecycle, rollout, steps, trial};
+use super::{alloc, db, deploy, lifecycle, rollout, steps, trial};
 use crate::types::*;
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -700,6 +700,34 @@ pub(super) fn matters(c: &Connection, i: &InstanceId, at: LogIndex) -> Result<bo
     .query_row(params![i.app, i.pod, i.ordinal, db::i(at)], |r| r.get(0))?)
 }
 
+/// For so long after a phase began a request waits for the pod that comes ([`switching`]).
+const SWITCHES_MS: Millis = 15_000;
+
+/// Whether a slot of the app has no ready pod because of its update: the old one stopped for the
+/// declared version, or that one failed and the one before starts again. Once a pod that came back
+/// has exited or stopped being ready, the app is down for another reason. `sleeps`: a request waits
+/// for a pod of this app in any case, and the first one of a deploy may start the declared version
+/// long after that.
+pub(super) fn switching(c: &Connection, app: &str, now: Millis, sleeps: bool) -> Result<bool> {
+    for (i, slot) in rows(c, Some((app, deploy::MAIN_POD)))? {
+        let recent =
+            now.saturating_sub(slot.since) < SWITCHES_MS || (sleeps && slot.phase == Phase::Try);
+        if recent && slot.phase == Phase::Try {
+            return Ok(true);
+        }
+        if recent && slot.phase == Phase::Back {
+            let pods = rollout::details_where(c, "WHERE instance = ?1", &[&i.to_string()])?;
+            let broke = pods.iter().any(|((_, _, placed), pod)| {
+                *placed > slot.at && (pod.exits > 0 || pod.waiting_since != pod.created_at)
+            });
+            if !broke {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
 /// `ReplaceSlot` in a slot with a row: whether its pod `old` stops with this entry.
 pub(super) fn replace(
     ctx: &Ctx<'_>,
@@ -1211,6 +1239,11 @@ pub(super) fn sentence(
         ready.iter().any(|a| its(&a))
     };
     if let Some((i, slot)) = rows.iter().find(runs_on) {
+        if let Some((id, _)) = not_back(c, app, pod, slot.renew)?.first() {
+            return Ok(Some(format!(
+                "{counts}; the restart goes on when pod {id} is ready"
+            )));
+        }
         let again = slot.template.as_ref().map_or(&declared, |t| &t.pod);
         return waits("the restart goes on", i, again).map(Some);
     }
@@ -1228,6 +1261,48 @@ pub(super) fn sentence(
     Ok(Some(format!(
         "{counts}; machine {machine} downloads the new one before its old pod stops{last}"
     )))
+}
+
+/// The pods, by id, that a `:restart` at entry `at` started and that are not ready.
+fn not_back(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    at: LogIndex,
+) -> Result<Vec<(String, Option<rollout::PodDetail>)>> {
+    let mut out = Vec::new();
+    for a in db::allocs_with_prefix(c, &format!("{app}/{pod}/"))? {
+        let newer = a.state == AllocationState::Active && a.allocated_at >= at;
+        if newer && a.status != CommittedStatus::Ready {
+            let detail = rollout::detail_at(c, &a.instance, a.generation, a.allocated_at)?;
+            out.push((rollout::pod_id(&a.instance, a.allocated_at), detail));
+        }
+    }
+    Ok(out)
+}
+
+/// Why the `:restart` at entry `at` goes no further: a pod that it started exits again and again,
+/// or has not been ready for too long. The others run on as they are.
+pub(super) fn restart_failed(
+    c: &Connection,
+    app: &str,
+    pod: &str,
+    at: LogIndex,
+    now: Millis,
+) -> Result<Option<String>> {
+    let broken = |d: &rollout::PodDetail| {
+        d.exits >= rollout::CRASH_LOOP_EXITS
+            || now.saturating_sub(d.waiting_since) >= rollout::PROGRESS_DEADLINE_MS
+    };
+    let pods = not_back(c, app, pod, at)?;
+    let found = pods.into_iter().find_map(|(id, d)| {
+        let why = d.filter(broken)?.message;
+        Some(format!(
+            "pod {id}: {}",
+            why.as_deref().unwrap_or("not ready")
+        ))
+    });
+    Ok(found)
 }
 
 /// Whether the declared version of an app failed and what ran before has some of its slots.

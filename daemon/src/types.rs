@@ -1863,6 +1863,11 @@ pub enum WakeResult {
     NotWakeable,
     /// (1.2.3) One more pod would take a label group of the app over its quota.
     OverQuota,
+    /// (1.3.1) It doesn't sleep. An update is replacing its pod, so another one comes in a moment
+    /// ([`crate::state`], `disk_slots`).
+    Switching,
+    /// (1.3.1) As `Running`, and the pod that comes belongs to an update of an app with a disk.
+    Updating,
 }
 
 /// Operator state of a machine (rule "Machine state"). Removal deletes the row.
