@@ -47,7 +47,8 @@ def step(point, what, run, *args):
 # ── what has to stay ────────────────────────────────────────────────────────────────────────────
 
 def inventory(c):
-    pods = {app: sorted([p.slot, p.id, p.created_at.isoformat(), p.machine_id] for p in c.apps.pods(app)) for app in KEPT}
+    # A pod that waits for a machine has no creation time: the API gives the time of the answer.
+    pods = {app: sorted([p.slot, p.id, p.machine_id and p.created_at.isoformat(), p.machine_id] for p in c.apps.pods(app)) for app in KEPT}
     boxes = sorted([b["app"], b["alloc"], b["m"], b["id"], b["started"], b["restarts"], b["state"], b["files"]]
                    for b in containers() if b["app"] in KEPT)
     return pods, boxes
@@ -93,7 +94,8 @@ class Asked:
         step(4, f"asked at hold {stage}", self.ask, stage, updated, held)
 
     def ask(self, stage, updated, held):
-        small = dict(image=before.BUSYBOX, command=["sh", "-ec", before.PAGE], env={"VERSION": "v1"}, port=8080, stop_timeout="1s")
+        small = dict(image=before.BUSYBOX, command=["sh", "-ec", before.PAGE], env={"VERSION": "v1"}, port=8080, stop_timeout="1s",
+                     reserved_cpu=.1, reserved_memory="64Mi")
         for n in [updated] + [held] * (held in CONTROLLERS):
             name, kind = f"{stage}-m{n}", "updated" if n == updated else "older"
             with client(n, "15s") as c:
@@ -329,7 +331,7 @@ def bad_without_disk(c):
     time.sleep(30)
     kept = {b["id"]: b["started"] for b in containers("front") if b["state"] == "running"}
     summary = load.stop()["front"][0]
-    print("bad version without a disk:", state.state, f"after {seconds:.0f} s:", state.message or c.apps.status("front").message)
+    print("bad version without a disk:", state.state, f"after {seconds:.0f} s:", state.message, "|", c.apps.status("front").message)
     check(5, "a version that answers 500 ends as failed within 5 minutes", state.state == "failed" and seconds <= 300, f"{seconds:.0f} s")
     check(5, "every GET is answered 200 meanwhile", summary["sent"] == summary["ok"] > 1200, f"{summary['ok']} of {summary['sent']}, {summary['failures']}")
     check(5, "the old containers go on", len(old) == 3 and old.items() <= kept.items() and len(kept) == 3)
@@ -364,13 +366,14 @@ def bad_with_disk(c):
              and r["Actor"]["ID"] != box["id"]]
     back = next((a[0] + a[3] for a in answers if exits and a[0] + a[3] > exits[0] and a[1] == 200 and a[2] == "v1"), None)
     new, = [b for b in containers("store") if b["state"] == "running"]
-    message = c.apps.status("store").message
+    status = c.apps.status("store")
+    message = f"{status.state}: {status.message}"
     print("bad version with a disk:", state.state, "|", message, "|", len(exits), "exits,", len(answers), "requests, not 200:",
           [(a[1], round(a[3], 1)) for a in answers if a[1] != 200][:8], "slowest s", round(max(a[3] for a in answers), 1))
     check(5, "the old version of the app with a disk answers again by itself at most 60 s after the new one first exited",
           exits and back and back - exits[0] <= 60 and answers[-1][1:3] == (200, "v1"), back and exits and f"{back - exits[0]:.1f} s")
     check(5, "with the same files, and the status says that the update failed", new["files"] == box["files"] and len(new["files"]) == 3
-          and state.state == "failed" and "fail" in str(message).lower())
+          and state.state == "failed" and "the version before" in message)
 
 
 def new_forms(c):

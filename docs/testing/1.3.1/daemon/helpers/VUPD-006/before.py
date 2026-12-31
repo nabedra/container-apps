@@ -30,9 +30,9 @@ import http.server, os, time
 version = os.environ["VERSION"]
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        if version.startswith("hang") and self.path != "/health":
+        if version.startswith("hang"):
             time.sleep(600)
-        self.send_response(500 if version.startswith("bad") and self.path != "/health" else 200)
+        self.send_response(500 if version.startswith("bad") else 200)
         self.send_header("Content-Length", str(len(version)))
         self.end_headers()
         self.wfile.write(version.encode())
@@ -62,8 +62,9 @@ def web():
 
 
 def front(version="v1", name="front"):
-    """Its versions: v... answers, bad... answers 500, hang... never answers. Each says that it is healthy."""
-    return App(name, image=PYTHON, command=["python", "-uc", SERVER], env={"VERSION": version}, port=8080, health="/health",
+    """Its versions: v... answers, bad... answers 500, hang... never answers. Without a health path
+    a pod is ready when its port takes a connection, so each of them is."""
+    return App(name, image=PYTHON, command=["python", "-uc", SERVER], env={"VERSION": version}, port=8080,
                scale=3, routes=[Route(name + ".test", https=False)], **SMALL)
 
 
