@@ -386,7 +386,7 @@ fn unmount_below(dirs: &[PathBuf], removed: &mut Vec<String>) -> Result<()> {
          uses it (`fuser -vm {}` lists that), then run `nca uninstall --purge` again",
         list(&left, " and "),
         why.join("; "),
-        list(dirs, " and "),
+        list(dirs, ", "),
         list(&left, " "),
     )))
 }
