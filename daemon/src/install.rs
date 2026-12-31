@@ -5,7 +5,8 @@
 
 use crate::{Error, NodeConfig, Result};
 use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::{FileTypeExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -292,17 +293,116 @@ impl Added {
     }
 }
 
-/// Stops the daemon and removes its unit, if there is one.
+/// The process of a daemon that runs on this machine: systemd's, also when the unit file is
+/// gone, or one that was started by hand. Not one in a container.
+fn daemon_process() -> Option<u32> {
+    let main = Command::new("systemctl")
+        .args(["show", "--property=MainPID", "--value", UNIT_NAME])
+        .output();
+    let main = main.map(|o| {
+        String::from_utf8_lossy(&o.stdout)
+            .trim()
+            .parse()
+            .unwrap_or(0)
+    });
+    if let Ok(pid @ 1..) = main {
+        return Some(pid);
+    }
+    let mounts = |pid: &str| std::fs::read_link(format!("/proc/{pid}/ns/mnt")).ok();
+    let is_daemon = |pid: &u32| {
+        let line = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+        let mut words = line.split(|b| *b == 0);
+        let program = words.next().and_then(|w| w.rsplit(|b| *b == b'/').next());
+        program.is_some_and(|name| name.starts_with(b"nca"))
+            && words.next() == Some(b"daemon")
+            && mounts(&pid.to_string()) == mounts("self")
+    };
+    let processes = std::fs::read_dir("/proc").ok()?.flatten();
+    processes
+        .filter_map(|p| p.file_name().to_str()?.parse().ok())
+        .find(is_daemon)
+}
+
+/// Stops the daemon and removes its unit, if there is one. Fails with nothing removed while a
+/// daemon still runs: it would mount again what an uninstall unmounts.
 fn remove_unit(removed: &mut Vec<String>) -> Result<()> {
     let unit = Path::new(UNIT_PATH);
+    // systemd can still run a unit whose file is gone. Not loaded or already stopped is fine:
+    // uninstall is safe to repeat. The guard of an update would start the daemon again.
+    let _ = systemctl(&["stop", crate::update::machine::GUARD_UNIT]);
+    let stopped = systemctl(&["stop", UNIT_NAME]);
+    if let Some(pid) = daemon_process() {
+        let why = stopped.err().map(|e| format!(" ({})", e.message));
+        return Err(Error::unavailable(format!(
+            "the daemon still runs as process {pid}{}, so nothing was deleted. Stop it with \
+             `systemctl stop nca`, or with `kill {pid}` if it was started by hand, then run this \
+             again",
+            why.unwrap_or_default()
+        )));
+    }
     if unit.exists() {
-        // Not loaded or already stopped is fine: uninstall is safe to repeat.
-        let _ = systemctl(&["disable", "--now", UNIT_NAME]);
+        let _ = systemctl(&["disable", UNIT_NAME]);
         std::fs::remove_file(unit).map_err(|e| Error::internal(format!("{UNIT_PATH}: {e}")))?;
         systemctl(&["daemon-reload"])?;
         removed.push(format!("unit {UNIT_PATH}"));
     }
     Ok(())
+}
+
+/// The mount that an open file or directory is on.
+fn mount_of(file: &std::fs::File) -> std::io::Result<String> {
+    let info = std::fs::read_to_string(format!("/proc/self/fdinfo/{}", file.as_raw_fd()))?;
+    let id = info.lines().find_map(|l| l.strip_prefix("mnt_id:"));
+    id.map(|id| id.trim().to_string())
+        .ok_or_else(|| std::io::Error::other("the kernel does not name the mount of a directory"))
+}
+
+/// Deletes a directory with what is in it, or a link and not what it leads to. It never goes on
+/// into what is mounted there, not even when that happens at this moment: each directory is
+/// opened first, and the kernel says which mount the open one is on.
+pub(crate) fn delete_dir(path: &Path) -> std::io::Result<()> {
+    fn open(path: &Path) -> std::io::Result<std::fs::File> {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(path)
+    }
+    /// `path` names the open `dir` in an error only.
+    fn empty(dir: &std::fs::File, mount: &str, path: &Path) -> std::io::Result<()> {
+        let here = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
+        let entries: Vec<_> = std::fs::read_dir(&here)?.collect::<std::io::Result<_>>()?;
+        for entry in entries {
+            let (at, path) = (entry.path(), path.join(entry.file_name()));
+            let gone = match entry.file_type()?.is_dir() {
+                true => open(&at).and_then(|child| {
+                    if mount_of(&child)? != mount {
+                        return Err(std::io::Error::other(format!(
+                            "something is mounted at {} again: unmount it, then run this again",
+                            path.display()
+                        )));
+                    }
+                    empty(&child, mount, &path)?;
+                    std::fs::remove_dir(&at)
+                }),
+                false => std::fs::remove_file(&at),
+            };
+            match gone {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) if e.raw_os_error().is_some() => {
+                    let named = format!("{}: {e}", path.display());
+                    return Err(std::io::Error::new(e.kind(), named));
+                }
+                other => other?,
+            }
+        }
+        Ok(())
+    }
+    if !std::fs::symlink_metadata(path)?.is_dir() {
+        return std::fs::remove_file(path);
+    }
+    let dir = open(path)?;
+    empty(&dir, &mount_of(&dir)?, path)?;
+    std::fs::remove_dir(path)
 }
 
 /// Removes files and whole directories; one that isn't there is fine.
@@ -313,17 +413,88 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
             failed.push(format!("refusing to delete {}", path.display()));
             continue;
         }
-        let (kind, result) = if path.is_file() {
-            ("file", std::fs::remove_file(path))
-        } else {
-            ("directory", std::fs::remove_dir_all(path))
-        };
-        match result {
+        let kind = if path.is_dir() { "directory" } else { "file" };
+        match delete_dir(path) {
             Ok(()) => removed.push(format!("{kind} {}", path.display())),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) if std::fs::symlink_metadata(path).is_err() => {}
             Err(e) => failed.push(format!("{}: {e}", path.display())),
         }
     }
+}
+
+/// The mount points below `dirs`, the deepest first. None for a directory that
+/// [`remove_paths`] refuses.
+fn mounts_below(dirs: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    let real = |d: &PathBuf| std::fs::canonicalize(d).unwrap_or_else(|_| d.clone());
+    let dirs: Vec<PathBuf> = dirs
+        .iter()
+        .filter(|d| d.components().count() >= 3)
+        .map(real)
+        .collect();
+    let mut mounts: Vec<PathBuf> = std::fs::read_to_string("/proc/self/mountinfo")?
+        .lines()
+        .filter_map(|line| line.split(' ').nth(4))
+        .map(|path| PathBuf::from(crate::machine::facts::unescape(path)))
+        .filter(|path| dirs.iter().any(|d| path != d && path.starts_with(d)))
+        .collect();
+    mounts.sort_by_key(|path| std::cmp::Reverse(path.components().count()));
+    Ok(mounts)
+}
+
+/// (1.3.2) Unmounts what is mounted below `dirs`: the file system of the sandboxes, whose
+/// engines run on without the daemon and are stopped first, and provisioned volumes. Nothing is
+/// deleted while one of them stays.
+fn unmount_below(dirs: &[PathBuf], removed: &mut Vec<String>) -> Result<()> {
+    let stop = systemctl(&["stop", "nca-sandbox@*.service"]);
+    let mut why = Vec::new();
+    let mut silent = false;
+    // The last process of a container or a sandbox may take a moment to let go.
+    for attempt in 0..3 {
+        if silent {
+            break;
+        }
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+        why.clear();
+        let mounted = mounts_below(dirs)?;
+        for path in &mounted {
+            // A file server that is gone does not answer.
+            let out = Command::new("timeout")
+                .args(["-k", "5", "30", "umount"])
+                .arg(path)
+                .env("LC_ALL", "C")
+                .output()?;
+            if matches!(out.status.code(), Some(124 | 137)) {
+                silent = true;
+                why.push(format!("{}: no answer in 30 s", path.display()));
+            } else if !out.status.success() {
+                why.push(String::from_utf8_lossy(&out.stderr).trim().to_string());
+            }
+        }
+        // One without an answer can be gone all the same.
+        let left = mounts_below(dirs)?;
+        let gone = mounted.iter().filter(|path| !left.contains(path));
+        removed.extend(gone.map(|path| format!("mount {}", path.display())));
+        if left.is_empty() {
+            return Ok(());
+        }
+    }
+    why.extend(stop.err().map(|e| e.message));
+    let list = |paths: &[PathBuf], between: &str| {
+        let names: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
+        names.join(between)
+    };
+    let left = mounts_below(dirs)?;
+    let paths = list(&left, " ");
+    Err(Error::unavailable(format!(
+        "{} can't be unmounted ({}), so nothing in {} and {CONFIG_DIR} was deleted. Stop what \
+         uses it (`fuser -vm {paths}` lists that) or, if its file server is gone, let go of it \
+         with `umount -l {paths}`. Then run `nca uninstall --purge` again",
+        list(&left, " and "),
+        why.join("; "),
+        list(dirs, ", "),
+    )))
 }
 
 /// `nca uninstall [--purge]`. Without `purge`: the unit goes, `/run/nca` goes, the data, the
@@ -336,9 +507,12 @@ fn remove_paths(paths: &[PathBuf], removed: &mut Vec<String>, failed: &mut Vec<S
 /// its anonymous volumes; the Docker bridge network (`bridge_network`, its bridge device);
 /// the `inet nca*` and `netdev nca_ports` nftables tables; the WireGuard device (its routes
 /// go with it), a bridge device left behind; the `DOCKER-USER`
-/// accept rule for overlay traffic; then `/run/nca`, the data directory and `/etc/nca`. Every step runs even
-/// when an earlier one failed; the answer lists what was removed, and a step that failed
-/// makes the whole command fail naming it.
+/// accept rule for overlay traffic; the sandboxes; then `/run/nca`, the data directory and
+/// `/etc/nca`. Every step runs even when an earlier one failed, except that nothing is done while
+/// the daemon runs ([`remove_unit`]), the data directory stays while something is mounted in it
+/// ([`unmount_below`]), and `/etc/nca`, which names it, stays as long as it does. The answer
+/// lists what was removed, and a step that failed makes the whole command fail naming it. It can
+/// be repeated.
 pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
     require_root()?;
     // The node config names the devices, network and directories; read it before it goes.
@@ -367,19 +541,27 @@ pub async fn uninstall_async(purge: bool) -> Result<Vec<String>> {
             Err(e) => failed.push(format!("Docker's configuration: {}", e.message)),
         }
     }
-    let mut dirs: Vec<PathBuf> = vec![PathBuf::from(RUN_DIR)];
-    if let Some(dir) = cfg.socket_path.parent() {
-        dirs.push(dir.to_path_buf());
+    remove_paths(&[PathBuf::from(RUN_DIR)], &mut removed, &mut failed);
+    // A socket elsewhere: its directory can be anybody's.
+    let socket = &cfg.socket_path;
+    if std::fs::symlink_metadata(socket).is_ok_and(|m| m.file_type().is_socket())
+        && std::fs::remove_file(socket).is_ok()
+    {
+        removed.push(format!("file {}", socket.display()));
     }
     if purge {
-        dirs.extend([
-            cfg.data_dir.clone(),
-            PathBuf::from(DATA_DIR),
-            PathBuf::from(CONFIG_DIR),
-        ]);
+        let mut data = vec![cfg.data_dir.clone(), PathBuf::from(DATA_DIR)];
+        data.dedup();
+        let before = failed.len();
+        match unmount_below(&data, &mut removed) {
+            Ok(()) => remove_paths(&data, &mut removed, &mut failed),
+            Err(e) => failed.push(e.message),
+        }
+        // The config names the data directory to the next try.
+        if failed.len() == before {
+            remove_paths(&[PathBuf::from(CONFIG_DIR)], &mut removed, &mut failed);
+        }
     }
-    dirs.dedup();
-    remove_paths(&dirs, &mut removed, &mut failed);
     if failed.is_empty() {
         Ok(removed)
     } else {
