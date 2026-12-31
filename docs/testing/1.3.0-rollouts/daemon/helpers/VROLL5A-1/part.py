@@ -16,13 +16,18 @@ they are. Where the old version is kept, a deploy of (j) is watched for more tha
 judge.py takes the pause from when requests were sent. A request that waited 3 s and was then answered well shows it no pause, so
 its figures for (o), and those in the INFO lines of (l) and (m), would be too small. waits() takes it from when answers came. The
 record gives none of them a bound, and no sentence depends on them.
+
+(e) to (k) get a line more too, since a version that has answered nothing well gets few POSTs. (2) counts what failed at the
+visitors. A POST that went to the new version and then to an old pod as well was answered with 200, so (2) would call that good,
+though its work may have been done twice. posts() joins the packets with the visitors by the number of the request. It is no
+sentence of the record: it prints BESIDE and leaves the verdict alone, and the evidence has to name what it says.
 """
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "VROLL-005"))
-from judge import BROKEN, DEPLOYS, POSTS, Run, judge, ok, part, why  # noqa: E402
+from judge import BROKEN, DEPLOYS, POSTS, SILENT, Run, judge, ok, part, why  # noqa: E402
 from others import mended  # noqa: E402
 
 
@@ -71,6 +76,29 @@ def waits(run, case):
               f"{len(lost)} failed ({why(lost)})")
 
 
+APART = 4.0  # s: at most one request that can't be sent again in so long, for each ingress machine
+LATE = 0.05  # s that the packet may come after the decision
+
+
+def posts(run, case):
+    """The POSTs that reached a version which never answered well, by the packets, and what their visitors got."""
+    for d in run.of(case):
+        visitors = {str(r["i"]): r for r in run.sent(d, d["t_deploy"], d["t_good_end"])}
+        got = [(r, visitors[r["i"]]) for r in d["got"] if r["i"] in visitors]
+        sent = sorted((r["t"], r["g"], r["i"]) for r, v in got if v["m"] == "P")
+        first = min((r["t"] for r in d["got"]), default=0)
+        near = [b - a for g in (1, 2) for a, b in zip(*[[t for t, at, _ in sent if at == g][n:] for n in (0, 1)])]
+        twice = sorted({i for _, _, i in sent if ok(visitors[i])} | {i for n, (_, _, i) in enumerate(sent) if i in {x[2] for x in sent[:n]}})
+        elsewhere = [r for i, r in visitors.items() if r["m"] == "P" and not ok(r) and i not in {x[2] for x in sent}]
+        over = next((at for at, state, _ in d["states"] if state == "failed"), None)
+        said = "ok" if not twice and not elsewhere and len(got) == len(d["got"]) and all(n >= APART - LATE for n in near) else "LOOK"
+        print(f"BESIDE {said} ({case}) {d['n']}: {len(sent)} POST among the {len(d['got'])} requests that reached the version, "
+              f"{[(f'm{g}', round(t - first, 1)) for t, g, _ in sent]} s after the first; the nearest two of one ingress machine "
+              f"{f'{min(near):.2f} s apart' if near else 'do not exist'}; {len(twice)} of them sent twice or answered with 200 all the same {twice[:5]}; "
+              f"{len(elsewhere)} POST failed without reaching it; {len(d['got']) - len(got)} requests without a visitor; "
+              + (f"read as failed {over - first:.1f} s after its first request" if over else "never read as failed"))
+
+
 def main():
     out, letters = Path(sys.argv[1]), sys.argv[2:]
     if not (out / "deploys.jsonl").exists() or not (out / "others.txt").exists():
@@ -92,6 +120,8 @@ def main():
 
     for case in "lmo":
         waits(run, case)
+    for case in SILENT + BROKEN + "k":
+        posts(run, case)
     said = (out / "others.txt").read_text().splitlines()
     missed = {line for line in said if line.startswith("WRONG")}
     for case in BROKEN:
