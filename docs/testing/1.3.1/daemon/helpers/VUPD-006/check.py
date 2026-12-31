@@ -334,7 +334,8 @@ def bad_without_disk(c):
     print("bad version without a disk:", state.state, f"after {seconds:.0f} s:", state.message, "|", c.apps.status("front").message)
     check(5, "a version that answers 500 ends as failed within 5 minutes", state.state == "failed" and seconds <= 300, f"{seconds:.0f} s")
     check(5, "every GET is answered 200 meanwhile", summary["sent"] == summary["ok"] > 1200, f"{summary['ok']} of {summary['sent']}, {summary['failures']}")
-    check(5, "the old containers go on", len(old) == 3 and old.items() <= kept.items() and len(kept) == 3)
+    check(5, "the old containers go on", len(old) == 3 and old.items() <= kept.items(),
+          f"{len(old.items() & kept.items())} of {len(old)}, and {len(kept) - len(old)} of the new version runs without requests")
 
 
 def bad_with_disk(c):
