@@ -72,7 +72,7 @@ def compare(old, new, skip=()):
     check(3, "containers keep their ID, start time and count of restarts", same and all(r[6] == "running" for r in boxes[0]),
           "" if same else f"{sum(r[:7] not in [x[:7] for x in boxes[1]] for r in boxes[0])} of {len(boxes[0])} are others")
     files = {r[1]: r[7] for r in boxes[0] if r[7]}
-    check(3, "files on the disks are the same", len(files) == (6 if not skip else 5) and all(len(f) == 3 for f in files.values())
+    check(3, "files on the disks are the same", len(files) == (7 if not skip else 6) and all(len(f) == 3 for f in files.values())
           and files == {r[1]: r[7] for r in boxes[1] if r[7]}, f"{len(files)} disks with 3 files each")
 
 
