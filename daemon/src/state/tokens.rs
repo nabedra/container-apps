@@ -97,13 +97,16 @@ pub fn parse_scope(s: &str) -> Option<Scope> {
 
 /// Every state reader, including an enrolled controller still booting, must understand
 /// the scope before it enters the log. Check again in apply against committed state.
+/// Before 1.3.2 an open update refused it ([`super::update::known`]).
 pub(crate) fn automatic_ready(c: &Connection) -> Result<bool> {
-    if c.query_row("SELECT EXISTS(SELECT 1 FROM update_target)", [], |r| {
+    let open = c.query_row("SELECT EXISTS(SELECT 1 FROM update_target)", [], |r| {
         r.get::<_, bool>(0)
-    })? {
-        return Ok(false);
+    })?;
+    if open {
+        super::update::known(c)
+    } else {
+        super::update::supports_1_2_10(c)
     }
-    super::update::supports_1_2_10(c)
 }
 
 pub(crate) fn require_automatic(c: &Connection) -> Result<()> {

@@ -1236,6 +1236,7 @@ class UpdateStatus:
     """The updates of ``nca`` (``cluster.updates``). ``version`` is what the cluster runs (the lowest
     while machines differ) and ``target`` what it is moving to. ``state`` is ``"idle"``,
     ``"updating"`` or ``"stopped"`` (a machine could not be updated: ``reason`` names it).
+    ``reason`` also names a controller that an open update waits for, and what to do.
     ``automatic`` and ``source`` are in force; ``next_check`` is ``None`` when ``automatic`` is
     false."""
 

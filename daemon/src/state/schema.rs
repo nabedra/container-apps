@@ -137,6 +137,16 @@ CREATE INDEX IF NOT EXISTS sandbox_machine ON sandbox_holding(machine);"
 }
 pub(crate) const SANDBOXES: &str = sandbox_tables!();
 
+/// (1.3.2) What a `state.db` of an earlier version gains when it is opened, in this order.
+pub(crate) const ADDED: [&str; 6] = [
+    ZONE_PROBE,
+    MACHINE_PLACEMENT,
+    MACHINE_AUTOMATIC,
+    ROLLOUT_STEPS,
+    RESERVED_LIMITS,
+    SANDBOXES,
+];
+
 /// Voters and standbys only.
 pub const RAFT_DB: &str = "
 CREATE TABLE IF NOT EXISTS log  (idx INTEGER PRIMARY KEY, term INTEGER NOT NULL, entry BLOB NOT NULL);

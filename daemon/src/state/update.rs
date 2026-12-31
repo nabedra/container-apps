@@ -18,10 +18,12 @@ use super::{StateReader, db};
 use crate::contract::{normalize, wire};
 use crate::error::{Error, Result};
 use crate::types::*;
+use crate::update::machine::GUARD_TIMEOUT;
 use crate::update::{Go, SignedRelease, ViewUpdate};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 const KIND: &str = "updates";
 /// The only id of the declaration.
@@ -159,6 +161,29 @@ pub(super) fn supports(c: &Connection, minimum: &str) -> Result<bool> {
     Ok(true)
 }
 
+/// `state_meta`: an update was open while every reader ran 1.3.2 or later.
+const FORMAT: &str = "update_format_1_3_2";
+const FIRST: &str = "1.3.2";
+
+/// Whether `apply` may decide in an open update what no daemon before 1.3.2 does. An earlier
+/// entry has to say so: from that one on no older machine joins ([`check_reader`]), so none ever
+/// reads such a decision.
+pub(super) fn known(c: &Connection) -> Result<bool> {
+    Ok(db::meta_get(c, FORMAT)? > 0 && supports(c, FIRST)?)
+}
+
+/// A machine that joins must decide as those before it did.
+pub(super) fn check_reader(c: &Connection, info: &MachineInfo) -> Result<()> {
+    if db::meta_get(c, FORMAT)? > 0
+        && !crate::update::release::compare(&info.daemon_version, FIRST).is_some_and(|o| o.is_ge())
+    {
+        return Err(Error::conflict(format!(
+            "this cluster requires nca {FIRST} or later: install it on this machine first"
+        )));
+    }
+    Ok(())
+}
+
 /// The versions the joined machines run.
 fn versions(c: &Connection) -> Result<BTreeSet<String>> {
     let mut st = c.prepare_cached(
@@ -189,6 +214,14 @@ fn config(c: &Connection) -> Result<(bool, String)> {
 // ───────────────────────────── apply ─────────────────────────────
 
 pub(super) fn apply(ctx: &Ctx<'_>, op: &UpdateOp) -> Response {
+    let outcome = decide(ctx, op)?;
+    if db::meta_get(ctx.c, FORMAT)? == 0 && target(ctx.c)?.is_some() && supports(ctx.c, FIRST)? {
+        db::meta_set(ctx.c, FORMAT, 1)?;
+    }
+    Ok(outcome)
+}
+
+fn decide(ctx: &Ctx<'_>, op: &UpdateOp) -> Response {
     match op {
         UpdateOp::Schedule => {
             ctx.c.execute(
@@ -420,6 +453,7 @@ fn runs(ctx: &Ctx<'_>, machine: MachineId, version: &str) -> Result<()> {
     }
     m.info.daemon_version = version.to_string();
     super::sandboxes::check_reader(ctx.c, &m.info)?;
+    check_reader(ctx.c, &m.info)?;
     db::update_machine(ctx.c, &m, ctx.idx)?;
     if target(ctx.c)?.is_some_and(|t| t.version == version) {
         remove_machine(ctx.c, machine)?;
@@ -431,33 +465,51 @@ fn runs(ctx: &Ctx<'_>, machine: MachineId, version: &str) -> Result<()> {
     Ok(())
 }
 
-/// The try `attempt` of `machine` failed: the update stops.
+/// The try `attempt` of `machine` failed: the update stops. (1.3.2) Without a try (0) it is a
+/// controller that already ran the target and leaves none behind that does.
 fn failed(ctx: &Ctx<'_>, machine: MachineId, attempt: u64, reason: &str) -> Result<()> {
     let changed = ctx.c.execute(
         "UPDATE update_machine SET state = 'failed', reason = ?3
          WHERE machine = ?1 AND attempt = ?2 AND state = 'updating'",
         params![machine.to_string(), db::i(attempt), reason],
     )?;
-    let Some(t) = target(ctx.c)?.filter(|_| changed == 1) else {
+    let Some(t) = target(ctx.c)? else {
         return Ok(());
     };
+    if changed != 1 {
+        let m = db::get_machine(ctx.c, machine)?;
+        if attempt == 0
+            && !t.stopped
+            && m.is_some_and(|m| m.info.daemon_version == t.version)
+            && super::machines::is_controller(ctx.c, machine)?
+            && known(ctx.c)?
+        {
+            stop(ctx, &t, machine, &format!("machine {machine} {reason}"))?;
+        }
+        return Ok(());
+    }
     let mut data = super::machines::machine_data(machine);
     data["version"] = json!(t.version);
     data["reason"] = json!(reason);
     ctx.event(event_type::UPDATE_MACHINE_FAILED, data)?;
     if !t.stopped {
-        ctx.c
-            .execute("DELETE FROM update_machine WHERE state='preparing'", [])?;
         let why = format!("machine {machine} could not be updated: {reason}");
-        ctx.c.execute(
-            "UPDATE update_target SET state = 'stopped', reason = ?1 WHERE id = 1",
-            [&why],
-        )?;
-        ctx.event(
-            event_type::UPDATE_STOPPED,
-            json!({"version": t.version, "machine_id": machine.to_string(), "reason": why}),
-        )?;
+        stop(ctx, &t, machine, &why)?;
     }
+    Ok(())
+}
+
+fn stop(ctx: &Ctx<'_>, t: &Target, machine: MachineId, why: &str) -> Result<()> {
+    ctx.c
+        .execute("DELETE FROM update_machine WHERE state='preparing'", [])?;
+    ctx.c.execute(
+        "UPDATE update_target SET state = 'stopped', reason = ?1 WHERE id = 1",
+        [why],
+    )?;
+    ctx.event(
+        event_type::UPDATE_STOPPED,
+        json!({"version": t.version, "machine_id": machine.to_string(), "reason": why}),
+    )?;
     Ok(())
 }
 
@@ -597,12 +649,55 @@ pub(crate) fn view_section(
 }
 
 impl Target {
-    /// Every version a daemon accepts as a peer while this is the target.
+    /// Every version a daemon accepts as a peer while this is the target, itself last.
     pub fn versions(&self) -> Vec<String> {
         let mut all = self.from.clone();
         all.push(self.version.clone());
         all
     }
+}
+
+/// How long a controller is away before the status calls it lost: longer than it takes to start
+/// again, and for one that moves longer than the guard needs to put the old version back.
+const AWAY: Duration = Duration::from_secs(60);
+const AWAY_MOVING: Duration = Duration::from_secs(30).saturating_add(GUARD_TIMEOUT);
+
+/// The controller that is lost while the update needs it: without its vote no other controller
+/// moves (`update::cluster`), and without its version, or its removal, the update does not end.
+/// `away`: whether a machine was neither reachable nor copying the log for that long.
+fn waits(
+    c: &Connection,
+    t: &Target,
+    voters: &[MachineId],
+    away: &dyn Fn(&MachineRecord, Duration) -> bool,
+) -> Result<Option<String>> {
+    let controllers = super::machines::controllers(c)?;
+    let moving = moving(c)?;
+    let mut machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
+    machines.retain(|m| controllers.contains(&m.id));
+    let older = |m: &MachineRecord| m.info.daemon_version != t.version;
+    let (lost, up): (Vec<_>, Vec<_>) = machines.iter().partition(|m| {
+        let moves = moving.iter().any(|o| o.machine == m.id);
+        away(m, if moves { AWAY_MOVING } else { AWAY })
+    });
+    let held = up.iter().any(|m| older(m));
+    let proven = up.iter().any(|m| !older(m));
+    let voter = |m: &MachineRecord| voters.contains(&m.id);
+    let Some(m) = lost
+        .into_iter()
+        .filter(|m| older(m) || held && (voter(m) || !proven))
+        .min_by_key(|m| !voter(m))
+    else {
+        return Ok(None);
+    };
+    let (id, first) = match voter(m) {
+        true => (m.id, "let another controller join and "),
+        false => (m.id, ""),
+    };
+    Ok(Some(format!(
+        "the update waits for controller {id}, which is not reachable: start it again or, if it \
+         won't come back, {first}remove it with `nca machine remove {id} --force`"
+    )))
 }
 
 impl StateReader {
@@ -627,6 +722,36 @@ impl StateReader {
     /// The versions daemons of this cluster accept, or none without a target.
     pub fn update_versions(&self) -> Result<Vec<String>> {
         self.read(|c| Ok(target(c)?.map(|t| t.versions()).unwrap_or_default()))
+    }
+
+    /// (1.3.2) The versions a voter can run now, the one the cluster moves to last.
+    pub(crate) fn voter_versions(&self) -> Result<Vec<String>> {
+        let mut all = vec![crate::VERSION.to_string()];
+        all.extend(self.update_versions()?);
+        Ok(all)
+    }
+
+    /// (1.3.2) The controller that was told to move to the target and has not reported it.
+    pub(crate) fn controller_moving(&self) -> Result<Option<MachineId>> {
+        self.read(|c| {
+            let controllers = super::machines::controllers(c)?;
+            let mut moving = moving(c)?.into_iter().map(|m| m.machine);
+            Ok(moving.find(|id| controllers.contains(id)))
+        })
+    }
+
+    /// (1.3.2) The controller that a running update waits for and what to do, in one sentence.
+    pub(crate) fn update_waits(
+        &self,
+        voters: &[MachineId],
+        away: &dyn Fn(&MachineRecord, Duration) -> bool,
+    ) -> Result<Option<String>> {
+        self.read(|c| {
+            let Some(t) = target(c)?.filter(|t| !t.stopped) else {
+                return Ok(None);
+            };
+            waits(c, &t, voters, away)
+        })
     }
 
     /// (1.2.5) Whether an update is running: machines still move to its target.
@@ -669,11 +794,20 @@ impl StateReader {
         })
     }
 
-    /// `GET /v3/update`.
-    pub fn update_status(&self, cluster_id: &str, now: Millis) -> Result<Value> {
+    /// `GET /v3/update`. `waits`: what [`StateReader::update_waits`] says on the leader.
+    pub fn update_status(
+        &self,
+        cluster_id: &str,
+        now: Millis,
+        waits: Option<String>,
+    ) -> Result<Value> {
         self.read(|c| {
             let (automatic, source) = config(c)?;
             let target = target(c)?;
+            let reason = match &target {
+                Some(t) if !t.stopped => waits,
+                stopped => stopped.as_ref().and_then(|t| t.reason.clone()),
+            };
             let machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
             let controllers = super::machines::controllers(c)?;
             let mut rows: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
@@ -746,7 +880,7 @@ impl StateReader {
                     Some(t) if t.stopped => STOPPED,
                     Some(_) => UPDATING,
                 },
-                "reason": target.as_ref().and_then(|t| t.reason.as_ref()),
+                "reason": reason,
                 "automatic": automatic,
                 "source": source,
                 "last_check": last,

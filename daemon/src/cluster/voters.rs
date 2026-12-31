@@ -11,7 +11,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
-const LOSS: Duration = Duration::from_secs(300);
+pub(crate) const LOSS: Duration = Duration::from_secs(300);
 const MAX_STANDBYS: usize = 2;
 
 pub(crate) fn target<'a>(machines: impl IntoIterator<Item = &'a MachineRecord>) -> usize {
@@ -106,8 +106,8 @@ pub(crate) fn status(
             })
             .sum::<Result<usize>>()?;
         let missing = target.saturating_sub(staying + spare);
-        if state.update_running()? {
-            health.blocker = Some("waiting for update".into());
+        if let Some(id) = state.controller_moving()? {
+            health.blocker = Some(format!("waiting for controller {id} to finish its update"));
         } else if !super::activation::pending_promotions(state)?.is_empty() {
             health.action = "prepare controllers".into();
             health.blocker = Some("waiting for controller activation".into());
@@ -161,6 +161,24 @@ pub(crate) fn status(
         health.blocker = Some("reduced zone protection".into());
     }
     Ok(health)
+}
+
+/// (1.3.2) Whether controllers that are up complete the voting group soon.
+pub(crate) fn growing(
+    state: &StateReader,
+    raft: &RaftHandle,
+    members: &Membership,
+) -> Result<bool> {
+    let mut snap = state.cron_inputs()?;
+    let missing = target(&snap.machines).saturating_sub(members.voters.len());
+    if missing == 0 {
+        return Ok(false);
+    }
+    machines::fill_liveness(state, &mut snap);
+    Ok(
+        candidates(state, raft, &snap, members, false)?.len() >= missing
+            || !super::activation::pending_promotions(state)?.is_empty(),
+    )
 }
 
 #[derive(Default)]
@@ -223,6 +241,12 @@ impl LeaderTask for VoterTask {
                 return ctx.raft.remove_learner(id).await;
             }
         }
+        // (1.3.2) An open update does not hold a change back, only a controller that moves now.
+        // `update::cluster` gives it up when it is lost, and moves none while the group changes
+        // or misses a voter.
+        if ctx.state.controller_moving()?.is_some() {
+            return Ok(());
+        }
         let mut keep: BTreeSet<_> = members
             .voters
             .iter()
@@ -282,9 +306,6 @@ impl LeaderTask for VoterTask {
         {
             return Ok(());
         }
-        if ctx.state.update_running()? {
-            return Ok(());
-        }
         machines::fill_liveness(&ctx.state, &mut snap);
         let mut choices = candidates(&ctx.state, &ctx.raft, &snap, members, need > 0)?;
         let mut covered: BTreeSet<_> = keep
@@ -301,6 +322,7 @@ impl LeaderTask for VoterTask {
                         c.ready,
                         zone(c.machine).is_some_and(|z| !covered.contains(z)),
                         c.trusted,
+                        c.newest,
                         c.spare,
                         Reverse(c.machine.id),
                     )
@@ -444,6 +466,8 @@ struct Candidate<'a> {
     machine: &'a MachineRecord,
     trusted: bool,
     ready: bool,
+    /// It runs the version the cluster moves to, or the only one there is.
+    newest: bool,
     spare: (i128, i128, i128),
 }
 
@@ -467,12 +491,13 @@ fn candidates<'a>(
                 .count() as u64
                 > b.min
         });
+    let versions = state.voter_versions()?;
     let mut out = Vec::new();
     for m in &snap.machines {
         let trusted = snap.controllers.contains(&m.id);
         if membership.voters.contains(&m.id)
             || !snap.placeable(m)
-            || m.info.daemon_version != crate::VERSION
+            || !versions.contains(&m.info.daemon_version)
             || (!trusted && (!worker_room || !automatic.contains(&m.id)))
             || (trusted
                 && (state.promotion_notice(m.id)?.is_some() || raft.voter_excluded(m.id)?))
@@ -508,6 +533,7 @@ fn candidates<'a>(
             machine: m,
             trusted,
             ready: membership.learners.contains(&m.id) && raft.is_caught_up(m.id),
+            newest: versions.last() == Some(&m.info.daemon_version),
             spare,
         });
     }

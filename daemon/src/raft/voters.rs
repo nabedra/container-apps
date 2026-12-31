@@ -3,7 +3,12 @@
 //! further edit, even if a different leader now owns the work.
 
 use super::{Membership, Metrics, RaftHandle, caught_up, membership_from};
-use crate::{Error, Result, state::StateReader, types::MachineId};
+use crate::update::cluster::{lost, lost_after, quorum_without};
+use crate::{
+    Error, Result,
+    state::StateReader,
+    types::{Command, Entry, MachineId, UpdateOp, now_ms},
+};
 use openraft::{ChangeMembers, Precondition, vote::RaftLeaderId};
 use std::collections::BTreeSet;
 
@@ -81,6 +86,94 @@ impl RaftHandle {
             .await
     }
 
+    /// (1.3.2) Before `id` is told to restart for an update, with nothing between this and the
+    /// write: the voting group does not change, and it keeps its majority meanwhile.
+    pub(super) fn check_restart(&self, id: MachineId) -> Result<()> {
+        let m = self.require_leader()?;
+        let voters: BTreeSet<_> = membership_from(&m).voters.into_iter().collect();
+        let fine =
+            |v: &MachineId| *v == self.me() || caught_up(&m, self.inner.me, v.0, &self.inner.cfg);
+        if !stable(&m) || voters.contains(&id) && !quorum_without(id, &voters, &fine) {
+            return Err(Error::unavailable(format!(
+                "the voting group can't spare controller {id} now"
+            )));
+        }
+        Ok(())
+    }
+
+    /// The grant of a restart may still be on its way through the log: one of the leader
+    /// before, or one whose answer never came. The membership lock keeps new ones out.
+    async fn grants_applied(&self) -> Result<()> {
+        let log = self.metrics().last_log_index;
+        self.inner
+            .raft
+            .wait(Some(self.inner.cfg.propose_timeout))
+            .applied_index_at_least(log, "the grants of restarts")
+            .await
+            .map(drop)
+            .map_err(|e| Error::unavailable(e.to_string()))
+    }
+
+    /// Whether a controller other than `but` runs `version` and can be reached.
+    fn runs_there(&self, version: &str, but: Option<MachineId>) -> Result<bool> {
+        let (machines, controllers) = self.inner.store.reader().update_machines()?;
+        Ok(machines.iter().any(|m| {
+            Some(m.id) != but
+                && m.reachable
+                && controllers.contains(&m.id)
+                && m.info.daemon_version == version
+        }))
+    }
+
+    /// (1.3.2) Goes on by `op` with an update to `version` that stopped when a controller was
+    /// lost. The one that shows that `version` works can't be removed between this and the write.
+    pub(crate) async fn go_on(&self, version: &str, op: UpdateOp) -> Result<()> {
+        let _guard = self.inner.membership_lock.lock().await;
+        self.confirm_quorum().await?;
+        self.grants_applied().await?;
+        if !self.runs_there(version, None)? {
+            return Ok(());
+        }
+        let entry = Entry {
+            at: now_ms(),
+            idempotency: None,
+            command: Command::Update { op },
+        };
+        self.append(entry).await?.0.map(drop)
+    }
+
+    /// (1.3.2) Before `id` is removed, with nothing between this and the write: when it is a
+    /// controller that was told to move, or the last one there that runs the target, the update
+    /// records that it was lost. Else the next one would take its turn as if nothing had happened.
+    pub(super) async fn give_up_move(&self, id: MachineId) -> Result<()> {
+        self.grants_applied().await?;
+        let reader = self.inner.store.reader();
+        let plan = reader.update_plan()?;
+        let (machines, controllers) = reader.update_machines()?;
+        let Some(target) = plan.target.filter(|_| controllers.contains(&id)) else {
+            return Ok(());
+        };
+        let proven = self.runs_there(&target.version, Some(id))?;
+        let runs = (machines.iter()).any(|m| m.id == id && m.info.daemon_version == target.version);
+        let (attempt, reason) = match plan.moving.iter().find(|m| m.machine == id) {
+            Some(moving) => (moving.attempt, lost(&target.version, proven)),
+            // It has reported the target, so it has no grant any more.
+            None if runs && !proven && !target.stopped => (0, lost_after(&target.version)),
+            None => return Ok(()),
+        };
+        let op = UpdateOp::Failed {
+            machine: id,
+            attempt,
+            reason,
+        };
+        let entry = Entry {
+            at: now_ms(),
+            idempotency: None,
+            command: Command::Update { op },
+        };
+        self.append(entry).await?.0.map(drop)
+    }
+
     /// Retain displaced controllers as learners. A planned departure removes
     /// its learner in a later pass, after confirming the new majority.
     pub(crate) async fn set_voters(
@@ -93,6 +186,7 @@ impl RaftHandle {
     ) -> Result<()> {
         let _guard = self.inner.membership_lock.lock().await;
         self.confirm_quorum().await?;
+        self.grants_applied().await?;
         let m = self.require_leader()?;
         if m.current_term != term
             || !applied(&m)
@@ -131,8 +225,11 @@ impl RaftHandle {
                             .next()
                             .is_none_or(|m| m.state == crate::types::OperationalState::Leaving)
                     });
-            if (!handover && !departing && target.len() != wanted) || reader.update_running()? {
-                return Err(Error::conflict("the voter target or update state changed"));
+            if !handover && !departing && target.len() != wanted {
+                return Err(Error::conflict("the voter target changed"));
+            }
+            if let Some(id) = reader.controller_moving()? {
+                return Err(Error::conflict(format!("controller {id} is being updated")));
             }
         }
         if let Some((id, changed)) = lost
@@ -156,6 +253,7 @@ impl RaftHandle {
                 "waiting for a majority of each voting group",
             ));
         }
+        let versions = reader.voter_versions()?;
         let old = &configs[0];
         for id in target {
             if old.contains(&id.0) {
@@ -182,7 +280,7 @@ impl RaftHandle {
                     || matched.is_none_or(|index| index < through)
                     || !reader
                         .machine(*id)?
-                        .is_some_and(|r| r.eligible() && r.info.daemon_version == crate::VERSION)
+                        .is_some_and(|r| r.eligible() && versions.contains(&r.info.daemon_version))
                 {
                     return Err(Error::conflict(
                         "waiting for eligible standbys to copy the committed log",
