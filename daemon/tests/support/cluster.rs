@@ -458,8 +458,13 @@ async fn spawn_proxy(
                     children.spawn(async move {
                         let mut b = vec![0u8; 65_536];
                         loop {
-                            let Ok(n) = back.recv(&mut b).await else {
-                                return;
+                            let n = match back.recv(&mut b).await {
+                                Ok(n) => n,
+                                // The node is down: its replies go on when it runs again.
+                                Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
+                                    continue;
+                                }
+                                Err(_) => return,
                             };
                             if ctl_r.blocked(idx, from.ip()) {
                                 continue;

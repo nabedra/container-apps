@@ -71,8 +71,9 @@ const MAX_RUN_MS: u64 = 240_000;
 /// came after that and after the last accepted batch with a pod's usage: an app with an undelivered
 /// batch gets no record until the next seal.
 const QUIET_MS: i64 = 32_000;
-/// So long the leader may take to commit an answer of the receiver.
-const ACK_MS: i64 = 1_000;
+/// So long the leader may take to commit an answer of the receiver: it stores several of them
+/// at once, up to 1.2 s after the first.
+const ACK_MS: i64 = 2_000;
 
 /// One cluster at a time on a shared machine.
 static CLUSTERS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
@@ -760,6 +761,14 @@ async fn run_seed(seed: u64) -> Vec<String> {
             "quiescence: every pod stopped (last stop {}), a seal 32 s after it was delivered and usage.get() says 0 undelivered, within 300 s",
             last_stop - deploy_ms
         ),
+    );
+    o.check(
+        machines.iter().all(|m| {
+            reported
+                .get(m)
+                .is_some_and(|at| *at <= last_stop + QUIET_MS)
+        }),
+        format!("each machine's report from after the last stop came within 32 s of it {late:?}"),
     );
     let status = run.fx.api().await.get("/v3/usage-webhook").await;
     o.note(format!("GET /v3/usage-webhook at the end: {status:?}"));
