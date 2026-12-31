@@ -1,0 +1,64 @@
+(a) 0 of 6 requests: the visitor had an answer before the request was over
+(a) as frozen: PASS 5 of 5 was true 0.18 s before the message, one of 2 pairs of numbers that (5) takes here
+(a) by the packets: PASS 5 of 5 was true 0.18 s before the message, one of 2 pairs of numbers that (5) takes here
+(b) 0 of 14 requests: the visitor had an answer before the request was over
+(b) as frozen: PASS 7 of 14 was true 0.00 s before the message, one of 5 pairs of numbers that (5) takes here
+(b) by the packets: PASS 7 of 14 was true 0.00 s before the message, one of 5 pairs of numbers that (5) takes here
+(c) 0 of 6 requests: the visitor had an answer before the request was over
+(c) as frozen: PASS 5 of 5 was true 0.20 s before the message, one of 2 pairs of numbers that (5) takes here
+(c) by the packets: PASS 5 of 5 was true 0.20 s before the message, one of 2 pairs of numbers that (5) takes here
+(d) 0 of 158 requests: the visitor had an answer before the request was over
+(d) as frozen: PASS 3 of 147 was true 0.00 s before the message, one of 1 pairs of numbers that (5) takes here
+(d) by the packets: PASS 3 of 147 was true 0.00 s before the message, one of 1 pairs of numbers that (5) takes here
+(e) 34 of 41 requests: the visitor had an answer before the request was over
+(e) as frozen: PASS 5 of 5 was true 0.20 s before the message, one of 37 pairs of numbers that (5) takes here
+(e) by the packets: PASS 5 of 5 was true 0.20 s before the message, one of 4 pairs of numbers that (5) takes here
+(f) 0 of 400 requests: the visitor had an answer before the request was over
+(f) as frozen: PASS 11 of 393 was true 0.18 s before the message, one of 464 pairs of numbers that (5) takes here
+(f) by the packets: PASS 11 of 393 was true 0.18 s before the message, one of 464 pairs of numbers that (5) takes here
+
+The wrong numbers, by the packets:
+(a) as it was, 5 of 5: PASS
+(a) one more broken than on the wire, 7 of 5: FAIL
+(a) one more asked than on the wire, 5 of 7: FAIL
+(a) 3 more broken, 8 of 5: FAIL
+(a) 12 more asked, 5 of 17: FAIL
+(a) none broken, 0 of 0: FAIL
+(a) all twice, 10 of 10: FAIL
+(b) as it was, 7 of 14: PASS
+(b) one more broken than on the wire, 8 of 14: FAIL
+(b) one more asked than on the wire, 7 of 15: FAIL
+(b) 3 more broken, 10 of 14: FAIL
+(b) 12 more asked, 7 of 26: FAIL
+(b) none broken, 0 of 7: FAIL
+(b) all twice, 14 of 28: FAIL
+(c) as it was, 5 of 5: PASS
+(c) one more broken than on the wire, 7 of 5: FAIL
+(c) one more asked than on the wire, 5 of 7: FAIL
+(c) 3 more broken, 8 of 5: FAIL
+(c) 12 more asked, 5 of 17: FAIL
+(c) none broken, 0 of 0: FAIL
+(c) all twice, 10 of 10: FAIL
+(d) as it was, 3 of 147: PASS
+(d) one more broken than on the wire, 4 of 147: FAIL
+(d) one more asked than on the wire, 3 of 148: FAIL
+(d) 3 more broken, 6 of 147: FAIL
+(d) 12 more asked, 3 of 159: FAIL
+(d) none broken, 0 of 144: FAIL
+(d) all twice, 6 of 294: FAIL
+(d) the broken ones not among the asked, 3 of 144: FAIL
+(e) as it was, 5 of 5: PASS
+(e) one more broken than on the wire, 9 of 5: FAIL
+(e) one more asked than on the wire, 5 of 9: FAIL
+(e) 3 more broken, 8 of 5: FAIL
+(e) 12 more asked, 5 of 17: FAIL
+(e) none broken, 0 of 0: FAIL
+(e) all twice, 10 of 10: FAIL
+(f) as it was, 11 of 393: PASS
+(f) one more broken than on the wire, 19 of 393: FAIL
+(f) one more asked than on the wire, 11 of 401: FAIL
+(f) 3 more broken, 14 of 393: FAIL
+(f) 12 more asked, 11 of 405: FAIL
+(f) none broken, 0 of 382: FAIL
+(f) all twice, 22 of 786: FAIL
+CONTROL held

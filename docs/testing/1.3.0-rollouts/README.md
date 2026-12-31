@@ -33,3 +33,14 @@ as `ready`.
 
 VROLL-002 ran once more on the same program: [PASS](daemon/evidence/VROLL-002.md), 49 of 49 sentences.
 It can't see these faults, as the first table says.
+
+**Result on 1.3.1**, `868b8f34d`, with the same frozen check: [PASS](daemon/evidence/rollouts/VROLL-005-1.3.1.md), 62 of 62 sentences.
+
+| | 1.3.0 | 1.3.1 |
+| --- | ---: | ---: |
+| Bad versions that took over in (f) to (j) | 25 of 25 | **0 of 25** |
+| GETs that failed in (f) to (j) | 4,420 | **0** |
+| The old version of an app with a volume came back by itself | 0 of 6 | **6 of 6** |
+
+VROLL-002 on the same program: [PASS](daemon/evidence/VROLL-002-1.3.1.md), 49 of 49. **In both, the judge's own control missed wrong numbers,**
+2 and 1, while the negative control of the record held. The notes say which sentences that touches and what else was not observed.
