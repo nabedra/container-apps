@@ -605,26 +605,30 @@ impl Target {
     }
 }
 
-/// A controller that is away and does not move. Without its vote no other controller moves
-/// (`update::cluster`), and without its version, or its removal, the update does not end.
+/// The controller that is away while the update needs it: without its vote no other controller
+/// moves (`update::cluster`), and without its version, or its removal, the update does not end.
 fn waits(c: &Connection, t: &Target, voters: &[MachineId]) -> Result<Option<String>> {
     let controllers = super::machines::controllers(c)?;
-    let moving = moving(c)?;
     let mut machines = db::machines_where(c, "WHERE joined = 1 ORDER BY id", &[])?;
     machines.retain(|m| controllers.contains(&m.id));
     let older = |m: &MachineRecord| m.info.daemon_version != t.version;
     let held = machines.iter().any(|m| m.reachable && older(m));
     let away = machines
         .iter()
-        .filter(|m| !m.reachable && !moving.iter().any(|o| o.machine == m.id))
-        .filter(|m| older(m) || held && voters.contains(&m.id))
+        .filter(|m| !m.reachable && (older(m) || held && voters.contains(&m.id)))
         .min_by_key(|m| !voters.contains(&m.id));
-    Ok(away.map(|m| {
-        let id = m.id;
-        format!(
-            "the update waits for controller {id}, which is not reachable: start it again, or run \
-             `nca machine remove {id} --force`, best after another controller has joined"
-        )
+    let Some(id) = away.map(|m| m.id) else {
+        return Ok(None);
+    };
+    let away = format!("the update waits for controller {id}, which is not reachable");
+    Ok(Some(if moving(c)?.iter().any(|m| m.machine == id) {
+        format!("{away} since it was told to restart: after 10 minutes the update stops")
+    } else {
+        let first = match voters.contains(&id) {
+            true => ", best after another controller has joined",
+            false => "",
+        };
+        format!("{away}: start it again, or run `nca machine remove {id} --force`{first}")
     }))
 }
 
