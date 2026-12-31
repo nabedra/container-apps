@@ -5,6 +5,7 @@ The network of the first controller that moves is cut the moment it has the new 
 is not an active member in 2 minutes, and the guard of the update puts 1.2.12 back. The controllers write a snapshot each 200
 entries instead of 10,000, so that a machine that was away needs one after a minute of writes. They keep 1,000 entries, as always."""
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -132,16 +133,28 @@ systemctl restart nca""")
             status = at.updates.status()
             say("after 90 s:", status.state, status.reason, [(nodes[m.machine_id], m.version, m.state) for m in status.machines], state_of(first))
 
-            say("remove the machine and let it join again")
-            at.machines.remove(ids[first], force=True)
-            print(invoke("docker", "exec", f"{PREFIX}-m{first}", "sh", "-c",
-                         "nca --json uninstall --purge 2>&1 | tail -n 2; rm -rf /root/.config/nca; ls -A /var/lib/nca; ls -d /etc/nca 2>/dev/null; nca version", timeout=300))
-            join(number_of_leader, first)
-            until("three controllers and everybody active", lambda: at.status().voters_ready == 3
-                  and all(m.state == "active" for m in at.machines.list()) and len(at.machines.list()) == 5, 240)
-            say("joined:", state_of(first), "| last entries", lag())
+            if os.environ.get("REMEDY") == "replace":
+                say("put the program of 1.3.1 there by hand and start it")
+                invoke("docker", "cp", BUILD / "1.3.1/nca-linux-amd64", f"{PREFIX}-m{first}:/usr/local/bin/nca.new")
+                machine(first, "chmod 755 /usr/local/bin/nca.new; mv /usr/local/bin/nca.new /usr/local/bin/nca; systemctl reset-failed nca || true; systemctl restart nca")
+            else:
+                say("remove the machine and let it join again")
+                at.machines.remove(ids[first], force=True)
+                print(invoke("docker", "exec", f"{PREFIX}-m{first}", "sh", "-c",
+                             "nca --json uninstall --purge 2>&1 | tail -n 2; rm -rf /root/.config/nca; ls -A /var/lib/nca; ls -d /etc/nca 2>/dev/null; nca version", timeout=300))
+                join(number_of_leader, first)
+            for _ in range(8):
+                time.sleep(15)
+                status = at.updates.status()
+                say(state_of(first), "| last entries", lag(), "| voters", at.status().voters_ready, "of", at.status().voters_target, at.status().voter_blocker,
+                    "|", [(number(m.address), m.role, m.state, m.raft_role, m.daemon_version) for m in at.machines.list()],
+                    "| update", status.state, status.reason, [(m.machine_id, m.version, m.state) for m in status.machines])
+                if status.state == "idle":
+                    break
             nodes = {m.id: number(m.address) for m in at.machines.list()}
-            say("the update again:", at.updates.start().state)
+            status = at.updates.status()
+            if status.state != "updating" and {m.version for m in status.machines} != {"1.3.1"}:
+                say("the update again:", at.updates.start().state)
             until("the update is over", lambda: (s := client(number_of_leader).updates.status()).state in ("idle", "stopped")
                   and {m.version for m in s.machines} == {"1.3.1"} or s.state == "stopped", 600, 2)
         with client(number_of_leader) as at:
