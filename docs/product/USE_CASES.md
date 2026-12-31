@@ -14,7 +14,7 @@ I run my own apps on Linux machines I control.
 - 🟢 I add machines without picking roles and NCA chooses which ones keep the cluster running. *On AWS, NCA waited for all three configured zones to serve traffic before promoting a worker. Zone placement requires at least three zones.* [VCTL-001–008], [PYCTL-001]
 - 🟢 I can start small, then deploy the same app to a cluster that keeps serving and accepting changes when a zone fails. *Small and Resilient kept their cluster IDs on repeat installation. The same app served HTTPS on new and existing AWS networks. All 9,000 requests succeeded as we isolated each zone in turn, and each deployment finished within 12 seconds.* [VRLT-001–013], [PYRLT-001]
 - 🟢 I deploy with one call and wait until the app is ready. [PYV-005]
-- 🟢 If an update fails, the last healthy version keeps serving requests. [VNET-003]
+- 🟢 If an update fails, the last healthy version keeps serving requests. *In the tests no version that broke right after its start took over, and an app with a disk went back to the version before by itself.* [VNET-003], [VROLL-002], [VROLL-005]
 - 🟢 I release a new version to a few visitors first, then to more, and go back at once if something breaks. [VSTEP-001–008], [PYSTEP-001]
 - 🟢 I try a new version in production before any visitor sees it. [VSTEP-003]
 - 🟢 If a machine dies, its pods start again on the others. An app with several pods keeps answering meanwhile. [FT-022], [FT-028]
@@ -75,6 +75,8 @@ I give my agents computers of their own inside my cluster.
 [COR-010]: ../testing/daemon/evidence/correctness/COR-010.md
 [PYV-005]: ../testing/1.2.0/sdk/python/evidence/correctness/PYV-005.md
 [VNET-003]: ../testing/1.2.0/daemon/evidence/networking/VNET-003.md
+[VROLL-002]: ../testing/1.3.0-rollouts/daemon/evidence/VROLL-002-1.3.1.md
+[VROLL-005]: ../testing/1.3.0-rollouts/daemon/evidence/rollouts/VROLL-005-1.3.1.md
 [FT-022]: ../testing/1.2.2-backlog/evidence/FT-022.md
 [FT-028]: ../testing/1.2.2-backlog/evidence/FT-028.md
 [VSC-001]: ../testing/1.2.11/daemon/evidence/scaling/VSC-001.md
