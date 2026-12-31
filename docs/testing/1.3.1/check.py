@@ -72,7 +72,7 @@ if __name__ == "__main__":
     try:
         outstanding = list(validate(parser.parse_args().release))
     except (OSError, ValueError, csv.Error) as exc:
-        sys.exit(f"Invalid review of the 1.3.0 rollouts: {exc}")
+        sys.exit(f"Invalid review of 1.3.1: {exc}")
     if outstanding:
         sys.exit("Release blocked by " + ", ".join(sorted(outstanding)))
     print("Freeze and status checks passed.")
