@@ -118,7 +118,7 @@ class Asked:
 
     @staticmethod
     def present(c):
-        limits = {q.value: (q.cpu, getattr(q, "reserved_cpu", None)) for q in c.quotas.list() if q.key == "early"}
+        limits = {q.selector["early"]: (q.cpu, q.reserved_cpu) for q in c.quotas.list() if "early" in q.selector}
         apps = {a.id: a.max_cpu for a in c.apps.list() if a.id.startswith(("early", "plain"))}
         return limits, apps
 

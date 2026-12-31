@@ -116,13 +116,12 @@ def make(c):
 
 
 def read(c):
-    plain = lambda rows: sorted((json.loads(json.dumps(vars(r) if hasattr(r, "__dict__") else r, default=str)) for r in rows), key=str)
     return {
         "apps": {a.to_dict()["id"]: a.to_dict() for a in c.apps.list() if not a.to_dict()["id"].startswith(("rolling", "early", "plain"))},
-        "limits": [[q.key, q.value, q.cpu, q.memory, q.pods] for q in c.quotas.list() if q.key != "early"],
-        "tokens": [[t.id, t.scope, list(t.workloads), dict(t.labels), str(t.expires_at)] for t in c.tokens.list()],
+        "limits": [[dict(q.selector), q.cpu, q.memory, q.pods] for q in c.quotas.list() if "early" not in q.selector],
+        "tokens": [[t.id, t.scope, list(t.workloads or ()), str(t.expires_at)] for t in c.tokens.list()],
         "secrets": [[s.id, s.version, str(s.updated_at)] for s in c.secrets.list()],
-        "volumes": plain([str(v) for v in c.volumes.list()]),
+        "volumes": sorted(str(v) for v in c.volumes.list()),
     }
 
 
