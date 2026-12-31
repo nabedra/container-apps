@@ -11,13 +11,18 @@ four, and others.py missed the wrong number. Then (2) said nothing about it: at 
 of every deploy of (i) and (j). With six or more it fails six of them, one deploy after another, and (2) has to be FAIL each
 time. With fewer the sentence is NOT OBSERVED here and the part doesn't pass. The record, its bound of 5 and judge.py stay as
 they are. Where the old version is kept, a deploy of (j) is watched for more than 90 s, so it has 8 to 10 POSTs.
+
+(l), (m) and (o) get a line more. Since 1.3.1 a request waits up to 15 s while an update replaces the only pod with a disk.
+judge.py takes the pause from when requests were sent. A request that waited 3 s and was then answered well shows it no pause, so
+its figures for (o), and those in the INFO lines of (l) and (m), would be too small. waits() takes it from when answers came. The
+record gives none of them a bound, and no sentence depends on them.
 """
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "VROLL-005"))
-from judge import BROKEN, DEPLOYS, POSTS, Run, judge, part  # noqa: E402
+from judge import BROKEN, DEPLOYS, POSTS, Run, judge, ok, part, why  # noqa: E402
 from others import mended  # noqa: E402
 
 
@@ -53,6 +58,19 @@ def six_posts(run, case):
     return held
 
 
+def waits(run, case):
+    """What visitors saw of the pause: the longest time without a good answer, by when answers came, and how long they waited."""
+    for d in run.of(case):
+        rows = run.sent(d, d["t_deploy"] - 5, d["t_end"])
+        well = [d["t_deploy"] - 5, *sorted(r["e"] for r in rows if ok(r) and r["e"] < d["t_end"]), d["t_end"]]
+        gap, at = max((b - a, a) for a, b in zip(well, well[1:]))
+        long = [r["e"] - r["s"] for r in rows if r["e"] - r["s"] > 1]
+        lost = [r for r in rows if not ok(r)]
+        print(f"INFO ({case}) {d['n']} by when answers came: none for {gap:.1f} s, from {at - d['t_deploy']:.1f} s after the call"
+              f"{' until the end' if at + gap == d['t_end'] else ''}; {len(long)} of {len(rows)} requests waited more than 1 s, the longest {max(long, default=0):.1f} s; "
+              f"{len(lost)} failed ({why(lost)})")
+
+
 def main():
     out, letters = Path(sys.argv[1]), sys.argv[2:]
     if not (out / "deploys.jsonl").exists() or not (out / "others.txt").exists():
@@ -72,6 +90,8 @@ def main():
             good = False
     print(f"{sum(results.get(s) == 'PASS' for s in wanted)} of {len(wanted)} sentences of {' '.join(letters)} PASS")
 
+    for case in "lmo":
+        waits(run, case)
     said = (out / "others.txt").read_text().splitlines()
     missed = {line for line in said if line.startswith("WRONG")}
     for case in BROKEN:
