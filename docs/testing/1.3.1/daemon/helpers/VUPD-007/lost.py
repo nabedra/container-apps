@@ -161,7 +161,7 @@ def main():
             if CASE == "before-first":
                 c._transport.request("POST", "/v3/deploy", {"resources": [{"kind": "updates", "spec": {"automatic": False, "source": c.updates.status().source}}]}, write="repeatable")
                 say("automatic updates:", c.updates.status().automatic)
-                replace(c, 2)
+                replace(c, gone)
                 say("three controllers ready:", watch(c, 240, lambda s, cluster, m: cluster.voters_ready == 3))
             if CASE == "daily":
                 due = c.updates.status().next_check.timestamp()

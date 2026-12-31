@@ -1,0 +1,48 @@
+candidate 2af70036b80cf8e4dcc39c8c00f7b5f00c9e6039, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run 78c546b1e8df7bf9d695e9e55122c7b41c0aea6b01b29aa77dd14fe53865d11e, 37240856 byt
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run 4b9e604903859ab608f1a2c1de27aad40a3f3677f683da0b4a22388c47cd5841, 41874064 byte
+[   0.0 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+ready
+[  11.4 s] nca update: version     1.2.12 / target      1.3.1 / state       updating / automatic   true
+[  27.9 s] moved [2, 3] | downloads slowly [1]
+[  28.0 s] machine 2 is off: exited
+[  31.2 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updating', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  32.2 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'suspect', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updating', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  58.4 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updating', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  65.4 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updating', 5: 'waiting'}
+[  72.4 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updating'}
+[  79.5 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+[  79.5 s] the update ends by itself: True
+[  79.6 s] nca machine remove 0000000000000002 --force: machine 0000000000000002 removed
+[  82.3 s] a new controller joined at its address, exit 0, 3 s: 
+[  82.3 s] idle None voters 2 of 3 grow standbys catching up {1: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker'), 2: ('1.3.1', 'active', 'learner')} {1: 'updated', 3: 'updated', 4: 'updated', 5: 'updated', 2: 'updated'}
+[  83.3 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 3: ('1.3.1', 'active', 'leader'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker'), 2: ('1.3.1', 'active', 'follower')} {1: 'updated', 3: 'updated', 4: 'updated', 5: 'updated', 2: 'updated'}
+[  83.3 s] replaced, and all is well by itself: True
+[  83.3 s] machines that are off: []
+[  83.3 s] the end: update over and 3 controllers vote: True
+version     1.3.1
+target      -
+state       idle
+automatic   true
+source      https://172.31.206.40:8443
+last check  2026-12-31T12:03:30Z
+result      nca 1.3.1 is a newer release; the cluster moves to it
+next check  2026-12-31T13:19:54Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.3.1    updated
+0000000000000003  controller  1.3.1    updated
+0000000000000004  worker      1.3.1    updated
+0000000000000005  worker      1.3.1    updated
+0000000000000006  controller  1.3.1    updated
+ID                ROLE        RAFT      STATE   ADDRESS             ZONE        ARCH   VERSION  INGRESS  LAST_SEEN             SANDBOXES
+0000000000000001  controller  follower  active  172.31.206.11:7400  us-west-2c  amd64  1.3.1    true     2026-12-31T12:04:42Z  no: install xfsprogs for mkfs.xfs
+0000000000000003  controller  leader    active  172.31.206.13:7400  us-west-2c  amd64  1.3.1    false    2026-12-31T12:04:42Z  no: install xfsprogs for mkfs.xfs
+0000000000000004  worker      -         active  172.31.206.14:7400  us-west-2c  amd64  1.3.1    false    2026-12-31T12:04:42Z  no: install xfsprogs for mkfs.xfs
+0000000000000005  worker      -         active  172.31.206.15:7400  us-west-2c  amd64  1.3.1    true     2026-12-31T12:04:42Z  no: install xfsprogs for mkfs.xfs
+0000000000000006  controller  follower  active  172.31.206.12:7400  us-west-2c  amd64  1.3.1    false    2026-12-31T12:04:42Z  no: install xfsprogs for mkfs.xfs
+[  93.3 s] requests {'sent': 1642, 'ok': 1642, 'failures': {}, 'max_ms': 1002.7}
+[  93.3 s] deploys {'sent': 17, 'deploy_ok': 17, 'ready': 16, 'max_deploy_ms': 19.8, 'max_ready_ms': 20575.2, 'errors': ['DeploymentError: deployment: deployment d-13 superseded: generation 4 replaced generation 3 [code deployment]']}
+[  93.3 s] not accepted or not ready, at s: [52]
+[ 103.6 s] 115 tables at entry 304, not the same: []
+This run judges nothing.

@@ -1,0 +1,57 @@
+candidate 4c70aa86d599f0f7d421a0dd8f3bc134b21c6662, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run c1422837c58eed3706ca4b22c2f4e38b6c22429ae8b65c8290af0d56fbf80eb8, 37240856 byt
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run cc65a9fa2bdc0753fa7d9aa4e3ca81e15b41f3498daea31ba8b01396036cc66a, 41874064 byte
+m2 after 3 clusters, daily check in 832 s
+[   0.0 s] idle None voters 3 of 3 steady reduced zone protection {2: ('1.2.12', 'active', 'leader'), 1: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {2: 'updated', 1: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+ready
+[  12.0 s] machine 3 is off: exited
+[  16.0 s] idle None voters 3 of 3 steady reduced zone protection {2: ('1.2.12', 'active', 'leader'), 1: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'suspect', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {2: 'updated', 1: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+[  16.0 s] no client starts it: the daily check is due in 798 s
+[ 815.3 s] found 2 s after that: nca 1.3.1 is a newer release; the cluster moves to it
+[ 815.3 s] updating None voters 2 of 3 observe voter loss waiting for sustained loss or recovery {2: ('1.2.12', 'active', 'leader'), 1: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'unreachable', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {2: 'waiting', 1: 'waiting', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[ 996.2 s] the update ends by itself: False
+[ 996.3 s] nca machine remove 0000000000000003 --force: machine 0000000000000003 removed
+[ 998.6 s] a new controller joined at its address, exit 0, 2 s: 
+[ 998.6 s] updating None voters 2 of 3 replace waiting for update {2: ('1.2.12', 'active', 'leader'), 1: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker'), 3: ('1.2.12', 'active', 'controller')} {2: 'waiting', 1: 'waiting', 4: 'waiting', 5: 'waiting', 3: 'waiting'}
+[1179.4 s] replaced, and all is well by itself: False
+[1179.4 s] still on 1.2.12, up and a voter: [2, 1] leader 2
+[1179.4 s] 1.3.1 by hand on controller 1
+[1180.1 s] it answers again with a majority after 0.6 s 
+[1185.1 s] updating None voters 2 of 3 replace waiting for update {2: ('1.2.12', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker'), 3: ('1.2.12', 'active', 'controller')} {2: 'waiting', 1: 'updated', 4: 'waiting', 5: 'waiting', 3: 'updating'}
+[1185.1 s] 1.3.1 by hand on controller 2
+[1185.8 s] it answers again with a majority after 0.7 s 
+[1190.8 s] updating None voters 2 of 3 replace waiting for update {2: ('1.3.1', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker'), 3: ('1.3.1', 'active', 'controller')} {2: 'updated', 1: 'updated', 4: 'updating', 5: 'waiting', 3: 'updated'}
+[1192.8 s] updating None voters 2 of 3 replace waiting for update {2: ('1.3.1', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker'), 3: ('1.3.1', 'active', 'controller')} {2: 'updated', 1: 'updated', 4: 'updated', 5: 'waiting', 3: 'updated'}
+[1193.8 s] updating None voters 2 of 3 replace waiting for update {2: ('1.3.1', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker'), 3: ('1.3.1', 'active', 'controller')} {2: 'updated', 1: 'updated', 4: 'updated', 5: 'updating', 3: 'updated'}
+[1199.9 s] idle None voters 2 of 3 replace standbys catching up {2: ('1.3.1', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker'), 3: ('1.3.1', 'active', 'controller')} {2: 'updated', 1: 'updated', 4: 'updated', 5: 'updated', 3: 'updated'}
+[1199.9 s] it goes on to the end by itself: True
+[1199.9 s] machines that are off: []
+[1200.9 s] idle None voters 2 of 3 replace standbys catching up {2: ('1.3.1', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker'), 3: ('1.3.1', 'active', 'learner')} {2: 'updated', 1: 'updated', 4: 'updated', 5: 'updated', 3: 'updated'}
+[1201.9 s] idle None voters 3 of 3 steady reduced zone protection {2: ('1.3.1', 'active', 'leader'), 1: ('1.3.1', 'active', 'follower'), 4: ('1.3.1', 'active', 'worker'), 5: ('1.3.1', 'active', 'worker'), 3: ('1.3.1', 'active', 'follower')} {2: 'updated', 1: 'updated', 4: 'updated', 5: 'updated', 3: 'updated'}
+[1201.9 s] the end: update over and 3 controllers vote: True
+version     1.3.1
+target      -
+state       idle
+automatic   true
+source      https://172.31.206.40:8443
+last check  2026-12-31T12:26:52Z
+result      nca 1.3.1 is a newer release; the cluster moves to it
+next check  2027-01-01T12:26:51Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.3.1    updated
+0000000000000002  controller  1.3.1    updated
+0000000000000004  worker      1.3.1    updated
+0000000000000005  worker      1.3.1    updated
+0000000000000006  controller  1.3.1    updated
+ID                ROLE        RAFT      STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN             SANDBOXES
+0000000000000001  controller  leader    active  172.31.206.12:7400  -     amd64  1.3.1    true     2026-12-31T12:33:20Z  no: install xfsprogs for mkfs.xfs
+0000000000000002  controller  follower  active  172.31.206.11:7400  -     amd64  1.3.1    true     2026-12-31T12:33:20Z  no: install xfsprogs for mkfs.xfs
+0000000000000004  worker      -         active  172.31.206.14:7400  -     amd64  1.3.1    false    2026-12-31T12:33:20Z  no: install xfsprogs for mkfs.xfs
+0000000000000005  worker      -         active  172.31.206.15:7400  -     amd64  1.3.1    false    2026-12-31T12:33:20Z  no: install xfsprogs for mkfs.xfs
+0000000000000006  controller  follower  active  172.31.206.13:7400  -     amd64  1.3.1    false    2026-12-31T12:33:20Z  no: install xfsprogs for mkfs.xfs
+[1213.5 s] requests {'sent': 24011, 'ok': 24011, 'failures': {}, 'max_ms': 1003.2}
+[1213.5 s] deploys {'sent': 241, 'deploy_ok': 241, 'ready': 241, 'max_deploy_ms': 81.2, 'max_ready_ms': 12165.1, 'errors': []}
+[1213.5 s] not accepted or not ready, at s: []
+[1224.0 s] 115 tables at entry 2919, not the same: []
+This run judges nothing.

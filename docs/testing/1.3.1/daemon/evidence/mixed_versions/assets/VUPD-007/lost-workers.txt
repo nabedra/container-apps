@@ -1,0 +1,46 @@
+candidate 7a6a6fb2c992998031b473a78670fceade086b1a, daemon 8f1494e13d3819e998d4b22dca381a57a0901456
+nca 1.2.12 (admin API v3) from fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928, with the key of this run 789653d88a94e8f3f8b9a85809fcceddec21a4e725b6bb2e3f04f3b7578159aa, 37240856 byt
+nca 1.3.1 (admin API v3) from e8c8dbbc8d72310ea0fc08ae17599bddf0f99841ea83da90161f22ff8f155871, with the key of this run 317d18ab02762d1cb6c9a4208c4883267b4f2a834556f81944a3f0e685609a4c, 41874064 byte
+[   0.0 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+ready
+[  11.9 s] machine 4 is off: exited
+[  14.9 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'suspect', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'updated', 5: 'updated'}
+[  15.1 s] nca update: version     1.2.12 / target      1.3.1 / state       updating / automatic   true
+[  17.2 s] machine 5 is off: exited
+[  17.2 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'suspect', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'waiting', 2: 'updating', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[  20.2 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.2.12', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'suspect', 'worker'), 5: ('1.2.12', 'suspect', 'worker')} {1: 'waiting', 2: 'updating', 3: 'waiting', 4: 'waiting', 5: 'waiting'}
+[  25.2 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'leader'), 2: ('1.3.1', 'active', 'follower'), 3: ('1.2.12', 'active', 'follower'), 4: ('1.2.12', 'suspect', 'worker'), 5: ('1.2.12', 'suspect', 'worker')} {1: 'waiting', 2: 'updated', 3: 'updating', 4: 'waiting', 5: 'waiting'}
+[  32.3 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'suspect', 'worker'), 5: ('1.2.12', 'suspect', 'worker')} {1: 'waiting', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  33.3 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'suspect', 'worker'), 5: ('1.2.12', 'suspect', 'worker')} {1: 'updating', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  40.4 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.2.12', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updating', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  41.4 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'active', 'worker'), 5: ('1.2.12', 'active', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[  92.7 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower'), 4: ('1.2.12', 'unreachable', 'worker'), 5: ('1.2.12', 'unreachable', 'worker')} {1: 'updated', 2: 'updated', 3: 'updated', 4: 'waiting', 5: 'waiting'}
+[ 107.8 s] nca machine remove 0000000000000004 --force: machine 0000000000000004 removed
+[ 107.9 s] nca machine remove 0000000000000005 --force: machine 0000000000000005 removed
+[ 107.9 s] updating None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower')} {1: 'updated', 2: 'updated', 3: 'updated'}
+[ 108.9 s] idle None voters 3 of 3 steady reduced zone protection {1: ('1.3.1', 'active', 'follower'), 2: ('1.3.1', 'active', 'leader'), 3: ('1.3.1', 'active', 'follower')} {1: 'updated', 2: 'updated', 3: 'updated'}
+[ 108.9 s] the update ends by itself: True
+[ 109.0 s] machines that are off: ['nca-vupd006-m5', 'nca-vupd006-m4']
+[ 109.0 s] the end: update over and 3 controllers ready: True
+version     1.3.1
+target      -
+state       idle
+automatic   true
+source      https://172.31.206.40:8443
+last check  2026-12-31T11:53:31Z
+result      nca 1.3.1 is a newer release; the cluster moves to it
+next check  2027-01-01T07:57:43Z
+
+MACHINE           ROLE        VERSION  STATE
+0000000000000001  controller  1.3.1    updated
+0000000000000002  controller  1.3.1    updated
+0000000000000003  controller  1.3.1    updated
+ID                ROLE        RAFT      STATE   ADDRESS             ZONE  ARCH   VERSION  INGRESS  LAST_SEEN             SANDBOXES
+0000000000000001  controller  follower  active  172.31.206.11:7400  -     amd64  1.3.1    true     2026-12-31T11:55:05Z  no: waiting for the cluster update or machine facts
+0000000000000002  controller  leader    active  172.31.206.12:7400  -     amd64  1.3.1    true     2026-12-31T11:55:05Z  no: waiting for the cluster update or machine facts
+0000000000000003  controller  follower  active  172.31.206.13:7400  -     amd64  1.3.1    false    2026-12-31T11:55:05Z  no: waiting for the cluster update or machine facts
+[ 118.5 s] requests {'sent': 2153, 'ok': 2153, 'failures': {}, 'max_ms': 1003.5}
+[ 118.5 s] deploys {'sent': 22, 'deploy_ok': 22, 'ready': 22, 'max_deploy_ms': 389.9, 'max_ready_ms': 17172.8, 'errors': []}
+[ 118.5 s] not accepted or not ready, at s: []
+[ 129.1 s] 115 tables at entry 327, not the same: []
+This run judges nothing.
