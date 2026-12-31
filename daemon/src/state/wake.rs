@@ -132,7 +132,7 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
     let Some((a, _)) = db::get_typed::<App>(c, Kind::App, "", app)? else {
         return Ok(WakeResult::NotWakeable);
     };
-    let Some((pod, _)) = db::get_typed::<Pod>(c, Kind::Pod, app, deploy::MAIN_POD)? else {
+    let Some((pod, current)) = db::get_typed::<Pod>(c, Kind::Pod, app, deploy::MAIN_POD)? else {
         return Ok(WakeResult::NotWakeable);
     };
     if !pod
@@ -164,8 +164,11 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
         });
     }
     // 1.2.3: a label group of the app at its quota starts no pod (`state::quota`).
+    // (1.3.1) A slot with a disk may be for the version before (`state::disk_slots`).
     let first = InstanceId::new(app, deploy::MAIN_POD, 0);
-    let need = super::quota::need(pod.resources.as_ref());
+    let due = super::disk_slots::of(c, &first)?.map_or(current, |slot| slot.due(current));
+    let starts = super::steps::runs(c, app, deploy::MAIN_POD, due)?.unwrap_or(pod);
+    let need = super::quota::need(starts.resources.as_ref());
     if super::quota::blocked(c, &first, &need)?.is_some() {
         return Ok(WakeResult::OverQuota);
     }

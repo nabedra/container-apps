@@ -1076,6 +1076,10 @@ pub(crate) fn resources_with_pool(
 ) -> Result<MachineResources> {
     let mut held = allocated_on(c, m.id, volumes)?;
     super::least::count(c, m.id, &mut held)?;
+    for (_, left) in super::disk_slots::kept_on(c, m.id)? {
+        held.cpu_milli = held.cpu_milli.saturating_add(left.cpu_milli);
+        held.memory_bytes = held.memory_bytes.saturating_add(left.memory_bytes);
+    }
     let mut res = resources(&m.info, controller, pool, held);
     if controller {
         res.responder_allocated = c

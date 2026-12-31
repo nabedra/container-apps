@@ -16,6 +16,7 @@ A bad update must not turn an app off. 1.2.6 gave a new version a trial beside t
 - Its disk takes one version at a time, so a short pause stays.
 - The machine with the disk downloads the new image while the old pod serves. The old pod stops only when the image is there. An image that can't be pulled for 10 minutes fails the deploy, and the old pod never stopped.
 - The old pod also goes on while the new version has no room: what is free once the old pod is gone, on the machine of a `local` volume or on any other for an external disk. The deploy waits, as it does for an app without a disk, and counts for machine scaling. If the room is lost in between, the new version has 10 minutes to find a place before the old one comes back.
+- The old version always gets back in. What its pod reserved on its machine is kept for it until the new version has passed there, so no other pod, job or sandbox takes it. Its quotas count it for as long, so no other app of the group takes that part, and one that was set or lowered meanwhile does not keep it out. `:stop`, going to sleep and removing the app give the room free.
 - The deploy has also failed when the new pod's container exits for the third time, is not ready 10 minutes after it was placed, or breaks requests in its first ten seconds. Those are judged by the same rule, against the old version's last minute. With one pod the new one gets all requests at once, and none is sent twice. With several, the others take the part of the old pods in a trial.
 - After a failure the new pod stops, and the old version starts in the same slot, with the same disk and the variables, secrets, volumes and image login it had. Nobody has to do anything. Other pods are not touched: those that passed stay on the new version, and the app's status says how many pods run which version, and what failed.
 - What was declared stays declared. The next deploy tries again. Stop and start, and `:restart`, bring back the version that worked last in each pod; only a deploy starts the declared one.
@@ -27,9 +28,9 @@ A bad update must not turn an app off. 1.2.6 gave a new version a trial beside t
 
 One new table, `disk_slot` (`daemon/src/state/disk_slots.rs`), with a row for each slot that has not passed the declared version yet:
 
-`app, pod, ordinal, runs, phase, at, machine, since, fetched, message, renew`
+`app, pod, ordinal, runs, phase, at, machine, since, fetched, message, renew, kept, kept_cpu, kept_memory, kept_max_cpu, kept_max_memory`
 
-`runs` is the last version that worked in this slot. The row keeps what `runs` needs: its template, image, image digest, secrets, connections and volumes. Its image counts as in use on the machine of the slot for as long as the row is there, so going back never waits for a download. A slot without a row runs the declared version.
+`runs` is the last version that worked in this slot. The row keeps what `runs` needs: its template, image, image digest, secrets, connections and volumes. Its image counts as in use on the machine of the slot for as long as the row is there, so going back never waits for a download. A slot without a row runs the declared version. `kept` is the machine that keeps the room of `runs` and how much that is, from the entry that stops its pod until the one that places it again. It counts as used on that machine, less what the slot's own pods have there, in the scheduler, in `Allocate`, for jobs and sandboxes and in what the API shows, and in the quotas of the app, there with its maximums and as one pod. The slot itself may use it, also where the machine has given more than it has.
 
 | Phase | The slot belongs to | Ends with |
 |---|---|---|
