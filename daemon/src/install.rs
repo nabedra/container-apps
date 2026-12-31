@@ -457,23 +457,26 @@ fn unmount_below(dirs: &[PathBuf], removed: &mut Vec<String>) -> Result<()> {
             std::thread::sleep(std::time::Duration::from_secs(1));
         }
         why.clear();
-        for path in mounts_below(dirs)? {
+        let mounted = mounts_below(dirs)?;
+        for path in &mounted {
             // A file server that is gone does not answer.
             let out = Command::new("timeout")
                 .args(["-k", "5", "30", "umount"])
-                .arg(&path)
+                .arg(path)
                 .env("LC_ALL", "C")
                 .output()?;
-            if out.status.success() {
-                removed.push(format!("mount {}", path.display()));
-            } else if matches!(out.status.code(), Some(124 | 137)) {
+            if matches!(out.status.code(), Some(124 | 137)) {
                 silent = true;
                 why.push(format!("{}: no answer in 30 s", path.display()));
-            } else {
+            } else if !out.status.success() {
                 why.push(String::from_utf8_lossy(&out.stderr).trim().to_string());
             }
         }
-        if mounts_below(dirs)?.is_empty() {
+        // One without an answer can be gone all the same.
+        let left = mounts_below(dirs)?;
+        let gone = mounted.iter().filter(|path| !left.contains(path));
+        removed.extend(gone.map(|path| format!("mount {}", path.display())));
+        if left.is_empty() {
             return Ok(());
         }
     }
@@ -484,13 +487,10 @@ fn unmount_below(dirs: &[PathBuf], removed: &mut Vec<String>) -> Result<()> {
     };
     let left = mounts_below(dirs)?;
     let paths = list(&left, " ");
-    let todo = match silent {
-        true => format!("If its file server is gone, let go of it with `umount -l {paths}`"),
-        false => format!("Stop what uses it (`fuser -vm {paths}` lists that)"),
-    };
     Err(Error::unavailable(format!(
-        "{} can't be unmounted ({}), so nothing in {} and {CONFIG_DIR} was deleted. {todo}, then \
-         run `nca uninstall --purge` again",
+        "{} can't be unmounted ({}), so nothing in {} and {CONFIG_DIR} was deleted. Stop what \
+         uses it (`fuser -vm {paths}` lists that) or, if its file server is gone, let go of it \
+         with `umount -l {paths}`. Then run `nca uninstall --purge` again",
         list(&left, " and "),
         why.join("; "),
         list(dirs, ", "),
