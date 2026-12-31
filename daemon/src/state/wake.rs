@@ -111,9 +111,12 @@ pub(super) fn check_incoming(c: &Connection, id: &str, declared: &Value) -> Resu
 
 /// The apply of `WakeApp`.
 pub(super) fn wake(ctx: &Ctx<'_>, app: &str) -> Response {
-    let result = decide(ctx.c, ctx.at, app)?;
+    let mut result = decide(ctx.c, ctx.at, app)?;
     if result == WakeResult::Started {
         workloads::scale(ctx, app, deploy::MAIN_POD, 1, None)?;
+        if disk_slots::switching(ctx.c, app, ctx.at, true)? {
+            result = WakeResult::Updating;
+        }
     }
     Ok(Outcome::Wake { result })
 }
@@ -137,7 +140,7 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
         .as_ref()
         .is_some_and(|p| p.min_replicas == 0)
     {
-        let switching = !a.stopped && disk_slots::switching(c, app, now)?;
+        let switching = !a.stopped && disk_slots::switching(c, app, now, false)?;
         return Ok(if switching {
             WakeResult::Switching
         } else {
@@ -154,7 +157,11 @@ fn decide(c: &Connection, now: Millis, app: &str) -> Result<WakeResult> {
         return Ok(WakeResult::Stopped);
     }
     if pod.replicas > 0 {
-        return Ok(WakeResult::Running);
+        return Ok(if disk_slots::switching(c, app, now, true)? {
+            WakeResult::Updating
+        } else {
+            WakeResult::Running
+        });
     }
     // 1.2.3: a label group of the app at its quota starts no pod (`state::quota`).
     let first = InstanceId::new(app, deploy::MAIN_POD, 0);

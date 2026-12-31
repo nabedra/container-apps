@@ -80,13 +80,13 @@ pub struct Past(Mutex<Replies>, AtomicU64);
 
 #[derive(Default)]
 struct Replies {
-    buckets: [(u64, u64, u64); 7],
+    /// When, how many requests, how many of them broke, and (1.3.1) how many waited for an answer at
+    /// once, at most.
+    buckets: [(u64, u64, u64, u64); 7],
     answer: u64,
     slow: u64,
     /// (1.3.1) The longest that an answer took in the last minute (ms), and when it came.
     longest: (u64, u64),
-    /// (1.3.1) The most requests that waited for an answer at once in the last minute, and when.
-    most: (u64, u64),
     line: Weak<Semaphore>,
 }
 
@@ -95,6 +95,11 @@ impl Replies {
     /// this one is left, when it last answered.
     fn end(&self, now: u64, reserve: bool) -> u64 {
         if reserve { now } else { self.answer }
+    }
+
+    /// (1.3.1) The most requests that waited at once in the last minute in which there were any.
+    fn most(&self) -> u64 {
+        self.buckets.iter().map(|b| b.3).fold(0, u64::max)
     }
 }
 
@@ -107,10 +112,11 @@ impl Past {
             let stamp = now / BUCKET;
             let bucket = &mut r.buckets[(stamp % 7) as usize];
             if bucket.0 != stamp {
-                *bucket = (stamp, 0, 0);
+                *bucket = (stamp, 0, 0, 0);
             }
             bucket.1 += 1;
             bucket.2 += u64::from(broke.is_some());
+            bucket.3 = bucket.3.max(self.1.load(Relaxed));
         }
         let took = now.saturating_sub(asked_at);
         let answered = matches!(broke, None | Some(Broke::Answer(_)));
@@ -123,10 +129,6 @@ impl Past {
         if took > QUICK || !answered {
             r.slow = now;
         }
-        let waiting = self.1.load(Relaxed);
-        if waiting >= r.most.0 || now.saturating_sub(r.most.1) > REMEMBERED {
-            r.most = (waiting, now);
-        }
     }
 
     /// (1.3.1) The line of the requests that wait because one version takes the place of another. As
@@ -136,7 +138,7 @@ impl Past {
     pub fn line(&self) -> Arc<Semaphore> {
         let mut r = lock(&self.0);
         r.line.upgrade().unwrap_or_else(|| {
-            let line = Arc::new(Semaphore::new(r.most.0.max(AT_ONCE) as usize));
+            let line = Arc::new(Semaphore::new(r.most().max(AT_ONCE) as usize));
             r.line = Arc::downgrade(&line);
             line
         })
@@ -149,7 +151,9 @@ impl Past {
         r.buckets
             .iter()
             .filter(|(at, ..)| end.saturating_sub(*at) < 7)
-            .fold((0, 0), |(a, b), (_, asked, broken)| (a + asked, b + broken))
+            .fold((0, 0), |(a, b), (_, asked, broken, _)| {
+                (a + asked, b + broken)
+            })
     }
 
     fn quick(&self, now: u64, reserve: bool) -> bool {
@@ -175,13 +179,13 @@ impl Past {
             buckets: r
                 .buckets
                 .iter()
-                .filter(|(_, n, _)| *n > 0)
-                .map(|(at, n, b)| (now.saturating_sub(*at * BUCKET), *n, *b))
+                .filter(|(_, n, ..)| *n > 0)
+                .map(|(at, n, b, _)| (now.saturating_sub(*at * BUCKET), *n, *b))
                 .collect(),
             answer: age(r.answer),
             slow: age(r.slow),
             silence: true,
-            most: r.most.0,
+            most: r.most(),
         }
     }
 
@@ -194,12 +198,11 @@ impl Past {
         for (age, n, b) in history.buckets {
             if history.silence || !slow {
                 let at = time(age) / BUCKET;
-                r.buckets[(at % 7) as usize] = (at, n, b);
+                r.buckets[(at % 7) as usize] = (at, n, b, history.most);
             }
         }
         r.answer = history.answer.map_or(0, time);
         r.slow = history.slow.map_or(0, time);
-        r.most = (history.most, r.answer);
     }
 }
 
@@ -896,6 +899,7 @@ impl Asked {
                 () = self.has_stopped(), if back && !in_a_step => {
                     // Nobody knows what would have become of it.
                     self.told = true;
+                    drop(self.turn.take());
                     self.release();
                     return true;
                 }

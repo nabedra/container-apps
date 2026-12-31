@@ -716,6 +716,9 @@ impl Trip<'_> {
                             (end, late) = (began + SWITCH, "no ready upstream");
                             line = self.domain.line(self.visitor.https, &self.path);
                         }
+                        Woken::Asked(Some(WakeResult::Updating)) => {
+                            line = self.domain.line(self.visitor.https, &self.path);
+                        }
                         Woken::NoDaemon => return Err(unavailable("no ready upstream")),
                         Woken::Asked(Some(WakeResult::Started | WakeResult::Running) | None) => {}
                     }

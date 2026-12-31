@@ -581,10 +581,12 @@ const SWITCHES_MS: Millis = 15_000;
 
 /// Whether a slot of the app has no ready pod because of its update: the old one stopped for the
 /// declared version, or that one failed and the one before starts again. Once a pod that came back
-/// has exited or stopped being ready, the app is down for another reason.
-pub(super) fn switching(c: &Connection, app: &str, now: Millis) -> Result<bool> {
+/// has exited or stopped being ready, the app is down for another reason. `sleeps`: a request waits
+/// for a pod of this app in any case, and the first one of a deploy may start the declared version
+/// long after that.
+pub(super) fn switching(c: &Connection, app: &str, now: Millis, sleeps: bool) -> Result<bool> {
     for (i, slot) in rows(c, Some((app, deploy::MAIN_POD)))? {
-        let recent = now.saturating_sub(slot.since) < SWITCHES_MS;
+        let recent = sleeps || now.saturating_sub(slot.since) < SWITCHES_MS;
         if recent && slot.phase == Phase::Try {
             return Ok(true);
         }
