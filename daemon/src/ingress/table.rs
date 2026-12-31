@@ -284,8 +284,8 @@ const PASSED_OVER: u64 = 10_000;
 
 impl Route {
     /// `old`: not to a version on trial, because the request failed there. `who`: in a rollout
-    /// with steps.
-    fn way(&self, who: Option<&Who>, old: bool, now: u64) -> Way {
+    /// with steps. `again`: the request can be sent again.
+    fn way(&self, who: Option<&Who>, old: bool, again: bool, now: u64) -> Way {
         if who.is_some()
             && let Some(t) = &self.trial
             && t.share.as_ref().is_some_and(|share| share.is_open_to(who))
@@ -301,7 +301,7 @@ impl Route {
         let new = new.filter(|t| {
             let takes = || match &t.share {
                 Some(share) => !t.trial.has_failed() && share.covers(who),
-                None => t.trial.takes(t.pods.len() as u64, t.of.into(), now),
+                None => (t.trial).takes(t.pods.len() as u64, t.of.into(), again, now),
             };
             !old && (self.pods.is_empty() || takes())
         });
@@ -315,7 +315,12 @@ impl Route {
 impl Domain {
     /// Count once on the selected route, before waiting for a pod. Retries reuse this guard.
     /// The last is for the retries: who asks, in a rollout with steps.
-    pub fn begin(&self, https: bool, request: &Request<()>) -> (Open, Way, Option<Who>) {
+    pub fn begin(
+        &self,
+        https: bool,
+        request: &Request<()>,
+        again: bool,
+    ) -> (Open, Way, Option<Who>) {
         let route = self.route(https, request.uri().path());
         let now = clock::now();
         let open = Open {
@@ -326,19 +331,19 @@ impl Domain {
             return (open, Way::Nowhere, None);
         };
         let Some(share) = route.trial.as_ref().and_then(|t| t.share.as_ref()) else {
-            return (open, route.way(None, false, now), None);
+            return (open, route.way(None, false, again, now), None);
         };
         if share.opens(request.uri().query()) {
             return (open, Way::Link(share.pass(&route.path, https)), None);
         }
         let who = share.who(request.headers());
-        let way = route.way(Some(&who), false, now);
+        let way = route.way(Some(&who), false, again, now);
         (open, way, Some(who))
     }
 
-    pub fn way(&self, https: bool, path: &str, who: Option<&Who>, old: bool) -> Way {
+    pub fn way(&self, https: bool, path: &str, who: Option<&Who>, old: bool, again: bool) -> Way {
         self.route(https, path)
-            .map_or(Way::Nowhere, |r| r.way(who, old, clock::now()))
+            .map_or(Way::Nowhere, |r| r.way(who, old, again, clock::now()))
     }
 
     /// (1.3.1) A place in the line of the requests that wait for the next pod, see [`Past::line`].

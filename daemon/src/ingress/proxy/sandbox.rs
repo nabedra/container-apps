@@ -34,7 +34,7 @@ pub(super) async fn route(
         return answer;
     }
 
-    *open = Some(domain.begin(true, &request).0);
+    *open = Some(domain.begin(true, &request, false).0);
     let query = request
         .uri()
         .query()
@@ -93,6 +93,7 @@ pub(super) async fn route(
         path: request.uri().path().into(),
         domain,
         who: None,
+        again: false,
     };
     let whole = body.as_ref().is_none_or(Body::is_end_stream);
     let mut request = prepare(visitor, request, whole, &sent_host, upgrade);
