@@ -15,7 +15,8 @@
     outside        the same losses with no update at all: what the others are compared with. It judges nothing
 
 JUDGE=count prints PASS and FAIL. JUDGE=control is the negative control: a version from before the fix has to get stuck. After that the
-script WAY_OUT, if there is one, runs on the machines. Otherwise the run judges nothing."""
+script WAY_OUT, if there is one, runs on the machines. Otherwise the run judges nothing. EASY=1, for trials with a version from before the
+fix: the update starts only when the lost controller is replaced, so that the whole check runs."""
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,7 @@ from live import (BUILD, CONTROLLERS, FROM, OUT, PREFIX, SUBNET, TARGET, ALL, Lo
 import before  # noqa: E402
 
 CASE, JUDGE = os.environ["CASE"], os.environ.get("JUDGE", "")
+EASY = not JUDGE and os.environ.get("EASY")
 SIZE = (BUILD / TARGET / "nca-linux-amd64").stat().st_size
 # s from the loss, or from the start of the update, until a person acts. In `mixed` a machine with the old version can only join
 # while another one still has it.
@@ -458,7 +460,7 @@ def main():
             say(f"no client starts it: the daily check is due in {due - time.time():.0f} s")
             until("the daily check", lambda: ask("/v3/update")["target"], due - time.time() + 90, 1)
             check(1, "the cluster's own check starts it within 60 s of its time", time.time() - due <= 60, f"{time.time() - due:.0f} s")
-        else:
+        elif not EASY:
             start()
         waits_from = time.time()
         if CASE == "worker":
@@ -468,8 +470,9 @@ def main():
     else:
         if when == 0:
             source("rate", SIZE // 40)
-        start()
-        hold(when, 40)
+        if not EASY:
+            start()
+            hold(when, 40)
         lose(lost)
         off_ever[lost] = waits_from = off[lost]
     source("rate", 8000000)
@@ -491,6 +494,9 @@ def main():
             join(version, "worker" if CASE == "worker" else "controller")
         if CASE != "worker":
             voters = voters - {lost} | ({6} if "join" in act else set())
+        if EASY:
+            say("the voters are there:", bool(watch(60, lambda u, c, m: set(c["voter_ids"]) == {ids[n] for n in voters} and c["voters_ready"] == len(voters))))
+            start()
         done, limit = time.time(), 600 if JUDGE == "control" else 300
         over = watch(limit, ended(voters))
         if CASE == "change":
@@ -512,6 +518,8 @@ def main():
         CONTROLLERS.discard(lost)
         CONTROLLERS.add(spare)
         voices.listen(spare)
+        if EASY:
+            start()
         over = watch(300, moved_all(voters))
         check(1, "and 3 minutes later every machine that is there runs the new version", over and voted and over - voted <= 180, over and voted and f"{over - voted:.0f} s")
     if JUDGE == "control":
