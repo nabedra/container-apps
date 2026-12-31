@@ -787,7 +787,7 @@ pub fn uninstall(data_dir: &Path, binary: &Path) -> Vec<String> {
             removed.push(format!("file {}", file.display()));
         }
     }
-    let _ = std::fs::remove_dir_all(Files::new(data_dir).dir);
+    let _ = crate::install::delete_dir(&Files::new(data_dir).dir);
     removed
 }
 
