@@ -19,12 +19,12 @@
 use super::SignedRelease;
 use super::release::Release;
 use super::source::{Problem, Source};
+use crate::Result;
 use crate::cluster::voters::LOSS;
 use crate::leader::{LeaderContext, LeaderTask};
 use crate::state::StateReader;
 use crate::state::update::{Plan, Target};
 use crate::types::*;
-use crate::{Error, Result};
 use async_trait::async_trait;
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};

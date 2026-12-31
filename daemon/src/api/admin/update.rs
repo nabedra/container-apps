@@ -37,20 +37,8 @@ pub(super) async fn waits(r: &Req) -> crate::Result<Option<String>> {
         return Ok(None);
     }
     if !leader.is_self {
-        let ask = async {
-            let (get, path) = (&Method::GET, "/v3/update");
-            let (no_headers, id) = (HeaderMap::new(), Some(r.request_id.as_str()));
-            let (ctx, to) = (&r.ctx, leader.addr);
-            let empty = Bytes::new();
-            let answer =
-                relay::forward_to(ctx, cluster, to, get, path, &no_headers, empty, true, id)
-                    .await?;
-            let body = http::read_body(answer.into_body(), http::ADMIN_BODY_LIMIT).await?;
-            let status: serde_json::Value = serde_json::from_slice(&body)?;
-            let reason = status["reason"].as_str().map(str::to_string);
-            crate::Result::Ok(reason.filter(|_| status["state"] == "updating"))
-        };
-        let word = tokio::time::timeout(LEADER_WORD, ask).await;
+        let word = leader_says(r, cluster, leader.addr);
+        let word = tokio::time::timeout(LEADER_WORD, word).await;
         return Ok(word.ok().and_then(|answer| answer.ok()).flatten());
     }
     let now = now_ms();
@@ -61,6 +49,29 @@ pub(super) async fn waits(r: &Req) -> crate::Result<Option<String>> {
             && seen.map_or(!m.reachable, |at| now - at >= window.as_millis() as i64)
     };
     state.update_waits(&raft.committed_membership().voters, &away)
+}
+
+async fn leader_says(
+    r: &Req,
+    cluster: &crate::NodeCluster,
+    leader: std::net::SocketAddr,
+) -> crate::Result<Option<String>> {
+    let answer = relay::forward_to(
+        &r.ctx,
+        cluster,
+        leader,
+        &Method::GET,
+        "/v3/update",
+        &HeaderMap::new(),
+        Bytes::new(),
+        true,
+        Some(&r.request_id),
+    )
+    .await?;
+    let body = http::read_body(answer.into_body(), http::ADMIN_BODY_LIMIT).await?;
+    let status: serde_json::Value = serde_json::from_slice(&body)?;
+    let reason = status["reason"].as_str().map(str::to_string);
+    Ok(reason.filter(|_| status["state"] == "updating"))
 }
 
 /// Asks the source on the controller that got the call, commits what it found (which starts the
