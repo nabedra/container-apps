@@ -1,12 +1,23 @@
 #!/bin/bash
 # bash build.sh OUT NCA [CONTROL]: the published 1.2.12 and the given builds of 1.3.1, all with one release key of this run.
+#   FROM=1.3.1       another published version to start from
+#   FROM_NCA=FILE    a build to start from, instead of a published version
+# The version of NCA is what its program says.
 set -euo pipefail
 out=$(realpath -m "$1") new=$(realpath "$2") control=${3:-}
+target=$("$new" version | awk '{print $2}')
+from=${FROM:-1.2.12}
+[[ -z ${FROM_NCA:-} ]] || from=$("$FROM_NCA" version | awk '{print $2}')
+[[ $from != "$target" ]]
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-tag=v1.2.12
-binary=fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928
+# With a build to start from, the published program only gives the place of the release key.
+case $from in
+1.3.1) tag=v1.3.1 binary=d02255cb80b806230fcc551ccd2587d6bb9fc7bccb11486abaff190dbaa1a33f ;;
+*) tag=v1.2.12 binary=fec462439cefbecd107591e11b11a56039a3313d72897bb99ce52731a4d67928 ;;
+esac
 umask 077
-mkdir -p "$out"/{published,1.2.12,1.3.1}
+mkdir -p "$out/published" "$out/$from" "$out/$target"
+echo "$from $target" >"$out/VERSIONS"
 git rev-parse -q --verify "$tag^{commit}" >/dev/null ||
     git fetch -q --depth 1 https://github.com/nabedra/container-apps "refs/tags/$tag:refs/tags/$tag"
 echo "$tag $(git rev-parse "$tag^{commit}")"
@@ -42,8 +53,10 @@ PY
     chmod 755 "$2"
     echo "$("$2" version) from $(sha256sum <"$1" | cut -d' ' -f1), with the key of this run $(sha256sum <"$2" | cut -d' ' -f1), $(stat -c %s "$2") bytes"
 }
-own "$out/published/nca-linux-amd64" "$out/1.2.12/nca-linux-amd64"
-own "$new" "$out/1.3.1/nca-linux-amd64"
+own "${FROM_NCA:-$out/published/nca-linux-amd64}" "$out/$from/nca-linux-amd64"
+own "$new" "$out/$target/nca-linux-amd64"
 [[ -z $control ]] || own "$control" "$out/control/nca-linux-amd64"
-mkdir "$out/src-1.2.12"
-git archive "$tag" sdk/python | tar -C "$out/src-1.2.12" -xf -
+mkdir "$out/src-$from"
+sdk=$tag
+[[ -z ${FROM_NCA:-} ]] || sdk=HEAD
+git archive "$sdk" sdk/python | tar -C "$out/src-$from" -xf -

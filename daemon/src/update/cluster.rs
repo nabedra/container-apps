@@ -7,12 +7,22 @@
 //! [`WORKERS_PART`] at a time. A machine is done when it reported the target as an active
 //! member (`machine::Report`), and the next controller moves only when every member of the
 //! Raft group that already moved has caught up with the log.
+//!
+//! A controller that is lost meanwhile is replaced as at any other time (`cluster::voters`).
+//! No controller moves while the voting group changes, and the group does not change while one
+//! moves. Each side looks again when it writes, under one lock and with the whole log applied
+//! (`raft::voters`). Neither waits for the other for good: a change that is open is finished
+//! whatever the update does, and a move ends by itself: done, failed or, when the controller
+//! is lost, given up. The release may be what took it down, so the others go on without it only
+//! while a controller that runs the target is reachable. Else the update stays stopped.
 
 use super::SignedRelease;
 use super::release::Release;
 use super::source::{Problem, Source};
 use crate::Result;
+use crate::cluster::voters::LOSS;
 use crate::leader::{LeaderContext, LeaderTask};
+use crate::scheduler::liveness::failure_detection_period;
 use crate::state::StateReader;
 use crate::state::update::{Plan, Target};
 use crate::types::*;
@@ -30,6 +40,33 @@ const SILENT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// A machine that was told to move and says nothing for this long has failed. Longer than the
 /// longest download (`source`), the restart and the guard together.
 const MOVE_TIMEOUT: Duration = Duration::from_secs(45 * 60);
+
+/// How the reason starts for a controller that was lost or removed while it moved: the update
+/// goes on by itself once a controller that runs the target is reachable.
+const LOST: &str = "it was lost on its way to nca";
+/// The same for one that ran the target already, as the last that could be reached.
+const LOST_AFTER: &str = "was lost or removed after it moved to nca";
+
+/// Why such a controller is given up. `proven`: another one that runs `version` is reachable.
+pub(crate) fn lost(version: &str, proven: bool) -> String {
+    let next = "`nca update` tries again once the voting group is whole";
+    if proven {
+        format!(
+            "{LOST} {version}; the others go on while a controller that runs it is reachable, \
+             else {next}"
+        )
+    } else {
+        format!("{LOST} {version} and no reachable controller runs {version} yet: {next}")
+    }
+}
+
+/// Why the update stops when the last reachable controller that runs `version` is removed.
+pub(crate) fn lost_after(version: &str) -> String {
+    format!(
+        "{LOST_AFTER} {version}, and no other reachable controller runs {version}: `nca update` \
+         tries again once the voting group is whole"
+    )
+}
 
 /// The first check after `base`: a fixed time of day (of each [`CHECK_INTERVAL`]) that depends
 /// on the cluster's id, so that clusters are spread over the day.
@@ -79,10 +116,14 @@ pub async fn check(
 
 #[derive(Default)]
 pub struct UpdateTask {
+    /// Since when this machine leads.
+    leads: Option<Instant>,
     /// The scheduled check that runs now, beside the moves.
     checking: Option<tokio::task::JoinHandle<()>>,
     /// Since when a machine that moves is not reachable.
     silent: HashMap<MachineId, Instant>,
+    /// Since when a voter waits for its turn because the voting group grows.
+    growing: Option<Instant>,
 }
 
 impl Drop for UpdateTask {
@@ -104,12 +145,14 @@ impl LeaderTask for UpdateTask {
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        self.leads.get_or_insert_with(Instant::now);
         let plan = ctx.state.update_plan()?;
         self.schedule(ctx, &plan).await?;
         match &plan.target {
             Some(target) => self.advance(ctx, &plan, target).await,
             None => {
                 self.silent.clear();
+                self.growing = None;
                 Ok(())
             }
         }
@@ -119,6 +162,26 @@ impl LeaderTask for UpdateTask {
 async fn propose(ctx: &LeaderContext, op: UpdateOp) -> Result<()> {
     ctx.propose(Command::Update { op }).await??;
     Ok(())
+}
+
+/// Goes on with the release that the cluster was moving to, as a check does that finds it again.
+/// One that a check would refuse for the machines there are now stays stopped.
+async fn go_on(ctx: &LeaderContext, target: &Target) -> Result<()> {
+    let (_, versions, architectures) = ctx.state.update_inputs()?;
+    let Some(release) = (target.release.verify().ok())
+        .filter(|release| release.offers(&versions, &architectures) == Ok(true))
+    else {
+        return Ok(());
+    };
+    let found = UpdateFound::Offer {
+        version: release.version,
+        updates_from: release.updates_from,
+        release: target.release.clone(),
+        leader: target.leader,
+    };
+    let by_hand = true;
+    let op = UpdateOp::Checked { by_hand, found };
+    ctx.raft.go_on(&target.version, op).await
 }
 
 impl UpdateTask {
@@ -167,8 +230,18 @@ impl UpdateTask {
             })
             .map(|m| m.id)
             .collect();
-        self.give_up(ctx, plan, &up).await?;
+        let membership = ctx.raft.membership();
+        let voters: BTreeSet<MachineId> = membership.voters.iter().copied().collect();
+        // A controller that runs the target and is reachable is the sign that the release works.
+        let moved = |m: &&MachineRecord| !older(m) && controllers.contains(&m.id);
+        let proven = machines.iter().filter(moved).any(|m| up.contains(&m.id));
+        self.give_up(ctx, plan, target, &up, &controllers, proven)
+            .await?;
         if target.stopped {
+            let says = |text: &str| target.reason.as_ref().is_some_and(|r| r.contains(text));
+            if proven && (says(LOST) || says(LOST_AFTER)) {
+                return go_on(ctx, target).await;
+            }
             return Ok(());
         }
         let moving: BTreeSet<MachineId> = plan.moving.iter().map(|m| m.machine).collect();
@@ -181,8 +254,6 @@ impl UpdateTask {
             limit,
         };
 
-        let membership = ctx.raft.membership();
-        let voters: BTreeSet<MachineId> = membership.voters.iter().copied().collect();
         let member = |id: &MachineId| voters.contains(id) || membership.learners.contains(id);
         let current = |id: &MachineId| {
             up.contains(id) && (*id == ctx.me || !member(id) || ctx.raft.is_caught_up(*id))
@@ -198,6 +269,33 @@ impl UpdateTask {
             });
             if !moving.is_empty() || moved_behind || !quorum_without(next.id, &voters, &current) {
                 return Ok(());
+            }
+            // Those that moved are all away: this release does not take another one down.
+            if !proven && machines.iter().any(|m| moved(&m)) {
+                return Ok(());
+            }
+            // A new leader takes a machine for gone until it hears from it (`scheduler::liveness`),
+            // also one that is about to complete the voting group.
+            let period = failure_detection_period(&ctx.cfg);
+            let heard = |id: &MachineId| {
+                up.contains(id)
+                    && (*id == ctx.me
+                        || !member(id)
+                        || ctx.raft.acked_within(*id, period) == Some(true))
+            };
+            if self.leads.is_some_and(|since| since.elapsed() < period)
+                && !controllers.iter().chain(&membership.learners).all(heard)
+            {
+                return Ok(());
+            }
+            // A bigger group can spare a voter. One that never gets there does not hold up the
+            // update for good.
+            if crate::cluster::voters::growing(&ctx.state, &ctx.raft, &membership)? {
+                if self.growing.get_or_insert_with(Instant::now).elapsed() < SILENT_TIMEOUT {
+                    return Ok(());
+                }
+            } else {
+                self.growing = None;
             }
             if next.id == ctx.me && voters.len() > 1 {
                 let heir = machines
@@ -232,25 +330,36 @@ impl UpdateTask {
         Ok(())
     }
 
-    /// A machine that was told to move and never comes back stops the update too.
+    /// A machine that was told to move and never comes back stops the update too. A controller
+    /// is lost as at any other time (`cluster::voters`), and once that is recorded the voting
+    /// group can change.
     async fn give_up(
         &mut self,
         ctx: &LeaderContext,
         plan: &Plan,
+        target: &Target,
         up: &BTreeSet<MachineId>,
+        controllers: &BTreeSet<MachineId>,
+        proven: bool,
     ) -> Result<()> {
+        // Without its quorum this leader can't tell who is away.
+        let quorum = ctx.raft.quorum_lease(ctx.term).is_some_and(|l| l.holds);
+        let moves = |id: &MachineId| plan.moving.iter().any(|m| m.machine == *id);
         self.silent
-            .retain(|id, _| !up.contains(id) && plan.moving.iter().any(|m| m.machine == *id));
+            .retain(|id, _| quorum && moves(id) && !up.contains(id));
         for m in &plan.moving {
             let minutes = |d: Duration| d.as_secs() / 60;
-            let silent = !up.contains(&m.machine)
-                && self
-                    .silent
-                    .entry(m.machine)
-                    .or_insert_with(Instant::now)
-                    .elapsed()
-                    >= SILENT_TIMEOUT;
-            let reason = if silent {
+            let id = m.machine;
+            let silent = match up.contains(&id) {
+                true => Duration::ZERO,
+                false => self.silent.entry(id).or_insert_with(Instant::now).elapsed(),
+            };
+            let reason = if controllers.contains(&id)
+                && silent >= LOSS
+                && ctx.raft.acked_within(id, LOSS) != Some(true)
+            {
+                lost(&target.version, proven)
+            } else if silent >= SILENT_TIMEOUT {
                 format!(
                     "the machine has not been reachable for {} minutes",
                     minutes(SILENT_TIMEOUT)
@@ -264,7 +373,7 @@ impl UpdateTask {
                 continue;
             };
             let op = UpdateOp::Failed {
-                machine: m.machine,
+                machine: id,
                 attempt: m.attempt,
                 reason,
             };
@@ -276,15 +385,13 @@ impl UpdateTask {
 
 /// Whether the voters keep a majority while `machine` restarts. A group too small to spare a
 /// voter (one or two) moves all the same once its others are fine: it has no better moment.
-fn quorum_without(
+/// A standby stays while a voter is missing: it may be the one that takes the vote.
+pub(crate) fn quorum_without(
     machine: MachineId,
     voters: &BTreeSet<MachineId>,
     fine: &impl Fn(&MachineId) -> bool,
 ) -> bool {
-    if !voters.contains(&machine) {
-        return true;
-    }
     let others = voters.iter().filter(|v| **v != machine);
     let up = others.clone().filter(|v| fine(v)).count();
-    up > voters.len() / 2 || up == others.count()
+    up == others.count() || voters.contains(&machine) && up > voters.len() / 2
 }

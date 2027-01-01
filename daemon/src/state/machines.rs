@@ -126,6 +126,7 @@ pub(crate) fn register(
     super::sandboxes::check_reader(ctx.c, info)?;
     super::steps::check_reader(ctx.c, info, control_plane)?;
     super::disk_slots::check_reader(ctx.c, info)?;
+    super::update::check_reader(ctx.c, info)?;
     if !super::zones::configured(ctx.c)?.is_empty() {
         super::zones::require_version(info)?;
     }
@@ -309,6 +310,7 @@ pub(crate) fn set_state(
             super::sandboxes::check_reader(ctx.c, &m.info)?;
             super::steps::check_reader(ctx.c, &m.info, is_controller(ctx.c, id)?)?;
             super::disk_slots::check_reader(ctx.c, &m.info)?;
+            super::update::check_reader(ctx.c, &m.info)?;
             ctx.event(
                 event_type::MACHINE_JOINED,
                 joined_data(id, &m.info, is_controller(ctx.c, id)?),

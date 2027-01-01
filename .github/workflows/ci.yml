@@ -313,9 +313,21 @@ jobs:
           export NCA_ENDPOINT="https://$address"
           NCA_API_KEY=$(cat "$RUNNER_TEMP/cor007/api-key") python3 scripts/ci/sdk_package_check.py --require-smoke \
             2>&1 | tee "$RUNNER_TEMP/sdk-package-cluster.log"
+      # A sandbox runs on without the daemon, and its file system is mounted in the data directory. The
+      # engine comes from the published release of this version: before that there is none to try.
+      - name: A sandbox that still runs when everything is purged
+        continue-on-error: true
+        run: |
+          test -e /dev/kvm || { echo "no /dev/kvm on this runner"; exit 0; }
+          sudo nca box new smoke
+          sudo nca box run smoke -- uname -a
       - name: nca uninstall --purge, then set up again
         if: ${{ !cancelled() }}
         run: |
+          systemctl list-units --no-legend 'nca-sandbox@*.service'
+          grep ' /var/lib/nca' /proc/self/mountinfo || true
+          sudo nca uninstall --purge
+          # Again, as after one that failed.
           sudo nca uninstall --purge
           # 1.0.0 left the Docker network nca behind, and enrolling again then failed.
           absent() { if "$@" >/dev/null 2>&1; then echo "left behind: $*" >&2; exit 1; fi; }
@@ -324,6 +336,8 @@ jobs:
           absent sudo docker network inspect nca
           absent sh -c "sudo nft list tables | grep -qE '(inet|netdev) nca'"
           absent ip link show nca-wg
+          absent sh -c "systemctl list-units --no-legend 'nca-sandbox@*.service' | grep -q ."
+          absent grep -q ' /var/lib/nca' /proc/self/mountinfo
           absent sudo test -e /var/lib/nca
           absent sudo test -e /etc/nca
           addr=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
