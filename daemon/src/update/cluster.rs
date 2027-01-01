@@ -22,6 +22,7 @@ use super::source::{Problem, Source};
 use crate::Result;
 use crate::cluster::voters::LOSS;
 use crate::leader::{LeaderContext, LeaderTask};
+use crate::scheduler::liveness::failure_detection_period;
 use crate::state::StateReader;
 use crate::state::update::{Plan, Target};
 use crate::types::*;
@@ -115,6 +116,8 @@ pub async fn check(
 
 #[derive(Default)]
 pub struct UpdateTask {
+    /// Since when this machine leads.
+    leads: Option<Instant>,
     /// The scheduled check that runs now, beside the moves.
     checking: Option<tokio::task::JoinHandle<()>>,
     /// Since when a machine that moves is not reachable.
@@ -142,6 +145,7 @@ impl LeaderTask for UpdateTask {
     }
 
     async fn tick(&mut self, ctx: &LeaderContext) -> Result<()> {
+        self.leads.get_or_insert_with(Instant::now);
         let plan = ctx.state.update_plan()?;
         self.schedule(ctx, &plan).await?;
         match &plan.target {
@@ -268,6 +272,20 @@ impl UpdateTask {
             }
             // Those that moved are all away: this release does not take another one down.
             if !proven && machines.iter().any(|m| moved(&m)) {
+                return Ok(());
+            }
+            // A new leader takes a machine for gone until it hears from it (`scheduler::liveness`),
+            // also one that is about to complete the voting group.
+            let period = failure_detection_period(&ctx.cfg);
+            let heard = |id: &MachineId| {
+                up.contains(id)
+                    && (*id == ctx.me
+                        || !member(id)
+                        || ctx.raft.acked_within(*id, period) == Some(true))
+            };
+            if self.leads.is_some_and(|since| since.elapsed() < period)
+                && !controllers.iter().chain(&membership.learners).all(heard)
+            {
                 return Ok(());
             }
             // A bigger group can spare a voter. One that never gets there does not hold up the
