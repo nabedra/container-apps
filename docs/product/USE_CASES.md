@@ -28,7 +28,7 @@ I run my own apps on Linux machines I control.
 - 🟢 I can run a job on a schedule or by hand, and see every run. [VRUN-001], [VRUN-002]
 - 🟡 My app keeps its files through restarts and updates, and an external disk follows it between machines, with NCA creating that disk for me on AWS. *AWS disks and shared files passed. We still need to verify that two machines cannot write to the same private disk after a network failure.* [REC-020], [VVOL-001], [VAWS-003], [VAWS-004]
 - 🟢 If I lose the cluster, a backup brings back my apps and secrets. It doesn't hold my apps' files. [REC-027], [REC-028]
-- 🟢 NCA updates itself. It checks every day, and my apps and deploys never stop. I can also start an update by hand. *If a controller is lost for good while an update is open, the update waits until someone steps in. Apps and deploys go on.* [VUPD-001], [VUPD-002], [VUPD-003], [VUPD-004], [VUPD-005], [VUPD-006], [VUPD-007]
+- 🟡 NCA updates itself. It checks every day, and my apps and deploys never stop. I can also start an update by hand. *If a controller is lost for good while an update is open, the update goes on once another one takes its place or the lost one is removed. Apps go on. Deploys can take longer for a minute or two.* [VUPD-001], [VUPD-002], [VUPD-003], [VUPD-004], [VUPD-005], [VUPD-006], [VUPD-007], [VUPD-008], [VUPD-009]
 
 ## Platform builder
 
@@ -93,6 +93,8 @@ I give my agents computers of their own inside my cluster.
 [VUPD-005]: ../testing/1.2.4/daemon/evidence/self_update/VUPD-005.md
 [VUPD-006]: ../testing/1.3.1/daemon/evidence/self_update/VUPD-006.md
 [VUPD-007]: ../testing/1.3.1/daemon/evidence/mixed_versions/VUPD-007.md
+[VUPD-008]: ../testing/1.3.2/daemon/evidence/lost_controllers/VUPD-008.md
+[VUPD-009]: ../testing/1.3.2/daemon/evidence/self_update/VUPD-009.md
 [VCERT-001]: ../testing/1.2.1/daemon/evidence/certificates/VCERT-001.md
 [VCERT-002]: ../testing/1.2.1/daemon/evidence/certificates/VCERT-002.md
 [VCERT-003]: ../testing/1.2.1/daemon/evidence/certificates/VCERT-003.md
