@@ -15,7 +15,8 @@ from nabedra_container_apps import Cluster  # noqa: E402
 PREFIX, SUBNET = os.environ["FIX_PREFIX"], os.environ["FIX_SUBNET"]
 LIVE, BUILD, OUT = (Path(os.environ[name]) for name in ("FIX_WORK", "BUILD", "RECORD_OUT"))
 SHARED = LIVE / "shared/final"
-OLD = BUILD / "src-1.2.12/sdk/python"
+FROM, TARGET = (os.environ.get(name, version) for name, version in (("FROM", "1.2.12"), ("TARGET", "1.3.1")))
+OLD = BUILD / f"src-{FROM}/sdk/python"
 API = (LIVE / "api_key").read_text().strip()
 CONTROLLERS, WORKERS, ALL = {1, 2, 3}, {4, 5}, {1, 2, 3, 4, 5}
 now = time.monotonic
@@ -37,7 +38,7 @@ def client(n=1, timeout="90s", key=API):
 
 
 def old_sdk(*args):
-    """before.py, in a process with the SDK of 1.2.12."""
+    """before.py, in a process with the SDK of the old version."""
     env = {**os.environ, "PYTHONPATH": str(OLD / "src")}
     return invoke(sys.executable, HERE / "before.py", *args, env=env, timeout=600)
 
@@ -116,7 +117,7 @@ def downloads(served):
     return rows
 
 
-# ── the load, with the clients of 1.2.4 and the SDK of 1.2.12 ───────────────────────────────────
+# ── the load, with the clients of 1.2.4 and the SDK of the old version ──────────────────────────
 
 class Load:
     def __init__(self, tag):
@@ -205,10 +206,10 @@ def tables(spoiled=None):
 
 
 def same_tables(spoiled=None, tries=60):
-    """Compares the three at one entry of the log: that entry or None, the tables that differ, and how many there are."""
+    """Compares the controllers at one entry of the log: that entry or None, the tables that differ, and how many there are."""
     for _ in range(tries):
         found = list(tables(spoiled).values())
-        if len(found) == 3 and len({f["at"] for f in found}) == 1:
+        if len(found) == len(CONTROLLERS) and len({f["at"] for f in found}) == 1:
             names = set().union(*found)
             return found[0]["at"], sorted(t for t in names if len({json.dumps(f.get(t)) for f in found}) != 1), len(names) - 1
     return None, [f["at"] for f in found], 0
