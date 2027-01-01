@@ -1,15 +1,15 @@
 # Attempts
 
-At most two judged attempts. An attempt is one run of every case at one commit. Tries that judge nothing do not count, and are
+At most two judged attempts, and here a third that the owner allowed. An attempt is one run of every case at one commit. Tries that judge nothing do not count, and are
 listed too.
 
 | Record | Used | What happened |
 | --- | --- | --- |
-| VUPD-008 | 2 of 2 | First, on commit ed1da9183: FAIL in one sentence of (7), in `kills`. Second, on fb1c9b348: FAIL in (3) and (4), in `change` |
-| VUPD-009 | 2 of 2 | First, on commit ed1da9183: every sentence and the control observed. Second, on fb1c9b348: the same |
+| VUPD-008 | 3 of 3 | First, on commit ed1da9183: FAIL in one sentence of (7), in `kills`. Second, on fb1c9b348: FAIL in (3) and (4), in `change`. Third, on 5d19a70d0: FAIL in (5), in `leader` |
+| VUPD-009 | 3 of 3 | First, on commit ed1da9183: every sentence and the control observed. Second, on fb1c9b348, and third, on 5d19a70d0: the same |
 
-Each attempt was one round of 20 GitHub runs side by side, on 2026-12-31. The second was run whole on the program meant for the release,
-also for VUPD-009, which had nothing left to repair.
+The first two were one round of 20 GitHub runs each, side by side, on 2026-12-31. The third had 24, on 2027-01-01. Each was run whole, also for
+VUPD-009, which had nothing left to repair.
 
 **What failed in the first.** In `kills` the update stops 308 s after the loss, and the worker votes after 369 s. In the 61 s between,
 `GET /v3/cluster/status` named no machine and said only `waiting for sustained loss or recovery`. So 534 of 1,032 answers had the
@@ -20,7 +20,10 @@ And no controller heard a majority for 4.9 s after the update had ended, which i
 without testing this, because controller 3 had moved before the copy to machine 6 began. `change` was not started again. The times are in
 [the note](daemon/evidence/lost_controllers/VUPD-008.md).
 
-**Between the two.** Commit fb1c9b348 differs from ed1da9183 in `daemon/src/api/admin/update.rs`, `daemon/src/state/update.rs` (that
+**What failed in the third.** In `leader` one deploy of 70, sent 103.6 s after the loss, was not ready when the load replaced it 25 s later. (5) allows
+60 s and makes an exception only up to 90 s after a loss. All five runs of `change` hit the moment and passed. No run was void or repeated.
+
+**Between the first two.** Commit fb1c9b348 differs from ed1da9183 in `daemon/src/api/admin/update.rs`, `daemon/src/state/update.rs` (that
 sentence), `daemon/src/install.rs` (the purge below) and `docs/api/v3.md`. The records and the check are the same.
 
 **Starts that judged nothing**, as no sentence had begun:

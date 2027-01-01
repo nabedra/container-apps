@@ -1,22 +1,29 @@
 # VUPD-008: FAIL
 
-On 2026-12-31 two judged rounds of 13 cases and a control were run, and each failed in one case. In the second, which is the last,
-`change` failed in (3) and (4). After its restart the leader gave another controller its turn while a new one was still being added to
-the voting group. The other 12 cases and the control showed what they should. In all 13 the update came to its end, or stopped where
-it has to, without a person who puts a program on a machine. No request, deploy or data was lost.
+The verdict is that of the third and last round, on 2027-01-01 at 5d19a70d0. It failed in one sentence of one case: in `leader` one deploy
+was not ready in time, (5). What had failed in the two rounds before passed. `change` ran five times, all five hit the moment that the
+repair is for, and controller 3 got its turn only when the new voting group was confirmed.
 
-[Outputs of the second round](assets/VUPD-008/round-2.txt.gz) ·
-[Outputs of the first round](assets/VUPD-008/round-1.txt.gz) ·
-[Journals of `change`, both rounds](assets/VUPD-008/change.txt.gz) ·
+| Round | Commit | Verdict | What failed |
+| --- | --- | --- | --- |
+| 1, 2026-12-31 | ed1da9183 | FAIL | (7) in `kills`: for 61 s the status did not name the lost machine |
+| 2, 2026-12-31 | fb1c9b348 | FAIL | (3) in `change`: a controller got its turn while another was being added. (4) in `change`: 4.9 s without a majority |
+| 3, 2027-01-01 | 5d19a70d0 | FAIL | (5) in `leader`: one deploy of 70 was not ready after 25 s and was then replaced by the next one |
+
+[Outputs of the third round](assets/VUPD-008/round-3.txt.gz) ·
+[Of the second](assets/VUPD-008/round-2.txt.gz) ·
+[Of the first](assets/VUPD-008/round-1.txt.gz) ·
+[Journals of `change`, rounds 1 and 2](assets/VUPD-008/change.txt.gz) ·
+[Journals of `change` and deploys of `leader`, round 3](assets/VUPD-008/round-3-journals.txt.gz) ·
 [Commands and cases](../../helpers/VUPD-008/README.md) ·
 [Attempts](../../../ATTEMPTS.md)
 
-## What ran
+## What ran in the third round
 
-1.3.2 is the program of `release/1.3.2` at fb1c9b348 (daemon tree `72e874377b91`, SHA-256 `9ed4fd1ca67b316948bf6f2859b2ca32bf5c2047150e5a3df0876364c3bec196`). It moved to a second build of the
-same source that calls itself 1.3.3 (`1e962fae28ef8c610c9e5cb92cf27a3501f393d76426dc9542687cfb9513ff4c`). In both only the release key was replaced by the run's own. Each case was a
+1.3.2 is the program of `release/1.3.2` at 5d19a70d0 (daemon tree `3a1765c3fc94`, SHA-256 `220da44b8594455511918b4ff0c29e52bf4932025b5515a02ef6a3e8a988236b`). It moved to a second build of the
+same source that calls itself 1.3.3 (`f70b1ad79024cfb43976c68ff83d3f5a88cc730f136901352b8c4a4f04aef68a`). In both only the release key was replaced by the run's own. Each case was a
 cluster of its own, of three controllers and two workers as Docker containers with systemd, on a GitHub runner with 4 CPUs. It cost
-nothing. The commit of the check is 82993bfde.
+nothing. The commit of the check is a1079cebe.
 
 ## The cases
 
@@ -24,19 +31,23 @@ The times are from the last command and from the loss to the end of the update.
 
 | Case | What was done after the loss | Over after the last command | After the loss | Voters at the end | Run |
 | --- | --- | ---: | ---: | --- | --- |
-| `before` | Removed, a controller with the old version joined | 39 s | 258 s | 1, 3, 6 | [53040163079](https://github.com/nabedra/container-apps/actions/runs/53040163079) |
-| `daily` | Removed, one with the new version joined | 29 s | 967 s | 1, 3, 6 | [53040160581](https://github.com/nabedra/container-apps/actions/runs/53040160581) |
-| `none` | Nothing: worker 5 took the vote | 25 s after the vote | 394 s | 1, 2, 5 | [53040164860](https://github.com/nabedra/container-apps/actions/runs/53040164860) |
-| `moving` | Removed, one with the old version joined, 4 minutes later `nca update` | 39 s | 552 s | 1, 3, 6 | [53040167335](https://github.com/nabedra/container-apps/actions/runs/53040167335) |
-| `moving-one` | Removed, one with the old version joined | 32 s | 304 s | 1, 2, 6 | [53040170470](https://github.com/nabedra/container-apps/actions/runs/53040170470) |
-| `kills` | Nothing: a worker took the vote | Stopped, as it has to be | - | 1, 3, 5 | [53040172046](https://github.com/nabedra/container-apps/actions/runs/53040172046) |
-| `one` | Removed, one with the new version joined | 27 s | 240 s | 1, 3, 6 | [53040174134](https://github.com/nabedra/container-apps/actions/runs/53040174134) |
-| `leader` | Removed, one with the old version joined | 31 s | 243 s | 2, 3, 6 | [53040176424](https://github.com/nabedra/container-apps/actions/runs/53040176424) |
-| `two` | Removed, one with the new version joined | 2 s | 69 s | 1, 3, 6 | [53040179373](https://github.com/nabedra/container-apps/actions/runs/53040179373) |
-| `worker` | Both removed, a worker joined | 0 s | 219 s | 1, 2, 3 | [53040180537](https://github.com/nabedra/container-apps/actions/runs/53040180537) |
-| `remove-before` | Removed | 31 s | 247 s | 1, 3 | [53040183182](https://github.com/nabedra/container-apps/actions/runs/53040183182) |
-| `remove-one` | Removed | 23 s | 235 s | 1, 3 | [53040185152](https://github.com/nabedra/container-apps/actions/runs/53040185152) |
-| `change` | Removed, one with the old version joined | 42 s | 258 s | 1, 3, 6 | [53040187309](https://github.com/nabedra/container-apps/actions/runs/53040187309) |
+| `before` | Removed, a controller with the old version joined | 41 s | 258 s | 1, 3, 6 | [53123195394](https://github.com/nabedra/container-apps/actions/runs/53123195394) |
+| `daily` | Removed, one with the new version joined | 32 s | 841 s | 1, 3, 6 | [53123166937](https://github.com/nabedra/container-apps/actions/runs/53123166937) |
+| `none` | Nothing: worker 5 took the vote | 31 s after the vote | 399 s | 1, 2, 5 | [53123182625](https://github.com/nabedra/container-apps/actions/runs/53123182625) |
+| `moving` | Removed, one with the old version joined, 4 minutes later `nca update` | 41 s | 554 s | 1, 3, 6 | [53123180852](https://github.com/nabedra/container-apps/actions/runs/53123180852) |
+| `moving-one` | Removed, one with the old version joined | 33 s | 306 s | 1, 2, 6 | [53123201197](https://github.com/nabedra/container-apps/actions/runs/53123201197) |
+| `kills` | Nothing: a worker took the vote | Stopped, as it has to be | - | 1, 3, 5 | [53123178503](https://github.com/nabedra/container-apps/actions/runs/53123178503) |
+| `one` | Removed, one with the new version joined | 27 s | 240 s | 1, 3, 6 | [53123199167](https://github.com/nabedra/container-apps/actions/runs/53123199167) |
+| `leader` | Removed, one with the old version joined | 37 s | 249 s | 2, 3, 6 | [53123197171](https://github.com/nabedra/container-apps/actions/runs/53123197171) |
+| `two` | Removed, one with the new version joined | 3 s | 63 s | 1, 3, 6 | [53123209120](https://github.com/nabedra/container-apps/actions/runs/53123209120) |
+| `worker` | Both removed, a worker joined | 0 s | 220 s | 1, 2, 3 | [53123207369](https://github.com/nabedra/container-apps/actions/runs/53123207369) |
+| `remove-before` | Removed | 32 s | 247 s | 1, 3 | [53123203421](https://github.com/nabedra/container-apps/actions/runs/53123203421) |
+| `remove-one` | Removed | 23 s | 234 s | 1, 3 | [53123205337](https://github.com/nabedra/container-apps/actions/runs/53123205337) |
+| `change 1` | Removed, one with the old version joined | 42 s | 261 s | 1, 3, 6 | [53123170164](https://github.com/nabedra/container-apps/actions/runs/53123170164) |
+| `change 2` | Removed, one with the old version joined | 40 s | 258 s | 1, 3, 6 | [53123171799](https://github.com/nabedra/container-apps/actions/runs/53123171799) |
+| `change 3` | Removed, one with the old version joined | 42 s | 260 s | 1, 3, 6 | [53123173702](https://github.com/nabedra/container-apps/actions/runs/53123173702) |
+| `change 4` | Removed, one with the old version joined | 39 s | 262 s | 1, 3, 6 | [53123175307](https://github.com/nabedra/container-apps/actions/runs/53123175307) |
+| `change 5` | Removed, one with the old version joined | 40 s | 258 s | 1, 3, 6 | [53123176924](https://github.com/nabedra/container-apps/actions/runs/53123176924) |
 
 In `two` the update ended before anybody acted, as the last controller already had its turn. So the lost machine was removed as soon as
 that was seen, and not after 3.5 minutes.
@@ -45,15 +56,15 @@ that was seen, and not after 3.5 minutes.
 
 | Sentence | Observed |
 | --- | --- |
-| (1) It ends by itself | In the table. The daily check started the update 1 s after its time. In `none` worker 5 voted 369 s after the loss |
-| (1) `moving` | `stopped` in 273 of 273 answers in 3 minutes, no other machine got a turn, and `nca update` brought it to its end |
-| (1) `kills` | One machine was lost. The update stopped 305 s after that, and a worker voted after 367 s. For 5 more minutes it stayed stopped (450 of 450 answers) and nobody got a turn. Then `nca update` was run, and the next controller was lost 7 s later |
+| (1) It ends by itself | In the table. The daily check started the update 1 s after its time. In `none` worker 5 voted 368 s after the loss |
+| (1) `moving` | `stopped` in 271 of 271 answers in 3 minutes, no other machine got a turn, and `nca update` brought it to its end |
+| (1) `kills` | One machine was lost. The update stopped 305 s after that, and a worker voted after 367 s. For 5 more minutes it stayed stopped (451 of 451 answers) and nobody got a turn. Then `nca update` was run, and the next controller was lost 9 s later |
 | (2) Votes and tables | Exactly the controllers that were there vote, and all 115 tables are the same. The sixth machine got a snapshot in `daily`, `one` and `leader`, and none was refused |
-| (3) Never at the same time | **FAIL in `change`**, see below. In the other cases no turn of a controller met a change of the voting group |
-| (4) Always a majority | **FAIL in `change`**, 4.9 s where 3 s are allowed, see below. Else at most 3.7 s, in `leader` and `two` when the leader was lost, where 30 s are allowed |
-| (5) Requests and deploys | 120,725 of 120,725 requests were answered, the slowest after 1.0 s. 1,211 of 1,211 deploys were accepted, the slowest after 3.6 s |
+| (3) Never at the same time | No turn of a controller met a change of the voting group. The tester's restart was found in all five runs of `change` |
+| (4) Always a majority | At most 3.9 s without one, in `leader` and `two` when the leader was lost, where 30 s are allowed. No other gap of 1 s or more |
+| (5) Requests and deploys | 147,044 of 147,044 requests were answered, the slowest after 1.0 s. 1,477 of 1,477 deploys were accepted, the slowest after 2.3 s. **FAIL in `leader`**: one was not ready in time, see below |
 | (6) No pod restarts | None of the containers that nobody deployed, on the machines that stayed |
-| (7) What the status says | The sentence below, in every answer of 12 cases. In `kills` it was there 154 s after the loss and in 1,011 of 1,015 answers of `GET /v3/cluster/status`. Nobody was asked to remove a controller that only restarted |
+| (7) What the status says | The sentence below, in every answer but 4 of 1,016 in `kills`. There it began 155 s after the loss. Nobody was asked to remove a controller that only restarted |
 | (8) A machine that comes back | Removed: it doesn't get in again. Not removed: it moved too, has no vote, and the update was over after 8 s |
 
 > the update waits for controller 0000000000000002, which is not reachable: start it again or, if it won't come back, let another
@@ -65,10 +76,48 @@ And in a stopped update:
 > `nca update` tries again once the voting group is whole
 
 **Control holds.** The published 1.3.1 as the old version waited 10 minutes after the last command and said nothing about it, in `before`
-([53040189819](https://github.com/nabedra/container-apps/actions/runs/53040189819)) and in `remove-before` ([53040194623](https://github.com/nabedra/container-apps/actions/runs/53040194623)). In `before` the changed row and the container restarted by hand were both reported.
+([53123188809](https://github.com/nabedra/container-apps/actions/runs/53123188809)) and in `remove-before` ([53123191972](https://github.com/nabedra/container-apps/actions/runs/53123191972)). In `before` the changed row and the container restarted by hand were both reported.
 
-## What failed in `change`
+## What failed in `leader`
 
+Run [53123197171](https://github.com/nabedra/container-apps/actions/runs/53123197171). Times are from the loss of the leader.
+
+| Time | |
+| --- | --- |
+| 0 s | Machine 1, the leader, is lost. Machine 2 leads next |
+| 40 s | Machine 2 restarts for its own update, and machine 3 leads |
+| 100.8 s | The lost machine is marked as unreachable. In round 1, where machine 3 led at once, that was at 65 s |
+| 103.6 s | Deploy 27 is sent, for the app `rolling-2` |
+| 128.7 s | It is not ready yet, and the load replaces it with the next deploy of the same app |
+| 133.2 s | The three deploys after it, of other apps, become ready together |
+
+(5) asks that a deploy is ready within 60 s, unless it was sent up to 90 s after a loss. This one was sent after that and was never ready, so
+the sentence was not observed. The load deploys each of its five apps again every 25 s, so nobody can say whether it would have
+been ready within 60 s. Those sent right after it were ready at 133.2 s, which would have been 30 s for this one. The probe's slowest sync in this run was
+0.013 s, so the run is not void.
+
+It is probably not new. Round 2 went the same way, with 100.8 s too, and there deploy 27 was ready after 24 s, 1 s before it would have been replaced.
+
+## `change`, five times
+
+Every run passed all 20 sentences, and every one hit the moment: machine 1 was restarted while it copied its state to machine 6, and controller 3
+was still waiting for its turn. Times are from the start of the check.
+
+| Run | Copy began | Leader restarted | Voting group confirmed | Controller 3 got its turn |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 255.22 s | 255.61 s | 256.72 s | 258.15 s |
+| 2 | 251.45 s | 251.54 s | 253.64 s | 253.78 s |
+| 3 | 254.9 s | 255.39 s | 255.52 s | 256.93 s |
+| 4 | 259.93 s | 260.36 s | 261.49 s | 261.89 s |
+| 5 | 255.13 s | 255.46 s | 256.57 s | 256.99 s |
+
+In run 2 machine 6 had joined so early that the copy began 0.2 s before the lost machine's vote was gone.
+
+The probe on the runner's disk ran in all 24 runs of the round. Its slowest sync took 0.8 s, so no run is void and none was repeated.
+
+## The second round: FAIL
+
+It ran on fb1c9b348. `change` failed in (3) and (4), the other 12 cases and the control showed what they should.
 [Run 53040187309](https://github.com/nabedra/container-apps/actions/runs/53040187309). The times are those of its journals, in UTC.
 
 **(3) is the product's.** The tester restarted the leader, machine 1, while it added machine 6, as the case asks.
