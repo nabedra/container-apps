@@ -75,6 +75,11 @@ echo "docker $(docker version --format '{{.Server.Version}}'), $(nproc) CPUs"
 
 cleanup() {
     set +e
+    if [ -n "${probe:-}" ]; then
+        kill "$probe"
+        cp "$PROBE" "$RECORD_OUT/probe.tsv"
+        awk 'NR > 1 {n++; if ($2 > m) m = $2; if ($2 >= 1) s++} END {printf "probe: %d syncs on the runner, the slowest %.3f s, %d of 1 s or more\n", n, m, s}' "$PROBE"
+    fi
     for n in 1 2 3 4 5 ${SPARE:+6}; do
         docker exec "$FIX_PREFIX-m$n" journalctl --no-pager -o short-precise -u nca 2>/dev/null |
             tail -c 6000000 >"$RECORD_OUT/m$n.journal.txt"
@@ -86,6 +91,17 @@ cleanup() {
     bash "$shared/cluster.sh" down >/dev/null
 }
 trap cleanup EXIT
+# The probe of 1.3.2: the runner's own disk, where the machines keep their data. It only measures.
+export PROBE=$FIX_WORK/probe.tsv
+disk=$(docker info -f '{{.DockerRootDir}}')/nca-probe
+sudo -n mkdir -p "$disk"
+sudo -n chown "$(id -u)" "$disk"
+sudo -n chmod 711 "$(dirname "$disk")"
+echo "probe on $(df --output=source,target "$disk" | tail -n 1)"
+python3 -I "$root/docs/testing/1.3.2/daemon/helpers/VUPD-008/probe.py" "$disk" "$PROBE" &
+probe=$!
+sleep 1
+kill -0 "$probe"
 while ! awk '{exit !($1 < 8)}' /proc/loadavg; do sleep 2; done
 if ! bash "$shared/cluster.sh" up --controllers 3 --workers 2 --binary "$build/$FROM/nca-linux-amd64" \
     --serve "$build/$FROM" >"$FIX_WORK/setup.log" 2>&1; then

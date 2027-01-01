@@ -238,11 +238,16 @@ def remove(n):
     CONTROLLERS.discard(n)
 
 
-def join(version, role="controller"):
-    """Machine 6, which has never been in the cluster."""
+def invited(version, role="controller"):
+    """The program on machine 6, and a token for it."""
     invoke("docker", "cp", BUILD / version / "nca-linux-amd64", f"{PREFIX}-m6:/root/nca-linux-amd64")
     machine(6, "install -m 755 /root/nca-linux-amd64 /usr/local/bin/nca")
-    token = json.loads(machine(cli, f"nca --json machine invite --role {role}"))["value"]
+    return json.loads(machine(cli, f"nca --json machine invite --role {role}"))["value"]
+
+
+def join(version, role="controller", token=None):
+    """Machine 6, which has never been in the cluster."""
+    token = token or invited(version, role)
     done = subprocess.run(["docker", "exec", "-i", f"{PREFIX}-m6", "nca", "--json", "join", "--peer", f"{SUBNET}.{10+anchor}:7400", "--token-stdin",
                            "--advertise", f"{SUBNET}.16:7400"], input=token + "\n", capture_output=True, text=True, timeout=240)
     until("machine 6 in the list", lambda: [ids.update({6: m["id"]}) for m in ask("/v3/machines")["items"] if number(m["address"]) == 6], 60)
@@ -366,6 +371,12 @@ def judge_changes(loss, tester=None):
     if tester:
         hit = [c for c in changes if c["start"] <= tester <= (c["end"] or far)]
         check(3, "control: the restart that the tester made in the middle of the change is found there", len(hit) == 1, at(tester))
+        # Is this run a test of the repair? Only if the copy to machine 6 was under way, and an older controller had no turn yet.
+        copying = [c for c in hit if 6 in c["voters"] - c["old"]]
+        leader = next((n for t, n in stops if abs(t - tester) < 2), None)
+        waiting = [n for n in sorted({1, 2, 3} - set(off_ever) - {leader}) if moves.get(n, {}).get("grant", far) > tester]
+        print("MOMENT", "HIT" if copying and waiting else "MISSED", f"the leader, machine {leader}, restarted at {at(tester)} s;",
+              "the copy to machine 6 was under way:", [(at(c["start"]), at(c["end"])) for c in copying], "| waiting for their turn:", {n: at(moves.get(n, {}).get("grant")) for n in waiting})
     bad = []
     for n, m in moves.items():
         if n not in controllers or not m["stop"]:
@@ -381,6 +392,12 @@ def judge_changes(loss, tester=None):
     return moves, settled
 
 
+def probed(since, until):
+    """The probe's syncs that met this time: [(when, seconds, seconds of it in this time)]."""
+    rows = [tuple(map(float, line.split("\t"))) for line in Path(os.environ["PROBE"]).read_text().splitlines()[1:] if line.count("\t") == 1]
+    return [(t, s, min(t + s, until) - max(t, since)) for t, s in rows if t < until and t + s > since]
+
+
 def judge_majority(since, until, loss, leader, moves, settled, tester):
     """(4): what the controllers said, four times a second."""
     bad, seen = [], voices.gaps(since, until)
@@ -394,8 +411,11 @@ def judge_majority(since, until, loss, leader, moves, settled, tester):
         if leader and start - 1 <= loss <= start + seconds or tester and start - 1 <= tester <= start + seconds:
             limit, why = 30, "the leader was lost" if not tester else "the tester restarted the leader"
         print(f"no majority heard for {seconds:.1f} s at {start - loss:.1f} s after the loss; explained by: {why}")
+        syncs = probed(start, start + seconds)
+        print("  the probe meanwhile, (s after the loss, s it took, s of that in the gap):", [(round(t - loss, 1), round(s, 2), round(i, 2)) for t, s, i in syncs if s >= .2] or f"{len(syncs)} syncs, none of 0.2 s")
         if seconds > limit:
             bad.append((round(start - loss, 1), round(seconds, 1), why))
+            print("RUNNER", "PROVEN" if any(i >= 1 for _, _, i in syncs) else "NOT PROVEN", f"for the gap of {seconds:.1f} s: a sync of the probe with 1 s or more inside it")
     answers = sum(1 for _, _, a in voices.rows if a)
     check(4, "a majority is always there, but for what the loss explains", not bad and answers > 100, bad or f"{answers} answers, {len(seen)} gaps of 1 s or more")
 
@@ -561,12 +581,15 @@ def main():
             print(f"--- {what}\n{text}\n---")
         acted = time.time()
         tester = None
+        token = None
         if CASE == "change":
+            # Machine 6 has to be there before the leader gives the next turn. So all but the joining itself is done before the removal.
+            token = invited(version)
             restart_in_the_change(leader)
         for n in sorted(off):
             remove(n)
         if "join" in act:
-            join(version, "worker" if CASE == "worker" else "controller")
+            join(version, "worker" if CASE == "worker" else "controller", token)
         if CASE != "worker":
             voters = voters - {lost} | ({6} if "join" in act else set())
         if CASE == "moving":

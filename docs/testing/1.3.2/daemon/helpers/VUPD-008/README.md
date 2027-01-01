@@ -7,6 +7,7 @@ the load are those of [VUPD-006](../../../../1.3.1/daemon/helpers/VUPD-006/READM
 | --- | --- |
 | `higher.sh` | Builds the checkout a second time with the next version, so that there is something to update to |
 | `lost.py` | The cases, listed at its top, and the sentences of the record |
+| `probe.py` | Writes and syncs a few bytes on the runner's disk, outside the containers, and keeps the times. `run.sh` starts it in every run. It only measures |
 | `trial.patch` | Calls 1.3.1 1.3.2. For trials from the published 1.3.1 before there was a 1.3.2 |
 | `../VUPD-009/way_out.sh` | What `docs/api/v3.md` says to do in a cluster that is stuck on its way to 1.3.2, word for word |
 

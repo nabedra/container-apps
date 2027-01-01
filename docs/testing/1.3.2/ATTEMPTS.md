@@ -31,6 +31,24 @@ sentence), `daemon/src/install.rs` (the purge below) and `docs/api/v3.md`. The r
   deletes the folder itself, in the second with the strict one.
 - 20 runs at 20:25 UTC. The workflow refused their names before it built anything.
 
+## The third round, and its rules
+
+The owner allowed one more round, the third and last, on 5d19a70d0. It differs from fb1c9b348 only in `daemon/src/update/cluster.rs`: a
+new leader gives no controller a turn until all known controllers and standbys have answered it, or for at most 5 s. Both records run
+whole with their controls, and their sentences are as they were. These rules were written on 2027-01-01, before any run of the round.
+
+1. `change` runs five times side by side, and every one counts. A run is a test of the repair only if the leader was restarted while the
+   copy to machine 6 was under way **and** an older controller was still waiting for its turn at that moment. Each run prints `MOMENT HIT`
+   or `MOMENT MISSED`. At least three of the five must hit it. Every run must pass, whether it hit it or not.
+2. In every run `probe.py` writes and syncs a few bytes on the runner's disk about four times a second, outside the containers, and
+   keeps the times. It only measures.
+3. A gap in (4) is the runner's only if the probe shows a sync with 1 s or more inside that same gap (`RUNNER PROVEN`). Such a run is
+   void, not passed: it is named with its numbers and run again once. Without that proof the gap is a FAIL. Nothing else makes a run
+   void, and a run that fails in another sentence too is a FAIL.
+
+There is no fourth round, and no repair in between. To hit the moment, `change` now puts the program on machine 6 and makes its token
+before the removal, so that it joins at once after it. The commands of the record are the same.
+
 ## Why VUPD-008 was frozen twice
 
 The first freeze is commit 0514405cd. On 2026-12-31, before any judged run and before the tester had read the fix, a review of the
